@@ -1,10 +1,5 @@
 @startuml
 !include ../style.iuml
-' Global class diagram, part 1: identity, stores, claims and trust (chapter 2, Figure "c2-class-trust").
-' Real entities and columns of backend/app/models (identity.py, users.py, ownership.py, stores.py,
-' claims.py, credibility.py); only the columns that carry a rule are shown, lookup tables are omitted.
-' No packages: the chapter's text groups the classes (identity, ownership, claims), and package borders
-' collided with the multiplicities.
 hide empty methods
 skinparam nodesep 60
 skinparam ranksep 55

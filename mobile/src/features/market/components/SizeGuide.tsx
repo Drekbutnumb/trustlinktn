@@ -1,8 +1,3 @@
-/**
- * The size guide a store wrote (`size_guide`: unit, columns, rows; the website's window table):
- * "Guide des tailles" (or "des pointures" for shoes), the chosen size said in red, and the free
- * option line ("Gravure : prénom · initiales"). Wide tables scroll sideways.
- */
 import { ScrollView, View } from "react-native";
 
 import { SectionLabel, Text } from "@/components/ui";

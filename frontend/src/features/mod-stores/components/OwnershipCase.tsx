@@ -33,11 +33,6 @@ import {
 } from "../kit/parts";
 import { StaffUserCard } from "../kit/StaffUserCard";
 
-/**
- * One store verification, all a moderator needs to decide: the code expected and where it must be,
- * the screenshot sent (the original, opened through the audited staff view), what the automation
- * saw on the page (or open it now), who asks, then Approve / Refuse in the sticky bar.
- */
 export function OwnershipCase({
   item,
   now,
@@ -185,7 +180,6 @@ export function OwnershipCase({
   );
 }
 
-/** The code, large, in the scanner's corners, with where it must appear. */
 function CodeBox({ code, where }: { code: string; where: string }) {
   const t = useTranslations("modStores");
   return (
@@ -252,7 +246,6 @@ function Facts({ item, now }: { item: OwnershipItem; now: number }) {
   );
 }
 
-/** The automation's snapshot of the page, or opening the page now (10 to 30 s). */
 function Automation({ item }: { item: OwnershipItem }) {
   const t = useTranslations("modStores");
   const errorText = useErrorText();

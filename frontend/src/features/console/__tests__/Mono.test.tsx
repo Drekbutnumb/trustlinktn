@@ -1,13 +1,4 @@
 // @vitest-environment jsdom
-/**
- * Bidi isolation of the mono data. On /ar the bidi algorithm treats the spaces and
- * punctuation between digits as right-to-left: the phone-gate line `+216 22 123 456`
- * was drawn `456 123 22 +216`, the permalink out of order and a lone `@handle` as
- * `handle@`. Every handle, number, permalink and scan id is now an LTR isolate
- * (`dir="ltr"`, which implies `unicode-bidi: isolate`) whatever the page direction.
- * jsdom does not run the bidi algorithm, so the assertions are on the attribute.
- * The span itself is the shared `Mono` of `@/components/ui` (its own test covers the classes).
- */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -25,13 +16,11 @@ import { HandleLine } from "../components/parts";
 import { mapLookup, type ConsoleChrome } from "../view";
 import { CORROBORATED, REFERENCE, UNKNOWN_STORE } from "./fixtures";
 
-// The report links with next-intl's Link: pretend we are on the French landing page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/", useParams: () => ({ locale: "fr" }) };
 });
 
-// No network: `GET /reference` answers from the fixture.
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return {
@@ -47,7 +36,6 @@ vi.mock("@/lib/api", async (importOriginal) => {
   };
 });
 
-/** French messages inside a right-to-left block: the worst case for the mono data. */
 function renderRtl(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="fr" messages={fr} timeZone="Africa/Tunis">
@@ -67,7 +55,6 @@ const DONE_CHROME: ConsoleChrome = {
   done: true,
 };
 
-/** jsdom has no clipboard: a fake `navigator.clipboard` for the test, removed afterwards. */
 function stubClipboard() {
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -86,7 +73,6 @@ describe("HandleLine", () => {
     expect(handle).toHaveAttribute("dir", "ltr");
     expect(handle).toHaveAttribute("data-slot", "handle");
     expect(handle).toHaveClass("font-mono");
-    // No scannable value given: nothing to copy, no button.
     expect(screen.queryByRole("button", { name: "Copier l'identifiant" })).toBeNull();
   });
 
@@ -95,12 +81,10 @@ describe("HandleLine", () => {
     renderRtl(
       <HandleLine handle="tiktok: @bestdeals.tn.demo" copyText="tiktok.com/@bestdeals.tn.demo" />,
     );
-    // The display string stays on screen for reading.
     expect(screen.getByText("tiktok: @bestdeals.tn.demo")).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Copier l'identifiant" });
     fireEvent.click(button);
     expect(writeText).toHaveBeenCalledTimes(1);
-    // `POST /lookup/store {"url": "tiktok: @bestdeals.tn.demo"}` is a 422 invalid_identifier.
     expect(writeText).toHaveBeenCalledWith("tiktok.com/@bestdeals.tn.demo");
     await waitFor(() => expect(button).toHaveAttribute("data-copied"));
   });
@@ -207,8 +191,6 @@ describe("console states: every mono identifier, number and link is an LTR isola
     );
     expect(within(tree as HTMLElement).getByText("bestdeals.demo")).toHaveAttribute("dir", "ltr");
 
-    // The URL alone is the isolate (shown decoded); "· faits seulement" is a sentence of the
-    // page and follows its direction, in its own element so the URL's ellipsis never eats it.
     const permalink = container.querySelector("[data-slot='permalink']");
     expect(permalink).toHaveAttribute("dir", "ltr");
     expect(permalink).toHaveTextContent(/\?q=tiktok\.com\/@bestdeals\.tn\.demo$/);

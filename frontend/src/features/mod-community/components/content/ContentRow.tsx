@@ -10,7 +10,6 @@ import { AGE_THRESHOLDS, openReports, shownState, type ModItem } from "../../dat
 import { Age } from "../kit";
 import { useCodeWords } from "./words";
 
-/** One reported post or comment in the queue: what it is, where, why, since when. */
 export function ContentRow({
   item,
   now,

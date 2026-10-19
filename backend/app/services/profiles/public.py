@@ -1,17 +1,3 @@
-"""The public profile (ACC-1) and what a store gets inside an order confirmed with her (ACC-2).
-
-`GET /public/profiles/{nickname}` needs no sign-in. A store's nickname answers with its page (`kind:
-"store"`, the slug); a buyer's answers with the profile. With a verified store's token and
-`?order_id=` the answer carries her record too, but only when that store has a confirmed order with
-this buyer (the same gate as the order page: `store_rules.data_open`: confirmed, not declined or
-cancelled, inside the access window): then the display is logged for her (she sees who looked) and
-the answer carries a watermark. In every other case, whatever the reason (another store's order, an
-order that is not confirmed, no order, no sign-in), the answer is the public profile and nothing
-says why: it never tells a store whether an order exists.
-
-The lists (posts, reviews, communities) are hers only when she wrote or joined them as herself.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -61,14 +47,10 @@ class PublicProfileService:
         self.crypto = crypto or get_crypto()
 
     async def _buyer(self, nickname: str) -> User:
-        """The member behind a nickname, for the lists: a store has no profile lists (its posts,
-        reviews and followers are on its page)."""
         found = await find_member(self.s, nickname)
         if found.is_store:
             raise ProfileNotFoundError("profile not found")
         return found.user
-
-    # ---------- the profile ----------
 
     async def view(
         self, nickname: str, viewer: User | None, order_id: uuid.UUID | None = None
@@ -92,8 +74,6 @@ class PublicProfileService:
         )
 
     async def _record_for_store(self, buyer: User, viewer: User | None, order_id):
-        """(record, order, watermark) for a verified store with a confirmed order with this buyer,
-        and the display logged; None for everyone else."""
         if viewer is None or order_id is None or viewer.id == buyer.id or viewer.status != "active":
             return None
         ref = await resolve_my_store(self.s, viewer)
@@ -102,7 +82,7 @@ class PublicProfileService:
         order = await self.s.scalar(
             select(Order).where(
                 Order.id == order_id,
-                Order.store_profile_id == ref.profile.id,  # an order of THIS store, never another
+                Order.store_profile_id == ref.profile.id,
                 same_buyer(buyer.phone_identifier_id, buyer.id),
             )
         )
@@ -128,12 +108,9 @@ class PublicProfileService:
             watermark,
         )
 
-    # ---------- her posts, reviews and communities ----------
-
     async def posts(
         self, nickname: str, cursor: str | None, limit: int
     ) -> tuple[list[Post], str | None]:
-        """Her public posts, newest first (the route presents them like any post list)."""
         user = await self._buyer(nickname)
         return await keyset_page(
             self.s,
@@ -147,7 +124,6 @@ class PublicProfileService:
     async def communities(
         self, nickname: str, cursor: str | None, limit: int
     ) -> tuple[list[Community], str | None]:
-        """The communities she joined (live ones), by name."""
         user = await self._buyer(nickname)
         return await keyset_page(
             self.s,
@@ -161,9 +137,6 @@ class PublicProfileService:
     async def reviews(
         self, nickname: str, cursor: str | None, limit: int, presenter: Presenter | None = None
     ) -> ProfileReviewPageOut:
-        """The ratings she wrote, newest first. Each one is a verified purchase (an order, or a
-        receipt a moderator checked). A text that uses a label word is hidden, the scores stay.
-        `presenter`: the reader (her own "utile" votes show) and the picture links."""
         user = await self._buyer(nickname)
         stmt = published_reviews(user.id)
         after = decode_cursor(cursor)

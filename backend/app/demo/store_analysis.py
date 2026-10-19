@@ -1,25 +1,3 @@
-"""The demo's Analyse and Audience (build map DSH-4, DSH-5, section 9b): what Chic Store's tab
-"Analyse" shows ("Quatre réponses" and "Audience").
-
-- **Audience.** Views of Chic's products over 30 days (and 30 days before, so the changes show):
-  from the Marché feed, communities, the search, its page and the home, from eight governorates,
-  mostly in the evening. Two cells are small on purpose, so the rule "moins de 5" shows: the saved
-  page (4 people) and Tataouine (3 people). The readers are made-up keyed hashes, never a person
-  (a fixed random seed: the same numbers every run). The saves, questions, followers and posts the
-  audience also counts come from the scenes before.
-- **A few searches** the Marché logged (`market_searches`: the words, how many products, the
-  governorate; no account, no device).
-- **Losses.** The parcels of Chic that came back (two from "Livraison") get their delivery fee;
-  three more parcels are added: a delivered one and a returned one (the buyer could not be reached)
-  to Gabès, so "1 colis sur 3 revient" there, where its rule "call before shipping" is on (scene
-  32), and one returned to Tunis (the buyer changed their mind). Written directly, like the
-  delivery board's parcels; an order's moves are append-only, so the reasons are in the moves as
-  they are written.
-
-Data first: `PLACES`, `GOVERNORATES`, `HOURS`, `SEARCHES` and `EXTRA` are plain rows. Invented
-people and stores only; ColisExpress is the demo's fictional company.
-"""
-
 import random
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
@@ -34,12 +12,11 @@ from app.models.commerce import Order, OrderEvent
 from app.services.orders import new_reference
 
 SEED = 34
-READERS = 260  # the people of the pool (some come back, some saw several products)
-VIEWS_NOW = 720  # views of the last 30 days
-VIEWS_BEFORE = 540  # views of the 30 days before: the changes (+ %) come from this
-OPENED = 0.22  # the share of views that opened the product's window
+READERS = 260
+VIEWS_NOW = 720
+VIEWS_BEFORE = 540
+OPENED = 0.22
 
-# Where a product was seen, and how often (the saved page is added by hand below: 4 people).
 PLACES = [
     ("market_feed", 36),
     ("community_post", 26),
@@ -47,7 +24,6 @@ PLACES = [
     ("store_page", 10),
     ("home", 8),
 ]
-# Where the readers live (Tataouine and Kébili are added by hand below: 3 and 1 people).
 GOVERNORATES = [
     ("tunis", 33),
     ("sfax", 18),
@@ -58,9 +34,7 @@ GOVERNORATES = [
     ("monastir", 6),
     ("ben_arous", 6),
 ]
-# Views by hour of the day (Tunis): an evening peak, a quiet night.
 HOURS = [0.2] * 6 + [1, 1, 2, 2, 3, 3, 4, 4, 3, 2, 3, 4, 5, 6, 8, 9, 7, 3]
-# How much each product is seen (the rest of the catalogue: `OTHER_WEIGHT`).
 PRODUCT_WEIGHTS = {
     "Robe lin beige, coupe droite": 34,
     "Chemise en lin blanc": 22,
@@ -69,7 +43,6 @@ PRODUCT_WEIGHTS = {
 }
 OTHER_WEIGHT = 6
 
-# (words, products found, category, governorate, how many times)
 SEARCHES = [
     ("robe lin", 6, "fashion", None, 5),
     ("chemise lin", 4, "fashion", "tunis", 3),
@@ -79,27 +52,24 @@ SEARCHES = [
 ]
 
 CARRIER = "colisexpress"
-# Invented buyers of the order book: numbers with no account.
 EXTRA_NUMBERS = ["+21621800106", "+21621800107", "+21621800108"]
 
 
 @dataclass
 class Extra:
-    """One more Chic parcel. Days are "days ago"."""
-
     key: str
-    buyer: int  # index in EXTRA_NUMBERS
+    buyer: int
     item: str
     total: str
-    status: str  # delivered | returned
+    status: str
     shipped: float
     done: float
     governorate: str
     city: str
     tracking: str
-    payment: str = "cod"  # a parcel paid in advance leaves no cash at the carrier
-    note: str | None = None  # the store's word on a returned parcel
-    back: float | None = None  # days ago a returned parcel reached the shop
+    payment: str = "cod"
+    note: str | None = None
+    back: float | None = None
 
 
 EXTRA = [
@@ -145,7 +115,7 @@ EXTRA = [
         back=4,
     ),
 ]
-FEE = Decimal("7.000")  # Chic's flat delivery fee
+FEE = Decimal("7.000")
 
 
 def _weighted(rng: random.Random, rows: list[tuple[str, int]]) -> str:
@@ -153,13 +123,10 @@ def _weighted(rng: random.Random, rows: list[tuple[str, int]]) -> str:
 
 
 def _reader(i: int, tag: str = "reader") -> str:
-    """A made-up reader as the recorder keeps one: a keyed hash (64 hex characters)."""
     return get_crypto().hmac("view_demo", f"{tag}-{i}").hex()
 
 
 def _moment(rng: random.Random, day_from: int, day_to: int, now: datetime) -> datetime:
-    """A Tunis moment between `day_from` and `day_to` days ago (the day, then the hour by weight),
-    never in the future."""
     while True:
         day = tunis_today() - timedelta(days=rng.randrange(day_from, day_to))
         hour = rng.choices(range(24), weights=HOURS)[0]
@@ -169,7 +136,6 @@ def _moment(rng: random.Random, day_from: int, day_to: int, now: datetime) -> da
 
 
 async def _views(seeder, chic, now: datetime) -> tuple[int, int]:
-    """The product views of both periods; returns (rows now, rows before)."""
     rng = random.Random(SEED)
     products = list(
         await seeder.s.scalars(
@@ -208,14 +174,12 @@ async def _views(seeder, chic, now: datetime) -> tuple[int, int]:
                 )
             )
     now_rows = VIEWS_NOW
-    # four people came from the saved page (so that place shows "moins de 5")
     for i in range(4):
         for product in rng.sample(products, 2):
             made.append(
                 row(product, _reader(i, "saved"), "saved", "tunis", _moment(rng, 0, 30, now), True)
             )
             now_rows += 1
-    # three people in Tataouine and one in Kébili ("moins de 5" for each governorate)
     for i, code in enumerate(["tataouine"] * 3 + ["kebili"]):
         product = rng.choice(products)
         made.append(
@@ -247,8 +211,6 @@ async def _searches(seeder, now: datetime) -> int:
 
 
 async def _losses(seeder, chic, now: datetime) -> tuple[int, int]:
-    """The delivery fee on Chic's returned parcels, and the extra parcels. Returns (parcels that
-    got a fee, parcels added)."""
     s = seeder.s
     owner = seeder.users["chic_owner"]
     came_back = await s.scalars(
@@ -287,7 +249,6 @@ async def _losses(seeder, chic, now: datetime) -> tuple[int, int]:
             shipped_at=shipped,
             delivered_at=done if p.status == "delivered" else None,
             closed_at=done if p.status == "returned" else None,
-            # a returned parcel reached the shop again
             return_received_at=now - timedelta(days=p.back) if p.back is not None else None,
         )
         s.add(order)
@@ -313,8 +274,6 @@ async def _losses(seeder, chic, now: datetime) -> tuple[int, int]:
 
 
 async def build_store_analysis(seeder, stores: dict[str, str]) -> None:
-    """Writes the views, the searches and the losses, then the cheat lines (see the module
-    docstring). Runs after the scenes that make Chic's orders, saves, questions and posts."""
     now = datetime.now(UTC)
     chic = await seeder.profile(stores["chic"])
     views_now, views_before = await _views(seeder, chic, now)

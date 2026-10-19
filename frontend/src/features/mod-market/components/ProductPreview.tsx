@@ -18,11 +18,6 @@ import { useCatalogue } from "./useCatalogue";
 
 type Loaded = { id: string; product: MarketProduct | null; error: unknown };
 
-/**
- * The reported product as the Marché shows it to a buyer (`GET /market/products/{id}`): photos,
- * price, the store with its link and its tier, the sheet. A product the Marché no longer shows
- * (removed, paused, a store not open) says so, with the names the report gave.
- */
 export function ProductPreview({
   productId,
   name,

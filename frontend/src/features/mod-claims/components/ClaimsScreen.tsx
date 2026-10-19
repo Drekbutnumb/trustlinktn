@@ -28,18 +28,10 @@ import { useQueues } from "../hooks";
 import { HelpDialog } from "./HelpDialog";
 import { QueueList } from "./QueueList";
 
-/** A window of the page is open: its own keys win. */
 function layerOpen(): boolean {
   return !!document.querySelector('[role="dialog"], [role="alertdialog"]');
 }
 
-/**
- * Moderation › Réclamations (no drawing: built like "Ma boutique › Messages" and "Messages"). The
- * queues of `GET /moderation/claims` as the section's parts (`?part=`), the list on the left with
- * its search, chips and order, the open case on the right (`/moderation/claims/<id>`, the `[id]`
- * page rendered as `children`). On a phone: the list, then the case. The keyboard: J / K, Enter,
- * /, R, Esc, ? (the decisions' keys belong to the case).
- */
 export function ClaimsScreen({ children }: { children: React.ReactNode }) {
   const t = useTranslations("modClaims");
   const params = useParams<{ id?: string }>();
@@ -109,7 +101,6 @@ export function ClaimsScreen({ children }: { children: React.ReactNode }) {
     [pathname, queryString, router, stage],
   );
 
-  // New claims arrive while the page is open: look again now and then (not while hidden).
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") refresh();
@@ -148,7 +139,6 @@ export function ClaimsScreen({ children }: { children: React.ReactNode }) {
     [ids, open, openId, queues, refresh, stage],
   );
 
-  // The list's keys (J / K / Enter / / / R / Esc / ?); the case listens to its own.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isShortcutTarget(e) || layerOpen()) return;

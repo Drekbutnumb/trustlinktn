@@ -30,11 +30,6 @@ import { CaseSkeleton, ListBody, ListHead, ListSkeleton, QueueRow, SplitView } f
 import { countBy, nextAfter, shortId } from "../kit/logic";
 import { AgeTag, ErrorLine, FilterChips } from "../kit/parts";
 
-/**
- * Top tiers to confirm: targets whose reviewed evidence reached "Corroborés" wait for a moderator
- * (the public sees the tier below until then). Highest score first. A claim id also opens the
- * score of its target (`?claim=`), confirmable when it waits.
- */
 export function TiersPart({ queue }: { queue: Loaded<Score[]> }) {
   const t = useTranslations("modStores");
   const tiers = useTranslations("tiers");
@@ -215,7 +210,6 @@ export function TiersPart({ queue }: { queue: Loaded<Score[]> }) {
   );
 }
 
-/** The name of the target in a row, read from its heaviest claim (the side until it is read). */
 function RowTarget({ score, fallback }: { score: Score; fallback: string }) {
   const claimId = breakdownOf(score).claims[0]?.claim_id ?? null;
   const found = useLoad(claimId, (signal) => staffCase(claimId!, signal));
@@ -230,7 +224,6 @@ function TierChip({ code, label }: { code: string; label: string }) {
   return <Chip className={cn("border-0", TIER_LOOK[asTier(code)].chipClassName)}>{label}</Chip>;
 }
 
-/** "Le score d'une réclamation": a claim id opens the score of its target. */
 function Lookup({ value, onOpen }: { value: string | null; onOpen: (id: string | null) => void }) {
   const t = useTranslations("modStores");
   const [text, setText] = useState(value ?? "");

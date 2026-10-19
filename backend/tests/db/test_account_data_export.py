@@ -1,9 +1,3 @@
-"""Mes données (ACC-7): one zip of JSON files with what TrustLinkTN keeps on her, built by a job
-from the outbox, kept for a few days, downloaded through a short link. Hard rules under test: it
-holds her own data (account, addresses, devices, disputes, orders, words, saved things, tickets,
-who looked at her record, and for a store its products and orders) and never another person's
-phone or address, the reporter of a claim against her, or a secret; one copy per day."""
-
 import io
 import json
 import uuid
@@ -93,7 +87,6 @@ async def w(api, session, signup, verified_stores) -> World:
     )
     amira = await make_person(session, signup)
     leila = await make_person(session, signup)
-    # Orders of both buyers at the store, with their delivery details (the store sees them).
     amira_order = await make_market_order(
         session,
         store_profile_id=shop.profile.id,
@@ -120,7 +113,6 @@ async def w(api, session, signup, verified_stores) -> World:
     await add_conversation(
         session, leila.user_id, shop, leila_order, [("buyer", "Message privé de Leila")]
     )
-    # Her address (the API encrypts it), a hidden account, a ticket, a rating.
     r = await api.post(
         f"{API}/addresses",
         json={
@@ -141,8 +133,6 @@ async def w(api, session, signup, verified_stores) -> World:
     r = await api.post(f"{API}/tickets", json=ACCOUNT_TICKET, headers=amira.headers)
     assert r.status_code == 201, r.text
     await add_rating(session, shop, amira.user_id, "Colis conforme, merci.")
-    # A claim of hers against the store, with a photo and the store's answer (a row, written
-    # directly: the answer needs an approved claim).
     evidence = await photo(api, amira.headers)
     r = await file_claim(api, amira.headers, shop, evidence)
     assert r.status_code == 201, r.text
@@ -160,7 +150,7 @@ async def w(api, session, signup, verified_stores) -> World:
         )
     )
     await session.flush()
-    session.add(  # every entry needs a file (a database rule)
+    session.add(
         Evidence(
             uploader_user_id=shop.user_id,
             entry_id=answer_id,
@@ -172,7 +162,6 @@ async def w(api, session, signup, verified_stores) -> World:
             uploaded_at=datetime.now(UTC),
         )
     )
-    # Her words and saves.
     post = await add_post(session, amira.user_id, "Où acheter une robe en lin ?")
     other_post = await add_post(session, leila.user_id, "Livraison à Sfax ?")
     await add_comment(session, other_post, amira.user_id, "Moi oui, tout est arrivé.")
@@ -181,7 +170,6 @@ async def w(api, session, signup, verified_stores) -> World:
     assert r.status_code == 200, r.text
     r = await api.put(f"/api/v1/stores/{shop.profile.id}/follow", headers=amira.headers)
     assert r.status_code == 200, r.text
-    # The store looked at her address (it shows in "Qui a regardé").
     session.add(
         OrderContactView(order_id=amira_order.id, viewer_user_id=shop.user_id, field="address")
     )
@@ -189,13 +177,7 @@ async def w(api, session, signup, verified_stores) -> World:
     return World(shop, robe, amira, leila, amira_order, leila_order, claim_id)
 
 
-# ---------- running the job and reading the zip ----------
-
-
 async def drain(engine, session, test_bucket) -> list[str]:
-    """The outbox dispatcher, then the worker's data-export functions (each in its own session, as
-    the worker does). Like the real worker, a job runs only after the dispatch is committed: run
-    inside the dispatch, its writes would wait on the dispatch's open transaction for ever."""
     factory = async_sessionmaker(engine, expire_on_commit=False)
     functions = {f.__name__: f for f in account_jobs.FUNCTIONS}
     calls: list[tuple[str, dict]] = []
@@ -225,7 +207,6 @@ async def latest(api, who: Person):
 
 
 async def build(api, engine, session, test_bucket, who: Person) -> dict:
-    """Asks, runs the job, and returns the ready export as `GET /me/data-export` shows it."""
     await ask(api, who)
     assert await drain(engine, session, test_bucket) == ["build_data_export_job"]
     out = await latest(api, who)
@@ -234,8 +215,6 @@ async def build(api, engine, session, test_bucket, who: Person) -> dict:
 
 
 async def read_zip(url: str) -> tuple[dict[str, object], str]:
-    """(file name -> its JSON, every JSON file's text joined) of the zip behind a download link.
-    The originals of her own evidence (`files/`) are not JSON: `read_zip_originals` reads them."""
     async with httpx.AsyncClient() as raw:
         got = await raw.get(url)
     assert got.status_code == 200, got.text
@@ -246,15 +225,11 @@ async def read_zip(url: str) -> tuple[dict[str, object], str]:
 
 
 async def read_zip_originals(url: str) -> dict[str, bytes]:
-    """The originals of her own evidence in the zip: path (`files/<id>.jpg`) -> the bytes."""
     async with httpx.AsyncClient() as raw:
         got = await raw.get(url)
     assert got.status_code == 200, got.text
     zf = zipfile.ZipFile(io.BytesIO(got.content))
     return {n: zf.read(n) for n in zf.namelist() if n.startswith("files/")}
-
-
-# ---------- asking, reading, the link ----------
 
 
 async def test_nothing_asked_yet_and_signed_out(api, session, signup):
@@ -269,7 +244,6 @@ async def test_ask_wait_ready_and_download(api, engine, session, signup, test_bu
     r = await ask(api, amira)
     queued = r.json()
     assert set(queued) == {"id", "status", "created_at"} and queued["status"] == "queued"
-    # The job is written with the row (one transaction) and waits for the worker.
     job = await session.scalar(select(OutboxJob).where(OutboxJob.job_type == "account.data_export"))
     assert job.payload == {"export_id": queued["id"]}
     waiting = await latest(api, amira)
@@ -285,9 +259,8 @@ async def test_ask_wait_ready_and_download(api, engine, session, signup, test_bu
     row = await session.scalar(select(DataExport).execution_options(populate_existing=True))
     assert row.object_key == f"exports/{amira.user_id}/{queued['id']}.zip"
     files, _ = await read_zip(ready["download_url"])
-    assert set(files) == FILES  # a buyer: no store files
+    assert set(files) == FILES
 
-    # She is told, in the bell, once.
     told = list(
         await session.scalars(
             select(Notification).where(
@@ -297,7 +270,6 @@ async def test_ask_wait_ready_and_download(api, engine, session, signup, test_bu
         )
     )
     assert len(told) == 1 and told[0].payload["export_id"] == queued["id"]
-    # Nobody else sees it: another account asks and gets its own.
     leila = await make_person(session, signup)
     assert await latest(api, leila) is None
 
@@ -311,7 +283,7 @@ async def test_one_copy_a_day(api, engine, session, signup, test_bucket):
     created = datetime.fromisoformat(first["created_at"])
     assert next_at - created == timedelta(hours=24)
     await drain(engine, session, test_bucket)
-    await ask(api, amira, expect=409)  # ready or not, the same day
+    await ask(api, amira, expect=409)
 
     await session.execute(
         update(DataExport).values(created_at=datetime.now(UTC) - timedelta(hours=25))
@@ -319,7 +291,7 @@ async def test_one_copy_a_day(api, engine, session, signup, test_bucket):
     await session.commit()
     again = (await ask(api, amira)).json()
     assert again["id"] != first["id"]
-    assert (await latest(api, amira))["id"] == again["id"]  # the latest one
+    assert (await latest(api, amira))["id"] == again["id"]
 
 
 async def test_the_limit_is_a_setting(api, session, signup):
@@ -354,7 +326,7 @@ async def test_a_copy_that_cannot_be_built_is_failed_and_does_not_block(
     row = await session.scalar(select(DataExport).execution_options(populate_existing=True))
     assert row.error and "the store is down" in row.error
     broken["on"] = False
-    await ask(api, amira)  # she may ask again at once
+    await ask(api, amira)
     await drain(engine, session, test_bucket)
     assert (await latest(api, amira))["status"] == "ready"
 
@@ -371,7 +343,6 @@ async def test_a_copy_expires_and_its_file_is_deleted(api, engine, session, sign
         update(DataExport).values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
     )
     await session.commit()
-    # Past its date it reads as expired at once, with no link, even before the cleanup runs.
     shown = await latest(api, amira)
     assert shown["status"] == "expired" and shown["download_url"] is None
 
@@ -405,9 +376,6 @@ async def test_the_files_are_cut_at_the_row_limit_and_the_manifest_says_so(
     assert files["manifest.json"]["rows_max_per_file"] == 2
 
 
-# ---------- what is in it ----------
-
-
 async def test_her_zip_holds_her_own_data(api, engine, session, signup, test_bucket, w: World):
     ready = await build(api, engine, session, test_bucket, w.amira)
     files, text = await read_zip(ready["download_url"])
@@ -439,8 +407,8 @@ async def test_her_zip_holds_her_own_data(api, engine, session, signup, test_buc
         and order["products"][0]["quantity"] == 1
     )
     assert [s["status"] for s in order["steps"]] == ["pending_confirmation", "confirmed", "shipped"]
-    assert order["steps"][0]["my_note"] == "placed by the buyer"  # her own word only
-    assert "my_note" not in order["steps"][1]  # the store's steps carry no note of the store
+    assert order["steps"][0]["my_note"] == "placed by the buyer"
+    assert "my_note" not in order["steps"][1]
     assert order["total"] and order["delivery"]["governorate"] == "ariana"
     assert [r["comment"] for r in files["ratings.json"]] == ["Colis conforme, merci."]
 
@@ -460,7 +428,7 @@ async def test_her_zip_holds_her_own_data(api, engine, session, signup, test_buc
     [entry] = filed["my_entries"]
     assert entry["type"] == "opening" and "couleur" in entry["text"]
     assert [e["kind"] for e in entry["evidence"]] == ["item_photo"]
-    assert files["disputes_answered.json"] == []  # she is not the reported side anywhere
+    assert files["disputes_answered.json"] == []
     [ticket] = files["tickets.json"]
     assert ticket["subject"] == "account" and ticket["number"].startswith("T-")
 
@@ -474,15 +442,14 @@ async def test_her_zip_holds_her_own_data(api, engine, session, signup, test_buc
     assert looked["store"]["name"] == "Chic Store" and looked["what"] == "address"
     assert looked["order"] == w.amira_order.reference
 
-    # Never another person's phone or address, her words, or a reporter's identity; no secret.
     leila_user = await session.get(User, w.leila.user_id)
     for forbidden in (
-        BUYER_ADDRESS,  # the address on the buyers' orders (the store sees it, not this zip)
+        BUYER_ADDRESS,
         BUYER_PHONE2,
         "Message privé de Leila",
         "Réponse de Leila à Amira",
-        "Oui, demain matin.",  # the store's side of her conversation
-        "Nous avons expédié",  # the store's answer to her claim
+        "Oui, demain matin.",
+        "Nous avons expédié",
         w.leila.phone.lstrip("+"),
         w.shop.profile.url,
         "storage_key",
@@ -490,13 +457,12 @@ async def test_her_zip_holds_her_own_data(api, engine, session, signup, test_buc
     ):
         assert forbidden not in text, forbidden
     assert leila_user.nickname not in text.replace(f'"nickname": "{w.leila.nickname}"', "")
-    assert w.leila.nickname in text  # (only as an account she hides)
+    assert w.leila.nickname in text
 
 
 async def test_the_stores_zip_has_its_products_and_orders_without_any_buyer(
     api, engine, session, signup, test_bucket, w: World
 ):
-    # The store was reported by Amira and answered (a row written in the fixture).
     shop = w.shop
     owner = Person("", shop.headers, shop.user_id, "")
     ready = await build(api, engine, session, test_bucket, owner)
@@ -508,14 +474,13 @@ async def test_the_stores_zip_has_its_products_and_orders_without_any_buyer(
     assert store["delivery"]["modes"] == ["carrier"]
     [product] = files["store_products.json"]
     assert product["name"] == "Robe lin beige" and product["status"] == "published"
-    assert sum(s["stock"] for s in product["stock"]) == 17  # 20 minus the 3 ordered
+    assert sum(s["stock"] for s in product["stock"]) == 17
     orders = {o["reference"]: o for o in files["store_orders.json"]}
     assert set(orders) == {w.amira_order.reference, w.leila_order.reference}
     assert orders[w.amira_order.reference]["products"][0]["product"] == "Robe lin beige"
     assert orders[w.leila_order.reference]["products"][0]["quantity"] == 2
     assert all("buyer" not in key for o in orders.values() for key in o)
 
-    # The answer it wrote as the reported side, with nobody who reported it.
     [answered] = files["disputes_answered.json"]
     assert [a["text"] for a in answered["my_answers"]] == ["Nous avons expédié la bonne couleur."]
     assert answered["direction"] == "buyer_to_seller"
@@ -529,8 +494,8 @@ async def test_the_stores_zip_has_its_products_and_orders_without_any_buyer(
         w.amira.nickname,
         w.leila.nickname,
         amira_user.nickname,
-        "Produit pas comme sur la photo",  # the reporter's title
-        "couleur de l'annonce",  # the reporter's text
+        "Produit pas comme sur la photo",
+        "couleur de l'annonce",
         "Message privé de Leila",
         "Bonjour, c'est bien expédié ?",
         str(w.amira.user_id),
@@ -538,7 +503,6 @@ async def test_the_stores_zip_has_its_products_and_orders_without_any_buyer(
         str(claim.id),
     ):
         assert forbidden not in text, forbidden
-    # Its conversations: only its own messages.
     assert {m["text"] for c in files["messages.json"] for m in c["my_messages"]} == {
         "Oui, demain matin."
     }

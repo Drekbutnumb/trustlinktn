@@ -1,8 +1,3 @@
-/**
- * "Ma boutique" › Aujourd'hui, Livraison, Réputation, Réglages (build map section 9a; contract
- * `docs/contracts/section-9a-dashboard.md`). The answers' shapes are written here as the contract
- * gives them; the store's own data only, never a buyer's phone or address.
- */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 
@@ -39,7 +34,6 @@ export interface Task {
   } | null;
   review?: { rating_id: string; order_reference: string | null; text: string | null } | null;
   product?: { id: string; name: string; stock_left: number; days_left: number | null } | null;
-  /** "Rappeler demain" is offered (a kind without a hard deadline). */
   snoozable?: boolean;
 }
 
@@ -47,7 +41,6 @@ export interface Today {
   now: string;
   groups: { key: "tonight" | "tomorrow" | "anytime"; tasks: Task[] }[];
   tiles: { to_confirm: number; to_ship: number; to_answer: number; questions: number };
-  /** Tasks the owner put off until tomorrow morning (out of the groups). */
   snoozed?: number;
   snoozed_until?: string | null;
 }
@@ -62,8 +55,6 @@ export const wentWell = (orderId: string) =>
       body: { yes: true } as never,
     }),
   );
-
-/* ---- Livraison ---- */
 
 export interface Board {
   carriers: {
@@ -95,7 +86,6 @@ export interface Board {
     waiting_over: string | number;
     paid_back_30_days: string | number;
     currency: string;
-    /** the parcels whose cash is waiting, oldest first */
     orders: {
       order_id: string;
       reference: string;
@@ -128,8 +118,6 @@ export const markCameBack = (orderId: string) =>
 export const getDelivery = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/delivery", { signal }));
 
-/* ---- Réputation ---- */
-
 export interface Reputation {
   public: { tier: unknown; facts: Record<string, unknown> };
   months: {
@@ -149,7 +137,6 @@ export interface Reputation {
     public_state: string | null;
     status: string;
     answered: boolean;
-    /** the turn to write is the store's */
     to_answer: boolean;
     deadline: string | null;
     opened_at: string;
@@ -161,7 +148,6 @@ export interface Reputation {
     created_at: string;
     replied: boolean;
     reply_text: string | null;
-    // the review as drawn (REV-1) or the older four marks
     shape: "review" | "criteria";
     stars: number;
     as_described: boolean | null;
@@ -182,15 +168,12 @@ export const replyToReview = (ratingId: string, text: string) =>
     }),
   );
 
-/* ---- Réglages ---- */
-
 export interface Rules {
   auto_confirm_in_stock: boolean;
   message_on_ship: boolean;
   call_before: Named[];
   photo_before_ship: boolean;
   weekly_summary: boolean;
-  /** "Réponse automatique la nuit" (holes 2026-10-16). */
   night_reply?: boolean;
 }
 
@@ -224,15 +207,12 @@ export const getDetails = (signal?: AbortSignal) =>
 export const saveDetails = (body: Record<string, unknown>) =>
   unwrap(api.PATCH("/api/v1/me/store/details", { body: body as never }));
 
-/** The 24 governorates (codes, names in three languages), from the stores reference. */
 export const storeReference = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/reference/stores", { signal }));
 
-/** The store's own settings (8b-2): its slug for "Voir ma page publique". */
 export const getStoreSettings = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/settings", { signal }));
 
-/** The top of Aujourd'hui (numbers only). */
 export const getGlance = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/today/glance", { signal }));
 export type Glance = Awaited<ReturnType<typeof getGlance>>;
@@ -244,7 +224,6 @@ export const confirmOrder = (orderId: string) =>
     }),
   );
 
-/** "Refuser : plus en stock" (a reason code of the setting `order_decline_reasons`). */
 export const declineOutOfStock = (orderId: string) =>
   unwrap(
     api.POST("/api/v1/me/store/orders/{order_id}/decline", {
@@ -253,16 +232,12 @@ export const declineOutOfStock = (orderId: string) =>
     }),
   );
 
-/** The delivery companies with their public numbers (all stores' parcels, never one store's). */
 export const listCarriers = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/lookup/carriers", { signal }));
 export type CarrierRow = Awaited<ReturnType<typeof listCarriers>>[number];
 
-/** The store's pages and their ownership proof (the code put on each page). */
 export const listChallenges = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/ownership-challenges", { signal }));
-
-/* ---- 9b (contract `docs/contracts/section-9b-dashboard.md`); shapes written as the contract gives them ---- */
 
 type N = string | number;
 type Name = { code: string; name: unknown };
@@ -430,13 +405,10 @@ export interface Releases {
 export const getReleases = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/releases", { signal })) as unknown as Promise<Releases>;
 
-/** "Vous et votre catégorie" (Marché › Prix): my reply time, delivery days and "comme sur la photo"
- * against the median of my category's stores (no other store named; under 5 stores: no median). */
 export const getBench = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/market/bench", { signal }));
 export type Bench = Awaited<ReturnType<typeof getBench>>;
 
-/** Questions asked often about my products, proposed as lines of my FAQ (Réglages › Réponses). */
 export const faqProposals = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/faq-proposals", { signal }));
 export type FaqProposal = Awaited<ReturnType<typeof faqProposals>>[number];
@@ -450,15 +422,12 @@ export const acceptFaq = (key: string, answer: string) =>
 export const dismissFaq = (key: string) =>
   unwrap(api.POST("/api/v1/me/store/faq-proposals/{key}/dismiss", { params: { path: { key } } }));
 
-/** The option axes and their values' words (Stock names its cells as the product window does). */
 export const optionAxes = async (signal?: AbortSignal) =>
   (await unwrap(api.GET("/api/v1/reference/catalogue", { signal }))).option_axes;
 
-/** The preparation delays a store can choose (lookup `preparation_delays`, the catalogue reference). */
 export const preparationDelays = async (signal?: AbortSignal) =>
   (await unwrap(api.GET("/api/v1/reference/catalogue", { signal }))).preparation_delays;
 
-/** Réputation › Avis, filtered and sorted (all / with a photo / "pas comme annoncé"; newest / most useful). */
 export const reputationReviews = (
   query: { filter: "all" | "photos" | "not_as_described"; sort: "newest" | "useful" },
   signal?: AbortSignal,
@@ -471,15 +440,12 @@ export const reputationReviews = (
     next_cursor: string | null;
   }>;
 
-/* ---- "Ma boutique › Messages": one inbox (DSH-3) ---- */
-
 type Schemas = components["schemas"];
 
 export type Inbox = Schemas["InboxPageOut"];
 export type InboxItem = Inbox["items"][number];
 type ThreadRaw = Schemas["InboxThreadOut"];
 
-/** One thread as the screen shows it: the messages, the context, whether it can be answered. */
 export interface InboxThread {
   title: string | null;
   kind: ThreadRaw["kind"];
@@ -537,7 +503,6 @@ function threadOf(r: ThreadRaw): InboxThread {
   };
 }
 
-/** One thread; an order's conversation is marked read once the store opened it. */
 export async function getInboxThread(key: string, signal?: AbortSignal): Promise<InboxThread> {
   const r = await unwrap(
     api.GET("/api/v1/me/store/inbox/{key}", { params: { path: { key } }, signal }),
@@ -563,13 +528,9 @@ export async function answerInbox(key: string, text: string): Promise<InboxThrea
   );
 }
 
-/** A proposed answer (the store's FAQ, a ready reply, its delivery fees; AI only with a key). */
 export const draftInbox = (key: string) =>
   unwrap(api.POST("/api/v1/me/store/inbox/{key}/draft", { params: { path: { key } } }));
 
-/* ---- holes 2026-10-16 (package "ma-boutique-products-and-tabs") ---- */
-
-/** Réputation › Avis, the next page ("Voir plus"): the same filter and sort as the first one. */
 export const reputationReviewsMore = (
   query: {
     filter: "all" | "photos" | "not_as_described";
@@ -582,19 +543,14 @@ export const reputationReviewsMore = (
     api.GET("/api/v1/me/store/reputation/reviews", { params: { query }, signal }),
   ) as unknown as ReturnType<typeof reputationReviews>;
 
-/* ---- the trust card ---- */
-
 export type TrustCard = Schemas["CardOut"];
 
-/** "Créer ma carte": one card per store (made again: the same one). */
 export const createCard = () =>
   unwrap(api.POST("/api/v1/stores/cards", { body: {} })) as Promise<TrustCard>;
 
-/** "Retirer": the link stops working (and the store leaves the suggestions and the search). */
 export const revokeCard = (cardId: string) =>
   unwrap(api.DELETE("/api/v1/stores/cards/{card_id}", { params: { path: { card_id: cardId } } }));
 
-/** The card's images: the QR (for the bio), the square post, the vertical story (PNG). */
 export const CARD_IMAGES = ["qr", "post", "story"] as const;
 export type CardImage = (typeof CARD_IMAGES)[number];
 
@@ -609,8 +565,6 @@ export async function cardImage(slug: string, kind: CardImage): Promise<Blob> {
   return (await unwrap(call)) as unknown as Blob;
 }
 
-/* ---- Aujourd'hui: "Rappeler demain", "Les remettre" ---- */
-
 export const snoozeTask = (key: string) =>
   unwrap(
     api.POST("/api/v1/me/store/today/tasks/{task_key}/snooze", {
@@ -619,8 +573,6 @@ export const snoozeTask = (key: string) =>
   );
 
 export const restoreTasks = () => unwrap(api.DELETE("/api/v1/me/store/today/snoozes"));
-
-/* ---- Réglages: the Monday summary, holidays, the pause, ready replies ---- */
 
 export const weeklyPreview = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/weekly-summary/preview", { signal }));
@@ -644,11 +596,8 @@ export const updateReply = (id: string, body: { title: string; body: string }) =
     }),
   );
 
-/* ---- Marché › Veille: follow a verified store ---- */
-
 export type DirectoryStore = Schemas["StoreCardOut"];
 
-/** Verified stores by handle or link part (the opt-in directory: stores with a trust card). */
 export const findStores = (q: string, signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/directory/stores", { params: { query: { q, limit: 8 } }, signal }));
 

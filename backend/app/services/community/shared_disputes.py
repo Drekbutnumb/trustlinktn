@@ -1,23 +1,3 @@
-"""Sharing a public dispute in a community (COM-3).
-
-A post of kind `shared_dispute` carries one public dispute (a claim against a store or a delivery
-company that has a case number and is public). What the post shows of it is the live public
-projection (`PublicDisputes.cards_of`: the buyer as "Acheteur", masked texts, masked copies of the
-proofs a moderator confirmed): never anything else, so the post can't leak what the dispute hides.
-
-Rules:
-- only a party may share it (the reporter, or the reported store / company), under their own
-  nickname, with no choice (the composer says so); one post per dispute per community;
-- a private claim (a person, a buyer, a number, a delivery agent, a seller->buyer claim), a claim
-  pulled back or dismissed, can never be shared: the answer is 404 `dispute_not_found`;
-- the post's title is the dispute's public title (masked) unless the member wrote one; no photo
-  goes in the post (the proofs are in the card: an original must never come out here);
-- the other side is told (`community.dispute_shared`);
-- in the post's replies, the reported store's own replies (written as the store; for a company,
-  its official representatives') come first.
-Comments and reactions on the post never touch a store's level, facts or ratings.
-"""
-
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -39,21 +19,19 @@ from app.services.public_disputes import PublicDisputes, listed_sql
 from app.services.settings import get_setting
 
 SHARED_KIND = "shared_dispute"
-ROLE_OF = {"claimant": "reporter", "respondent": "store"}  # a party's name in the community
+ROLE_OF = {"claimant": "reporter", "respondent": "store"}
 
 
 @dataclass
 class Shareable:
     claim: Claim
-    poster_role: str  # reporter | store
-    title: str  # the dispute's public title (masked), or its case number
+    poster_role: str
+    title: str
 
 
 async def claim_to_share(
     session: AsyncSession, user: User, community: Community, case_number: str
 ) -> Shareable:
-    """The public dispute `user` may share in `community`, or the error that says why not:
-    404 dispute_not_found (unknown, private, pulled back), 403 not_a_party, 409 already_shared."""
     case = (case_number or "").strip().upper()
     claim = await session.scalar(select(Claim).where(Claim.case_number == case, listed_sql()))
     if claim is None:
@@ -65,7 +43,7 @@ async def claim_to_share(
         select(Post.id).where(
             Post.community_id == community.id,
             Post.shared_claim_id == claim.id,
-            Post.removed_at.is_(None),  # the unique index's condition (uq_posts_shared_once)
+            Post.removed_at.is_(None),
         )
     )
     if existing is not None:
@@ -85,7 +63,6 @@ def already_shared(post_id: uuid.UUID) -> ConflictError:
 async def tell_other_side(
     session: AsyncSession, claim: Claim, post: Post, poster: User, poster_role: str, slug: str
 ) -> None:
-    """The other party is told the dispute was shared (ids and codes: the app words it)."""
     sides = await party_user_ids(session, claim)
     others = sides["respondent"] if poster_role == "reporter" else sides["claimant"]
     for user_id in dict.fromkeys(others):
@@ -98,15 +75,8 @@ async def tell_other_side(
             )
 
 
-# ---------- who is who in a post that shares a dispute ----------
-
-
 @dataclass
 class Sides:
-    """The two sides of the shared dispute, for one post: who posted (reporter | store | None when
-    the poster is no longer a party), the reported store (its profile) or the reported company's
-    official representatives."""
-
     claim_id: uuid.UUID
     poster_role: str | None
     store_profile_id: uuid.UUID | None = None
@@ -114,7 +84,6 @@ class Sides:
 
 
 async def sides_of(session: AsyncSession, posts: Sequence[Post]) -> dict[uuid.UUID, Sides]:
-    """By post id, for the posts that share a dispute (the others are not in the answer)."""
     shared = [p for p in posts if p.shared_claim_id is not None]
     if not shared:
         return {}

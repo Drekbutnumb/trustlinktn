@@ -1,8 +1,3 @@
-"""The home's Litiges side, the holes of 2026-10-16 (build map section 3, HOME-2 and HOME-4):
-"Vos échéances" with the orders' deadlines, and "Chez les boutiques suivies" with the products and
-the finished orders of the stores a reader follows. Stores and people are invented.
-"""
-
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -24,7 +19,6 @@ from tests.db.catalogue_factory import make_product
 from tests.db.market_world import open_store
 from tests.db.test_home import World, at, deadlines, due, news
 
-# The home's world (a verified store, its owner, three buyers, a stranger, a moderator).
 world = test_home.world
 
 
@@ -35,8 +29,6 @@ async def phone_identifier(session, user_id: str) -> uuid.UUID:
 
 
 async def market_order(session, w: World, *, status: str, **fields) -> Order:
-    """A Marché order of the buyer at the world's store, written directly (the timers' columns
-    are what the deadlines read)."""
     order = Order(
         reference=f"ORD-{uuid.uuid4().hex[:6].upper()}",
         store_profile_id=w.store.id,
@@ -64,12 +56,9 @@ def orders_only(body: dict) -> list[dict]:
     return [i for i in due(body) if i["kind"].startswith("order")]
 
 
-# ---------- "Vos échéances": the orders ----------
-
-
 async def test_a_placed_order_is_the_stores_to_confirm_and_the_buyers_wait(api, world, session):
     order = await market_order(session, world, status="pending_confirmation")
-    when = order.created_at + timedelta(hours=24)  # order_confirm_hours
+    when = order.created_at + timedelta(hours=24)
 
     for who, side, mine in (("owner", "store", True), ("buyer", "buyer", False)):
         body = await deadlines(api, world.h[who])
@@ -96,9 +85,8 @@ async def test_parcels_to_hand_over_are_counted_for_today_never_listed(api, worl
         2,
     )
     assert item["all_day"] is True and item["link"] == "/dashboard/orders"
-    assert item["order_id"] is None and item["order_reference"] is None  # no buyer, no number
+    assert item["order_id"] is None and item["order_reference"] is None
     assert at(item["deadline"]).astimezone(TUNIS).date() == tunis_today()
-    # A carrier order waits for the store: nothing is the buyer's.
     assert due(await deadlines(api, world.buyer)) == []
 
 
@@ -109,9 +97,8 @@ async def test_a_pickup_order_is_the_buyers_to_collect(api, world, session):
     )
     [item] = orders_only(await deadlines(api, world.buyer))
     assert (item["kind"], item["side"], item["mine"]) == ("order_pickup", "buyer", True)
-    assert at(item["deadline"]) == confirmed + timedelta(days=3)  # pickup_hold_days
+    assert at(item["deadline"]) == confirmed + timedelta(days=3)
     assert item["link"] == f"/orders/{order.id}"
-    # The store counts it with its parcels.
     [store] = orders_only(await deadlines(api, world.owner))
     assert (store["kind"], store["count"]) == ("orders_to_hand_over", 1)
 
@@ -119,13 +106,12 @@ async def test_a_pickup_order_is_the_buyers_to_collect(api, world, session):
 async def test_a_delivered_order_asks_the_buyer_received_and_the_store_waits(api, world, session):
     delivered = datetime.now(UTC) - timedelta(days=1)
     await market_order(session, world, status="delivered", delivered_at=delivered)
-    when = delivered + timedelta(days=3)  # order_auto_received_days
+    when = delivered + timedelta(days=3)
     for who, side, mine in (("buyer", "buyer", True), ("owner", "store", False)):
         [item] = orders_only(await deadlines(api, world.h[who]))
         assert (item["kind"], item["side"], item["mine"]) == ("order_received", side, mine)
         assert at(item["deadline"]) == when
 
-    # Late: it shows today, with its real time.
     session.add(Setting(key="order_auto_received_days", value=0))
     await session.commit()
     body = await deadlines(api, world.buyer)
@@ -151,21 +137,19 @@ async def test_how_it_went_until_both_answers_show(api, world, session):
         delivered_at=received,
         buyer_received_at=received,
     )
-    when = received + timedelta(days=7)  # order_outcome_days
+    when = received + timedelta(days=7)
     for who in ("buyer", "owner"):
         [item] = orders_only(await deadlines(api, world.h[who], days=14))
         assert (item["kind"], item["mine"]) == ("order_how_it_went", True)
         assert at(item["deadline"]) == when
-    assert orders_only(await deadlines(api, world.buyer, days=3)) == []  # beyond the range
+    assert orders_only(await deadlines(api, world.buyer, days=3)) == []
 
-    # The buyer answered: she waits for the store.
     order.as_pictured, order.as_pictured_at = True, datetime.now(UTC)
     await session.commit()
     [mine] = orders_only(await deadlines(api, world.buyer, days=14))
     [theirs] = orders_only(await deadlines(api, world.owner, days=14))
     assert (mine["mine"], theirs["mine"]) == (False, True)
 
-    # Both answers shown: nothing left.
     order.outcome_shown_at = datetime.now(UTC)
     await session.commit()
     assert orders_only(await deadlines(api, world.buyer, days=14)) == []
@@ -194,9 +178,6 @@ async def test_an_order_with_a_claim_has_no_how_it_went_clock(api, world, sessio
     assert orders_only(await deadlines(api, world.owner, days=14)) == []
 
 
-# ---------- "Chez les boutiques suivies": products and finished orders ----------
-
-
 async def follow_shop(session, w: World, shop, who: str = "stranger") -> None:
     session.add(StoreFollow(user_id=uuid.UUID(w.ids[who]), profile_id=shop.profile.id))
     await session.commit()
@@ -218,9 +199,8 @@ async def test_products_put_online_one_line_per_store_and_day(api, world, sessio
 
     second = await make_product(session, shop.profile.id, shop.user_id, name="Chaise en hêtre")
     [item] = await news(api, world.stranger)
-    assert item["count"] == 2 and item["product"]["id"] == str(second.id)  # the newest
+    assert item["count"] == 2 and item["product"]["id"] == str(second.id)
     assert item["link"] == f"/stores/{shop.details.slug}"
-    # Only the reader's follows, only public products.
     assert await news(api, world.buyer) == []
     await make_product(session, shop.profile.id, shop.user_id, name="Brouillon", status="draft")
     assert [i["count"] for i in await news(api, world.stranger)] == [2]
@@ -229,7 +209,7 @@ async def test_products_put_online_one_line_per_store_and_day(api, world, sessio
 async def test_a_new_price_a_promotion_and_back_in_stock(api, world, session, shop):
     product = await make_product(session, shop.profile.id, shop.user_id, name="Robe lin beige")
     old = datetime.now(UTC) - timedelta(days=40)
-    product.published_at = old  # put online long ago: not news any more
+    product.published_at = old
     await session.commit()
     await follow_shop(session, world, shop)
     assert await news(api, world.stranger) == []
@@ -260,12 +240,10 @@ async def test_a_new_price_a_promotion_and_back_in_stock(api, world, session, sh
     )
     await session.commit()
     items = await news(api, world.stranger)
-    # The newest price event of the product, and its return to stock.
     assert sorted(i["kind"] for i in items) == ["product_back", "product_price"]
     [price] = [i for i in items if i["kind"] == "product_price"]
     assert (price["price_old"], price["price_new"]) == ("79.000", "69.000")
 
-    # A product taken off the Marché takes its news with it.
     product.status = "paused"
     await session.commit()
     assert await news(api, world.stranger) == []
@@ -307,13 +285,12 @@ async def finished(session, shop, received: datetime, **fields) -> Order:
 
 async def test_finished_orders_one_line_with_the_count_reached(api, world, session, shop):
     await follow_shop(session, world, shop)
-    await finished(session, shop, datetime.now(UTC) - timedelta(days=60))  # counts, not news
+    await finished(session, shop, datetime.now(UTC) - timedelta(days=60))
     assert await news(api, world.stranger) == []
 
     newest = datetime.now(UTC) - timedelta(hours=2)
     await finished(session, shop, datetime.now(UTC) - timedelta(days=3))
     await finished(session, shop, newest)
-    # Not finished: delivered without "received", or "not received".
     await finished(session, shop, datetime.now(UTC), buyer_received_at=None)
     await finished(session, shop, datetime.now(UTC), buyer_not_received_at=datetime.now(UTC))
     [item] = await news(api, world.stranger)

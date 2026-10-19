@@ -134,7 +134,7 @@ describe("RequireAuth", () => {
 
   it("waits for /me before deciding a role requirement", () => {
     const store = createAuthStore({ channel: false });
-    store.setToken("t"); // signed in, profile not loaded yet
+    store.setToken("t");
     let result: ReturnType<typeof useRequireAuth> | null = null;
     function Probe() {
       result = useRequireAuth({ roles: ["admin"] }, { redirect: false });

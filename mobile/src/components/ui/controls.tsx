@@ -1,7 +1,3 @@
-/**
- * Inputs and pickers of the kit: Input, Segmented (the website's SegmentedSwitch), Switch row,
- * Sheet (a bottom sheet: the phone's form of the website's windows and dialogs), Toast.
- */
 import {
   createContext,
   useCallback,
@@ -45,14 +41,10 @@ import { SurfaceProvider } from "./surface";
 import { Text } from "./Text";
 import { useWindowDrag, Window } from "./window";
 
-/** A Segmented option is drawn 32 px high; its touch area is 44. */
 const SEGMENT_HEIGHT = 32;
 const SEGMENT_SLOP = hitSlopFor(SEGMENT_HEIGHT);
-/** The sheet's X is an 18 px icon; its touch area is 44 x 44. */
 const CLOSE_ICON = 18;
 const CLOSE_SLOP = hitSlopFor(CLOSE_ICON, CLOSE_ICON);
-
-/* ---------------------------------------------------------------- Input */
 
 export interface InputProps extends TextInputProps {
   ref?: Ref<TextInput>;
@@ -118,18 +110,10 @@ export function Input({ ref, label, hint, error, mono, style, multiline, ...rest
   );
 }
 
-/* ---------------------------------------------------------------- Segmented */
-
-/** The bordered pill around the options: its padding and border on each side. */
 const SEGMENT_CHROME = (3 + 1) * 2;
 
 const GLIDE = { ...SPRINGS.glide, overshootClamping: true };
 
-/**
- * The chosen option's mark (its panel and red underline): placed under the chosen option once the
- * options are measured, then it glides to the option picked (on the UI thread). Reduced motion:
- * it jumps.
- */
 function useGlide(value: string, reduced: boolean) {
   const [frames, setFrames] = useState<Record<string, { x: number; w: number }>>({});
   const x = useSharedValue(0);
@@ -160,7 +144,6 @@ function useGlide(value: string, reduced: boolean) {
   const measure = useCallback(
     (id: string, e: LayoutChangeEvent) => {
       const { x: ox, width } = e.nativeEvent.layout;
-      // the first placement before the mark is drawn (no frame without it)
       if (id === chosen.current && !placed.current) {
         placed.current = true;
         x.set(ox);
@@ -177,12 +160,6 @@ function useGlide(value: string, reduced: boolean) {
   return { ready: frame !== undefined, style, measure };
 }
 
-/**
- * The website's SegmentedSwitch. All options fit: the bordered pill, as on the website. They do
- * not fit (long words, Arabic, a narrow phone): a plain row that scrolls sideways (`ScrollRow`:
- * to the screen's edges, the trailing edge fading), never a bordered box cut in the middle of a
- * word.
- */
 export function Segmented<T extends string>({
   options,
   value,
@@ -195,11 +172,9 @@ export function Segmented<T extends string>({
   testID?: string;
 }) {
   const t = useTheme();
-  // the room it has, and the options' own width (both independent of how it is drawn)
   const [box, setBox] = useState(0);
   const [natural, setNatural] = useState(0);
   const scrolls = box > 0 && natural > 0 && natural + SEGMENT_CHROME > box;
-  // the chosen option's mark glides to the option picked (once the options are measured)
   const glide = useGlide(value, t.reducedMotion);
   const row = (
     <View
@@ -212,7 +187,6 @@ export function Segmented<T extends string>({
           style={[
             {
               position: "absolute",
-              // measured from the physical left in both directions (onLayout's x)
               left: 0,
               top: 0,
               height: SEGMENT_HEIGHT,
@@ -227,7 +201,6 @@ export function Segmented<T extends string>({
       ) : null}
       {options.map((o) => {
         const on = o.id === value;
-        // until the mark is placed, the chosen option draws its own
         const own = on && !glide.ready;
         return (
           <Pressable
@@ -270,7 +243,6 @@ export function Segmented<T extends string>({
   return (
     <View testID={testID} onLayout={(e) => setBox(Math.floor(e.nativeEvent.layout.width))}>
       {scrolls ? (
-        // 2 px of room above and below: the options' 44 px touch area reaches past the drawn box
         <ScrollRow gap={0} padY={2}>
           {row}
         </ScrollRow>
@@ -279,8 +251,6 @@ export function Segmented<T extends string>({
           horizontal
           showsHorizontalScrollIndicator={false}
           scrollEnabled={false}
-          // 2 px of room above and below (taken back by the margin, so the layout is unchanged): the
-          // options' 44 px touch area reaches past the drawn box, and a scroll view clips touches.
           style={{ flexGrow: 0, marginVertical: -2 }}
           contentContainerStyle={{ paddingVertical: 2 }}
         >
@@ -300,8 +270,6 @@ export function Segmented<T extends string>({
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- Switch row */
 
 export function SwitchRow({
   label,
@@ -333,34 +301,23 @@ export function SwitchRow({
         disabled={disabled}
         trackColor={{ false: t.colors.line, true: t.colors.red }}
         thumbColor={t.colors.text}
-        // react-native-web (the preview) reads its own prop for the on state
         {...({ activeThumbColor: t.colors.text } as object)}
       />
     </View>
   );
 }
 
-/* ---------------------------------------------------------------- Sheet */
-
 export interface SheetProps {
   open: boolean;
   onClose: () => void;
-  /** Once it has closed (its closing motion is over). */
   onClosed?: () => void;
   title?: string;
   children: ReactNode;
-  /** Fixed under the content (the confirm button). */
   footer?: ReactNode;
-  /** `false`: a decision: a press beside it and a drag down do nothing (the back button closes). */
   dismissible?: boolean;
   testID?: string;
 }
 
-/**
- * A bottom sheet: the phone's form of the website's windows (claim window, product window...).
- * It opens and closes as every window (`Window`: the page dims, the sheet rises, it follows a drag
- * down from its head, or from anywhere when its content does not scroll).
- */
 export function Sheet({
   open,
   onClose,
@@ -374,7 +331,6 @@ export function Sheet({
   const t = useTheme();
   const tc = useTranslations("common.actions");
   const insets = useSafeAreaInsets();
-  // the keyboard covers the bottom safe area: the sheet then sits right on the keyboard
   const keyboard = useKeyboardShown();
   return (
     <Window
@@ -390,7 +346,6 @@ export function Sheet({
         borderTopRightRadius: t.radii.xl,
         borderWidth: 1,
         borderColor: t.colors.lineHi,
-        // the website's bottom sheet: shadow-lg over the dimmed page (--scrim)
         boxShadow: t.shadows.lg,
         paddingBottom: (keyboard ? 0 : insets.bottom) + 8,
       }}
@@ -402,7 +357,6 @@ export function Sheet({
   );
 }
 
-/** Inside the window: its handle and title (the part that always drags it), content, footer. */
 function SheetBody({
   title,
   footer,
@@ -466,29 +420,21 @@ function SheetBody({
   );
 }
 
-/* ---------------------------------------------------------------- Toast */
-
 type ToastKind = "success" | "error" | "info";
 interface ToastApi {
   show: (message: string, kind?: ToastKind) => void;
 }
 const ToastContext = createContext<ToastApi>({ show: () => {} });
 
-/** How long a toast stays (ms). */
 const TOAST_FOR = 3200;
 const TOAST_RISE = { ...SPRINGS.rise, overshootClamping: true };
 const TOAST_OUT = Easing.bezier(...CURVES.in);
 
-/**
- * A short message at the top of the screen: it slides down from the top while it fades in, and
- * goes back up fading out (reduced motion: it only fades).
- */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = t.reducedMotion;
   const [toast, setToast] = useState<{ message: string; kind: ToastKind } | null>(null);
-  // 0 hidden .. 1 shown
   const shown = useSharedValue(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -544,7 +490,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               position: "absolute",
               start: 16,
               end: 16,
-              // under the status bar, over the screen's title row
               top: insets.top + 8,
               flexDirection: "row",
               alignItems: "center",
@@ -573,7 +518,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** `const toast = useToast(); toast.show("Enregistré", "success")`. */
 export function useToast(): ToastApi {
   return useContext(ToastContext);
 }

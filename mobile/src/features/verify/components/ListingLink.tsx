@@ -1,10 +1,3 @@
-/**
- * The two states of a pasted listing (website `verify/components/ListingLink.tsx`): "Annonce de
- * <seller>" above a report whose link was a marketplace listing (or a share link) whose public
- * page names its seller (`resolved_from`), and the panel of a listing or a share link that could
- * not be matched to a store, worded as a fact by its reason (`unresolved`), with what to do
- * instead: paste the seller's page, or send a screenshot.
- */
 import { View } from "react-native";
 
 import { Button, Icon, Text } from "@/components/ui";
@@ -14,10 +7,8 @@ import { useTheme } from "@/theme";
 
 import { unresolvedWords, type UnresolvedWhy } from "../data";
 
-/** `resolved_from`: the pasted link was a listing whose public page names its seller. */
 export type ResolvedFrom = NonNullable<StoreLookup["resolved_from"]>;
 
-/** "Annonce de <seller> · vendeur nommé par la page publique de l'annonce sur …, lue le …". */
 export function ListingFrom({ from, seller }: { from: ResolvedFrom; seller: string }) {
   const t = useTranslations("verify.listing");
   const format = useFormatter();
@@ -39,7 +30,6 @@ export function ListingFrom({ from, seller }: { from: ResolvedFrom; seller: stri
   );
 }
 
-/** A listing or a share link not matched to a store: why, then "Coller l'adresse de la page". */
 export function LinkUnresolved({
   why,
   onPastePage,
@@ -73,7 +63,6 @@ export function LinkUnresolved({
     >
       <Icon name="link" size={16} tone="muted" strokeWidth={2.2} />
       <View style={{ flex: 1, gap: 6 }}>
-        {/* the reason in its test id: the website's `data-reason` */}
         <Text weight={700} size={15} testID={`verify-unresolved-${words.reason}`}>
           {t(words.title)}
         </Text>

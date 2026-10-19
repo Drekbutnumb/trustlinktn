@@ -1,8 +1,3 @@
-# Builds ONE chapter alone (with the preamble and the references) into _<name>.pdf, then renders its pages to
-# PNG images in tools/pages/<name>/ (p001.png, ...) so they can be looked at. Several chapters can build at
-# the same time (each has its own files). Diagrams: build.ps1 -OnlyUml first, or -Uml here.
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File docs/report/tools/build-chapter.ps1 chapter3 [-Uml -Prefix c3-]
-# A thumbnail sheet of the pages: uv run python -I docs/report/tools/sheet.py docs/report/tools/pages/chapter3 1 24 out.png
 param([Parameter(Mandatory = $true)][string]$Name, [switch]$Uml, [string]$Prefix = "")
 $ErrorActionPreference = "Continue"  # tectonic and java write notices to stderr
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)

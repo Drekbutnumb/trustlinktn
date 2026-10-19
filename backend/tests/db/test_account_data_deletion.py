@@ -1,7 +1,3 @@
-"""Settings > Confidentialité > "Supprimer mon compte" (ACC-7): the request (her nickname and her
-password), signing in again cancels it (password or SMS code), the nightly job that deletes the
-account once the 14 days are over, and what stays. People and stores are invented."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -50,7 +46,6 @@ async def fresh(session, user_id: uuid.UUID) -> User:
 
 
 async def past_due(session, user_id: uuid.UUID) -> None:
-    """As if the 14 days were over."""
     await session.execute(
         update(User)
         .where(User.id == user_id)
@@ -75,13 +70,12 @@ async def test_she_types_her_nickname_and_her_password(api, session, signup):
     assert r.status_code == 400 and code(r) == "wrong_password"
     assert (await fresh(session, amira.user_id)).deletion_requested_at is None
 
-    r = await ask(api, amira, nickname=f"@{amira.nickname.upper()}")  # "@" and case ignored
+    r = await ask(api, amira, nickname=f"@{amira.nickname.upper()}")
     assert r.status_code == 200, r.text
     due = datetime.fromisoformat(r.json()["due_at"])
     assert timedelta(days=13, hours=23) < due - datetime.now(UTC) <= timedelta(days=14)
     user = await fresh(session, amira.user_id)
     assert user.deletion_requested_at is not None and user.status == "active"
-    # every device is signed out
     live = await session.scalars(
         select(Session).where(Session.user_id == amira.user_id, Session.revoked_at.is_(None))
     )
@@ -126,10 +120,10 @@ async def test_the_job_deletes_the_account_and_keeps_what_must_stay(
     post = await new_post(api, amira, title="Une robe en lin ?")
     assert (await ask(api, amira)).status_code == 200
 
-    assert await run_job(session, test_bucket) == 0  # not yet: 14 days to change her mind
+    assert await run_job(session, test_bucket) == 0
     await past_due(session, amira.user_id)
     assert await run_job(session, test_bucket) == 1
-    assert await run_job(session, test_bucket) == 0  # done once
+    assert await run_job(session, test_bucket) == 0
 
     user = await fresh(session, amira.user_id)
     assert user.status == "deleted" and user.deleted_at is not None
@@ -140,21 +134,18 @@ async def test_the_job_deletes_the_account_and_keeps_what_must_stay(
         .where(Post.id == uuid.UUID(post["id"]))
         .execution_options(populate_existing=True)
     )
-    assert removed is not None and removed.status == "removed"  # the row stays, hidden
+    assert removed is not None and removed.status == "removed"
 
-    # she cannot come back: no sign-in, and her old token no longer opens anything
     r = await login(api, amira)
     assert r.status_code == 401
     r = await api.get(API, headers=amira.headers)
     assert r.status_code in (401, 403)
-    # her nickname is free again; her number cannot sign up until a moderator frees it
     r = await api.post(f"{AUTH}/signup/start", json={"phone": amira.phone})
     assert r.status_code == 202, r.text
     r = await api.post(
         f"{AUTH}/signup/verify-phone", json={"phone": amira.phone, "code": sms.last_code()}
     )
     assert r.status_code == 409 and code(r) == "phone_account_deleted"
-    # the others are not touched
     assert (await fresh(session, leila.user_id)).status == "active"
 
 

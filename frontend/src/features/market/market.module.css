@@ -1,5 +1,3 @@
-/* The Marché (drawing home-desktop, feed = market): cards, the montage, the price tag, the strip. */
-
 .card {
   overflow: hidden;
   border: 1px solid var(--line);
@@ -55,7 +53,6 @@
   font-weight: 700;
 }
 
-/* who sells it, floating on the photo: the store on glass, then its flags */
 .glassRow {
   position: absolute;
   top: 12px;
@@ -263,7 +260,6 @@
   height: 24px;
 }
 
-/* "Commander" and the question, on glass over the photo: shown on hover or keyboard focus */
 .gridBar {
   position: absolute;
   inset-inline: 8px;
@@ -301,7 +297,6 @@
   cursor: pointer;
 }
 
-/* "Comparer": the tray at the bottom while picking */
 .tray {
   position: fixed;
   bottom: 24px;
@@ -337,7 +332,6 @@
   height: 100%;
 }
 
-/* the search box's answers while typing */
 .searchWrap {
   position: relative;
 }
@@ -417,7 +411,6 @@
   height: 104px;
 }
 
-/* Only the photo fills the tile; the price tag and the age chip keep their own corners. */
 .tileImage {
   width: 100%;
   height: 100%;
@@ -496,7 +489,6 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  /* the dimmed page is its own layer (WindowBackdrop), so the window does not fade twice */
 }
 
 .windowPanel {
@@ -508,7 +500,6 @@
   overflow: hidden;
   border: 1px solid var(--line-hi);
   border-radius: var(--r-xl);
-  /* --panel is translucent: a window sits on a solid base */
   background: var(--bg);
   box-shadow: var(--shadow-lg);
 }
@@ -518,12 +509,9 @@
   height: auto;
   min-height: 70vh;
   box-shadow: none;
-  /* clip, not hidden: the photo column below stays sticky in the page's own scroll */
   overflow: clip;
 }
 
-/* As a page the info column is as tall as its text: the photos keep a window's height and stay
-   in view while it scrolls, instead of stretching (and showing an empty frame above the photo). */
 @media (min-width: 901px) {
   .windowPage .stage {
     position: sticky;

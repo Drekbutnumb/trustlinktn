@@ -25,11 +25,6 @@ import { useListKeys } from "../useListKeys";
 import { PredictionDetail } from "./PredictionDetail";
 import { PredictionRow } from "./PredictionRow";
 
-/**
- * "IA › Propositions": every AI answer, newest first, filtered by task, source or target (a link
- * from a claim can open "everything the AI said about it"). The list on the start side, the
- * opened answer on the end side.
- */
 export function PredictionsPart({
   overview,
   round,

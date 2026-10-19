@@ -1,5 +1,3 @@
-"""GET /reference/catalogue (CAT-1): the lists a product form is built from, public."""
-
 import uuid
 
 from sqlalchemy import update
@@ -12,7 +10,7 @@ REFERENCE = f"{API}/reference/catalogue"
 
 
 async def test_the_catalogue_reference_is_public_and_complete(api):
-    r = await api.get(REFERENCE)  # no sign-in
+    r = await api.get(REFERENCE)
     assert r.status_code == 200, r.text
     body = r.json()
 
@@ -27,7 +25,7 @@ async def test_the_catalogue_reference_is_public_and_complete(api):
 
     forbidden = {c["code"] for c in body["forbidden"]}
     assert forbidden == {"medicine", "weapons", "alcohol", "tobacco", "counterfeit", "animals"}
-    assert forbidden.isdisjoint(cats)  # never offered as a category
+    assert forbidden.isdisjoint(cats)
 
     types = {t["code"]: t for t in body["types"]}
     assert types["dress"]["category_code"] == "fashion" and types["sofa"]["category_code"] == "home"
@@ -68,7 +66,7 @@ async def test_limits_follow_the_settings(api, session):
     assert limits["name_max"] == 120 and limits["description_max"] == 4000
     assert limits["facts_max"] == 20 and limits["variants_max"] == 60 and limits["low_stock"] == 2
     await set_setting(session, "product_photos_max", 3)
-    await set_setting(session, "product_name_max", 500)  # never above the column's 120
+    await set_setting(session, "product_name_max", 500)
     limits = (await api.get(REFERENCE)).json()["limits"]
     assert limits["photos_max"] == 3 and limits["name_max"] == 120
 
@@ -91,7 +89,7 @@ async def test_an_admin_edits_the_limits_with_their_minimums(api, signup, sessio
         update(User).where(User.id == uuid.UUID(user_id)).values(role_code="admin")
     )
     await session.commit()
-    admin, _ = await signup("22500001")  # signing in again picks the new role
+    admin, _ = await signup("22500001")
 
     async def put(key: str, value):
         return await api.put(f"{API}/admin/settings/{key}", json={"value": value}, headers=admin)
@@ -102,7 +100,7 @@ async def test_an_admin_edits_the_limits_with_their_minimums(api, signup, sessio
         "product_variants_max",
         "product_facts_max",
     ):
-        r = await put(key, 0)  # 0 would break the product window
+        r = await put(key, 0)
         assert r.json()["error"]["code"] == "invalid_setting", key
     assert (await put("product_name_max", 5)).json()["error"]["code"] == "invalid_setting"
     for key, value in (

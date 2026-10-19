@@ -22,11 +22,6 @@ import { useAccountNames, useKeys, useOnRefresh, useQueryState } from "../hooks"
 import { ListRow, PickHint, ShortcutBar, SplitView } from "../layout";
 import { AuditDetail } from "./AuditDetail";
 
-/**
- * Journal: the audit log, newest first. Filters (who: an account id or "me"; what: an action
- * prefix, ready ones as chips; on what: a target id) live in the address so a link opens the same
- * view; pages load by cursor (the time of the last row). The opened row (`?id=`) on the right.
- */
 export function AuditPart() {
   const t = useTranslations("modSystem.audit");
   const q = useQueryState();
@@ -225,7 +220,6 @@ export function AuditPart() {
   );
 }
 
-/** A filter typed then applied with Enter (or when the field is left). */
 function FilterInput({
   label,
   placeholder,
@@ -246,7 +240,6 @@ function FilterInput({
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   if (seen !== value) {
-    // The address changed (a chip, "same actor"…): show what is applied.
     setSeen(value);
     setText(value);
   }

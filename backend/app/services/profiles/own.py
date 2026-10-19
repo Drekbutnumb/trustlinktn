@@ -1,14 +1,3 @@
-"""My profile: `GET` / `PATCH /me/profile` (ACC-1).
-
-She writes one line about herself (120 characters), picks one of the six tints, sets her
-governorate and flips two switches (show "n commandes terminées", show the governorate). The line
-shows next to her nickname everywhere her profile is opened, so it follows the community text
-rules, stricter: a phone number is refused (like in a post) and so is a label word, whatever the
-setting `community_label_words_action` says (a profile line is not a place for a warning):
-`422 phone_number_not_allowed` / `422 accusation_not_allowed` with `field: "bio"` and the spans.
-Unknown tint or governorate: `422 invalid_tint` / `422 invalid_governorate`.
-"""
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.profile_schemas import MyProfileIn, MyProfileOut
@@ -53,7 +42,6 @@ class OwnProfileService:
         )
 
     async def update(self, user: User, body: MyProfileIn) -> MyProfileOut:
-        """Changes the fields sent (null, or an empty line, clears one). The caller commits."""
         changes = body.model_dump(exclude_unset=True)
         if "bio" in changes:
             user.bio = await self._bio(changes["bio"])
@@ -71,18 +59,15 @@ class OwnProfileService:
             if value is not None:
                 prefs[key] = bool(value)
         if "governorate_code" in changes or changes.get("switches"):
-            # a new dict: JSONB change tracking sees the assignment
             user.preferences = {**(user.preferences or {}), "profile": prefs}
         await self.s.flush()
         return await self.get(user)
 
-    # ---------- the fields ----------
-
     async def _bio(self, raw: str | None) -> str | None:
-        text = " ".join((raw or "").split())  # no line breaks, no runs of spaces
+        text = " ".join((raw or "").split())
         if not text:
             return None
-        await ensure_allowed(self.s, bio=text)  # phone numbers (and labels unless "warn")
+        await ensure_allowed(self.s, bio=text)
         words = [str(w) for w in await get_setting(self.s, "label_words")]
         found = find_label_words(text, words)
         if found:

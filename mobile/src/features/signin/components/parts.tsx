@@ -1,10 +1,3 @@
-/**
- * The small parts the "Code SMS" tab, "Mot de passe oublié" and the password tab share (the
- * website's components/sms/* and forgot/PasswordRules), drawn for touch: the "+216" number row and
- * the six code boxes (the kit's, with the sign-in's number and buzz), the status line under them,
- * the red error lines and box, the "no account" notice, the rules and the strength bar. The
- * password field, the badges and the brand pieces come from the kit.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ActivityIndicator, TextInput, View } from "react-native";
@@ -32,8 +25,6 @@ import { formatClock, secondsUntil, useNow } from "../web/components/sms/time";
 import type { CodeState } from "../web/components/sms/types";
 import { PASSWORD_MIN, type NewPasswordRule } from "../web/components/forgot/password";
 
-/* ---------------------------------------------------------------- number row */
-
 export interface PhoneRowProps {
   digits: string;
   onChange: (raw: string, caret: number | null) => void;
@@ -46,7 +37,6 @@ export interface PhoneRowProps {
   testID?: string;
 }
 
-/** The kit's "+216" row with the sign-in's number: typed as `22 123 456`, focused when asked. */
 export function PhoneRow({
   digits,
   onChange,
@@ -78,8 +68,6 @@ export function PhoneRow({
   );
 }
 
-/* ---------------------------------------------------------------- code boxes */
-
 export interface CodeBoxesProps {
   label: string;
   code: string;
@@ -88,10 +76,6 @@ export interface CodeBoxesProps {
   readOnly: boolean;
 }
 
-/**
- * The kit's code boxes on the sign-in card: the phone fills them from the SMS by itself, the flow
- * sends the code at the 6th digit. A wrong code buzzes; an accepted one buzzes softly.
- */
 export function CodeBoxes({ label, code, codeState, onChange, readOnly }: CodeBoxesProps) {
   useEffect(() => {
     if (codeState === "wrong" || codeState === "locked") haptic("error");
@@ -112,13 +96,10 @@ export function CodeBoxes({ label, code, codeState, onChange, readOnly }: CodeBo
   );
 }
 
-/* ---------------------------------------------------------------- errors */
-
 function ErrorFrame({ children }: { children: ReactNode }) {
   return <KitErrorLine testID="signin-error">{children}</KitErrorLine>;
 }
 
-/** `signin.errors.<code>`, or the `rate_limited` countdown when the API said when to retry. */
 export function ErrorLine({
   code,
   retryAt = null,
@@ -154,7 +135,6 @@ function RetryCountdown({ retryAt }: { retryAt: number }) {
   );
 }
 
-/** The red box of a refused password sign-in (the website's `ErrorBox`). */
 export function ErrorBox({ title, children }: { title: string; children?: ReactNode }) {
   const t = useTheme();
   return (
@@ -188,7 +168,6 @@ export function ErrorBox({ title, children }: { title: string; children?: ReactN
   );
 }
 
-/** An underlined link inside a sentence (`changer`, `connectez-vous par code SMS`). */
 export function InlineLink({
   children,
   onPress,
@@ -216,8 +195,6 @@ export function InlineLink({
   );
 }
 
-/* ---------------------------------------------------------------- code status */
-
 export interface CodeStatusProps {
   codeState: CodeState;
   attemptsLeft: number;
@@ -231,7 +208,6 @@ export interface CodeStatusProps {
   resendIn?: number;
 }
 
-/** The line under the boxes, and "Recevoir un nouveau code" when one is needed (the website's). */
 export function CodeStatus({
   codeState,
   attemptsLeft,
@@ -322,12 +298,6 @@ export function CodeStatus({
   );
 }
 
-/* ---------------------------------------------------------------- no account */
-
-/**
- * The code was right but the number has no account: create one, or use another number. The
- * number never goes into the link.
- */
 export function NoAccount({ onChangeNumber }: { onChangeNumber: () => void }) {
   const t = useTranslations("signin.sms.noAccount");
   const theme = useTheme();
@@ -367,9 +337,6 @@ export function NoAccount({ onChangeNumber }: { onChangeNumber: () => void }) {
   );
 }
 
-/* ---------------------------------------------------------------- rules + strength */
-
-/** The three rules under the new password: red with a cross until met, then green with a check. */
 export function PasswordRules({ rules }: { rules: NewPasswordRule[] }) {
   const t = useTranslations("signin.forgot.rules");
   const theme = useTheme();
@@ -407,10 +374,6 @@ export function PasswordRules({ rules }: { rules: NewPasswordRule[] }) {
   );
 }
 
-/**
- * The strength bar: red until every rule passes, then green; its fill slides (the kit's
- * ProgressFill) unless less motion.
- */
 export function StrengthBar({ score, ok }: { score: number; ok: boolean }) {
   const t = useTheme();
   return (
@@ -433,7 +396,6 @@ export function StrengthBar({ score, ok }: { score: number; ok: boolean }) {
   );
 }
 
-/** A section label of a field, with something on its end (the kind chip, "Mot de passe oublié ?"). */
 export function FieldLabel({ children, end }: { children: string; end?: ReactNode }) {
   return (
     <View
@@ -453,7 +415,6 @@ export function FieldLabel({ children, end }: { children: string; end?: ReactNod
   );
 }
 
-/** A small round dot in a colour token (the "last used" mark, the unread chip). */
 export function Dot({ tone, size = 6 }: { tone: "green" | "red"; size?: number }) {
   const t = useTheme();
   return (

@@ -8,17 +8,12 @@ import { ApiError } from "@/lib/api";
 import { getReview, listToReview, type QueueItem, type Review } from "./api";
 import { actionOf, OWN_ERRORS, PARTS, type Part, type ShortcutAction } from "./data";
 
-/** A key press meant for a field (the page's keys stay quiet while one is typed in). */
 function typing(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el || typeof el.tagName !== "string") return false;
   return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 }
 
-/**
- * The page's keys (`SHORTCUTS` in data.ts): one listener on the window, quiet while a field has
- * the focus, a dialog is open or a modifier is held. `onPart` gets the digits 1..4.
- */
 export function useKeys(
   handlers: Partial<Record<ShortcutAction, () => void>>,
   options: { enabled?: boolean; onPart?: (part: Part) => void } = {},
@@ -42,7 +37,6 @@ export function useKeys(
       }
       const action = actionOf(e.key);
       if (!action) return;
-      // Enter on a button or a link keeps its own meaning
       if (action === "open" && (e.target as HTMLElement | null)?.closest?.("button, a")) return;
       const run = ref.current.handlers[action];
       if (!run) return;
@@ -58,14 +52,12 @@ type OwnError = (typeof OWN_ERRORS)[number];
 const isOwnError = (code: string): code is OwnError =>
   (OWN_ERRORS as readonly string[]).includes(code);
 
-/** The words of an API error: this page's own for its codes, else the app's, else a generic line. */
 export function useErrorText() {
   const t = useTranslations("modEvidence.errors");
   const codes = useTranslations("errors.codes");
   return useCallback(
     (error: unknown): string => {
       const code = error instanceof ApiError ? error.code : "network_error";
-      // each code of OWN_ERRORS has its words under modEvidence.errors (read by the code)
       if (isOwnError(code)) return t(code);
       if (codes.has(code as "forbidden")) return codes(code as "forbidden");
       return t("generic");
@@ -74,7 +66,6 @@ export function useErrorText() {
   );
 }
 
-/** The queue (oldest first, as the API sends it); `reload()` asks again without blanking it. */
 export function useQueue(enabled: boolean, limit: number) {
   const [state, setState] = useState<{ items: QueueItem[] | null; error: unknown }>({
     items: null,
@@ -96,11 +87,6 @@ export function useQueue(enabled: boolean, limit: number) {
   return { ...state, reload };
 }
 
-/**
- * One opened file. The API logs each opening (the original is shown), so the page opens a file
- * only when asked and keeps it while it changes it in place (`update`). A new `fresh` value (the
- * queue saw its processing end) asks for it again.
- */
 export function useReview(id: string | null, enabled: boolean, fresh = "") {
   const [state, setState] = useState<{ id: string; review: Review | null; error: unknown } | null>(
     null,

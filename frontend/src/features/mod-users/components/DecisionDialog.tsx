@@ -20,11 +20,6 @@ import { cn } from "@/lib/utils";
 
 import { useErrorText } from "../hooks";
 
-/**
- * The frame of every decision on an account: a title, the facts of what will change, the form,
- * Cancel / Confirm (Ctrl + Entrée confirms). The API's refusal shows inside, in its own words; the
- * dialog closes only once the API said yes.
- */
 export function DecisionDialog({
   title,
   description,
@@ -120,7 +115,6 @@ export function DecisionDialog({
   );
 }
 
-/** One choice of a list of choices (a kind of sanction, a role), as a radio card. */
 export function Choice({
   name,
   checked,

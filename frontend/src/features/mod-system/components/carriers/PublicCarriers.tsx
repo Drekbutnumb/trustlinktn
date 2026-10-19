@@ -9,10 +9,6 @@ import { ErrorLine, ListSkeleton } from "../common";
 import { useLoad } from "../hooks";
 import { CarrierFacts } from "./CarrierFacts";
 
-/**
- * Transporteurs for a moderator: the active delivery companies with the facts everyone sees
- * (`GET /lookup/carriers`). Adding one, its representatives and "active" are an administrator's.
- */
 export function PublicCarriers() {
   const t = useTranslations("modSystem.carriers");
   const load = useLoad(publicCarriers, "public-carriers");

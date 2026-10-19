@@ -17,11 +17,6 @@ import { RecorderDialog } from "./Recorder";
 const LINK =
   "h-8 border-0 bg-transparent p-0 text-[13px] font-bold text-text hover:underline disabled:opacity-50";
 
-/**
- * "Mes preuves" on one order (the order page's right column): what is kept for it, "Garder une
- * preuve" (files kept with the order), "Filmer le déballage" (the buyer) or "Filmer l'emballage"
- * (the store, while the order is packed). Private to the account: the other side never sees it.
- */
 export function OrderProofs({
   orderId,
   side,
@@ -29,7 +24,6 @@ export function OrderProofs({
 }: {
   orderId: string;
   side: Side;
-  /** The order's status (a store films its packing in `packing_order_states` only). */
   status: string;
 }) {
   const t = useTranslations("proofs.order");

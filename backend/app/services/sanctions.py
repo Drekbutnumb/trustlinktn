@@ -1,15 +1,3 @@
-"""User sanctions: restrict filing, lookups, or the whole account.
-
-Who can do what:
-- moderators: filing / lookup suspensions and buyer-report revocations on regular users
-- admin: everything, including account suspension and sanctioning staff
-- nobody sanctions themselves
-Account suspension also signs the user out everywhere.
-The user is notified (sanction.imposed) and sees their sanctions in GET /me/sanctions
-(never who imposed them), with what can still be appealed.
-Replying to claims against you is never blocked by a filing suspension (right of reply).
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -28,8 +16,6 @@ from app.services.inbox import notify_user
 from app.services.permissions import is_staff
 from app.services.push.devices import revoke_push_devices
 
-# buyer_checks_revoked: a store loses the buyer reports (a leaked report, services/buyer_reports);
-# its other lookups stay.
 MODERATOR_KINDS = {"filing_suspended", "lookups_suspended", "buyer_checks_revoked"}
 
 
@@ -52,15 +38,12 @@ def is_active(sanction: UserSanction, now: datetime | None = None) -> bool:
 
 @dataclass
 class OwnSanction:
-    """A sanction as its user sees it (GET /me/sanctions): never who imposed it."""
-
     sanction: UserSanction
     active: bool
-    appeal: Appeal | None  # the user's appeal of it (one per sanction)
+    appeal: Appeal | None
 
     @property
     def appealable(self) -> bool:
-        """Same rule as AppealService: an active sanction, not appealed yet."""
         return self.active and self.appeal is None
 
 
@@ -85,7 +68,7 @@ async def revoke_all_sessions(
     for s in rows:
         s.revoked_at, s.revoked_reason = now, reason
         await redis.set(revoked_key(s.id), "1", ex=ttl)
-    await revoke_push_devices(session, user_id, reason, now=now)  # every phone of hers stops
+    await revoke_push_devices(session, user_id, reason, now=now)
     await session.flush()
     return len(rows)
 
@@ -124,7 +107,6 @@ class SanctionService:
             target.status = "suspended"
             await revoke_all_sessions(self.s, self.redis, target.id, "suspended")
         await self.s.flush()
-        # The user finds it (and can appeal it) in GET /me/sanctions.
         await notify_user(
             self.s, target.id, "sanction.imposed", {"sanction_id": str(sanction.id), "kind": kind}
         )
@@ -184,7 +166,6 @@ class SanctionService:
         )
 
     async def own(self, user_id: uuid.UUID) -> list[OwnSanction]:
-        """The user's own sanctions, active and past, newest first, with their appeal."""
         sanctions = await self.for_user(user_id)
         appeals = {
             a.target_id: a
@@ -203,7 +184,6 @@ class SanctionService:
 
 
 async def end_expired_account_suspensions(session: AsyncSession) -> int:
-    """Cron: a timed account suspension that ran out gives the account back."""
     users = list(
         await session.scalars(select(User).where(User.status == "suspended").with_for_update())
     )

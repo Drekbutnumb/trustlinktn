@@ -8,9 +8,6 @@ import type { Reference, StoreLookup } from "@/lib/api";
 import fr from "../../../../messages/fr.json";
 import { LandingPage } from "../components/LandingPage";
 
-/* ---- test doubles ----------------------------------------------------------------------- */
-
-// next-intl's Link reads the current path from Next: pretend we are on the French landing.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/", useParams: () => ({ locale: "fr" }) };
@@ -53,7 +50,6 @@ const REFERENCE: Reference = {
   },
 };
 
-// No network: `POST /lookup/store` and `GET /reference` answer from here.
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return {
@@ -69,7 +65,6 @@ vi.mock("@/lib/api", async (importOriginal) => {
   };
 });
 
-/** `tiktok.com/@bestdeals.tn.demo` of the demo seed: 3 independent reviewed claims. */
 const CORROBORATED: StoreLookup = {
   kind: "store",
   display: "tiktok.com/@bestdeals.tn.demo",
@@ -116,8 +111,6 @@ const CORROBORATED: StoreLookup = {
   since_last_check: null,
 };
 
-/* ---- helpers ---------------------------------------------------------------------------- */
-
 function renderLanding() {
   return render(
     <NextIntlClientProvider locale="fr" messages={fr} timeZone="Africa/Tunis">
@@ -148,8 +141,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/* ---- tests ------------------------------------------------------------------------------ */
-
 describe("LandingPage", () => {
   it("renders the drawing's sections in order: hero + console, how we verify with the level map, roles", () => {
     const { container } = renderLanding();
@@ -161,7 +152,6 @@ describe("LandingPage", () => {
     expect(within(verif as HTMLElement).getByRole("heading", { level: 2 })).toHaveTextContent(
       "De la preuve au résultat public, en cinq étapes",
     );
-    // The level map sits inside the "Comment on vérifie" section, as in the drawing.
     expect(verif!.contains(levelMap())).toBe(true);
     expect(levelMap()).not.toHaveAttribute("data-current-tier");
     expect(screen.getByRole("region", { name: fr.roles.sectionLabel })).toBeInTheDocument();
@@ -189,8 +179,6 @@ describe("LandingPage", () => {
     expect(levelMap()).toHaveAttribute("data-current-tier", "corroborated");
     expect(screen.getAllByText("résultat du scan").length).toBeGreaterThan(0);
 
-    // "Nouveau scan" empties the box and hands it the focus its button gives up; the drawing
-    // keeps the last result on the map.
     fireEvent.click(screen.getByRole("button", { name: "Nouveau scan" }));
     expect(consoleEl()).toHaveAttribute("data-phase", "idle");
     expect(scanInput()).toHaveValue("");
@@ -207,7 +195,6 @@ describe("LandingPage", () => {
     await advance(0);
     expect(scanInput()).toHaveValue("tiktok.com/@bestdeals.tn.demo");
     expect(consoleEl()).toHaveAttribute("data-phase", "scanning");
-    // The chip unmounts with the theatre: keyboard focus stays in the console, not on <body>.
     expect(consoleEl()).toHaveFocus();
   });
 

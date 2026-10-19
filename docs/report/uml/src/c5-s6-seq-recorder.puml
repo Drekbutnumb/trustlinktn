@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Five lifelines: the API routes, RecorderService and EvidenceService are one controller.
 mainframe sd Film an unboxing video with the server's time and fingerprint
 autonumber
 

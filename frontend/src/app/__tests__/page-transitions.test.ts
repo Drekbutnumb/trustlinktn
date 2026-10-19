@@ -1,9 +1,3 @@
-/**
- * Every page moves the same way: each `page.tsx` under src/app/[locale] draws itself inside
- * `<PageTransition>` (components/motion), so a navigation crossfades its content while the frame
- * stays still. The only pages without it draw nothing: they send on to another page (`redirect`)
- * or to the 404 (`notFound`), and that page carries the transition.
- */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
@@ -19,7 +13,6 @@ function pages(dir: string): string[] {
   });
 }
 
-/** The page's own body draws nothing: it only redirects or calls notFound(). */
 function drawsNothing(source: string): boolean {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   return !/return\s*\(?\s*</.test(code) && /\b(redirect|notFound)\(/.test(code);

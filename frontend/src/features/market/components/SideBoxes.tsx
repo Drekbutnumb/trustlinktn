@@ -14,11 +14,6 @@ import { JOURNEY, journeyDone } from "../rules";
 
 const K = "m-0 font-mono text-[11px] tracking-[0.12em] text-red-text uppercase";
 
-/**
- * "Votre commande" on the Marché's right column (drawing home-desktop, Marché v3): the latest order
- * on its way as four steps (passée, confirmée, remise au livreur, chez vous), a link to it and to
- * "Mes commandes". Nothing when no order is on its way.
- */
 export function OrderBox() {
   const t = useTranslations("market.order");
   const locale = useLocale();
@@ -109,8 +104,6 @@ export function OrderBox() {
   );
 }
 
-/** The kinds of "À vous" a store sees on the Marché (orders and its store); the rest is on its
- * home and in "Ma boutique". */
 const STORE_KINDS = [
   "order_confirm",
   "orders_to_ship",
@@ -119,7 +112,6 @@ const STORE_KINDS = [
 ] as const;
 type StoreKind = (typeof STORE_KINDS)[number];
 
-/** Where each kind goes when it has no order of its own: a tab of "Ma boutique". */
 const KIND_TAB: Record<StoreKind, Parameters<typeof dashboardHref>[0]> = {
   order_confirm: "orders",
   orders_to_ship: "orders",
@@ -127,10 +119,6 @@ const KIND_TAB: Record<StoreKind, Parameters<typeof dashboardHref>[0]> = {
   photo_elsewhere: "today",
 };
 
-/**
- * A store on the Marché (decision "Marché v4"): its own small "À vous" (`GET /me/todo`, orders and
- * store items only) and the way to its dashboard. No numbers or analysis here.
- */
 export function StoreTodoBox() {
   const t = useTranslations("market.todo");
   const [todo, setTodo] = useState<Todo | null>(null);

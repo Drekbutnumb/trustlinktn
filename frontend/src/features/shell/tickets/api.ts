@@ -1,8 +1,3 @@
-/**
- * The ticket window's calls (build map TKT-1; contract `docs/contracts/section-7b-messages-tickets.md`):
- * subjects and reasons (lookups), the things met recently for "Lequel, exactement ?", private proofs
- * (evidence rows), sending.
- */
 import { api, unwrap } from "@/lib/api";
 import { uploadEvidence } from "@/lib/api/uploads";
 
@@ -29,12 +24,10 @@ export function sendTicket(body: {
   return unwrap(api.POST("/api/v1/me/tickets", { body }));
 }
 
-/** A proof file: a private evidence row (never public, never shown to the reported side). */
 export function uploadProof(file: File, kind: string) {
   return uploadEvidence(file, { kind });
 }
 
-/** Label words in the text (the community's check: a hint, the server decides). */
 export function checkTicketText(text: string, signal?: AbortSignal) {
   return unwrap(api.POST("/api/v1/content-check", { body: { text }, signal }));
 }

@@ -12,13 +12,6 @@ import { cn } from "@/lib/utils";
 import { saveProfile, type MyProfile, type RecordView } from "../api";
 import { MATRIX, SHORTCUTS, type Eye } from "../data";
 
-/**
- * The profile's side (drawing profile-desktop): for her, "Qui voit quoi" with her two switches,
- * "Qui a regardé" (every store that saw her record, her phone or her address, and why: the whole
- * list, a page at a time), and her shortcuts with the guide "Premiers pas" (the phone has no account
- * menu: this is its way in); for a store inside an order, that order and "Un problème avec cette
- * commande ?".
- */
 export function ProfileSide({
   eye,
   isMe,
@@ -34,7 +27,6 @@ export function ProfileSide({
   mine: MyProfile | null;
   onSaved: (m: MyProfile) => void;
   views: RecordView[];
-  /** More of "Qui a regardé" to read (`next_cursor`). */
   viewsMore?: boolean;
   onMoreViews?: () => Promise<void>;
   storeOrder: { id: string; reference: string; status: string } | null;
@@ -272,7 +264,6 @@ export function ProfileSide({
             <span className="text-[13.5px] font-bold">{t(`shorts.${s.key}`)}</span>
           </Link>
         ))}
-        {/* the guide "Premiers pas" (the home's old tour, "relancer depuis le profil") */}
         <button
           type="button"
           disabled={guide.active}

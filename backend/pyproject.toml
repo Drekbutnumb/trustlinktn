@@ -38,11 +38,6 @@ ocr-paddle = [
 
 [tool.uv]
 package = false
-# rapidocr pulls opencv-python (5.x, GUI build); we use opencv-python-headless <5 (Haar
-# face data), which provides the same cv2 module. Never install the GUI build.
-# The optional PaddleOCR engine (extra "ocr-paddle") asks for opencv-contrib-python 4.10,
-# another build of the same cv2 module: blocked too (two packages writing cv2/ break it);
-# app/services/ocr_paddle.py lets PaddleX use the headless build.
 override-dependencies = [
     "opencv-python; sys_platform == 'never'",
     "opencv-contrib-python; sys_platform == 'never'",

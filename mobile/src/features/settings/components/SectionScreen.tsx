@@ -1,9 +1,3 @@
-/**
- * One section of "Paramètres" (`/settings/<key>`; website: SettingsScreen's panel): its number,
- * icon and colour, its rows, and the way to the section before and after. A section of the other
- * audience falls back to its neighbour, as on the website. Phone touch: pull to refresh reads
- * every part again; the section's main action (a new ticket, a new address) sits at the bottom.
- */
 import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
@@ -115,7 +109,6 @@ function Section({
         testID="address-add"
       />
     ) : null;
-  // "Enregistré · Annuler" rides above the section's main action for five seconds
   const footer =
     undo.bar || main ? (
       <View style={{ gap: 8 }}>
@@ -221,7 +214,6 @@ function Section({
   );
 }
 
-/** A section's part the guide "Premiers pas" lights up (its `anchor`, the website's `data-guide`). */
 function GuidePart({ anchor, children }: { anchor: string; children: ReactNode }) {
   return <View {...useGuideAnchor(anchor)}>{children}</View>;
 }

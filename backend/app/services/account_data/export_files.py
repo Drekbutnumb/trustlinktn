@@ -1,11 +1,3 @@
-"""The files part of "Mes données": the other files she uploaded herself (a draft's, a receipt for a
-rating, a photo of a parcel, ...) that no dispute entry or ticket of the other parts listed.
-
-The files of her disputes and tickets are listed where they belong (`export_disputes`); this part
-lists the rest, so every original she uploaded is in the zip under `files/` and in one list. Only
-her own uploads: another person's file is never read here, and a masked copy never goes in.
-"""
-
 from typing import Any
 
 from sqlalchemy import select

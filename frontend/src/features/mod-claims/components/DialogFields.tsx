@@ -20,7 +20,6 @@ type OutcomeRef = Reference["claim_outcomes"][number];
 const selectClass =
   "h-10 w-full rounded-md border border-line bg-input px-2.5 text-[13.5px] text-text";
 
-/** Approve: the moderator confirms the reported number / store appears in the evidence (required). */
 export function ApproveFields({
   c,
   targetOk,
@@ -85,7 +84,6 @@ export function ApproveFields({
   );
 }
 
-/** Classify: the types that fit who reported whom (GET /reference). */
 export function ClassifyFields({
   types,
   current,
@@ -136,7 +134,6 @@ export function ClassifyFields({
   );
 }
 
-/** Outcome: contested (needs both answers) or dismissed; the written reason follows. */
 export function OutcomeFields({
   claim,
   outcomes,
@@ -190,7 +187,6 @@ export function OutcomeFields({
   );
 }
 
-/** Hide: the entry as it is (it stays stored, staff still see it). */
 export function HideFields({ entry }: { entry: CaseEntry }) {
   const t = useTranslations("modClaims.dialogs.hide");
   return (
@@ -206,7 +202,6 @@ export function HideFields({ entry }: { entry: CaseEntry }) {
   );
 }
 
-/** Confirm a top tier: from the current tier to the proposed one. */
 export function ConfirmTierFields({ score }: { score: TargetScore }) {
   const tiers = useTranslations("tiers");
   const t = useTranslations("modClaims.dialogs.confirm_tier");
@@ -236,7 +231,6 @@ export function ConfirmTierFields({ score }: { score: TargetScore }) {
   );
 }
 
-/** What the publication did: the files now public, the ones still to review (each opens its page). */
 export function PublishResultView({ result }: { result: PublishResult }) {
   const t = useTranslations("modClaims.dialogs.publish");
   return (

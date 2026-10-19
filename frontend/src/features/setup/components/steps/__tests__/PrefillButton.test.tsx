@@ -1,8 +1,3 @@
-/**
- * "Remplir depuis ma page" on the first step (drawing start-desktop `fillFromPage`, STO-8): the
- * button's words as drawn, pressed once filled, the facts under it, "Enregistrer" / "Annuler",
- * the other states, in the three languages; never for a store born here.
- */
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";

@@ -1,17 +1,3 @@
-"""Admin: the words of the other lookup lists in /moderation/system > Listes (the claim lists have
-their own routes in admin.py). Every change is audited.
-
-- `GET /admin/lists/{list_key}`: what may change in the list and every row, inactive ones too.
-- `PATCH /admin/lists/{list_key}/{code}`: a row's name in fr / ar / en, its description in fr /
-  ar / en where the list has one, its `active` flag where the list can be switched. A code is
-  never renamed or deleted; a new row comes with a migration that words it.
-
-The lists: report reasons, post kinds, reaction kinds, payment methods, platforms, roles (words
-only), store states, identifier types, edge reasons, verification kinds.
-
-Logic: app/services/lookup_words.py (the registry `ADMIN_LISTS`: adding a list is one line).
-"""
-
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path
@@ -24,7 +10,6 @@ from app.services.lookup_words import ADMIN_LISTS, admin_list, admin_row, update
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 Admin = Annotated[User, Depends(require_role("admin"))]
-# The lists of the registry (an unknown one is refused before the route runs).
 ListKey = Literal[tuple(ADMIN_LISTS)]  # type: ignore[valid-type]
 Code = Annotated[str, Path(pattern=r"^[a-z0-9_]{2,32}$")]
 
@@ -76,7 +61,6 @@ async def get_admin_lookup_list(
 ) -> AdminLookupListOut:
     """Admin. Every row of the list with its words in fr / ar / en and, where the list has
     them, its descriptions and its on/off flag; what may change in it.
-
     Errors: `403 forbidden`, `422 invalid_input` (not one of the lists)."""
     return AdminLookupListOut(**await admin_list(session, list_key))
 
@@ -92,7 +76,6 @@ async def update_admin_lookup_row(
     """Admin. Only the languages sent change; `active` only where the list is `switchable`.
     Logged in the audit log (`lookup.update`, target type: the list, target id: the code,
     detail: each column from / to). Returns the row.
-
     Errors: `403 forbidden`, `404 not_found` (no such code), `422 invalid_input` (a blank or too
     long word, a description in a list without one, `active` in a list that can't be switched),
     `422 kept_active` (switching off a code the app relies on), `422 accusation_not_allowed` /

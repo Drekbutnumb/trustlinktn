@@ -10,11 +10,6 @@ import { PullProvider, usePullHub } from "./parts";
 import { ReputationTab } from "./ReputationTab";
 import { SettingsTab } from "./SettingsTab";
 
-/**
- * The six "Ma boutique" tabs of this feature, each in the shared frame (dashboard-a's
- * DashboardFrame: the gate `has_verified_store`, the tabs, the job line and the sections kept in
- * the address as `?sub=`). Pulling the tab down reads every part of it again.
- */
 function Tab({
   tab,
   testID,
@@ -33,7 +28,6 @@ function Tab({
   );
 }
 
-/** "Ma boutique › Messages" (`/dashboard/inbox`). */
 export function InboxScreen() {
   return (
     <Tab tab="inbox" testID="dashboard-inbox">
@@ -42,7 +36,6 @@ export function InboxScreen() {
   );
 }
 
-/** "Ma boutique › Livraison" (`/dashboard/delivery?sub=carriers|zones|transit|returns|cash`). */
 export function DeliveryScreen() {
   return (
     <Tab tab="delivery" testID="dashboard-delivery">
@@ -51,7 +44,6 @@ export function DeliveryScreen() {
   );
 }
 
-/** "Ma boutique › Réputation" (`/dashboard/reputation?sub=public|disputes|reviews|card`). */
 export function ReputationScreen() {
   return (
     <Tab tab="reputation" testID="dashboard-reputation">
@@ -60,7 +52,6 @@ export function ReputationScreen() {
   );
 }
 
-/** "Ma boutique › Analyse" (`/dashboard/analysis?sub=answers|reach`). */
 export function AnalysisScreen() {
   return (
     <Tab tab="analysis" testID="dashboard-analysis">
@@ -69,7 +60,6 @@ export function AnalysisScreen() {
   );
 }
 
-/** "Ma boutique › Marché" (`/dashboard/market?sub=price|demand|watch|tags`). */
 export function MarketScreen() {
   return (
     <Tab tab="market" testID="dashboard-market">
@@ -78,7 +68,6 @@ export function MarketScreen() {
   );
 }
 
-/** "Ma boutique › Réglages" (`/dashboard/settings?sub=shop|rules|alerts|replies`). */
 export function SettingsScreen() {
   return (
     <Tab tab="settings" testID="dashboard-settings">

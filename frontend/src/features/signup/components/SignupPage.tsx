@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The sign-up page (docs/design/signup-desktop.dc.html): the step stack ("paper" cards) on the
- * left, the live monitor on the right, the dev-only demo box floating above. One flow state
- * for all three (hooks/useSignupFlow.tsx).
- */
 import { DemoBox } from "@/features/demo";
 
 import { SignupFlowProvider, useSignupFlow } from "../hooks/useSignupFlow";

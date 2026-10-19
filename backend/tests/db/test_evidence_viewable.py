@@ -1,7 +1,3 @@
-"""EvidenceOut.viewable follows the view rule (services/redaction.py EvidenceViewer): the
-uploader; the claim's other party once a moderator approved it (files of visible
-entries); staff who aren't a party. Nobody else. Checked against the view link itself."""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -18,7 +14,6 @@ BUYER, SELLER, MOD, STRANGER = "22111111", "98765432", "22000002", "55123456"
 
 
 async def thread_files(api, headers, claim_id) -> dict[str, bool]:
-    """{evidence id: viewable} of every file the viewer's thread shows."""
     r = await api.get(f"/api/v1/claims/{claim_id}", headers=headers)
     assert r.status_code == 200, r.text
     return {ev["id"]: ev["viewable"] for e in r.json()["entries"] for ev in e["evidence"]}
@@ -47,8 +42,6 @@ async def test_viewable_follows_the_view_rule(api, signup, session):
     mod, _ = await staff(signup, session, MOD)
     claim_id = await file(api, buyer)
 
-    # In moderation: the reporter and staff see the files; the reported side sees no
-    # content yet; nobody else sees anything.
     own = await thread_files(api, buyer, claim_id)
     assert len(own) == 3 and all(own.values())
     await assert_matches_view_link(api, buyer, own)
@@ -60,7 +53,6 @@ async def test_viewable_follows_the_view_rule(api, signup, session):
         assert await view_status(api, stranger, ev_id) == 404
     assert (await api.get(f"/api/v1/claims/{claim_id}", headers=stranger)).status_code == 404
 
-    # Approved, no blurred copy made: the reported side sees the originals.
     await processed(session)
     r = await api.post(
         f"/api/v1/moderation/claims/{claim_id}/approve",
@@ -76,17 +68,15 @@ async def test_viewable_follows_the_view_rule(api, signup, session):
     to_review = (await api.get("/api/v1/moderation/evidence/to-review", headers=mod)).json()
     assert to_review and all(i["evidence"]["viewable"] for i in to_review)
 
-    # The reply's files: both parties and staff.
     r = await reply(api, seller, claim_id, "response")
     assert r.status_code in (200, 201), r.text
     entry = next(e for e in r.json()["entries"] if e["role"] == "respondent")
     [reply_ev] = [ev["id"] for ev in entry["evidence"]]
-    assert entry["evidence"][0]["viewable"] is True  # the uploader
+    assert entry["evidence"][0]["viewable"] is True
     buyer_view = await thread_files(api, buyer, claim_id)
     assert buyer_view[reply_ev] is True and len(buyer_view) == 4
     await assert_matches_view_link(api, buyer, buyer_view)
 
-    # A hidden reply: only its uploader and staff keep access to its files.
     r = await api.post(
         f"/api/v1/moderation/entries/{entry['id']}/hide",
         json={"reason": "Insults the buyer."},
@@ -106,8 +96,7 @@ async def test_viewable_follows_the_view_rule(api, signup, session):
 async def test_moderator_who_is_a_party_sees_as_a_party(api, signup, session):
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer)
-    party_mod, _ = await staff(signup, session, SELLER)  # owns the reported number
-    # As a party: the claim's content stays hidden until a moderator approves it.
+    party_mod, _ = await staff(signup, session, SELLER)
     assert await thread_files(api, party_mod, claim_id) == {}
     own = await thread_files(api, buyer, claim_id)
     for ev_id in own:

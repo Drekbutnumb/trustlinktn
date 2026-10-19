@@ -1,8 +1,3 @@
-/**
- * The band at the top of the dispute (website `Band`, drawing "the band"): the store, the title,
- * the status and the five steps, the public state, the clock, the deadline line, the reader's
- * actions (follow, save, share, Originaux / Vue publique), the fold, and the folded card.
- */
 import { Pressable, View } from "react-native";
 
 import { Button, Icon, Segmented, Text, type IconName } from "@/components/ui";
@@ -16,7 +11,6 @@ import { segmentsText, sideStats, type DeadlineLine } from "../web/rules";
 import type { ThreadView } from "../web/types";
 import { Facts, Ghost, K, StatusChip, Vr } from "./bits";
 
-/** The folded card's next step (built by the page from `nextPlan`). */
 export interface NextStep {
   key: "hidden" | "deal" | "yours" | "waiting" | "waitingModerator" | "ending";
   text: string;
@@ -30,14 +24,12 @@ export interface NextStep {
 export interface BandProps {
   view: ThreadView;
   now: number;
-  /** The band's edge colour (red for a party's own view, else the status colour). */
   edge: keyof ThemeColors;
   folded: boolean;
   onFold: (folded: boolean) => void;
   asPublic: boolean;
   onAsPublic: (asPublic: boolean) => void;
   deadline: DeadlineLine;
-  /** Opens the share sheet (null: not public yet). */
   onShare: (() => void) | null;
   followed: boolean;
   onFollow: (() => void) | null;
@@ -102,7 +94,6 @@ export function Band(props: BandProps) {
           }}
         />
 
-        {/* row 1: who it is about, and the fold */}
         <View
           style={{
             flexDirection: "row",
@@ -175,7 +166,6 @@ export function Band(props: BandProps) {
             {title}
           </Text>
 
-          {/* where it stands: the status and the five steps */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
             <StatusChip status={view.status} testID="dispute-status" />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -200,7 +190,6 @@ export function Band(props: BandProps) {
             </View>
           </View>
 
-          {/* the public state and the clock */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <View
               testID="dispute-state"
@@ -251,7 +240,6 @@ export function Band(props: BandProps) {
             </Text>
           ) : null}
 
-          {/* the reader's actions */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             {props.onFollow && view.viewer === "public" && !hidden ? (
               <Ghost
@@ -334,7 +322,6 @@ export function Band(props: BandProps) {
   );
 }
 
-/** Folded: the top card alone says enough (facts, both sides, the last event, what comes next). */
 function FoldedCard({
   view,
   hidden,

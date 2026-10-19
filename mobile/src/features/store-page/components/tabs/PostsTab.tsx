@@ -17,13 +17,8 @@ import { More } from "./parts";
 
 type Shared = components["schemas"]["SharedProductOut"];
 
-/** Where the store writes a post: the community composer in its store mode (as on the website). */
 export const COMPOSE_STORE_HREF = `${ROUTES.home}?feed=community&compose=store`;
 
-/**
- * "Publications": the store's posts, newest first, a page at a time ("Voir plus"). Its owner (her
- * own view) sees "Écrire" (the composer as the store) and her raw numbers under each post.
- */
 export function PostsTab({
   profileId,
   owner,

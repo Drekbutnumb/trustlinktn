@@ -1,13 +1,3 @@
-"""The page's items: for a page of saved things, the card of each (the Marché card, the post card,
-the public dispute card, the store line, the saved search) and what changed on it since the member
-last looked (SAV-2), in batch: one query per kind of data, never one per item.
-
-Every card is the live one the rest of the app shows (today's price and stock; a dispute only
-through its public, masked card). A thing that is not shown any more (a product off sale, a hidden
-post, a dispute that left the public list) keeps its place with `available: false` and no card, so
-the member can still take it off. Facts only: a price "dropped", never "a good deal".
-"""
-
 import uuid
 from collections import defaultdict
 from collections.abc import AsyncIterator
@@ -51,8 +41,6 @@ from app.services.settings import get_setting
 
 
 def state_at(claim: Claim, at: datetime) -> str | None:
-    """The public state a dispute had at a moment (the public state is a function of the dates its
-    checks and its review were done), None when it was not public yet."""
     if claim.reviewed_by is not None and claim.reviewed_at is not None and claim.reviewed_at <= at:
         return "verified"
     if claim.fast_tracked_at is not None and claim.fast_tracked_at <= at:
@@ -65,7 +53,7 @@ def state_at(claim: Claim, at: datetime) -> str | None:
         and claim.unverified_published_at is None
         and published_at(claim) <= at
     ):
-        return "verified"  # published by a moderator's approval, before the automatic states
+        return "verified"
     return None
 
 
@@ -90,7 +78,6 @@ class ItemBuilder:
         self.crypto = crypto
 
     async def build(self, refs: list[Ref]) -> list[SavedItemAnyOut]:
-        """The items of these saved things, in the same order."""
         by_type: dict[str, list[Ref]] = defaultdict(list)
         for ref in refs:
             by_type[ref.type].append(ref)
@@ -116,8 +103,6 @@ class ItemBuilder:
             "unseen": self.unseen.has(ref.type, ref.target_id),
             "available": available,
         }
-
-    # ---------- products ----------
 
     async def _products(self, refs: list[Ref]) -> AsyncIterator[tuple[Ref, SavedItemAnyOut]]:
         ids = [r.target_id for r in refs]
@@ -185,8 +170,6 @@ class ItemBuilder:
                 ),
             )
 
-    # ---------- posts ----------
-
     async def _posts(self, refs: list[Ref]) -> AsyncIterator[tuple[Ref, SavedItemAnyOut]]:
         ids = [r.target_id for r in refs]
         rows = {p.id: p for p in await self.s.scalars(select(Post).where(Post.id.in_(ids)))}
@@ -216,8 +199,6 @@ class ItemBuilder:
                     changes=SavedItemPostChangesOut(new_comments=new if card else 0),
                 ),
             )
-
-    # ---------- disputes ----------
 
     async def _disputes(self, refs: list[Ref]) -> AsyncIterator[tuple[Ref, SavedItemAnyOut]]:
         ids = [r.target_id for r in refs]
@@ -256,8 +237,6 @@ class ItemBuilder:
                     changes=changes,
                 ),
             )
-
-    # ---------- stores ----------
 
     async def _stores(self, refs: list[Ref]) -> AsyncIterator[tuple[Ref, SavedItemAnyOut]]:
         ids = [r.target_id for r in refs]
@@ -312,8 +291,6 @@ class ItemBuilder:
                     ),
                 ),
             )
-
-    # ---------- searches ----------
 
     async def _searches(self, refs: list[Ref]) -> AsyncIterator[tuple[Ref, SavedItemAnyOut]]:
         for ref in refs:

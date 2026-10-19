@@ -9,12 +9,6 @@ import { ThemeProvider, useTheme } from "@/theme";
 import { goHome } from "../navigation";
 import { ErrorScreen } from "./ErrorScreen";
 
-/**
- * The last-resort boundary (the website's global-error.tsx): it replaces the root layout when the
- * layout itself throws, so it brings its own theme, words and safe areas (the layout's providers
- * are gone with it). "Réessayer" draws the layout again; "Retour à l'accueil" draws it again on
- * Accueil.
- */
 export function RootErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <SafeAreaProvider>
@@ -43,7 +37,6 @@ function RootError({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
-/** A layout's own boundary inside the app's providers (the tabs' layout): the same screen. */
 export function LayoutErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <ErrorScreen

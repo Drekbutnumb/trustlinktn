@@ -1,7 +1,5 @@
-# Expo works best with a flat node_modules
 nodeLinker: hoisted
 
-# Same as the website: these install scripts are not needed (prebuilt binaries)
 allowBuilds:
   '@parcel/watcher': false
   unrs-resolver: false

@@ -27,25 +27,14 @@ import { FileFacts, FileThumb, useKindName } from "./parts";
 export interface ProofPickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The files picked (the same evidence: pass their `evidence.id`, no re-upload). */
   onPick: (files: PickableFile[]) => void;
-  /** Only these evidence kinds (Vérifier's proof of purchase: `rating_proof_kinds`). */
   kinds?: readonly string[];
-  /** Only pictures. */
   images?: boolean;
-  /** At most this many at once (1: one file, as a proof of purchase). */
   max?: number;
-  /** The claim's order: its purchase comes first. */
   orderId?: string | null;
-  /** Evidence ids already in the form (not offered again). */
   exclude?: readonly string[];
 }
 
-/**
- * "Depuis mes preuves" (no drawing; the look of the other windows): the files of the locker a
- * claim may still take, grouped by purchase, the claim's order first. The same files are sent
- * (no re-upload); once part of a claim a file is no longer offered.
- */
 export function ProofPicker({
   open,
   onOpenChange,
@@ -213,7 +202,6 @@ export function ProofPicker({
   );
 }
 
-/** The "Depuis mes preuves" button and its window, for a form that takes evidence. */
 export function FromLocker({
   label,
   className,
@@ -222,7 +210,6 @@ export function FromLocker({
 }: Omit<ProofPickerProps, "open" | "onOpenChange"> & {
   label?: string;
   className?: string;
-  /** Opened from a purchase of the locker: its usable files are taken at once (once). */
   autoPurchaseId?: string | null;
 }) {
   const t = useTranslations("proofs.picker");
@@ -245,7 +232,6 @@ export function FromLocker({
     return () => {
       live = false;
     };
-    // once, for the purchase the form opened with
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPurchaseId]);
 

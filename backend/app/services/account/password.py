@@ -1,11 +1,3 @@
-"""Changing the password while signed in (ACC-3).
-
-The current password must be right (`400 wrong_password`; tries are limited per account, so a
-stolen session cannot guess it); the new one follows the sign-up's strength rules and is stored
-argon2id. Every other device is signed out, this one stays. An account that has no password yet
-(made before the sign-up form) sets its first one without a current one.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -51,10 +43,6 @@ class PasswordChangeService:
     async def change(
         self, user: User, current: str | None, new: str, current_session_id: uuid.UUID
     ) -> int:
-        """Sets the new password and signs the other devices out. Returns how many devices were
-        signed out. Errors: `400 wrong_password`, `422 password_too_short | password_too_long |
-        password_too_common | password_contains_personal | password_unchanged`, `429
-        rate_limited` (`password_change_tries_per_hour`)."""
         tries = int(await get_setting(self.s, "password_change_tries_per_hour"))
         await hit(self.redis, f"password_change:user:{user.id}", tries, 3600)
         if user.password_hash is not None and not (

@@ -1,27 +1,3 @@
-"""`GET /me/store/today`: the queue of the day (build map DSH-1; drawing `dashboard-desktop`, tab
-Aujourd'hui, "La file du jour").
-
-Everything that waits for the store, one task each, soonest deadline first (none last), in three
-groups by Tunis time: `tonight` (a deadline before the end of today, late ones included),
-`tomorrow` (before the end of tomorrow), `anytime` (later, or no deadline). The kinds:
-
-- `order_to_confirm`: a placed Marché order, not confirmed yet; deadline = when it cancels itself;
-- `order_to_ship`: a confirmed order, not shipped yet; deadline = the promised day, if any;
-- `call_before`: a confirmed order to a governorate of the store's rule; the promised day;
-- `dispute_to_answer`: a dispute against the store where it holds the turn; the turn's deadline;
-- `question`: a product question without the store's answer; no deadline;
-- `review_to_answer`: a published review without the store's reply; no deadline;
-- `order_finished`: "tout s'est bien passé ?" not answered yet; when it goes automatic (an order
-  with a dispute never does: no deadline);
-- `low_stock`: a variant that runs out within `store_low_stock_days`; no deadline.
-
-Rules that bite: a buyer's phone and address are never here (a task points to its order, where they
-are shown, logged); a dispute's title is the masked public one; the queue only reads: nothing is
-hidden or curated on the server, except the tasks the owner herself put off until tomorrow
-("Rappeler demain", `snooze.py`: kinds without a hard deadline only; `snoozed` counts them). Each
-kind lists at most `store_today_tasks_per_kind` tasks; the tiles count them all.
-"""
-
 import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
@@ -68,7 +44,6 @@ from app.services.store_today.snooze import live_snoozes, snoozable_kinds
 
 THREE = Decimal("0.001")
 GROUPS: tuple[GroupKey, ...] = ("tonight", "tomorrow", "anytime")
-# Where equal deadlines go: what the store can do soonest first.
 RANK = {
     "order_to_confirm": 0,
     "order_to_ship": 1,
@@ -84,13 +59,11 @@ CARRIER, PICKUP = "carrier", "pickup"
 
 
 def end_of_day(now: datetime, plus_days: int = 0) -> datetime:
-    """The end of today (Tunis time) plus whole days: midnight that starts the next day."""
     day = now.astimezone(TUNIS).date() + timedelta(days=plus_days + 1)
     return datetime.combine(day, time.min, tzinfo=TUNIS)
 
 
 def promised_by(day: date | None) -> datetime | None:
-    """A promised day as a deadline: the last second of that Tunis day."""
     return datetime.combine(day, time(23, 59, 59), tzinfo=TUNIS) if day else None
 
 
@@ -107,8 +80,6 @@ def group_of(deadline: datetime | None, now: datetime) -> str:
 
 
 def task_total(today: TodayOut) -> int:
-    """How many tasks the queue of the day lists, every group (the ones put off until tomorrow
-    left out): the one count of the left menu's badge, the tab's number and its hero line."""
     return sum(len(g.tasks) for g in today.groups)
 
 
@@ -131,7 +102,6 @@ class TodayService:
         return int(await get_setting(self.s, key))
 
     async def get(self, user: User, now: datetime | None = None) -> TodayOut:
-        """`404 no_store`, `403 store_not_verified`."""
         ref = await require_my_verified_store(self.s, user)
         pid = ref.profile.id
         now = now or datetime.now(UTC)
@@ -142,7 +112,6 @@ class TodayService:
         ship_orders, n_ship = await self._to_ship(pid, cap)
         call_orders = await self._call_before(pid, rules.call_before, cap)
         finished_orders, disputed = await self._finished(pid, cap)
-        # one set of queries for the cards of every order of the queue, not one per kind
         cards = await self._cards([*confirm_orders, *ship_orders, *call_orders, *finished_orders])
         confirm = await self._confirm_tasks(confirm_orders, cards)
         ship = self._ship_tasks(ship_orders, cards)
@@ -164,7 +133,6 @@ class TodayService:
             *stock,
         ]
         tasks.sort(key=order_key)
-        # "Rappeler demain": the tasks the owner put off leave the groups until they come back
         live = await live_snoozes(self.s, pid, now)
         can_wait = await snoozable_kinds(self.s)
         put_off = [t for t in tasks if t.key in live]
@@ -188,15 +156,9 @@ class TodayService:
         )
 
     async def task_count(self, user: User, now: datetime | None = None) -> int:
-        """`task_total` of the queue of the day: the badge of "Ma boutique" in the left menu
-        (`/me/counters` `store_to_do`)."""
         return task_total(await self.get(user, now))
 
-    # ---------- orders ----------
-
     async def _cards(self, orders: list[Order]) -> dict[uuid.UUID, TodayOrderOut]:
-        """The order lines of the queue: reference, total, where to, the first product and how many,
-        in a fixed number of queries. Never the buyer's phone or address."""
         if not orders:
             return {}
         market = [o.id for o in orders if o.source == "market"]
@@ -231,7 +193,7 @@ class TodayService:
                     TodayProductRefOut(id=rows[0].product_id, name=rows[0].name) if rows else None
                 )
                 count = len(rows)
-            else:  # an order-book order keeps its lines as typed
+            else:
                 items = o.items or []
                 first = (
                     TodayProductRefOut(id=None, name=str(items[0].get("name", "")))
@@ -312,8 +274,6 @@ class TodayService:
         ]
 
     async def _call_before(self, pid, codes: tuple[str, ...], cap: int) -> list[Order]:
-        """The store's rule `call_before`: a confirmed order sent (not picked up) to one of these
-        governorates shows a task to call the buyer first (her number is in the order)."""
         if not codes:
             return []
         orders = list(
@@ -348,8 +308,6 @@ class TodayService:
         ]
 
     async def _finished(self, pid, cap: int) -> tuple[list[Order], set[uuid.UUID]]:
-        """Delivered and received, and the store has not said how it went: it goes automatic
-        `order_outcome_days` after the buyer received it (an order with a dispute is left alone)."""
         orders = list(
             await self.s.scalars(
                 select(Order)
@@ -382,7 +340,7 @@ class TodayService:
         days = timedelta(days=await self._int("order_outcome_days"))
         out = []
         for o in orders:
-            received = o.buyer_received_at  # never None: the query asks for it
+            received = o.buyer_received_at
             assert received is not None
             out.append(
                 TodayTaskOut(
@@ -395,11 +353,7 @@ class TodayService:
             )
         return out
 
-    # ---------- disputes ----------
-
     async def _disputes(self, user: User, profile, now: datetime) -> list[TodayTaskOut]:
-        """Disputes against the store where it holds the turn (its first answer, or a later reply):
-        the turns and their deadlines are `services/turns.py`'s, nothing is re-derived here."""
         disputes = PublicDisputes(self.s, self.crypto)
         targets = await disputes.store_identifiers(profile)
         claims = list(
@@ -432,7 +386,7 @@ class TodayService:
         cards = await disputes.cards_of([c.id for c, _, _ in mine], viewer=user)
         out = []
         for claim, deadline, since in mine:
-            card = cards.get(claim.id)  # only a public dispute has one: before that, no content
+            card = cards.get(claim.id)
             out.append(
                 TodayTaskOut(
                     key=f"dispute_to_answer:{claim.id}",
@@ -448,10 +402,7 @@ class TodayService:
             )
         return out
 
-    # ---------- questions and reviews ----------
-
     async def _questions(self, pid, cap: int) -> tuple[list[TodayTaskOut], int]:
-        """Top-level questions under the store's products without an answer from the store."""
         answer = aliased(ProductComment)
         where = (
             Product.profile_id == pid,
@@ -498,7 +449,6 @@ class TodayService:
         ], total or 0
 
     async def _reviews(self, pid, cap: int) -> tuple[list[TodayTaskOut], int]:
-        """Published reviews the store has not replied to (it can never hide or delete one)."""
         where = (
             StoreRating.profile_id == pid,
             StoreRating.status == "published",
@@ -534,14 +484,7 @@ class TodayService:
             for r, reference in rows
         ], total or 0
 
-    # ---------- stock ----------
-
     async def _low_stock(self, pid, now: datetime, cap: int) -> list[TodayTaskOut]:
-        """A live variant that runs out within `store_low_stock_days` days at the pace of the last
-        `store_low_stock_sales_days` days of sales (an order that came back, was declined or
-        cancelled is not a sale). A variant that sold nothing in that time is low only when its
-        stock is `product_low_stock` or less (and not 0: a product that is out is not "low").
-        One task per product: the variant that runs out first."""
         window = await self._int("store_low_stock_sales_days")
         limit_days = await self._int("store_low_stock_days")
         few = await self._int("product_low_stock")
@@ -578,7 +521,7 @@ class TodayService:
                 )
             )
         ).all()
-        best: dict[uuid.UUID, tuple] = {}  # product id -> (sort key, variant, product, days, since)
+        best: dict[uuid.UUID, tuple] = {}
         for variant, product in variants:
             qty, last = sold.get(variant.id, (0, None))
             if qty:

@@ -1,15 +1,3 @@
-"""Answers 1 and 4 of "Quatre réponses": where the store loses money, and how its carriers do.
-
-- A parcel is an order handed over in the period (shipped, delivered, refused or returned, by the
-  day it was shipped), delivery by a company or by the store itself, never a pickup.
-- It came back when it is `returned` or `refused` (at the door): the store loses its delivery fee
-  (`orders.fee`; an order-book order has none) and the shipping.
-- The reason is read from the note of the order's last "returned" / "refused" event, when the store
-  gave one: "reason: unreachable" (a code of `analysis_return_reasons`); a parcel refused at the
-  door with no note says so; a note that is not a code is "other"; a returned parcel with no note
-  has no reason, it is left out of `reasons`.
-"""
-
 import re
 import uuid
 from decimal import Decimal
@@ -37,7 +25,6 @@ _REASON = re.compile(r"^\s*(?:reason|returned|refused)\s*:\s*([a-z_]+)\s*$", re.
 
 
 def parcel_sql(profile_id: uuid.UUID, period: Period):
-    """SQL condition: a parcel of this store handed over in the period (a pickup is not one)."""
     sent_on = func.coalesce(Order.shipped_at, Order.created_at)
     return and_(
         Order.store_profile_id == profile_id,
@@ -49,7 +36,6 @@ def parcel_sql(profile_id: uuid.UUID, period: Period):
 
 
 def reason_of(note: str | None, status: str, codes: list[str]) -> str | None:
-    """Why a parcel came back, from the note of its move (see the module docstring)."""
     text = (note or "").strip()
     if text:
         match = _REASON.match(text)
@@ -117,7 +103,7 @@ class LossesService:
             .order_by(OrderEvent.created_at)
         )
         for order_id, note in events:
-            notes[order_id] = note  # the last move wins
+            notes[order_id] = note
         count: dict[str, int] = {}
         for order_id, status in orders:
             reason = reason_of(notes.get(order_id), status, codes)
@@ -129,8 +115,6 @@ class LossesService:
         ]
 
     async def carriers(self, profile_id: uuid.UUID, period: Period) -> list[AnalysisCarrierOut]:
-        """The companies the store shipped with in the period: parcels, those that came back, and
-        the median days to deliver (delivered parcels only)."""
         days = extract("epoch", Order.delivered_at - Order.shipped_at) / 86400.0
         median = (
             func.percentile_cont(0.5)

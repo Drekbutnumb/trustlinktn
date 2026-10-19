@@ -7,14 +7,8 @@ import { DecisionDialog } from "@/features/mod-stores";
 import { READY_REASONS, REASON_LIMITS, type Decision } from "../data";
 import { useErrorText } from "./parts";
 
-/** The words a decision's sentences need (the store, the numbers, the code). */
 export type DecisionValues = { store: string; checks: number; orders: number; code: string };
 
-/**
- * The written decision of this page: revoke an account's buyer reports (red: the main action),
- * clear a flag, give the reports back. Ready reasons fill the text, which stays editable; the
- * revocation's reason is shown to the store. Give it a new `key` each time it opens.
- */
 export function DecideDialog({
   kind,
   open,

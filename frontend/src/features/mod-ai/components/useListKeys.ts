@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 
 import { actionOfKey, type AiPart, type KeyAction } from "../data";
 
-/** Typing in a field, or a dialog is open: the page's keys stay quiet. */
 function busy(target: EventTarget | null): boolean {
   if (
     typeof document !== "undefined" &&
@@ -21,16 +20,11 @@ function busy(target: EventTarget | null): boolean {
   );
 }
 
-/**
- * The part's keys (SHORTCUTS in data.ts): each one calls its handler. Modifier keys and keys typed
- * in a field are ignored.
- */
 export function useListKeys(
   part: AiPart,
   handlers: Partial<Record<KeyAction, () => void>>,
   enabled = true,
 ) {
-  // the latest handlers, without re-binding the listener at each render
   const ref = useRef(handlers);
   useEffect(() => {
     ref.current = handlers;

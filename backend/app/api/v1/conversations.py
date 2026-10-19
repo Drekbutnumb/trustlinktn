@@ -1,17 +1,3 @@
-"""Conversations (build map MSG-1…6): a buyer and a store talk only around a product (a question
-before ordering) or an order. Shapes: `conversation_schemas.py`. Logic in
-`app/services/conversations/`. These routes only translate.
-
-Rules that bite: nobody but the two sides reads a conversation (`404 not_found` for anyone else);
-label words are refused (`422 accusation_not_allowed`), phone numbers are masked before saving,
-a store's message that asks to be paid first is flagged (`pay_first`), never blocked; a question
-stays anonymous for the store (no nickname) until an order exists; a conversation never carries the
-buyer's phone or address (those stay on the order, logged).
-
-Reporting a message is a ticket (`POST /me/tickets`, subject `message`); translating a message is
-`POST /ai/translate`; a photo is a `POST /media/uploads` first.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -49,9 +35,6 @@ def get_conversations(
 Conversations = Annotated[ConversationService, Depends(get_conversations)]
 
 
-# ---------- opening and writing (MSG-1) ----------
-
-
 @router.post(
     "/me/conversations",
     response_model=ConversationOut,
@@ -71,9 +54,7 @@ async def open_conversation(
     order-book order needs a buyer with an account). `201` when it is new, `200` when it already
     existed. With a `body` and / or a `media_id` the first message is sent too (checked before
     anything is written).
-
     A question is anonymous for the store: it never sees the buyer's nickname until an order exists.
-
     Errors: `422 target_required` (neither or both), `404 product_not_found` (not on the Marché
     now), `403 own_product`, `404 not_found` (an order that is not yours), `403 store_not_verified`
     (the store side without its verified store), `409 buyer_without_account`, and the errors of
@@ -113,7 +94,6 @@ async def send_message(
     delivery is saved with `pay_first: true` (the buyer sees a warning). Your last read moves to
     now; the other side gets `message.new` only if it had nothing unread. Returns the new stream
     item.
-
     Errors: `404 not_found` (not your conversation), `403 store_not_verified`, `409
     conversation_closed`, `422 empty_message` / `invalid_body` / `accusation_not_allowed` (`field`
     `body`, the `spans`, `suggest: file_claim`) / `media_invalid` / `media_flagged`, `429
@@ -135,14 +115,10 @@ async def read_conversation(
     """A side of the conversation. Your last read moves to now (opening a conversation does not do
     it: call this once the messages are on screen). The bell's lines for this conversation are read
     too. Idempotent.
-
     Errors: `404 not_found`."""
     await svc.mark_read(user, conversation_id)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-# ---------- reading (MSG-2, MSG-4) ----------
 
 
 @router.get(
@@ -172,7 +148,6 @@ async def my_conversations(
     its lines), the `last` message (at most 120 characters), `unread` (the other side's messages
     after my last read), `to_answer` (store side: the buyer wrote last), `closed` / `closes_at`.
     `counts` cover all my conversations, whatever the tab or the search.
-
     Errors: `422 invalid_cursor`."""
     return await svc.my_conversations(user, tab=filter, q=q, cursor=cursor, limit=limit)
 
@@ -200,14 +175,10 @@ async def get_conversation(
     I `can_write`. `items` are the newest messages of the page with the order's own state changes
     merged in by time, oldest first; pass `next_before` as `before` for the older ones. Opening
     does not mark the conversation read (`POST …/read`).
-
     Errors: `404 not_found` (not your conversation), `422 invalid_cursor`."""
     out = await svc.stream(user, conversation_id, before=before, limit=limit)
-    await session.commit()  # the buyer's record is logged, the store's first ready replies written
+    await session.commit()
     return out
-
-
-# ---------- a store's ready replies (MSG-5) ----------
 
 
 @router.get(
@@ -219,7 +190,6 @@ async def list_ready_replies(user: CurrentUser, session: DbSession) -> ReadyRepl
     """The store's replies, in its order. A store that never had one starts with the defaults (in
     the owner's language, kept as its own rows so each can be changed or removed). `{pseudo}`,
     `{commande}` and `{jour}` stay as written: the page fills them in.
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     ref = await require_my_verified_store(session, user)
     rows = await ReadyReplyService(session).listing(user, ref.profile.id)
@@ -238,12 +208,11 @@ async def add_ready_reply(
 ) -> ReadyReplyOut:
     """A title (1 to 64 characters) and a text (1 to `message_max_chars`). A label word is refused
     here too (it could never be sent).
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_ready_reply` /
     `accusation_not_allowed`, `409 ready_replies_full` (`ready_replies_max`)."""
     ref = await require_my_verified_store(session, user)
     service = ReadyReplyService(session)
-    await service.listing(user, ref.profile.id)  # a first reply keeps the defaults beside it
+    await service.listing(user, ref.profile.id)
     reply = await service.create(ref.profile.id, body.title, body.body)
     await session.commit()
     return ReadyReplyOut(id=reply.id, title=reply.title, body=reply.body)
@@ -274,7 +243,6 @@ async def remove_ready_reply(
     reply_id: uuid.UUID, user: CurrentUser, session: DbSession
 ) -> Response:
     """Soft: the reply leaves the list (kept in the history).
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`."""
     ref = await require_my_verified_store(session, user)
     await ReadyReplyService(session).remove(ref.profile.id, reply_id)

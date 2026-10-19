@@ -1,8 +1,3 @@
-/**
- * Test helpers of part B (profile form, ending card): a flow value built like the real
- * `useSignupFlow()` (same derived values, from the real rules) with spy actions, and a render
- * inside next-intl with the real catalogs.
- */
 import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
@@ -41,13 +36,11 @@ function withIntl(ui: ReactElement, locale: TestLocale) {
   );
 }
 
-/** Render inside next-intl; `rerender` keeps the provider. */
 export function renderIntl(ui: ReactElement, locale: TestLocale = "fr") {
   const utils = render(withIntl(ui, locale));
   return { ...utils, rerender: (next: ReactElement) => utils.rerender(withIntl(next, locale)) };
 }
 
-/** A complete buyer profile (the drawing's demo values, fictional). */
 export const FILLED: Record<SignupField, string> = {
   fullName: "Amira Ben Salah",
   nickname: "amira.tn",
@@ -92,7 +85,6 @@ function deriveLike(state: SignupState): SignupDerived {
   };
 }
 
-/** Every action of the flow as a typed spy. */
 export type SpyActions = { [K in keyof SignupActions]: Mock<SignupActions[K]> };
 
 export function spyActions(): SpyActions {
@@ -119,7 +111,6 @@ export function spyActions(): SpyActions {
 
 export type SpyFlow = SignupFlow & { actions: SpyActions };
 
-/** A flow at step 3 (or `patch.step`), `fields` merged over empty ones. */
 export function makeFlow(
   patch: Partial<SignupState> = {},
   fields: Partial<Record<SignupField, string>> = {},

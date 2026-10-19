@@ -1,6 +1,3 @@
-"""Section 9c, the store's default preparation delay ("Ma boutique", tab Réglages, the drawn chips
-24 h / 48 h / 72 h): kept with the store's rules, and the delay a new product starts with."""
-
 import pytest
 
 from tests.db.catalogue_api import draft, err
@@ -32,10 +29,8 @@ async def test_the_default_delay_is_saved_and_new_products_start_with_it(api, ch
     r = await api.put(RULES, json={"preparation_default": "h48"}, headers=chic.headers)
     assert r.status_code == 200, r.text
     assert r.json()["preparation_default"] == "h48"
-    # the other rules are untouched
     assert r.json()["auto_confirm_in_stock"] is False
     assert (await draft(api, chic.headers))["preparation_code"] == "h48"
-    # a product can still say its own delay
     assert (await draft(api, chic.headers, preparation_code="made_to_order"))[
         "preparation_code"
     ] == "made_to_order"

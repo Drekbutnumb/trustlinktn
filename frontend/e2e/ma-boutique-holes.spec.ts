@@ -1,11 +1,3 @@
-/**
- * "Ma boutique" holes (2026-10-16, package "ma-boutique-products-and-tabs"), against the real
- * backend and the demo seed, as Chic Store's owner: the catalogue's tick and bulk bar, "Dupliquer"
- * then "Supprimer" (asked first), the product window's history, Aujourd'hui's side boxes and keys,
- * Réglages' opening card and the Monday summary preview, the trust card block, the cash export,
- * "Suivre une boutique". Nothing here changes the seed's trust card or the store's state for good.
- * Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -80,7 +72,6 @@ test("Aujourd'hui has the drawn side boxes and walks the queue with J", async ({
   await page.keyboard.press("j");
   const first = page.getByTestId("today-task").first();
   await expect(first).toHaveAttribute("data-current", "true");
-  // Enter takes the task's first button in hand: nothing is done until it is pressed itself
   const kind = await first.getAttribute("data-kind");
   await page.keyboard.press("Enter");
   await expect(first.locator("button, a[href]").first()).toBeFocused();
@@ -115,9 +106,7 @@ test("Réputation › Carte: the preview in three formats, and removing asks fir
   await expect(block).toContainText("VOTRE CARTE DE CONFIANCE");
   await block.getByTestId("card-format-post").click();
   await expect(block.getByTestId("card-preview")).toHaveAttribute("data-format", "post");
-  // the seed's card stays: the question is asked, then cancelled
   const revoke = block.getByTestId("card-revoke");
-  // the card loads after the block: wait for one of its two states before choosing
   await expect(revoke.or(block.getByTestId("card-create"))).toBeVisible();
   if (await revoke.isVisible()) {
     await revoke.click();
@@ -159,17 +148,14 @@ test("Réglages › La boutique: the returns are the set-up's editor, its rule s
     page.waitForResponse(
       (r) => r.url().includes("/api/v1/me/store/details") && r.request().method() === "PATCH",
     );
-  // the ready rule the store picked in its set-up shows picked (the old box was empty)
   const picked = editor.locator('input[type="radio"]:checked');
   await expect(picked).toHaveCount(1);
   const rule = (await picked.getAttribute("value"))!;
-  // its own words while a rule is picked: the rule is let go, saved without a conflict
   let answer = saved();
   await text.fill("Échange sous 5 jours, l'article non porté, dans son emballage.");
   expect((await answer).status()).toBe(200);
   await expect(editor.getByRole("status")).toHaveText("Enregistré");
   await expect(editor.locator('input[type="radio"]:checked')).toHaveCount(0);
-  // back as it was: the rule again (its words go)
   answer = saved();
   await editor.locator(`label[data-rule="${rule}"]`).click();
   expect((await answer).status()).toBe(200);

@@ -1,8 +1,3 @@
-"""What a saved address hides: the street address, the name on the parcel and a second number for
-the delivery person, encrypted together (`user_addresses.details_encrypted`, AES-GCM, aad
-"user_address"; the same JSON shape as an order's delivery, `market_orders/contact.py`). The
-governorate and the city stay readable (the delivery fee needs them)."""
-
 import json
 from typing import Any
 
@@ -20,6 +15,5 @@ def encrypt_details(
 
 
 def decrypt_details(crypto: IdentifierCrypto, blob: bytes) -> dict[str, Any]:
-    """{"address", "recipient", "phone2"} (phone2 may be None)."""
     data = json.loads(crypto.decrypt(blob, aad=ADDRESS_AAD))
     return {key: data.get(key) for key in FIELDS}

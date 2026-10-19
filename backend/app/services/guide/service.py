@@ -1,20 +1,3 @@
-"""The guide "Premiers pas" (docs/contracts/guide.md section 1): which track an account is on, where
-its guide stands, when the guide opens by itself, and the actions the app sends.
-
-- The track is computed from the account each time: `store` when it has a verified store (the
-  `has_verified_store` gate), `store_pending` for a store account not verified yet, else `buyer`
-  (staff too). A store's kind (`social`: its page elsewhere; `native`: born on TrustLinkTN) is the
-  one `GET /me/store` gives; its slug only while its public page exists (open, paused, closed).
-- The steps belong to the app (`frontend/src/features/guide/data.ts`, shared with the phone app):
-  the server keeps the chapter and step keys it is sent, never a list of them.
-- "Plus tard" belongs to a sign-in: the family of refresh tokens of the access token (stable while
-  the tokens rotate every few minutes), so the guide comes back at the next sign-in, not at the next
-  token refresh of the same one.
-
-Reading never writes; no row means the guide is new. Facts only: the guide never carries a
-number, a score or anyone's data.
-"""
-
 import re
 import uuid
 from dataclasses import dataclass
@@ -35,11 +18,8 @@ from app.services.permissions import has_verified_store
 from app.services.settings import get_setting
 from app.services.store_page.common import StoreNotFoundError, find_public_store
 
-# The guide's key (`user_guides.guide`; the app's GUIDE_KEY).
 GUIDE_START = "start"
-# The chapter "start" opens and "restart" goes back to.
 FIRST_CHAPTER = "essentials"
-# Only these accounts see the guide open by itself (staff open it from the menu).
 GUIDE_ROLE = "user"
 
 GuideStatus = Literal["new", "active", "later", "dismissed", "finished"]
@@ -49,7 +29,6 @@ OpenReason = Literal["first", "later", "resume", "track_changed"]
 StoreKind = Literal["social", "native"]
 
 ACTIONS: tuple[str, ...] = get_args(GuideAction)
-# The app's keys (the server does not know the lists): a chapter "essentials", a step "verifyStore".
 CHAPTER_PATTERN = r"^[a-z]{1,32}$"
 STEP_PATTERN = r"^[a-zA-Z]{1,48}$"
 _CHAPTER_KEY = re.compile(r"[a-z]{1,32}")
@@ -58,17 +37,13 @@ _STEP_KEY = re.compile(r"[a-zA-Z]{1,48}")
 
 @dataclass(frozen=True)
 class GuideAccount:
-    """Who the guide talks to, computed from the account (never stored as the truth)."""
-
     track: GuideTrack
-    store_kind: StoreKind | None  # null for a buyer
-    store_slug: str | None  # the store's public page (/stores/<slug>) while it has one
+    store_kind: StoreKind | None
+    store_slug: str | None
 
 
 @dataclass(frozen=True)
 class GuideState:
-    """The guide's state as `GET /me/guide` gives it."""
-
     status: GuideStatus
     track: GuideTrack
     store_kind: StoreKind | None
@@ -82,12 +57,7 @@ class GuideState:
     open_reason: OpenReason | None
 
 
-# ---------- the account ----------
-
-
 def _store_kind(ref: MyStoreRef | None) -> StoreKind | None:
-    """The kind `GET /me/store` gives (`verification.kind`): its ownership's kind once verified,
-    else `native` for a store born here (its e-mail confirms it), `social` for a page elsewhere."""
     if ref is None:
         return None
     if ref.period is not None:
@@ -98,8 +68,6 @@ def _store_kind(ref: MyStoreRef | None) -> StoreKind | None:
 
 
 async def _store_slug(session: AsyncSession, ref: MyStoreRef | None) -> str | None:
-    """The store's public page, by the store page's own rule (verified now; open, paused or
-    closed); null while it has none (in preparation, not verified)."""
     if ref is None or not ref.verified:
         return None
     try:
@@ -110,8 +78,6 @@ async def _store_slug(session: AsyncSession, ref: MyStoreRef | None) -> str | No
 
 
 async def guide_account(session: AsyncSession, user: User) -> GuideAccount:
-    """The account's track: `store` (a verified store), `store_pending` (a store account not
-    verified yet: a buyer's rights until then), else `buyer`."""
     verified = await has_verified_store(session, user)
     if not verified and user.account_type != "store":
         return GuideAccount(track="buyer", store_kind=None, store_slug=None)
@@ -124,17 +90,12 @@ async def guide_account(session: AsyncSession, user: User) -> GuideAccount:
 
 
 async def sign_in_of(session: AsyncSession, user: User, session_id: uuid.UUID) -> str:
-    """The sign-in an access token belongs to: its refresh tokens' family (the same while they
-    rotate). The token's own session id when the row is gone (never expected)."""
     family = await session.scalar(
         select(SignInToken.family_id).where(
             SignInToken.id == session_id, SignInToken.user_id == user.id
         )
     )
     return str(family or session_id)
-
-
-# ---------- reading ----------
 
 
 async def _row(session: AsyncSession, user: User) -> UserGuide | None:
@@ -151,13 +112,6 @@ async def _open_reason(
     session_id: uuid.UUID,
     later_max: int,
 ) -> OpenReason | None:
-    """Why the guide opens by itself now (null: it does not). Never for staff or with the
-    setting `guide_auto_start` off; `new` the welcome; `later` the welcome again at another
-    sign-in than the one "Plus tard" was chosen in, fewer than `guide_later_max` times; `active`
-    "Reprendre" at another sign-in than the one it last moved in (never again in the same one: a
-    guide left half-way does not come back at every page load); `finished` before the account's
-    store was verified: the store's chapter, once (the next action stores the track); `dismissed`
-    never."""
     if user.role_code != GUIDE_ROLE or not await get_setting(session, "guide_auto_start"):
         return None
     status = row.status if row is not None else "new"
@@ -203,12 +157,8 @@ async def _state(
 
 
 async def guide_state(session: AsyncSession, user: User, session_id: uuid.UUID) -> GuideState:
-    """The account's guide (`GET /me/guide`). Writes nothing."""
     account = await guide_account(session, user)
     return await _state(session, user, await _row(session, user), account, session_id)
-
-
-# ---------- the actions ----------
 
 
 def _key(value: str | None, pattern: re.Pattern[str], what: str) -> str | None:
@@ -220,7 +170,6 @@ def _key(value: str | None, pattern: re.Pattern[str], what: str) -> str | None:
 
 
 async def _locked_row(session: AsyncSession, user: User) -> UserGuide:
-    """The account's row, created on its first action (two actions at once: one row)."""
     await session.execute(
         insert(UserGuide)
         .values(user_id=user.id, guide=GUIDE_START)
@@ -242,16 +191,6 @@ async def guide_act(
     chapter: str | None = None,
     step: str | None = None,
 ) -> GuideState:
-    """One action of the app on the account's guide (`PUT /me/guide`); returns the new state.
-
-    `start`: under way (the chapter given, else "essentials"; the step given, else none).
-    `step`: the step shown now (chapter and step needed). `chapter_done`: the chapter joins the
-    chapters done (once). `later`: "Plus tard" in this sign-in (counted once per sign-in).
-    `dismiss`: "Ne plus afficher". `finish`: done. `restart`: from the start again (chapters
-    done emptied, the "Plus tard" count kept). Every action stores the account's track now.
-
-    Errors: `422 invalid_input` (an unknown action, a key that is not the app's, a step without
-    its chapter and step, a chapter done without its chapter)."""
     if action not in ACTIONS:
         raise ValidationFailedError(f"action: one of {', '.join(ACTIONS)}")
     chapter = _key(chapter, _CHAPTER_KEY, "chapter")
@@ -278,7 +217,7 @@ async def guide_act(
             row.chapters_done = [*row.chapters_done, chapter]
     elif action == "later":
         sign_in = await sign_in_of(session, user, session_id)
-        if row.status != "later" or row.later_session_id != sign_in:  # a double send counts once
+        if row.status != "later" or row.later_session_id != sign_in:
             row.later_count += 1
         row.status, row.later_session_id = "later", sign_in
     elif action == "dismiss":

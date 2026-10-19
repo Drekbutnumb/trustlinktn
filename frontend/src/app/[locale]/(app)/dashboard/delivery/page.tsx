@@ -14,7 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/** "Ma boutique › Livraison" (drawing dashboard-desktop; build map DLV-2, DLV-4). */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

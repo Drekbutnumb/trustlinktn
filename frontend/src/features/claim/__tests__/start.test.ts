@@ -30,7 +30,6 @@ describe("where the window starts", () => {
       proofs: null,
     });
     expect(readStart(from(`draft=${DRAFT}`)).draft).toBe(DRAFT);
-    // a purchase of "Mes preuves": its files come in at once
     expect(readStart(from(`about=store&proofs=${ORDER}`)).proofs).toBe(ORDER);
   });
 

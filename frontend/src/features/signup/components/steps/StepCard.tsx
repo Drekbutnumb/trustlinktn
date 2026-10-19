@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The open card of the accordion (drawing: the "paper" card of the current step): number dot,
- * title, "étape n / 3" on the right, the red gradient border, then the step's own body. The
- * ending card uses it too, with a green check instead of the number.
- */
 import { useId, type ReactNode } from "react";
 
 import { SHARED_ELEMENTS, SharedElement } from "@/components/motion";
@@ -14,14 +9,10 @@ import { cn } from "@/lib/utils";
 import styles from "../signup.module.css";
 
 export interface StepCardProps {
-  /** The number in the red dot; `null` = the ending card's green check. */
   number: number | null;
   title: ReactNode;
-  /** "étape 1 / 3", "terminé". */
   meta: string;
-  /** Gap between the parts of the card (drawing: 20px, 18px for the code card). */
   gapClassName?: string;
-  /** Under the body: an error of the step, the "already an account" notice. */
   footer?: ReactNode;
   children: ReactNode;
 }
@@ -36,7 +27,6 @@ export function StepCard({
 }: StepCardProps) {
   const titleId = useId();
   return (
-    // The header's "Créer un compte" button opens into this card (page transition).
     <SharedElement name={SHARED_ELEMENTS.signUpCard} kind="panel">
       <section
         aria-labelledby={titleId}

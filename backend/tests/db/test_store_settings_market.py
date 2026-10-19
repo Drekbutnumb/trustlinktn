@@ -1,11 +1,3 @@
-"""What a store's state and switches do on the Marché (ACC-8, section 8b-2): a paused store stays
-listed but takes no new order (`409 store_paused`, `orderable: false`), a closed one is off the
-Marché and takes none (`409 store_closed`), the orders already placed go on, public questions off
-(`403 public_questions_off`), the business number on the public page only when the owner chose it.
-
-Hard rules under test: a paused or closed store never loses its facts, reviews or disputes; the
-owner's own phone is never on the public page; nothing here changes a store's level or ratings."""
-
 import json
 
 import pytest
@@ -76,9 +68,6 @@ async def listing(api) -> list[dict]:
     return r.json()["items"]
 
 
-# ---------- paused: listed, not orderable ----------
-
-
 async def test_a_paused_store_stays_on_the_marche_but_takes_no_new_order(
     api, session, signup, shop, robe
 ):
@@ -88,12 +77,10 @@ async def test_a_paused_store_stays_on_the_marche_but_takes_no_new_order(
 
     assert (await api.post(f"{STORE}/pause", headers=shop.headers)).status_code == 200
 
-    # still listed, still readable: the card and the window say it cannot be ordered
     cards = await listing(api)
     assert [(c["name"], c["orderable"]) for c in cards] == [("Robe lin beige", False)]
     page = await window(api, robe)
     assert page.status_code == 200 and page.json()["orderable"] is False
-    # no basket line, no order
     r = await add_line(api, headers, robe)
     assert r.status_code == 409 and code(r) == "store_paused"
     r = await place(api, headers, shop, robe)
@@ -129,14 +116,11 @@ async def test_a_line_in_a_basket_when_the_store_pauses_is_blocked_until_it_resu
     await api.post(f"{STORE}/pause", headers=shop.headers)
     group = (await api.get(f"{API}/me/basket", headers=headers)).json()["groups"][0]
     assert group["can_order"] is False and group["blocked"] == "store_paused"
-    assert group["lines"][0]["product"]["available"] is True  # the product itself is still shown
+    assert group["lines"][0]["product"]["available"] is True
 
     await api.post(f"{STORE}/resume", headers=shop.headers)
     group = (await api.get(f"{API}/me/basket", headers=headers)).json()["groups"][0]
     assert group["can_order"] is True and group["blocked"] is None
-
-
-# ---------- closed: off the Marché, no order ----------
 
 
 async def test_a_closed_store_is_off_the_marche_and_takes_no_order(
@@ -150,7 +134,6 @@ async def test_a_closed_store_is_off_the_marche_and_takes_no_order(
     assert r.status_code == 409 and code(r) == "store_closed"
     r = await place(api, headers, shop, robe)
     assert r.status_code == 409 and code(r) == "store_closed"
-    # nothing was taken: the stock is whole
     await set_status(session, shop.profile.id, "open")
     assert (await place(api, headers, shop, robe)).status_code == 201
 
@@ -165,9 +148,6 @@ async def test_a_product_that_is_not_published_is_still_a_404_whatever_the_store
     await api.post(f"{STORE}/pause", headers=shop.headers)
     r = await add_line(api, headers, draft)
     assert r.status_code == 404 and code(r) == "product_not_found"
-
-
-# ---------- the orders already placed go on ----------
 
 
 async def test_the_orders_already_placed_go_on_when_the_store_pauses_or_closes(
@@ -187,11 +167,7 @@ async def test_the_orders_already_placed_go_on_when_the_store_pauses_or_closes(
     assert r.status_code == 200 and r.json()["status"] == "confirmed"
     r = await api.post(f"{STORE}/orders/{one['id']}/ship", json={}, headers=shop.headers)
     assert r.status_code == 200, r.text
-    # and the buyer still reads her order
     assert (await api.get(f"{API}/me/orders/{two['id']}", headers=second)).status_code == 200
-
-
-# ---------- public questions ----------
 
 
 async def ask(api, headers, product, body="Elle taille normalement ?", **extra):
@@ -206,7 +182,7 @@ async def test_with_public_questions_off_a_question_is_refused_and_everything_el
     api, session, signup, shop, robe
 ):
     headers, _ = await buyer(session, signup)
-    before = (await ask(api, headers, robe)).json()  # asked while it was on
+    before = (await ask(api, headers, robe)).json()
     assert (await window(api, robe)).json()["public_questions"] is True
 
     r = await patch_settings(api, shop.headers, public_questions=False)
@@ -220,8 +196,7 @@ async def test_with_public_questions_off_a_question_is_refused_and_everything_el
             select(ProductComment).where(ProductComment.body == "Et en taille L ?")
         )
         is None
-    )  # nothing written
-    # a comment is not a question; the store answers; the asker replies; the question stays
+    )
     r = await api.post(
         f"{API}/market/products/{robe.id}/comments",
         json={"body": "Très jolie, merci."},
@@ -244,11 +219,9 @@ async def test_with_public_questions_off_a_question_is_refused_and_everything_el
     assert [c["body"] for c in thread["items"] if c["kind"] == "question"] == [
         "Elle taille normalement ?"
     ]
-    # the store asking its own product a question is still the same refusal as before
     r = await ask(api, shop.headers, robe)
     assert r.status_code == 422 and code(r) == "invalid_kind"
 
-    # on again: questions are back
     await patch_settings(api, shop.headers, public_questions=True)
     assert (await window(api, robe)).json()["public_questions"] is True
     assert (await ask(api, headers, robe, "Et en taille L ?")).status_code == 201
@@ -259,9 +232,7 @@ async def test_with_public_questions_off_a_question_is_refused_and_everything_el
             )
         )
     )
-    assert (
-        len(told) == 3
-    )  # the first question, the comment, the new question; never the refused one
+    assert len(told) == 3
 
 
 async def test_public_questions_are_one_store_s_switch_for_all_its_products_and_only_its_own(
@@ -276,11 +247,9 @@ async def test_public_questions_are_one_store_s_switch_for_all_its_products_and_
     await patch_settings(api, shop.headers, public_questions=False)
     r = await ask(api, headers, veste)
     assert r.status_code == 403 and code(r) == "public_questions_off"
-    assert (await ask(api, headers, bougie)).status_code == 201  # the other store still takes them
+    assert (await ask(api, headers, bougie)).status_code == 201
     assert (await window(api, bougie)).json()["public_questions"] is True
 
-
-# ---------- the business number on the public page ----------
 
 PAGE = f"{API}/public/stores/chic-store"
 
@@ -304,16 +273,15 @@ async def test_the_page_carries_the_business_number_only_when_the_owner_chose_to
     api, session, sms, shop
 ):
     page = (await api.get(PAGE)).json()
-    assert page["business_phone"] is None  # no number yet
+    assert page["business_phone"] is None
     await publish_number(api, sms, shop)
     page = (await api.get(PAGE)).json()
-    assert page["business_phone"] is None  # a confirmed number is shown on a click, not by default
+    assert page["business_phone"] is None
 
     r = await patch_settings(api, shop.headers, show_phone_without_click=True)
     assert r.status_code == 200
     page = (await api.get(PAGE)).json()
-    assert page["business_phone"] == "+216 22 123 456"  # signed out: it is public
-    # the owner's own phone is never on the public page
+    assert page["business_phone"] == "+216 22 123 456"
     own = await owner_phone(session, shop.user_id)
     assert own not in json.dumps(page) and own[-8:] not in json.dumps(page).replace(" ", "")
 

@@ -1,12 +1,3 @@
-/**
- * The motion language (motion.ts, window.tsx, reveal.tsx, transitions.tsx, the Toast and the
- * Segmented of controls.tsx): springs that settle without a bounce, a sheet that closes past a
- * share of its height or on a fling, windows that keep what they showed while they close and
- * then go (with `Presence` for a window drawn only while open), a decision window that a press
- * beside does not close, reduced motion (no movement), toasts that come and go, the first rows
- * that fade in only after their skeletons, and the screens' transitions per platform and
- * direction.
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 import { createElement, useState, type ReactNode } from "react";
@@ -57,7 +48,6 @@ function wrap(children: ReactNode) {
 
 const Providers = ({ children }: { children: ReactNode }) => wrap(children);
 
-/** Lets the animations run (`ms` of fake time) and what they call afterwards settle. */
 async function run(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -66,7 +56,6 @@ async function run(ms: number) {
   });
 }
 
-/** A sheet's height arrives (it rises once it is measured). */
 async function measure(testID: string, height = 400) {
   await fireEvent(screen.getByTestId(testID), "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 375, height } },
@@ -92,7 +81,6 @@ describe("the numbers", () => {
   });
 
   it("closing is quicker than opening", () => {
-    // a critically damped spring is about 6.6 / ω from rest (1 %)
     const omega = Math.sqrt(SPRINGS.rise.stiffness / SPRINGS.rise.mass);
     const riseMs = (6.6 / omega) * 1000;
     expect(EXITS.window).toBeLessThan(riseMs);
@@ -102,7 +90,6 @@ describe("the numbers", () => {
     expect(dragCloses(100, 400, 0)).toBe(false);
     expect(dragCloses(400 * DISMISS.share + 1, 400, 0)).toBe(true);
     expect(dragCloses(20, 400, DISMISS.fling + 1)).toBe(true);
-    // a fling while above its place, or a window not measured yet: it stays
     expect(dragCloses(-10, 400, DISMISS.fling + 1)).toBe(false);
     expect(dragCloses(300, 0, 0)).toBe(false);
   });
@@ -148,7 +135,6 @@ describe("a window", () => {
     await run(500);
     expect(screen.getByText("Fenêtre")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("w-backdrop"));
-    // closing: the owner says closed, the window still shows what it showed
     expect(screen.getByText("contenu")).toBeTruthy();
     expect(screen.getByText("Fenêtre")).toBeTruthy();
     await run(EXITS.window + 100);
@@ -181,7 +167,6 @@ describe("a window", () => {
     );
     expect(screen.queryByTestId("d-backdrop")).toBeNull();
     expect(screen.getByText("décision")).toBeTruthy();
-    // the phone's back button (Escape in the browser build)
     await fireEvent(screen.getByTestId("d-modal"), "requestClose");
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -276,7 +261,6 @@ describe("Presence (a window drawn only while open)", () => {
     await fireEvent.press(screen.getByTestId("type"));
     expect(screen.getByText("typed abc")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("form-backdrop"));
-    // still there, as it was, while it goes down
     expect(screen.getByText("typed abc")).toBeTruthy();
     await run(EXITS.window + 100);
     expect(screen.queryByTestId("form")).toBeNull();
@@ -316,7 +300,6 @@ describe("the first rows", () => {
     expect(result.current).toBe(true);
     await run(700);
     expect(result.current).toBe(false);
-    // loading again later: no second fade
     await rerender({ ready: false });
     await rerender({ ready: true });
     expect(result.current).toBe(false);

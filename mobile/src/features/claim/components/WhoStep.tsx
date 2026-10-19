@@ -14,12 +14,6 @@ import { COMPANY_TARGETS, NUMBER_PROVIDERS, OPEN_STATUSES } from "../web/data";
 
 import { ChoiceRow } from "./parts";
 
-/**
- * Step 1 · Qui (the website's part 1): a store, a number or a wallet (Numéro / D17 / Flouci), a
- * delivery company (or, for a verified store, one of its agents), a buyer (a verified store only).
- * A target taken from an order is never typed or shown in full ("Changer" unlocks it). The choice
- * of who it is about is the guide's "claim-window" part (the claim window's first part).
- */
 export function WhoStep({ form }: { form: ClaimForm }) {
   const t = useTranslations("claim");
   const tApp = useTranslations("app.claim");
@@ -155,7 +149,6 @@ export function WhoStep({ form }: { form: ClaimForm }) {
                 testID="claim-target-input"
                 label={placeholder}
                 accessibilityLabel={placeholder}
-                // the label says what to type; the box shows its shape (a link, a +216 number)
                 placeholder={about === "store" ? "https://" : "+216 XX XXX XXX"}
                 value={form.targetInput}
                 onChangeText={form.editTarget}
@@ -283,7 +276,6 @@ export function WhoStep({ form }: { form: ClaimForm }) {
   );
 }
 
-/** "Vous avez déjà un litige ouvert avec eux": said, never blocked; a real double said louder. */
 function OpenNoticeCard({ dispute, duplicate }: OpenNotice) {
   const t = useTranslations("claim.who");
   const status = (OPEN_STATUSES as readonly string[]).includes(dispute.status)

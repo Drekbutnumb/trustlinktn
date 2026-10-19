@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The number row (drawing: `sphone` / `fphone`): the fixed `+216` box (with the flag in the
- * "Code SMS" tab, without it in "Mot de passe oublié") and the field typed as `22 123 456`.
- * A phone number reads left to right in every language: the row is `dir="ltr"`.
- */
 import { useEffect, useRef, type ChangeEvent } from "react";
 
 import { TunisiaFlag } from "@/components/brand";
@@ -17,7 +12,6 @@ export interface PhoneRowProps {
   onChange: (raw: string, caret: number | null) => void;
   placeholder: string;
   flag?: boolean;
-  /** Focus the field (coming back from the code step, opening "Mot de passe oublié"). */
   focus?: boolean;
   invalid?: boolean;
   describedBy?: string;

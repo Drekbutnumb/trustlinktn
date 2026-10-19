@@ -1,9 +1,3 @@
-/**
- * The red scan line of a pending navigation (NavigationPendingLine.tsx): it renders the store's
- * answer (`@/lib/navigation-pending`) as `data-pending` (the CSS does the delay, the sweep and
- * the fade), settles the navigations of unmounted links when the location changes, and is not
- * rendered under reduced motion.
- */
 import { cleanup, render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { act } from "react";
@@ -19,7 +13,6 @@ import {
 import { NavigationPendingLine } from "../NavigationPendingLine";
 import { stubReducedMotion } from "./helpers";
 
-// The line reads the current path from Next; outside the app router each test chooses it.
 const nav = vi.hoisted(() => ({ pathname: "/" }));
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -34,7 +27,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  // The store is module state: no test leaves a navigation behind.
   for (const id of ["a", "sheet-link", "mounted"]) reportLinkPending(id, false);
   settleOrphanedLinks();
 });
@@ -74,7 +66,6 @@ describe("NavigationPendingLine", () => {
       reportLinkPending("sheet-link", true);
       orphanLinkPending("sheet-link");
     });
-    // Same location: the navigation is still on its way.
     rerender(ui());
     expect(line()).toHaveAttribute("data-pending", "true");
 
@@ -102,7 +93,6 @@ describe("NavigationPendingLine", () => {
 
     nav.pathname = "/delivery";
     rerender(ui());
-    // Only the link itself can end its own navigation.
     expect(line()).toHaveAttribute("data-pending", "true");
   });
 

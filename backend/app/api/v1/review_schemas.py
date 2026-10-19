@@ -1,15 +1,3 @@
-"""Shapes of the reviews as drawn (build map REV-1, section 9c).
-
-A published rating has one of two shapes: the older four criteria (`shape: criteria`), or the review
-as drawn (`shape: review`): stars, "comme annoncé" (yes / no), a text and the buyer's photos. Every
-list of ratings carries `ReviewShapeOut` next to its own fields, so a reader says which shape a row
-has and shows it as drawn. The photos in these lists are the checked ones only: a photo of a review
-is public once a moderator checked its masking, never before.
-
-Hard rules: facts only, never a label; "utile" never touches tiers, facts or ratings; the buyer's
-photos never appear in a public list before a moderator checked them.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -21,7 +9,6 @@ from app.api.v1.community_schemas import MediaCheckOut
 
 PhotoState = Literal["waiting", "shown", "hidden"]
 
-# The Avis tab's two controls (the store page and the store's Réputation tab read the same ones).
 ReviewFilter = Literal["all", "photos", "not_as_described"]
 ReviewSort = Literal["newest", "useful"]
 _FILTER_HELP = (
@@ -29,7 +16,7 @@ _FILTER_HELP = (
     'not_as_described ("pas comme annoncé")'
 )
 ReviewFilterQ = Annotated[ReviewFilter, Query(alias="filter", description=_FILTER_HELP)]
-ReviewsFilterQ = Annotated[ReviewFilter, Query(description=_FILTER_HELP)]  # a param named for it
+ReviewsFilterQ = Annotated[ReviewFilter, Query(description=_FILTER_HELP)]
 ReviewSortQ = Annotated[
     ReviewSort,
     Query(

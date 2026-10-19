@@ -1,19 +1,3 @@
-"""Claim drafts kept on the account (CLM-2, build map section 5).
-
-A draft is a claim being written: the window's fields as the page keeps them (free JSON, the
-service does not read them) and the ids of the evidence already uploaded. It lives on the account,
-so a claim started on the phone opens on the computer. A draft never publishes anything: no check
-of the content, no case number, no notification. Filing a claim with `draft_id` closes the draft
-(`removed_at`: soft delete, the history stays).
-
-The fields can hold a phone number (a claim about a number or a buyer), and a phone number is never
-kept in plain text, so `data` is stored encrypted (AES-GCM, key id in the ciphertext: services keep
-rotating keys), wrapped as {"v": 1, "enc": "<base64>"}. The service gives it back decrypted.
-
-Limits, all settings: how many drafts an account keeps (claim_drafts_max), how big one may be
-(claim_draft_max_kb), and evidence per draft as in a claim entry.
-"""
-
 import base64
 import json
 import logging
@@ -33,7 +17,7 @@ from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
 
-MAX_EVIDENCE_PER_DRAFT = 20  # like one claim entry (services/claims.py MAX_EVIDENCE_PER_ENTRY)
+MAX_EVIDENCE_PER_DRAFT = 20
 FORMAT_VERSION = 1
 
 
@@ -47,7 +31,7 @@ class DraftView:
     id: uuid.UUID
     data: dict[str, Any]
     evidence_ids: list[uuid.UUID]
-    evidence: list[Evidence]  # the ones still usable: the account's own, uploaded, unattached
+    evidence: list[Evidence]
     created_at: datetime
     updated_at: datetime
 
@@ -72,8 +56,6 @@ class ClaimDraftService:
         self.s = session
         self.crypto = crypto
 
-    # ---------- storage ----------
-
     def _seal(self, user_id: uuid.UUID, draft_id: uuid.UUID, data: dict[str, Any]) -> dict:
         raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         blob = self.crypto.encrypt(raw, aad=_aad(user_id, draft_id))
@@ -87,11 +69,8 @@ class ClaimDraftService:
             blob = base64.b64decode(stored["enc"])
             return json.loads(self.crypto.decrypt(blob, aad=_aad(draft.user_id, draft.id)))
         except (CryptoError, ValueError):
-            # A key that is gone must not break the list: the draft shows empty.
             logger.warning("claim draft %s could not be decrypted", draft.id)
             return {}
-
-    # ---------- reading ----------
 
     async def _live(self, user_id: uuid.UUID) -> list[ClaimDraft]:
         return list(
@@ -132,8 +111,6 @@ class ClaimDraftService:
             updated_at=draft.updated_at,
         )
 
-    # ---------- writing ----------
-
     async def put(
         self,
         user: User,
@@ -141,7 +118,6 @@ class ClaimDraftService:
         data: dict[str, Any],
         evidence_ids: list[uuid.UUID],
     ) -> DraftView:
-        """Create the draft with this id (the page makes the id) or replace its content."""
         limit_kb = int(await get_setting(self.s, "claim_draft_max_kb"))
         size = len(json.dumps(data, ensure_ascii=False).encode())
         if size > limit_kb * 1024:
@@ -155,7 +131,7 @@ class ClaimDraftService:
 
         draft = await self.s.get(ClaimDraft, draft_id, with_for_update=True)
         if draft is not None and draft.user_id != user.id:
-            raise NotFoundError("draft not found", code="draft_not_found")  # not yours: unknown
+            raise NotFoundError("draft not found", code="draft_not_found")
         if draft is not None and draft.removed_at is not None:
             raise DraftClosedError(
                 "this draft was sent or deleted: start a new one", code="draft_closed"
@@ -189,7 +165,6 @@ class ClaimDraftService:
         return usable
 
     async def delete(self, user: User, draft_id: uuid.UUID) -> None:
-        """The account's own draft; deleting twice is fine (nothing left to delete)."""
         draft = await self.s.get(ClaimDraft, draft_id, with_for_update=True)
         if draft is None or draft.user_id != user.id:
             raise NotFoundError("draft not found", code="draft_not_found")
@@ -198,8 +173,6 @@ class ClaimDraftService:
             await self.s.flush()
 
     async def close_after_filing(self, user_id: uuid.UUID, draft_id: uuid.UUID | None) -> None:
-        """The claim built from this draft was filed: the draft is gone. A draft that is not the
-        account's, or already gone, is ignored (a stale id must never stop a claim)."""
         if draft_id is None:
             return
         draft = await self.s.get(ClaimDraft, draft_id, with_for_update=True)

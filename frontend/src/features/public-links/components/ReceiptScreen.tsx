@@ -12,13 +12,6 @@ import { useOnce } from "../hooks/useOnce";
 import { isKnownStatus, linkFailure, storeLinkHref, storeName } from "../rules";
 import { Failure, Kpi, KpiStrip, LinkShell, Loading, StatusRow, Ticket } from "./parts";
 
-/**
- * `/r/<number>` (api map 3.5): the QR code printed on a receipt. `GET /public/receipts/{number}`
- * answers `valid: false` for an unknown number (not a 404). The answer comes first, as one status
- * row: in TrustLinkTN's register, issued by this store on this date (with a link to the store);
- * then the amount in large figures, the item count and the order's state, never the buyer. An
- * unknown number answers the same way: the number read and what to check.
- */
 export function ReceiptScreen({ number }: { number: string }) {
   const t = useTranslations("publicLinks.receipt");
   const common = useTranslations("publicLinks.common");

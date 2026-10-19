@@ -22,12 +22,6 @@ import { FactList, InfoPage, InfoSection } from "./parts";
 
 const id = (section: string) => `rules-${section}`;
 
-/**
- * "Règles des litiges" (`/rules`, the footer of the drawings home, orders and post): how a dispute
- * goes, as facts. Every deadline and threshold is read from `GET /reference` (settings an admin
- * can change), the outcomes and their words from its `claim_outcomes`; until it answers, a rule is
- * said without its number.
- */
 export function RulesScreen() {
   const t = useTranslations("info.rules");
   const info = useTranslations("info");

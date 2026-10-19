@@ -1,13 +1,3 @@
-"""API shapes of the store's catalogue (build map section 6, part A: CAT-1…5, CAT-10): the lists
-a product form needs, a product as its store sees it, the stock grid, photos, events and the
-moderators' queue for sensitive categories. Routes: `my_products.py`, `catalogue_reference.py`,
-`admin_products.py`. Logic: `app/services/catalogue/`. Names start with `Product` (the Marché's
-shapes start with `Market`).
-
-Money is `Decimal` with three decimals (TND). A product that has no price yet (a draft) answers
-`price: null`.
-"""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -20,15 +10,13 @@ from app.api.v1.my_store_schemas import Labels
 
 Money = Field(default=None, ge=0, max_digits=10, decimal_places=3)
 
-# ---------- the lists of the form (GET /reference/catalogue) ----------
-
 
 class ProductCategoryRef(BaseModel):
     code: str
     name: Labels
-    form: Literal["fashion", "furniture", "electronics", "general"]  # decides the product form
-    sensitive: bool  # a moderator checks a product before it goes online
-    default_parcel_size: str | None  # parcel_sizes code
+    form: Literal["fashion", "furniture", "electronics", "general"]
+    sensitive: bool
+    default_parcel_size: str | None
     default_warranty_months: int | None
 
 
@@ -54,27 +42,27 @@ class ProductPreparationRef(BaseModel):
     """How long a product takes before it leaves: 24 h, 48 h, 72 h, made to order."""
 
     code: str
-    hours: int | None  # null: made to order
+    hours: int | None
     name: Labels
 
 
 class ProductStatusRef(BaseModel):
-    code: str  # draft | review | scheduled | published | paused | refused | removed
+    code: str
     name: Labels
-    public: bool  # shown on the Marché
+    public: bool
 
 
 class ProductOptionValueRef(BaseModel):
     code: str
     name: Labels
-    hex: str | None  # colours only
+    hex: str | None
 
 
 class ProductOptionAxisRef(BaseModel):
     code: str
     name: Labels
     kind: Literal["colour", "size", "list"]
-    category_codes: list[str]  # offered first for these categories (empty: every category)
+    category_codes: list[str]
     values: list[ProductOptionValueRef]
 
 
@@ -85,8 +73,8 @@ class ProductFieldRef(BaseModel):
     name: Labels
     kind: Literal["text", "number", "date"]
     unit: str | None
-    category_codes: list[str]  # shown first for these categories
-    required_forms: list[str]  # forms where it is needed (Marque for electronics)
+    category_codes: list[str]
+    required_forms: list[str]
 
 
 class ProductReferenceOut(BaseModel):
@@ -95,16 +83,11 @@ class ProductReferenceOut(BaseModel):
     types: list[ProductTypeRef]
     conditions: list[ProductLabelledRef]
     parcel_sizes: list[ProductLabelledRef]
-    preparation_delays: list[ProductPreparationRef]  # the product window's "Délai de préparation"
+    preparation_delays: list[ProductPreparationRef]
     statuses: list[ProductStatusRef]
     option_axes: list[ProductOptionAxisRef]
     fields: list[ProductFieldRef]
-    # photos_max, hashtags_max, name_max, description_max, facts_max, variants_max, low_stock,
-    # price_min (settings and the catalogue's own limits)
     limits: dict[str, Any]
-
-
-# ---------- writing a product ----------
 
 
 class ProductFactIn(BaseModel):
@@ -144,32 +127,29 @@ class ProductPatchIn(BaseModel):
     """Send only the fields to change (the product window saves as you go); `null` clears one.
     Texts follow the community rules (no phone number, no label word)."""
 
-    category_code: str | None = None  # categories code (draft, refused or paused products only)
-    type_code: str | None = None  # product_types code of the category
-    name: str | None = Field(default=None, max_length=300)  # the setting `product_name_max`
+    category_code: str | None = None
+    type_code: str | None = None
+    name: str | None = Field(default=None, max_length=300)
     description: str | None = Field(default=None, max_length=20_000)
-    price: Decimal | None = Money  # TND, without delivery
-    promo_price: Decimal | None = Money  # with promo_ends_at; null clears the promotion
+    price: Decimal | None = Money
+    promo_price: Decimal | None = Money
     promo_ends_at: datetime | None = None
-    condition_code: str | None = None  # product_conditions code
-    warranty_months: int | None = Field(default=None, ge=0, le=120)  # null or 0 = none
+    condition_code: str | None = None
+    warranty_months: int | None = Field(default=None, ge=0, le=120)
     warranty_by: Literal["store", "maker"] | None = None
-    parcel_size_code: str | None = None  # parcel_sizes code
-    option_axes: list[str] | None = None  # product_option_axes codes (the grid's axes, in order)
+    parcel_size_code: str | None = None
+    option_axes: list[str] | None = None
     free_option: ProductFreeOption | None = None
     facts: list[ProductFactIn] | None = None
     extra_lines: list[ProductExtraLineIn] | None = None
     size_guide: ProductSizeGuide | None = None
-    excluded_governorates: list[str] | None = None  # governorates it is not delivered to
-    hashtags: list[str] | None = None  # "#" optional; only the normalised keys are kept
-    # Delivery terms (the window's "Livraison"). `null` goes back to the default: 24 h, no free
-    # delivery, no exchange; for the two modes, `null` is "as the store" and `false` is "not for
-    # this product". `true` only while the store has that delivery mode (`409 delivery_mode_off`).
-    preparation_code: str | None = None  # preparation_delays code (GET /reference/catalogue)
-    free_delivery: bool | None = None  # the store pays the delivery fee
-    exchange: bool | None = None  # the store takes an exchange (`product_exchange_days`)
-    own_delivery: bool | None = None  # the store's own delivery for this product
-    shop_pickup: bool | None = None  # pick-up at the shop for this product
+    excluded_governorates: list[str] | None = None
+    hashtags: list[str] | None = None
+    preparation_code: str | None = None
+    free_delivery: bool | None = None
+    exchange: bool | None = None
+    own_delivery: bool | None = None
+    shop_pickup: bool | None = None
 
 
 class ProductCreateIn(ProductPatchIn):
@@ -190,7 +170,7 @@ class ProductVariantIn(BaseModel):
 
 
 class ProductPublishIn(BaseModel):
-    release_at: datetime | None = None  # in the future: scheduled; none: now
+    release_at: datetime | None = None
 
 
 class ProductVariantsIn(BaseModel):
@@ -200,7 +180,7 @@ class ProductVariantsIn(BaseModel):
 
 
 class ProductPhotoIn(BaseModel):
-    media_id: uuid.UUID  # a finished upload of mine (POST /media/uploads, then complete)
+    media_id: uuid.UUID
 
 
 class ProductPhotoOrderIn(BaseModel):
@@ -209,20 +189,17 @@ class ProductPhotoOrderIn(BaseModel):
     media_ids: list[uuid.UUID]
 
 
-# ---------- reading a product (its store) ----------
-
-
 class ProductVariantOut(BaseModel):
     id: uuid.UUID
     options: dict[str, str]
     stock: int
     price: Decimal | None
-    low_stock: bool  # some left, but no more than the setting `product_low_stock`
+    low_stock: bool
 
 
 class ProductFactOut(BaseModel):
-    field: str | None  # a ready line's code; null for the store's own line
-    label: str  # ready lines: the French name (the app words them by `field`)
+    field: str | None
+    label: str
     value: str
 
 
@@ -233,9 +210,6 @@ class ProductExtraLineOut(BaseModel):
 
 class ProductEventOut(BaseModel):
     id: uuid.UUID
-    # added, submitted, published, price_changed {old, new}, promo_started, promo_ended,
-    # sold_out {options, total}, back_in_stock {options, total}, paused, resumed, removed,
-    # approved, refused (a moderator's reason in `data.reason`)
     kind: str
     data: dict[str, Any]
     created_at: datetime
@@ -246,9 +220,9 @@ class ProductOut(BaseModel):
     profile_id: uuid.UUID
     category_code: str
     type_code: str | None
-    name: str  # empty while the draft has none
+    name: str
     description: str
-    price: Decimal | None  # null while the draft has none
+    price: Decimal | None
     currency: str
     promo_price: Decimal | None
     promo_ends_at: datetime | None
@@ -262,23 +236,23 @@ class ProductOut(BaseModel):
     extra_lines: list[ProductExtraLineOut]
     size_guide: ProductSizeGuide | None
     excluded_governorates: list[str]
-    hashtags: list[str]  # normalised keys
-    preparation_code: str  # a code of `preparation_delays`
+    hashtags: list[str]
+    preparation_code: str
     free_delivery: bool
     exchange: bool
-    own_delivery: bool | None  # null = as the store's delivery modes; false = not this product
+    own_delivery: bool | None
     shop_pickup: bool | None
-    status: str  # draft | review | scheduled | published | paused | refused | removed
+    status: str
     release_at: datetime | None
     published_at: datetime | None
-    review_note: str | None  # a moderator's words (refused, removed, or a review note)
-    completeness: int  # 0..100
-    missing: list[str]  # what publishing still needs: name, price, category, photo, stock, brand…
+    review_note: str | None
+    completeness: int
+    missing: list[str]
     variants: list[ProductVariantOut]
     stock_total: int
-    sold_out: bool  # it has cells and none is left
-    photos: list[MediaOut]  # in order
-    events: list[ProductEventOut]  # the latest, newest first (all of them: GET …/events)
+    sold_out: bool
+    photos: list[MediaOut]
+    events: list[ProductEventOut]
     created_at: datetime
     updated_at: datetime
 
@@ -302,8 +276,8 @@ class ProductRowOut(BaseModel):
     promo_price: Decimal | None
     stock_total: int
     sold_out: bool
-    variants: int  # cells of the grid
-    photo: ProductRowPhoto | None  # the first photo
+    variants: int
+    photo: ProductRowPhoto | None
     hashtags: list[str]
     completeness: int
     updated_at: datetime
@@ -314,17 +288,12 @@ class ProductRowOut(BaseModel):
 class ProductPage(BaseModel):
     items: list[ProductRowOut]
     next_cursor: str | None = None
-    # products of the store (removed ones left out): `all`, `published`, `draft`, `review` (always
-    # there), `sold_out` (every cell at 0), and the other statuses when there are some
     counts: dict[str, int]
 
 
 class ProductEventPage(BaseModel):
     items: list[ProductEventOut]
     next_cursor: str | None = None
-
-
-# ---------- the moderators' queue (sensitive categories) ----------
 
 
 class ProductReviewStoreOut(BaseModel):
@@ -355,18 +324,18 @@ class ProductReviewItemOut(BaseModel):
     stock_total: int
     photos: list[MediaOut]
     release_at: datetime | None
-    review_note: str | None  # the last decision's words, if the store sent it again
+    review_note: str | None
     submitted_at: datetime
 
 
 class ProductReviewPage(BaseModel):
-    items: list[ProductReviewItemOut]  # oldest first
+    items: list[ProductReviewItemOut]
     total: int
 
 
 class ProductDecisionIn(BaseModel):
     decision: Literal["approve", "refuse"]
-    reason: str | None = Field(default=None, max_length=1000)  # required to refuse
+    reason: str | None = Field(default=None, max_length=1000)
 
 
 class ProductRemoveIn(BaseModel):
@@ -375,6 +344,6 @@ class ProductRemoveIn(BaseModel):
 
 class ProductDecisionOut(BaseModel):
     id: uuid.UUID
-    status: str  # published | scheduled | refused | removed
+    status: str
     published_at: datetime | None
     release_at: datetime | None

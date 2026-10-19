@@ -1,12 +1,3 @@
-/**
- * Every `Link` of `@/i18n/navigation` reports whether its navigation is pending to the store
- * behind the red scan line (`@/lib/navigation-pending`), through the invisible
- * `LinkPendingReporter` it carries after its children.
- *
- * Next's `useLinkStatus()` answers only inside a link the app router is navigating from; here
- * each test chooses its answer. The store is module state shared by the file: every test ends
- * with nothing pending (`afterEach`).
- */
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { createRef } from "react";
@@ -24,7 +15,6 @@ vi.mock("next/link", async (importOriginal) => ({
   useLinkStatus: () => ({ pending: status.pending }),
 }));
 
-// next-intl's link reads the current path from Next; outside the app router we choose it.
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   usePathname: () => "/",
@@ -36,7 +26,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Unmounting a pending link leaves an orphan: the new location would settle it.
   cleanup();
   settleOrphanedLinks();
 });
@@ -65,7 +54,6 @@ describe("LinkPendingReporter", () => {
     const { unmount } = render(<LinkPendingReporter />);
     expect(isNavigationPending()).toBe(true);
 
-    // A menu sheet that closes on click, or the old page's links: the link can no longer report.
     unmount();
     expect(isNavigationPending()).toBe(true);
 
@@ -110,7 +98,6 @@ describe("Link (@/i18n/navigation)", () => {
     expect(link).toHaveClass("cta");
     expect(link).toHaveAttribute("data-slot", "cta");
     expect(ref.current).toBe(link);
-    // The reporter renders nothing: the link holds its text alone.
     expect(link.childNodes).toHaveLength(1);
     expect(link.textContent).toBe("Créer un compte");
   });

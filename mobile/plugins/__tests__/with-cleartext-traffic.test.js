@@ -5,7 +5,9 @@ function manifest() {
   return {
     manifest: {
       $: { "xmlns:android": "http://schemas.android.com/apk/res/android" },
-      application: [{ $: { "android:name": ".MainApplication", "android:label": "@string/app_name" } }],
+      application: [
+        { $: { "android:name": ".MainApplication", "android:label": "@string/app_name" } },
+      ],
     },
   };
 }

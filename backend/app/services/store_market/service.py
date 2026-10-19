@@ -1,5 +1,3 @@
-"""`GET /me/store/market`: the three parts of the Marché tab for the verified store (DSH-6)."""
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.store_market_schemas import StoreMarketOut
@@ -15,7 +13,6 @@ class StoreMarketService:
         self.s = session
 
     async def market(self, user: User) -> StoreMarketOut:
-        """Les prix, La demande, Hashtags of the account's verified store."""
         ref = await require_my_verified_store(self.s, user)
         return StoreMarketOut(
             prices=await prices(self.s, ref),

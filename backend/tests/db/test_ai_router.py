@@ -1,6 +1,3 @@
-"""AI router (risk levels, teacher / student, silver labels, quota saving) and its
-dashboard metrics. Fake local / teacher callables: no network, no trained model."""
-
 import json
 import uuid
 from collections.abc import Callable
@@ -28,8 +25,6 @@ def fresh_caches():
 
 
 class Fake:
-    """A zero-argument async callable that counts its calls; a fresh answer each call."""
-
     def __init__(self, make: Callable[[], Any] | None = None, error: Exception | None = None):
         self.make, self.error, self.calls = make, error, 0
 
@@ -81,9 +76,6 @@ async def predictions(session, task: str) -> list[AiPrediction]:
     )
 
 
-# ---------- risk levels ----------
-
-
 async def test_low_risk_local_acts_and_the_teacher_rechecks_a_sample(session):
     t = teacher("accusation")
     r = await run_task(session, "label_hint", local=local("neutral"), teacher=t, sample=False)
@@ -94,7 +86,7 @@ async def test_low_risk_local_acts_and_the_teacher_rechecks_a_sample(session):
     r = await run_task(
         session, "label_hint", local=local("neutral"), teacher=t, text="ya 5ouya", sample=True
     )
-    assert r.engine == "local" and r.label == "neutral"  # low: the local answer stays
+    assert r.engine == "local" and r.label == "neutral"
     assert t.calls == 1 and r.sampled and r.teacher_called
     assert r.teacher.label == "accusation" and r.agreed is False
     await session.commit()
@@ -108,7 +100,7 @@ async def test_low_risk_local_acts_and_the_teacher_rechecks_a_sample(session):
     (silver,) = await feedback(session, router.TEACHER_SIGNAL)
     assert silver["task"] == "label_hint" and silver["label"] == "accusation"
     assert silver["local_label"] == "neutral" and silver["agree"] is False
-    assert "model" not in silver  # no model given: a comparison, not a training example
+    assert "model" not in silver
     routes = await feedback(session, router.ROUTE_SIGNAL)
     assert [(d["engine"], d["sampled"], d["teacher_called"]) for d in routes] == [
         ("local", False, False),
@@ -138,7 +130,6 @@ async def test_low_risk_without_local_answer(session):
     r = await run_task(session, "help_answer", local=Fake())
     assert r.engine == "rules" and not r.teacher_called
     await session.commit()
-    # the teacher answered alone: stored (silver) without an agreement
     (silver,) = await feedback(session, router.TEACHER_SIGNAL)
     assert silver["local_label"] is None and silver["agree"] is None
 
@@ -155,21 +146,18 @@ async def test_medium_risk_asks_the_teacher_until_the_local_model_is_trusted(ses
     stats = await router.task_agreement(session, "accusation_flag")
     assert (stats.items, stats.agreed, stats.rate) == (3, 3, 1.0)
 
-    router.reset()  # the agreement is cached for a short while
+    router.reset()
     r = await run_task(session, "accusation_flag", local=local("accusation"), teacher=t)
     assert (r.engine, r.reason, r.teacher_called) == ("local", "local_trusted", False)
-    assert t.calls == 3  # quota saved
+    assert t.calls == 3
 
-    # unsure on this item: the teacher is asked
     r = await run_task(session, "accusation_flag", local=local("accusation", 0.6), teacher=t)
     assert r.engine == "teacher" and t.calls == 4
-    # teacher unavailable: the local answer is the fallback
     r = await run_task(session, "accusation_flag", local=local("neutral", 0.6), teacher=Fake())
     assert (r.engine, r.reason, r.label) == ("local", "teacher_unavailable", "neutral")
     r = await run_task(session, "accusation_flag", local=Fake(), teacher=Fake())
     assert (r.engine, r.reason) == ("rules", "no_answer")
 
-    # disagreements lower the agreement: 4 / 6 < 0.9 -> ask the teacher again
     for _ in range(2):
         await run_task(session, "accusation_flag", local=local("neutral", 0.6), teacher=t)
     await session.commit()
@@ -185,7 +173,7 @@ async def test_high_risk_never_uses_the_local_model(session):
 
     r = await run_task(session, "fast_track", local=local("x", 0.99), teacher=Fake())
     assert (r.engine, r.reason, r.answer) == ("rules", "teacher_unavailable", None)
-    assert r.local is not None and r.local.prediction_id is not None  # logged anyway
+    assert r.local is not None and r.local.prediction_id is not None
     r = await run_task(session, "outcome", local=local("x", 0.99))
     assert r.engine == "rules" and r.answer is None
     await session.commit()
@@ -197,8 +185,8 @@ async def test_unknown_task_is_high_and_the_risk_map_is_a_setting(session):
     assert await router.task_risk(session, "claim_type_prefill") == "low"
     await set_setting(session, "ai_task_risk", {"brand_new_task": "low", "odd": "whatever"})
     assert await router.task_risk(session, "brand_new_task") == "low"
-    assert await router.task_risk(session, "odd") == "high"  # invalid value: safe side
-    assert await router.task_risk(session, "claim_type_prefill") == "high"  # not in the map
+    assert await router.task_risk(session, "odd") == "high"
+    assert await router.task_risk(session, "claim_type_prefill") == "high"
     r = await run_task(session, "brand_new_task", local=local(), teacher=teacher(), sample=False)
     assert r.engine == "local"
 
@@ -247,7 +235,6 @@ async def test_silver_labels_feed_the_internal_model(session):
         target_id=claim_id,
     )
     assert r.engine == "teacher" and r.agreed is True
-    # a label the model can't learn: compared, never a training example
     await run_task(
         session,
         "claim_type_record",
@@ -262,7 +249,7 @@ async def test_silver_labels_feed_the_internal_model(session):
     assert "model" not in odd and "text" not in odd and odd["agree"] is False
     assert router.TEACHER_SIGNAL == training.TEACHER_SIGNAL
     assert await training.count_labels(session, "claim_type") == (0, 1)
-    stats = await teacher_stats.agreement(session, "claim_type", 14)  # a2's model numbers
+    stats = await teacher_stats.agreement(session, "claim_type", 14)
     assert (stats.items, stats.agreed) == (1, 1)
     row = await session.scalar(
         select(AiFeedback).where(
@@ -307,12 +294,9 @@ async def test_answers_at_hand_are_routed_without_new_calls(session):
         "claim_type_prefill",
         local=router.given(pred),
         teacher=router.given(ext),
-        sample=True,  # the teacher's answer is free here: always compare
+        sample=True,
     )
     assert (r.engine, r.answer, r.teacher, r.agreed) == ("local", pred, ext, True)
-
-
-# ---------- metrics ----------
 
 
 async def test_metrics_overview(session):
@@ -331,7 +315,7 @@ async def test_metrics_overview(session):
 
     ov = await metrics.overview(session, 14)
     by_task = {m.task: m for m in ov.tasks}
-    assert set(await router.risk_map(session)) <= set(by_task)  # configured tasks, even idle
+    assert set(await router.risk_map(session)) <= set(by_task)
     assert ov.tasks[0].risk == "low" and ov.tasks[-1].risk == "high"
     assert by_task["feed_personalize"].calls == 0
     assert by_task["feed_personalize"].local_share is None
@@ -340,11 +324,11 @@ async def test_metrics_overview(session):
     assert (hint.calls, hint.local, hint.teacher, hint.rules) == (3, 3, 0, 0)
     assert (hint.teacher_calls, hint.saved_calls, hint.local_share) == (2, 1, 1.0)
     assert (hint.compared, hint.agreed, hint.agreement) == (2, 1, 0.5)
-    assert hint.local_trusted is False  # only medium tasks have the gate
+    assert hint.local_trusted is False
 
     flag = by_task["accusation_flag"]
     assert (flag.calls, flag.teacher, flag.local_share, flag.agreement) == (2, 2, 0.0, 1.0)
-    assert flag.local_trusted is True  # 2 items >= min 2, agreement 1.0
+    assert flag.local_trusted is True
 
     sanction = by_task["sanction"]
     assert (sanction.rules, sanction.teacher_calls, sanction.compared) == (1, 1, 0)
@@ -355,7 +339,7 @@ async def test_metrics_overview(session):
     assert ov.settings["ai_teacher_sample_rate"] == 0.2
     assert len(ov.daily) == 14 and ov.daily[-1].calls == 6 and ov.daily[0].calls == 0
     assert ov.daily[-1].compared == 4 and ov.daily[-1].agreement == 0.75
-    json.dumps(ov.as_dict())  # ready for an API response
+    json.dumps(ov.as_dict())
 
     (only,) = await metrics.task_metrics(session, 14, task="label_hint")
     assert only.calls == 3

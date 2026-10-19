@@ -1,11 +1,3 @@
-/**
- * The holes filled in Paramètres, the new-store page and Enregistrés (build notes 2026-10-16,
- * package "settings-saved-account"), against the real backend and the demo seed: "Restrictions et
- * recours", the phone app's column of the notifications, who looked at her information, the help
- * answers, editing an address, "Annuler" after a change that saved itself; a store's verified
- * accounts; the saved page's tab in the address, "Annuler" after taking something off, a store's
- * "Chez vous". Words are the app's French messages.
- */
 import {
   demo,
   expect,
@@ -40,7 +32,6 @@ test("notifications have a column for the phone app", async ({ page, request }) 
   await page.goto("/settings/notifications");
   await expect(page.getByTestId("notif-desk")).toContainText("Téléphone");
   await expect(page.getByTestId("notif-orders-push")).toBeVisible();
-  // the bell of a dispute stays locked on
   await expect(page.getByTestId("notif-disputes-app")).toHaveAttribute("aria-disabled", "true");
 });
 
@@ -89,7 +80,6 @@ test("an address is edited in place", async ({ page, request }, testInfo) => {
   await city.fill("La Marsa");
   await form.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByTestId("address").first()).toContainText("La Marsa");
-  // put it back
   await page.getByTestId("address").first().getByTestId("address-edit").click();
   await page.getByTestId("address-edit-form").getByLabel("Ville").fill(was);
   await page.getByTestId("address-edit-form").getByRole("button", { name: "Enregistrer" }).click();

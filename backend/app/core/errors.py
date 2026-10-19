@@ -1,5 +1,3 @@
-"""Errors with machine-readable codes. Clients (web, future mobile) translate the code."""
-
 import logging
 from typing import Any
 
@@ -33,7 +31,6 @@ class ValidationFailedError(AppError):
     code = "invalid_input"
 
 
-# Framework errors (unknown route, wrong method...) get a code too.
 _HTTP_CODES = {
     400: "bad_request",
     401: "unauthorized",
@@ -49,18 +46,15 @@ _HTTP_CODES = {
 
 
 def error_body(code: str, message: str, **extra: Any) -> dict[str, Any]:
-    """The one error shape every response uses: {"error": {"code", "message", ...}}."""
     return {"error": {"code": code, "message": message, **extra}}
 
 
 def install_error_handlers(app: FastAPI) -> None:
-    """Every error, whatever raised it, answers with the same JSON envelope."""
 
     @app.exception_handler(AppError)
     async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-        extra = getattr(exc, "extra", None) or {}  # e.g. evidence_ids on evidence_not_reviewed
+        extra = getattr(exc, "extra", None) or {}
         headers = None
-        # Rate limits (429) also say it the HTTP way: `Retry-After: <seconds>`.
         retry_after = getattr(exc, "retry_after_seconds", None)
         if isinstance(retry_after, int) and not isinstance(retry_after, bool):
             headers = {"Retry-After": str(max(retry_after, 0))}
@@ -72,7 +66,6 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
-        # Field paths + messages only: never echo the submitted input back.
         fields = [
             {
                 "loc": [str(p) for p in e.get("loc", ())],
@@ -100,7 +93,6 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(IntegrityError)
     async def _integrity(_: Request, exc: IntegrityError) -> JSONResponse:
-        # Mostly a double submit racing a unique index: the first one won.
         logger.warning("integrity error: %s", exc.orig)
         return JSONResponse(
             status_code=409,

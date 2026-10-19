@@ -1,6 +1,3 @@
-// Builds the film from the scene clips: opening card + NN-slug.mp4 (in order) + closing card, then chapters.txt
-// (the start time of each scene in the film) and the same chapters inside the MP4.
-// Usage: node assemble.mjs        (reads data/demo-video/NN-slug.mp4 and _work/meta/NN-slug.json)
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -100,7 +97,6 @@ console.log(chapters.join("\n"));
 console.log(
   `\n${film}: ${total.toFixed(1)} s (${mmss(total)}), sum of the parts ${t.toFixed(1)} s`,
 );
-// A decode pass over the whole file: any splice problem shows as an error here.
 const check = spawnSync(FFMPEG, ["-v", "error", "-i", film, "-f", "null", "-"], {
   encoding: "utf8",
 });

@@ -6,13 +6,6 @@ import { cn, focusRing } from "@/lib/utils";
 import { Slot } from "./slot";
 import { Spinner } from "./spinner";
 
-/**
- * Button — every colour comes from the tokens.
- * Drawing: red filled CTA with the glow hover (`.tl-cta`), outline (`Créer un compte`),
- * ghost (`Se connecter`, nav items), WhatsApp share, marker link; a press scales it to
- * `--press-scale` (0.98) in `--dur-fast` (Tailwind's `scale` utilities set the `scale` property,
- * so that is the one transitioned).
- */
 export const buttonVariants = cva(
   [
     "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap select-none",
@@ -33,7 +26,6 @@ export const buttonVariants = cva(
         secondary: "border border-line-hi bg-panel2 text-text hover:border-faint",
         subtle: "border border-line bg-transparent text-muted hover:bg-panel2 hover:text-text",
         ghost: "bg-transparent text-text hover:bg-panel2",
-        // --whatsapp-surface, not --whatsapp: the darker fill keeps white text >= 4.5:1
         whatsapp:
           "bg-whatsapp-surface text-white hover:[box-shadow:0_0_0_4px_color-mix(in_srgb,var(--whatsapp-surface)_18%,transparent),0_14px_34px_color-mix(in_srgb,var(--whatsapp-surface)_35%,transparent)]",
         link: "h-auto rounded-[4px] p-0 text-text underline underline-offset-[3px] hover:decoration-red-text",
@@ -58,9 +50,7 @@ export const buttonVariants = cva(
 
 export interface ButtonProps
   extends React.ComponentProps<"button">, VariantProps<typeof buttonVariants> {
-  /** Render the child element instead of a `<button>` (Slot pattern), e.g. a `Link`. */
   asChild?: boolean;
-  /** Shows the spinner, sets `aria-busy` and blocks interaction. */
   loading?: boolean;
 }
 

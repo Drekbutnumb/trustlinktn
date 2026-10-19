@@ -1,22 +1,3 @@
-"""Facts a Marché card and a product's window take from orders, reviews and photos (website holes
-2026-10-16, package "marche-and-checkout"), in batch for a whole page.
-
-- `as_pictured`: "Reçu comme sur la photo", per product: the shown answers of the buyers who
-  received it (both sides answered, or the 7-day timer counted it: `outcome_shown_at`), from
-  `market_as_pictured_min_answers` answers; the store can neither change it nor take one back.
-- `first words`: the earliest visible comment under a product by someone who ordered it and
-  received it (a finished order), with the day she received it ("a commandé · reçue le 21/09").
-- `received_on`: the same fact for any commenter, read by the thread under a product.
-- `originals`: every photo of a card is the same file or the same photo as an original the store
-  registered (the original photo registry): "Photos enregistrées comme originales par la
-  boutique". A fact about photos, never a verdict.
-- `buyer_photos`: "Les acheteurs" in the window, the photos of buyers' reviews of an order with
-  this product, only those a moderator checked (masking) and did not hide.
-
-Hard rules: facts only, never a label or a rank; a buyer's photo is public only once checked; a
-comment hidden from the reader (an account she hides) is never quoted on a card.
-"""
-
 import uuid
 from collections.abc import Sequence
 from datetime import date, datetime
@@ -33,7 +14,7 @@ from app.models.commerce import Order, OrderLine, StoreRating
 from app.models.community import Media
 from app.models.users import User
 from app.services.account_data.hides import not_hidden
-from app.services.commerce_facts import finished_sql  # a finished order: the one rule
+from app.services.commerce_facts import finished_sql
 from app.services.community.present import Presenter, member_name
 from app.services.reviews.shape import has_shown_photo_sql, photo_ids
 from app.services.settings import get_setting
@@ -44,17 +25,12 @@ def tunis_day(at: datetime | None) -> date | None:
 
 
 def bought_by_author_sql():
-    """SQL on a product comment: its author (a member, not the store) has a finished order with a
-    line of this product."""
     return exists().where(
         OrderLine.product_id == ProductComment.product_id,
         Order.id == OrderLine.order_id,
         Order.buyer_user_id == ProductComment.author_user_id,
         finished_sql(),
     )
-
-
-# ---------- "reçu comme sur la photo" ----------
 
 
 async def as_pictured_minimum(session: AsyncSession) -> int:
@@ -64,7 +40,6 @@ async def as_pictured_minimum(session: AsyncSession) -> int:
 async def as_pictured_counts(
     session: AsyncSession, product_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[int, int]]:
-    """(yes, answered) per product: the shown answers of the orders with a line of it."""
     if not product_ids:
         return {}
     rows = await session.execute(
@@ -91,14 +66,9 @@ def as_pictured_out(counts: tuple[int, int] | None, minimum: int) -> MarketAsPic
     return MarketAsPicturedOut(available=True, yes=yes, answered=answered, minimum=minimum)
 
 
-# ---------- who ordered it ----------
-
-
 async def received_on(
     session: AsyncSession, product_id: uuid.UUID, user_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, date | None]:
-    """For each of these members who ordered this product and received it: the Tunis day of her
-    latest received order of it. Members without one are left out."""
     if not user_ids:
         return {}
     rows = await session.execute(
@@ -120,10 +90,7 @@ async def first_words(
     viewer: User | None,
     chars: int,
 ) -> dict[uuid.UUID, MarketFirstWordsOut]:
-    """Per product, the earliest visible top-level comment by someone who ordered it and received
-    it (never what an account the reader hides wrote), its first `chars` characters cut at a
-    word."""
-    from app.services.catalogue.cards import excerpt_of  # cards imports this module
+    from app.services.catalogue.cards import excerpt_of
 
     if not product_ids or chars <= 0:
         return {}
@@ -173,17 +140,11 @@ async def first_words(
     }
 
 
-# ---------- the store's registered originals ----------
-
-
 async def originals_of(
     session: AsyncSession,
     products: Sequence[Product],
     media: dict[uuid.UUID, list[Media]],
 ) -> set[uuid.UUID]:
-    """The products whose photos (those given, at least one) are all registered originals of their
-    store: an original the store's profile (or its owner) registered with the same file, or the
-    same photo resized or recompressed (perceptual hash within `image_phash_max_distance`)."""
     pairs: list[tuple[uuid.UUID, uuid.UUID, uuid.UUID | None]] = []
     for p in products:
         for m in media.get(p.id, []):
@@ -219,14 +180,9 @@ async def originals_of(
     return out
 
 
-# ---------- "Les acheteurs" ----------
-
-
 async def buyer_photos(
     session: AsyncSession, product_id: uuid.UUID, presenter: Presenter
 ) -> list[MarketBuyerPhotoOut]:
-    """The checked photos of published reviews of finished orders with this product, newest review
-    first, at most `market_buyer_photos_max` photos."""
     limit = int(await get_setting(session, "market_buyer_photos_max"))
     if limit <= 0:
         return []

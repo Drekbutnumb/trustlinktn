@@ -102,7 +102,6 @@ describe("ProofPicker", () => {
     const onPick = renderPicker({ orderId: "o2" });
     const tiles = await screen.findAllByTestId("proof-pick");
     expect(tiles).toHaveLength(2);
-    // the claim's order comes first; the recording says it was filmed here, at level 2
     expect(screen.getAllByRole("heading", { level: 3 })[0]).toHaveTextContent("ORD-7F3K9Q");
     expect(screen.getByTestId("proof-captured")).toBeInTheDocument();
     expect(screen.getAllByTestId("proof-level")[0]).toHaveTextContent("Niveau 2");

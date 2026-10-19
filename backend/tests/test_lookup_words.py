@@ -1,5 +1,3 @@
-"""The words of the lookup rows (claim types, outcomes, evidence kinds) in fr / ar / en."""
-
 from types import SimpleNamespace
 
 import pytest
@@ -57,7 +55,6 @@ def test_apply_changes_only_the_languages_given_and_trims():
         "Old",
         "New one",
     )
-    # The same text again changes nothing.
     assert apply_words(r, {"fr": "Nouveau"}, None, creating=False) == {}
 
 
@@ -86,7 +83,6 @@ def test_new_row_needs_every_language():
 
 
 def test_older_english_field_stands_in_for_a_missing_english_name():
-    """Named lists (migration 0045): `label` / `name` is the older English name."""
     method = SimpleNamespace(
         code="cod", label="Cash on delivery", name_fr="Paiement à la livraison", name_ar=None
     )
@@ -96,12 +92,12 @@ def test_older_english_field_stands_in_for_a_missing_english_name():
         "ar": None,
         "en": "Cash on delivery",
     }
-    method.name_en = "Cash at delivery"  # a worded English name wins
+    method.name_en = "Cash at delivery"
     assert names_of(method, method.label)["en"] == "Cash at delivery"
     assert older_english(method, "payment_methods") == "Cash on delivery"
     platform = SimpleNamespace(code="x", name="X", name_fr=None, name_ar=None, name_en=None)
     assert older_english(platform, "platforms") == "X"
-    assert older_english(row(), "roles") is None  # a worded list has no older name
+    assert older_english(row(), "roles") is None
     assert names_by_code("platforms", [platform]) == {"x": {"fr": None, "ar": None, "en": "X"}}
 
 
@@ -117,16 +113,14 @@ def test_every_worded_list_is_a_named_list():
 
 
 def test_the_lists_an_admin_words_through_the_generic_routes():
-    """GET / PATCH /admin/lists/{list}: the other lists (the claim lists have their own
-    routes); a kept code is only in a list that can be switched."""
     assert set(ADMIN_LISTS) == set(NAMED_LISTS) - {
         "claim_types",
         "claim_outcomes",
         "evidence_kinds",
     }
     assert switchable("payment_methods") and switchable("identifier_types")
-    assert not switchable("roles")  # words only
-    assert not switchable("store_statuses")  # no on/off flag in the table
+    assert not switchable("roles")
+    assert not switchable("store_statuses")
     assert has_descriptions("roles") and not has_descriptions("platforms")
     for key, spec in ADMIN_LISTS.items():
         assert not spec.keep_active or switchable(key), key

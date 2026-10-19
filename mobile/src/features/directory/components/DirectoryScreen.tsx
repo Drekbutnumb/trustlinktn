@@ -27,14 +27,6 @@ import { StoreCard } from "./StoreCard";
 
 type Params = Partial<Record<"q" | "platform" | "community" | "sort", string | string[]>>;
 
-/**
- * The directory of verified stores (`/stores`, website `features/directory`): the stores whose
- * owner published a trust card (opt-in), both kinds side by side with their tag ("Vérifiée",
- * "Vérifiée sur TrustLinkTN"), the same rules for both. A search by name or link, the platform and
- * the community in a sheet, three neutral orders (by name, by followers, recent activity: never by
- * claims, never paid, never "recommended"). The filters live in the route (a filtered list is a
- * link). Pull to refresh; "Voir plus" for the next page. People are never listed.
- */
 export function DirectoryScreen() {
   const t = useTranslations("directory");
   const tApp = useTranslations("app.directory");
@@ -227,16 +219,10 @@ export function DirectoryScreen() {
   );
 }
 
-/**
- * The search box: the list follows it a little after typing stops (`SEARCH_DELAY_MS`); the route
- * changed by itself ("Effacer les filtres", a link) puts its words back in the box, and the box's
- * own change arriving never overwrites what is being typed meanwhile (the website's FilterBar).
- */
 function SearchBox({ filters, onChange }: { filters: Filters; onChange: (f: Filters) => void }) {
   const t = useTranslations("directory.filters");
   const tApp = useTranslations("app.directory");
   const [q, setQ] = useState(filters.q);
-  // the route's search as last seen here, and what the box sent that has not arrived yet
   const [seen, setSeen] = useState(filters.q);
   const [pending, setPending] = useState<string | null>(null);
   if (seen !== filters.q) {

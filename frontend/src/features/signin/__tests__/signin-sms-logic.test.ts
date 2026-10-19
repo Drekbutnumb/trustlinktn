@@ -1,7 +1,3 @@
-/**
- * Pure helpers of part B: the number field (formatting, pasted prefixes, deleting a space) and
- * the live rules of the new password (mirrored from backend/app/services/passwords.py).
- */
 import { describe, expect, it } from "vitest";
 
 import { checkNewPassword, PASSWORD_MIN } from "../components/forgot/password";
@@ -38,7 +34,6 @@ describe("phone helpers", () => {
   });
 
   it("removes the digit before a deleted space", () => {
-    // "22 510 101" with the space after "22" deleted, caret after "22".
     expect(editedPhone("22510101", "22510 101", 2)).toBe("2510101");
   });
 

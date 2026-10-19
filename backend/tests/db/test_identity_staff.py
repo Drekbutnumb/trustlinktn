@@ -1,8 +1,3 @@
-"""Staff identity tools (services/identity/staff.py, /api/v1/moderation/identity/*): find a group,
-read it (numbers in full for staff, links live and removed, history), confirm or refuse a
-suggestion, link two identifiers, remove a link (the group splits). Every decision needs a written
-reason and lands in cluster_actions and the audit log; nothing is deleted."""
-
 import pytest
 from sqlalchemy import func, select
 
@@ -47,7 +42,7 @@ async def test_confirm_a_suggestion_merges_with_history(api, mod, session):
     [item] = queue["items"]
     assert item["edge"]["id"] == str(edge.id) and item["edge"]["reason"] == "phash_match"
     assert {item["a"]["id"], item["b"]["id"]} == {str(a.id), str(b.id)}
-    assert item["a"]["value"] is None  # the queue shows hints only
+    assert item["a"]["value"] is None
 
     short = await api.post(f"{BASE}/edges/{edge.id}/confirm", json={"reason": "ok"}, headers=mod)
     assert short.status_code == 422
@@ -87,12 +82,11 @@ async def test_reject_keeps_the_edge_and_the_system_never_proposes_it_again(api,
         headers=mod,
     )
     assert r.status_code == 200, r.text
-    assert len(r.json()["cluster_ids"]) == 2  # still two groups
+    assert len(r.json()["cluster_ids"]) == 2
     session.expire_all()
     row = await session.get(IdentifierEdge, edge_id)
     assert (row.status, row.removed_from) == ("removed", "suggested")
     assert row.removed_reason == "Photo de stock vendue partout"
-    # An automatic source finds the same pair again: the refused edge comes back, no new one.
     same = await IdentityService(session, get_crypto()).add_edge(
         a_id, b_id, "phash_match", source_type="image", source_id="y"
     )
@@ -130,7 +124,7 @@ async def test_link_then_unlink_splits_and_shows_numbers_to_staff(api, mod, sess
         f"{BASE}/edges/{edge_id}/remove", json={"reason": "Numéro d'un livreur"}, headers=mod
     )
     assert r.status_code == 200, r.text
-    assert len(set(r.json()["cluster_ids"])) == 2  # the group fell apart
+    assert len(set(r.json()["cluster_ids"])) == 2
     actions = set(await session.scalars(select(ClusterAction.action)))
     assert {"link", "merge", "unlink", "split"} <= actions
     session.expire_all()
@@ -165,4 +159,4 @@ async def test_search_by_number_link_handle_and_id(api, mod, session):
     actions = list(
         await session.scalars(select(AuditLog.detail).where(AuditLog.action == "identity.search"))
     )
-    assert actions and all(d == {"by": "phone"} for d in actions)  # never the number itself
+    assert actions and all(d == {"by": "phone"} for d in actions)

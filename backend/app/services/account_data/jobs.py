@@ -1,10 +1,3 @@
-"""Worker functions of "Mes données" and the account deletion (added to WorkerSettings).
-
-- `build_data_export_job` (outbox "account.data_export"): builds one copy of her data.
-- `expire_data_exports` (hourly, minute 20): deletes the files of the copies past their date.
-- `finish_account_deletions` (daily, 03:30): deletes the accounts whose date has come.
-"""
-
 import logging
 import uuid
 
@@ -22,8 +15,6 @@ CRONS: list = []
 
 @outbox.track_failures
 async def build_data_export_job(ctx: dict, export_id: str) -> str:
-    """Builds the zip of one export and tells her. A copy that cannot be built is marked
-    "failed" (she may ask again at once) and logged: it is not retried blindly."""
     from app.services.account_data.export import ExportService
 
     export_uuid = uuid.UUID(export_id)
@@ -45,7 +36,6 @@ FUNCTIONS.append(build_data_export_job)
 
 
 async def expire_data_exports(ctx: dict) -> int:
-    """Hourly: the copies past `data_export_ttl_hours` lose their file (status "expired")."""
     from app.services.account_data.export import ExportService
 
     async with ctx["session_factory"]() as session:
@@ -55,7 +45,6 @@ async def expire_data_exports(ctx: dict) -> int:
 
 
 async def finish_account_deletions(ctx: dict) -> int:
-    """Every night: the accounts whose 14 days are over are deleted (account_data/deletion.py)."""
     from app.services.account_data.deletion import DeletionService
 
     async with ctx["session_factory"]() as session:

@@ -193,7 +193,6 @@ describe("delivery", () => {
       served: true,
       fee: 10,
     });
-    // saved zones are kept as they are
     const saved = [{ governorate: "sfax", served: true, fee: "8.000" }];
     expect(zonesToStart(deliveryOf({ zones: saved }), reference)).toBe(saved);
   });
@@ -223,9 +222,7 @@ describe("delivery", () => {
   });
 
   it("places a governorate on the small map from its latitude and longitude", () => {
-    // Tunis (36.8, 10.18): drawing left 65.3 %, top 17.3 %
     expect(dotPosition(36.8, 10.18)).toEqual({ left: 65.3, top: 17.3 });
-    // Tataouine, the southernmost: low on the map
     expect(dotPosition(32.6, 10.2).top).toBeGreaterThan(85);
   });
 });

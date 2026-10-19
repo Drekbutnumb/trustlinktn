@@ -53,7 +53,6 @@ const TAG_TONE: Record<TagCode, "warn" | "seller" | "ok" | "plain"> = {
   animateur: "warn",
 };
 
-/** What every comment of the page needs to know (website post `PostCtx`). */
 export interface PostCtx {
   post: Post;
   animateurs: string[];
@@ -61,21 +60,13 @@ export interface PostCtx {
   signedIn: boolean;
   now: number;
   sort: Sort;
-  /** Open the reply sheet under this comment. */
   onReply: (c: Comment) => void;
-  /** The comment changed (pinned, hidden, edited, removed, its replies loaded). */
   onReplace: (c: Comment) => void;
   onAccept: (commentId: string | null) => Promise<void>;
 }
 
 type MenuView = "menu" | "report" | "hide" | "delete";
 
-/**
- * One comment and its replies (website `CommentItem`): who (a link to her profile or the store's
- * page), the facts it says with its cited members and stores, its pictures and file, Utile /
- * Répondre / Traduire / Accepter, and the "…" sheet: its author edits (a sheet) or deletes it,
- * anyone else reports it with a reason, the animateur pins or hides it and may take her hide back.
- */
 export function CommentItem({
   comment: c,
   ctx,
@@ -96,7 +87,6 @@ export function CommentItem({
   const [menu, setMenu] = useState<MenuView | null>(null);
   const [editing, setEditing] = useState(false);
   const [tr, setTr] = useState<string | null | undefined>(undefined);
-  // the animateur may take her own hide back until a moderator decided (the server says no else)
   const [canRestore, setCanRestore] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const { post } = ctx;
@@ -384,7 +374,6 @@ export function CommentItem({
             testID="accept-answer"
             accessibilityRole="button"
             onPress={() => void ctx.onAccept(c.is_accepted ? null : c.id)}
-            // 34 px drawn, 44 px to the finger (as the row's other actions)
             hitSlop={{ top: 5, bottom: 5 }}
             style={{
               marginStart: "auto",
@@ -468,7 +457,6 @@ export function CommentItem({
   );
 }
 
-/** The author edits her reply (website `CommentEdit`, a sheet on the phone): same rules, checked live. */
 function CommentEditSheet({
   open,
   comment,
@@ -485,7 +473,6 @@ function CommentEditSheet({
   const [body, setBody] = useState(comment.body);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // the sheet opens on the reply as it is now
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);

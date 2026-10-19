@@ -1,8 +1,3 @@
-"""The AI's lines for staff as codes + values (worded by the moderator pages in fr / ar / en):
-the fast-track's reasons (services/ai/fasttrack.py Reason) and the notes of AI reports on
-community content (services/ai/community_ai.py AiNote). The English line stays next to the code
-for older readers."""
-
 import pytest
 
 from app.services.ai import fasttrack
@@ -14,8 +9,6 @@ from app.services.ai.community_ai import (
     reads_as_note,
 )
 from app.services.ai.fasttrack import REASON_CODES, Decision, Reason
-
-# ---------- fast-track reasons ----------
 
 
 class _Check:
@@ -73,7 +66,6 @@ def test_the_teachers_reasons_come_back_with_their_codes():
     }
     [r] = fasttrack._reasons_of(data)
     assert (r.code, r.params, r.text) == ("teacher_reads_type", {"type": None}, data["reasons"][0])
-    # an answer stored without its codes keeps its text (and a generic code)
     [old] = fasttrack._reasons_of({"reasons": ["something else"]})
     assert (old.code, old.text) == ("teacher_disagreed", "something else")
     assert fasttrack._reasons_of(None) == []
@@ -90,9 +82,6 @@ def test_every_reason_code_is_listed_once():
         fasttrack._required_check("x", None).code,
     }
     assert built <= set(REASON_CODES)
-
-
-# ---------- notes of AI reports ----------
 
 
 @pytest.mark.parametrize(

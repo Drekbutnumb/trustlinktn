@@ -26,7 +26,6 @@ describe("travelKeyframes", () => {
     const { left, opacity, times, duration } = frames!;
 
     expect(duration).toBe(TRAVEL_DURATION);
-    // 0 % fade-in start, 4 % visible, then 14/24, 38/48, 62/72, 86/96, fade-out at 100.
     expect(times.map((t) => Math.round(t * 100))).toEqual([
       0, 4, 14, 24, 38, 48, 62, 72, 86, 96, 100,
     ]);
@@ -50,7 +49,6 @@ describe("travelKeyframes", () => {
     const frames = travelKeyframes(6)!;
     const stops = [...new Set(frames.left)];
     expect(stops).toEqual(["8.333%", "25%", "41.667%", "58.333%", "75%", "91.667%"]);
-    // 24 % of the five-step cycle per extra step: 8 s × 124 / 100.
     expect(frames.duration).toBeCloseTo(9.92, 5);
     expect(frames.times[0]).toBe(0);
     expect(frames.times.at(-1)).toBe(1);

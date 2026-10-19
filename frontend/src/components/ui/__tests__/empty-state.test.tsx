@@ -55,7 +55,6 @@ describe("EmptyState", () => {
       "extra",
       "empty-state-action",
     ]);
-    // The icon is decoration; the words carry the meaning.
     expect(slot(box, "empty-state-icon")).toHaveAttribute("aria-hidden", "true");
     expect(slot(box, "empty-state-text")?.className).toContain("text-muted");
     expect(screen.getByRole("button", { name: "Ajoutez votre reçu" })).toBeInTheDocument();

@@ -1,14 +1,10 @@
 name: trustlinktn
 
-# Infra only:        docker compose up -d
-# Infra + backend:   docker compose --profile app up -d
-# All ports bind to 127.0.0.1 (not reachable from the network).
 
 services:
   postgres:
     image: pgvector/pgvector:pg18
     restart: unless-stopped
-    # Small dev footprint (plenty for local use and the demo).
     command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50"]
     mem_limit: 384m
     environment:
@@ -18,7 +14,6 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
-      # PG18 images keep data under /var/lib/postgresql/18/docker
       - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
@@ -44,7 +39,6 @@ services:
       retries: 10
 
   storage:
-    # SeaweedFS "mini": single-container S3-compatible storage for dev.
     image: chrislusf/seaweedfs:4.47
     restart: unless-stopped
     mem_limit: 384m
@@ -99,7 +93,6 @@ services:
       retries: 5
 
   worker:
-    # Background jobs: outbox dispatch, evidence processing, scheduled jobs.
     profiles: ["app"]
     build: ./backend
     restart: unless-stopped

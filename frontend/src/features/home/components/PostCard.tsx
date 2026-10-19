@@ -35,20 +35,11 @@ import { FEED_REASONS } from "../data";
 import styles from "../home.module.css";
 import { agoOf } from "../rules";
 
-/** The animateur's reasons to hide a post until a moderator decides. */
 const HIDE_REASONS = ["personal_info", "accusation", "spam"] as const;
-/** Codes that mean the hide is no longer hers to take back (another's, or decided). */
 const RESTORE_GONE = ["not_hidden_by_you", "not_visible", "not_animateur", "conflict"];
 
 type MenuView = "menu" | "report" | "hide" | "delete";
 
-/**
- * One post of the communities feed (drawing "community feed"): who wrote it and where, its title and
- * first lines, then the reactions (Utile, Enregistrer), share and open. The "…" menu is every
- * signed-in reader's: Signaler, Pas intéressé (with undo), Pourquoi je vois ça; its author edits or
- * deletes it; an animateur pins or hides it. Facts only: a community post never names a person (the
- * filters stop numbers and label words before it is published).
- */
 export function PostCard({
   post,
   now,
@@ -58,7 +49,6 @@ export function PostCard({
   post: Post;
   now: Date;
   signedIn: boolean;
-  /** The reader animates this post's community: pin it, or hide it until a moderator decides. */
   animateur?: boolean;
 }) {
   const t = useTranslations("home.post");
@@ -80,7 +70,6 @@ export function PostCard({
   const menuRef = useRef<HTMLSpanElement>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
   useDismiss(menu !== null, closeMenu, menuRef);
-  // The menu leaves as it was (its view is kept while it closes).
   const layer = usePresentValue(menu);
   const shown = layer.value;
   const upvotes = post.counts.upvotes + (upvoted ? 1 : 0) - (post.viewer.upvoted ? 1 : 0);
@@ -104,7 +93,6 @@ export function PostCard({
     window.setTimeout(() => setNotice(null), 4000);
   };
 
-  /** A reason of "Pourquoi je vois ça", in the page's language (its English words otherwise). */
   const reasonText = (r: FeedReason) => {
     const p = r.params as Record<string, unknown>;
     const handle =
@@ -197,7 +185,8 @@ export function PostCard({
                 </span>
               ) : null}
               <span className="text-[13px] text-muted">
-                {t("in")} <strong className="text-text">
+                {t("in")}{" "}
+                <strong className="text-text">
                   <bdi>#{post.community.name}</bdi>
                 </strong>
               </span>
@@ -409,7 +398,6 @@ export function PostCard({
         {post.shared_product ? <SharedProduct shared={post.shared_product} /> : null}
         {post.media.length > 0 && post.media[0].thumb_url ? (
           <div className="mt-3 flex items-end gap-3">
-            {/* A picture of the post, served by the API: next/image can't optimise it. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={post.media[0].thumb_url}
@@ -497,7 +485,6 @@ export function PostCard({
   );
 }
 
-/** Where else the post's first photo was seen (a fact, never a verdict), under the picture. */
 function PhotoFactLine({ fact }: { fact: PhotoFact }) {
   const t = useTranslations("home.post");
   return (

@@ -1,10 +1,3 @@
-/**
- * The level map on the phone (website `LevelMap`, its phone layout): the owner-badge line, then the
- * outlined box with the levels as a vertical list (each level with its count and what it means,
- * the two branches indented under the level they leave from, the line from grey to red running
- * down to an arrow) and the legend. A tier passed as `currentTier` (the last scan's) breathes and
- * carries the "résultat du scan" tag, as on the website.
- */
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Platform, View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Polygon, Rect, Stop } from "react-native-svg";
@@ -24,11 +17,6 @@ import {
 } from "../data";
 
 export interface LevelMapProps {
-  /**
-   * The tier of the last scan (`SideOut.tier`, e.g. `"corroborated"`, or an alias such as
-   * `"under_final_review"`): its dot breathes and carries the "résultat du scan" tag. Unknown codes
-   * and `null` mark nothing.
-   */
   currentTier?: string | null;
 }
 
@@ -56,9 +44,6 @@ export function LevelMap({ currentTier = null }: LevelMapProps) {
   );
 }
 
-/* ---------------------------------------------------------------- owner badge */
-
-/** The green-dot line: the "Propriétaire vérifié" badge is a separate fact, never a label. */
 function OwnerBadgeLine() {
   const theme = useTheme();
   const t = useTranslations("levels");
@@ -79,8 +64,6 @@ function OwnerBadgeLine() {
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- the list */
 
 function AxisLabel({ children, top = 0 }: { children: string; top?: number }) {
   return (
@@ -123,7 +106,6 @@ function LevelList({ resultCode }: { resultCode: LevelTierCode | null }) {
   );
 }
 
-/** The line from the first dot down to the arrow, grey to red (website: line-hi -> red-hi). */
 function Axis() {
   const theme = useTheme();
   return (
@@ -235,7 +217,6 @@ function LevelRow({ tier, result }: { tier: LevelTier; result: boolean }) {
   );
 }
 
-/** The soft disc behind a dot; the scan's result breathes (website `tl-breathe`). */
 function Halo({ color, breathing }: { color: string; breathing: boolean }) {
   const theme = useTheme();
   const animate = breathing && !theme.reducedMotion;
@@ -278,7 +259,6 @@ function Halo({ color, breathing }: { color: string; breathing: boolean }) {
   );
 }
 
-/** "résultat du scan": the small tag next to the marked tier. */
 function ResultTag({ label }: { label: string }) {
   const theme = useTheme();
   return (
@@ -300,7 +280,6 @@ function ResultTag({ label }: { label: string }) {
   );
 }
 
-/** Dotted curve from the axis into a branch dot (the drawing's branch, turned vertical). */
 function BranchConnector() {
   const theme = useTheme();
   const { rtl } = useAppLocale();
@@ -333,17 +312,9 @@ function BranchConnector() {
   );
 }
 
-/* ---------------------------------------------------------------- legend */
-
-/**
- * The legend under the hairline: the direction of the list ("vers le bas": the map is a vertical
- * list here), the two branches (their names in the text colour / green) and the reminder that the
- * site shows facts, never a label.
- */
 function LevelLegend() {
   const theme = useTheme();
   const t = useTranslations("levels");
-  // Both tags in both lines, as on the website (a translation may swap them).
   const tags = {
     b: (chunks: ReactNode) => (
       <Text size={13} weight={700}>

@@ -1,29 +1,3 @@
-"""Settings > Confidentialité > "Supprimer mon compte" (ACC-7).
-
-**The request** (`POST /me/deletion {nickname, password}`): she types her own nickname and her
-password. Refused while she runs a verified store that is not closed (`store_must_close_first`: a
-store keeps its facts record, its reviews and its disputes, but it is closed first) or has an order
-still moving as a buyer (`orders_in_progress`). Then the deletion is asked for: every device is
-signed out (her phones stop getting push notifications), an e-mail notice goes to her address when
-it is confirmed, and the account is deleted `account_deletion_days` later (14). **Signing in again
-before that date cancels it** (`pending.cancel_if_pending`, called by the sign-in).
-
-**The job** (`finish_due`, daily 03:30) deletes the accounts whose date has come:
-- her name, e-mail, bio, colour, password and preferences are cleared and her nickname is freed
-  (so someone else may take it); the status is "deleted" and `deleted_at` is set;
-- her addresses, saved things, lists, searches, follows, alerts, basket, drafts, notifications,
-  her proof locker's purchases (their words), hides, devices (with their push tokens) and
-  sessions are removed; her copies of "Mes données" are deleted;
-- her posts and comments (communities and under products) are removed the way a member's own
-  deletion does it (the row stays, counters follow); the delivery details of her orders are wiped;
-- **what stays**: her disputes, their entries and evidence, her ratings, her orders (the stores'
-  records), her tickets and the audit log: linked to a row that has no name any more. A claim is
-  never deleted and its entries are immutable. A store she ran keeps its facts record.
-- the phone link stays (the identity core keeps the number): signing up again with it answers
-  `409 phone_account_deleted` until a moderator frees it (`POST /moderation/users/{id}/free-phone`,
-  `phone_release.py`).
-"""
-
 import logging
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -74,7 +48,7 @@ from app.services.settings import get_setting
 logger = logging.getLogger(__name__)
 
 REVOKED_BY_DELETION = "account_deletion"
-REMOVED_REASON = "account_deleted"  # `removal_reason` of her posts and comments
+REMOVED_REASON = "account_deleted"
 
 NOTICE: dict[str, tuple[str, str]] = {
     "fr": (
@@ -124,8 +98,6 @@ class DeletionService:
         self.crypto = crypto
         self.settings = settings
 
-    # ---------- the request ----------
-
     async def request(
         self,
         user: User,
@@ -133,15 +105,11 @@ class DeletionService:
         password: str | None,
         sender: EmailSender | None = None,
     ) -> datetime:
-        """Asks for the deletion (the caller commits). Returns the date it will be done.
-        Errors: `422 nickname_mismatch`, `400 wrong_password`, `429 rate_limited` (tries at the
-        password per hour), `409 store_must_close_first`, `409 orders_in_progress`."""
         if self.redis is not None:
             tries = int(await get_setting(self.s, "password_change_tries_per_hour"))
             await hit(self.redis, f"account_deletion:user:{user.id}", tries, 3600)
         if not user.nickname or clean_nickname(nickname) != user.nickname:
             raise NicknameMismatchError("type your own nickname to confirm")
-        # An account without a password (made before the sign-up form) has nothing to check.
         if user.password_hash is not None and not (
             password and await verify_password_async(user.password_hash, password)
         ):
@@ -167,16 +135,13 @@ class DeletionService:
             await SessionService(self.s, self.redis, self.settings).revoke_all(
                 user, REVOKED_BY_DELETION
             )
-        await revoke_push_devices(self.s, user.id, REVOKED_BY_DELETION)  # every phone of hers
+        await revoke_push_devices(self.s, user.id, REVOKED_BY_DELETION)
         await self.s.flush()
         if sender is not None:
             await self._notice(user, sender)
         return user.deletion_due_at
 
     async def open_stores(self, user: User) -> list[uuid.UUID]:
-        """The verified stores she runs that are not closed (a store without details yet counts
-        as not closed). A store born here and not verified yet gives her a buyer's rights only:
-        it does not block."""
         live = set(
             await self.s.scalars(
                 select(OwnershipPeriod.profile_id).where(
@@ -198,8 +163,6 @@ class DeletionService:
         return sorted(live - closed, key=str)
 
     async def orders_in_progress(self, user: User) -> int:
-        """Her Marché orders as a buyer that are still moving (the same definition as the
-        one-open-order rule: not finished, no answer from her yet)."""
         open_codes = list(
             await self.s.scalars(select(OrderStatus.code).where(OrderStatus.open.is_(True)))
         )
@@ -220,8 +183,6 @@ class DeletionService:
         return count or 0
 
     async def _notice(self, user: User, sender: EmailSender) -> None:
-        """The e-mail notice (only to a confirmed address); a mail that cannot go never stops
-        the deletion."""
         if user.email_encrypted is None or user.email_verified_at is None:
             return
         subject, body = NOTICE.get(user.language, NOTICE["fr"])
@@ -234,10 +195,7 @@ class DeletionService:
         except Exception:
             logger.exception("deletion notice not sent to account %s", user.id)
 
-    # ---------- the job ----------
-
     async def finish_due(self, s3, bucket: str, now: datetime | None = None) -> int:
-        """Deletes the accounts whose date has come (the caller commits). Returns how many."""
         now = now or datetime.now(UTC)
         due = list(
             await self.s.scalars(
@@ -256,13 +214,12 @@ class DeletionService:
         return len(due)
 
     async def finish(self, user: User, s3, bucket: str, now: datetime | None = None) -> None:
-        """Deletes one account (see the module docstring for what goes and what stays)."""
         now = now or datetime.now(UTC)
         uid = user.id
         await self._remove_words(user, now)
         await self._remove_saved(uid, now)
         await self._remove_sign_ins(uid)
-        await self.s.execute(  # the delivery details of her orders: hers, not the store's
+        await self.s.execute(
             update(Order)
             .where(Order.buyer_user_id == uid)
             .values(delivery_encrypted=None, delivery_note=None)
@@ -291,8 +248,6 @@ class DeletionService:
         await self.s.flush()
 
     async def _remove_words(self, user: User, now: datetime) -> None:
-        """Her posts and comments: removed the way her own deletion does (the row stays, the
-        counters follow)."""
         uid = user.id
         weights = await load_weights(self.s)
         for post in list(
@@ -321,8 +276,6 @@ class DeletionService:
             await set_comment_status(self.s, pcomment, "removed", by="author")
 
     async def _remove_saved(self, uid: uuid.UUID, now: datetime) -> None:
-        """Her own data: addresses, saved things, follows, alerts, basket, drafts, notifications
-        and the accounts she hid (and the hides others made of her)."""
         s = self.s
         await s.execute(delete(UserAddress).where(UserAddress.user_id == uid))
         saves = (
@@ -362,7 +315,6 @@ class DeletionService:
             .where(CommunityAnimateur.user_id == uid, CommunityAnimateur.removed_at.is_(None))
             .values(removed_at=now)
         )
-        # "Mes preuves": out of the locker, her words gone (the files stay evidence, as her claims)
         await s.execute(
             update(ProofPurchase)
             .where(ProofPurchase.user_id == uid, ProofPurchase.removed_at.is_(None))

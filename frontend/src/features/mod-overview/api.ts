@@ -1,9 +1,3 @@
-/**
- * The moderator's home reads the queues of every section, the platform's numbers and the
- * platform watcher: typed calls only (`@/lib/api`), one loader per queue of `QUEUES` (data.ts).
- * Each loader turns a queue into a `QueueSummary`: how many wait, the oldest first, small counts.
- * Nothing is computed that the API did not return; a full page says "at least" (`more`).
- */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 import { disputeHref, moderationHref, postHref, productHref, storeHref } from "@/lib/routes";
@@ -29,10 +23,7 @@ export type WatcherAlert = S["WatcherAlertOut"];
 type QueueItem = S["QueueItemOut"];
 type TicketRow = S["StaffTicketRowOut"];
 
-/** The biggest page each list allows (a full page means "at least that many"). */
 const LIMIT = { claims: 200, evidence: 200, photos: 100, market: 100, watcher: 200 } as const;
-
-/* ---------------------------------------------------------------- platform numbers */
 
 export const getStats = (_: true, signal: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/stats", { signal }));
@@ -43,13 +34,10 @@ export const getTimeseries = (days: number, signal: AbortSignal) =>
 export const getBriefing = (_: true, signal: AbortSignal) =>
   unwrap(api.GET("/api/v1/ai/admin/briefing", { signal }));
 
-/** The open watcher alerts, newest first (a page of `limit`). */
 export const getOpenAlerts = (limit: number, signal: AbortSignal) =>
   unwrap(
     api.GET("/api/v1/ai/admin/watcher", { params: { query: { status: "open", limit } }, signal }),
   );
-
-/* ---------------------------------------------------------------- claims */
 
 function claimsAt(stage: MyStage, mine: boolean, signal: AbortSignal) {
   return unwrap(
@@ -60,14 +48,12 @@ function claimsAt(stage: MyStage, mine: boolean, signal: AbortSignal) {
   );
 }
 
-/** When a claim started waiting in its stage (the queue's own order). */
 function claimSince(q: QueueItem, stage: MyStage): string {
   if (stage === "evidence_requested") return q.more_evidence_requested_at ?? q.claim.created_at;
   if (stage === "final_review") return q.fast_track.fast_tracked_at ?? q.claim.created_at;
   return q.claim.created_at;
 }
 
-/** "Instagram · @shop" (the platform left out when none was given), else the link. */
 function storeTitle(store: { platform: string; handle: string | null; url: string }): string {
   if (!store.handle) return store.url;
   return [platformName(store.platform), `@${store.handle}`].filter(Boolean).join(" · ");
@@ -109,8 +95,6 @@ function claimQueue(stage: MyStage) {
     };
   };
 }
-
-/* ---------------------------------------------------------------- the other queues */
 
 async function evidenceQueue(signal: AbortSignal): Promise<QueueSummary> {
   const items = await unwrap(
@@ -188,7 +172,6 @@ async function communityQueue(signal: AbortSignal): Promise<QueueSummary> {
         at: m.first_reported_at ?? m.content.created_at,
         title: m.content.title || m.content.body.slice(0, 120),
         sub: m.community.name,
-        // the community page opens a case by its kind and id ("post:<id>", "comment:<id>")
         href: itemHref("community", `${m.target_type}:${m.target_id}`),
         links: [
           { key: "post", href: postHref(m.post_id) },
@@ -273,11 +256,10 @@ async function reviewPhotosQueue(signal: AbortSignal): Promise<QueueSummary> {
     head: headOf(
       items.map((p) => ({
         id: p.media_id,
-        at: p.waiting_since, // sent for checking (with its review)
+        at: p.waiting_since,
         title: p.store.name,
         sub: p.stars != null ? { msg: "stars", values: { n: p.stars } } : null,
         ref: p.order_reference,
-        // the photos queue opens a photo by its rating and media ("<rating>.<media>")
         href: itemHref("reviews", `${p.rating_id}.${p.media_id}`, "photos"),
         links: [
           ...(p.store.slug ? [{ key: "storePage" as const, href: storeHref(p.store.slug) }] : []),
@@ -393,7 +375,6 @@ async function scoresQueue(signal: AbortSignal): Promise<QueueSummary> {
         titleKind: "tier",
         sub: { msg: "score", values: { score: Math.round(s.score * 10) / 10, side: s.side } },
         ref: s.score_version,
-        // the tiers queue opens a target by its cluster and side
         href: itemHref("stores", `${s.cluster_id}:${s.side}`, "tiers"),
       })),
     ),
@@ -433,7 +414,6 @@ export function alertItem(a: WatcherAlert): WaitingItem {
   };
 }
 
-/** One loader per queue of `QUEUES` (a missing one does not compile). */
 export const LOADERS: Record<QueueId, (signal: AbortSignal) => Promise<QueueSummary>> = {
   claims_submitted: claimQueue("submitted"),
   claims_final_review: claimQueue("final_review"),
@@ -452,14 +432,11 @@ export const LOADERS: Record<QueueId, (signal: AbortSignal) => Promise<QueueSumm
   watcher: watcherQueue,
 };
 
-/* ---------------------------------------------------------------- my work */
-
 export interface MyWork {
   claims: { stage: MyStage; item: WaitingItem }[];
   tickets: WaitingItem[];
 }
 
-/** The claims held by me (every stage) and the open tickets assigned to me. */
 export async function getMyWork(_: true, signal: AbortSignal): Promise<MyWork> {
   const [stages, tickets] = await Promise.all([
     Promise.all(MY_STAGES.map((stage) => claimsAt(stage, true, signal))),

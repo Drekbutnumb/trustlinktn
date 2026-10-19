@@ -1,6 +1,3 @@
-"""The claim helper's rules title and sentences ("Mettre en forme" without an AI provider): a
-sentence never ends inside a handle, a link, a number or after an abbreviation."""
-
 from datetime import date
 
 import pytest
@@ -26,7 +23,7 @@ STORY = (
 )
 def test_sentences_end_only_at_a_real_end(text, expected):
     got = sentences(text)
-    if expected is None:  # two sentences, the dots inside the link / number / name kept
+    if expected is None:
         assert len(got) == 2, got
         assert got[0].endswith(".") and got[1].endswith(("!", "."))
     else:
@@ -34,8 +31,6 @@ def test_sentences_end_only_at_a_real_end(text, expected):
 
 
 def test_title_is_never_cut_inside_a_handle():
-    # The rehearsal: "Page electro." was the title. The first sentence has a label word, so the
-    # title is its first clause without one, capitalised.
     title = _rules_title(STORY, None, ["na9ab"])
     assert title == "Khallast 35 dt 3al D17 w ma jani chay ba3d 10 ayyem."
     assert "electro." not in title
@@ -54,7 +49,6 @@ def test_title_skips_short_clauses_with_label_words():
 
 
 def test_timeline_reads_dotted_dates():
-    # The old split cut "05.10.2026" into three "sentences": the date was lost.
     events = rules_timeline(
         "Commande le 05.10.2026 sur la page x.y.demo. Rien reçu.", date(2026, 10, 16)
     )

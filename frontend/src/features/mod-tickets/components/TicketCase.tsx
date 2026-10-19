@@ -38,7 +38,6 @@ import { useErrorText } from "./parts";
 import { StatusDialog } from "./StatusDialog";
 import { useShortcuts } from "./useShortcuts";
 
-/** What a decision changed, for the screen's toast; `closed` = open the next case. */
 export interface Decision {
   fact: string;
   detail?: string;
@@ -47,11 +46,6 @@ export interface Decision {
 
 type DialogState = { kind: "status"; initial: string | null; answer?: string } | { kind: "assign" };
 
-/**
- * One opened ticket: the head with the decisions bar, the thread, the answer box, the facts
- * column (a sheet on narrower screens) and the dialogs. Every decision goes to the API, then the
- * ticket is read again and the screen is told the fact that changed.
- */
 export function TicketCase({
   id,
   meId,
@@ -82,7 +76,6 @@ export function TicketCase({
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [factsOpen, setFactsOpen] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  // "Envoyer et marquer traité": once the answer is sent, a retry of the status does not send it again.
   const answerSent = useRef(false);
 
   useEffect(() => {
@@ -317,7 +310,6 @@ export function TicketCase({
   );
 }
 
-/** While the ticket loads: the head, two bubbles and the answer box, as grey blocks. */
 function CaseSkeleton() {
   return (
     <>

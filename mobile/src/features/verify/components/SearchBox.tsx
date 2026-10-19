@@ -43,14 +43,6 @@ const useStyles = makeStyles((t) => ({
   },
 }));
 
-/**
- * The scan box (drawing "1 · the search", hero size): a store link or a number, typed or pasted.
- * "Coller" reads the phone's clipboard with the website's rule (a link or a number is checked at
- * once; anything else stays in the box, words are not checked here). Numbers are formatted
- * `+216 XX XXX XXX` while typed, as on the website's paste box. While the box has the focus, the
- * suggestion list opens under it (VÉRIFIER, a delivery company, PAS ICI, the reader's own store
- * checks, ASTUCE); a tap runs a line.
- */
 export function SearchBox({
   value,
   onChange,
@@ -63,16 +55,11 @@ export function SearchBox({
 }: {
   value: string;
   onChange: (value: string) => void;
-  /** Run a check of this text (the box already shows it). */
   onRun: (text: string) => void;
-  /** A store of the reader's checks was picked: check it again. */
   onPickStore: (url: string) => void;
-  /** A delivery company named in words was picked: its public page. */
   onCompany: (code: string) => void;
-  /** The reader's own store checks (followed first, never a number). */
   recent: readonly RecentStore[];
   busy: boolean;
-  /** The box, for "Nouveau scan" and "Coller l'adresse de la page" (they focus it). */
   inputRef?: RefObject<TextInput | null>;
 }) {
   const t = useTranslations("verify.search");
@@ -82,7 +69,6 @@ export function SearchBox({
   const theme = useTheme();
   const { rtl } = useAppLocale();
   const toast = useToast();
-  // the guide "Premiers pas" lights the box up ("Vérifier avant de payer")
   const anchor = useGuideAnchor("check-box");
   const { me } = useMe();
   const reference = useReference();
@@ -153,7 +139,6 @@ export function SearchBox({
               }}
               onBlur={() => {
                 setFocused(false);
-                // a tap on a line lands before the list goes (the browser preview blurs first)
                 closing.current = setTimeout(() => setOpen(false), SUGGEST_CLOSE_MS);
               }}
               placeholder={t("placeholder")}

@@ -1,7 +1,3 @@
-/**
- * The app's foundation: the API client's token flow, the frame's rules, the shared tokens and the
- * fonts. (The website's own logic synced here is tested in frontend/.)
- */
 import { createElement } from "react";
 
 import { createApiClient, unwrap } from "@/lib/api/client";
@@ -13,7 +9,6 @@ import { ownWords, Text } from "@/components/ui/Text";
 import { directionOf } from "@/lib/i18n";
 import { familyFor, fontFamily, hasArabic } from "@/theme/fonts";
 
-// jest hoists this above the imports
 jest.mock("@/lib/storage", () => {
   const store = new Map<string, string>();
   return {
@@ -172,22 +167,17 @@ describe("tokens and fonts", () => {
   });
 
   it("draws Arabic letters of mono words in the Arabic face (JetBrains Mono has none)", () => {
-    // the price tag's unit in Arabic: "د.ت" (it came out as another letter, unjoined)
     expect(hasArabic("د.ت")).toBe(true);
     expect(familyFor("mono", 700, true, "د.ت")).toBe("IBMPlexSansArabic_700Bold");
-    // even in a French screen, and whatever the weight the mono face has
     expect(familyFor("mono", 600, false, "أحد 18/10")).toBe("IBMPlexSansArabic_600SemiBold");
-    // digits, ids and Latin stay mono, in Arabic too
     expect(hasArabic("ORD-7KFCZM · 96")).toBe(false);
     expect(familyFor("mono", 700, true, "96 DT")).toBe("JetBrainsMono_700Bold");
     expect(familyFor("mono", 400, true, null)).toBe("JetBrainsMono_400Regular");
-    // the other faces as before
     expect(familyFor("sans", 400, true, "Chic Store")).toBe("IBMPlexSansArabic_400Regular");
     expect(familyFor("display", 700, false, "د.ت")).toBe("SpaceGrotesk_700Bold");
   });
 
   it("reads the direction someone's words are written in, from their first letter that has one", () => {
-    // a French message in an Arabic row is cut at its end, not its start
     expect(directionOf("Bonjour, appelez-moi au •• ••• •••")).toBe("ltr");
     expect(directionOf("« Été » 2026")).toBe("ltr");
     expect(directionOf("12/10 : شكرا، وصل الطرد")).toBe("rtl");

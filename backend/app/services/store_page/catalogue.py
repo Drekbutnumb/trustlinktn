@@ -1,17 +1,3 @@
-"""The store's products on its page (SPG-5): search inside the store, its categories, three orders
-and the timeline by month.
-
-Only what the Marché shows: published products of a store that is verified and open or paused (a
-closed store shows none: `catalogue/visibility.py`). Cards
-are the Marché's cards (`MarketCards`), so a price, a stock or a sold-out mark is the same
-everywhere. Sorts are neutral: newest, price, or how many orders the store took (a count, never
-paid, never "recommended").
-
-Searching inside the store: every word must match the product's name (the start of a word too, so
-the box filters as one types), the name or description as words, or a hashtag it carries (the same
-key for every spelling: "kattan", "كتان" and "lin" are one hashtag).
-"""
-
 import uuid
 from collections.abc import Iterable
 from typing import Literal
@@ -41,7 +27,6 @@ from app.services.store_page.common import code_name, tunis_month
 Sort = Literal["new", "price_asc", "price_desc", "most_ordered"]
 MAX_PAGE = 60
 MAX_WORDS = 8
-# An order counts as "ordered" once the store took it: confirmed, on its way or delivered.
 TAKEN = ("confirmed", "shipped", "delivered")
 
 
@@ -50,8 +35,6 @@ def _escape(word: str) -> str:
 
 
 def word_clause(raw: str):
-    """One searched word: a prefix of a word of the name, the word in the name or the description
-    (as a word), or a hashtag the product carries (by key)."""
     parts = [
         Product.name.ilike(f"%{_escape(raw)}%", escape="\\"),
         Product.search.op("@@")(func.plainto_tsquery("simple", raw)),
@@ -67,7 +50,6 @@ def words_of(q: str | None) -> list[str]:
 
 
 def ordered_counts():
-    """SQL: how many orders the store took of each product (a subquery: product_id, n)."""
     return (
         select(OrderLine.product_id, func.count(func.distinct(OrderLine.order_id)).label("n"))
         .join(Order, Order.id == OrderLine.order_id)
@@ -78,8 +60,6 @@ def ordered_counts():
 
 
 class StoreCatalogue:
-    """The products of one store's page."""
-
     def __init__(
         self,
         session: AsyncSession,
@@ -95,9 +75,7 @@ class StoreCatalogue:
         self.s3_public = s3_public
         self.bucket = bucket
         self.redis = redis
-        # The one store still in preparation its owner looks at (C1): her published products show.
         self.preview_profile_id = preview_profile_id
-        # What the page already read about its store (profile, details, tier): not read again.
         self.known_stores: dict[uuid.UUID, KnownStore] = {}
 
     def cards(self, governorate: str | None) -> MarketCards:
@@ -111,11 +89,7 @@ class StoreCatalogue:
             known_stores=self.known_stores,
         )
 
-    # ---------- what the store shows ----------
-
     def base(self, profile_id: uuid.UUID) -> list:
-        """The conditions of "a product of this store the Marché shows". For the owner's preview of
-        a store in preparation: its published products, as they will show once it opens."""
         if profile_id == self.preview_profile_id:
             return [
                 Product.status == "published",
@@ -133,7 +107,6 @@ class StoreCatalogue:
         )
 
     async def by_ids(self, profile_id: uuid.UUID, ids: list[uuid.UUID]) -> list[Product]:
-        """These products when the store shows them, in the order asked."""
         if not ids:
             return []
         rows = {
@@ -145,8 +118,6 @@ class StoreCatalogue:
         return [rows[i] for i in ids if i in rows]
 
     async def public_by_ids(self, ids: Iterable[uuid.UUID]) -> list[Product]:
-        """These products when the Marché shows them, whichever store (a post shares a product by
-        this rule), in no particular order."""
         wanted = set(ids)
         if not wanted:
             return []
@@ -168,7 +139,6 @@ class StoreCatalogue:
         )
 
     async def most_ordered(self, profile_id: uuid.UUID, limit: int) -> list[Product]:
-        """The products the store took the most orders of (at least one), then the newest."""
         if limit <= 0:
             return []
         ordered = ordered_counts()
@@ -181,8 +151,6 @@ class StoreCatalogue:
             .limit(limit)
         )
         return list(rows)
-
-    # ---------- the list ----------
 
     async def listing(
         self,
@@ -208,7 +176,6 @@ class StoreCatalogue:
             )
         size = await self._size(limit)
         gov = await reader_governorate(self.s, self.viewer, governorate)
-        # What the search and the filters leave, with and without the category (the facets).
         found = [*self.base(profile_id), *self._searched(q)]
         found += await filter_clauses(
             self.s,
@@ -267,7 +234,6 @@ class StoreCatalogue:
         return [r[0] for r in rows], next_cursor
 
     async def _groups(self, conditions: list) -> list[MonthGroupOut]:
-        """The timeline: how many products went online each month (Tunis), newest month first."""
         month = tunis_month(func.coalesce(Product.published_at, Product.created_at))
         rows = await self.s.execute(
             select(month, func.count())

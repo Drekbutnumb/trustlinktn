@@ -15,14 +15,6 @@ import { useAppeals, useRecent } from "../hooks";
 import { AccountList } from "./AccountList";
 import { AccountView } from "./AccountView";
 
-/**
- * Moderation › Comptes (`/moderation/users`, one account at `/moderation/users/<id>`). An account
- * opens from the toolbar's lookup (its id; its phone number for administrators), from the list
- * (recent accounts, accounts with a sanction appeal waiting: full width until one is opened, then
- * on the start side), or from a claim, a ticket, an appeal. The chosen part of an account stays in
- * the address (`?part=`), so a link opens the same view. "?" holds the keys and where accounts
- * come from.
- */
 export function UsersScreen({ id }: { id?: string }) {
   const t = useTranslations("modUsers");
   const { me } = useMe();
@@ -72,7 +64,6 @@ export function UsersScreen({ id }: { id?: string }) {
   );
 }
 
-/** The "?" popover's notes: how the toolbar finds an account, where else accounts come from. */
 function HelpNotes({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations("modUsers.search");
   return (
@@ -119,7 +110,6 @@ function Workspace({
   id: string | null;
   part: PartId;
   viewer: { id: string; role: string };
-  /** "Actualiser": a new round reads the list and the open account again. */
   round: number;
 }) {
   const router = useRouter();

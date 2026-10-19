@@ -18,12 +18,6 @@ type Drag =
 const STEP = 0.01;
 const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
 
-/**
- * "MASQUER · P2" (drawing claim-desktop, state "masking"): the screenshot itself, the proposed
- * zones as toggles, "Tout masquer", zones drawn by hand (moved, removed), the count, "Terminé".
- * In the window, in place of the form. Saved as the reporter's masks: a proposal a moderator
- * checks before any copy is public; the original is never touched.
- */
 export function MaskEditor({
   proof,
   n,
@@ -33,13 +27,11 @@ export function MaskEditor({
   proof: Proof;
   n: number;
   isPrivate: boolean;
-  /** Saves the zones and goes back to the form. */
   onDone: (boxes: Box[]) => Promise<void>;
 }) {
   const t = useTranslations("claim.mask");
   const [remote, setRemote] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
-  // the zones as they were when the view opened (later proposals come in unmasked)
   const [start] = useState(() => readMasks(proof.boxes, proof.suggestions));
   const [hidden, setHidden] = useState<boolean[]>(start.hidden);
   const [drawn, setDrawn] = useState<Box[]>(start.drawn);
@@ -51,7 +43,6 @@ export function MaskEditor({
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
 
-  // The file: from memory while it is there, else a short-lived link to the original (yours).
   const local = proof.preview;
   useEffect(() => {
     if (local) return;

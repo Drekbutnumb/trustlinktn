@@ -12,11 +12,6 @@ import { useOnRefresh, useQueryState } from "../hooks";
 import { ListChips } from "./ListChips";
 import { useAppLabel, useOutcomeFact, useRowDescription } from "./parts";
 
-/**
- * Listes for a moderator: what the platform uses today, read from the public reference
- * (`GET /reference`): the active rows of the claim lists, every code of the other lists with its
- * words. Changing them is an administrator's work (the section's job line says "Lecture seule").
- */
 export function ReadOnlyLists() {
   const t = useTranslations("modSystem.lists");
   const q = useQueryState();
@@ -55,7 +50,6 @@ export function ReadOnlyLists() {
   );
 }
 
-/** The active rows of a claim list (claim types with their evidence, outcomes with their facts). */
 function ClaimRows({ list }: { list: Exclude<ListId, WordListId> }) {
   const t = useTranslations("modSystem.lists");
   const data = useReference().data;
@@ -120,7 +114,6 @@ function ClaimRows({ list }: { list: Exclude<ListId, WordListId> }) {
   ));
 }
 
-/** Every code of one of the other lists with its name (and description) in the page's locale. */
 function WordRows({ list }: { list: WordListId }) {
   const locale = useLocale();
   const data = useReference().data;

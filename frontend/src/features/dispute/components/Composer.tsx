@@ -19,70 +19,47 @@ import styles from "../dispute.module.css";
 import type { Segment, Side } from "../types";
 import { Segments } from "./Thread";
 
-/** What the reader writes now (drawing `compKind`). */
 export type ComposerKind = "reply" | "add" | "proof";
 
-/** The server's public version of a text (the author's preview). */
 export interface PublicPreview {
   segments: Segment[];
-  /** Label words found: publication stops until they are gone. */
   labels: string[];
-  /** Something was masked (a moderator checks the masking first). */
   masked: boolean;
 }
 
 export interface ComposerProps {
   kind: ComposerKind;
   side: Side;
-  /** The writer answers the claim (the reported party), else the reporter replies. */
   responding: boolean;
-  /** The store's initials (a store writes under its mark). */
   initials: string;
-  /** The answer comes after the deadline (it reopens the dispute). */
   late: boolean;
   onPreview: (text: string) => Promise<PublicPreview>;
-  /** `kept`: evidence ids of files from "Mes preuves" (the same files, no re-upload). */
   onPublish: (text: string, files: File[], kept?: string[]) => Promise<void>;
-  /** "Aidez-moi à rédiger" (null when the AI module is off). */
   onDraft: (() => Promise<string>) | null;
-  /** "Proposer un accord" (a reply turn only). */
   onPropose: ((outcome: string) => Promise<void>) | null;
 }
 
-/**
- * The reply box's hint: a store answering a buyer's claim (`seller`), a buyer replying to its answer
- * (`buyer`), and the other way round when a store filed about a buyer (`buyerAnswer`, `sellerReply`).
- */
 function replyHint(side: Side, responding: boolean) {
   if (responding) return side === "seller" ? "seller" : "buyerAnswer";
   return side === "buyer" ? "buyer" : "sellerReply";
 }
 
-/** The settlement choices the drawing offers, with their outcome codes (lookup `claim_outcomes`). */
 const SETTLE_OPTIONS = [
   { key: "full", outcome: "refunded" },
   { key: "exchange", outcome: "replaced" },
   { key: "partial", outcome: "partially_compensated" },
 ] as const;
 
-/** The files the proof picker takes (the same list for the picker, a paste and a drop). */
 const PROOF_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"] as const;
 
-/** The proof files among pasted or dropped ones (a screenshot pasted with Ctrl V is a PNG). */
 export function proofFiles(files: Iterable<File>): File[] {
   return [...files].filter((file) => (PROOF_TYPES as readonly string[]).includes(file.type));
 }
 
-/** A quick hint only (the server masks for real): a Tunisian phone number in the text. */
 const PHONE_HINT = /(?:\+?216[\s.-]?)?\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/g;
 
 const MIN_TEXT = 10;
 
-/**
- * The reader's own block, the last of the thread (drawing "the composer"): text and at least one
- * proof, numbers shown as "sera masqué", the public preview before publishing (label words stop it),
- * "Aidez-moi à rédiger", and the settlement proposal.
- */
 export function Composer(props: ComposerProps) {
   const t = useTranslations("dispute.composer");
   const id = useId();
@@ -102,10 +79,8 @@ export function Composer(props: ComposerProps) {
   const addFiles = (picked: File[]) => {
     if (!picked.length) return;
     setFiles((list) => [...list, ...picked]);
-    setPreview(null); // the preview is of the proofs as they were
+    setPreview(null);
   };
-  // "ou collez une capture (Ctrl V)": a screenshot pasted anywhere in the composer is a proof;
-  // pasted text stays text
   const onPaste = (event: ClipboardEvent<HTMLElement>) => {
     const pasted = proofFiles(event.clipboardData?.files ?? []);
     if (!pasted.length) return;
@@ -150,7 +125,7 @@ export function Composer(props: ComposerProps) {
 
   const change = (value: string) => {
     setText(value);
-    setPreview(null); // the preview is of the text as it was
+    setPreview(null);
   };
 
   const run = async () => {

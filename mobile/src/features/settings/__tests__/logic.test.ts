@@ -168,7 +168,6 @@ describe("notifications", () => {
       { code: "orders", whatsapp: true },
       { code: "msgs", whatsapp: false },
     ];
-    // one is on, so the switch turns the channel off: only "orders" changes, and comes back on
     expect(channelBody(mixed, "whatsapp")).toEqual({ orders: { whatsapp: false } });
     expect(channelBack(mixed, "whatsapp")).toEqual({ orders: { whatsapp: true } });
   });

@@ -1,13 +1,3 @@
-/*
- * The few rules of the set-up card Tailwind cannot express (drawing start-desktop: `.sp-sw`,
- * `.sp-htag`, `.tl-link`, `.ob-map`). Colours are tokens only; the store's tint arrives as
- * --st / --stx from the page. The global reduced-motion switch of globals.css stops every
- * transition here.
- */
-
-/* ---------- the switch of a delivery mode or a governorate (drawing .sp-sw) ---------- */
-/* The real checkbox sits just before it (visually hidden); the switch only draws its state. */
-
 .switch {
   position: relative;
   display: inline-block;
@@ -55,8 +45,6 @@
   opacity: 0.45;
 }
 
-/* ---------- a shop hashtag: the label shape with its hole (drawing .sp-htag) ---------- */
-
 .tag {
   position: relative;
   display: inline-flex;
@@ -87,8 +75,6 @@
 :global([dir="rtl"]) .tag {
   clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%);
 }
-
-/* ---------- a quiet link with its chevron (drawing .tl-link) ---------- */
 
 .link {
   display: inline-flex;
@@ -139,9 +125,6 @@
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
-
-/* ---------- the small map of the 24 governorates (drawing .ob-map) ---------- */
-/* A map, so it never mirrors: the dots are placed by longitude from the left. */
 
 .map {
   position: relative;

@@ -1,8 +1,3 @@
-/**
- * Sécurité (website: SecuritySection): her devices on a time line (this phone marked), "Déconnecter
- * partout ailleurs", one device at a time, the new-sign-in alert; a store: its sensitive actions
- * always ask an SMS code (a locked row); the last sign-in from this device.
- */
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -74,7 +69,6 @@ export function SecuritySection({ s, store = false }: { s: Loaded<Settings>; sto
               const at = row.last_used_at ?? row.first_seen;
               return (
                 <View key={row.id} style={{ flexDirection: "row", gap: 12 }} testID="session">
-                  {/* the time line: a dashed rail with a dot per device (green: this one) */}
                   <View style={{ width: 12, alignItems: "center" }}>
                     <View
                       style={{

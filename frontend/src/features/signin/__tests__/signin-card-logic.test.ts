@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/**
- * Pure rules of the sign-in card: the identifier field's detection (drawing `kind()` /
- * `identOk`), what `POST /auth/login` receives, the `?next=` path, the remembered method.
- */
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -39,7 +35,6 @@ describe("identifier detection", () => {
     expect(identifierForApi("22 510 101")).toBe("+21622510101");
     expect(identifierForApi("+216 22 510 101")).toBe("+21622510101");
     expect(identifierForApi("  amira@demo.trustlink.test ")).toBe("amira@demo.trustlink.test");
-    // A foreign number is left to the backend's own normalisation.
     expect(identifierForApi("+33 6 12 34 56 78")).toBe("+33 6 12 34 56 78");
   });
 });

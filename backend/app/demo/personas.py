@@ -1,11 +1,3 @@
-"""Demo accounts: ONE list used by the seed and by the dev account switcher.
-
-Add a moderator / store / buyer here (one line), then re-run the seed. `role` is the
-account role (user / moderator / admin); `kind` is what the account plays in the demo.
-Numbers without an account (e.g. a delivery agent, a store's chat number) have kind
-"number" and no login.
-"""
-
 from dataclasses import dataclass
 
 
@@ -13,8 +5,8 @@ from dataclasses import dataclass
 class Persona:
     key: str
     phone: str
-    role: str  # account role: user | moderator | admin | "" (no account)
-    kind: str  # moderator | store | buyer | carrier_rep | number
+    role: str
+    kind: str
     label: str
 
 
@@ -35,7 +27,6 @@ PERSONAS: list[Persona] = [
         "boissousse_owner", "92 620 120", "user", "store", "Atelier Bois Sousse (furniture, Marché)"
     ),
     Persona("techmonastir_owner", "55 630 130", "user", "store", "Tech Monastir (phones, Marché)"),
-    # a store born on TrustLinkTN (no page elsewhere): "Vérifiée sur TrustLinkTN", the same tools
     Persona("safa_owner", "21 640 140", "user", "store", "Safa Créations (born on TrustLinkTN)"),
     Persona("buyer_amira", "22 510 101", "user", "buyer", "Amira (buyer)"),
     Persona("buyer_youssef", "23 510 102", "user", "buyer", "Youssef (buyer)"),
@@ -61,11 +52,8 @@ PERSONAS: list[Persona] = [
 
 PHONES: dict[str, str] = {p.key: p.phone for p in PERSONAS}
 
-# Sign-up form fields of the demo accounts (fictional). Every demo account signs in with
-# its phone or email and this password (dev demo only; real accounts pick their own).
 DEMO_PASSWORD = "TrustDemo#2026"
 DEMO_EMAIL_DOMAIN = "demo.trustlink.test"
-# Nicknames must not start with a reserved word (setting nickname_reserved: "moderator"...).
 NICKNAMES: dict[str, str] = {
     "moderator": "sana.team",
     "moderator2": "hedi.team",
@@ -77,7 +65,6 @@ NICKNAMES: dict[str, str] = {
 
 
 def nickname(key: str) -> str:
-    """Public name of a demo account: buyer_amira -> amira, chic_owner -> chic.shop."""
     if key in NICKNAMES:
         return NICKNAMES[key]
     return key.removeprefix("buyer_").replace("_owner", ".shop")

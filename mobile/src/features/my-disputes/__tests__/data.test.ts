@@ -109,7 +109,6 @@ describe("rows", () => {
     expect(filterRows(rows, "about", "").map((r) => r.claim.id)).toEqual(["b"]);
     expect(filterRows(rows, "all", "tl-4f").map((r) => r.claim.id)).toEqual(["a"]);
     expect(filterRows(rows, "all", "  COLIS ").map((r) => r.claim.id)).toEqual(["b"]);
-    // the store's name on my own claims only (a claim about me never names its filer)
     expect(filterRows(rows, "all", "chic").map((r) => r.claim.id)).toEqual(["a"]);
     expect(filterRows(rows, "all", "sfax")).toEqual([]);
     expect(filterRows(rows, "followed", "")).toEqual([]);
@@ -306,7 +305,6 @@ describe("drafts, followed, numbers", () => {
       today,
     );
     expect(full.done).toBe(4);
-    // a date after today does not count, and the photos follow claim_min_photos
     const later = draftView(draft("d", { incidentDate: "2026-12-01" }, 1), 2, today);
     expect(later.checks.find((c) => c.key === "date")?.ok).toBe(false);
     expect(later.checks.find((c) => c.key === "photo")?.ok).toBe(false);
@@ -440,7 +438,6 @@ describe("the list", () => {
     ]);
     const more = base({ tab: "followed", followed: [followed("TL-1")], followedMore: true });
     expect(kinds(buildItems(more))).toEqual(["followed", "more"]);
-    // a search reads the page on screen only
     expect(kinds(buildItems({ ...more, q: "TL" }))).toEqual(["followed"]);
   });
 

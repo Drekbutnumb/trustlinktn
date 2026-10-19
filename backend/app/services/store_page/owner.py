@@ -1,20 +1,3 @@
-"""What the owner does on the store page (SPG-6): pins, the order of the blocks, the look, the cover
-and the logo; where it may post from its page; the numbers under its own posts.
-
-Owner-only writes, every changed field also written to `store_detail_changes` (history over
-overwrite). The facts record, the reviews and the disputes are never the owner's to change: nothing
-here touches them. The owner's view is the public page itself (`viewer.is_owner`): there is no
-separate editor.
-
-- Pins: up to `store_page_pins_max` of the store's own published products, in the store's order
-  (`422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`).
-- Blocks: codes of the blocks list (`blocks.py`), each once (`422 unknown_code`, `422
-  duplicate_block`); an empty list goes back to the default order.
-- Look: a layout and a tint of the lookup tables; a cover and a logo that are finished uploads of
-  the owner (`422 media_not_found`), checked like a product photo (`422 media_flagged`: a visible
-  phone number, until it is masked).
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -43,7 +26,7 @@ from app.services.store_page import blocks
 from app.services.store_page.common import labels, store_of_owner
 from app.services.store_page.page import StorePageService
 
-PRODUCT_POST_KIND = "shared_product"  # COM-4 (services/community/posts.py)
+PRODUCT_POST_KIND = "shared_product"
 PATCHABLE = (
     "layout_code",
     "tint_code",
@@ -62,16 +45,12 @@ class OwnerPage:
         self.bucket = bucket
         self.redis = redis
 
-    # ---------- the page ----------
-
     async def patch(self, body: StorePagePatchIn) -> PublicStorePageOut:
-        """Saves the fields sent and answers the page, as the owner sees it. `404 no_store`,
-        `403 store_not_verified`, `422` with a `field` (see the module's list)."""
         ref = await require_my_verified_store(self.s, self.user)
         details = await self._details(ref)
         sent = body.model_fields_set & set(PATCHABLE)
         new = {field: getattr(body, field) for field in sent}
-        for field in ("pinned_product_ids", "showcase_blocks"):  # null clears a list
+        for field in ("pinned_product_ids", "showcase_blocks"):
             if field in new and new[field] is None:
                 new[field] = []
         new = await self._checked(ref, new)
@@ -96,7 +75,6 @@ class OwnerPage:
         ).build(store)
 
     async def _details(self, ref: MyStoreRef) -> StoreDetails:
-        """The store's details row, locked (made the first time the owner saves anything)."""
         await self.s.execute(
             pg_insert(StoreDetails)
             .values(profile_id=ref.profile.id, owner_user_id=self.user.id)
@@ -107,7 +85,6 @@ class OwnerPage:
         )
 
     async def _checked(self, ref: MyStoreRef, new: dict[str, Any]) -> dict[str, Any]:
-        """The new values, each checked against its list or its owner; nothing is written yet."""
         if new.get("layout_code") is not None:
             await require_codes(self.s, StoreLayout, "layout_code", [new["layout_code"]])
         if new.get("tint_code") is not None:
@@ -164,9 +141,6 @@ class OwnerPage:
         return codes
 
     async def _my_picture(self, field: str, media_id: uuid.UUID) -> None:
-        """A finished picture of the owner, checked like a product photo: a picture on which a
-        phone number (or what `community_media_check_blocks` lists) is visible is refused until
-        it is masked (`422 media_flagged`): the page shows the business number only."""
         media = await self.s.get(Media, media_id)
         if (
             media is None
@@ -185,12 +159,7 @@ class OwnerPage:
             error.extra = {**error.extra, "field": field}
             raise error
 
-    # ---------- where the store may post from its page ----------
-
     async def post_targets(self) -> PostTargetsOut:
-        """The category communities the store may share its products in from its page (COM-4): the
-        communities tied to one of its categories (the ones it declared and the ones of its
-        products), with how many it shared there today and how many it still may."""
         ref = await require_my_verified_store(self.s, self.user)
         details = await self.s.get(StoreDetails, ref.profile.id)
         wanted = set(details.category_codes or []) if details else set()
@@ -254,9 +223,6 @@ class OwnerPage:
 async def owner_numbers(
     session: AsyncSession, posts: list[Post]
 ) -> dict[uuid.UUID, PostOwnerNumbersOut]:
-    """The raw numbers under each post, for the store's owner only: every reader who opened it,
-    every reaction by kind, the visible comments, the saves and the shares. (The public numbers
-    count only what the anti-abuse rules count.)"""
     ids = [p.id for p in posts]
     if not ids:
         return {}

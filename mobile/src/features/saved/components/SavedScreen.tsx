@@ -1,16 +1,3 @@
-/**
- * "Enregistrés" on the phone (website: frontend/src/features/saved, drawing saved-desktop; build map
- * SAV-1…4): what she saved, of every kind, with what changed since her last visit, her lists and
- * notes, the price alerts; a verified store also gets "Prix à suivre". Only she sees it.
- *
- * Phone touch: one column, pull to refresh, rows by default (or a two-column grid, remembered on
- * this phone), each thing's tools in a sheet ("..." or a long press), "Tout marquer comme vu" as
- * the sticky main action while something is new, the website's link shared from the sheet.
- * The open tab is `?kind=` in the address (the Marché's "Enregistrer la recherche" opens
- * `?kind=search`); "Voir plus" brings the next page; "Annuler" rides in the footer five seconds
- * after something was taken off; a list is renamed or deleted from its sheet; a verified store
- * sees "Chez vous" (its products' saves this week, counts only).
- */
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, RefreshControl, useWindowDimensions, View } from "react-native";
@@ -76,7 +63,6 @@ import { useRemove } from "./undo";
 const GUTTER = 16;
 const GAP = 12;
 
-/** The space between two rows of the list. */
 function Gap() {
   return <View style={{ height: GAP }} />;
 }
@@ -119,7 +105,6 @@ function Saved() {
   const tErr = useTranslations("errors.generic");
   const tActions = useTranslations("common.actions");
   const locale = useLocale();
-  // the guide "Premiers pas" lights up what changed since, the kinds and the lists
   const anchor = useGuideAnchor("saved");
   const toast = useToast();
   const fail = useFailToast();
@@ -128,20 +113,16 @@ function Saved() {
   const { width } = useWindowDimensions();
   const isStore = me?.verified_store === true;
 
-  // the open tab is in the address (`/saved?kind=search` from the Marché), so a link can open it
   const params = useLocalSearchParams<{ kind?: string }>();
   const kind = kindOf(typeof params.kind === "string" ? params.kind : null);
   const setKind = (k: SavedKind) => router.setParams({ kind: k === "all" ? undefined : k });
   const [listId, setListId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState<Any | null>(null);
-  // the cards shown: the first page, then each "Voir plus" (tab, list and words kept)
   const [items, setItems] = useState<Any[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  // after a change, the same filters bring back as many cards as were shown (up to the API's most)
   const shown = useRef({ key: "", count: 0 });
-  // the unfiltered page, kept for the lists' little photo stacks
   const [everything, setEverything] = useState<Any[]>([]);
   const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
@@ -195,7 +176,6 @@ function Saved() {
       setItems(all);
       setNext(str(r.next_cursor) || null);
     } catch {
-      // the button stays: she can try again
     } finally {
       setLoadingMore(false);
     }
@@ -507,7 +487,6 @@ function Saved() {
   );
 }
 
-/** "Prix à suivre" (a verified store): other stores' products it saved, their price over time, its nearest own. */
 function Watch({ rows }: { rows: WatchRow[] }) {
   const t = useTheme();
   const tr = useTranslations("saved.watch");

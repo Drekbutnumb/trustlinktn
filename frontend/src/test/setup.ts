@@ -1,22 +1,6 @@
-/**
- * Vitest setup (vitest.config.mts -> setupFiles), loaded once per test file:
- *
- * - jest-dom matchers (toBeInTheDocument, toHaveAttribute...);
- * - a clean DOM between tests (`globals` is off, so Testing Library cannot register its own
- *   cleanup);
- * - stubs for the browser APIs the components use and jsdom lacks: `matchMedia` (theme, reduced
- *   motion, Lenis), `ResizeObserver` / `IntersectionObserver` (motion, in-view reveals) and
- *   `CSS.escape` (jsdom 30 has it; the fallback is for older builds).
- *
- * The stubs are installed at load and re-installed before every test when missing, because some
- * tests delete or replace them on purpose (theme, reduced motion) and the next test must start
- * from the same baseline. They are neutral: `matches` is always false, observers never fire.
- */
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
-
-/* ---- matchMedia ---------------------------------------------------------------------------- */
 
 function matchMediaStub(query: string): MediaQueryList {
   const noop = () => {};
@@ -32,15 +16,11 @@ function matchMediaStub(query: string): MediaQueryList {
   } as unknown as MediaQueryList;
 }
 
-/* ---- ResizeObserver ------------------------------------------------------------------------ */
-
 class ResizeObserverStub {
   observe(): void {}
   unobserve(): void {}
   disconnect(): void {}
 }
-
-/* ---- IntersectionObserver ------------------------------------------------------------------ */
 
 class IntersectionObserverStub {
   readonly root: Element | Document | null;
@@ -62,14 +42,9 @@ class IntersectionObserverStub {
   }
 }
 
-/* ---- CSS.escape (fallback only) ------------------------------------------------------------ */
-
-/** Minimal CSSOM `CSS.escape`: enough for querySelector('[data-x="' + CSS.escape(v) + '"]'). */
 function cssEscapeFallback(value: string): string {
   return String(value).replace(/[^\w-]/g, (char) => `\\${char}`);
 }
-
-/* ---- install ------------------------------------------------------------------------------- */
 
 type Target = Record<string, unknown>;
 

@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { SCAN_STEPS } from "../data";
 import styles from "../verify.module.css";
 
-/** The scan, in place (drawing "2 · what follows"): what is gathered, step by step. */
 export function ScanSteps({ kind }: { kind: "store" | "phone" }) {
   const t = useTranslations("verify.scan");
   const steps = SCAN_STEPS[kind];

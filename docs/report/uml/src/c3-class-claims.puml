@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 2: claims, thread, evidence and decisions (models/claims.py, evidence.py, appeals.py).
 hide empty methods
 hide empty members
 skinparam nodesep 55

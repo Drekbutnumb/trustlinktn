@@ -19,8 +19,8 @@ from app.services.identity.normalize import (
         "0021622123456",
         "00216 22 123 456",
         "(+216) 22.123.456",
-        "٢٢١٢٣٤٥٦",  # Arabic-Indic digits
-        "۲۲۱۲۳۴۵۶",  # Extended Arabic-Indic digits
+        "٢٢١٢٣٤٥٦",
+        "۲۲۱۲۳۴۵۶",
     ],
 )
 def test_phone_formats_normalize_to_same_e164(raw):

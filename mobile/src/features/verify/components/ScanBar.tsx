@@ -7,15 +7,8 @@ import { useTheme } from "@/theme";
 
 import { barIcon, barText, detectedPlatform, monoFit } from "../data";
 
-/** The value's size on the bar (px). */
 const VALUE_SIZE = 13;
 
-/**
- * The search folded into one 48 px bar while a check runs and once its answer shows (the website's
- * scan strip, on the phone): what was checked (its kind as an icon, the value in mono cut in the
- * middle) and "Nouveau scan", which brings the whole search back, empty and focused. The strip's
- * title ("SCAN", "RAPPORT PRIVÉ", "RAPPORT ACHETEUR") is read to screen readers with the value.
- */
 export function ScanBar({
   value,
   title,

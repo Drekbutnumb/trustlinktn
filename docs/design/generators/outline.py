@@ -1,5 +1,6 @@
 """Compact outline of every drawing: variants, props, block comments, section labels, headings, buttons, and the
 logic's comments. Lines shared by 5+ drawings (the common shell) are dropped. Output: outlines/<name>.md."""
+
 import collections
 import html
 import pathlib
@@ -22,9 +23,13 @@ def clean(t):
 def extract(s):
     tpl_end = s.find('<script type="text/x-dc"')
     tpl, js = s[:tpl_end], s[tpl_end:]
-    body = tpl[tpl.find("<body"):] if "<body" in tpl else tpl
+    body = tpl[tpl.find("<body") :] if "<body" in tpl else tpl
     items = []
-    for m in re.finditer(r"<!--(.*?)-->|<h[12][^>]*>(.*?)</h[12]>|class=\"dp-k\"[^>]*>([^<{]{3,80})<|<button[^>]*>(.*?)</button>|<a [^>]*class=\"[^\"]*(?:tl-link|hm-go|sp-tool)[^\"]*\"[^>]*>(.*?)</a>", body, re.S):
+    for m in re.finditer(
+        r"<!--(.*?)-->|<h[12][^>]*>(.*?)</h[12]>|class=\"dp-k\"[^>]*>([^<{]{3,80})<|<button[^>]*>(.*?)</button>|<a [^>]*class=\"[^\"]*(?:tl-link|hm-go|sp-tool)[^\"]*\"[^>]*>(.*?)</a>",
+        body,
+        re.S,
+    ):
         c, h, k, b, a = m.groups()
         if c is not None:
             t = clean(c)
@@ -62,7 +67,15 @@ for name, (items, props) in data.items():
     var = re.search(r'    "%s": (\{.*?\}\}),\n' % re.escape(stem), serve, re.S)
     keep = [x for x in items if count[x] < 5 or x.startswith("K ")]
     btns = sorted({x[2:] for x in keep if x.startswith("B ")})
-    lines = ["# " + stem, "", "props: " + props[:900], "", "variants: " + (var.group(1)[:1500] if var else "-"), "", "## blocks, labels, headings (in order)"]
+    lines = [
+        "# " + stem,
+        "",
+        "props: " + props[:900],
+        "",
+        "variants: " + (var.group(1)[:1500] if var else "-"),
+        "",
+        "## blocks, labels, headings (in order)",
+    ]
     lines += [x for x in keep if not x.startswith("B ") and not x.startswith("// ")]
     lines += ["", "## buttons and links", "; ".join(btns), "", "## logic notes"]
     lines += [x[3:] for x in keep if x.startswith("// ")]

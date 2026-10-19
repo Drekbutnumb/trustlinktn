@@ -1,11 +1,3 @@
-"""Push notifications of the phone app (Expo): the phones register their token for one sign-in,
-the token stops with the sign-in, a notification goes to the phones by her choices like every other
-channel (per group, quiet hours, the global switch), and what is pushed is the neutral sentence and
-the page to open, never a phone number, a label word or evidence.
-
-The Expo Push API is an `httpx.MockTransport` in every test: nothing here reaches the network.
-"""
-
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -58,13 +50,7 @@ TOKEN_B = "ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]"
 TOKEN_C = "ExpoPushToken[cccccccccccccccccccccc]"
 
 
-# ---------- the Expo Push API, mocked ----------
-
-
 class Expo:
-    """Answers like Expo: one ticket per message, `DeviceNotRegistered` for the tokens in
-    `dead`; `fail` = "network" or an HTTP status makes the whole request fail."""
-
     def __init__(self):
         self.requests: list[list[dict]] = []
         self.headers: list[httpx.Headers] = []
@@ -101,14 +87,10 @@ class Expo:
 
 @pytest.fixture(autouse=True)
 def expo():
-    """Every Expo client of the app goes through the mock (never the network)."""
     mock = Expo()
     push_expo.use_transport(httpx.MockTransport(mock.handler))
     yield mock
     push_expo.use_transport(None)
-
-
-# ---------- helpers ----------
 
 
 async def register(api, headers, token=TOKEN_A, platform="android"):
@@ -174,9 +156,6 @@ def around_now() -> QuietHours:
     return QuietHours((hour - 1) % 24, (hour + 1) % 24)
 
 
-# ---------- the token, the page, the sentence (no database) ----------
-
-
 def test_only_expo_tokens_are_accepted():
     assert valid_token(TOKEN_A) and valid_token(TOKEN_C)
     for bad in (
@@ -202,10 +181,8 @@ def test_the_page_follows_the_website_rules():
     assert notification_path({"post_id": str(claim), "comment_id": "x"}) == f"/posts/{claim}"
     assert notification_path({"profile_id": str(order)}) == "/setup"
     assert notification_path({"search_id": str(order), "new_results": 3}) == "/saved"
-    # the order of the website: a claim id wins over a product id
     both = {"product_id": str(order), "claim_id": str(claim)}
     assert notification_path(both) == f"/disputes/{claim}"
-    # only ids go into a path: a text, a number or nothing opens the notifications page
     assert notification_path({"order_id": "+216 22 510 101"}) == "/notifications"
     assert notification_path({"case_number": "../x?y"}) == "/notifications"
     assert notification_path({"device": {"platform": "ios"}}) == "/notifications"
@@ -213,8 +190,6 @@ def test_the_page_follows_the_website_rules():
 
 
 def test_no_push_sentence_holds_a_number_or_a_label_word():
-    """What a push says is the neutral sentence of a group, a fixed kind or a kind's own sentence:
-    every one of them, in every language, is free of phone numbers and label words."""
     words = [str(w) for w in DEFAULTS["label_words"]]
     cat = catalog()
     texts = [sentence(cat.generic, lang) for lang in LANGUAGES]
@@ -253,7 +228,6 @@ async def test_the_client_sends_by_batches_of_100(expo):
     assert len(tickets) == 250 and sum(t.ok for t in tickets) == 249
     assert tickets[120].error == "DeviceNotRegistered"
     assert expo.headers[0]["authorization"] == "Bearer secret-token"
-    # no access token: no header
     await expo.client().send(messages[:1])
     assert "authorization" not in expo.headers[-1]
 
@@ -264,12 +238,9 @@ async def test_the_client_says_what_is_worth_trying_again(expo):
         expo.fail = failure
         with pytest.raises(PushSendError):
             await expo.client().send(one)
-    expo.fail = 400  # refused as a whole: sending it again would be refused again
+    expo.fail = 400
     [ticket] = await expo.client().send(one)
     assert not ticket.ok and ticket.error == "TOO_MANY"
-
-
-# ---------- registering a phone ----------
 
 
 async def test_registering_is_idempotent(api, signup, session):
@@ -318,7 +289,7 @@ async def test_a_new_token_of_the_same_sign_in_replaces_the_old_one(api, signup,
 
 async def test_two_sign_ins_keep_their_own_phone(api, signup, session):
     first, uid = await signup(BUYER)
-    second, _ = await signup(BUYER)  # signs in again: another sign-in (another phone)
+    second, _ = await signup(BUYER)
     await register(api, first, TOKEN_A)
     await register(api, second, TOKEN_B)
     assert sorted(await live(session, uid)) == [TOKEN_A, TOKEN_B]
@@ -327,7 +298,7 @@ async def test_two_sign_ins_keep_their_own_phone(api, signup, session):
 async def test_at_most_the_set_number_of_phones(api, signup, session):
     session.add(Setting(key="push_devices_per_user_max", value=2))
     await session.commit()
-    for token in (TOKEN_A, TOKEN_B, TOKEN_C):  # three sign-ins, three phones
+    for token in (TOKEN_A, TOKEN_B, TOKEN_C):
         headers, uid = await signup(BUYER)
         await register(api, headers, token)
     assert sorted(await live(session, uid)) == sorted([TOKEN_B, TOKEN_C])
@@ -338,17 +309,15 @@ async def test_the_phone_stops_by_its_token_or_its_id(api, signup, session):
     headers, uid = await signup(BUYER)
     other, _ = await signup(OTHER)
     await register(api, headers, TOKEN_A)
-    device_id = (await register(api, headers, TOKEN_B)).json()["id"]  # replaces A
+    device_id = (await register(api, headers, TOKEN_B)).json()["id"]
     r = await api.delete(f"{URL}/{quote(TOKEN_B, safe='')}", headers=headers)
     assert r.status_code == 204, r.text
     assert await live(session, uid) == []
     assert [d.revoked_reason for d in await phones(session, uid)] == ["replaced", "unregistered"]
-    # saying it again is fine; by its id too
     assert (
         await api.delete(f"{URL}/{quote(TOKEN_B, safe='')}", headers=headers)
     ).status_code == 204
     assert (await api.delete(f"{URL}/{device_id}", headers=headers)).status_code == 204
-    # not hers / unknown / not a token
     r = await api.delete(f"{URL}/{device_id}", headers=other)
     assert (r.status_code, r.json()["error"]["code"]) == (404, "push_device_not_found")
     r = await api.delete(f"{URL}/{quote(TOKEN_C, safe='')}", headers=headers)
@@ -356,9 +325,6 @@ async def test_the_phone_stops_by_its_token_or_its_id(api, signup, session):
     r = await api.delete(f"{URL}/not-a-token-at-all", headers=headers)
     assert (r.status_code, r.json()["error"]["code"]) == (422, "invalid_push_token")
     assert (await api.delete(f"{URL}/{device_id}")).status_code == 401
-
-
-# ---------- the token stops with the sign-in ----------
 
 
 async def test_signing_out_stops_the_phone(api, signup, session):
@@ -376,7 +342,6 @@ async def test_signing_the_other_devices_out_stops_their_phones_only(api, signup
     await register(api, first, TOKEN_A)
     await register(api, second, TOKEN_B)
     await register(api, third, TOKEN_C)
-    # one device signed out from the settings
     sessions = (await api.get("/api/v1/me/sessions", headers=third)).json()["items"]
     family_of_first = (
         await session.execute(
@@ -387,7 +352,6 @@ async def test_signing_the_other_devices_out_stops_their_phones_only(api, signup
     r = await api.delete(f"/api/v1/me/sessions/{family_of_first}", headers=third)
     assert r.status_code == 204, r.text
     assert sorted(await live(session, uid)) == sorted([TOKEN_B, TOKEN_C])
-    # "sign my other devices out": this one keeps its phone
     r = await api.post("/api/v1/me/sessions/revoke-others", headers=third)
     assert r.status_code == 200, r.text
     assert await live(session, uid) == [TOKEN_C]
@@ -433,7 +397,6 @@ async def test_an_expired_sign_in_gets_no_push(api, signup, session, sms, mail, 
         update(Session).where(Session.family_id == family_a).values(expires_at=past)
     )
     await session.commit()
-    # the phone of the expired sign-in gets nothing, and stops on the way
     assert await push(session, sms, mail, user, expo.client()) == "sent:push"
     await session.commit()
     assert [m["to"] for m in expo.messages] == [TOKEN_B]
@@ -441,7 +404,6 @@ async def test_an_expired_sign_in_gets_no_push(api, signup, session, sms, mail, 
         TOKEN_A: "session_ended",
         TOKEN_B: None,
     }
-    # every sign-in expired: no push job is even written
     await session.execute(update(Session).where(Session.user_id == user.id).values(expires_at=past))
     await session.commit()
     assert not await reachable(session, user.id)
@@ -452,14 +414,11 @@ async def test_an_expired_sign_in_gets_no_push(api, signup, session, sms, mail, 
     assert len(expo.messages) == 1
 
 
-# ---------- her choices decide, like every other channel ----------
-
-
 async def test_the_settings_show_the_push_channel(api, signup):
     headers, _ = await signup(BUYER)
     body = (await api.get(SETTINGS_URL, headers=headers)).json()
-    assert {"code": "push", "available": False} in body["channels"]  # no phone yet
-    assert all(g["push"] is True for g in body["groups"])  # on by default
+    assert {"code": "push", "available": False} in body["channels"]
+    assert all(g["push"] is True for g in body["groups"])
     await register(api, headers)
     body = (await api.get(SETTINGS_URL, headers=headers)).json()
     assert {"code": "push", "available": True} in body["channels"]
@@ -478,7 +437,7 @@ async def test_a_push_job_goes_with_the_bell_only_to_a_phone(api, signup, sessio
     order = str(uuid.uuid4())
     await notify_user(session, user.id, "order.shipped", {"order_id": order})
     await session.commit()
-    assert await push_jobs(session, user) == []  # no phone signed in: no push job at all
+    assert await push_jobs(session, user) == []
     await register(api, headers)
     await notify_user(session, user.id, "order.shipped", {"order_id": order})
     await session.commit()
@@ -486,7 +445,6 @@ async def test_a_push_job_goes_with_the_bell_only_to_a_phone(api, signup, sessio
     assert job.payload["url"] == f"/orders/{order}"
     assert (job.payload["group"], job.payload["kind"]) == ("orders", "order.shipped")
     assert "run_after" not in job.payload
-    # the payload of the job: the page, never the notification's other fields
     assert set(job.payload) == {"user_id", "kind", "group", "audience", "channel", "url"}
 
 
@@ -510,7 +468,6 @@ async def test_quiet_hours_hold_the_push(api, signup, session, sms, mail, expo):
     [job] = await push_jobs(session, user)
     wait = datetime.fromisoformat(job.payload["run_after"]) - datetime.now(UTC)
     assert timedelta(0) < wait <= timedelta(hours=2)
-    # a push job that runs inside her quiet hours waits again, with its page
     assert await push(session, sms, mail, user, expo.client(), url="/orders/1") == "held"
     await session.commit()
     assert expo.requests == []
@@ -548,9 +505,6 @@ async def test_a_push_switched_off_since_is_skipped_when_it_runs(api, signup, se
     assert client.requests == []
 
 
-# ---------- what is pushed ----------
-
-
 async def test_the_push_says_the_neutral_sentence_and_the_page(
     api, signup, session, sms, mail, expo
 ):
@@ -568,7 +522,6 @@ async def test_the_push_says_the_neutral_sentence_and_the_page(
     assert (m["title"], m["body"]) == ("TrustLinkTN", "إحدى طلباتك انتقلت إلى مرحلة جديدة.")
     assert m["data"] == {"url": f"/orders/{order}", "kind": "order.shipped"}
     assert m["ttl"] == DEFAULTS["push_ttl_seconds"]
-    # never her phone number, never a label word
     raw = json.dumps(batch, ensure_ascii=False)
     assert "22510101" not in raw and "+216" not in raw
     words = [str(w) for w in DEFAULTS["label_words"]]
@@ -613,7 +566,6 @@ async def test_device_not_registered_stops_that_phone(api, signup, session, sms,
         TOKEN_A: "device_not_registered",
         TOKEN_B: None,
     }
-    # the last phone gone: nothing was taken, and nothing is pushed any more
     expo.dead = {TOKEN_B}
     assert await push(session, sms, mail, user, expo.client()) == "not_sent"
     await session.commit()
@@ -624,7 +576,7 @@ async def test_device_not_registered_stops_that_phone(api, signup, session, sms,
 async def test_a_network_error_is_tried_again_by_the_job_system(api, signup, session, engine, expo):
     headers, user = await account(session, signup)
     await register(api, headers)
-    await session.execute(update(OutboxJob).values(dispatched_at=datetime.now(UTC)))  # sign-up's
+    await session.execute(update(OutboxJob).values(dispatched_at=datetime.now(UTC)))
     await session.commit()
     await notify_user(session, user.id, "order.shipped", {"order_id": str(uuid.uuid4())})
     await session.commit()
@@ -644,7 +596,6 @@ async def test_a_network_error_is_tried_again_by_the_job_system(api, signup, ses
     [row] = await push_jobs(session, user)
     assert row.dispatched_at is None and "PushSendError" in (row.last_error or "")
     assert row.attempts == 1
-    # the next round dispatches it again, and this time Expo takes it
     expo.fail = None
     sent.clear()
     await outbox.dispatch(session, enqueue)
@@ -672,6 +623,5 @@ async def test_a_claim_approved_is_pushed_once_with_the_bell(api, signup, sessio
 
     expected = sorted([(buyer_id, f"/disputes/{claim_id}"), (seller_id, f"/disputes/{claim_id}")])
     assert sorted(await pushes()) == expected
-    # the dedicated sender (WhatsApp template, e-mail) never pushes it a second time
     await notify_claim_approved(session, Notifier(sms, None), get_crypto(), uuid.UUID(claim_id))
     assert sorted(await pushes()) == expected

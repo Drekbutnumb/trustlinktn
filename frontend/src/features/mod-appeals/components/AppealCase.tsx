@@ -32,10 +32,6 @@ import { DecisionSide } from "./DecisionSide";
 import { OUTLINE_CHIP } from "./parts";
 import { useWords } from "./words";
 
-/**
- * One appeal: the appealed decision and its reason on one side, the appeal's text and its author
- * on the other; for a claim, its case with every file; then Maintenir / Changer in the sticky bar.
- */
 export function AppealCase({
   appeal,
   now,
@@ -133,7 +129,6 @@ export function AppealCase({
   );
 }
 
-/** The appeal itself: its text (it carries no file), when it was filed, who filed it. */
 function AppealSide({ appeal, role }: { appeal: Appeal; role: string | null }) {
   const t = useTranslations("modAppeals");
   const words = useWords();

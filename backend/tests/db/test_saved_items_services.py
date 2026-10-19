@@ -1,7 +1,3 @@
-"""The services of the saved page, one by one (no HTTP): the key, the cursor, the public state a
-dispute had, the row around a save (`details`), the member's saved things (`refs`), the page, the
-changes, take off and seen."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -26,9 +22,6 @@ from tests.db.saved_items_world import add_event, age_save, build, hours_ago
 
 pytestmark = pytest.mark.integration
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
-
-
-# ---------- pure ----------
 
 
 def test_keys():
@@ -75,18 +68,14 @@ def test_the_public_state_a_dispute_had_at_a_moment():
         reviewed_at=NOW - day,
         created_at=NOW - 4 * day,
     )
-    assert state_at(claim, NOW - 5 * day) is None  # not public yet
+    assert state_at(claim, NOW - 5 * day) is None
     assert state_at(claim, NOW - 3 * day + timedelta(hours=1)) == "unverified"
     assert state_at(claim, NOW - 2 * day + timedelta(hours=1)) == "final_review"
     assert state_at(claim, NOW - day + timedelta(hours=1)) == "verified"
-    # published straight by a moderator's approval (before the automatic states existed)
     old = Claim(reviewed_by=uuid.uuid4(), reviewed_at=NOW - day, created_at=NOW - 2 * day)
     assert state_at(old, NOW - 2 * day) is None and state_at(old, NOW) == "verified"
-    plain = Claim(created_at=NOW - 2 * day)  # no review, no automatic state: published as created
+    plain = Claim(created_at=NOW - 2 * day)
     assert state_at(plain, NOW) == "verified" and state_at(plain, NOW - 3 * day) is None
-
-
-# ---------- the row around a save ----------
 
 
 @pytest.fixture
@@ -100,8 +89,8 @@ async def test_details_fresh_makes_reuses_and_resets(session, w):
     row.note = "a note"
     await session.commit()
     assert (await details.fresh(session, w.member_id, "post", w.post.id, saved_at)) is row
-    assert row.note == "a note"  # the same save: kept
-    later = datetime.now(UTC) + timedelta(hours=1)  # a save made after the row: it is an old one
+    assert row.note == "a note"
+    later = datetime.now(UTC) + timedelta(hours=1)
     again = await details.fresh(session, w.member_id, "post", w.post.id, later)
     assert again.id == row.id and again.note is None and again.seen_at is None
     await session.commit()
@@ -115,7 +104,7 @@ async def test_record_price_at_save_writes_then_starts_again(session, w):
     assert row.target_type == "product" and row.price_at_save == w.robe.price
     row.note, row.alert_price, row.seen_at = "kept?", True, datetime.now(UTC)
     await session.commit()
-    await details.record_price_at_save(session, w.member_id, w.robe.id, None)  # saved again
+    await details.record_price_at_save(session, w.member_id, w.robe.id, None)
     await session.commit()
     rows = (await session.scalars(select(SavedDetail))).all()
     assert len(rows) == 1
@@ -133,7 +122,6 @@ async def test_refs_read_every_kind_and_skip_a_stale_row(session, w):
     )
     await session.commit()
     await age_save(session, w.member_id, "post", w.post.id, 2)
-    # a row made BEFORE the post's save: an earlier save's
     session.add(
         SavedDetail(
             user_id=w.member_id,
@@ -154,10 +142,10 @@ async def test_refs_read_every_kind_and_skip_a_stale_row(session, w):
     )
     await session.commit()
     found = {r.key: r for r in await refs.load_refs(session, w.member_id)}
-    assert set(found) == {f"product:{w.robe.id}", f"post:{w.post.id}"}  # an upvote is not a save
+    assert set(found) == {f"product:{w.robe.id}", f"post:{w.post.id}"}
     assert found[f"product:{w.robe.id}"].note == "mine"
     assert found[f"product:{w.robe.id}"].price_at_save == w.robe.price
-    assert found[f"post:{w.post.id}"].note is None  # the stale row is ignored
+    assert found[f"post:{w.post.id}"].note is None
     assert found[f"post:{w.post.id}"].detail is None
     assert await refs.load_refs(session, w.other_id) == []
 
@@ -176,9 +164,6 @@ async def test_live_lists_are_the_members_own_in_order(session, w):
     assert [x.name for x in await refs.live_lists(session, w.member_id)] == ["A"]
 
 
-# ---------- the page service ----------
-
-
 def service(session, user) -> SavedService:
     return SavedService(session, user, s3_public=None, bucket="b", redis=None)
 
@@ -190,13 +175,12 @@ async def test_page_update_one_remove_seen_without_http(session, w):
     svc = service(session, user)
     out = await svc.page()
     assert out.counts.all == 1 and out.items[0].key == f"product:{w.robe.id}"
-    assert out.items[0].changes.price_at_save is None  # saved by a row, not through the route
+    assert out.items[0].changes.price_at_save is None
 
     item = await svc.update("product", str(w.robe.id), note="  Pour maman ", alert_price=True)
     assert item.note == "Pour maman" and item.alert_price is True
-    # a price alert needs a price to compare with: it takes today's
     assert item.changes.price_at_save == w.robe.price
-    one = await svc.one("product", str(w.robe.id).upper())  # any case
+    one = await svc.one("product", str(w.robe.id).upper())
     assert one.key == item.key
     with pytest.raises(Exception) as err:
         await svc.one("product", str(w.jupe.id))
@@ -230,4 +214,4 @@ async def test_only_the_members_own_saves_are_read(session, w):
     with pytest.raises(Exception) as err:
         await theirs.remove("product", str(w.robe.id))
     assert err.value.code == "not_saved"
-    assert (await mine.page()).counts.all == 1  # nothing was taken from the member
+    assert (await mine.page()).counts.all == 1

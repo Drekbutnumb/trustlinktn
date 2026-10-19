@@ -36,13 +36,6 @@ import { BoxList } from "./BoxList";
 import { ReporterMasks } from "./ReporterMasks";
 import { Stage, StageBroken } from "./Stage";
 
-/**
- * The masking tool of an image: the tool row, the zones as a strip under it (only when there are
- * some: C / X to decide, N for the next one), the reporter's own zones (A / E), then the image at
- * the panel's full width (fit to the height of the screen) with the proposed zones over it (colour
- * per kind), a new zone drawn by dragging (R for over the others), the zoom, the original or the
- * masked preview (M).
- */
 export function MaskTool({
   review,
   update,

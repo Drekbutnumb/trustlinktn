@@ -1,6 +1,3 @@
-"""The small pure parts of the buyer's side of Marché orders: the masked phone, what waits for the
-buyer, the settings the contract names."""
-
 from datetime import UTC, datetime
 
 import pytest
@@ -51,8 +48,6 @@ def test_the_phone_is_masked_like_the_page_shows_it():
         ),
         ({"source": "market", "status": "cancelled"}, None, False),
         ({"source": "market", "status": "returned"}, None, False),
-        # a book order still waiting for its buyer's confirmation is not a Marché cancel: she
-        # confirms it (it waits for her, "À vous")
         ({"source": "book", "status": "pending_confirmation"}, "confirm", True),
         (
             {

@@ -10,7 +10,6 @@ import { useTheme } from "@/theme";
 import type { Post } from "../api";
 import { Tag } from "./parts";
 
-/** Masked words as solid bars (names, numbers, addresses never show). */
 function Masked({ segments }: { segments: Segment[] }) {
   const t = useTranslations("post.mask");
   const theme = useTheme();
@@ -33,11 +32,6 @@ function Masked({ segments }: { segments: Segment[] }) {
   );
 }
 
-/**
- * The public dispute a post shares (website post `SharedDispute`): its masked card, never the
- * originals. The post page and the communities feed show the same card; its state changes here
- * when it changes on the dispute's page.
- */
 export function SharedDispute({ shared }: { shared: NonNullable<Post["shared_dispute"]> }) {
   const t = useTranslations("post.dispute");
   const theme = useTheme();

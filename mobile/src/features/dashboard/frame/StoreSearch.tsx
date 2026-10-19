@@ -11,10 +11,6 @@ import { productEditorHref, storeOrderHref } from "../logic";
 
 type Found = components["schemas"]["StoreSearchOut"];
 
-/**
- * "Chercher dans ma boutique" (the website's frame search, Ctrl K): on the phone a sheet with the
- * field focused; an order by its reference, a product by its name or a hashtag (2 letters at least).
- */
 export function StoreSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations("shell.dashboard");
   const [q, setQ] = useState("");

@@ -1,15 +1,3 @@
-"""Positive history as facts, kept separate from claims and the score.
-
-A store's finished orders have one definition and one count, read by every screen that shows them
-(the facts record of the store page, Réputation and the order page, Vérifier, the Marché's product
-window, the directory, the trust cards, Messages): `finished_sql()` over the store's profiles
-(`finished_orders`). A finished order is one the buyer received: she said "reçu", or a Marché order
-she placed herself became received by itself after `order_auto_received_days`. A store can't
-inflate it: an order it typed in its order book is received only on the buyer's own word.
-
-A buyer's history (`buyer_commerce`) counts the orders delivered to her number that she confirmed.
-"""
-
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -24,8 +12,6 @@ from app.services.ratings import RatingService, RatingSummary
 
 
 def finished_sql() -> ColumnElement[bool]:
-    """SQL on `orders`: a finished order (delivered and received by the buyer, never "not
-    received"). The one rule of every count of a store's finished orders."""
     return and_(
         Order.status == "delivered",
         Order.buyer_received_at.is_not(None),
@@ -36,8 +22,6 @@ def finished_sql() -> ColumnElement[bool]:
 async def finished_orders(
     session: AsyncSession, profile_ids: Sequence[uuid.UUID]
 ) -> tuple[int, int]:
-    """(finished orders, different buyers) of these store profiles: a store's own and the ones
-    linked to it in the identity graph (`store_page.common.profile_ids_of`)."""
     if not profile_ids:
         return 0, 0
     row = (
@@ -52,7 +36,6 @@ async def finished_orders(
 
 @dataclass
 class StoreCommerce:
-    # finished: delivered and received by the buyer (`finished_sql`); the API's older name
     orders_delivered_confirmed: int = 0
     distinct_buyers: int = 0
     ratings: RatingSummary = field(default_factory=RatingSummary)
@@ -60,7 +43,7 @@ class StoreCommerce:
 
 @dataclass
 class BuyerCommerce:
-    orders_delivered_confirmed: int = 0  # delivered to this number, buyer confirmed
+    orders_delivered_confirmed: int = 0
     stores: int = 0
 
 

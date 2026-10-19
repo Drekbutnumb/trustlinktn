@@ -1,7 +1,3 @@
-"""Section 9c, A2, A3, A4: the store's photo of the packed parcel (private to the store), the last
-message and the unread count of an order's conversation on the order lists (both sides), and the
-correction of a tracking number while the order is shipped."""
-
 import json
 import uuid
 from datetime import UTC, datetime
@@ -27,7 +23,6 @@ async def world(session, signup, verified_stores) -> World:
 async def make_evidence(
     session, user_id: uuid.UUID, *, mime: str = "image/jpeg", status: str = "uploaded"
 ) -> Evidence:
-    """A file as `POST /evidence/uploads` + complete leave it (nothing attached to a claim)."""
     evidence = Evidence(
         uploader_user_id=user_id,
         kind_code="item_photo",
@@ -62,9 +57,6 @@ async def events_of(session, order: Order) -> list[OrderEvent]:
     )
 
 
-# ---------- A2: the parcel photo ----------
-
-
 async def test_the_store_keeps_a_photo_of_the_packed_parcel(api, session, world):
     w = world
     order = await place(session, w, steps=("confirmed",))
@@ -76,16 +68,13 @@ async def test_the_store_keeps_a_photo_of_the_packed_parcel(api, session, world)
     assert out["id"] == str(order.id) and out["status"] == "confirmed"
     assert out["parcel_photo"]["evidence_id"] == str(evidence.id)
     assert out["parcel_photo"]["taken_at"] is not None
-    # the answer is a move, not a reading: the buyer's record is left out and nothing is logged
     assert out["buyer_record"] is None
     assert (await session.scalars(select(OrderContactView))).all() == []
 
-    # the order event says that a photo was kept: no file name, no link
     events = await events_of(session, order)
     assert [e.status for e in events] == ["pending_confirmation", "confirmed", "confirmed"]
     assert events[-1].note == "parcel_photo" and events[-1].actor_user_id == w.shop.user_id
 
-    # the store's detail and its packing list say so; the list rows do not carry the file
     detail = await api.get(f"{STORE}/{order.id}", headers=w.shop.headers)
     assert detail.json()["parcel_photo"]["evidence_id"] == str(evidence.id)
     assert [s["note"] for s in detail.json()["steps"]][-1] == "parcel_photo"
@@ -105,11 +94,11 @@ async def test_an_order_without_a_photo_says_null_and_a_new_photo_replaces_the_l
     api, session, world
 ):
     w = world
-    order = await place(session, w, steps=("confirmed", "shipped"))  # shipped: still allowed
+    order = await place(session, w, steps=("confirmed", "shipped"))
     detail = (await api.get(f"{STORE}/{order.id}", headers=w.shop.headers)).json()
     assert detail["parcel_photo"] is None
     packing_none = (await api.get(f"{STORE}/packing", headers=w.shop.headers)).json()
-    assert packing_none["parcels"] == []  # a shipped order is not on the packing list
+    assert packing_none["parcels"] == []
 
     first = await make_evidence(session, w.shop.user_id)
     second = await make_evidence(session, w.shop.user_id, mime="image/png")
@@ -117,9 +106,9 @@ async def test_an_order_without_a_photo_says_null_and_a_new_photo_replaces_the_l
     r = await put_photo(api, w, order, second)
     assert r.status_code == 200 and r.json()["parcel_photo"]["evidence_id"] == str(second.id)
     notes = [e.note for e in await events_of(session, order)]
-    assert notes.count("parcel_photo") == 2  # the history keeps both
+    assert notes.count("parcel_photo") == 2
     still = await session.get(Evidence, first.id)
-    assert still is not None  # the first file stays as evidence
+    assert still is not None
 
 
 async def test_a_photo_only_goes_with_a_confirmed_or_shipped_order(api, session, world):
@@ -147,7 +136,7 @@ async def test_the_file_must_be_an_uploaded_image_of_this_account(api, session, 
         (await make_evidence(session, w.shop.user_id, mime="application/pdf"), 422),
         (await make_evidence(session, w.shop.user_id, mime="video/mp4"), 422),
         (await make_evidence(session, w.shop.user_id, status="pending_upload"), 409),
-        (await make_evidence(session, w.buyer_id), 404),  # somebody else's upload
+        (await make_evidence(session, w.buyer_id), 404),
         (uuid.uuid4(), 404),
     ]
     wanted = ["evidence_not_an_image", "evidence_not_an_image", "evidence_not_uploaded"]
@@ -166,7 +155,6 @@ async def test_the_photo_is_the_stores_alone(api, session, signup, verified_stor
     buyer_before = (await api.get(f"{API}/me/orders/{order.id}", headers=w.buyer_headers)).json()
     assert (await put_photo(api, w, order, evidence)).status_code == 200
 
-    # the buyer's order: no photo, no new line in the history, no trace of the file
     r = await api.get(f"{API}/me/orders/{order.id}", headers=w.buyer_headers)
     assert r.status_code == 200
     seen = r.json()
@@ -177,17 +165,12 @@ async def test_the_photo_is_the_stores_alone(api, session, signup, verified_stor
     listed = (await api.get(f"{API}/me/orders", headers=w.buyer_headers)).json()[0]
     assert listed["last_event"] == buyer_before["last_event"]
 
-    # another store can neither set a photo on the order nor read it
     other = await open_store(session, signup, verified_stores, name="Autre boutique")
     mine = await make_evidence(session, other.user_id)
     r = await put_photo(api, w, order, mine, headers=other.headers)
     assert r.status_code == 404 and code(r) == "not_found"
-    # the buyer is not a store at all
     r = await put_photo(api, w, order, evidence, headers=w.buyer_headers)
     assert r.status_code == 404 and code(r) == "no_store"
-
-
-# ---------- A4: the tracking number ----------
 
 
 async def test_a_wrong_tracking_number_is_corrected_while_shipped(api, session, world):
@@ -202,7 +185,7 @@ async def test_a_wrong_tracking_number_is_corrected_while_shipped(api, session, 
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["tracking_number"] == "TRK-1000" and out["tracking"]["tracking_number"] == "TRK-1000"
-    assert out["status"] == "shipped" and out["buyer_record"] is None  # a move, not a reading
+    assert out["status"] == "shipped" and out["buyer_record"] is None
 
     event = (await events_of(session, order))[-1]
     assert event.status == "shipped" and event.actor_user_id == w.shop.user_id
@@ -210,11 +193,9 @@ async def test_a_wrong_tracking_number_is_corrected_while_shipped(api, session, 
     assert json.loads(event.note.split(": ", 1)[1]) == {"old": "TRK-0001", "new": "TRK-1000"}
     assert out["steps"][-1]["note"] == event.note
 
-    # the buyer reads the new number
     mine = (await api.get(f"{API}/me/orders/{order.id}", headers=w.buyer_headers)).json()
     assert mine["tracking_number"] == "TRK-1000"
 
-    # the same number again changes nothing
     r = await api.patch(
         f"{STORE}/{order.id}/tracking", json={"tracking": "TRK-1000"}, headers=w.shop.headers
     )
@@ -254,9 +235,6 @@ async def test_the_tracking_is_only_corrected_while_the_order_is_shipped(api, se
     assert r.status_code == 422
 
 
-# ---------- A3: the last message and the unread count on the lists ----------
-
-
 async def mark_read(api, headers, conversation_id: str) -> None:
     r = await api.post(f"{API}/me/conversations/{conversation_id}/read", headers=headers)
     assert r.status_code == 204, r.text
@@ -282,44 +260,37 @@ async def test_an_order_without_a_conversation_has_no_last_message(api, session,
 async def test_the_lists_show_the_last_message_and_what_each_side_has_not_read(api, session, world):
     w = world
     order = await place(session, w, steps=("confirmed",))
-    other = await place(session, w)  # no conversation: stays at null
+    other = await place(session, w)
     conv = await open_conversation(api, w.buyer_headers, order_id=str(order.id))
 
     long = "Bonjour, " + "pouvez-vous passer après dix-sept heures, s'il vous plaît ? " * 3
     await say(api, w.buyer_headers, conv["id"], long)
     await say(api, w.buyer_headers, conv["id"], "Merci d'avance")
 
-    # the store: two messages of the buyer to read, the last one is hers
     row = await store_row(api, w, order)
     assert row["unread"] == 2
     assert row["last_message"]["preview"] == "Merci d'avance"
     assert row["last_message"]["mine"] is False and row["last_message"]["photo"] is False
-    # the buyer: nothing to read, the last message is hers
     mine = await buyer_row(api, w, order)
     assert mine["unread"] == 0 and mine["last_message"]["mine"] is True
-    # the other order has nothing
     assert (await store_row(api, w, other))["last_message"] is None
 
-    # a long message is cut to one short line
     await say(api, w.shop.headers, conv["id"], long)
     mine = await buyer_row(api, w, order)
     assert mine["unread"] == 1 and mine["last_message"]["mine"] is False
     preview = mine["last_message"]["preview"]
     assert len(preview) <= 80 and preview.endswith("…") and "\n" not in preview
     assert long.startswith(preview[:-1])
-    # writing is reading: the store has nothing unread after it wrote
     store = await store_row(api, w, order)
     assert store["last_message"]["mine"] is True and store["unread"] == 0
 
-    # marking the conversation read puts each side's marker forward
     await mark_read(api, w.buyer_headers, conv["id"])
     assert (await buyer_row(api, w, order))["unread"] == 0
     await say(api, w.buyer_headers, conv["id"], "Et pour la couleur ?")
-    assert (await store_row(api, w, order))["unread"] == 1  # one message since it last wrote
+    assert (await store_row(api, w, order))["unread"] == 1
     await mark_read(api, w.shop.headers, conv["id"])
     assert (await store_row(api, w, order))["unread"] == 0
 
-    # the detail of an order carries the same two facts
     detail = (await api.get(f"{STORE}/{order.id}", headers=w.shop.headers)).json()
     assert detail["unread"] == 0 and detail["last_message"]["preview"] == "Et pour la couleur ?"
     one = (await api.get(f"{API}/me/orders/{order.id}", headers=w.buyer_headers)).json()
@@ -336,10 +307,9 @@ async def test_a_phone_number_is_masked_in_the_preview_and_a_removed_message_is_
     r = await say(api, w.buyer_headers, conv["id"], "Appelez-moi au 22 123 456 svp")
     assert r.status_code == 201
     row = await store_row(api, w, order)
-    assert "123 456" not in row["last_message"]["preview"]  # masked as the conversation does
+    assert "123 456" not in row["last_message"]["preview"]
     assert "22123456" not in row["last_message"]["preview"].replace(" ", "")
 
-    # a moderator removed the last message: it counts for nothing, the one before shows
     await session.execute(
         update(ConversationMessage)
         .where(ConversationMessage.id == uuid.UUID(r.json()["id"]))

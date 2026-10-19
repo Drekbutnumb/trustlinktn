@@ -1,5 +1,3 @@
-"""Original photo registry (stores), notifications (users), image tools (moderators)."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -42,9 +40,6 @@ def _presign(request: Request, bucket: str, key: str | None) -> str | None:
     )
 
 
-# ---------- original photo registry (verified stores) ----------
-
-
 class RegisterIn(BaseModel):
     evidence_id: uuid.UUID = Field(description='a completed upload of kind "original_photo"')
     store_url: str | None = Field(
@@ -61,7 +56,6 @@ class OriginalOut(BaseModel):
 
 class RegisterOut(BaseModel):
     original: OriginalOut
-    # The same photo was already seen on this many other stores before you registered it.
     seen_on_other_stores: int
 
 
@@ -76,7 +70,6 @@ async def register_original(
 ) -> RegisterOut:
     """Verified store owner. Registers the photo as yours (dated), so copies used by
     other stores can be found. Returns it and how many other stores already showed it.
-
     Errors: `403 store_required`, `422 not_your_store`, `422 evidence_invalid` (not your
     completed original_photo upload), `400 not_processed` (still processing), `409
     already_registered`, `409 photo_already_registered` (another store registered it)."""
@@ -104,9 +97,6 @@ async def list_my_originals(
     ]
 
 
-# ---------- notifications ----------
-
-
 class NotificationOut(BaseModel):
     id: uuid.UUID
     kind: str
@@ -131,12 +121,12 @@ class NotificationPageOut(BaseModel):
 
     items: list[NotificationOut]
     next_cursor: str | None
-    unread_count: int  # all unread notifications (the bell), not only this page
+    unread_count: int
 
 
 class ReadAllOut(BaseModel):
-    marked: int  # notifications that were unread
-    unread_count: int  # 0 after this call
+    marked: int
+    unread_count: int
 
 
 @router.get(
@@ -154,11 +144,9 @@ async def list_my_notifications(
 ) -> NotificationPageOut | list[NotificationOut]:
     """Signed-in user (a suspended account too). Newest first. `kind` says what
     happened (e.g. claim.proposal, order.not_received); `payload` holds the ids to open.
-
     With `limit` and/or `cursor` (what the app should send): a page
     `{items, next_cursor, unread_count}` (default 20 per page). Without both: the older
     shape, a plain list of the latest 100 (kept for compatibility).
-
     Errors: `422 invalid_cursor` (damaged cursor: reload from the first page)."""
     if cursor is None and limit is None:
         rows, _ = await inbox.page_for(session, user.id, None, 100)
@@ -194,7 +182,6 @@ async def mark_notification_read(
     notification_id: uuid.UUID, user: CurrentUserAllowSuspended, session: DbSession
 ) -> None:
     """The notification's owner (a suspended account too). No body.
-
     Errors: `404 not_found`."""
     n = await session.get(Notification, notification_id)
     if n is None or n.user_id != user.id:
@@ -202,9 +189,6 @@ async def mark_notification_read(
     if n.read_at is None:
         n.read_at = datetime.now(n.created_at.tzinfo)
         await session.commit()
-
-
-# ---------- moderators: similar images, web search ----------
 
 
 class MatchStoreOut(BaseModel):
@@ -215,14 +199,14 @@ class MatchStoreOut(BaseModel):
 
 class MatchOut(BaseModel):
     image_id: uuid.UUID
-    source: str  # evidence | store_photo | original
-    kind: str  # identical | same_photo | similar
+    source: str
+    kind: str
     distance: int | None
     similarity: float | None
     evidence_id: uuid.UUID | None
     store: MatchStoreOut | None
-    source_url: str | None  # where the photo is online (store photos)
-    view_url: str | None  # our stored copy (store photos)
+    source_url: str | None
+    view_url: str | None
     seen_at: datetime
 
 
@@ -238,7 +222,6 @@ class ImageOut(BaseModel):
     source: str
     source_url: str | None
     matches: list[MatchOut]
-    # Only for photos that are public online (store photos); evidence stays private.
     web_search: WebLinksOut | None
 
 
@@ -289,7 +272,6 @@ async def _image_view(session: DbSession, request: Request, bucket: str, image: 
 
 
 async def _no_conflict(session: DbSession, mod: User, evidence_id: uuid.UUID | None) -> None:
-    """A moderator who is a party to the evidence's claim can't inspect it as staff."""
     ev = await session.get(Evidence, evidence_id) if evidence_id else None
     if ev is not None:
         await ensure_no_conflict(session, mod, ev)
@@ -305,7 +287,6 @@ async def find_similar_to_evidence(
 ) -> ImageOut:
     """Moderator or admin (not a party to the claim). Same or visually similar images
     anywhere: other claims' evidence, store photos, registered originals.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `400 not_processed` (not
     indexed yet: images only, processed by the worker)."""
     await _no_conflict(session, mod, evidence_id)
@@ -328,7 +309,6 @@ async def find_similar_images(
     """Moderator or admin (not a party to the claim). Same as `findSimilarToEvidence`,
     from an image id (e.g. a match or a store photo). Public photos come with
     reverse-search links (`web_search`).
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
     image = await session.get(Image, image_id)
     if image is None:
@@ -355,7 +335,6 @@ async def web_search_image(
     """Moderator or admin. Automatic Google Lens search through SerpApi (free quota).
     Public photos only (store photos; evidence stays private). Returns up to 15 visual
     matches.
-
     Errors: `403 forbidden`, `400 not_configured` (SERPAPI_KEY missing), `400
     not_public`, `400 web_search_failed`."""
     key = settings.serpapi_key.get_secret_value()

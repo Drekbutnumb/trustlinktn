@@ -1,22 +1,4 @@
-# The multiplication sign of the dimensions is intended (French typography):
 # ruff: noqa: RUF001
-"""The demo's saved page (build map 8c, SAV-1 and SAV-2): what Amira keeps and what changed since,
-for the screen "Enregistrés" (`saved-desktop`).
-
-Amira keeps three products: the linen dress, saved before its price dropped from 99 to 89 DT (the
-page says "10 DT de moins", a fact, never a deal), a connected watch that was sold out and came back
-in stock, and an olive-wood tray with a private note. Two lists, "Cadeaux" (the watch) and "Pour la
-maison" (the tray); a note on a saved post; the two posts she already saved (the community scene);
-Chic Store, which she follows since before three of its products went online; and one public dispute
-she follows (the first one she is not a party to), followed the day after it was published, so what
-moved since shows. Nothing is looked at yet: the strip "Depuis votre dernière visite" counts the
-news until she opens the page and `POST /me/saved/seen` clears it.
-
-The saves are rows of the tables each kind lives in (backdated, like the Marché's own saves); the
-price when saved goes through `record_price_at_save`, the lists and notes through the real services
-(`SavedListService`, `SavedService`), so the rules (a note of 200 characters, a list name, only her
-own) are the app's own. Data first: `PRODUCTS` is plain rows. Invented products and people only.
-"""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -38,20 +20,17 @@ from app.services.saved.lists import SavedListService
 
 @dataclass
 class SavedProduct:
-    key: str  # the demo product (app/demo/market.py)
-    saved_hours_ago: float  # when she saved it (never before it was published)
-    price_when_saved: str  # what it cost then
+    key: str
+    saved_hours_ago: float
+    price_when_saved: str
     list_name: str | None = None
     note: str | None = None
     alert_price: bool = False
-    # (event kind, hours ago): what happened to it since (the product's own history)
     events: tuple[tuple[str, float], ...] = ()
 
 
 PRODUCTS = (
-    # Saved 90 minutes after it went online, an hour before the price dropped (99 -> 89 DT).
     SavedProduct("robe", 1.5, "99.000", alert_price=True),
-    # Sold out four days ago, back in stock yesterday: "de retour en stock".
     SavedProduct(
         "montre",
         60,
@@ -60,7 +39,6 @@ PRODUCTS = (
         note="Idée cadeau pour mon frère : garantie boutique de 6 mois, reconditionnée et testée.",
         events=(("sold_out", 96), ("back_in_stock", 5)),
     ),
-    # Nothing happened to this one: a saved thing with a note and a list, no news.
     SavedProduct(
         "plateau",
         30,
@@ -71,15 +49,12 @@ PRODUCTS = (
 )
 LISTS = ("Cadeaux", "Pour la maison")
 POST_NOTE = ("chic_dress", "Le guide des tailles est dans les commentaires.")
-# Chic Store: followed before three of its products went online (the dress, the shirt, the bag).
 STORE_FOLLOWED_HOURS_AGO = 40
-# The disputes she may follow, in order: the first she is not a party to.
 DISPUTES = ("c4", "c1", "c5", "unverified", "unpaid", "fast_tracked")
 DISPUTE_MAX_DAYS = 4
 
 
 async def build_saved(seeder) -> None:
-    """Writes Amira's saved page (see the module docstring)."""
     s, now = seeder.s, datetime.now(UTC)
     amira = seeder.who("amira")
     by_name = {spec.key: spec.name for spec in DEMO_PRODUCTS}
@@ -154,14 +129,13 @@ async def build_saved(seeder) -> None:
             continue
         try:
             await DisputeFollowService(s, seeder.crypto).follow(amira, claim.case_number)
-        except ConflictError:  # she is a party to it: it is already in her disputes
+        except ConflictError:
             continue
         row = await s.scalar(
             select(DisputeFollow).where(
                 DisputeFollow.user_id == amira.id, DisputeFollow.claim_id == claim.id
             )
         )
-        # followed the day after it was published (at most a few days ago), so what moved shows
         row.created_at = min(
             now,
             max(published_at(claim) + timedelta(minutes=1), now - timedelta(days=DISPUTE_MAX_DAYS)),

@@ -23,12 +23,6 @@ import { GuideButton, StepList } from "./parts";
 
 const send = guideStore.dispatch;
 
-/**
- * The guide's windows (docs/contracts/guide.md section 2): the welcome (also after "Plus tard"
- * and from the account menu), "Reprendre", the store verified, and "Pour aller plus loin" after a
- * chapter. One dialog each, so a closing window keeps its own words while it fades. Escape is
- * "Plus tard"; a press beside the window does nothing (a decision, with its three buttons).
- */
 export function GuideWindows({ server, view }: { server: GuideServer; view: GuideView }) {
   return (
     <>
@@ -55,7 +49,6 @@ function Frame({
   onEscape = () => send({ type: "later" }),
 }: {
   open: boolean;
-  /** Escape: "Plus tard" (the end window with every chapter done: "Terminer"). */
   onEscape?: () => void;
   kicker: ReactNode;
   title: string;
@@ -71,7 +64,6 @@ function Frame({
         if (!next) onEscape();
       }}
     >
-      {/* above every window of the pages (the claim window is z-60): the guide may end on one */}
       <ModalLayer
         motion="dialog"
         dismissible={false}

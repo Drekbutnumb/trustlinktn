@@ -1,17 +1,3 @@
-/**
- * Step 3, "Votre profil" (website profile/ProfileStep.tsx), on the phone in four pages:
- *
- * - type: the done strips (number with "Modifier", code), "Vous êtes", and for a store the
- *   question "a-t-elle déjà une page ailleurs ?" with the link of its page (and the platform it
- *   was read as) or the name of a store born here;
- * - identity: Nom complet (privé), Pseudo (public, its live check and "Prendre @x");
- * - email: E-mail (privé; required for a store born here, its verification);
- * - password: Mot de passe + Confirmer, the live check, then "Créer mon compte".
- *
- * Every rule and word is the website's. Server refusals are said under their field; the field's
- * page opens and the field takes the focus. General errors (`formError`, `accountExists`) are
- * said at the bottom of the page, as the website's card footer does.
- */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
@@ -58,7 +44,6 @@ const NOTE_BORDER: Record<NoteTone, FieldTone> = {
   ok: "ok",
 };
 
-/** The live hint under the store's name: its tone and its `storeName.hint.<key>` text. */
 const STORE_NAME_HINT: Record<
   StoreNameStatus,
   { tone: NoteTone; key: "empty" | "short" | "free" }
@@ -70,13 +55,11 @@ const STORE_NAME_HINT: Record<
 
 type Refs = Partial<Record<SignupField, TextInput | null>>;
 
-/** The current page of the profile, with the focus requests of the flow. */
 export function ProfilePages() {
   const { state, pages } = useSignupFlow();
   const refs = useRef<Refs>({});
   const page = PROFILE_PAGES[pages.page] ?? PROFILE_PAGES[0];
 
-  // A refused or missing field: its page is open, the field takes the focus once it is drawn.
   useEffect(() => {
     const request = pages.focusRequest;
     if (!request || !page.fields.includes(request.field)) return;
@@ -118,8 +101,6 @@ export function ProfilePages() {
 }
 
 type Register = (field: SignupField) => (node: TextInput | null) => void;
-
-/* ---------------------------------------------------------------- type */
 
 function TypePage({ register }: { register: Register }) {
   const t = useTranslations("signup.profile");
@@ -263,13 +244,10 @@ function TypePage({ register }: { register: Register }) {
   );
 }
 
-/* ---------------------------------------------------------------- identity */
-
 interface NicknameNote {
   tone: NoteTone;
   text: string;
   dot: boolean;
-  /** "Prendre @amira.tn" when the nickname is taken. */
   suggestion: string | null;
 }
 
@@ -428,14 +406,11 @@ function IdentityPage({
   );
 }
 
-/* ---------------------------------------------------------------- e-mail */
-
 function EmailPage({ register }: { register: Register }) {
   const t = useTranslations("signup.profile");
   const errorText = useErrorText();
   const { state, derived, actions, pages } = useSignupFlow();
   const { fields, fieldErrors, focus } = state;
-  // A typed address that does not look right, once the reader moved on.
   const emailFormatHint =
     !fieldErrors.email &&
     fields.email.trim().length > 0 &&
@@ -488,8 +463,6 @@ function EmailPage({ register }: { register: Register }) {
   );
 }
 
-/* ---------------------------------------------------------------- password */
-
 function PasswordPage({
   register,
   focusNext,
@@ -506,7 +479,6 @@ function PasswordPage({
 
   const password = derived.password;
   const hasPassword = fields.password.length > 0;
-  // Open while typing the password itself (drawing), or while a rule still fails.
   const showPanel = focus === "password" || (hasPassword && !password.allOk);
   const showCompact = !showPanel && hasPassword && password.allOk;
   const passwordTone: FieldTone = fieldErrors.password
@@ -613,13 +585,6 @@ function PasswordPage({
   );
 }
 
-/* ---------------------------------------------------------------- footer */
-
-/**
- * The sticky action of a profile page: "Continuer" to the next page, "Créer mon compte" on the
- * last. It looks off until the page is complete; a press then sends the focus to what is missing
- * (the website's "Créer mon compte" does the same for the whole form).
- */
 export function ProfileFooter() {
   const t = useTranslations("signup.profile");
   const tApp = useTranslations("app.signup");
@@ -664,5 +629,4 @@ export function ProfileFooter() {
   );
 }
 
-/** The page ids, for the screen's titles (`app.signup.pages.<id>`). */
 export type { ProfilePageId };

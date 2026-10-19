@@ -1,11 +1,3 @@
-/**
- * "Modération › Boutiques" (`/moderation/stores`): store ownership proofs, top tiers to confirm,
- * store page snapshots.
- *
- * Also the public entry of the moderator queue kit (label-free, like src/components/ui): the split
- * view, J / K keys, ages, ids with a copy button, the decision dialog with ready reasons, the
- * audited evidence original, an account card. Other moderator pages import it from here.
- */
 export { ModStoresScreen } from "./components/ModStoresScreen";
 
 export { DecisionDialog, type DecisionDialogProps, type ReasonSpec } from "./kit/DecisionDialog";

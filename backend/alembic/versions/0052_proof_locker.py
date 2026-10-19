@@ -1,24 +1,3 @@
-"""Proof locker and the in-app recorder (2026-10-16).
-
-- `proof_purchases`: the purchases of "Mes preuves" (a Marché order, an order-book order, or a
-  purchase outside: the store link and the day), and a store's own order (`side` store) for its
-  packing video. One live row per account, side and order.
-- `proof_files`: the files kept in a purchase (evidence rows of the account, never copied; one
-  live row per evidence), and the Vérifier proof of purchase each one backs (`rating_id`).
-- `capture_sessions`: one in-app recording (server start time, a one-time nonce, the server's
-  end time, the file and its sha256), used once.
-
-Every proof of purchase already sent from Vérifier (a store rating with a receipt photo) gets its
-purchase in the locker (the store, the day of the rating), so the locker shows it too.
-
-Limits are settings (`services/proofs/settings.py`): no column. Downgrade drops the three tables
-(the evidence rows stay, as they were before).
-
-Revision ID: 0052
-Revises: 0051
-Create Date: 2026-10-16 18:00:00.000000
-
-"""
 
 from collections.abc import Sequence
 
@@ -26,7 +5,6 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0052"
 down_revision: str | Sequence[str] | None = "0051"
 branch_labels: str | Sequence[str] | None = None
@@ -46,7 +24,6 @@ def _id_and_created() -> list[sa.Column]:
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     op.create_table(
         "proof_purchases",
         sa.Column("user_id", sa.Uuid(), nullable=False),
@@ -179,7 +156,6 @@ def upgrade() -> None:
         postgresql_where=sa.text("evidence_id IS NOT NULL"),
     )
 
-    # The proofs of purchase already sent from Vérifier: one purchase each, in the locker.
     op.execute(
         """
         WITH rated AS (
@@ -207,7 +183,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index(
         "uq_capture_sessions_evidence",
         table_name="capture_sessions",

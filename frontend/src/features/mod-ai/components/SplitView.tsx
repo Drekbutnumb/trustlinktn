@@ -5,11 +5,6 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-/**
- * The work view of a queue: the list on the start side, the opened case on the end side (desktop);
- * on a phone the list, then the case with a way back. `open` = a case is opened (its id is in the
- * address).
- */
 export function SplitView({
   list,
   detail,
@@ -59,7 +54,6 @@ export function SplitView({
   );
 }
 
-/** The bar of decisions at the bottom of a case: stays in view while the case scrolls. */
 export function ActionBar({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
     <div
@@ -71,7 +65,6 @@ export function ActionBar({ children, testId }: { children: ReactNode; testId?: 
   );
 }
 
-/** The empty right side before a case is opened. */
 export function PickHint({ children }: { children: ReactNode }) {
   return (
     <div className="grid flex-1 place-items-center p-8 text-center text-[13px] text-muted">

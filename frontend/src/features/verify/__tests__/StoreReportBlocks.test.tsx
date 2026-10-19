@@ -127,7 +127,6 @@ describe("StoreReport, the drawn blocks", () => {
     expect(calls.get).toHaveBeenCalledWith("/api/v1/public/stores/by-profile/{profile_id}", {
       params: { path: { profile_id: "p-1" } },
     });
-    // ratings by criterion
     expect(screen.getByText("Conforme à l'annonce")).toBeInTheDocument();
   });
 

@@ -1,9 +1,3 @@
-"""The community filter's phone search (services/community/filters.find_phone_numbers): it runs on
-every public text (posts, comments, display names, conversations, hashtags: hard rule "no phone
-numbers"). Dates, times, ids and round amounts with their currency are not numbers (the shapes of
-services/ai/numbers.py, strict); every written form of a Tunisian number still is, and a currency
-or a decimal point is not a way to post one."""
-
 import pytest
 
 from app.services.ai import numbers
@@ -18,7 +12,6 @@ from app.services.settings import DEFAULTS
 
 WORDS = DEFAULTS["label_words"]
 
-# Every common way of writing a Tunisian number (mobile and landline), whole span found.
 WRITTEN = [
     "98765432",
     "98 765 432",
@@ -34,15 +27,14 @@ WRITTEN = [
     "00216 98 765 432",
     "21698765432",
     "216 98 765 432",
-    "٩٨٧٦٥٤٣٢",  # Arabic-Indic digits
+    "٩٨٧٦٥٤٣٢",
     "٩٨ ٧٦٥ ٤٣٢",
     "٢٢ ١٢٣ ٤٥٦",
-    "۹۸۷۶۵۴۳۲",  # Persian digits
+    "۹۸۷۶۵۴۳۲",
     "９８７６５４３２",  # noqa: RUF001 (full-width digits)
     "2 2 1 2 3 4 5 6",
 ]
 
-# The same numbers inside Arabizi / Derja / Arabic sentences: (text, the number found).
 IN_SENTENCES = [
     ("kalamni 3al 98 765 432", "98 765 432"),
     ("mta3 22 123 456", "22 123 456"),
@@ -50,16 +42,15 @@ IN_SENTENCES = [
     ("noumrou: 22 123 456", "22 123 456"),
     ("a3tini 98765432 nkalmek", "98765432"),
     ("wtsp 98.765.432", "98.765.432"),
-    ("nomro98765432", "98765432"),  # glued to an Arabizi phone word
+    ("nomro98765432", "98765432"),
     ("wtsp98765432", "98765432"),
     ("رقمي ٩٨٧٦٥٤٣٢", "٩٨٧٦٥٤٣٢"),
-    ("رقم٩٨٧٦٥٤٣٢", "٩٨٧٦٥٤٣٢"),  # glued to the Arabic word
+    ("رقم٩٨٧٦٥٤٣٢", "٩٨٧٦٥٤٣٢"),
     ("Livré le 2026-09-28, appelez le 98 765 432", "98 765 432"),
     ("2026-09-28 98765432", "98765432"),
     ("12:30 98765432", "98765432"),
     ("prix 45 DT 98 765 432", "98 765 432"),
-    ("Tel 98 765 432 150 DT", "98 765 432"),  # the number, then the price
-    # a currency or a decimal point does not turn a number into an amount
+    ("Tel 98 765 432 150 DT", "98 765 432"),
     ("98 765 432 DT", "98 765 432"),
     ("98765432 dt", "98765432"),
     ("0.98765432", "0.98765432"),
@@ -115,14 +106,11 @@ def test_dates_times_amounts_and_ids_are_not_numbers(value):
 
 
 def test_the_digit_search_alone_still_reads_them_as_numbers():
-    """What changed: the shapes are blanked first (strict); the digit search itself is the same."""
     assert find_phone_digits("2026-09-28") == [(0, 10)]
     assert find_phone_digits("25 000 000 DT") == [(0, 10)]
 
 
 def test_strict_shapes_are_fewer_than_the_ais():
-    """The AI masking (non-strict) takes "98 765 432 DT" for an amount and "0.98765432" for a
-    score; the community filter (strict) does not."""
     for text in ("98 765 432 DT", "0.98765432"):
         assert numbers.shapes(text) and not numbers.shapes(text, strict=True)
     for text in ("25 000 000 DT", "2026-09-28", "10:22:31"):
@@ -131,8 +119,6 @@ def test_strict_shapes_are_fewer_than_the_ais():
 
 @pytest.mark.parametrize("text", [f"Mon numéro {n}" for n in WRITTEN[:6]] + ["98 765 432 DT"])
 def test_every_public_text_still_blocks_a_number(text):
-    """Posts, comments, display names and conversations go through _check (check_text /
-    ensure_allowed / guards); hashtags through check_one_word."""
     check = filters._check(text, WORDS, block_labels=True)
     assert check.blocked_code == PHONE_BLOCKED and check.suggest == "remove_phone"
     assert check_one_word(text, WORDS).blocked_code == PHONE_BLOCKED

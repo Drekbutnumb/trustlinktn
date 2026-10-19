@@ -1,22 +1,3 @@
-"""The home's Litiges side, the reader's own part: "À vous", "Pour info" and "Vos échéances"
-(build map section 3, HOME-1 and HOME-2). The platform-wide parts (the week's counts, the
-stores you follow, the tours) are in services/home_feed.py.
-
-What this module says is codes and facts; the app writes the words.
-
-- One item per thing the reader has to do, across disputes, orders and their store. A dispute
-  is one item at most (the same rule as the menu badge, services/counters.py): the other side's
-  open settlement first, else the turn (services/turns.py: the turn, a request for more
-  evidence, a late answer on a claim closed as "Not answered").
-- Whose turn it is and until when always come from services/turns.py; nothing is re-derived.
-- The orders' deadlines are the Marché timers' own (services/order_jobs.py, the same settings):
-  the store confirms a placed order, the buyer picks up, says it arrived, says how it went. The
-  order book has no timers; its parcels to hand over are counted for today, never listed.
-- A reader sees only the content of their own disputes (their side's originals, the other side's
-  entries once the claim is public). People, buyers and delivery agents are never listed: the
-  only entities named are stores.
-"""
-
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
@@ -44,7 +25,6 @@ from app.services.parties import owned_profile_identifiers
 from app.services.public_disputes import auto_published, public_state, published_at
 from app.services.settings import get_setting
 
-# Where each kind of item is listed ("Tout", then one filter per category).
 CATEGORY = {
     "dispute_turn": "dispute",
     "dispute_late": "dispute",
@@ -57,42 +37,34 @@ CATEGORY = {
 }
 CATEGORIES = ("dispute", "orders", "store")
 INFO_KINDS = ("claim_published", "claim_verified", "order_received", "proposal_accepted")
-# The buyer can answer "received" / "not received" once the store moved the order on.
 _TO_RECEIVE = ("shipped", "delivered")
 _FAR = datetime.max.replace(tzinfo=UTC)
 
 
-# ---------- shapes ----------
-
-
 @dataclass
 class StoreRef:
-    """A store, the one kind of entity the home names (name and page as the store gave them)."""
-
     profile_id: uuid.UUID
     name: str
-    slug: str | None  # its page on TrustLinkTN (/stores/<slug>), once it has one
+    slug: str | None
     platform: str | None
-    verified: bool  # the owner proved it (a code on its page elsewhere, or born here)
+    verified: bool
 
 
 @dataclass
 class Quote:
-    """The other side's last entry the reader may read (shortened)."""
-
-    side: str  # claimant | respondent
+    side: str
     text: str
     at: datetime
-    proofs: int  # how many files it carries
+    proofs: int
 
 
 @dataclass
 class Todo:
     kind: str
     category: str
-    at: datetime  # when it started to wait for the reader
+    at: datetime
     deadline: datetime | None = None
-    started_at: datetime | None = None  # when the deadline's clock started (the ring)
+    started_at: datetime | None = None
     claim_id: uuid.UUID | None = None
     case_number: str | None = None
     order_id: uuid.UUID | None = None
@@ -102,11 +74,10 @@ class Todo:
     title: str | None = None
     quote: Quote | None = None
     count: int | None = None
-    # Orders: how the order stands, and its total (the line "Robe lin beige · 89 DT · #CS-1042").
     order_status: str | None = None
     amount: Decimal | None = None
     currency: str | None = None
-    notification_id: uuid.UUID | None = None  # photo_elsewhere: mark it read to close the item
+    notification_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -128,21 +99,19 @@ class TodoList:
 
 @dataclass
 class DeadlineItem:
-    # dispute_first_answer | dispute_turn | order_confirm | orders_to_hand_over | order_pickup |
-    # order_received | order_how_it_went
     kind: str
-    mine: bool  # the reader must act ("à vous"); false: waiting for the other side
+    mine: bool
     deadline: datetime
-    side: str  # the reader's side: claimant | respondent (a dispute), buyer | store (an order)
-    link: str  # the website path of the page where it is done (the phone app routes it too)
+    side: str
+    link: str
     claim_id: uuid.UUID | None = None
     case_number: str | None = None
-    title: str | None = None  # a dispute's title, an order's first item
+    title: str | None = None
     order_id: uuid.UUID | None = None
     order_reference: str | None = None
-    store: StoreRef | None = None  # the order's store
-    count: int | None = None  # orders_to_hand_over: how many
-    all_day: bool = False  # due that day, no hour (the parcels to hand over today)
+    store: StoreRef | None = None
+    count: int | None = None
+    all_day: bool = False
 
 
 @dataclass
@@ -158,11 +127,7 @@ class Deadlines:
     days: list[DeadlineDay]
 
 
-# ---------- stores, shown the same way everywhere ----------
-
-
 async def store_refs(session: AsyncSession, profile_ids) -> dict[uuid.UUID, StoreRef]:
-    """Store cards for the home (name, page, platform, verified), a few queries for any number."""
     ids = list(dict.fromkeys(profile_ids))
     if not ids:
         return {}
@@ -194,7 +159,6 @@ async def store_refs(session: AsyncSession, profile_ids) -> dict[uuid.UUID, Stor
 
 
 def opened_at(claim: Claim) -> datetime:
-    """When the claim opened for replies (the reported side's first clock started)."""
     opened = [
         at
         for at in (claim.reviewed_at, claim.fast_tracked_at, claim.unverified_published_at)
@@ -204,7 +168,6 @@ def opened_at(claim: Claim) -> datetime:
 
 
 def case_of(claim: Claim) -> str | None:
-    """The public code, only while the dispute is public (a pulled-back claim has none)."""
     if claim.visibility == "public" and claim.status != "removed_by_moderation":
         return claim.case_number
     return None
@@ -216,7 +179,6 @@ def _cut(text: str, limit: int) -> str:
 
 
 def _order_key(item: Todo):
-    """Soonest deadline first (none last), then the newest."""
     return (item.deadline is None, item.deadline or _FAR, -item.at.timestamp())
 
 
@@ -224,8 +186,6 @@ class HomeService:
     def __init__(self, session: AsyncSession, redis: Redis, crypto: IdentifierCrypto):
         self.s = session
         self.claims = ClaimsService(session, redis, crypto)
-
-    # ---------- HOME-1: "À vous" and "Pour info" ----------
 
     async def todo(self, user: User) -> TodoList:
         items = [
@@ -239,7 +199,6 @@ class HomeService:
         return TodoList(items, await self.info(user), counts)
 
     async def _dispute_items(self, user: User) -> list[Todo]:
-        """One item per move of `dispute_moves` (the rule the menu badge and Mes litiges count)."""
         moves = await dispute_moves(self.s, user)
         if not moves:
             return []
@@ -260,12 +219,12 @@ class HomeService:
             if kind == "dispute_proposal":
                 at = move.proposal_at
                 if turn.can_write and turn.state == "open":
-                    deadline = turn.deadline  # the turn I hold runs while I decide
+                    deadline = turn.deadline
             elif kind == "dispute_late":
                 at = claim.outcome_set_at or claim.resolved_at or claim.updated_at
             elif kind == "dispute_evidence":
                 at = claim.more_evidence_requested_at
-            else:  # dispute_turn
+            else:
                 deadline = turn.deadline
             if deadline is not None:
                 first = thread.holder == "respondent" and not thread.answered
@@ -297,7 +256,6 @@ class HomeService:
         return out
 
     async def _last_entries(self, claim_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple]]:
-        """Each claim's visible entries of the two sides, oldest first: (side, text, at, proofs)."""
         rows = list(
             await self.s.scalars(
                 select(ClaimEntry)
@@ -333,8 +291,6 @@ class HomeService:
         return out
 
     async def _stores_of(self, claims: list[Claim]) -> dict[uuid.UUID, StoreRef]:
-        """The reported store of each claim against a store page (never a number, a person, a
-        delivery agent or a company: those have no store card)."""
         targets = {c.target_identifier_id for c in claims if c.direction == "buyer_to_seller"}
         if not targets:
             return {}
@@ -355,8 +311,6 @@ class HomeService:
         }
 
     async def _buyer_order_items(self, user: User) -> list[Todo]:
-        """Orders where the buyer answers: confirm the order, or say it arrived (same rules as
-        the menu badge's orders_to_act)."""
         mine = or_(
             Order.buyer_user_id == user.id, Order.buyer_identifier_id == user.phone_identifier_id
         )
@@ -365,7 +319,6 @@ class HomeService:
         )
         to_receive = and_(
             Order.status.in_(_TO_RECEIVE),
-            # a Marché order asks "reçu ?" only once the tracking says delivered
             or_(Order.source == "book", Order.status == "delivered"),
             Order.buyer_received_at.is_(None),
             Order.buyer_not_received_at.is_(None),
@@ -399,7 +352,6 @@ class HomeService:
         return out
 
     async def _store_items(self, user: User) -> list[Todo]:
-        """The store's side: confirmed orders to ship, ratings without a reply, photo notices."""
         out: list[Todo] = []
         to_ship = (
             await self.s.execute(
@@ -488,7 +440,6 @@ class HomeService:
         return out
 
     async def info(self, user: User) -> list[Info]:
-        """Recent news that needs nothing, newest first."""
         days = int(await get_setting(self.s, "home_info_days"))
         limit = int(await get_setting(self.s, "home_info_max"))
         since = datetime.now(UTC) - timedelta(days=days)
@@ -533,13 +484,7 @@ class HomeService:
         out.sort(key=lambda i: i.at, reverse=True)
         return out[:limit]
 
-    # ---------- HOME-2: the next days ----------
-
     async def deadlines(self, user: User, days: int) -> Deadlines:
-        """What is due in the next `days` Tunis days: the first answer of the reported side and
-        every later turn of my open disputes, then my orders' deadlines (`_order_deadlines`).
-        `mine`: I must act; else I wait for the other side. Something already late shows today
-        (it is not locked, it is late)."""
         start = tunis_today()
         end = start + timedelta(days=days - 1)
         buckets = [DeadlineDay(start + timedelta(days=i)) for i in range(days)]
@@ -578,17 +523,6 @@ class HomeService:
         return Deadlines(start, end, buckets)
 
     async def _order_deadlines(self, user: User, today: date) -> list[DeadlineItem]:
-        """My orders' deadlines, on the Marché timers (services/order_jobs.py, same settings):
-        - `order_confirm`: a placed order the store confirms before it cancels itself (the
-          store's to do; the buyer waits);
-        - `order_pickup`: a confirmed pickup order the buyer collects before it counts as not
-          picked up (the buyer's own);
-        - `order_received`: a delivered order the buyer says arrived (or not) before it counts as
-          received by itself (the buyer's to do; the store waits);
-        - `order_how_it_went`: after "received", each side says how it went before the silent
-          side counts as "went well" and both answers show (an order with a claim has no timer);
-        - `orders_to_hand_over`: the store's confirmed orders not shipped yet (the order book's
-          too), counted per store for today: a count, never a list of buyers."""
         confirm_hours, auto_days, outcome_days, hold_days = [
             int(await get_setting(self.s, key))
             for key in (
@@ -658,7 +592,7 @@ class HomeService:
                 if o.status == "pending_confirmation":
                     kind, due = "order_confirm", o.created_at + timedelta(hours=confirm_hours)
                     mine = side == "store"
-                elif o.status == "confirmed":  # a pickup: the store counts it in its parcels
+                elif o.status == "confirmed":
                     if side != "buyer":
                         continue
                     kind, due, mine = (

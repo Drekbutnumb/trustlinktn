@@ -11,7 +11,6 @@ import { checksOf, evidenceIdsOf, SOURCE_LOOK, TARGET_TYPES, type Source } from 
 import { Meter, When } from "../bits";
 import { LabelName, TaskName, useAnswerSummary } from "../names";
 
-/** One answer in the list: task, what it proposed, how sure, its target, when. */
 export function PredictionRow({
   p,
   open,

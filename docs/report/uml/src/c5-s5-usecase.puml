@@ -1,8 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 5: Marché, orders and messages (chapter 5, figure fig:c5-s5-usecase).
-' Labels with plain line ends: Graphviz ortho lines do not place edge labels well (as in chapter 4).
-' Left to right: actors, then the base use cases, then the extensions on their right; a small nodesep keeps it short.
 skinparam linetype polyline
 skinparam nodesep 12
 skinparam ranksep 70

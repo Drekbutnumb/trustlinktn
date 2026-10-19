@@ -1,9 +1,5 @@
 "use client";
 
-/**
- * "Faits": the level strip, the claim types, the four fact tiles and the identity tree
- * (docs/design/landing-desktop.dc.html, the report's first tab).
- */
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 
@@ -18,7 +14,6 @@ import { tierText, tileLabel, useCodeLabels } from "../../labels";
 import type { LinkedIdentifier, ReportView } from "../../types";
 import { LevelChip, MicroBar, Panel } from "../parts";
 
-/** `console.report.tree.<key>` per role of a linked identifier (one entry per role). */
 const TREE_ROLE_KEY = {
   former_name: "formerName",
 } as const satisfies Record<LinkedIdentifier["role"], string>;

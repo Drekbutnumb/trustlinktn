@@ -1,13 +1,3 @@
-"""Four order moves the drawings show (section 9c, D4 to D6 and K2): the buyer's "Je ne serai pas
-là", the store's "Annuler la commande" (a confirmed order, with a reason), "Refusé par l'acheteur"
-(a shipped order) and the expected day it sets (which answers the buyer's proposed day). Logic:
-`app/services/market_orders/order_moves.py`; the order lists and details stay in
-`market_orders.py`, `commerce.py` and `store_orders.py`.
-
-Every route answers `409 order_state_invalid` (with the order's `status`) when the order is in
-another state, `404 not_found` for an order that is not the caller's.
-"""
-
 import uuid
 from datetime import date
 from typing import Annotated
@@ -94,7 +84,6 @@ async def ask_another_day(
     written on the order (an event with the day), said to the store as a message from her in the
     order's conversation (opened if there is none), and the store is told (`order.another_day`).
     The expected day of the order does not change: the store confirms a new one by its own move.
-
     Errors: `404 not_found`, `409 order_state_invalid`, `422 day_invalid` (before today),
     `422 day_too_far` (beyond `order_another_day_max_days`), `422 note_too_long`, `422
     accusation_not_allowed` (a label word in the note), `409 conversation_closed`, `429
@@ -121,7 +110,6 @@ async def cancel_store_order(
     setting `order_store_cancel_reasons`); the order becomes `cancelled`, the stock goes back on
     sale and the buyer is told with the code (`order.cancelled_by_store`). The fact "cancelled by
     the store" is kept on the order, apart from the buyer's own cancel.
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`,
     `422 reason_invalid`."""
     out = await svc.cancel(user, order_id, body.reason)
@@ -145,7 +133,6 @@ async def refuse_store_order(
     becomes `refused`, the stock goes back on sale as for a return, the fact stays on the buyer's
     account (she may contest it) and she is told (`order.refused`). The returns count it with the
     parcels that came back.
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`."""
     out = await svc.refused(user, order_id, body.note)
     await session.commit()
@@ -170,7 +157,6 @@ async def set_store_order_expected(
     (`another_day` is null from then on) and the buyer is told (`order.expected_changed`). The same
     day again, with no proposal waiting, changes nothing. Answers with the order as the store sees
     it (the buyer's contact and record are not read here).
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`
     (only a confirmed or shipped order), `422 day_invalid` (before today), `422 day_too_far`
     (beyond `order_expected_max_days`)."""

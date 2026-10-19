@@ -14,11 +14,6 @@ import { Ago, CopyId, ErrorLine, Label } from "../common";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { useAccountNames } from "../hooks";
 
-/**
- * A carrier's official accounts (they answer claims against the company): the ones the log shows,
- * add one by its phone number, remove one (confirmed). One not in the log (named before the log, or
- * by the demo seed) is removed by its account id.
- */
 export function Representatives({
   carrier,
   reps,

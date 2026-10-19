@@ -1,13 +1,3 @@
-// SYNCED FROM frontend/src/features/profile/api.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * The buyer profile's calls (build map ACC-1, ACC-2; contract `docs/contracts/section-8a-store-profile.md`):
- * the public profile (reached by its nickname only), its posts, reviews and communities; her own
- * profile and its edits; her record and who looked; a store's view inside a confirmed order. On
- * her own profile: her own posts and comments with what a moderator did to them, the nickname
- * change (the 30-day rule), replaying the home's tour. On another member's: hiding her posts.
- * Every list is a page: `next_cursor` comes back as `cursor` ("Voir plus").
- */
 import { api, nicknameAvailable, unwrap } from "@/lib/api";
 
 const nick = (nickname: string) => ({ path: { nickname } });
@@ -22,7 +12,6 @@ export function publicProfile(nickname: string, orderId?: string | null, signal?
   );
 }
 type AnyProfile = Awaited<ReturnType<typeof publicProfile>>;
-/** A buyer's profile (a store's nickname answers `{kind: "store", slug}` only: its page). */
 export type PublicProfile = Exclude<AnyProfile, { kind: "store" }>;
 
 export function profilePosts(nickname: string, signal?: AbortSignal, cursor?: string | null) {
@@ -68,23 +57,17 @@ export function myRecord(signal?: AbortSignal) {
 }
 export type Record_ = Awaited<ReturnType<typeof myRecord>>;
 
-/** "Qui a regardé": every store that looked, newest first, a page at a time. */
 export function recordViews(signal?: AbortSignal, cursor?: string | null) {
   return unwrap(api.GET("/api/v1/me/record/views", { params: { query: paged(cursor) }, signal }));
 }
 export type RecordView = Awaited<ReturnType<typeof recordViews>>["items"][number];
 
-/* ---- her own lists (her own profile only) ---- */
-
-/** "Mes publications": hers, with their status when a moderator hid or removed one. */
 export function myPosts(signal?: AbortSignal, cursor?: string | null) {
   return unwrap(api.GET("/api/v1/me/posts", { params: { query: paged(cursor) }, signal }));
 }
-/** "Mes commentaires": hers, each with its post. */
 export function myComments(signal?: AbortSignal, cursor?: string | null) {
   return unwrap(api.GET("/api/v1/me/comments", { params: { query: paged(cursor) }, signal }));
 }
-/** Why a moderator hid or removed her post (the post page gives its author the reason). */
 export async function postReason(postId: string, signal?: AbortSignal): Promise<string | null> {
   const post = await unwrap(
     api.GET("/api/v1/posts/{post_id}", { params: { path: { post_id: postId } }, signal }),
@@ -92,9 +75,6 @@ export async function postReason(postId: string, signal?: AbortSignal): Promise<
   return post.removal_reason ?? null;
 }
 
-/* ---- the nickname (the settings' change, from the profile editor) ---- */
-
-/** Her account settings: the nickname and when it may change again (`nickname_change_after`). */
 export function mySettings(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/settings", { signal }));
 }
@@ -103,9 +83,6 @@ export function saveNickname(nickname: string) {
 }
 export { nicknameAvailable };
 
-/* ---- another member ---- */
-
-/** "Ne plus voir ses publications": changes only what she reads (Paramètres › Confidentialité). */
 export function hideAccount(nickname: string) {
   return unwrap(api.POST("/api/v1/me/hidden-accounts", { body: { nickname } }));
 }

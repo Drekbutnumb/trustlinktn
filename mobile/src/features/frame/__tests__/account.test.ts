@@ -1,7 +1,3 @@
-/**
- * The key of the tab screens: a new generation only when another account takes over (a demo
- * persona, a sign-out then a sign-in as someone else, a guest who signs in, a sign-out).
- */
 import { describe, expect, it } from "@jest/globals";
 
 import { createAuthStore, type AuthUser } from "@/lib/auth/session";
@@ -41,13 +37,9 @@ describe("nextAccountKey", () => {
   });
 
   it("counts a new generation for each change of account", () => {
-    // A -> B (a demo persona): one
     expect(run(["a", "b"]).generation).toBe(1);
-    // A -> profile loading -> B: still one
     expect(run(["a", undefined, "b"]).generation).toBe(1);
-    // A -> signed out -> B: the guest in between, then B
     expect(run(["a", null, "b"]).generation).toBe(2);
-    // a guest signs in
     expect(run([null, "a"]).generation).toBe(1);
   });
 });
@@ -65,25 +57,21 @@ describe("accountTrackerFor", () => {
     store.setSession({ accessToken: "t-a", user: user("a") });
     expect(tracker.getSnapshot()).toBe(0);
 
-    // the demo switch: devLoginAs sets B's token (A's profile stays), then GET /me gives B
     store.setToken("t-b");
     expect(tracker.getSnapshot()).toBe(0);
     store.setUser(user("b"));
     expect(tracker.getSnapshot()).toBe(1);
     expect(calls).toBe(1);
 
-    // the same account's profile again (a name change): no new key
     store.setUser(user("b"));
     expect(tracker.getSnapshot()).toBe(1);
 
-    // a sign-out, then a sign-in as A
     store.markSignedOut({ broadcast: false });
     expect(tracker.getSnapshot()).toBe(2);
     store.setSession({ accessToken: "t-a2", user: user("a") });
     expect(tracker.getSnapshot()).toBe(3);
     stop();
 
-    // nobody listening: the change is caught up on the next subscription
     store.setSession({ accessToken: "t-c", user: user("c") });
     tracker.subscribe(() => undefined)();
     expect(tracker.getSnapshot()).toBe(4);

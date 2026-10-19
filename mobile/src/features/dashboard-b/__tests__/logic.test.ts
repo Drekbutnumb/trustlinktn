@@ -266,7 +266,7 @@ describe("Analyse", () => {
     expect(f.most).toBe(3);
     expect(analysisFigures(analysis(), true).most).toBe(5);
     expect(f.peak).toEqual({ hour: 20, orders: 4 });
-    expect(f.convert).toBe(1.8); // 9 orders / 503 views
+    expect(f.convert).toBe(1.8);
     expect(f.parcels).toBe(10);
     expect(f.avgDays).toBe(2.5);
     expect(f.picAll).toBe(10);

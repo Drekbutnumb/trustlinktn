@@ -17,20 +17,12 @@ interface Line {
   dot?: keyof ThemeColors;
 }
 
-/**
- * The list under the box while it has the focus (drawing "cmd-pal", website Suggestions.tsx): one
- * group per kind of line — VÉRIFIER, SOCIÉTÉ DE LIVRAISON, PAS ICI, VOS VÉRIFICATIONS RÉCENTES ·
- * privées, ASTUCE. A tap runs a line; the lines that only say something (PAS ICI, ASTUCE) are not
- * buttons. The phone has no arrow keys, so the website's key hints are left out. Facts only; a
- * number is never kept in the list.
- */
 export function Suggestions({
   list,
   store,
   onChoose,
 }: {
   list: List;
-  /** A verified store checks buyers: the number line says "rapport acheteur". */
   store: boolean;
   onChoose: (choice: Suggestion) => void;
 }) {

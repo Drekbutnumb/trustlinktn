@@ -1,7 +1,3 @@
-/**
- * The notifications on the phone: the website's sentences and links (shared, synced in
- * `web/notifications.ts`) as the app reads them, and the phone's list of days.
- */
 import { describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import path from "node:path";
@@ -89,7 +85,6 @@ describe("the links", () => {
     expect(notificationHref({ post_id: "p-1" })).toBe("/posts/p-1");
     expect(notificationHref({ case_number: "TL-1" })).toBe("/disputes/TL-1");
     expect(notificationHref({ order_id: "o-1" })).toBe("/orders/o-1");
-    // a followed store's new product carries the store too: the product wins
     expect(notificationHref({ product_id: "x", profile_id: "p" })).toBe("/products/x");
     expect(notificationHref({ ticket_id: "t" })).toBe("/settings/tickets");
     expect(notificationHref({ sanction_id: "s" })).toBe("/settings/restrictions");
@@ -117,7 +112,6 @@ describe("the links", () => {
     expect(href("community.proposal_decided", { slug: "mode-tunis" })).toBe(
       "/home?feed=community&community=mode-tunis",
     );
-    // a slug that is not one is left out
     expect(href("community.animateur_named", { slug: "../x" })).toBe("/home?feed=community");
     expect(href("community.animateur_removed", { slug: "mode-tunis" })).toBe(
       "/home?feed=community",
@@ -128,8 +122,8 @@ describe("the links", () => {
 describe("the list", () => {
   it("groups by the Tunisian day, one box per day, and marks as read", () => {
     expect(dayGroup(new Date("2026-10-05T00:30:00Z"), NOW)).toBe("today");
-    expect(dayGroup(new Date("2026-10-04T23:30:00Z"), NOW)).toBe("today"); // 00:30 on the 5th in Tunis (UTC+1)
-    expect(dayGroup(new Date("2026-10-04T22:30:00Z"), NOW)).toBe("yesterday"); // 23:30 on the 4th in Tunis
+    expect(dayGroup(new Date("2026-10-04T23:30:00Z"), NOW)).toBe("today");
+    expect(dayGroup(new Date("2026-10-04T22:30:00Z"), NOW)).toBe("yesterday");
     expect(dayGroup(new Date("2026-10-04T10:00:00Z"), NOW)).toBe("yesterday");
     expect(dayGroup(new Date("2026-09-01T10:00:00Z"), NOW)).toBe("earlier");
     const items = [
@@ -150,7 +144,6 @@ describe("the list", () => {
       "yesterday:2026-10-04",
       "[",
       "]",
-      // older days each get their own date
       "earlier:2026-09-02",
       "[]",
       "earlier:2026-09-01",
@@ -166,7 +159,7 @@ describe("the list", () => {
     ]);
     expect(markRead(items, "all").every((n) => n.read)).toBe(true);
     expect(unreadOf(items)).toBe(2);
-    expect(unreadOf(items, 7)).toBe(7); // the counters' number wins (older pages not loaded)
+    expect(unreadOf(items, 7)).toBe(7);
   });
 
   it("says how long ago today's rows came, without relative time formatting", () => {
@@ -179,7 +172,6 @@ describe("the list", () => {
       key: "hours",
       values: { n: 4 },
     });
-    // a clock a little ahead: never a negative time
     expect(todayAgo(new Date("2026-10-05T13:02:00Z"), NOW)).toEqual({ key: "now" });
   });
 });

@@ -9,11 +9,6 @@ import { PRIVATE_LINES, type PrivateSet } from "../data";
 import type { Check } from "../rules";
 import { MASK_STRIPES, Rule } from "./parts";
 
-/**
- * The right column: the dispute card exactly as it will be published (a store, a delivery
- * company), or the private report's card (a number, a buyer, an agent: never public); then the
- * checklist "Avant l'envoi".
- */
 export function SidePanel({
   isPrivate,
   privateSet,
@@ -37,7 +32,6 @@ export function SidePanel({
 }) {
   const t = useTranslations("claim");
   const ok = checks.filter((c) => c.state === "ok").length;
-  // the text as the public reads it: the numbers it holds are masked
   const parts = splitNumbers(text.length > 260 ? `${text.slice(0, 260)}…` : text, numbers);
 
   return (
@@ -45,7 +39,6 @@ export function SidePanel({
       aria-label={t("preview.aria")}
       className="border-s border-line2 bg-input/40 p-4 max-[1000px]:border-s-0 max-[1000px]:border-t"
     >
-      {/* the card and the checklist follow the form while it scrolls (beside it, on a wide screen) */}
       <div className="flex flex-col gap-3 min-[1001px]:sticky min-[1001px]:top-4">
         <div className="flex items-center gap-2.5">
           <span className="flex-1">
@@ -180,7 +173,6 @@ export function SidePanel({
   );
 }
 
-/** The text cut around the numbers it holds (each shown masked, as the public sees it). */
 export function splitNumbers(text: string, numbers: readonly string[]) {
   if (!text) return [];
   const out: { text: string; masked: boolean }[] = [];

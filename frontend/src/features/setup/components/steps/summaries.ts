@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The line under a step's title once the step is done (drawing `STEP`): what the store chose, in
- * a few words ("Je fabrique · Fashion · Vêtements en lin…", "depuis Tunis · un transporteur,
- * retrait · 7 DT partout", "Échange à 7 jours"). While a step is to do, its hint shows instead.
- */
 import { useTranslations } from "next-intl";
 
 import { DESCRIBED_MODES, type DescribedMode } from "./data";
@@ -18,7 +13,6 @@ function isDescribedMode(code: string): code is DescribedMode {
   return (DESCRIBED_MODES as readonly string[]).includes(code);
 }
 
-/** The fee plan's words ("7 DT partout"), shared by the step's form and its summary. */
 export function useFeePlanLabel(): (
   code: string,
   delivery: DeliveryDraft,
@@ -39,7 +33,6 @@ export function useFeePlanLabel(): (
   };
 }
 
-/** A delivery mode in a few words ("un transporteur", "retrait"). */
 export function useModeShort(): (
   code: string,
   reference: StoreReference,
@@ -93,7 +86,6 @@ export function useStepSummaries(
     identity: done("identity") ? identity() || null : null,
     delivery: done("delivery") ? shipping() || null : null,
     returns: done("returns") ? returns() : null,
-    // the product's name arrives with the product window (build map slice 6)
     first_product: null,
   };
 }

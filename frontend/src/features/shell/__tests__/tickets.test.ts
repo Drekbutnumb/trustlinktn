@@ -31,10 +31,8 @@ describe("the ticket window", () => {
       reason: "store_pay_first",
       text: "La boutique demande un acompte par D17.",
     });
-    // a store needs a proof
     expect(answered(full)[3]).toBe(false);
     expect(answered({ ...full, proofs: 1 })[3]).toBe(true);
-    // a label word blocks
     expect(answered({ ...full, proofs: 1, textBad: true })[3]).toBe(false);
   });
 

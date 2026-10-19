@@ -34,7 +34,6 @@ async def mods(signup, session):
 
 
 async def file(api, headers, target=None, real=False, **extra):
-    """real=True: real images (they can be blurred and published)."""
     if not real:
         ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
     else:
@@ -50,14 +49,11 @@ async def file(api, headers, target=None, real=False, **extra):
 
 
 async def processed(session):
-    """The worker isn't running in tests: mark every upload as processed (no boxes)."""
     await session.execute(update(Evidence).values(processing_status="done"))
     await session.commit()
 
 
 async def reviewed(session):
-    """Test uploads aren't real images: mark them processed and already published
-    (reviewed copy = the file itself), so approving doesn't wait for a blur review."""
     await session.execute(
         update(Evidence).values(
             processing_status="done",
@@ -122,13 +118,12 @@ async def test_approve(api, signup, mods, session):
     claim = await session.get(Claim, claim_id)
     await session.refresh(claim)
     days = (claim.response_deadline - datetime.now(UTC)).days
-    assert days in (9, 10) and str(claim.reviewed_by) == mod_id  # the type's own window
+    assert days in (9, 10) and str(claim.reviewed_by) == mod_id
     assert (
         await session.scalar(select(func.count()).where(OutboxJob.job_type == "claim.approved"))
         == 1
     )
     assert await session.scalar(select(func.count()).where(AuditLog.action == "claim.approve")) == 1
-    # Both parties get an in-app notification (ids only).
     notes = (
         await session.execute(
             select(Notification.user_id, Notification.kind).where(
@@ -139,7 +134,6 @@ async def test_approve(api, signup, mods, session):
     assert sorted((str(u), k) for u, k in notes) == sorted(
         [(buyer_id, "claim.approved"), (seller_id, "claim.approved")]
     )
-    # No blurred copies are needed: the reported side sees the originals.
     keys = [ev.redacted_key for ev in await session.scalars(select(Evidence))]
     assert len(keys) == 3 and all(k is None for k in keys)
 
@@ -152,8 +146,6 @@ async def test_approve(api, signup, mods, session):
 
 
 async def test_approve_needs_target_confirmation(api, signup, mods, session):
-    """The reported side sees the evidence after approval, so the moderator confirms the
-    reported number/store is really in it (a mistyped number would reach a stranger)."""
     (mod, _), _ = mods
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer, real=True)
@@ -161,7 +153,6 @@ async def test_approve_needs_target_confirmation(api, signup, mods, session):
     r = await api.post(url, json={}, headers=mod)
     assert r.status_code == 422 and r.json()["error"]["code"] == "confirm_target"
     assert (await session.get(Claim, claim_id)).status == "submitted"
-    # No blur review needed: blurring is an optional tool.
     r = await api.post(url, json={"target_confirmed": True}, headers=mod)
     assert r.status_code == 200, r.text
 
@@ -233,7 +224,6 @@ async def test_hide_abusive_reply(api, signup, mods, session):
     assert r.status_code == 204
     seen = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
     assert [e["entry_type"] for e in seen["entries"]] == ["opening"]
-    # Its only answer is hidden: the claim waits for an answer again.
     claim = await session.get(Claim, claim_id)
     await session.refresh(claim)
     assert claim.status == "awaiting_response"
@@ -248,7 +238,6 @@ async def test_queue_stages(api, signup, mods, session):
     weak = await file(api, buyer, target={"type": "phone", "value": "55123456"})
     answered = await file(api, buyer)
 
-    # Ask for more evidence instead of dismissing: the claim waits for the claimant.
     r = await api.post(
         f"/api/v1/moderation/claims/{weak}/request-evidence",
         json={"note": "Add the chat where the price was agreed."},
@@ -269,7 +258,6 @@ async def test_queue_stages(api, signup, mods, session):
     )
     assert logged.target_id == weak
 
-    # Answered claims show in the disputed stage (a moderator records the outcome).
     await approve(api, mod, session, answered)
     seller, _ = await signup(SELLER)
     proof = await evidence_ids(api, seller, "tracking_screenshot")
@@ -307,17 +295,13 @@ def test_find_label_words():
 async def test_moderator_cannot_review_claim_against_them(api, signup, session):
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer)
-    mod, _ = await staff(signup, session, SELLER)  # the reported number is a moderator
+    mod, _ = await staff(signup, session, SELLER)
     assert (await api.get("/api/v1/moderation/claims", headers=mod)).json() == []
     r = await api.get(f"/api/v1/moderation/claims/{claim_id}", headers=mod)
     assert r.json()["error"]["code"] == "conflict_of_interest"
 
 
-# ---------- AI fast-track: final review and re-check (routes) ----------
-
-
 async def fast_tracked(session, claim_id):
-    """What the AI pipeline does once the evidence checks pass (services/ai/fasttrack.py)."""
     checks = {"version": "checks@v1", "confidence": 0.95, "decision": "fast_tracked"}
     claim = await ModerationService(session, get_crypto()).fast_track(
         uuid.UUID(str(claim_id)), 0.95, {**checks, "reasons": [], "checks": []}
@@ -333,12 +317,11 @@ async def test_final_review_routes(api, signup, mods, session):
     await fast_tracked(session, claim_id)
     url = f"/api/v1/moderation/claims/{claim_id}/final-review"
 
-    # Staff only, never a party to the claim; unknown claim = 404; decisions are fixed.
     r = await api.get("/api/v1/moderation/claims?stage=final_review", headers=buyer)
     assert r.status_code == 403
     r = await api.post(url, json={"decision": "confirm"}, headers=buyer)
     assert r.status_code == 403 and r.json()["error"]["code"] == "forbidden"
-    party, _ = await staff(signup, session, SELLER)  # the reported number is a moderator
+    party, _ = await staff(signup, session, SELLER)
     r = await api.post(url, json={"decision": "confirm"}, headers=party)
     assert r.json()["error"]["code"] == "conflict_of_interest"
     r = await api.get("/api/v1/moderation/claims?stage=final_review", headers=party)
@@ -352,7 +335,6 @@ async def test_final_review_routes(api, signup, mods, session):
     r = await api.post(url, json={"decision": "maybe"}, headers=mod)
     assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_input"
 
-    # Waits in its own stage (not the intake queue), with its fast-track state.
     assert (await api.get("/api/v1/moderation/claims", headers=mod)).json() == []
     [item] = (await api.get("/api/v1/moderation/claims?stage=final_review", headers=mod)).json()
     assert item["claim"]["id"] == claim_id
@@ -390,7 +372,7 @@ async def test_final_review_pull_back(api, signup, mods, session):
     assert (body["status"], body["visibility"], body["outcome"]) == (
         "removed_by_moderation",
         "private",
-        None,  # not a dismissal
+        None,
     )
 
 
@@ -401,7 +383,7 @@ async def test_ai_recheck_route(api, signup, mods, session, monkeypatch):
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer)
 
-    async def fixed(session, text, **kw):  # the claim-type model is pinned here
+    async def fixed(session, text, **kw):
         return internal.Prediction("different_product", 0.91, ["plastic"], "t@v1")
 
     monkeypatch.setattr(internal, "classify_claim_type", fixed)
@@ -416,7 +398,7 @@ async def test_ai_recheck_route(api, signup, mods, session, monkeypatch):
     assert body["decision"] == "rechecked"
     assert "target_in_evidence" in {c["code"] for c in body["checks"]}
     claim = await session.get(Claim, uuid.UUID(claim_id), populate_existing=True)
-    assert claim.status == "submitted" and claim.fast_tracked_at is None  # never fast-tracks
+    assert claim.status == "submitted" and claim.fast_tracked_at is None
     case = (await api.get(f"/api/v1/moderation/claims/{claim_id}", headers=mod)).json()
     assert case["ai_checks"]["decision"] == "rechecked"
     assert await session.scalar(select(func.count()).where(AuditLog.action == "claim.ai_recheck"))
@@ -442,9 +424,6 @@ async def test_dismissal_is_audited_and_releases_claim(api, signup, mods, sessio
     assert claim.assigned_to is None and claim.reviewed_by is not None
     logged = await session.scalar(select(AuditLog).where(AuditLog.action == "claim.outcome"))
     assert logged.detail["outcome"] == "dismissed_insufficient"
-
-
-# ---------- notification ----------
 
 
 async def test_reported_number_is_notified(api, signup, mods, session, sms):

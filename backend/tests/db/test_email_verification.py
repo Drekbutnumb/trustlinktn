@@ -88,7 +88,6 @@ async def test_link_verifies_once(session, svc, mail, mail_api):
     base = get_settings().public_base_url.rstrip("/")
     assert f"{base}/verify-email?token=" in text and "48" in text
     token = mail.last_token()
-    # One row for the link, one for the 6-digit code (both hashed, same expiry).
     rows = (await session.scalars(select(EmailToken).where(EmailToken.user_id == user.id))).all()
     assert len(rows) == 2 and rows[0].expires_at == rows[1].expires_at
     row = next(r for r in rows if r.token_hash == token_hash(token))
@@ -102,11 +101,9 @@ async def test_link_verifies_once(session, svc, mail, mail_api):
     await session.refresh(row)
     assert user.email_verified_at is not None and row.consumed_at is not None
 
-    # Second click on the same link: still confirmed, nothing changes.
     r = await mail_api.post("/api/v1/auth/email/verify", json={"token": token})
     assert r.status_code == 200, r.text
 
-    # Single use: once the address is unconfirmed again, the used link does nothing.
     user.email_verified_at = None
     await session.commit()
     r = await mail_api.post("/api/v1/auth/email/verify", json={"token": token})
@@ -151,7 +148,6 @@ async def test_link_dies_when_email_changes(session, svc, mail):
     await session.commit()
     with pytest.raises(EmailTokenInvalidError):
         await svc.verify(token)
-    # Even after confirming the new address, the old link stays invalid.
     await svc.send_verification(user)
     await svc.verify(mail.last_token())
     with pytest.raises(EmailTokenInvalidError):
@@ -184,7 +180,7 @@ async def test_resend_api(session, redis, mail, mail_api):
     r = await mail_api.post("/api/v1/auth/email/resend")
     assert r.status_code == 401
 
-    for _ in range(3):  # setting email_resend_per_user_hour = 3
+    for _ in range(3):
         r = await mail_api.post("/api/v1/auth/email/resend", headers=headers)
         assert r.status_code == 202, r.text
         assert r.json() == {"sent": True}
@@ -194,7 +190,6 @@ async def test_resend_api(session, redis, mail, mail_api):
     assert int(r.headers["Retry-After"]) > 0
     assert len(mail.sent) == 3
 
-    # The newest link works; then resend answers "already confirmed".
     r = await mail_api.post("/api/v1/auth/email/verify", json={"token": mail.last_token()})
     assert r.status_code == 200
     other = await make_user(session, "+21620100209", "b@example.com")
@@ -244,7 +239,6 @@ async def test_worker_job(engine, session, mail, monkeypatch):
     token = await session.scalar(select(EmailToken).where(EmailToken.user_id == user.id))
     assert token is not None and token.consumed_at is None
 
-    # Nothing to confirm: skipped silently, no email.
     user.email_verified_at = datetime.now(UTC)
     nomail = await make_user(session, "+21620100213", None)
     await session.commit()

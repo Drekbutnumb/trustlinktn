@@ -24,13 +24,6 @@ type Facts = {
   reply_hours?: number | null;
 };
 
-/**
- * Réputation › Carte (drawing dashboard-desktop, sub card; holes 2026-10-16): the trust card's live
- * preview in its three formats (the bio card, the square post, the vertical story: the same facts
- * everywhere), "Créer ma carte" (an active card also lists the store in the communities'
- * suggestions and search), "Copier le lien", the image of the chosen format, "Retirer" (asked
- * first: the link stops working). The card shows facts kept by TrustLinkTN, never a score.
- */
 export function TrustCardBlock({
   rep,
   onChange,

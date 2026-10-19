@@ -1,10 +1,3 @@
-"""A store's "Aujourd'hui" (DSH-1, section 9a): `GET /me/store/today` lists what waits for
-the store, soonest deadline first, in three groups by Tunis time.
-
-Hard rules under test: a buyer's phone and address are never in the answer; a dispute shows its
-masked public title only (never before it is public); a review is listed as it is (the store can
-neither hide nor curate it); a store sees only its own data; the tiles count what the lists cut."""
-
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -61,15 +54,12 @@ def groups_of(today: dict) -> dict[str, list[str]]:
     return {g["key"]: [t["key"] for t in g["tasks"]] for g in today["groups"]}
 
 
-# ---------- the gate ----------
-
-
 async def test_only_the_verified_store_owner_reads_its_queue(api, session, signup, w):
     assert (await api.get(f"{API}/me/store/today")).status_code == 401
     headers, _ = await buyer(session, signup)
     r = await api.get(f"{API}/me/store/today", headers=headers)
     assert (r.status_code, code(r)) == (404, "no_store")
-    other, _ = await signup("22998877")  # a store account that was never verified
+    other, _ = await signup("22998877")
     r = await api.get(f"{API}/me/store/today", headers=other)
     assert r.status_code == 404 and code(r) == "no_store"
 
@@ -81,47 +71,37 @@ async def test_a_quiet_store_has_no_group_and_zero_tiles(api, w):
     assert datetime.fromisoformat(today["now"]).tzinfo is not None
 
 
-# ---------- the groups and the order ----------
-
-
 async def test_groups_by_tunis_day_and_soonest_deadline_first(session, w):
-    # placed at NOW - x: it cancels itself 24 h after it was placed
-    late = await order_at(session, w, created=NOW - timedelta(hours=30))  # 6 h ago: late
-    tonight = await order_at(session, w, created=NOW - timedelta(hours=20))  # 14:00 today
-    tomorrow = await order_at(session, w, created=NOW - timedelta(hours=2))  # 08:00 tomorrow
+    late = await order_at(session, w, created=NOW - timedelta(hours=30))
+    tonight = await order_at(session, w, created=NOW - timedelta(hours=20))
+    tomorrow = await order_at(session, w, created=NOW - timedelta(hours=2))
     soon = await order_at(
         session, w, steps=("confirmed",), expected_on=datetime(2026, 10, 9).date()
-    )  # the promised day is later
+    )
     open_end = await order_at(session, w, steps=("confirmed",), expected_on=None)
 
     today = await today_at(session, w)
 
     assert [g["key"] for g in today["groups"]] == ["tonight", "tomorrow", "anytime"]
     by = groups_of(today)
-    # late ones come first in "tonight", then the soonest
     assert by["tonight"] == [f"order_to_confirm:{late.id}", f"order_to_confirm:{tonight.id}"]
     assert by["tomorrow"] == [f"order_to_confirm:{tomorrow.id}"]
-    # in "anytime": the one with a date first, the one without last
     assert by["anytime"] == [f"order_to_ship:{soon.id}", f"order_to_ship:{open_end.id}"]
     first = tasks(today)[0]
     assert datetime.fromisoformat(first["deadline"]) == NOW - timedelta(hours=6)
 
 
 async def test_a_group_with_no_task_is_left_out(session, w):
-    await order_at(session, w, created=NOW - timedelta(hours=2))  # only tomorrow
+    await order_at(session, w, created=NOW - timedelta(hours=2))
     today = await today_at(session, w)
     assert [g["key"] for g in today["groups"]] == ["tomorrow"]
 
 
 async def test_the_promised_day_is_the_end_of_that_day_in_tunis(session, w):
-    # a parcel promised for today is due tonight, one promised for tomorrow is due tomorrow
     await order_at(session, w, steps=("confirmed",), expected_on=datetime(2026, 10, 6).date())
     await order_at(session, w, steps=("confirmed",), expected_on=datetime(2026, 10, 7).date())
     by = groups_of(await today_at(session, w))
     assert len(by["tonight"]) == 1 and len(by["tomorrow"]) == 1
-
-
-# ---------- orders ----------
 
 
 async def test_an_order_to_confirm_says_what_it_is_without_the_buyers_contact(
@@ -140,7 +120,6 @@ async def test_an_order_to_confirm_says_what_it_is_without_the_buyers_contact(
     assert datetime.fromisoformat(task["deadline"]) == order.created_at + timedelta(hours=24)
     assert task["since"]
     assert today["tiles"]["to_confirm"] == 1
-    # the buyer's phone, address and name on the parcel are never in the queue
     text = (await api.get(f"{API}/me/store/today", headers=w.shop.headers)).text
     phone = await owner_phone(session, w.buyer_id)
     for secret in (phone, phone[-8:], "12 rue des Jasmins", "Amira Test", "+21655123456"):
@@ -193,7 +172,6 @@ async def test_an_order_with_a_dispute_never_goes_automatic(session, w):
     [task] = tasks(today, "order_finished")
     assert task["deadline"] is not None and task["order"]["id"] == str(order.id)
 
-    # a dispute about the order: the timer leaves it alone, so there is no deadline any more
     cluster = await IdentityService(session, get_crypto()).cluster_id_of(
         w.shop.profile.identifier_id
     )
@@ -213,12 +191,7 @@ async def test_an_order_with_a_dispute_never_goes_automatic(session, w):
     assert task["deadline"] is None
 
 
-# ---------- the badge of "Ma boutique" ----------
-
-
 async def test_the_menu_badge_is_the_count_of_the_queue(api, session, w):
-    """`/me/counters` `store_to_do` counts the tasks of "Aujourd'hui" (every kind, not only the
-    parcels to ship), and a task put off until tomorrow leaves both."""
     headers = w.shop.headers
 
     async def both() -> tuple[int, int]:
@@ -236,13 +209,10 @@ async def test_the_menu_badge_is_the_count_of_the_queue(api, session, w):
     session.add(question)
     await session.commit()
     await order_at(session, w, steps=("confirmed",))
-    assert await both() == (2, 2)  # the question and the parcel to ship
+    assert await both() == (2, 2)
     r = await api.post(f"{API}/me/store/today/tasks/question:{question.id}/snooze", headers=headers)
     assert r.status_code == 200, r.text
     assert await both() == (1, 1)
-
-
-# ---------- questions and reviews ----------
 
 
 async def test_a_question_without_the_stores_answer_is_a_task(session, w):
@@ -312,15 +282,10 @@ async def test_pending_and_replied_reviews_are_not_tasks_and_a_label_word_hides_
     assert pending.id != replied.id
     assert tasks(await today_at(session, w), "review_to_answer") == []
 
-    # a published review whose text uses a label word is still listed (it can't be hidden), its
-    # text is not repeated
     rude = await finished_order(session, w.shop, w.buyer_id, w.product)
     bad = await rate(session, w.shop, w.buyer_id, order=rude, comment="Quelle arnaque")
     [task] = tasks(await today_at(session, w), "review_to_answer")
     assert task["review"]["rating_id"] == str(bad.id) and task["review"]["text"] is None
-
-
-# ---------- disputes ----------
 
 
 async def test_a_public_dispute_waits_for_the_stores_answer_with_its_masked_title(
@@ -342,7 +307,6 @@ async def test_a_public_dispute_waits_for_the_stores_answer_with_its_masked_titl
     assert got["title"] == "Robe reçue dans une autre couleur"
     assert datetime.fromisoformat(task["deadline"]) == claim.response_deadline
     assert today["tiles"]["to_answer"] == 1
-    # the reporter's identity is nowhere in it
     assert (
         str(dispute["user_id"])
         not in (await api.get(f"{API}/me/store/today", headers=w.shop.headers)).text
@@ -368,7 +332,6 @@ async def test_a_dispute_not_public_yet_is_not_listed_and_never_shows_its_text(
         headers=headers,
     )
     assert r.status_code == 201, r.text
-    # under review: nothing waits for the store yet
     assert tasks(await get_today(api, w), "dispute_to_answer") == []
 
 
@@ -379,16 +342,11 @@ async def test_another_stores_dispute_is_not_mine_to_answer(
     other = await open_store(session, signup, verified_stores, name="Autre Boutique")
     await public_dispute(api, signup, session, other, mod)
     assert tasks(await get_today(api, w), "dispute_to_answer") == []
-    # ...and it shows in its own store's queue
     mine = await api.get(f"{API}/me/store/today", headers=other.headers)
     assert [t["kind"] for g in mine.json()["groups"] for t in g["tasks"]] == ["dispute_to_answer"]
 
 
-# ---------- stock ----------
-
-
 async def stock_world(session, w, **stocks):
-    """Products with one variant each: {name: (stock left, units sold in the last days)}."""
     made = {}
     for name, (stock, sold) in stocks.items():
         product = await make_product(
@@ -422,13 +380,13 @@ async def test_low_stock_is_days_of_stock_at_the_pace_of_the_last_sales(session,
         session,
         w,
         **{
-            "Dure 5 jours": (5, 14),  # 14 sold in 14 days = 1 a day: 5 days left
-            "Dure 2 jours": (2, 14),  # 2 days left: low
-            "Dure 3 jours": (3, 14),  # exactly 3 days: not under 3
-            "Épuisée": (0, 5),  # sold out after selling: low, 0 days
-            "Presque finie": (2, 0),  # sold nothing, 2 left (product_low_stock): low
-            "Assez": (3, 0),  # sold nothing, 3 left: not low
-            "Jamais en stock": (0, 0),  # nothing, and nothing sold: not "low"
+            "Dure 5 jours": (5, 14),
+            "Dure 2 jours": (2, 14),
+            "Dure 3 jours": (3, 14),
+            "Épuisée": (0, 5),
+            "Presque finie": (2, 0),
+            "Assez": (3, 0),
+            "Jamais en stock": (0, 0),
         },
     )
     got = stock_tasks(await today_at(session, w, now=datetime.now(UTC)))
@@ -439,8 +397,7 @@ async def test_low_stock_is_days_of_stock_at_the_pace_of_the_last_sales(session,
 
 
 async def test_low_stock_is_per_product_the_variant_that_runs_out_first(session, w):
-    # the robe has 30 M and 30 L; sell 29 L in the last days: L has ~1 day left, M is fine
-    await order_at(session, w)  # one M, unrelated
+    await order_at(session, w)
     await make_market_order(
         session,
         store_profile_id=w.shop.profile.id,
@@ -471,7 +428,7 @@ async def test_orders_that_came_back_are_not_sales_and_drafts_are_not_listed(ses
         store_user_id=w.shop.user_id,
         buyer_user_id=w.buyer_id,
         lines=[(robe, {}, 18)],
-        steps=("confirmed", "shipped", "returned"),  # came back: the stock is back too
+        steps=("confirmed", "shipped", "returned"),
     )
     await make_product(
         session,
@@ -486,18 +443,15 @@ async def test_orders_that_came_back_are_not_sales_and_drafts_are_not_listed(ses
     assert tasks(await today_at(session, w, now=datetime.now(UTC)), "low_stock") == []
 
 
-# ---------- the rule call_before ----------
-
-
 async def test_call_before_lists_confirmed_orders_to_the_chosen_governorates(api, session, w):
     gabes = await order_at(session, w, steps=("confirmed",), governorate_code="gabes")
-    await order_at(session, w, steps=("confirmed",), governorate_code="sfax")  # not chosen
-    await order_at(session, w, governorate_code="gabes")  # not confirmed yet
+    await order_at(session, w, steps=("confirmed",), governorate_code="sfax")
+    await order_at(session, w, governorate_code="gabes")
     await order_at(
         session, w, steps=("confirmed",), governorate_code="gabes", delivery_mode_code="pickup"
-    )  # a pickup is not sent anywhere
+    )
 
-    assert tasks(await get_today(api, w), "call_before") == []  # rule off: no task
+    assert tasks(await get_today(api, w), "call_before") == []
 
     r = await put_rules(api, w, call_before=["gabes"])
     assert r.status_code == 200, r.text
@@ -506,17 +460,12 @@ async def test_call_before_lists_confirmed_orders_to_the_chosen_governorates(api
     assert (
         task["key"] == f"call_before:{gabes.id}" and task["order"]["reference"] == gabes.reference
     )
-    # the same order is also one to ship: two things to do, one order
     assert f"order_to_ship:{gabes.id}" in {t["key"] for t in tasks(today)}
 
-    # once it is shipped neither task stays
     gabes_row = await session.get(Order, gabes.id, populate_existing=True)
     await move(session, gabes_row, "shipped", actor_user_id=w.shop.user_id)
     await session.commit()
     assert tasks(await get_today(api, w), "call_before") == []
-
-
-# ---------- caps and tiles ----------
 
 
 async def test_the_lists_are_cut_per_kind_but_the_tiles_count_everything(api, session, w):
@@ -526,24 +475,23 @@ async def test_the_lists_are_cut_per_kind_but_the_tiles_count_everything(api, se
         await order_at(session, w, created=datetime.now(UTC) - timedelta(hours=hours))
     today = await get_today(api, w)
     assert len(tasks(today, "order_to_confirm")) == 2
-    # the oldest ones (the soonest to cancel) are the ones kept
     assert today["tiles"]["to_confirm"] == 3
 
 
 async def test_every_kind_can_show_at_once_in_one_queue(api, session, signup, w):
     mod = await moderator(signup, session)
-    await order_at(session, w)  # order_to_confirm
-    await order_at(session, w, steps=("confirmed",), governorate_code="gabes")  # to ship + call
+    await order_at(session, w)
+    await order_at(session, w, steps=("confirmed",), governorate_code="gabes")
     await put_rules(api, w, call_before=["gabes"])
-    await public_dispute(api, signup, session, w.shop, mod)  # dispute_to_answer
+    await public_dispute(api, signup, session, w.shop, mod)
     session.add(
         ProductComment(
             product_id=w.product.id, author_user_id=w.buyer_id, kind="question", body="Taille ?"
         )
     )
-    done = await finished_order(session, w.shop, w.buyer_id, w.product)  # order_finished
-    await rate(session, w.shop, w.buyer_id, order=done)  # review_to_answer
-    await stock_world(session, w, **{"Presque finie": (2, 0)})  # low_stock
+    done = await finished_order(session, w.shop, w.buyer_id, w.product)
+    await rate(session, w.shop, w.buyer_id, order=done)
+    await stock_world(session, w, **{"Presque finie": (2, 0)})
     await session.commit()
 
     today = await get_today(api, w)
@@ -557,7 +505,6 @@ async def test_every_kind_can_show_at_once_in_one_queue(api, session, signup, w)
         "order_finished",
         "low_stock",
     }
-    # every task has a stable key "<kind>:<id>" and a since
     for t in tasks(today):
         assert t["key"].startswith(t["kind"] + ":") and t["since"]
-    assert M != L  # (the two sizes the helpers use)
+    assert M != L

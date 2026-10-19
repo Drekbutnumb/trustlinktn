@@ -15,7 +15,6 @@ export const str = (v: unknown) => (typeof v === "string" ? v : "");
 export const num = (v: unknown) => (typeof v === "number" ? v : 0);
 export const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 
-/** A titled box of the Infos tab and the lists (drawing `.sp-box` + `.dp-k`). */
 export function Box({
   k,
   extra,
@@ -54,7 +53,6 @@ export function Empty({ text, children }: { text: string; children?: React.React
   );
 }
 
-/** A filter chip ("Toutes", a category, "En stock"). */
 export function chip(on: boolean) {
   return cn(
     "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-bold",
@@ -62,11 +60,9 @@ export function chip(on: boolean) {
   );
 }
 
-/** The owner's small tool buttons on a card (drawing `.sp-tool`). */
 export const TOOL =
   "inline-flex h-7 items-center gap-1.5 rounded-sm border border-line bg-transparent px-2 text-[11.5px] font-bold whitespace-nowrap text-text no-underline hover:bg-panel2";
 
-/** A segmented control's look (drawing `.sp-seg`). */
 export const SEG = "inline-flex rounded-tile border border-line bg-panel p-[3px]";
 export function segButton(on: boolean) {
   return cn(
@@ -75,7 +71,6 @@ export function segButton(on: boolean) {
   );
 }
 
-/** "Voir plus" under a list (the shared LoadMore control, with the store page's words). */
 export function More({
   pagination,
   testId,
@@ -95,7 +90,6 @@ export function More({
   );
 }
 
-/** "tenu par TrustLinkTN": the lock chip of what the store cannot change. */
 export function KeptBy() {
   const t = useTranslations("store.facts");
   return (
@@ -106,7 +100,6 @@ export function KeptBy() {
   );
 }
 
-/** Public text with its masked parts: a bar nobody sees through ("Numéro masqué"). */
 export function Masked({ segments }: { segments: Segment[] }) {
   const t = useTranslations("store.mask");
   return (

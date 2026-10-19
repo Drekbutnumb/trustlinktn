@@ -27,11 +27,6 @@ const place = (f: Frac): React.CSSProperties => ({
   height: pct(f.h),
 });
 
-/**
- * The image large with its zones over it. The zones are placed in shares of the image, so they
- * follow the zoom; a drag on the image draws a new zone (its shares become the image's own pixels
- * when it is sent). "masked" shows the confirmed zones solid, as the published copy will.
- */
 export function Stage({
   src,
   alt,
@@ -124,7 +119,6 @@ export function Stage({
         }}
         data-testid="mask-area"
       >
-        {/* A signed, short-lived link to the original (staff access, logged by the API). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
@@ -244,7 +238,6 @@ function BoxMark({
   );
 }
 
-/** In place of the image when its link expired or the file is not an image the browser shows. */
 export function StageBroken({ onReload }: { onReload: () => void }) {
   const t = useTranslations("modEvidence.tool");
   return (

@@ -1,17 +1,3 @@
-"""The delivery board of a store (DLV-4; drawing `dashboard-desktop`, tab Livraison).
-
-One answer for the four sections: the companies the store works with, the parcels on their way,
-the parcels that come back, and the money the companies hold. Two ticks, both the store's own:
-"the carrier paid it back" and "the parcel came back" (its stock goes on sale again).
-
-Rules that bite:
-- no money passes through the site: the cash is paid to the carrier by the buyer at the door, and
-  the store ticks what the carrier paid back (one tick per parcel, never undone);
-- only the store's own orders; a buyer's phone and address never appear (a place is the
-  governorate and the city, as on the store's order list);
-- every tick is written to the audit log.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -66,8 +52,6 @@ class DeliveryBoardService:
     async def _int(self, key: str) -> int:
         return int(await get_setting(self.s, key))
 
-    # ---------- the board ----------
-
     async def board(self, user: User) -> DeliveryBoardOut:
         ref = await require_my_verified_store(self.s, user)
         pid = ref.profile.id
@@ -94,8 +78,6 @@ class DeliveryBoardService:
     async def _carriers(
         self, pid: uuid.UUID, now: datetime, over_days: int, carriers: dict[str, Carrier]
     ) -> list[BoardCarrierOut]:
-        """The companies the store works with: one with a parcel on its way, cash waiting, or a
-        parcel shipped with it in the last `store_board_carrier_days` days."""
         over = since_delivered_sql() < now - timedelta(days=over_days)
         seen_since = now - timedelta(days=await self._int("store_board_carrier_days"))
         rows = (
@@ -127,7 +109,6 @@ class DeliveryBoardService:
         return sorted(out, key=lambda c: c.name.lower())
 
     async def _transit(self, pid, now, limit, carrier_ref, place) -> list[BoardTransitOut]:
-        """The parcels shipped and not delivered yet, the oldest first."""
         shipped = func.coalesce(Order.shipped_at, Order.updated_at)
         rows = await self.s.scalars(
             select(Order)
@@ -149,8 +130,6 @@ class DeliveryBoardService:
         ]
 
     async def _returns(self, pid, now, limit, place) -> list[BoardReturnOut]:
-        """The parcels on their way back first (oldest first), then the ones that came back in
-        the last `store_board_returns_days` days (newest first)."""
         since = now - timedelta(days=await self._int("store_board_returns_days"))
         marked = func.coalesce(Order.closed_at, Order.updated_at)
         back = Order.return_received_at.is_not(None)
@@ -183,7 +162,6 @@ class DeliveryBoardService:
         ]
 
     async def _cash(self, pid, now, over_days, carrier_ref) -> BoardCashOut:
-        """The money the companies hold for the store: totals, and the parcels waiting."""
         since = since_delivered_sql()
         waiting, late = (
             await self.s.execute(
@@ -226,14 +204,9 @@ class DeliveryBoardService:
             ],
         )
 
-    # ---------- "the carrier paid it back" ----------
-
     async def remitted(
         self, user: User, order_id: uuid.UUID, amount: Decimal | None
     ) -> RemittedOut:
-        """The carrier paid this parcel's cash back to the store. `409 already_remitted` the second
-        time, `409 not_remittable` unless the order is delivered, paid at delivery and carried by a
-        company, `422 invalid_amount` for more than the buyer paid."""
         _, order = await store_order(self.s, user, order_id, lock=True)
         if order.remitted_at is not None:
             raise AlreadyRemittedError("this parcel was already marked as paid back")
@@ -263,17 +236,11 @@ class DeliveryBoardService:
         )
 
     async def _waiting(self, order: Order) -> bool:
-        """The order is one whose cash a company holds (the same condition as the board)."""
         stmt = select(Order.id).where(Order.id == order.id, cash_waiting_sql())
         found = await self.s.scalar(stmt)
         return found is not None
 
-    # ---------- "the parcel came back" ----------
-
     async def came_back(self, user: User, order_id: uuid.UUID) -> CameBackOut:
-        """A returned (or refused) parcel reached the shop: its date is kept and the quantities of
-        its lines are on sale again if they were not yet. Twice is fine (the first date stays).
-        `409 not_returned` for an order that is not on its way back."""
         _, order = await store_order(self.s, user, order_id, lock=True)
         if order.status not in BACK_STATUSES:
             raise NotReturnedError("this order is not a parcel on its way back")
@@ -281,7 +248,7 @@ class DeliveryBoardService:
         if order.return_received_at is None:
             order.return_received_at = now
             if order.source == "market":
-                await give_stock_back(self.s, order, now)  # once: a line already given back stays
+                await give_stock_back(self.s, order, now)
             audit(
                 self.s,
                 user.id,

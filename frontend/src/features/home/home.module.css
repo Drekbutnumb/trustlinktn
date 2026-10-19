@@ -1,9 +1,3 @@
-/*
- * The home page (docs/design/home-desktop.dc.html). Colours, radii and easing are tokens
- * (src/styles/tokens.css); the drawing's own sizes stay as drawn. The global reduced-motion switch
- * stops every animation here.
- */
-
 .k {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -276,7 +270,6 @@
 
 .ending[data-tone="moderator"] {
   border-inline-start-color: var(--blue);
-  /* the theme-aware blue as text (--blue is 2.6:1 on the light page) */
   color: var(--step-blue);
 }
 
@@ -353,9 +346,6 @@
   font-weight: 700;
 }
 
-/* The active tab's red underline is one bar gliding from tab to tab (TabInk, components/motion):
-   3px, 14px inside the tab, on the row's line. */
-
 .day {
   display: flex;
   align-items: center;
@@ -412,7 +402,6 @@
   box-shadow: inset 0 0 0 1px var(--line-hi);
 }
 
-/* The right column (drawing .hm-right): sections 16px apart, no rules between them, 4px inset. */
 .side {
   margin-top: 16px;
   padding: 0 4px;
@@ -422,7 +411,6 @@
   margin-top: 0;
 }
 
-/* The column's one raised card ("VOS ÉCHÉANCES"), with the drawing's top highlight (.hm-hi). */
 .sideCard {
   position: relative;
   overflow: hidden;

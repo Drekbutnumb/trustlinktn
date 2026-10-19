@@ -1,14 +1,5 @@
 "use client";
 
-/**
- * One field of the profile form (drawing: step 3 grid): the label row with its privacy pill
- * ("privé" filled grey + padlock, "public" outlined + eye), the 50px input with its leading
- * icon (or the mono "@" of the nickname), an optional trailing part (eye toggle, match check)
- * and the line under it (hint, live status or error).
- *
- * The input itself is passed by the caller (it owns value, handlers and aria); `inputClass()`
- * gives it the drawing's look and the border of its state.
- */
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -17,11 +8,6 @@ import { cn } from "@/lib/utils";
 
 export type Privacy = "private" | "public";
 
-/**
- * Border of a field (drawing): `ok` green, `warn` amber (a format the server would refuse),
- * `error` red (taken, refused by the server), `bad` the softer red of a password that does not
- * pass yet.
- */
 export type FieldTone = "neutral" | "ok" | "warn" | "error" | "bad";
 
 const TONE_BORDER: Record<FieldTone, string> = {
@@ -34,11 +20,8 @@ const TONE_BORDER: Record<FieldTone, string> = {
 
 export interface InputClassOptions {
   tone?: FieldTone;
-  /** JetBrains Mono (nickname, passwords, store link) instead of IBM Plex Sans. */
   mono?: boolean;
-  /** Leading room: 42px for an icon, 34px for the "@". */
   lead?: "icon" | "at" | "none";
-  /** Trailing room for the eye toggle (50px) or the match check (44px). */
   trail?: "toggle" | "check" | "none";
 }
 
@@ -77,20 +60,14 @@ export function PrivacyPill({ privacy }: { privacy: Privacy }) {
 }
 
 export interface FieldProps {
-  /** The input's id (the label points at it). */
   id: string;
   label: string;
   privacy?: Privacy;
-  /** Leading icon, or `"at"` for the nickname's mono "@". */
   lead?: IconName | "at";
-  /** Leading icon size (drawing: 17 for user / mail, 16 for the padlock). */
   leadSize?: number;
   leadStrokeWidth?: number;
-  /** Extra classes of the input's wrapper (the shake of a refused nickname). */
   controlClassName?: string;
-  /** Things drawn over the input's end (eye toggle, match check, platform chip). */
   trailing?: ReactNode;
-  /** The line under the input (hint, status, error). */
   note?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -141,7 +118,6 @@ export function Field({
   );
 }
 
-/** The grey hint under a field. */
 export function FieldHint({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <span id={id} className="text-[12.5px] leading-[1.4] text-muted">
@@ -150,7 +126,6 @@ export function FieldHint({ id, children }: { id?: string; children: ReactNode }
   );
 }
 
-/** A server (or format) error under a field: announced when it appears. */
 export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <span

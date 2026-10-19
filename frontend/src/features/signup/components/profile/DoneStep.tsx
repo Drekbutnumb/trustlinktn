@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * The ending card's body (the card shell and its title are the step stack's): the buyer's
- * "Compte créé", the "Vérifiez votre boutique" of a store with a page elsewhere (the code in its
- * bio, or a screenshot) or the "Confirmez votre e-mail" of a store born here, from the sign-up
- * result.
- */
 import { BuyerEnding } from "./BuyerEnding";
 import { NativeStoreEnding } from "./NativeStoreEnding";
 import { StoreEnding } from "./StoreEnding";

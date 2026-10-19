@@ -29,12 +29,6 @@ type Row =
   | { from: "recent"; id: string; name: string | null; r: RecentAccount }
   | { from: "appeals"; id: string; name: null; kind: string | null; at: string };
 
-/**
- * The list of the page: the accounts this moderator opened lately (this browser only) and the
- * accounts with a sanction appeal waiting (oldest first, with its age), a search inside the list,
- * J / K to move, Enter to open. Full width until an account is opened (`wide`), then the start
- * column beside it; empty, the page's empty state with the oldest appeal to open.
- */
 export function AccountList({
   wide = false,
   recent,
@@ -245,7 +239,6 @@ export function AccountList({
                         : "text-muted",
                     )}
                   >
-                    {/* an account opened after this list was drawn reads "now", not "in 1 s" */}
                     {format.relativeTime(
                       new Date(
                         Math.min(row.from === "recent" ? row.r.at : Date.parse(row.at), now),

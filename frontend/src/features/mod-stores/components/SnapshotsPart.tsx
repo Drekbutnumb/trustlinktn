@@ -14,11 +14,6 @@ import { useUrlParams, type Loaded } from "../kit/hooks";
 import { shortId } from "../kit/logic";
 import { ErrorLine, SectionHead } from "../kit/parts";
 
-/**
- * Store pages seen by the automation: open one now (the API keeps the HTML and a screenshot), read
- * a snapshot again by its id (`?id=` keeps it in the URL), the snapshots of the verifications that
- * wait, and what was opened during this visit.
- */
 export function SnapshotsPart({ ownership }: { ownership: Loaded<OwnershipItem[]> }) {
   const t = useTranslations("modStores");
   const url = useUrlParams();
@@ -98,7 +93,6 @@ function Panel({ children, testId }: { children: React.ReactNode; testId?: strin
   );
 }
 
-/** Open a store page now (10 to 30 s): the radar turns while the automation works. */
 function TakeForm({ onTaken }: { onTaken: (h: HeldSnapshot) => void }) {
   const t = useTranslations("modStores");
   const errorText = useErrorText();
@@ -165,7 +159,6 @@ function TakeForm({ onTaken }: { onTaken: (h: HeldSnapshot) => void }) {
   );
 }
 
-/** Read a snapshot again by its id. */
 function ByIdForm({ onOpen }: { onOpen: (id: string) => void }) {
   const t = useTranslations("modStores");
   const [text, setText] = useState("");
@@ -202,7 +195,6 @@ function ByIdForm({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-/** A short list of snapshots to open (related to the queue, or opened this visit). */
 function Picks({
   title,
   none,

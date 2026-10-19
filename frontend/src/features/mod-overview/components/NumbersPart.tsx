@@ -29,11 +29,6 @@ import { BarList } from "./BarList";
 import { DayChart } from "./DayChart";
 import { ErrorLine, SectionHead } from "./parts";
 
-/**
- * "Chiffres": the platform's numbers (`GET /admin/stats`) and its days
- * (`GET /admin/stats/timeseries`), administrators only; every staff member keeps the last 24 hours
- * the briefing gives. Counts only, never people.
- */
 export function NumbersPart({
   stats,
   briefing,
@@ -104,7 +99,6 @@ export function NumbersPart({
   );
 }
 
-/** The counters: accounts, claims, lookups, sanctions, and the counts behind them. */
 function Platform({ s }: { s: Stats }) {
   const t = useTranslations("modOverview");
   const lookups = sumOf(s.lookups_24h);
@@ -205,7 +199,6 @@ function Platform({ s }: { s: Stats }) {
   );
 }
 
-/** The period's claims by type, platform and direction, the outcomes, the first-decision time. */
 function Totals({ ts }: { ts: Timeseries }) {
   const t = useTranslations("modOverview");
   const words = useLookupWords();

@@ -12,8 +12,6 @@ import { CaseLink, LABEL, Section, StatusChip, When } from "./parts";
 
 type Reason = MarketReport["reasons"][number];
 
-/** A report reason in the reader's language (a code the app doesn't know shows the database's
- * word in the reader's language, else the API's label). */
 export function useReasonLabel(): (code: string, label?: string) => string {
   const t = useTranslations("modMarket.reasons");
   const lookups = useLookupWords();
@@ -23,11 +21,6 @@ export function useReasonLabel(): (code: string, label?: string) => string {
       : lookups.named("reportReasons", code, label);
 }
 
-/**
- * Every report on the content (any state, oldest first, as the API sends them): the reasons with
- * their share, then each report with its note and, once decided, when and with which words. The
- * people who reported are never shown (the API doesn't give them).
- */
 export function ReportsBlock({ item }: { item: MarketReport }) {
   const t = useTranslations("modMarket");
   const reason = useReasonLabel();
@@ -99,7 +92,6 @@ export function ReportsBlock({ item }: { item: MarketReport }) {
   );
 }
 
-/** The account behind the content (a comment's author, a product's owner): facts, never a number. */
 export function AuthorBlock({ item }: { item: MarketReport }) {
   const t = useTranslations("modMarket.author");
   const a = item.author;

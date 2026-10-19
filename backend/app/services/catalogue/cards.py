@@ -1,15 +1,3 @@
-"""The Marché's product card (CAT-6), built in batch for a whole page: one query per kind of data
-(stores, photos, stock, comments, price history, the reader's own state), never one per product.
-
-The same builder serves the Marché list, the search, "other products of this store" under a product
-and the card a community post shows when it shares a product (COM-4): the card is always live
-(today's price and stock). Facts only: a tier describes the evidence state of the store, a total is
-price + delivery, a price drop is the old and the new price.
-
-The reader's governorate (`reader_governorate`): the one asked for, else the one kept in
-`users.preferences["market_governorate"]`, else none (no totals).
-"""
-
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Sequence
@@ -71,7 +59,6 @@ GOVERNORATE_PREFERENCE = "market_governorate"
 
 
 def money(value: Any) -> Decimal | None:
-    """A TND amount with three decimals (the millime), from a Decimal, a number or a string."""
     if value is None:
         return None
     try:
@@ -83,8 +70,6 @@ def money(value: Any) -> Decimal | None:
 async def reader_governorate(
     session: AsyncSession, viewer: User | None, asked: str | None = None
 ) -> str | None:
-    """The governorate totals are computed for: the one asked for (`422 unknown_governorate` when
-    it is not a governorate), else the reader's saved one, else none."""
     if asked:
         place = await session.get(Governorate, asked.strip().lower())
         if place is None or not place.active:
@@ -99,20 +84,16 @@ async def reader_governorate(
 
 
 def excerpt_of(description: str | None, limit: int) -> str:
-    """The first `limit` characters of a description on one line, cut at a word ("" when none)."""
     text = " ".join((description or "").split())
     if limit <= 0 or len(text) <= limit:
         return text if limit > 0 else ""
     cut = text[:limit]
-    if text[limit] != " " and " " in cut:  # the cut falls inside a word: drop that word
+    if text[limit] != " " and " " in cut:
         cut = cut[: cut.rindex(" ")]
     return cut.rstrip(" ,;:.-")
 
 
 class OptionVocabulary:
-    """The option axes and their values (colours, sizes, storage...): small tables, read once per
-    session (`lookups.lookup_rows`: plain rows with the models' attribute names)."""
-
     def __init__(self, axes: dict[str, Any], values: dict[tuple[str, str], Any]):
         self.axes = axes
         self.values = values
@@ -132,13 +113,11 @@ class OptionVocabulary:
         return (value.sort if value is not None else 10_000, code)
 
 
-_BUILT = "market_cards_built"  # session.info: the cards an answer already built (`cards_built`)
+_BUILT = "market_cards_built"
 
 
 @dataclass
 class _Built:
-    """Cards already built for one reader while an answer is put together."""
-
     viewer_id: uuid.UUID | None
     governorate: str | None
     s3_public: Any
@@ -146,7 +125,6 @@ class _Built:
     cards: dict[uuid.UUID, MarketCardOut]
 
     def serves(self, builder: "MarketCards") -> bool:
-        """The same reader, the same governorate (the totals) and the same links."""
         return (
             self.viewer_id == (builder.viewer.id if builder.viewer is not None else None)
             and self.governorate == builder.governorate
@@ -157,10 +135,6 @@ class _Built:
 
 @contextmanager
 def cards_built(builder: "MarketCards", cards: Iterable[MarketCardOut]) -> Iterator[None]:
-    """While the block runs, a card asked again for the same reader (`_Built.serves`) is the one
-    `builder` already built: the products a store's posts share are often the ones its Vitrine
-    shows, and a card is the same whichever batch it is built in. Only inside the block: a card is
-    live (today's price and stock), never kept past the answer it was built for."""
     info = builder.s.info
     previous = info.get(_BUILT)
     info[_BUILT] = _Built(
@@ -181,18 +155,12 @@ def cards_built(builder: "MarketCards", cards: Iterable[MarketCardOut]) -> Itera
 
 @dataclass(frozen=True)
 class KnownStore:
-    """What an answer already holds about a store: its profile and its details (the very rows the
-    session would give again) and its evidence tier (`LookupService.side_facts_many`, read for its
-    facts record). The store's line on a card takes them instead of reading them again."""
-
     profile: Profile
     details: StoreDetails | None
     tier: str
 
 
 class MarketCards:
-    """Turns published products into `MarketCardOut`, for one reader."""
-
     def __init__(
         self,
         session: AsyncSession,
@@ -214,8 +182,6 @@ class MarketCards:
         self._vocab: OptionVocabulary | None = None
         self._ttl: int | None = None
         self._quotes: dict[tuple[uuid.UUID, str, str], Any] = {}
-
-    # ---------- small shared reads ----------
 
     async def vocabulary(self) -> OptionVocabulary:
         if self._vocab is None:
@@ -246,7 +212,6 @@ class MarketCards:
     async def product_media(
         self, product_ids: Sequence[uuid.UUID], limit: int | None = None
     ) -> dict[uuid.UUID, list[Media]]:
-        """Ready photos of the products, in the store's order (at most `limit` each)."""
         out: dict[uuid.UUID, list[Media]] = defaultdict(list)
         if not product_ids:
             return out
@@ -275,12 +240,7 @@ class MarketCards:
             out[v.product_id].append(v)
         return out
 
-    # ---------- stores ----------
-
     async def stores(self, profile_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, MarketStoreOut]:
-        """The stores' public lines (name, page, how verified, evidence tier): a fixed number of
-        queries for any number of stores. The tier follows exactly the lookup's rules. What the
-        answer already holds (`known_stores`) is not read again."""
         ids = list(dict.fromkeys(profile_ids))
         if not ids:
             return {}
@@ -335,19 +295,13 @@ class MarketCards:
             )
         return out
 
-    # ---------- delivery ----------
-
     async def delivery(self, product: Product, price: Decimal) -> MarketDeliveryOut | None:
-        """Delivery to the reader's governorate, or None without one. A store with no delivery set
-        up, or a governorate it does not serve (or this product excludes), says
-        `delivered: false`."""
         gov = self.governorate
         if gov is None:
             return None
         key = (product.profile_id, gov, product.parcel_size_code)
         if key not in self._quotes:
             try:
-                # the parcel size adds the store's supplement (volumineux, moyen)
                 self._quotes[key] = await StoreDeliveryService(self.s).quote(
                     product.profile_id, gov, product.parcel_size_code
                 )
@@ -366,8 +320,6 @@ class MarketCards:
             total=(price + fee).quantize(CENT),
             delay_days=quote.delay_days,
         )
-
-    # ---------- the reader ----------
 
     async def viewer_state(
         self, products: Sequence[Product]
@@ -411,8 +363,6 @@ class MarketCards:
             )
         return out
 
-    # ---------- facts about the products ----------
-
     async def comment_counts(self, product_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
         if not product_ids:
             return {}
@@ -426,8 +376,6 @@ class MarketCards:
     async def price_drops(
         self, product_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, MarketPriceDropOut]:
-        """The latest price change of each product when it lowered the price, within
-        `market_price_drop_days`."""
         if not product_ids:
             return {}
         days = int(await get_setting(self.s, "market_price_drop_days"))
@@ -447,7 +395,7 @@ class MarketCards:
         seen: set[uuid.UUID] = set()
         for event in rows:
             if event.product_id in seen:
-                continue  # only the latest change counts
+                continue
             seen.add(event.product_id)
             old, new = money(event.data.get("old")), money(event.data.get("new"))
             if old is not None and new is not None and new < old:
@@ -458,7 +406,6 @@ class MarketCards:
     def stock_facts(
         variants: Sequence[ProductVariant], vocab: OptionVocabulary
     ) -> tuple[list[MarketColourOut], list[MarketSizeOut], bool]:
-        """(colours in stock, sizes with their stock, sold out) from a product's live variants."""
         colours: dict[str, str | None] = {}
         sizes: dict[tuple[str, str], bool] = {}
         sold_out = not any(v.stock > 0 for v in variants)
@@ -479,11 +426,7 @@ class MarketCards:
             sold_out,
         )
 
-    # ---------- the cards ----------
-
     async def cards(self, products: Sequence[Product]) -> list[MarketCardOut]:
-        """Cards for a list, in the given order. A card the answer already built for this reader
-        (`cards_built`) is taken as it is; only the others are built."""
         if not products:
             return []
         built = self.s.info.get(_BUILT)
@@ -510,7 +453,6 @@ class MarketCards:
         states = await store_states(self.s, [p.profile_id for p in products])
         terms = await terms_of(self.s, products)
         excerpt_chars = int(await get_setting(self.s, "market_card_excerpt_chars"))
-        # facts from orders, comments and the photo registry (card_facts.py)
         minimum = await as_pictured_minimum(self.s)
         pictured = await as_pictured_counts(self.s, ids)
         words = await first_words(self.s, ids, self.viewer, excerpt_chars)

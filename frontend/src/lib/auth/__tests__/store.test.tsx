@@ -52,7 +52,6 @@ describe("createAuthStore", () => {
     store.reset();
     expect(listener).toHaveBeenCalledTimes(4);
     expect(store.getSnapshot().status).toBe("unknown");
-    // Nothing is persisted.
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
   });

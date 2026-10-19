@@ -1,5 +1,3 @@
-"""Worker function of the notifications sent outside the app (added to WorkerSettings)."""
-
 import uuid
 
 from app.core.config import get_settings
@@ -22,8 +20,6 @@ async def deliver_notification_job(
     numbers: dict[str, int] | None = None,
     url: str | None = None,
 ) -> str:
-    """ "notification.deliver": one neutral message on WhatsApp (SMS when WhatsApp cannot), by
-    e-mail or to her phones (push), if she still wants it (services/preferences/send.py)."""
     from app.services.preferences.send import deliver
     from app.services.push.expo import get_push_sender
 

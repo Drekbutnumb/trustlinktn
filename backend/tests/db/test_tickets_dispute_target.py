@@ -1,9 +1,3 @@
-"""The dispute page's "Signaler une info personnelle visible" (website holes 2026-10-16): a ticket
-subject `personal_info` that points at a PUBLIC dispute. A party names it by its claim id; anyone
-else by its public link (no claim id is ever public), and the link becomes the dispute. A private
-claim, an unknown case or a link that is not a dispute's page is refused. "Lequel, exactement ?"
-offers the public disputes the account filed or follows, by case number only."""
-
 import uuid
 
 import pytest
@@ -53,7 +47,7 @@ async def test_a_reader_reports_a_public_dispute_by_its_public_link(
     link = f"http://127.0.0.1:3100/ar/disputes/{w.case.lower()}?from=menu#thread"
     r = await api.post(TICKETS, json=personal(target_url=link), headers=w.reader)
     assert r.status_code == 201, r.text
-    assert r.json()["target_label"] == w.case  # the case number, never the title
+    assert r.json()["target_label"] == w.case
     [row] = await tickets_of(session, w.reader_id)
     assert (row.target_type, row.target_id, row.target_url) == (
         "dispute",
@@ -63,7 +57,6 @@ async def test_a_reader_reports_a_public_dispute_by_its_public_link(
     mine = (await api.get(TICKETS, headers=w.reader)).json()["items"]
     assert mine[0]["target_label"] == w.case
 
-    # the moderators see it linked to the public page
     staff, _ = await make_staff(signup, session)
     r = await api.get(f"{API}/admin/tickets/{row.id}", headers=staff)
     assert r.status_code == 200, r.text
@@ -80,7 +73,7 @@ async def test_a_party_reports_by_the_claim_id_and_may_report_its_own_dispute(
     api, signup, session, verified_stores
 ):
     w = await world(api, signup, session, verified_stores)
-    for headers in (w.buyer, w.owner):  # the buyer and the store: no "this one is yours"
+    for headers in (w.buyer, w.owner):
         r = await api.post(
             TICKETS,
             json=personal(target_type="dispute", target_id=w.claim_id),
@@ -88,7 +81,6 @@ async def test_a_party_reports_by_the_claim_id_and_may_report_its_own_dispute(
         )
         assert r.status_code == 201, r.text
         assert r.json()["target_label"] == w.case
-    # a party's own link (the claim id in the path) names it too
     r = await api.post(
         TICKETS,
         json=personal(target_url=f"https://trustlink.tn/disputes/{w.claim_id}"),
@@ -100,7 +92,6 @@ async def test_a_party_reports_by_the_claim_id_and_may_report_its_own_dispute(
 
 async def test_only_a_public_dispute_can_be_named(api, signup, session, verified_stores):
     w = await world(api, signup, session, verified_stores)
-    # a second claim, not reviewed yet: private, no case number
     other, _ = await signup("22333444")
     ids = await evidence_ids(api, other, *DIFFERENT_PRODUCT)
     body = claim_body(ids, target={"type": "profile", "value": w.store.url})
@@ -119,7 +110,7 @@ async def test_only_a_public_dispute_can_be_named(api, signup, session, verified
         assert r.status_code == 422 and code(r) == "invalid_target", (payload, r.text)
     r = await api.post(TICKETS, json=personal(), headers=w.reader)
     assert r.status_code == 422 and code(r) == "target_required"
-    assert await tickets_of(session, w.reader_id) == []  # a refusal writes nothing
+    assert await tickets_of(session, w.reader_id) == []
 
 
 async def test_which_one_offers_the_public_disputes_filed_or_followed(
@@ -135,11 +126,10 @@ async def test_which_one_offers_the_public_disputes_filed_or_followed(
         w.case,
         "follow",
     )
-    assert item["sub"] is None  # never the buyer, never the title
+    assert item["sub"] is None
     [mine] = await suggested(api, w.buyer)
     assert (mine["id"], mine["via"]) == (w.claim_id, "mine")
 
-    # unfollowed: gone; a pick of the list is sent back as target_id
     assert (await api.delete(follow_url(w.case), headers=w.reader)).status_code == 200
     assert await suggested(api, w.reader) == []
     r = await api.post(

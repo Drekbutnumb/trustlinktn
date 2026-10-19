@@ -9,11 +9,6 @@ import { moderationHref } from "@/lib/routes";
 import type { Proof } from "../api";
 import { useNow } from "./parts";
 
-/**
- * The proof files of a ticket: private originals the API hands staff as short-lived links (each
- * opening is audited). A picture shows as a thumbnail; every file has its evidence page. When the
- * links expire, "Nouveaux liens" asks the API again.
- */
 export function ProofList({
   proofs,
   loadedAt,

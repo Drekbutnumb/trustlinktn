@@ -1,11 +1,3 @@
-/**
- * The reader's preferences on the phone: the language, light / dark and reduced motion (the
- * website's language pill and sun / moon switch, in every page's title row, guests too).
- *
- * - `PreferencesCard`: the controls themselves (the Profil tab shows them inline);
- * - `PreferencesSheet`: the same controls in a sheet, for screens without Profil (a guest);
- * - `PreferencesButton`: the 44 px globe button of a title row that opens the sheet.
- */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -54,7 +46,6 @@ export function PreferencesSheet({ open, onClose }: { open: boolean; onClose: ()
   );
 }
 
-/** The globe of a title row: opens the preferences sheet. */
 export function PreferencesButton({ testID = "prefs-open" }: { testID?: string }) {
   const tPrefs = useTranslations("app.prefs");
   const theme = useTheme();
@@ -87,7 +78,6 @@ export function PreferencesButton({ testID = "prefs-open" }: { testID?: string }
   );
 }
 
-/** A globe (the language), drawn like the kit's 24 x 24 stroke icons (the kit has none). */
 function Globe({ size, color }: { size: number; color: string }) {
   return (
     <Svg

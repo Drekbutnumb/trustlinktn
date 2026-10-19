@@ -1,17 +1,8 @@
-/**
- * Moderation › Réclamations, as data: the queues, the row badges, the list filters and sorts, the
- * age colours, the keyboard, the decisions and their ready reasons, the parts of a case. Adding one
- * is adding one item here (and its words in messages/mod-claims.json). Pure functions only: they
- * are tested in __tests__/data.test.ts.
- */
 import type { IconName } from "@/components/ui";
 import type { Reference } from "@/lib/api";
 
 import type { ClaimCase, ClaimSummary, QueueItem, QueueStage } from "./api";
 
-/* ---------------------------------------------------------------- the queues */
-
-/** The queues of `GET /moderation/claims`, in the order a moderator works through them. */
 export const STAGES: readonly QueueStage[] = [
   "submitted",
   "final_review",
@@ -21,10 +12,8 @@ export const STAGES: readonly QueueStage[] = [
 
 export const DEFAULT_STAGE: QueueStage = "submitted";
 
-/** How many claims one queue call brings (the API's maximum): a full page shows "200+". */
 export const QUEUE_LIMIT = 200;
 
-/** The list looks for new claims this often while the page is visible. */
 export const QUEUE_POLL_MS = 60_000;
 
 export function asStage(value: string | null | undefined): QueueStage {
@@ -33,15 +22,11 @@ export function asStage(value: string | null | undefined): QueueStage {
     : DEFAULT_STAGE;
 }
 
-/** A queue's count as shown on its button: the real length, "200+" when the page is full. */
 export function countLabel(n: number | undefined, limit = QUEUE_LIMIT): string | undefined {
   if (n === undefined) return undefined;
   return n >= limit ? `${limit}+` : String(n);
 }
 
-/* ---------------------------------------------------------------- the age of a row */
-
-/** After how many hours a waiting claim turns amber (warn), then red (late). */
 export const AGE_THRESHOLDS_H = { warn: 24, late: 72 } as const;
 
 export type AgeLevel = "fresh" | "warn" | "late";
@@ -58,22 +43,16 @@ export function ageLevel(
   return "fresh";
 }
 
-/**
- * The colour of an age (tokens). Kept for the record: the rows now write every age in muted mono
- * and only the word "en retard" in red (`isLate`).
- */
 export const AGE_TONE: Record<AgeLevel, string> = {
   fresh: "text-muted",
   warn: "text-warn-text",
   late: "text-red-text",
 };
 
-/** A wait past the "late" threshold: the only age the page marks (the word "en retard" in red). */
 export function isLate(fromIso: string, nowMs: number): boolean {
   return ageLevel(fromIso, nowMs) === "late";
 }
 
-/** Since when a row waits: the request date in the "more evidence" queue, else the filing date. */
 export function waitingSince(item: QueueItem, stage: QueueStage): string {
   if (stage === "evidence_requested" && item.more_evidence_requested_at)
     return item.more_evidence_requested_at;
@@ -82,19 +61,15 @@ export function waitingSince(item: QueueItem, stage: QueueStage): string {
   return item.claim.created_at;
 }
 
-/* ---------------------------------------------------------------- the badges of a row */
-
 export type BadgeTone = "neutral" | "strong" | "accent" | "green" | "warn" | "faint";
 
 export interface BadgeDef {
   id: string;
   icon: IconName;
   tone: BadgeTone;
-  /** 0 = not shown; the number goes into the words (`badges.<id>` with `{n}`). */
   count: (item: QueueItem) => number;
 }
 
-/** What the API says about a row, as badges (in this order). */
 export const BADGES: readonly BadgeDef[] = [
   {
     id: "fast_track",
@@ -126,8 +101,6 @@ export function badgesOf(item: QueueItem): { def: BadgeDef; n: number }[] {
   return BADGES.map((def) => ({ def, n: def.count(item) })).filter((b) => b.n > 0);
 }
 
-/* ---------------------------------------------------------------- filters, sorts, search */
-
 export interface FilterDef {
   id: string;
   test: (item: QueueItem) => boolean;
@@ -136,7 +109,6 @@ export interface FilterDef {
 const hasBadge = (id: string) => (item: QueueItem) =>
   (BADGES.find((b) => b.id === id)?.count(item) ?? 0) > 0;
 
-/** The list's chips (counted on the loaded queue); "all" first. */
 export const FILTERS: readonly FilterDef[] = [
   { id: "all", test: () => true },
   { id: "unassigned", test: (q) => !q.assigned },
@@ -157,7 +129,6 @@ export function filterCounts(items: readonly QueueItem[]): Record<string, number
 export const SORTS = ["oldest", "newest", "evidence", "target"] as const;
 export type SortId = (typeof SORTS)[number];
 
-/** The API gives the oldest first; the other orders are applied to the loaded queue. */
 export function sortItems(
   items: readonly QueueItem[],
   sort: SortId,
@@ -186,7 +157,6 @@ function fold(s: string): string {
     .toLowerCase();
 }
 
-/** The search box: title, case number, claim id, type code (accents and case ignored). */
 export function matchesSearch(item: QueueItem, query: string): boolean {
   const q = fold(query.trim());
   if (!q) return true;
@@ -196,7 +166,6 @@ export function matchesSearch(item: QueueItem, query: string): boolean {
   );
 }
 
-/** The list as shown: search, chip filter, order. */
 export function visibleItems(
   items: readonly QueueItem[],
   opts: { query: string; filter: string; sort: SortId; stage: QueueStage },
@@ -209,7 +178,6 @@ export function visibleItems(
   );
 }
 
-/** The case to open after `id` once it leaves the queue: the next one, else the one before. */
 export function nextAfter(ids: readonly string[], id: string | null): string | null {
   if (!ids.length) return null;
   const at = id ? ids.indexOf(id) : -1;
@@ -217,7 +185,6 @@ export function nextAfter(ids: readonly string[], id: string | null): string | n
   return ids[at + 1] ?? ids[at - 1] ?? null;
 }
 
-/** J / K: the row below or above (stays on the ends). */
 export function moveCursor(
   ids: readonly string[],
   current: string | null,
@@ -229,10 +196,7 @@ export function moveCursor(
   return ids[Math.min(ids.length - 1, Math.max(0, at + step))]!;
 }
 
-/** The short form of an id (one rule for every staff page). */
 export { shortId } from "@/lib/ids";
-
-/* ---------------------------------------------------------------- the decisions */
 
 export type DecisionId =
   | "approve"
@@ -247,34 +211,26 @@ export type DecisionId =
 
 export interface DecisionDef {
   id: DecisionId;
-  /** The key that opens it (lower case; shown with <Kbd>). */
   key: string;
   icon: IconName;
-  /** primary = the main way forward; the others are outline. */
   tone: "primary" | "outline";
-  /** It takes the claim out of this queue: the next case opens after it. */
   leavesQueue: boolean;
-  /** It needs a confirmation window (irreversible or seen by the parties). */
   confirm: boolean;
-  /** When the API accepts it for this claim. */
   when: (c: ClaimSummary) => boolean;
 }
 
 const CLOSED = new Set(["resolved_by_agreement", "closed_by_moderation", "removed_by_moderation"]);
 const PULLABLE = new Set(["submitted", "awaiting_response", "disputed", "unanswered"]);
 
-/** A claim that is over (its status chip gets the green dot, the only green of the page). */
 export function isClosedStatus(status: string): boolean {
   return CLOSED.has(status);
 }
 
-/** A moderator outcome can be recorded while none is, or over the system's "Not answered". */
 export function canRecordOutcome(c: ClaimSummary): boolean {
   if (c.status === "unanswered") return true;
   return c.outcome == null && !CLOSED.has(c.status);
 }
 
-/** The decisions of the sticky bar, in order (adding one = one item + its form in DecisionDialog). */
 export const DECISIONS: readonly DecisionDef[] = [
   {
     id: "approve",
@@ -368,9 +324,6 @@ export function decisionByKey(c: ClaimSummary, key: string): DecisionDef | null 
   return decisionsFor(c).find((d) => d.key === k) ?? null;
 }
 
-/* ---------------------------------------------------------------- written reasons */
-
-/** The API's limits on the written texts (openapi ModeratorOutcomeIn, FinalReviewIn, ...). */
 export const TEXT_LIMITS = {
   outcome: { min: 10, max: 2000 },
   pull_back: { min: 10, max: 2000 },
@@ -389,10 +342,6 @@ export function textValid(kind: TextKind, text: string): boolean {
   return n >= min && n <= max;
 }
 
-/**
- * Ready reasons: one click puts the words in the box, then the moderator edits them. Keyed by
- * the form (outcomes by their category: contested / dismissed).
- */
 export const READY_REASONS: Record<string, readonly string[]> = {
   request_evidence: ["target", "payment", "order", "unreadable", "item", "dates"],
   pull_back: ["target", "edited", "unreadable", "private"],
@@ -403,23 +352,18 @@ export const READY_REASONS: Record<string, readonly string[]> = {
   hide: ["insults", "personal_data", "label_words", "off_topic"],
 };
 
-/** The ready reasons of a form (empty when none). */
 export function readyReasonsFor(form: string): readonly string[] {
   return READY_REASONS[form] ?? [];
 }
 
-/* ---------------------------------------------------------------- reference lists */
-
 type ClaimTypeRef = Reference["claim_types"][number];
 type OutcomeRef = Reference["claim_outcomes"][number];
 
-/** The claim types that fit who reported whom (the API refuses the others: invalid_direction). */
 export function typesFor(ref: Reference | null | undefined, direction: string): ClaimTypeRef[] {
   const all = ref?.claim_types ?? [];
   return all.filter((t) => t.direction === direction || t.direction === "either");
 }
 
-/** The outcomes a moderator sets for this claim, contested first, then dismissed. */
 export function moderatorOutcomes(
   ref: Reference | null | undefined,
   direction: string,
@@ -432,18 +376,13 @@ export function moderatorOutcomes(
     .sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 }
 
-/** A contested outcome needs both sides' answers first (API: 409 not_answered). */
 export function outcomeAllowed(o: OutcomeRef, c: ClaimSummary): boolean {
   return o.category !== "contested" || c.status === "disputed";
 }
 
-/* ---------------------------------------------------------------- the case */
-
-/** The parts of a case, in reading order (each is a section with its anchor). */
 export const CASE_PARTS = ["story", "brief", "entries", "target", "ai", "score", "notes"] as const;
 export type CasePart = (typeof CASE_PARTS)[number];
 
-/** The parts the header links to: the brief only when the API gave one (null: AI module off). */
 export function casePartsOf(c: Pick<ClaimCase, "ai_brief">): CasePart[] {
   return CASE_PARTS.filter((p) => p !== "brief" || !!c.ai_brief);
 }
@@ -458,7 +397,6 @@ export const CASE_PART_ICON: Record<CasePart, IconName> = {
   notes: "pencil",
 };
 
-/** The staff notes are entries of their own type; the thread is everything else, in order. */
 export function splitEntries(c: ClaimCase): {
   thread: ClaimCase["entries"];
   notes: ClaimCase["entries"];
@@ -470,24 +408,14 @@ export function splitEntries(c: ClaimCase): {
   };
 }
 
-/** An entry a moderator may hide: a party's visible answer (never the opening: dismiss instead). */
 export function canHide(e: ClaimCase["entries"][number]): boolean {
   return e.entry_type !== "opening" && e.entry_type !== "moderator_note" && e.status === "visible";
 }
 
-/** Every evidence id of the case, in the thread's order (to number them P1, P2...). */
 export function evidenceOrder(c: ClaimCase): string[] {
   return splitEntries(c).thread.flatMap((e) => e.evidence.map((ev) => ev.id));
 }
 
-/* ---------------------------------------------------------------- the evidence strip */
-
-/**
- * What the automatic check `target_in_evidence` says about one file (the strip's tag): the
- * reported target was read in it, was not, no text could be read, the file is still being read,
- * the check has not run, or the file is the other side's (the check reads the claimant's files
- * only, backend services/ai/checks.py `load_material`).
- */
 export const FILE_CHECKS = [
   "found",
   "not_found",
@@ -498,7 +426,6 @@ export const FILE_CHECKS = [
 ] as const;
 export type FileCheck = (typeof FILE_CHECKS)[number];
 
-/** The brief's reading states that mean "no text to look in". */
 const UNREAD = new Set(["no_text", "failed", "not_read"]);
 
 type CheckSource = Pick<ClaimCase, "ai_checks" | "ai_brief">;
@@ -507,12 +434,10 @@ type StripEvidence = Pick<
   "id" | "processing_status"
 >;
 
-/** The automatic check that looks for the reported target in the text read (null: not run). */
 export function targetCheckOf(c: Pick<ClaimCase, "ai_checks">) {
   return c.ai_checks?.checks.find((x) => x.code === "target_in_evidence") ?? null;
 }
 
-/** The check's result for one file of an entry written by `role`. */
 export function fileCheckOf(c: CheckSource, role: string, ev: StripEvidence): FileCheck {
   if (role !== "claimant") return "reply";
   const check = targetCheckOf(c);
@@ -528,13 +453,11 @@ export function fileCheckOf(c: CheckSource, role: string, ev: StripEvidence): Fi
 
 export interface StripFile {
   ev: ClaimCase["entries"][number]["evidence"][number];
-  /** P<n>, the numbering of the evidence tiles and of the brief. */
   number: number;
   role: string;
   check: FileCheck;
 }
 
-/** Every file of the thread in order, numbered as the tiles, with its check result. */
 export function stripFiles(c: ClaimCase): StripFile[] {
   let n = 0;
   return splitEntries(c).thread.flatMap((e) =>
@@ -542,7 +465,6 @@ export function stripFiles(c: ClaimCase): StripFile[] {
   );
 }
 
-/** How the strip's words name the reported target (`{target, select, ...}` in the messages). */
 export const TARGET_NOUNS = ["phone", "store", "carrier", "wallet", "agent", "other"] as const;
 export type TargetNoun = (typeof TARGET_NOUNS)[number];
 
@@ -555,14 +477,12 @@ const NOUN_OF: Record<string, TargetNoun> = {
   delivery_agent: "agent",
 };
 
-/** The target's kind as the check spells it (`detail_params.target`), else the case's target. */
 export function targetNounOf(c: Pick<ClaimCase, "ai_checks" | "target">): TargetNoun {
   const fromCheck = targetCheckOf(c)?.detail_params?.target;
   const code = typeof fromCheck === "string" ? fromCheck : c.target.type;
   return NOUN_OF[code] ?? "other";
 }
 
-/** The strip's summary: did the check run, in how many of the claimant's files it read the target. */
 export function targetSummary(
   c: Pick<ClaimCase, "ai_checks">,
   files: readonly StripFile[],
@@ -575,16 +495,6 @@ export function targetSummary(
   };
 }
 
-/* ---------------------------------------------------------------- the reasoning brief */
-
-/**
- * The item codes of the reasoning brief (`CaseOut.ai_brief`, backend services/ai/brief.py) the
- * page words itself, by where they appear: what a side says (`say`), what one file shows or does
- * not show (`file`), the differences, what is missing and the questions (`list`). The same code
- * can mean two things in two places (`no_text` on one file, or the list of files without text),
- * hence the groups. An item written by the external AI (`by: "ai"`), or a code the page does not
- * know yet, is shown with the API's own text.
- */
 export const BRIEF_CODES = {
   say: [
     "title",
@@ -653,20 +563,12 @@ export const BRIEF_CODES = {
 
 export type BriefGroup = keyof typeof BRIEF_CODES;
 
-/** The parts of the claim's facts (`say.claim_facts`), in the order they are written. */
 export const CLAIM_FACT_PARTS = ["incident", "amount", "platform", "carrier", "order"] as const;
 
-/** The languages the brief says a text was read in (backend ai/helpers.py detect_language). */
 export const BRIEF_LANGUAGES = ["ar", "derja", "fr", "en"] as const;
 
-/** The status of one file in the brief (anything else is shown as the code). */
 export const BRIEF_FILE_STATUSES = ["read", "no_text", "pending", "failed", "not_read"] as const;
 
-/**
- * Items with more precise words for one of their values: `group.code` → the param that picks
- * them and the key of each value (the item's own key otherwise, e.g. a check stored before the
- * codes). Each key must be in BRIEF_CODES.
- */
 export const BRIEF_VARIANTS: Partial<
   Record<BriefGroup, Record<string, { param: string; keys: Record<string, string> }>>
 > = {
@@ -682,11 +584,6 @@ export const BRIEF_VARIANTS: Partial<
   },
 };
 
-/**
- * The message key of a brief item, or null when the API's own text must be shown (written by the
- * external AI, or a code this page does not know). "No answer yet" without a deadline has its own
- * words, and so do the variants of BRIEF_VARIANTS.
- */
 export function briefKey(
   group: BriefGroup,
   item: { code: string | null; by: string; params?: Record<string, unknown> },
@@ -699,12 +596,6 @@ export function briefKey(
   return (BRIEF_CODES[group] as readonly string[]).includes(code) ? code : null;
 }
 
-/* ---------------------------------------------------------------- the brief's timeline */
-
-/**
- * The codes of the brief's timeline (`BriefTimelineOut.code`, backend brief.py TIMELINE_CODES).
- * `story` is the claimant's own dated event: its text is their words, shown as written.
- */
 export const TIMELINE_CODES = [
   "incident",
   "story",
@@ -720,14 +611,12 @@ export const TIMELINE_CODES = [
 
 export type TimelineCode = (typeof TIMELINE_CODES)[number];
 
-/** A timeline line's code when the page has words for it, else null (the API's text). */
 export function timelineCode(item: { code?: string | null }): TimelineCode | null {
   return (TIMELINE_CODES as readonly string[]).includes(item.code ?? "")
     ? (item.code as TimelineCode)
     : null;
 }
 
-/** Who answers a claim (`respondent` in the brief's values, backend brief.py RESPONDENT_CODES). */
 export const RESPONDENTS = [
   "buyer",
   "delivery_company",
@@ -737,34 +626,23 @@ export const RESPONDENTS = [
   "seller",
 ] as const;
 
-/** Who wrote a timeline entry: the claimant, or the respondent by its kind (else the seller). */
 export function timelineWho(params: Record<string, unknown> | undefined): string {
   if (params?.role === "claimant") return "claimant";
   const r = String(params?.respondent ?? "");
   return (RESPONDENTS as readonly string[]).includes(r) ? r : "seller";
 }
 
-/** A timeline date: a day ("2026-10-01") is written without a time, a date-time with it. */
 export function timelineHasTime(at: string): boolean {
   return /T\d{2}:\d{2}/.test(at);
 }
 
-/* ---------------------------------------------------------------- the brief's summary */
-
-/** The sentences of the rules' summary (`summary_code` case_summary), in order. */
 export const SUMMARY_ANSWERS = ["answered", "not_published", "none"] as const;
 
 export interface SummaryLine {
-  /** modClaims.brief.summary.<key> */
   key: string;
   values: Record<string, string | number>;
 }
 
-/**
- * The rules' summary as message lines (`ClaimBriefOut.summary_params`), or null when the API gave
- * no code (a brief built before the codes: nothing is shown, the facts below say it all).
- * `type` and `facts` are already words (the page's labels).
- */
 export function summaryLines(
   code: string | null | undefined,
   p: Record<string, unknown> | undefined,
@@ -809,13 +687,6 @@ export function summaryLines(
   return lines;
 }
 
-/* ---------------------------------------------------------------- the checks' results */
-
-/**
- * The result codes of the automatic checks (`AiCheckOut.detail_code`, backend checks.py
- * DETAIL_CODES), by check: the page words them (`modClaims.ai.details.<check>.<code>`). A check
- * stored before the codes (null), or a code the page does not know, shows the API's text.
- */
 export const CHECK_DETAIL_CODES = {
   target_in_evidence: [
     "no_text_read",
@@ -843,7 +714,6 @@ export const CHECK_DETAIL_CODES = {
 
 export type CheckCode = keyof typeof CHECK_DETAIL_CODES;
 
-/** The parts of a `reporter_problems` result, in the order written (backend REPORTER_PROBLEMS). */
 export const REPORTER_PROBLEMS = [
   "young_account",
   "low_credibility",
@@ -852,7 +722,6 @@ export const REPORTER_PROBLEMS = [
   "sanctions",
 ] as const;
 
-/** A check's result code when the page has words for it, else null (the API's text). */
 export function checkDetailCode(check: {
   code: string;
   detail_code?: string | null;
@@ -862,7 +731,6 @@ export function checkDetailCode(check: {
   return { check: check.code as CheckCode, detail: check.detail_code };
 }
 
-/** How the page words a check's values (dates, lists, money, reference codes). */
 export interface CheckWords {
   date: (iso: string) => string;
   list: (items: string[], type?: "conjunction" | "disjunction") => string;
@@ -870,18 +738,11 @@ export interface CheckWords {
   kind: (code: string) => string;
   type: (code: string) => string;
   sanction: (code: string) => string;
-  /** modClaims.ai.problems.<code> */
   problem: (code: string, values: Record<string, string | number>) => string;
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
-/**
- * The values of a check's result for its message: numbers stay numbers (plurals), codes become
- * words, the claim's amount is written with its currency, the missing evidence groups read "A or
- * B, and C". `target` and the select values stay codes (the message picks its words). Label words
- * are never repeated (their count is enough: the thread marks them).
- */
 export function checkValues(
   params: Record<string, unknown> | undefined,
   w: CheckWords,
@@ -913,10 +774,6 @@ export function checkValues(
   return out;
 }
 
-/**
- * What the type model's check adds about the router: the external AI's reading
- * (`teacherReads` / `teacherNone`), or that nothing is recorded without it (`notRecorded`).
- */
 export function typeRouteKey(params: Record<string, unknown> | undefined): {
   key: "teacherReads" | "teacherNone" | "notRecorded";
   type: string | null;
@@ -929,13 +786,6 @@ export function typeRouteKey(params: Record<string, unknown> | undefined): {
   return null;
 }
 
-/* ---------------------------------------------------------------- the notes of the calculation */
-
-/**
- * Why the fast-track left a claim (`AiChecksOut.reason_codes`, backend fasttrack.py REASON_CODES):
- * words `modClaims.ai.reasons.<code>`. A reason without a code (checked before the codes), or a
- * code the page does not know, shows the API's text.
- */
 export const FT_REASON_CODES = [
   "fast_track_off",
   "more_evidence_requested",
@@ -950,13 +800,8 @@ export const FT_REASON_CODES = [
   "teacher_disagreed",
 ] as const;
 
-/** The state of a required check in a `required_check` reason (its message selects on it). */
 export const REQUIRED_CHECK_STATES = ["not_passed", "could_not_run", "not_run"] as const;
 
-/**
- * Why the router let this engine answer (`AiRouteOut.reason`, backend router.py REASONS): words
- * `modClaims.ai.routeReasons.<code>`.
- */
 export const ROUTE_REASONS = [
   "low_risk",
   "no_local_answer",
@@ -967,18 +812,11 @@ export const ROUTE_REASONS = [
   "no_answer",
 ] as const;
 
-/** One line of the notes: a reason in words (`key` + values), else the API's own text. */
 export type CalcNote =
   | { kind: "reason"; key: string; params: Record<string, unknown> }
   | { kind: "route"; key: (typeof ROUTE_REASONS)[number] }
   | { kind: "text"; text: string };
 
-/**
- * The notes of the calculation, in order: why the fast-track left the claim (coded when the API
- * gives the codes, one line per reason), then why the router let its engine answer. Variants with
- * their own words: no confidence at all (`confidence_none`), the external AI reading none of the
- * types (`teacher_reads_none`).
- */
 export function calcNotes(ai: {
   reasons: readonly string[];
   reason_codes?: readonly { code: string; params?: Record<string, unknown> }[] | null;
@@ -1010,7 +848,6 @@ export function calcNotes(ai: {
   return out;
 }
 
-/** The values of a reason for its message (the page gives the words of checks and types). */
 export function reasonValues(
   params: Record<string, unknown>,
   w: {
@@ -1030,7 +867,6 @@ export function reasonValues(
   return out;
 }
 
-/** "entry:<id>" / "evidence:<id>", the brief's citations. */
 export function parseCite(cite: string): { kind: "entry" | "evidence"; id: string } | null {
   const at = cite.indexOf(":");
   const kind = cite.slice(0, at);
@@ -1039,7 +875,6 @@ export function parseCite(cite: string): { kind: "entry" | "evidence"; id: strin
   return null;
 }
 
-/** How the page words the values of a brief item (dates, lists, codes of the reference). */
 export interface BriefWords {
   date: (iso: string) => string;
   list: (items: string[]) => string;
@@ -1053,11 +888,6 @@ export interface BriefWords {
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
 
-/**
- * The values of a brief item for its message: dates written out, lists joined, files as P<n>,
- * codes in words; numbers stay numbers (plurals). Booleans are not words (the claim's facts read
- * `order` themselves).
- */
 export function briefValues(
   params: Record<string, unknown> | undefined,
   w: BriefWords,
@@ -1085,12 +915,6 @@ export function briefValues(
   return out;
 }
 
-/* ---------------------------------------------------------------- the API's errors */
-
-/**
- * The error codes of the claim routes this page has its own words for (`modClaims.errors.<code>`),
- * before the app's shared `errors.codes`.
- */
 export const CASE_ERROR_CODES = [
   "confirm_target",
   "not_answered",
@@ -1109,7 +933,6 @@ export function isCaseErrorCode(code: string): code is (typeof CASE_ERROR_CODES)
   return (CASE_ERROR_CODES as readonly string[]).includes(code);
 }
 
-/** Codes the words know (the rest is shown as the API's code, in mono). */
 export const KNOWN = {
   statuses: [
     "submitted",
@@ -1165,25 +988,20 @@ export function isKnown(list: KnownList, code: string | null | undefined): boole
   return !!code && (KNOWN[list] as readonly string[]).includes(code);
 }
 
-/** The score's side as the confirm route wants it. */
 export function scoreSide(side: string): "seller" | "buyer" | "delivery" | null {
   return isKnown("sides", side) ? (side as "seller" | "buyer" | "delivery") : null;
 }
 
-/** Bytes as "20 Ko" / "1,4 Mo" (the unit word comes from the messages). */
 export function sizeParts(bytes: number): { n: number; unit: "kb" | "mb" } {
   if (bytes >= 1_000_000) return { n: Math.round(bytes / 100_000) / 10, unit: "mb" };
   return { n: Math.max(1, Math.round(bytes / 1000)), unit: "kb" };
 }
-
-/* ---------------------------------------------------------------- the keyboard */
 
 export interface ShortcutDef {
   id: string;
   keys: readonly string[];
 }
 
-/** The list's keys (the decisions' keys come from DECISIONS). */
 export const LIST_SHORTCUTS: readonly ShortcutDef[] = [
   { id: "next", keys: ["J"] },
   { id: "prev", keys: ["K"] },
@@ -1194,7 +1012,6 @@ export const LIST_SHORTCUTS: readonly ShortcutDef[] = [
   { id: "help", keys: ["?"] },
 ];
 
-/** A key press is a shortcut only outside text fields, without Ctrl / Alt / Meta. */
 export function isShortcutTarget(e: {
   target: EventTarget | null;
   ctrlKey: boolean;

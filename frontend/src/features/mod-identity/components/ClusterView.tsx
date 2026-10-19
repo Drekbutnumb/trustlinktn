@@ -36,19 +36,12 @@ import { useCodeWords, useErrorText } from "./words";
 
 type EdgeDialog = { kind: "confirm" | "reject" | "remove"; edge: Edge; n: number; open: boolean };
 
-/**
- * One group of identifiers as staff see it: its members (numbers in full; the API logs the view),
- * its live links, the suggestions waiting on it, the links removed (kept: who, when, why), its
- * history and the claims about it. Every change asks for a written reason: confirm or refuse a
- * suggestion, remove a link (the group may split), link one of its members to another identifier.
- */
 export function ClusterView({
   cluster,
   onChanged,
   onBack,
 }: {
   cluster: Cluster;
-  /** After a decision: the groups it left (the first is the one to show). */
   onChanged: (clusterIds: string[]) => void;
   onBack: () => void;
 }) {
@@ -239,7 +232,6 @@ export function ClusterView({
   );
 }
 
-/** A list of links: both ends (the far end's group when it leaves this one), reason, who / when. */
 function EdgeSection({
   title,
   empty,
@@ -332,7 +324,6 @@ function EdgeSection({
   );
 }
 
-/** The group's history, newest first: what changed, who did it, why, groups before -> after. */
 function History({ rows }: { rows: HistoryRow[] }) {
   const t = useTranslations("modIdentity");
   const words = useCodeWords();
@@ -372,7 +363,6 @@ function History({ rows }: { rows: HistoryRow[] }) {
   );
 }
 
-/** The newest claims about the group's members (staff links to their cases). */
 function Claims({ cluster }: { cluster: Cluster }) {
   const t = useTranslations("modIdentity");
   const format = useFormatter();

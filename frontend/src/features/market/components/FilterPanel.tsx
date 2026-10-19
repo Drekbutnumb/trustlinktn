@@ -20,12 +20,6 @@ function nameOf(n: Names | null | undefined, locale: string, code: string): stri
   return n ? (n[locale as keyof Names] ?? n.fr) : code;
 }
 
-/**
- * The filter panel (drawing home-desktop, "Filtres"): rows of chips, one value per row. The rows
- * come from the lists (`GET /reference/catalogue`, `GET /reference/stores`) and, for a category,
- * from what is on sale now (`GET /market/facets`: "Marque", "Stockage", "Matière"…). "Livraison en
- * 48 h" and "livré chez moi" need the governorate of "Livré à".
- */
 export function FilterPanel({
   value,
   onChange,
@@ -218,7 +212,6 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** What filters right now, each removable, then "Tout effacer" (drawing: under the categories). */
 export function ActiveFilters({
   value,
   onChange,

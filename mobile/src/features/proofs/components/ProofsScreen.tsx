@@ -1,11 +1,3 @@
-/**
- * "Mes preuves" on the phone (the website's `/proofs`; no drawing, built in the look of "Mes
- * commandes"): the purchases of the account with the proofs kept before any problem (the order
- * confirmation, the receipt, the store link and the day, the unboxing video filmed here with the
- * server's time), and for a verified store its orders' packing videos ("Mes envois"). Private; a
- * purchase's files join a claim in one tap ("Ouvrir un litige avec ces preuves"). "Ajouter un
- * achat" is the screen's main action; pull to refresh.
- */
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
@@ -106,8 +98,6 @@ function Locker({ store }: { store: boolean }) {
   const [round, setRound] = useState(0);
   const [adding, setAdding] = useState(false);
   const reload = useCallback(() => setRound((n) => n + 1), []);
-  // the guide "Premiers pas" lights the list (or its empty state) up; its step "Filmez vos colis"
-  // shows a store's "Mes envois"
   const anchor = useGuideAnchor("proofs");
   const guideStep = useGuideStep();
   const [guided, setGuided] = useState<string | null>(null);
@@ -146,7 +136,6 @@ function Locker({ store }: { store: boolean }) {
       setItems((prev) => appendPurchases(prev, page.items));
       setCursor(page.next_cursor);
     } catch {
-      // the button stays: one more tap tries again
     } finally {
       setLoadingMore(false);
     }

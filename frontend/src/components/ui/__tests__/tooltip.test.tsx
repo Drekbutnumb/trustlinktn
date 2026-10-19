@@ -22,7 +22,6 @@ describe("Tooltip", () => {
     expect(trigger).toHaveAccessibleDescription(
       "Plusieurs signalements concordants, avec preuves.",
     );
-    // The bubble text is a description, never part of the trigger's name.
     expect(trigger).toHaveAccessibleName("Signalements corroborés");
   });
 

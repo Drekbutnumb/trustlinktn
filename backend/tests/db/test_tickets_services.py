@@ -1,7 +1,3 @@
-"""The ticket services called directly (the API tests go through them too): the text guard, the
-lists, checking and naming the things a ticket can be about, filing, the author's reading and
-writing, and every move of the staff side. Facts only: no label ever comes back."""
-
 import uuid
 
 import pytest
@@ -65,9 +61,6 @@ def account_ticket(**fields) -> TicketIn:
     return TicketIn(**{**ACCOUNT_TICKET, **fields})
 
 
-# ---------- small pieces ----------
-
-
 def test_the_accepted_kinds_follow_the_subject():
     assert accepted_types(None) == ()
     assert accepted_types("store") == ("store",)
@@ -100,9 +93,6 @@ def test_every_ticket_reason_of_a_post_maps_to_a_community_report_reason():
     }
 
 
-# ---------- the text guard ----------
-
-
 async def test_the_text_guard_cleans_measures_and_refuses_labels(session):
     assert await guard_text(session, "  Un texte \x00 propre  ") == "Un texte  propre"
     with pytest.raises(ValidationFailedError) as short:
@@ -118,15 +108,11 @@ async def test_the_text_guard_cleans_measures_and_refuses_labels(session):
         await guard_text(session, "Quel scammer, vraiment.")
     assert label.value.code == "accusation_not_allowed"
     assert label.value.extra["suggest"] == "file_claim" and label.value.extra["field"] == "body"
-    # the words are the community's setting: an admin's list is the one in force
     await set_setting(session, "label_words", ["mot"])
     assert await guard_text(session, "Quel scammer, vraiment.") == "Quel scammer, vraiment."
     with pytest.raises(ContentBlockedError):
         await guard_text(session, "Ce mot est interdit ici.")
     assert await guard_text(session, "Mon numéro : 22 123 456.") == "Mon numéro : 22 123 456."
-
-
-# ---------- the reference ----------
 
 
 async def test_the_reference_service_orders_by_sort_and_keeps_the_reasons_with_their_subject(
@@ -139,9 +125,6 @@ async def test_the_reference_service_orders_by_sort_and_keeps_the_reasons_with_t
     assert {r.code for r in store.reasons} >= {"store_pay_first", "store_copies"}
     assert all(r.code.startswith("store_") for r in store.reasons)
     assert [s.code for s in ref.statuses] == ["received", "in_progress", "handled"]
-
-
-# ---------- checking and naming targets ----------
 
 
 async def test_a_target_is_checked_by_kind(session, signup, shop):
@@ -163,7 +146,6 @@ async def test_a_target_is_checked_by_kind(session, signup, shop):
     await check_target(session, me, "delivery_company", carrier_ref_id("aramex"))
     rating = await add_rating(session, shop, other.id)
     await check_target(session, me, "rating", rating.id)
-    # unknown, mine, or not on offer
     unknown = uuid.uuid4()
     for kind in ("product", "store", "user", "post", "comment", "pcomment", "rating"):
         with pytest.raises(ValidationFailedError) as err:
@@ -179,7 +161,7 @@ async def test_a_target_is_checked_by_kind(session, signup, shop):
         await check_target(session, me, "post", mine.id)
     assert own.value.code == "own_content"
     await session.execute(update(Post).where(Post.id == post.id).values(status="removed"))
-    with pytest.raises(ValidationFailedError):  # a removed post is gone for tickets
+    with pytest.raises(ValidationFailedError):
         await check_target(session, me, "post", post.id)
     with pytest.raises(NotFoundError):
         await check_target(session, me, "message", unknown)
@@ -236,7 +218,7 @@ async def test_targets_are_named_in_batch_with_a_link_for_staff(session, signup,
             ("message", rows[0].id),
             ("message", asked.id),
             ("delivery_company", carrier_ref_id("aramex")),
-            ("product", uuid.uuid4()),  # gone
+            ("product", uuid.uuid4()),
             ("unknown_kind", uuid.uuid4()),
             (None, None),
         ],
@@ -249,7 +231,7 @@ async def test_targets_are_named_in_batch_with_a_link_for_staff(session, signup,
         ("pcomment", pcomment.id): ("Vraiment ?", f"/products/{product.id}"),
         ("rating", rating.id): ("Mode Sfax", "/stores/mode-sfax"),
         ("message", rows[0].id): (order.reference, None),
-        ("message", asked.id): ("Robe lin", None),  # a question: named by its product
+        ("message", asked.id): ("Robe lin", None),
         ("delivery_company", carrier_ref_id("aramex")): ("Aramex", "/delivery/aramex"),
     }
     label, link = named[("comment", comment.id)].label, named[("comment", comment.id)].link
@@ -261,9 +243,6 @@ async def test_nothing_is_suggested_for_an_unknown_or_pointless_subject(session,
     me = await account(session, signup)
     for subject in ("account", "idea", "nothing"):
         assert await suggest_targets(session, me, subject) == []
-
-
-# ---------- filing and the author's side, called directly ----------
 
 
 async def test_filing_and_the_authors_reading_without_the_api(session, redis, signup):
@@ -287,11 +266,8 @@ async def test_filing_and_the_authors_reading_without_the_api(session, redis, si
         await mine.get(other, created.id)
     with pytest.raises(NotFoundError):
         await mine.mark_read(other, created.id)
-    await mine.mark_read(me, created.id)  # nothing unread: fine
+    await mine.mark_read(me, created.id)
     assert (await mine.page(other, None, 10)).items == []
-
-
-# ---------- every move of the staff side, called directly ----------
 
 
 async def test_the_staff_service_moves_a_ticket_through_its_life(session, redis, signup):

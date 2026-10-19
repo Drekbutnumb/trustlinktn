@@ -1,32 +1,4 @@
 // @vitest-environment node
-/**
- * Guards against dead copy: every leaf key of messages/fr.json (the source catalog, see
- * keys.test.ts) must be referenced somewhere under src/, or belong to a namespace explicitly
- * reserved for screens not built yet (RESERVED below). Concurrent agents left keys that nothing
- * reads; each one is triplicated (fr/ar/en) and kept in sync by keys.test.ts for nothing.
- *
- * How a key is considered referenced (tests and comments never count):
- *
- * 1. the full key is a string literal anywhere, e.g. `t("header.theme.toggle")` under an
- *    un-namespaced `useTranslations()`;
- * 2. a file declares a namespace (`useTranslations("console")`, `getTranslations({ namespace })`,
- *    `useTranslations<"roles">`) and the rest of the key is a bare-word literal in that same
- *    file (`t("label")`), or a dotted literal anywhere (`t("report.copy")`,
- *    `labelKey: "engine.internal"` in a data file);
- * 3. a template literal of a declaring file matches the rest of the key, e.g. `` t(`nav.${id}`) ``
- *    or `` t(`${step.id}.title`) ``, provided each placeholder value is a literal somewhere in src
- *    (the ids of a data.ts, the codes of the API schema): `journey.steps.human.title` is dead
- *    when no `"human"` exists, even though the template shape fits;
- * 4. a declaring file calls its translator with a variable (`tLocales(target)`, `t(platform)`):
- *    the argument is unknowable, so every bare-word key of that namespace that is a literal
- *    somewhere in src counts.
- *
- * Bare words and templates are bound to the file that declares the namespace on purpose:
- * `t("send")` in the assistant does not keep `common.actions.send` alive, and the journey's
- * `` t(`${step.id}.text`) `` says nothing about `roles.delivery.text`. The scan still errs on the
- * side of "referenced" (a false alarm would block everyone), so a key it flags is really dead:
- * delete it from the three catalogs, or reserve its namespace here with the reason.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,10 +9,6 @@ import fr from "../fr.json";
 
 type Catalog = Record<string, unknown>;
 
-/**
- * Namespaces whose keys may stay unreferenced, with the reason. An entry must still have at
- * least one unreferenced key (a stale entry fails the second test).
- */
 const RESERVED: ReadonlyArray<{ prefix: string; reason: string }> = [
   {
     prefix: "auth.",
@@ -90,7 +58,6 @@ function sourceFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
-/** Drops block and line comments (a `//` inside a URL string is preceded by `:`, so it stays). */
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[\s;,{}()])\/\/[^\n]*/g, "$1");
 }
@@ -98,13 +65,8 @@ function stripComments(source: string): string {
 const KEY_LIKE = /^[\w.]+$/;
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Anchored regex with one capture group (a single key segment) per `${...}` placeholder. */
 type Pattern = RegExp;
 
-/**
- * Turns `` `checks.${kind}.${id}.title` `` into `^checks\.(\w+)\.(\w+)\.title$`. Returns null when
- * the template is not key-like or has no static text (a fully dynamic key says nothing).
- */
 function templatePattern(body: string): Pattern | null {
   let regex = "";
   let staticText = "";
@@ -132,7 +94,6 @@ function templatePattern(body: string): Pattern | null {
   return new RegExp(`^${regex}$`);
 }
 
-/** The first argument of the call whose opening parenthesis is at `open`, as source text. */
 function firstArgument(source: string, open: number): string {
   let depth = 0;
   for (let i = open; i < source.length; i++) {
@@ -149,11 +110,9 @@ function firstArgument(source: string, open: number): string {
 }
 
 interface FileScan {
-  /** Namespaces declared in the file ("" = the root catalog, `useTranslations()`). */
   namespaces: Set<string>;
   literals: Set<string>;
   patterns: Pattern[];
-  /** A translator of the file is called with a non-literal argument. */
   dynamic: boolean;
 }
 
@@ -211,7 +170,6 @@ const matchesPattern = (patterns: Pattern[], candidate: string): boolean =>
     return match !== null && match.slice(1).every((segment) => allLiterals.has(segment));
   });
 
-/** The key relative to a namespace, or null when the key is outside it. */
 const restOf = (key: string, namespace: string): string | null =>
   namespace === "" ? key : key.startsWith(`${namespace}.`) ? key.slice(namespace.length + 1) : null;
 

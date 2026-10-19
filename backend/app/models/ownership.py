@@ -1,11 +1,3 @@
-"""Store ownership: proving you control a store profile, for a limited time.
-
-Phone OTP proves control of a number, not of a store. A store owner proves it by
-putting a one-time code in the store's bio (checked automatically, step 8c) or,
-if the platform blocks automated checks, by a screenshot a moderator confirms.
-Ownership is time-bound and tied to the platform profile, not the handle.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -25,7 +17,6 @@ from app.db import Base
 from app.models.base import CreatedAt, UUIDPk
 
 OPEN_CHALLENGE_STATUSES = ("pending", "checking", "pending_review")
-# A native store's period never ends by itself (decisions.md: a store born here never re-verifies).
 NATIVE_VALID_UNTIL = datetime(9999, 12, 31, tzinfo=UTC)
 
 
@@ -50,7 +41,7 @@ class OwnershipChallenge(UUIDPk, CreatedAt, Base):
     profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"), index=True)
     code: Mapped[str] = mapped_column(String(16), unique=True)
     status: Mapped[str] = mapped_column(String(16), server_default="pending")
-    method: Mapped[str | None] = mapped_column(String(16))  # bio_code | screenshot
+    method: Mapped[str | None] = mapped_column(String(16))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -63,9 +54,6 @@ class OwnershipChallenge(UUIDPk, CreatedAt, Base):
 
 
 class OwnershipPeriod(UUIDPk, CreatedAt, Base):
-    """Who owned a store, when. A new owner starts a new period; claims stay with
-    the period they were filed in ("under previous owner")."""
-
     __tablename__ = "ownership_periods"
     __table_args__ = (
         Index(
@@ -83,8 +71,6 @@ class OwnershipPeriod(UUIDPk, CreatedAt, Base):
     valid_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ended_reason: Mapped[str | None] = mapped_column(String(32))
-    # social: a code on the outside page (90 days, renewable); native: a store born here (number
-    # at sign-up + e-mail), never expires (valid_until = NATIVE_VALID_UNTIL).
     verification_kind: Mapped[str] = mapped_column(
         ForeignKey("verification_kinds.code"), server_default="social"
     )

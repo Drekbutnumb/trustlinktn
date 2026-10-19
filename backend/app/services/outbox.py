@@ -1,22 +1,3 @@
-"""Outbox dispatcher: moves saved jobs from Postgres to the Redis queue.
-
-Jobs are written in the same transaction as the data they're about, so a job can
-never be lost or run for data that was rolled back. Each row is enqueued with a
-job id derived from the row id and its run number, so a crash between enqueue and
-marking the row can't create a duplicate job, while a real retry gets a new id.
-
-A job that raises in the worker (functions wrapped with @track_failures) goes back
-to the table with last_error set: it is retried up to MAX_ATTEMPTS runs, then waits
-for an admin retry ("failing" in the admin dashboard).
-
-Job types without a handler (e.g. a hypothetical "store.renamed" written before
-its worker function exists) are "parked": they wait in the table until one is
-registered. claim.submitted has a handler (AI claim analysis, ai/events.py).
-
-A job whose payload carries `run_after` (an ISO time) is held until then (quiet hours, see
-services/preferences).
-"""
-
 import functools
 import logging
 import uuid
@@ -41,9 +22,8 @@ from app.services.store_notices.events import OUTBOX as _STORE_NOTICES_OUTBOX
 
 logger = logging.getLogger(__name__)
 
-MAX_ATTEMPTS = 5  # worker runs of one job before it waits for an admin retry
+MAX_ATTEMPTS = 5
 
-# job_type -> (worker function name, payload -> kwargs)
 HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
     "evidence.uploaded": ("process_evidence_job", lambda p: {"evidence_id": p["evidence_id"]}),
     "ownership.check": ("check_ownership_job", lambda p: {"challenge_id": p["challenge_id"]}),
@@ -59,7 +39,6 @@ HANDLERS: dict[str, tuple[str, Callable[[dict], dict[str, Any]]]] = {
     ),
 }
 
-# Module events (each module owns its job types).
 HANDLERS.update(_COMMUNITY_OUTBOX)
 HANDLERS.update(_AI_OUTBOX)
 HANDLERS.update(_BUYER_REPORTS_OUTBOX)
@@ -75,8 +54,6 @@ Enqueue = Callable[..., Awaitable[Any]]
 
 
 def _due():
-    """A job whose payload has a `run_after` (an ISO time) waits in the table until then (a
-    notification held for the end of someone's quiet hours); the others are due at once."""
     run_after = OutboxJob.payload["run_after"].astext
     return or_(run_after.is_(None), cast(run_after, DateTime(timezone=True)) <= func.now())
 
@@ -93,16 +70,16 @@ async def dispatch(session: AsyncSession, enqueue: Enqueue, batch: int = 100) ->
             )
             .order_by(OutboxJob.created_at)
             .limit(batch)
-            .with_for_update(skip_locked=True)  # several dispatchers can run safely
+            .with_for_update(skip_locked=True)
         )
     )
     sent = 0
     for row in rows:
         function, to_kwargs = HANDLERS[row.job_type]
-        run = row.attempts + 1  # attempts = runs handed to the worker
+        run = row.attempts + 1
         try:
             await enqueue(function, _job_id=f"outbox:{row.id}:{run}", **to_kwargs(row.payload))
-        except Exception as exc:  # Redis down: retry next round
+        except Exception as exc:
             row.last_error = repr(exc)[:500]
             logger.warning("outbox %s not dispatched: %r", row.id, exc)
             continue
@@ -115,7 +92,6 @@ async def dispatch(session: AsyncSession, enqueue: Enqueue, batch: int = 100) ->
 
 
 def outbox_row_id(job_id: object) -> uuid.UUID | None:
-    """'outbox:<row id>:<run>' (or the older 'outbox:<row id>') -> row id."""
     parts = str(job_id or "").split(":")
     if len(parts) < 2 or parts[0] != "outbox":
         return None
@@ -126,7 +102,6 @@ def outbox_row_id(job_id: object) -> uuid.UUID | None:
 
 
 async def record_failure(session: AsyncSession, job_id: object, exc: BaseException) -> bool:
-    """A worker job raised: put its row back in the table with the error."""
     row_id = outbox_row_id(job_id)
     if row_id is None:
         return False
@@ -140,8 +115,6 @@ async def record_failure(session: AsyncSession, job_id: object, exc: BaseExcepti
 
 
 def track_failures(fn):
-    """Decorator for worker job functions: a failure is recorded on the outbox row
-    (so it is retried and shows as failing), then re-raised for the worker log."""
 
     @functools.wraps(fn)
     async def wrapper(ctx: dict, *args, **kwargs):

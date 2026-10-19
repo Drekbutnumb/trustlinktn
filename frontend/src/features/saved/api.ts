@@ -1,13 +1,7 @@
-/**
- * The saved page's calls (build map SAV-1…4; contract `docs/contracts/section-8c-saved.md`): her
- * saved things of every kind with what changed since, lists and notes, "seen", saved searches; a
- * store's "Prix à suivre" and "Chez vous". Private to her.
- */
 import { api, unwrap } from "@/lib/api";
 
 export type SavedKind = "all" | "product" | "post" | "dispute" | "store" | "search";
 
-/** One page of her saved things; `cursor` is the last page's `next_cursor` ("Voir plus"). */
 export const savedItems = (
   q: {
     kind: SavedKind;
@@ -46,7 +40,6 @@ export const updateSaved = (
     }),
   );
 
-/** Takes it off: a saved search through its own route, the rest through the page's. */
 export const unsave = (type: string, id: string) =>
   type === "search"
     ? unwrap(
@@ -60,10 +53,6 @@ export const unsave = (type: string, id: string) =>
         }),
       );
 
-/**
- * "Annuler" after a removal: saved again through the path each kind already has (a product's save,
- * a post's "save" reaction, following the dispute or the store).
- */
 export async function saveAgain(type: string, id: string): Promise<void> {
   if (type === "product") {
     await unwrap(
@@ -90,7 +79,6 @@ export async function saveAgain(type: string, id: string): Promise<void> {
   }
 }
 
-/** "Annuler" after a saved search was taken off: the same words and filters, saved again. */
 export const saveSearchAgain = (s: {
   query: Record<string, unknown>;
   name: string | null;
@@ -108,7 +96,6 @@ export const saveSearchAgain = (s: {
     }),
   );
 
-/** A saved search: renamed, its alert switched, a private note (only what is sent changes). */
 export const updateSearch = (
   id: string,
   body: { name?: string | null; alert_new?: boolean; note?: string | null },
@@ -126,7 +113,6 @@ export const markSeen = (keys?: string[]) =>
 export const createList = (name: string) =>
   unwrap(api.POST("/api/v1/me/saved/lists", { body: { name } as never }));
 
-/** Rename a list. */
 export const renameList = (id: string, name: string) =>
   unwrap(
     api.PATCH("/api/v1/me/saved/lists/{list_id}", {
@@ -135,16 +121,13 @@ export const renameList = (id: string, name: string) =>
     }),
   );
 
-/** Delete a list: what was in it goes back to "no list", nothing saved is lost. */
 export const deleteList = (id: string) =>
   unwrap(api.DELETE("/api/v1/me/saved/lists/{list_id}", { params: { path: { list_id: id } } }));
 
 export const watchList = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/saved/watch", { signal }));
 
-/** "Chez vous" (a verified store): how many times its products were saved this week, and before. */
 export const savesWeek = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/me/store/saves-week", { signal }));
 
-/** "Retirer tout ce qui n'est plus en vente": the saved products no longer for sale go (soft). */
 export const removeGone = () => unwrap(api.DELETE("/api/v1/me/saved/gone"));

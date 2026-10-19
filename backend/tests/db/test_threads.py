@@ -76,7 +76,7 @@ async def test_entry_order_rules(api, thread, session):
     ] == "invalid_entry_type"
     assert (await reply(api, buyer, claim_id, "rebuttal")).json()["error"][
         "code"
-    ] == "not_your_turn"  # the reported side writes first
+    ] == "not_your_turn"
     assert (await reply(api, buyer, claim_id, "correction")).status_code == 201
     assert (await reply(api, seller, claim_id, "response")).status_code == 201
     assert (await reply(api, buyer, claim_id, "rebuttal")).status_code == 201
@@ -88,7 +88,6 @@ async def test_rounds_are_capped(api, thread, session):
     await session.commit()
     buyer, seller, claim_id = thread
     await approve(session, claim_id)
-    # Turns alternate: two replies per side, then every turn is used.
     assert (await reply(api, seller, claim_id, "response")).status_code == 201
     assert (await reply(api, buyer, claim_id, "rebuttal")).status_code == 201
     assert (await reply(api, seller, claim_id, "rebuttal")).status_code == 201
@@ -175,17 +174,14 @@ async def test_suspended_respondent_keeps_right_of_reply(api, signup, session):
     seller, seller_id = await signup(SELLER)
     await suspend(session, seller_id)
 
-    # Upload (the reply needs its own evidence), post the response, open own file.
     r = await reply(api, seller, claim_id, "response")
     assert r.status_code == 201, r.text
     assert r.json()["status"] == "disputed"
     own = r.json()["entries"][-1]["evidence"][0]["id"]
     assert (await api.get(f"/api/v1/evidence/{own}/view", headers=seller)).status_code == 200
-    # Everything else stays closed to a suspended account.
     r = await api.post("/api/v1/claims", json=body, headers=seller)
     assert r.status_code == 403 and r.json()["error"]["code"] == "account_inactive"
 
-    # A suspended claimant still sees the claims they filed, but can't add to them.
     await suspend(session, buyer_id)
     r = await api.get("/api/v1/me/claims", headers=buyer)
     assert r.status_code == 200 and [c["id"] for c in r.json()] == [claim_id]

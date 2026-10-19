@@ -1,9 +1,3 @@
-"""Vérifier's own rows (build map section 4, VER-3 / VER-4): what a signed-in reader last saw of a
-store, and the short code that shares a store's neutral report.
-
-Nothing here is about a phone number: a number is never kept in "recent checks" and never shared.
-"""
-
 import uuid
 from datetime import datetime
 
@@ -16,14 +10,8 @@ from app.models.base import CreatedAt, UUIDPk
 
 
 class StoreCheck(UUIDPk, CreatedAt, Base):
-    """The last result a reader saw when checking a store (VER-3): a snapshot of the public facts
-    (tier and counts, services/checks.py `Snapshot`) and when. A new check moves the old snapshot
-    to `previous_*` (history kept: the last one plus the one before it; every check is also
-    logged in `lookups`). "Forget" sets `removed_at`; the next check starts a new row."""
-
     __tablename__ = "store_checks"
     __table_args__ = (
-        # One live row per reader and store.
         Index(
             "uq_store_checks_live",
             "user_id",
@@ -44,9 +32,6 @@ class StoreCheck(UUIDPk, CreatedAt, Base):
 
 
 class StoreShareCode(UUIDPk, CreatedAt, Base):
-    """The short code of a store's shareable report (VER-4): one per store, reused. The page
-    behind it (`/check/s/<code>`) is the neutral preview, never evidence or a person."""
-
     __tablename__ = "store_share_codes"
 
     profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"), unique=True)

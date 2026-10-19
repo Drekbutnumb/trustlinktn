@@ -1,5 +1,3 @@
-"""Scheduled jobs (run by the worker's cron)."""
-
 import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
@@ -36,8 +34,6 @@ def _open_resolution(proposed_role: str | None = None):
 
 
 async def close_unanswered(session: AsyncSession) -> int:
-    """Response window passed with no answer -> outcome "Not answered".
-    A settlement the respondent proposed counts as engaging: that claim stays open."""
     now = datetime.now(UTC)
     claims = list(
         await session.scalars(
@@ -75,8 +71,6 @@ async def close_unanswered(session: AsyncSession) -> int:
 
 
 async def remind_deadlines(session: AsyncSession) -> int:
-    """In-app reminder to the respondent when the reply deadline is close (once per
-    claim and person). Returns how many reminders were added."""
     days = int(await get_setting(session, "claim_deadline_reminder_days"))
     now = datetime.now(UTC)
     claims = list(
@@ -112,14 +106,10 @@ async def remind_deadlines(session: AsyncSession) -> int:
 
 
 async def alert_overdue_turns(session: AsyncSession) -> int:
-    """A turn of an answered dispute ran out of time (not the first answer, which closes the
-    claim as "Not answered" above): tell the moderators once. The rules are in
-    services/turns.py. Returns how many notices were added."""
     return await turns.alert_overdue_turns(session)
 
 
 async def expire_pending_uploads(session: AsyncSession, s3, bucket: str) -> int:
-    """Uploads never confirmed within 24h: reject the row, remove any stray object."""
     cutoff = datetime.now(UTC) - PENDING_UPLOAD_TTL
     rows = list(
         await session.scalars(
@@ -139,7 +129,6 @@ async def expire_pending_uploads(session: AsyncSession, s3, bucket: str) -> int:
 
 
 async def expire_ownership_challenges(session: AsyncSession) -> int:
-    """Unused verification codes stop working after their window (pending review stays)."""
     rows = list(
         await session.scalars(
             select(OwnershipChallenge)
@@ -159,18 +148,13 @@ async def expire_ownership_challenges(session: AsyncSession) -> int:
 
 
 async def end_promotions(session: AsyncSession) -> int:
-    """Promotions whose end date came: the price goes back to the real one (`promo_ended`).
-    The rules are in services/catalogue/products.py. Returns how many ended."""
     return await catalogue_products.end_promotions(session)
 
 
 async def release_scheduled_products(session: AsyncSession) -> int:
-    """Scheduled products whose day came go online (`published`). Returns how many."""
     return await catalogue_products.release_scheduled(session)
 
 
 async def run_catalogue_schedule(session: AsyncSession) -> int:
-    """The catalogue's two periodic jobs in one run (the worker's cron calls this every few
-    minutes): releases first, then ends promotions. Returns how many products changed."""
     released = await release_scheduled_products(session)
     return released + await end_promotions(session)

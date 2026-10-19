@@ -1,21 +1,3 @@
-"""public disputes: the public states, the case number, names the AI found
-
-- claims.unverified_published_at: published automatically as "Non vérifié" (every required
-  automatic check passed, the fast-track conditions not met); weight 0 until a moderator's
-  final review, like a fast-tracked claim (fast_tracked_at, "Revue finale").
-- claims.case_number: the public short code of a dispute against a store or a delivery company
-  (TL-2026-0143, from the sequence claim_case_number_seq); the uuid never goes in a public URL.
-  Backfill: the public claims of that kind, oldest first.
-- claims.public_names: person names an AI provider found in the claim's texts (masked on the
-  public pages with the parties' own names).
-
-Downgrade: a "Non vérifié" claim becomes a fast-tracked one (the older code's closest state:
-public, weight 0, waiting for a moderator), never a moderator-verified one.
-
-Revision ID: 0025
-Revises: 0024
-Create Date: 2026-10-05
-"""
 
 from typing import Sequence, Union
 
@@ -23,7 +5,6 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-# revision identifiers, used by Alembic.
 revision: str = "0025"
 down_revision: Union[str, Sequence[str], None] = "0024"
 branch_labels: Union[str, Sequence[str], None] = None
@@ -46,7 +27,6 @@ def upgrade() -> None:
         postgresql_where=sa.text("case_number IS NOT NULL"),
     )
     op.execute("CREATE SEQUENCE claim_case_number_seq START 1")
-    # Public claims against a store (buyer -> store page) or a delivery company, oldest first.
     op.execute(
         """
         WITH eligible AS (

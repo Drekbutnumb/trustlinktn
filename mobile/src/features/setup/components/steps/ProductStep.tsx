@@ -1,9 +1,3 @@
-/**
- * Step 4, "Un premier produit" (website steps/ProductStep.tsx, drawing `sp.is4`): "Créer mon
- * premier produit" opens the product window of "Ma boutique", or "Passer pour l'instant": the store
- * may open after the first three steps. Done once a product is published (or waits for a
- * moderator); once skipped it says "passé" and the skip button goes.
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";

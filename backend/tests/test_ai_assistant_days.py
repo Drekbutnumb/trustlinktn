@@ -1,5 +1,3 @@
-"""The assistant says a day in the reader's language, never as an ISO date."""
-
 from datetime import date
 
 from app.core.tz import tunis_today
@@ -12,8 +10,8 @@ def test_day_words_in_each_language():
     assert day_words("2026-10-26", "fr", TODAY) == "26 octobre"
     assert day_words("2026-10-26", "en", TODAY) == "26 October"
     assert day_words("2026-10-26", "ar", TODAY) == "26 أكتوبر"
-    assert day_words("2027-01-03", "fr", TODAY) == "3 janvier 2027"  # another year: said
-    assert day_words("2026-10-26", "de", TODAY) == "26 October"  # unknown language: English
+    assert day_words("2027-01-03", "fr", TODAY) == "3 janvier 2027"
+    assert day_words("2026-10-26", "de", TODAY) == "26 October"
     assert day_words(None, "fr", TODAY) == "-"
 
 

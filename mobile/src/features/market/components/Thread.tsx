@@ -1,11 +1,3 @@
-/**
- * A product's thread (the website's Thread.tsx, decision "Marché v3"): comments, questions and
- * buyers' words in one list, filters Tous / Questions / Acheteurs, "les plus utiles / les plus
- * récents". The store answers in its colour; a buyer who received the product says so ("a
- * commandé · reçue le …"). A message asking to pay first stays, with a warning under it; comments
- * never change a store's level. The author edits or deletes their own message; others report it.
- * On the phone, writing and editing open a sheet.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -36,7 +28,6 @@ import {
 import { withAlpha } from "../logic";
 import { ReportSheet } from "./Report";
 
-/** What the composer sheet does: a new message, a reply, or an edit of my own. */
 type Compose = { mode: "new" } | { mode: "reply"; to: Comment } | { mode: "edit"; of: Comment };
 
 export function Thread({
@@ -48,7 +39,6 @@ export function Thread({
   productId: string;
   signedIn: boolean;
   isOwner: boolean;
-  /** The store takes questions privately: only the store writes here. */
   publicQuestions?: boolean;
 }) {
   const t = useTranslations("market.thread");
@@ -66,7 +56,6 @@ export function Thread({
   const [busy, setBusy] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
   const [reporting, setReporting] = useState<Comment | null>(null);
-  // reported from here (the API says so for the earlier ones: `viewer.reported`)
   const [reported, setReported] = useState<string[]>([]);
   const key = `${productId}:${filter}:${sort}`;
 
@@ -86,7 +75,6 @@ export function Thread({
   const failText = (e: unknown) =>
     e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed");
 
-  /** A comment changed (edited, deleted): in place, a reply inside its comment. */
   const replace = (next: Comment) =>
     setItems((prev) =>
       prev.map((x) =>
@@ -102,7 +90,6 @@ export function Thread({
     setCompose(next);
   };
 
-  /** Closing keeps a new message's draft; a reply or an edit starts again next time. */
   const close = () => {
     if (compose && compose.mode !== "new") setBody("");
     setCompose(null);
@@ -314,7 +301,6 @@ export function Thread({
   );
 }
 
-/** A small action under a message ("Utile · 3", "Répondre", "Modifier"…). */
 function Act({
   label,
   onPress,
@@ -368,7 +354,6 @@ function Message({
   reported: string[];
   onReply: (target: Comment) => void;
   onEdit: (target: Comment) => void;
-  /** Deletes it; the error's words when it failed. */
   onDelete: (target: Comment) => Promise<string | null>;
   onReport: (target: Comment) => void;
   nested?: boolean;

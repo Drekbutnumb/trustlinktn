@@ -16,10 +16,8 @@ import { NEXTS, OPEN_LINKS, shareLabelOf } from "../web/data";
 import { useTint } from "./parts";
 import { ShopFront } from "./ShopFront";
 
-/** How long "Lien copié ✓" stays (drawing: 1.8 s). */
 const COPIED_MS = 1800;
 
-/** The website's `--step-*` colours of the four next cards, as theme tokens (`--stx`: the tint). */
 const NEXT_TONE: Record<(typeof NEXTS)[number]["key"], keyof ThemeColors | null> = {
   arrive: "stepAmber",
   ship: "stepBlue",
@@ -27,7 +25,6 @@ const NEXT_TONE: Record<(typeof NEXTS)[number]["key"], keyof ThemeColors | null>
   review: null,
 };
 
-/** A blob as a data URL (the phone's image view takes a URI). */
 function dataUrlOf(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -38,7 +35,6 @@ function dataUrlOf(blob: Blob): Promise<string> {
   });
 }
 
-/** The QR code of the store's page, read once (a PNG made by the backend). */
 function useQr(): string | null {
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
@@ -48,19 +44,12 @@ function useQr(): string | null {
       .then((value) => {
         if (!controller.signal.aborted) setUri(value);
       })
-      .catch(() => {
-        /* no QR: the link, "Copier le lien" and "Partager" are enough */
-      });
+      .catch(() => {});
     return () => controller.abort();
   }, []);
   return uri;
 }
 
-/**
- * The store is open (drawing start-desktop, stage 3): the stamped seal, the link and its QR code to
- * share (copy, or the phone's share sheet), where to go next, the shop front with the shutter up,
- * then how a first order goes. "Voir ma page" is the screen's sticky main action.
- */
 export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
   const t = useTheme();
   const tint = useTint();
@@ -82,9 +71,7 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
       await Clipboard.setStringAsync(pageUrl);
       tap();
       setCopied(true);
-    } catch {
-      // the link stays readable on the page
-    }
+    } catch {}
   };
 
   return (
@@ -179,8 +166,6 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
       </Card>
 
       {store.kind === "here" ? (
-        // a store born here links its pages elsewhere the same way any store proves one: a code;
-        // then they lead to this store (its page, a store report, the facts card)
         <Card testID="link-pages">
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Icon name="link" size={18} tone="muted" />

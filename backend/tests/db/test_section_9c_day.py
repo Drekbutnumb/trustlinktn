@@ -1,6 +1,3 @@
-"""Section 9c, K1 and K2: the day the buyer proposed ("Je ne serai pas là") shows on both order
-details until the store answers it by setting the expected day, which tells the buyer."""
-
 import json
 from datetime import timedelta
 
@@ -21,7 +18,7 @@ MINE = f"{API}/me/orders"
 
 @pytest.fixture
 async def world(session, signup, verified_stores) -> World:
-    await session.merge(Setting(key="messages_per_minute", value=1000))  # its own test elsewhere
+    await session.merge(Setting(key="messages_per_minute", value=1000))
     await session.commit()
     return await make_world(session, signup, verified_stores)
 
@@ -64,9 +61,6 @@ async def store_view(api, w: World, order: Order) -> dict:
     return r.json()
 
 
-# ---------- K1: the proposal on both details ----------
-
-
 async def test_a_proposal_shows_on_both_details_until_the_store_answers(api, session, world):
     w = world
     order = await place(session, w, steps=("confirmed",))
@@ -80,7 +74,6 @@ async def test_a_proposal_shows_on_both_details_until_the_store_answers(api, ses
         assert proposal["day"] == day.isoformat()
         assert proposal["note"] == "Après 18h, s'il vous plaît"
         assert proposal["at"]
-    # her own detail also comes back with it in the answer of the move
     again = await ask(api, w, order, day + timedelta(days=1))
     assert again.json()["order"]["another_day"]["day"] == (day + timedelta(days=1)).isoformat()
 
@@ -97,7 +90,6 @@ async def test_the_newest_proposal_is_the_one_shown_and_its_words_are_masked(api
         assert proposal["day"] == second.isoformat()
         assert "55 123 456" not in proposal["note"] and "55123456" not in proposal["note"]
         assert "Appelez le" in proposal["note"]
-    # a proposal without words has a null note
     third = tunis_today() + timedelta(days=2)
     await ask(api, w, order, third)
     proposal = (await store_view(api, w, order))["another_day"]
@@ -109,14 +101,10 @@ async def test_no_proposal_shows_once_the_order_cannot_change_its_day(api, sessi
     order = await place(session, w, steps=("confirmed", "shipped"))
     await ask(api, w, order, tunis_today() + timedelta(days=2))
     assert (await store_view(api, w, order))["another_day"] is not None
-    # the parcel arrived: the proposal is moot
     delivered = await api.post(f"{STORE}/{order.id}/delivered", json={}, headers=w.shop.headers)
     assert delivered.status_code == 200, delivered.text
     assert (await store_view(api, w, order))["another_day"] is None
     assert (await buyer_view(api, w, order))["another_day"] is None
-
-
-# ---------- K2: the store sets the expected day ----------
 
 
 async def test_the_store_sets_the_day_and_the_proposal_is_answered(api, session, world):
@@ -132,7 +120,6 @@ async def test_the_store_sets_the_day_and_the_proposal_is_answered(api, session,
     assert detail["another_day"] is None and detail["expected_on"] == day.isoformat()
     assert detail["delivery"]["expected_on"] == day.isoformat()
     assert detail["status"] == "confirmed"
-    # this answer is not a reading of the buyer's data: no record, nothing logged
     assert detail["buyer_record"] is None
     assert (
         await session.scalar(
@@ -151,7 +138,6 @@ async def test_the_store_sets_the_day_and_the_proposal_is_answered(api, session,
         "old": before.isoformat(),
         "new": day.isoformat(),
     }
-    # the buyer is told, with ids and days only (no words, no name)
     assert await told(session, w.buyer_id, "order.expected_changed") == [
         {
             "order_id": str(order.id),
@@ -160,11 +146,9 @@ async def test_the_store_sets_the_day_and_the_proposal_is_answered(api, session,
         }
     ]
     assert await told(session, w.shop.user_id, "order.expected_changed") == []
-    # both sides read the new day and no proposal
     mine = await buyer_view(api, w, order)
     assert mine["another_day"] is None and mine["expected_on"] == day.isoformat()
     assert (await store_view(api, w, order))["another_day"] is None
-    # her history carries no notes: the event is not read out to her
     assert all(h["note"] is None for h in mine["history"])
 
 
@@ -200,12 +184,10 @@ async def test_the_same_day_again_changes_nothing_unless_it_answers_a_proposal(a
     w = world
     order = await place(session, w, steps=("confirmed",))
     same = (await fresh(session, order)).expected_on
-    # nothing waits and the day is the one already set: no event, nobody told
     r = await set_day(api, w, order, same)
     assert r.status_code == 200 and r.json()["expected_on"] == same.isoformat()
     assert await events_of(session, order, "expected_changed") == []
     assert await told(session, w.buyer_id, "order.expected_changed") == []
-    # a proposal for that very day is answered by confirming it: the event and the notice follow
     await ask(api, w, order, same)
     r = await set_day(api, w, order, same)
     assert r.status_code == 200 and r.json()["another_day"] is None
@@ -226,7 +208,6 @@ async def test_a_pickup_order_without_an_expected_day_can_be_given_one(api, sess
     assert r.status_code == 200, r.text
     [event] = await events_of(session, order, "expected_changed")
     assert json.loads(event.note.partition(": ")[2]) == {"old": None, "new": day.isoformat()}
-    # no previous day to tell
     assert await told(session, w.buyer_id, "order.expected_changed") == [
         {"order_id": str(order.id), "expected_on": day.isoformat()}
     ]
@@ -253,7 +234,6 @@ async def test_the_day_is_today_at_the_earliest_and_a_setting_at_the_latest(api,
     assert garbage.status_code == 422
     missing = await api.patch(f"{STORE}/{order.id}/expected", json={}, headers=w.shop.headers)
     assert missing.status_code == 422
-    # a refused day leaves the order and its history as they were
     order = await fresh(session, order)
     assert order.expected_on == today + timedelta(days=3)
     assert len(await events_of(session, order, "expected_changed")) == 3
@@ -284,7 +264,7 @@ async def test_only_the_store_of_the_order_sets_its_day(api, session, world):
     order = await place(session, w, steps=("confirmed",))
     before = (await fresh(session, order)).expected_on
     day = tunis_today() + timedelta(days=2)
-    r = await set_day(api, w, order, day, headers=w.buyer_headers)  # the buyer is not the store
+    r = await set_day(api, w, order, day, headers=w.buyer_headers)
     assert r.status_code in (403, 404)
     anonymous = await api.patch(f"{STORE}/{order.id}/expected", json={"day": day.isoformat()})
     assert anonymous.status_code == 401
@@ -298,14 +278,11 @@ async def test_only_the_store_of_the_order_sets_its_day(api, session, world):
     assert await events_of(session, order, "expected_changed") == []
 
 
-# ---------- the notice ----------
-
-
 def test_the_notice_has_its_own_sentence_in_three_languages():
     group = group_by_code("buyer", "orders")
     assert "order.expected_changed" in group.kinds
     texts = group.sentences("order.expected_changed")
-    assert texts is not group.text and texts != group.text  # "moved to a new step" would be untrue
+    assert texts is not group.text and texts != group.text
     for language in ("fr", "ar", "en"):
         assert sentence(texts, language).strip()
     assert group_by_code("store", "orders") is not None

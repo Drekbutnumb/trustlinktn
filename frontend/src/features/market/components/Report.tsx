@@ -10,7 +10,6 @@ import { getReportReasons, report, type ReportReason } from "../api";
 
 let reasonsOnce: Promise<ReportReason[]> | null = null;
 
-/** The reasons of `GET /content-reports/reasons` (a lookup table), read once per visit. */
 function loadReasons(): Promise<ReportReason[]> {
   reasonsOnce ??= getReportReasons().catch((e: unknown) => {
     reasonsOnce = null;
@@ -19,14 +18,8 @@ function loadReasons(): Promise<ReportReason[]> {
   return reasonsOnce;
 }
 
-/** A reason that needs a few words ("other"): the lookup's own rule, said by the API. */
 const NEEDS_NOTE = new Set(["other"]);
 
-/**
- * "Signaler ce produit" / "Signaler" a comment (`POST /content-reports`, `product` or `pcomment`):
- * the reasons of the lookup table, in the reader's language. A product is only queued for the
- * moderators (never hidden by reports); a comment may be hidden until a moderator decides.
- */
 export function ReportPicker({
   targetType,
   targetId,

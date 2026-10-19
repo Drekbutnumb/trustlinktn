@@ -63,7 +63,6 @@ function at(obj: unknown, path: string): unknown {
 
 const catalogs = { fr, ar, en } as const;
 
-/** Every key exists in the three catalogs. */
 function expectWords(keys: string[]) {
   for (const [locale, catalog] of Object.entries(catalogs)) {
     for (const key of keys) {
@@ -461,7 +460,6 @@ describe("the evidence strip", () => {
     expect(fileCheckOf(noText, "claimant", ev("f2"))).toBe("no_text");
     const noHandle = base({ ai_checks: { checks: [check(null, [], "no_handle")] } });
     expect(fileCheckOf(noHandle, "claimant", ev("f2"))).toBe("unchecked");
-    // the brief knows which file had no text to look in
     const brief = base({
       ai_brief: { evidence: [{ evidence_id: "f2", status: "no_text" }] },
     });

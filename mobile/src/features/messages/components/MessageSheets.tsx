@@ -1,7 +1,3 @@
-/**
- * The phone's touches on a message: a long press opens its actions (copy the text, translate,
- * report), and a tap on a photo opens it full screen.
- */
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { View } from "react-native";
@@ -82,13 +78,11 @@ export function MessageActionsSheet({
   );
 }
 
-/** A message's photo, full screen (tap the cross to come back). */
 export function PhotoViewer({ url, onClose }: { url: string | null; onClose: () => void }) {
   const t = useTranslations("messages");
   const tCommon = useTranslations("common.actions");
   const theme = useTheme();
   return (
-    // the photo fades in from slightly smaller, and fades out (the kit's Window)
     <Window
       open={!!url}
       onClose={onClose}

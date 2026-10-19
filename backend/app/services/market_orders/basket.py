@@ -1,15 +1,3 @@
-"""The buyer's basket on the server (build map ORD-1).
-
-A line is a product, the options chosen so far (may be empty: chosen when ordering) and a quantity;
-one live line per account, product and options. Only products the Marché shows can be added, and the
-quantity may not pass the stock. The basket is shown grouped by store: one store = one order, with
-its own subtotal, delivery to the reader's governorate, the modes it offers, and whether the
-group can be ordered now (`blocked` says why not). A line used by an order is removed (kept in the
-history, `removed_at`); nothing here takes stock: stock is taken when the order is placed. The
-products of a closed store stay as lines ("plus en vente": `available: false`, reason
-`store_closed`), cannot be ordered and are removed by the buyer.
-"""
-
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -63,9 +51,6 @@ class BasketFullError(ConflictError):
 
 
 class OutOfStockError(ConflictError):
-    """409 `out_of_stock`: no cell that fits the choice has any left; `quantity_exceeds_stock`: some
-    have, not as many as asked (the exact stock is never given)."""
-
     code = "out_of_stock"
 
     def __init__(self, product_id: uuid.UUID, *, some_left: bool = False):
@@ -81,8 +66,6 @@ class BasketService:
         self.s = session
         self.crypto = crypto
         self.cards = cards
-
-    # ---------- writing ----------
 
     async def live_lines(self, user: User) -> list[BasketLine]:
         return list(
@@ -110,7 +93,6 @@ class BasketService:
     async def _twin(
         self, user: User, product_id: uuid.UUID, options: dict[str, str], exclude: uuid.UUID | None
     ) -> BasketLine | None:
-        """The live line with the same product and options (the one the unique index guards)."""
         stmt = select(BasketLine).where(
             BasketLine.user_id == user.id,
             BasketLine.product_id == product_id,
@@ -122,8 +104,6 @@ class BasketService:
         return await self.s.scalar(stmt.with_for_update())
 
     async def _check_stock(self, product: Product, options: dict[str, str], quantity: int) -> None:
-        """Some cell that fits the choice holds the quantity (`409 out_of_stock`,
-        `409 quantity_exceeds_stock`)."""
         variants = (await self.cards.live_variants([product.id])).get(product.id, [])
         fitting = matching_variants(variants, options)
         if not any(v.stock > 0 for v in fitting):
@@ -134,15 +114,10 @@ class BasketService:
     async def add(
         self, user: User, product_id: uuid.UUID, options: dict[str, str] | None, quantity: int
     ) -> BasketLine:
-        """Adds a product, or adds the quantity to the line with the same product and options.
-        `404 product_not_found` (not on the Marché), `403 own_store`, `422 invalid_options`,
-        `409 basket_full`, `409 out_of_stock` / `quantity_exceeds_stock`, `409 store_paused` /
-        `409 store_closed`."""
         await ensure_product_store_takes_orders(self.s, product_id)
         product = await get_public_product(self.s, product_id)
         if await owns_store(self.s, user, product.profile_id):
             raise ForbiddenError("this is your own store's product", code="own_store")
-        # one request at a time per account: the basket's limit and the merge below stay exact
         await self.s.execute(select(User.id).where(User.id == user.id).with_for_update())
         variants = (await self.cards.live_variants([product.id])).get(product.id, [])
         options = clean_options(product, options)
@@ -172,8 +147,6 @@ class BasketService:
         options: dict[str, str] | None = None,
         quantity: int | None = None,
     ) -> BasketLine:
-        """Changes the options and / or the quantity of a line. Options that make it the same as
-        another line merge the two (the quantities add up)."""
         await self.s.execute(select(User.id).where(User.id == user.id).with_for_update())
         line = await self._line(user, line_id)
         product = await self.s.get_one(Product, line.product_id)
@@ -206,8 +179,6 @@ class BasketService:
         await self.s.flush()
 
     async def take_out(self, user_id: uuid.UUID, line_ids: list[uuid.UUID], product_ids) -> None:
-        """The lines an order used leave the basket (only the account's own, for products that are
-        in that order)."""
         if not line_ids:
             return
         now = datetime.now(UTC)
@@ -222,11 +193,7 @@ class BasketService:
             line.removed_at = now
         await self.s.flush()
 
-    # ---------- reading ----------
-
     async def view(self, user: User, governorate: str | None = None) -> BasketOut:
-        """The basket grouped by store (in the order the stores were first added), for the reader's
-        governorate (the one asked for, else the one kept on the account)."""
         gov = await reader_governorate(self.s, user, governorate)
         lines = await self.live_lines(user)
         phone = await account_phone_masked(self.s, self.crypto, user)
@@ -310,13 +277,12 @@ class BasketService:
             )
             own = "options_missing" if has_missing else "out_of_stock" if has_sold_out else None
             blocker = self._blocker(plan, own)
-            if states.get(profile_id) in ("paused", "closed"):  # nothing can be ordered from it
+            if states.get(profile_id) in ("paused", "closed"):
                 blocker = "store_paused" if states[profile_id] == "paused" else "store_closed"
             if limit.reason is not None:
                 if limit.blocked:
                     blocker = "first_order_pending"
                 elif blocker is None:
-                    # one open order at a time: the first group that could be ordered is the one
                     if first_free_taken:
                         blocker = "first_order_pending"
                     first_free_taken = True
@@ -344,9 +310,6 @@ class BasketService:
 
     @staticmethod
     def _blocker(plan: DeliveryPlan, own: str | None) -> str | None:
-        """not_delivered (a store that brings the parcel does not serve the governorate), then
-        options_missing, then out_of_stock. A store that offers pickup only is not blocked by the
-        governorate."""
         if plan.governorate is not None and plan.delivers and plan.served is False:
             return "not_delivered"
         return own

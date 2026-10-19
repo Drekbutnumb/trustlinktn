@@ -1,7 +1,3 @@
-"""A world for the tests of the store's side of Marché orders (section 7a, part B): an open store
-with a product, a buyer, and helpers to place orders (rows written directly), call the store's
-routes and read what they left. Import `world` into a test module to use the fixture."""
-
 import uuid
 from dataclasses import dataclass
 
@@ -28,7 +24,6 @@ class World:
 
 
 async def make_world(session, signup, verified_stores) -> World:
-    """An open store with one product (two sizes in stock) and a buyer account."""
     shop = await open_store(session, signup, verified_stores)
     headers, buyer_id = await buyer(session, signup)
     product = await make_product(
@@ -42,7 +37,6 @@ async def make_world(session, signup, verified_stores) -> World:
 
 
 async def place(session, w: World, *lines, **kw) -> Order:
-    """A Marché order of the world's buyer at the world's store (one robe in M by default)."""
     return await make_market_order(
         session,
         store_profile_id=w.shop.profile.id,

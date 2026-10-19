@@ -13,7 +13,6 @@ describe("i18n routing", () => {
 
   it("hides the prefix for the default locale only", () => {
     expect(routing.localePrefix).toBe("as-needed");
-    // "/" is always French: no redirect from the browser language.
     expect(routing.localeDetection).toBe(false);
     expect(getPathname({ locale: "fr", href: "/sign-in" })).toBe("/sign-in");
     expect(getPathname({ locale: "ar", href: "/sign-in" })).toBe("/ar/sign-in");

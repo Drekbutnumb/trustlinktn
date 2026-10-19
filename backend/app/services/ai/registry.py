@@ -1,12 +1,3 @@
-"""Model registry: versions in `ai_models`, serialized models in object storage
-(key ai-models/{name}/v{n}-{token}.joblib), loaded models cached per process.
-
-One active version per model (partial unique index). Activating another version (a
-newer one, or a rollback) is instant: the next prediction loads it. A model that has
-never been trained is trained from the seed files on first use (own transaction,
-committed at once, under an advisory lock so two processes never train it twice).
-"""
-
 import asyncio
 import logging
 import secrets
@@ -27,7 +18,7 @@ from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
 
-CACHE_SIZE = 8  # loaded models kept in memory (a few MB each)
+CACHE_SIZE = 8
 BOOTSTRAP_RETRY_SECONDS = 60
 TYPES_TTL_SECONDS = 60
 
@@ -40,12 +31,7 @@ _bootstrap_failed: dict[str, float] = {}
 _types: tuple[float, list[tuple[str, str, list[str] | None]]] | None = None
 
 
-# ---------- storage ----------
-
-
 def use_store(s3: Any = None, bucket: str | None = None) -> None:
-    """Point the registry at a given S3 client / bucket (tests). None = defaults:
-    a client from settings and S3_BUCKET_EVIDENCE."""
     global _s3, _bucket
     _s3, _bucket = s3, bucket
 
@@ -64,8 +50,6 @@ def bucket() -> str:
 
 
 def new_storage_key(name: str, version: int) -> str:
-    # A random suffix: a test database or a restored backup can never overwrite a
-    # file another database's registry points to.
     return f"ai-models/{name}/v{version}-{secrets.token_hex(4)}.joblib"
 
 
@@ -84,9 +68,6 @@ async def _download(key: str) -> bytes:
         return _client().get_object(Bucket=bucket(), Key=key)["Body"].read()
 
     return await asyncio.to_thread(_get)
-
-
-# ---------- rows ----------
 
 
 async def active_row(session: AsyncSession, name: str) -> AiModel | None:
@@ -117,7 +98,6 @@ async def activate(session: AsyncSession, name: str, version: int) -> AiModel:
     if row is None:
         raise NotFoundError("model version not found", code="model_version_not_found")
     if not row.active:
-        # Two steps: the partial unique index allows one active row at any moment.
         await session.execute(
             update(AiModel)
             .where(AiModel.name == name, AiModel.active.is_(True))
@@ -129,11 +109,7 @@ async def activate(session: AsyncSession, name: str, version: int) -> AiModel:
     return row
 
 
-# ---------- loaded models ----------
-
-
 async def load(row: AiModel) -> LoadedModel:
-    """The model of this row, from the process cache or the bucket."""
     hit = _cache.get(row.id)
     if hit is not None:
         _cache.move_to_end(row.id)
@@ -153,7 +129,6 @@ async def load(row: AiModel) -> LoadedModel:
 
 
 def remember(row: AiModel, model: LoadedModel) -> None:
-    """Just trained here: no need to download it again."""
     _cache[row.id] = model
     while len(_cache) > CACHE_SIZE:
         _cache.popitem(last=False)
@@ -170,8 +145,6 @@ def _engine_of(session: AsyncSession) -> _AsyncEngine:
 
 
 async def active_or_bootstrap(session: AsyncSession, name: str) -> LoadedModel | None:
-    """The active model; if there is none yet, train one from the seed files first
-    (setting ai_models_autotrain). None when that isn't possible (retried after 60 s)."""
     model = await active_model(session, name)
     if model is not None:
         return model
@@ -185,8 +158,6 @@ async def active_or_bootstrap(session: AsyncSession, name: str) -> LoadedModel |
     lock = _bootstrap_locks.setdefault(name, asyncio.Lock())
     async with lock:
         try:
-            # Own transaction on the same database: the model exists for everyone at
-            # once, whatever the caller's transaction does next.
             async with AsyncSession(_engine_of(session), expire_on_commit=False) as own:
                 result = await training.ensure_model(own, name)
                 await own.commit()
@@ -198,14 +169,9 @@ async def active_or_bootstrap(session: AsyncSession, name: str) -> LoadedModel |
     return await load(result.row) if result.row is not None else None
 
 
-# ---------- claim types the model may suggest ----------
-
-
 async def claim_type_candidates(
     session: AsyncSession, direction: str | None, reporter_role: str | None
 ) -> set[str]:
-    """Active claim types that fit the direction / reporter role (a deactivated type
-    is never suggested, even by a model trained before)."""
     rows = await _active_types(session)
     return {
         code
@@ -231,7 +197,6 @@ async def _active_types(session: AsyncSession) -> list[tuple[str, str, list[str]
 
 
 def reset_caches() -> None:
-    """Tests: forget loaded models, claim types and first-use failures."""
     global _types
     _cache.clear()
     _load_locks.clear()

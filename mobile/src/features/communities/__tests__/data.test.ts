@@ -97,7 +97,6 @@ describe("the feed's tabs", () => {
     expect(effectiveTab(null, false)).toBe("latest");
     expect(effectiveTab("unanswered", false)).toBe("unanswered");
     expect(effectiveTab("shared", false)).toBe("shared");
-    // signed out after picking "Suivis": back to what a guest gets
     expect(effectiveTab("following", false)).toBe("latest");
   });
 
@@ -244,7 +243,6 @@ describe("the post page", () => {
     expect(
       citableOf({ author: member, shared_dispute: shared }, ["sami", "amira"], "@lina"),
     ).toEqual(["amira", "sami", "chicstore"]);
-    // the reader never cites herself; an unverified store is not offered
     const unverified = {
       kind: "store",
       display_name: "X",
@@ -270,7 +268,6 @@ describe("the post page", () => {
       price: "39.5",
     });
     expect(editChanges(store, { title: "Robe", body: "Lin", price: " " })).toEqual({ price: null });
-    // a price is never sent for another kind of post
     expect(editChanges(base, { title: base.title, body: base.body, price: "12" })).toEqual({});
   });
 });
@@ -305,7 +302,6 @@ describe("the composer", () => {
       "maison",
     ]);
     expect(communityOptions("store", targets, communities).map((o) => o.slug)).toEqual(["maison"]);
-    // a store without a category community posts anywhere
     expect(communityOptions("store", [], communities).map((o) => o.slug)).toEqual([
       "mode",
       "maison",
@@ -370,7 +366,6 @@ describe("the composer", () => {
     expect(citeAt("Bonjour ", 8, "sami")).toEqual({ text: "Bonjour @sami ", cursor: 14 });
     expect(citeAt("ab", 0, null)).toEqual({ text: "@ab", cursor: 1 });
     expect(citeAt("x", 1, "sami", 6)).toEqual({ text: "x @sam", cursor: 6 });
-    // a cursor past the end stays at the end
     expect(citeAt("ok", 99, null)).toEqual({ text: "ok @", cursor: 4 });
   });
 

@@ -1,7 +1,9 @@
 import sys
 from PIL import Image, ImageDraw
+
 d, first, last, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
-cols = 7; tw = 170
+cols = 7
+tw = 170
 ims = []
 for n in range(first, last + 1):
     im = Image.open(f"{d}/p{n:03d}.png").convert("RGB")

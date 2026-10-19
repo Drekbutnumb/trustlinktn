@@ -1,10 +1,3 @@
-// SYNCED FROM frontend/src/features/setup/components/steps/rules.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * The set-up card's rules, pure (tested in `__tests__/rules.test.ts`). They mirror the server's
- * (`backend/app/services/store_details.py`, `store_delivery.py`, `store_setup.py`) so the card
- * can hint before a save; the server still checks everything.
- */
 import {
   EVERYWHERE_MODE,
   HASHTAG_IDEAS,
@@ -27,24 +20,17 @@ import type {
   StoreReference,
 } from "./types";
 
-/* ---------- limits ---------- */
-
-/** A limit of `reference.limits` (a number), else the server's default. */
 export function limitOf(reference: StoreReference, name: LimitName): number {
   const value = reference.limits?.[name];
   return typeof value === "number" && Number.isFinite(value) ? value : LIMIT_FALLBACKS[name];
 }
 
-/* ---------- steps ---------- */
-
-/** The state a step header shows, from the server's view of the steps. */
 export function stepStateOf(steps: readonly SetupStep[], key: StepKey): StepState {
   const step = steps.find((item) => item.key === key);
   if (!step?.done) return "todo";
   return step.skipped ? "skipped" : "done";
 }
 
-/** The title's words for `done` steps out of `total` (drawing `setupTitle`). */
 export type ProgressStage = "ready" | "start" | "early" | "half" | "last";
 
 export function progressStage(done: number, total: number): ProgressStage {
@@ -55,23 +41,14 @@ export function progressStage(done: number, total: number): ProgressStage {
   return "half";
 }
 
-/* ---------- texts ---------- */
-
-/** How many characters a text still lacks to reach `min` (0 when it is long enough or empty). */
 export function charsMissing(text: string, min: number): number {
   const length = text.trim().length;
   return length === 0 ? 0 : Math.max(0, min - length);
 }
 
-/* ---------- hashtags ---------- */
-
 const HASHTAG_MIN = 2;
 const HASHTAG_MAX = 40;
 
-/**
- * One hashtag as the server stores it: NFKC, no leading "#", lower case, letters (any script),
- * digits and "_" only; marks typed apart are dropped (`normalise_hashtag`).
- */
 export function normaliseHashtag(raw: string): string {
   const text = raw.normalize("NFKC").trim().replace(/^#+/, "").toLowerCase();
   return [...text].filter((c) => /[\p{L}\p{Nd}_]/u.test(c)).join("");
@@ -89,10 +66,6 @@ export type HashtagCheck =
         | "phone_number_not_allowed";
     };
 
-/**
- * Can this word join the shop's hashtags? Same rules as the server: 2 to 40 characters with at
- * least one letter, no more than `max`; a run of 6 digits or more reads as a phone number.
- */
 export function checkHashtag(raw: string, current: readonly string[], max: number): HashtagCheck {
   const tag = normaliseHashtag(raw);
   if (!tag) return { ok: false, problem: "empty" };
@@ -105,27 +78,22 @@ export function checkHashtag(raw: string, current: readonly string[], max: numbe
   return { ok: true, tag };
 }
 
-/** The ideas under the field (drawing `IDEAS`): by the first category that has some, minus the tags already there. */
 export function hashtagIdeas(categories: readonly string[], current: readonly string[]): string[] {
   const match = Object.keys(HASHTAG_IDEAS.byCategory).find((code) => categories.includes(code));
   const list = match ? HASHTAG_IDEAS.byCategory[match] : HASHTAG_IDEAS.other;
   return list.filter((tag) => !current.includes(tag)).slice(0, HASHTAG_IDEAS_SHOWN);
 }
 
-/* ---------- the real shop ---------- */
-
 const MAPS_URL_MAX = 2000;
 const GOOGLE_HOST = /^(?:www\.|maps\.)?google\.(?:[a-z]{2,3}\.)?[a-z]{2,3}$/;
 const MAPS_PATH = /^\/maps(?:[/@]|$)/;
 const BARE_MAPS = /^(?:maps\.app\.goo\.gl|(?:www\.)?goo\.gl|(?:www\.|maps\.)?google\.[a-z.]+)\//i;
 
-/** A pasted link as it will be saved: trimmed, with "https://" when the paste had no scheme. */
 export function normaliseMapsLink(text: string): string {
   const url = text.trim();
   return BARE_MAPS.test(url) ? `https://${url}` : url;
 }
 
-/** A Google Maps link (server `is_maps_link`): https, on maps.app.goo.gl, goo.gl/maps or google.<tld>/maps. */
 export function isMapsLink(url: string): boolean {
   if (!url || url.length > MAPS_URL_MAX || /\s/.test(url)) return false;
   let parts: URL;
@@ -161,7 +129,6 @@ function hoursKey(hours: ShopHours): string {
   return JSON.stringify({ days, appointment: hours.appointment === true });
 }
 
-/** Which ready choice the saved hours are (none when they were set another way). */
 export function hoursPresetOf(hours: ShopHours | null | undefined): HoursPresetId | null {
   if (!hours) return null;
   const key = hoursKey(hours);
@@ -174,23 +141,18 @@ export function hoursOfPreset(id: HoursPresetId): ShopHours {
   return { days: { ...preset.hours.days }, appointment: preset.hours.appointment };
 }
 
-/* ---------- delivery ---------- */
-
-/** A fee as a number (the API gives "7.000"), or null. */
 export function feeNumber(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined || value === "") return null;
   const n = typeof value === "number" ? value : Number(String(value).replace(",", "."));
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-/** A fee typed by the store ("7", "7,5", "7.5"), or null when it is not a price. */
 export function parseFeeInput(text: string): number | null {
   const clean = text.trim().replace(",", ".");
   if (!/^\d{1,4}(?:\.\d{1,3})?$/.test(clean)) return null;
   return Number(clean);
 }
 
-/** A fee in the page's language with Latin digits ("7", "7,5"). */
 export function formatFee(value: number, locale: string): string {
   return new Intl.NumberFormat(`${locale}-u-nu-latn`, { maximumFractionDigits: 3 }).format(value);
 }
@@ -199,7 +161,6 @@ export function isPricedPlan(code: string | null | undefined): code is PricedPla
   return (PRICED_PLANS as readonly string[]).includes(code ?? "");
 }
 
-/** The fees a plan shows and saves: the store's own once set, else the starting fees (settings). */
 export function planFees(
   delivery: DeliveryDraft,
   reference: StoreReference,
@@ -210,7 +171,6 @@ export function planFees(
   };
 }
 
-/** The delivery once a plan is picked: a priced plan comes with its fees (server `fee_required`). */
 export function withPlan(
   delivery: DeliveryDraft,
   plan: string,
@@ -224,10 +184,6 @@ export function withPlan(
   return { ...delivery, fee_plan: plan, zones: zonesToStart(delivery, reference) };
 }
 
-/**
- * The zones a per-governorate plan starts with: the saved ones, else every governorate served
- * at the current fee (the South at its own fee when the plan had one).
- */
 export function zonesToStart(delivery: DeliveryDraft, reference: StoreReference): DeliveryZone[] {
   if (delivery.zones.length > 0) return delivery.zones;
   const fees = planFees(delivery, reference);
@@ -240,7 +196,6 @@ export function zonesToStart(delivery: DeliveryDraft, reference: StoreReference)
   }));
 }
 
-/** Serve or stop serving one governorate (a new row starts at the flat fee). */
 export function withZoneServed(
   delivery: DeliveryDraft,
   code: string,
@@ -256,7 +211,6 @@ export function withZoneServed(
   return { ...delivery, zones };
 }
 
-/** A new fee for one governorate. */
 export function withZoneFee(delivery: DeliveryDraft, code: string, fee: number): DeliveryDraft {
   return {
     ...delivery,
@@ -264,7 +218,6 @@ export function withZoneFee(delivery: DeliveryDraft, code: string, fee: number):
   };
 }
 
-/** Add or remove a delivery mode (kept in the reference's order). */
 export function withMode(
   delivery: DeliveryDraft,
   code: string,
@@ -277,13 +230,11 @@ export function withMode(
   return { ...delivery, modes: order.filter((mode) => set.has(mode)) };
 }
 
-/** Is this dot lit on the map (drawing `dots`: where the store ships from, or every one with a carrier)? */
 export function dotLook(code: string, delivery: DeliveryDraft): "from" | "served" | "off" {
   if (delivery.ships_from === code) return "from";
   return delivery.modes.includes(EVERYWHERE_MODE) ? "served" : "off";
 }
 
-/** Where a governorate sits on the small map, in % of the frame (drawing `dots`). */
 export function dotPosition(lat: number, lng: number): { left: number; top: number } {
   const f = MAP_FRAME;
   const left = f.x0 + ((lng - f.lngMin) / f.lngSpan) * f.width;

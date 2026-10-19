@@ -1,10 +1,3 @@
-/**
- * Small parts every place of the communities shows the same way (website post
- * `community-parts.tsx` + `parts.tsx`): the live rule check line, the posting limits line, an
- * author's name as a link, a reply's text with its member mentions, store mentions as fact cards,
- * the "modifié" mark, a reply's file, a composer's attachment with "Retirer", and the phone's way to
- * add files (gallery, camera, a capture from the clipboard: the website's paste).
- */
 import * as Clipboard from "expo-clipboard";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
@@ -29,13 +22,6 @@ import { clipboardFile, mentionLook } from "../data";
 import { mentionPieces, refusedWords, type LimitState } from "../post/rules";
 import { Picture, pictureUri } from "./parts";
 
-/* ---------------------------------------------------------------- the composers' lines */
-
-/**
- * The live check refused the text (drawing "compHasViolation"): what it found, and the way to say
- * it with proof, a claim (the words go to a private draft, never into a link). `onLeave` closes the
- * sheet the line sits in before the claim screen opens.
- */
 export function TextCheckLine({
   check,
   title = "",
@@ -105,7 +91,6 @@ export function TextCheckLine({
   );
 }
 
-/** "Publication en pause jusqu'au…", "limite atteinte", or what is left today. */
 export function LimitsLine({
   state,
   action,
@@ -150,18 +135,11 @@ export function LimitsLine({
   );
 }
 
-/* ---------------------------------------------------------------- names and mentions */
-
-/**
- * A store's page (`/stores/<slug>`): the short name is asked when it is tapped; a store without a
- * page (not verified, not open) opens its public report in Vérifier instead.
- */
 export async function openStore(profileId: string | null, url: string): Promise<void> {
   const slug = profileId ? await storeSlugOf(profileId) : null;
   router.push((slug ? storeHref(slug) : scanReportHref(url)) as Href);
 }
 
-/** A post's or a reply's author: a member to her profile, a store to its page. */
 export function AuthorName({
   author,
   label,
@@ -170,7 +148,6 @@ export function AuthorName({
   numberOfLines = 1,
 }: {
   author: Author;
-  /** What to show (defaults to the display name). */
   label?: string;
   size?: number;
   tone?: keyof ThemeColors;
@@ -199,7 +176,6 @@ export function AuthorName({
   );
 }
 
-/** A reply's text: the `@nickname` the server recognised link to the member's profile. */
 export function BodyText({
   text,
   members,
@@ -240,10 +216,6 @@ export function BodyText({
   );
 }
 
-/**
- * The stores a text cites, as small fact cards: where it is, its handle, whether its owner is
- * verified. Only a verified store links to its page; another one to its public report.
- */
 export function StoreMentions({ mentions }: { mentions: readonly Mention[] }) {
   const t = useTranslations("post.parts.mention");
   const theme = useTheme();
@@ -311,7 +283,6 @@ export function StoreMentions({ mentions }: { mentions: readonly Mention[] }) {
   );
 }
 
-/** "· modifié" after the time of an edited post or reply. */
 export function EditedMark({ at }: { at: string | null | undefined }) {
   const t = useTranslations("post.parts");
   const format = useFormatter();
@@ -334,9 +305,6 @@ export function EditedMark({ at }: { at: string | null | undefined }) {
   );
 }
 
-/* ---------------------------------------------------------------- attachments */
-
-/** The small "×" on an attachment in a composer (drawing "Retirer"). */
 export function RemoveButton({ onPress }: { onPress: () => void }) {
   const t = useTranslations("post.composer");
   const theme = useTheme();
@@ -365,13 +333,11 @@ export function RemoveButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** A reply's file (a PDF): its name and kind, opened by the phone. */
 export function FileChip({
   media,
   onRemove,
 }: {
   media: Pick<Media, "id" | "mime" | "url">;
-  /** In the composer: "Retirer". */
   onRemove?: () => void;
 }) {
   const t = useTranslations("post.composer");
@@ -426,7 +392,6 @@ export function FileChip({
   );
 }
 
-/** A composer's attachment: the picture (masked or not) or the file, with "Retirer". */
 export function Attachment({ media, onRemove }: { media: Media; onRemove: () => void }) {
   if (!media.mime.startsWith("image/")) return <FileChip media={media} onRemove={onRemove} />;
   return (
@@ -442,13 +407,8 @@ export function Attachment({ media, onRemove }: { media: Media; onRemove: () => 
   );
 }
 
-/** Where the phone takes a picture from: the gallery, the camera, or a capture it copied. */
 export type AttachSource = "gallery" | "camera" | "clipboard";
 
-/**
- * The files to upload from one source, at most `room` of them; `empty` when the clipboard holds no
- * picture (the website's paste of a file: on the phone, a capture copied to the clipboard).
- */
 export async function pickAttachments(
   source: AttachSource,
   room: number,

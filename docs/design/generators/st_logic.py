@@ -1,6 +1,6 @@
 """Store page: the logic that follows the shared shell (theme, menu, notifications) inside renderVals."""
 
-CONSTRUCTOR = r'''  constructor(props) {
+CONSTRUCTOR = r"""  constructor(props) {
     super(props);
     const v = props.view || "";
     this.state = { theme: null, bell: false, readAll: false, tab: props.tab || "", layout: props.layout || "", tint: props.tint || "", pdisp: props.products || "grid", cover: props.cover || "photo", coverShot: 0, logoAlt: false, playing: false,
@@ -52,9 +52,9 @@ CONSTRUCTOR = r'''  constructor(props) {
     document.removeEventListener("keydown", this.onDocKey);
     window.removeEventListener("scroll", this.onScroll);
   }
-'''
+"""
 
-LOGIC = r'''
+LOGIC = r"""
     // ---------- the store page ----------
     const PX = { time: "M6 3v18M6 7h.01M6 12h.01M6 17h.01M11 7h9M11 12h6M11 17h9", play: "M8 5v14l11-7z", pause: "M8 5v14M16 5v14", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", look: "M3 4h18v11H3zM3 19h8M15 19h6",
       rings: "M5 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0", link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1", pencil: "M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4",
@@ -285,4 +285,4 @@ LOGIC = r'''
       tints: TINTS.map((t) => ({ label: t[1], on: T[0] === t[0], pick: () => this.setState({ tint: t[0] }), style: { background: "linear-gradient(135deg, " + t[2] + ", " + t[3] + ")" } })), tintName: T[1].toUpperCase(),
       blockRows: s.blocks.map((b, i) => ({ i: String(i + 1), label: BL[b], on: !s.hidden[b], color: s.hidden[b] ? "var(--faint)" : "var(--text)", upOff: i === 0, downOff: i === s.blocks.length - 1, up: moveBlock(i, -1), down: moveBlock(i, 1), flip: () => this.setState({ hidden: Object.assign({}, s.hidden, { [b]: !s.hidden[b] }) }), border: i ? "1px solid var(--line2)" : "0" })),
     };
-'''
+"""

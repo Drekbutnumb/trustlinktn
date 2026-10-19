@@ -8,10 +8,6 @@ import { cn, focusRing } from "@/lib/utils";
 import type { GuideStep } from "../data";
 import styles from "../guide.module.css";
 
-/**
- * The guide's buttons: `primary` is the flag red, flat (no gloss, no glow: the only red of the
- * window with the ring), `secondary` a line, `text` a quiet word on the start side.
- */
 export function GuideButton({
   variant = "primary",
   wide = false,
@@ -41,7 +37,6 @@ export function GuideButton({
   );
 }
 
-/** "L'ESSENTIEL · 6 ÉTAPES · 3 MIN" above a numbered list of steps: mono number, title, lines. */
 export function StepList({
   steps,
   label,

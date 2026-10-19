@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The `signup.errors.<code>` texts the profile form and the ending card can show (api map 4.0:
- * the sign-up form's field errors, the e-mail resend, the store check, the screenshot import).
- * Any other code falls back to `unknown`, so a new backend code never prints a raw key.
- */
 import { useTranslations } from "next-intl";
 
 export const PROFILE_ERROR_CODES = [
@@ -32,7 +27,6 @@ export const PROFILE_ERROR_CODES = [
   "email_unavailable",
   "email_already_verified",
   "no_email",
-  // The screenshot import and its hand-over to the moderators (uploads, api map 2.4 and 6.1).
   "invalid_file_type",
   "file_too_large",
   "upload_missing",
@@ -58,7 +52,6 @@ export function profileErrorKey(code: string): ProfileErrorKey {
   return isProfileErrorCode(code) ? code : "unknown";
 }
 
-/** `code -> text`, in the page's language. */
 export function useErrorText(): (code: string) => string {
   const t = useTranslations("signup.errors");
   return (code) => t(profileErrorKey(code));

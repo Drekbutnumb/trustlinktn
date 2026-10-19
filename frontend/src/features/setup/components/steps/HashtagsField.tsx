@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * "HASHTAGS DE LA BOUTIQUE · n SUR 5" (drawing `myTags`, `tagIdeas`): the shop's words as label
- * tags with "Retirer", a field with "Ajouter" (Enter adds too) while there is room, ideas under
- * it, and the line that says why they matter. A word is cleaned like the server does (no "#",
- * lower case, letters and digits) and checked before it joins; the server checks again.
- */
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 

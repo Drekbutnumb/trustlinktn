@@ -1,9 +1,3 @@
-/**
- * Orders on the Marché (docs/design/order-desktop, orders-desktop, dashboard-desktop tab orders; build
- * map section 7a), against the real backend and the demo seed: the buyer orders from the basket on the
- * ordering page, the store confirms it and gives it to the courier, the buyer follows it. Words are the
- * app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -14,12 +8,10 @@ test("a buyer orders from the basket, the store confirms and ships, the buyer fo
   page,
   request,
 }, testInfo) => {
-  // One demo buyer, one basket: desktop and phone would order the same product at the same time.
   test.skip(testInfo.project.name !== "chromium", "the ordering flow runs once, on desktop");
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
   await page.goto("/market");
-  // start from an empty basket (the ordering page shows the store's whole group)
   await page.getByTestId("basket-button").click();
   const panel = page.getByTestId("basket-panel");
   await expect(panel).toBeVisible();
@@ -37,7 +29,6 @@ test("a buyer orders from the basket, the store confirms and ships, the buyer fo
     .click();
   const win = page.getByTestId("product-window");
   await expect(win).toBeVisible();
-  // choose a value in stock for each option, then "Commander": the ordering page opens in a new tab
   await expect(win.locator('[data-testid^="axis-"]').first()).toBeVisible();
   for (const axis of await win.locator('[data-testid^="axis-"]').all())
     await axis.locator("button:not([disabled])").first().click();
@@ -49,19 +40,15 @@ test("a buyer orders from the basket, the store confirms and ships, the buyer fo
   const order = checkout.getByTestId("checkout");
   await expect(order).toBeVisible();
 
-  // 1 · the product: its options came from the window, so the page opens on the delivery
   await expect(checkout.getByTestId("checkout-governorate")).toBeVisible();
-  // 2 · the delivery
   await order.getByRole("radio").first().click();
   await checkout.getByTestId("checkout-governorate").selectOption("sfax");
   await checkout.getByTestId("checkout-city").fill("Sakiet Ezzit");
   await checkout.getByTestId("checkout-address").fill("route de Tunis, km 4");
   await checkout.getByTestId("checkout-recipient").fill("Amira B.");
   await checkout.getByTestId("checkout-next").click();
-  // 3 · what the store will see
   await checkout.getByTestId("checkout-consent").check();
   await checkout.getByTestId("checkout-next").click();
-  // 4 · check and confirm
   await expect(checkout.getByTestId("checkout-confirm")).toBeDisabled();
   await checkout.getByTestId("checkout-commitment").check();
   await checkout.getByTestId("checkout-confirm").click();
@@ -72,7 +59,6 @@ test("a buyer orders from the basket, the store confirms and ships, the buyer fo
   )?.[0];
   expect(reference).toBeTruthy();
 
-  // The store confirms and hands it to the courier.
   await signInAs(page, demo.personas.verifiedStoreOwner);
   await page.goto("/dashboard/orders");
   const row = page.getByTestId("store-order-row").filter({ hasText: reference! });
@@ -84,7 +70,6 @@ test("a buyer orders from the basket, the store confirms and ships, the buyer fo
   await expect(page.getByTestId("order")).toContainText("AR99001");
   const text = (await page.getByTestId("order").innerText()).toLowerCase();
   expect(text).not.toMatch(/arnaqu|escroc|fraude/);
-  // on its way: the store says what happened; a parcel back carries its reason (Analyse counts it)
   await page
     .getByRole("combobox", { name: "Pourquoi le colis est revenu" })
     .selectOption("wrong_address");
@@ -96,10 +81,8 @@ test("a store types an order for a number, reads the reviewed claims, and the bu
   page,
   request,
 }, testInfo) => {
-  // one typed order per run is enough: desktop only
   test.skip(testInfo.project.name !== "chromium", "types one order, on desktop");
   await requireDevTools(request);
-  // the WhatsApp link opens in a new tab: never leave the demo for it
   await page.context().route(/wa\.me|whatsapp\.com/, (route) => route.fulfill({ body: "" }));
   await signInAs(page, demo.personas.verifiedStoreOwner);
   await page.goto("/dashboard/orders?new=1");
@@ -107,24 +90,20 @@ test("a store types an order for a number, reads the reviewed claims, and the bu
   await expect(drawer).toBeVisible();
   await drawer.getByTestId("new-order-phone").fill(demo.numbers.buyerWithRefusals);
   await drawer.getByRole("button", { name: "Vérifier", exact: true }).click();
-  // the reviewed claims as rows (month, type, where it stands, outcome, the buyer's answer)
   const check = drawer.getByTestId("new-order-check");
   await expect(check).toBeVisible();
   await expect(check.getByTestId("new-order-report").getByRole("listitem").first()).toBeVisible();
   await expect(check).toContainText("consultation enregistrée");
   expect((await check.innerText()).toLowerCase()).not.toMatch(/arnaqu|escroc|fraude/);
-  // one phrase per row: an unanswered claim is not said three times
   for (const row of await check.getByTestId("new-order-report").getByRole("listitem").all())
     expect((await row.innerText()).match(/sans réponse/g)?.length ?? 0).toBeLessThan(2);
   await drawer.getByTestId("new-order-send").click();
-  // added: said at once, with the WhatsApp link and the message exactly as it was sent
   const sent = drawer.getByTestId("new-order-sent");
   await expect(sent).toBeVisible();
   await expect(sent).toBeInViewport();
   await expect(sent.getByTestId("new-order-whatsapp")).toHaveAttribute("href", /wa\.me/);
   await expect(sent.getByTestId("new-order-message")).toContainText(/Réf : ORD-/);
 
-  // the buyer of that number confirms it from "Mes commandes": it waits for her ("À vous")
   await signInAs(page, "buyer_problem");
   await page.goto("/orders");
   await expect(page.getByTestId("orders")).toBeVisible();
@@ -151,7 +130,6 @@ test("the store's order page: its note, its receipt, the buyer's record inside t
   await expect(page.getByTestId("order")).toBeVisible();
   const side = page.locator('[data-testid="buyer-side"]:visible');
 
-  // "Note pour vous": saved when the box is left, seen by the store only
   const note = side.getByTestId("order-note-input");
   await note.fill("Appeler avant 17 h");
   await note.blur();
@@ -161,7 +139,6 @@ test("the store's order page: its note, its receipt, the buyer's record inside t
     "Appeler avant 17 h",
   );
 
-  // "Reçu PDF": the numbered receipt opens in a new tab, the number stays on the page
   const [pdf] = await Promise.all([
     page.context().waitForEvent("page"),
     page.locator('[data-testid="receipt-issue"]:visible').click(),
@@ -169,7 +146,6 @@ test("the store's order page: its note, its receipt, the buyer's record inside t
   await pdf.close();
   await expect(page.locator('[data-testid="receipt-number"]:visible')).toContainText(/R-/);
 
-  // a Marché buyer's nickname opens her record inside this order
   const link = page.locator('[data-testid="buyer-profile-link"]:visible');
   if (await link.count())
     await expect(link).toHaveAttribute("href", /\/profile\/[^?]+\?order=[0-9a-f-]{36}$/);
@@ -196,7 +172,6 @@ test("Mes commandes: the facts come from every order, the search asks the server
 test("Mes commandes groups the orders and opens one", async ({ page, request }) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
-  // the order page knows from the order whether it has a review: it never asks to find out
   const reviewReads: string[] = [];
   page.on("request", (r) => {
     if (r.method() === "GET" && /\/me\/orders\/[^/]+\/review$/.test(r.url()))

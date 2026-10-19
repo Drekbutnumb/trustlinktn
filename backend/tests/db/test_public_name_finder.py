@@ -1,6 +1,3 @@
-"""Person names written in a public dispute are masked without an AI provider (the local
-finder of services/text_masking.py: known first names, particles, titles)."""
-
 import uuid
 
 from app.models.claims import Claim

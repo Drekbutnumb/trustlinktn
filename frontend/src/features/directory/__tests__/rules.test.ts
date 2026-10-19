@@ -23,7 +23,6 @@ describe("the filters in the URL", () => {
     expect(
       filtersOf(params("q=%20chic%20&platform=instagram&community=mode&sort=followers")),
     ).toEqual({ q: "chic", platform: "instagram", community: "mode", sort: "followers" });
-    // never by claims: a sort the API does not offer is the neutral default
     expect(filtersOf(params("sort=claims")).sort).toBe(DEFAULT_SORT);
     expect(filtersOf(params("sort=recommended")).sort).toBe(DEFAULT_SORT);
   });
@@ -79,7 +78,6 @@ describe("a store's tag", () => {
     expect(tagOf({ verified: true, verification_kind: "native", platform: "trustlinktn" })).toBe(
       "native",
     );
-    // even when the API leaves the kind out
     expect(tagOf({ verified: true, verification_kind: null, platform: "trustlinktn" })).toBe(
       "native",
     );

@@ -1,7 +1,3 @@
-"""The page a notification opens (services/push/links.py): the same rules as the website's bell
-(frontend/src/features/shell/notifications.ts `notificationHref`), the kind first, then the ids of
-the payload. Only ids (and a community's slug) go into a path, never a name or a text."""
-
 import uuid
 
 from app.models.commerce import StoreRating
@@ -15,7 +11,6 @@ def test_a_followed_stores_new_product_opens_the_product_not_the_setup_page():
     assert notification_path({"profile_id": A, "product_id": B}, "store.new_product") == (
         f"/products/{B}"
     )
-    # the store's own verification still opens the new-store page
     assert notification_path({"profile_id": A, "challenge_id": B}, "store.verified") == "/setup"
 
 
@@ -30,7 +25,6 @@ def test_reviews_open_the_stores_reviews_or_the_buyers_order():
     )
     for kind in ("rating.replied", "rating.decided", "review.photo_hidden"):
         assert notification_path({"rating_id": A, "order_id": B}, kind) == f"/orders/{B}"
-        # a review proved by a receipt photo has no order here: her orders
         assert notification_path({"rating_id": A}, kind) == "/orders"
 
 
@@ -66,7 +60,6 @@ def test_communities_open_the_community_view_of_the_home():
     ) == (feed)
     refused = {"proposal_id": A, "decision": "refused"}
     assert notification_path(refused, "community.proposal_decided") == feed
-    # a slug that is not one goes nowhere near the path
     assert notification_path({"slug": "../x?y"}, "community.animateur_named") == feed
 
 

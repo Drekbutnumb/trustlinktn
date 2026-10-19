@@ -23,11 +23,6 @@ export interface ReadyReason {
   text: string;
 }
 
-/**
- * The confirmation before a decision: what will happen (facts), the ready reasons (a click fills
- * the text, which stays editable), the written reason (required when the API asks for one), any
- * extra field of the decision, and the confirm button. Nothing is sent before "Confirmer".
- */
 export function DecisionDialog({
   open,
   onOpenChange,
@@ -47,11 +42,9 @@ export function DecisionDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** What changes, said as facts (who is told, what is closed). */
   effect: ReactNode;
   ready: readonly ReadyReason[];
   needsReason: boolean;
-  /** Show the reason box even when it is not required (it is kept with the decision). */
   optionalReason?: boolean;
   heavy: boolean;
   confirmLabel: string;

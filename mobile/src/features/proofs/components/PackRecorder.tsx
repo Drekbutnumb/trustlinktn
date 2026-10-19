@@ -1,8 +1,3 @@
-/**
- * "Filmer l'emballage" in "Ma boutique › Commandes", pack mode (the website's `PackRecorder`, beside
- * "Photo avant l'envoi"): the recorder opens in a sheet above the pack mode. The video stays
- * private with the order, ready for a dispute; once kept, the button says so.
- */
 import { useState } from "react";
 import type { ViewStyle } from "react-native";
 

@@ -11,11 +11,9 @@ import { SceneTitle, titleTags } from "./SceneTitle";
 
 export interface DoneBuyerSceneProps {
   nickname: string;
-  /** The API said a confirmation link is on its way (`email_verification_sent`). */
   emailSent: boolean;
 }
 
-/** The end, buyer side: the member ticket prints itself (facts only: phone confirmed, e-mail state). */
 export function DoneBuyerScene({ nickname, emailSent }: DoneBuyerSceneProps) {
   const t = useTranslations("signup.monitor");
   return (

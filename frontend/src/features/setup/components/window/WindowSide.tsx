@@ -1,9 +1,5 @@
 "use client";
 
-/**
- * The left column of the window (drawing `tk-left`): "VÉRIFIER VOTRE BOUTIQUE", what kind of
- * store this is, its steps with their state, and the slip of the page being verified.
- */
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";

@@ -39,10 +39,8 @@ export type VerifyState =
   | { step: "signIn" }
   | { step: "error"; code: string };
 
-/** The scan shows its steps at least this long, so the reader sees what is gathered. */
 const MIN_SCAN_MS = 900;
 
-/** A key typed outside a field, a window or a menu (the page's own shortcuts: "/" and "N"). */
 function pageKey(event: KeyboardEvent): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return false;
   const el = event.target instanceof HTMLElement ? event.target : null;
@@ -51,12 +49,6 @@ function pageKey(event: KeyboardEvent): boolean {
   return !el.closest('[role="dialog"],[role="menu"],[role="listbox"]');
 }
 
-/**
- * "Vérifier" (docs/design/verify-desktop.dc.html, build map 2.2): a store link or a number, the scan in
- * place, then the report as the page itself. A store's report is public (its link may travel in
- * `?q=`, and `&receipt=1` opens "Ajouter une preuve d'achat" over it); a number's report is private,
- * signed in, and never travels in a URL. "/" focuses the box, "N" starts a new scan.
- */
 export function VerifyScreen() {
   const t = useTranslations("verify");
   const params = useSearchParams();
@@ -64,7 +56,6 @@ export function VerifyScreen() {
   const reference = useReference();
   const [state, setState] = useState<VerifyState>({ step: "idle" });
   const [input, setInput] = useState(params.get("q") ?? "");
-  // `&receipt=1`: the proof-of-purchase window opens over the report of `?q=` (once, that store only).
   const [receiptFor, setReceiptFor] = useState(() =>
     params.get(RECEIPT_PARAM) === "1" ? (params.get("q") ?? "").trim() : null,
   );
@@ -82,7 +73,6 @@ export function VerifyScreen() {
     const kind = found.kind === "phone" ? "phone" : "store";
     setState({ step: "scanning", kind, target: kind === "store" ? found.value : "" });
     const wait = new Promise((r) => window.setTimeout(r, MIN_SCAN_MS));
-    // A new scan started meanwhile: this one's answer is dropped.
     const current = () => id === runId.current;
     try {
       if (kind === "phone") {
@@ -108,7 +98,6 @@ export function VerifyScreen() {
     }
   }, []);
 
-  /** "Nouveau scan": the box empty and focused, the page as it was before any check. */
   const newScan = useCallback(() => {
     runId.current += 1;
     setState({ step: "idle" });
@@ -118,7 +107,6 @@ export function VerifyScreen() {
     window.setTimeout(() => box.current?.focus(), 0);
   }, []);
 
-  // A store link in `?q=` (a shared or bookmarked report) runs once on arrival.
   useEffect(() => {
     if (started.current) return;
     started.current = true;
@@ -128,7 +116,6 @@ export function VerifyScreen() {
 
   const scanned = state.step !== "idle" && state.step !== "words";
 
-  // The page's keys, as drawn: "/" focuses the box, "N" starts a new scan once something is shown.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!pageKey(event)) return;

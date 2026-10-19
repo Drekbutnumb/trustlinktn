@@ -20,9 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** motion draws a stroke by normalising the path to length 1 and animating its dash. */
 const isUndrawn = (path: SVGPathElement) => path.getAttribute("pathLength") === "1";
-/** A plain path: no dash was ever written, the stroke is simply there. */
 const isPlain = (path: SVGPathElement) =>
   !path.hasAttribute("pathLength") &&
   !path.hasAttribute("stroke-dasharray") &&

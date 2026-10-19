@@ -14,7 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/** Moderation › Tickets with one ticket open (a link to /moderation/tickets/<id> opens it). */
 export default async function Page({ params }: PageProps) {
   const { locale, id } = await params;
   setRequestLocale(locale as Locale);

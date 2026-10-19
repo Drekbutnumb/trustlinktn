@@ -10,7 +10,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The host's box on the page: the light position is relative to it. */
 function placeAt(element: HTMLElement, left: number, top: number) {
   element.getBoundingClientRect = () =>
     ({
@@ -51,7 +50,6 @@ describe("Spotlight", () => {
     const card = screen.getByTestId("card");
     expect(card.style.getPropertyValue("--tl-spot-r")).toBe("520px");
     expect(card.style.getPropertyValue("--tl-spot-a")).toBe("18%");
-    // No position until the pointer moves: CSS falls back to the static 30 % / 20 %.
     expect(mx(card)).toBe("");
     expect(my(card)).toBe("");
 
@@ -100,7 +98,6 @@ describe("Spotlight", () => {
     expect(mx(card)).toBe("");
     expect(my(card)).toBe("");
     expect(onPointerLeave).toHaveBeenCalledTimes(1);
-    // The sizing variables stay.
     expect(card.style.getPropertyValue("--tl-spot-r")).toBe("520px");
   });
 
@@ -115,7 +112,6 @@ describe("Spotlight", () => {
     fireEvent.pointerMove(card, { clientX: 160, clientY: 90, pointerType: "touch" });
     expect(mx(card)).toBe("");
     expect(my(card)).toBe("");
-    // The consumer's handler still runs.
     expect(onPointerMove).toHaveBeenCalledTimes(1);
   });
 
@@ -128,7 +124,6 @@ describe("Spotlight", () => {
       </Spotlight>,
     );
     const card = screen.getByTestId("card");
-    // Same final markup: the content and the light layer (shown by CSS on hover).
     expect(card.textContent).toBe("contenu");
     expect(card.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
     expect(card.style.getPropertyValue("--tl-spot-r")).toBe("520px");

@@ -16,7 +16,6 @@ import { CLAIM_STATUSES, PRIVATE_ROWS, WATERMARK_REPEAT } from "../data";
 import { phoneFocus, rowFacts, sideHasReports } from "../phone";
 import styles from "../verify.module.css";
 
-/** One reviewed claim of a private report (`BuyerReportItemOut` / `AgentReportItemOut`). */
 interface PrivateItem {
   month: string;
   type: string;
@@ -25,16 +24,6 @@ interface PrivateItem {
   replied: boolean;
 }
 
-/**
- * A number's report (private, signed in, logged): counts and the evidence state, never the
- * reporters. A verified store checking a buyer also gets the buyer report (reviewed claims only:
- * month, type, status, outcome, whether the buyer replied; finished orders) and, for a delivery
- * agent, the agent report — both watermarked with the code of this lookup, repeated over the whole
- * report. That private report leads (its tier on top): the "reported by buyers" side is about the
- * number as a seller and shows only when something is filed there. An agent's number leads with the
- * agent report ("Signaler ce livreur"), never an empty buyer report. The number's owner
- * (`is_self`) sees what is filed about them on every side. Signed out: the sign-in gate.
- */
 export function PhoneReport({ result }: { result: PhoneLookup | null }) {
   const t = useTranslations("verify.phone");
   const tiers = useTranslations("tiers");
@@ -228,7 +217,6 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
   );
 }
 
-/** "YYYY-MM" as a short month ("sept. 2026"). */
 function Month({ value }: { value: string }) {
   const format = useFormatter();
   return (
@@ -236,7 +224,6 @@ function Month({ value }: { value: string }) {
   );
 }
 
-/** The lookup's code and the reader's name, repeated over a private report (a leaked screenshot traces back). */
 function Watermark({ code, nickname }: { code: string; nickname: string | null }) {
   const text = nickname ? `${code} · @${nickname.replace(/^@/, "")}` : code;
   return (
@@ -250,7 +237,6 @@ function Watermark({ code, nickname }: { code: string; nickname: string | null }
   );
 }
 
-/** A watermarked private report (about a buyer, or a delivery agent): tiles, its rows, the code. */
 function PrivateBlock({
   id,
   k,
@@ -367,7 +353,6 @@ function PrivateBlock({
   );
 }
 
-/** The number is the reader's own (`is_self`): what is on file about it, on every side. */
 function OwnNumber({ result }: { result: PhoneLookup }) {
   const t = useTranslations("verify.phone.self");
   const sides: { key: "asSeller" | "asBuyer" | "asDelivery"; side: SideFacts | null }[] = [

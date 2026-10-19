@@ -1,15 +1,3 @@
-"""The saved page "Enregistrés" (build map 8c, SAV-1 and SAV-2): everything a member kept, the lists
-and private notes around it, what changed since, and "Depuis votre dernière visite".
-
-What is saved keeps its own routes (a product: `PUT /market/products/{id}/save`; a post:
-`PUT /posts/{id}/reactions/save`; a public dispute: `PUT /public/disputes/{case}/follow`; a store:
-`PUT /stores/{id}/follow`); a saved search has its own (`/me/saved/searches`). This router only
-reads them together and keeps what the page adds. Private to the member: nobody sees another's
-saves, lists or notes. Never a person: only products, posts, public disputes (through their masked
-card), stores and searches. Facts only (a price "dropped", never "a good deal"), nothing ranked.
-Logic: app.services.saved.
-"""
-
 import uuid
 from typing import Annotated, Literal
 
@@ -64,8 +52,6 @@ Ident = Annotated[
     ),
 ]
 
-# ---------- the items ----------
-
 
 @router.get("/me/saved/items", response_model=SavedItemsOut, summary="My saved things")
 async def list_saved_items(
@@ -97,7 +83,6 @@ async def list_saved_items(
     longer shown (a product off sale, a hidden post, a dispute that left the public list) stays
     with `available: false` and no card, so you can take it off. Pass `next_cursor` back as
     `?cursor=`.
-
     Errors: `404 list_not_found`, `422 invalid_cursor`."""
     return await svc.page(kind=kind, list_param=list_, q=q, cursor=cursor, limit=limit)
 
@@ -113,7 +98,6 @@ async def put_saved_item(
     """Signed-in, active member. Only for a thing you saved. `list_id` puts it in one of your lists
     (`null` takes it out), `note` is your private note (`""` clears it), `alert_price` turns on
     "tell me when the price drops" (products only). Send only what changes. Returns the item.
-
     Errors: `404 not_saved`, `list_not_found`; `422 alert_price_only_products`."""
     sent = body.model_fields_set
     item = await svc.update(
@@ -138,7 +122,6 @@ async def remove_saved_item(
     """Signed-in, active member. Takes it off the page through the path each kind already has (the
     save is removed, the dispute or the store is unfollowed); its list and note go with it. Works
     on a thing that is no longer shown too.
-
     Errors: `404 not_saved`."""
     key = await svc.remove(type_, ident)
     await session.commit()
@@ -168,14 +151,10 @@ async def mark_saved_seen(body: SavedSeenIn, session: DbSession, svc: Service) -
     (`"product:<id>"`; all of them when `keys` is empty or missing) stop counting as changed until
     something new happens. A saved search takes its results as counted now. Keys that are not
     saved things are ignored.
-
     Errors: `422 invalid_key`."""
     at, marked, still = await svc.seen(body.keys)
     await session.commit()
     return SavedSeenOut(seen_at=at, marked=marked, unseen=still)
-
-
-# ---------- the lists ----------
 
 
 @router.get("/me/saved/lists", response_model=SavedListsOut, summary="My saved lists")
@@ -197,7 +176,6 @@ async def create_saved_list(
     body: SavedListIn, session: DbSession, user: CurrentUser
 ) -> SavedListOut:
     """Signed-in, active member. A new list, last in your order.
-
     Errors: `409 too_many_lists` (`saved_lists_max`), `list_name_taken` (same name, any case);
     `422 invalid_name`."""
     row = await SavedListService(session).create(user, body.name)
@@ -212,7 +190,6 @@ async def update_saved_list(
     list_id: uuid.UUID, body: SavedListPatchIn, session: DbSession, user: CurrentUser, svc: Service
 ) -> SavedListOut:
     """Signed-in, active member. Rename a list and / or change its place. Send only what changes.
-
     Errors: `404 list_not_found`; `409 list_name_taken`; `422 invalid_name`."""
     row = await SavedListService(session).update(user, list_id, name=body.name, sort=body.sort)
     await session.commit()
@@ -228,7 +205,6 @@ async def delete_saved_list(
 ) -> SavedListRemovedOut:
     """Signed-in, active member. Deletes the list (kept with a removal date); what was in it goes
     back to "no list": nothing you saved is lost.
-
     Errors: `404 list_not_found`."""
     released = await SavedListService(session).remove(user, list_id)
     await session.commit()

@@ -24,10 +24,6 @@ import { LABEL, useErrorText } from "./parts";
 
 type Staff = { list: StaffMember[]; error: null } | { list: null; error: unknown };
 
-/**
- * Hand the ticket to another moderator or admin, picked from the team (GET /admin/staff: the
- * active moderators and admins, never a phone number); not me, not who has it, not who wrote it.
- */
 export function AssignDialog({
   ticket,
   meId,

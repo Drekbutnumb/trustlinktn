@@ -1,15 +1,3 @@
-"""The moderators' side of the catalogue (CAT-10): sensitive categories (Beauté, Alimentation…)
-are checked before a product goes online, and a moderator can take any product down.
-
-- `GET /admin/products/review`: the queue, oldest first, with the photos and the sheet.
-- A decision: approve (the product goes `published`, or `scheduled` when the store chose a day) or
-  refuse (a written reason is required; the store can edit and send it again).
-- Remove: any product that is not removed already; a written reason is required.
-- Every decision is an event of the product, an audit entry and a notification to its store
-  (`product.approved`, `product.refused`, `product.removed`, payload `product_id`). A moderator
-  decides: nothing here is automatic and the AI never gates a publication.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -50,10 +38,7 @@ class ProductReviewService:
         self.s = session
         self.presenter = presenter
 
-    # ---------- the queue ----------
-
     async def queue(self, limit: int = 50) -> ProductReviewPage:
-        """Products waiting for a first look (or a second one after a refusal), oldest first."""
         limit = min(max(limit, 1), QUEUE_MAX)
         sent_at = (
             select(ProductEvent.product_id, func.max(ProductEvent.created_at).label("at"))
@@ -118,8 +103,6 @@ class ProductReviewService:
             submitted_at=submitted_at,
         )
 
-    # ---------- decisions ----------
-
     async def _locked(self, product_id: uuid.UUID) -> Product:
         product = await self.s.scalar(
             select(Product)
@@ -134,8 +117,6 @@ class ProductReviewService:
     async def decide(
         self, staff: User, product_id: uuid.UUID, decision: str, reason: str | None
     ) -> ProductDecisionOut:
-        """Approve or refuse a product in review (`409 product_state_invalid` otherwise;
-        `422 reason_required` to refuse without words)."""
         product = await self._locked(product_id)
         if product.status != "review":
             raise ProductStateError("this product is not waiting for a decision", product.status)
@@ -172,7 +153,6 @@ class ProductReviewService:
         return self._decided(product)
 
     async def remove(self, staff: User, product_id: uuid.UUID, reason: str) -> ProductDecisionOut:
-        """Takes a product down for good (the store's history keeps it): a written reason."""
         product = await self._locked(product_id)
         if product.status == "removed":
             raise ProductStateError("this product is already removed", product.status)

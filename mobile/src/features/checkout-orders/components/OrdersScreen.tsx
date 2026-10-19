@@ -43,18 +43,6 @@ import { LIST_TABS, ORDERS_PAGE } from "../orders/data";
 import { dayParts, owes, sentenceOf, type Group } from "../orders/rules";
 import { DayStub, RouteDots, SignedIn } from "./parts";
 
-/**
- * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7), on the phone: the
- * facts as one row of chips (zero-aware: "Rien à répondre", never "0 · une réponse de votre part"),
- * the tabs, a search, the orders grouped (à vous, en attente: the store confirms or packs, en route:
- * shipped, terminées) as parcel labels in one
- * column. Each label is one tap target that opens its order (a chevron says so): one plain sentence,
- * the route as five dots with where it stands, the day, the amount for the delivery person; the
- * first one leads the list bigger (the next parcel: its store, its day, its amount). A "reçu" answer
- * or "Confirmer ma commande" sits under the label. Pull to refresh. The facts and the counts are the
- * API's (`/me/orders/summary`), the tab and the search are asked of the API, the older orders come at
- * the end of the list (`before=`).
- */
 export function OrdersScreen() {
   return (
     <SignedIn>
@@ -78,20 +66,16 @@ function Orders() {
   const [list, setList] = useState<List | null>(null);
   const [failed, setFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  // the guide "Premiers pas" lights the first order up (its steps with their dates), or the empty
-  // state
   const anchor = useGuideAnchor("orders");
   const [summary, setSummary] = useState<MySummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const firstFocus = useRef(true);
 
-  // the search follows what is typed, after a short pause
   useEffect(() => {
     const timer = setTimeout(() => setQ(typed.trim()), ORDERS_SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [typed]);
 
-  // the first page of the tab and the search (a new one starts again from the top)
   useEffect(() => {
     const c = new AbortController();
     listMine({ tab: LIST_TABS[tab], q, limit: ORDERS_PAGE }, c.signal).then(
@@ -100,7 +84,6 @@ function Orders() {
         setFailed(false);
       },
       () => {
-        // the rows already shown stay; with none, the screen says it failed
         if (!c.signal.aborted) setFailed(true);
       },
     );
@@ -113,7 +96,6 @@ function Orders() {
     return () => c.abort();
   }, [round]);
 
-  // Back from one order (an answer given there): the list and the facts read the states again.
   useFocusEffect(
     useCallback(() => {
       if (firstFocus.current) firstFocus.current = false;
@@ -133,7 +115,6 @@ function Orders() {
       setSummary(s);
       setFailed(false);
     } catch {
-      // keeps the rows it has
     } finally {
       setRefreshing(false);
     }
@@ -156,14 +137,12 @@ function Orders() {
           : l,
       );
     } catch {
-      // the button stays: one more tap tries again
     } finally {
       setLoadingMore(false);
     }
   };
 
   const rows = list?.rows ?? null;
-  // the first orders fade in as they replace the skeletons (the motion language)
   const fresh = useReveal(rows !== null);
   const sections = sectionsOf(rows ?? [], tab);
   const count = (k: OrderTab): number | undefined => (summary ? summary[LIST_TABS[k]] : undefined);
@@ -175,7 +154,6 @@ function Orders() {
         title={t("title")}
         backLabel={t("one.back")}
         back={() => goBack("/profile")}
-        // the website's link beside the title; a phone's title row has no room for it
         below={<ProofsLink />}
       />
       <ScrollView
@@ -242,7 +220,6 @@ function Orders() {
               paddingBottom: 8,
             }}
           >
-            {/* the group's name stays on one line; its hint gives way (cut at its end) */}
             <Kicker
               header
               numberOfLines={1}
@@ -349,10 +326,6 @@ function Orders() {
   );
 }
 
-/**
- * One fact as a 36 px chip: its name then its number ("À vous 2", in red when something waits),
- * the cash as "À préparer 432 DT"; a zero reads as nothing to do ("Rien à répondre").
- */
 function FactChip({ chip }: { chip: ReturnType<typeof factChips>[number] }) {
   const t = useTranslations("orders");
   const tApp = useTranslations("app.checkoutOrders.list");
@@ -401,11 +374,6 @@ function FactChip({ chip }: { chip: ReturnType<typeof factChips>[number] }) {
   );
 }
 
-/**
- * One order as a parcel label (one calm line when finished). The label is one tap target that
- * opens the order; its answers ("reçu", "Confirmer ma commande") sit under it. `hero`: the first
- * one, bigger (its store, its day, its amount).
- */
 function OrderLabel({
   o,
   group,
@@ -479,7 +447,6 @@ function OrderLabel({
     setBusy(false);
     onChanged();
   };
-  // "Confirmer ma commande": an order a store typed for this number
   const confirm = async () => {
     setBusy(true);
     setFailed(null);
@@ -572,7 +539,6 @@ function OrderLabel({
             }}
           >
             <Icon name="chat" size={14} tone="muted" />
-            {/* who, then their words in their own direction (cut at their end in Arabic too) */}
             <View
               style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 }}
             >

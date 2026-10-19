@@ -70,7 +70,6 @@ def downloader(files: dict[str, bytes]):
 
 
 async def snapshot_and_index(session, s3, bucket, store_url, files: dict[str, bytes]):
-    """Snapshot a store page (fake browser) and index its photos (fake downloads)."""
     ident, _ = await IdentityService(session, get_crypto()).add("profile", store_url)
     profile = await session.scalar(select(Profile).where(Profile.identifier_id == ident.id))
     checker_svc = StoreCheckService(session, s3, bucket, get_crypto(), store_fetcher(list(files)))
@@ -84,9 +83,6 @@ async def snapshot_and_index(session, s3, bucket, store_url, files: dict[str, by
     results = [await indexer.index(i.id) for i in pending]
     await session.commit()
     return profile, results
-
-
-# ---------- index ----------
 
 
 async def test_evidence_is_indexed_with_both_fingerprints(api, signup, session, s3, test_bucket):
@@ -110,11 +106,8 @@ async def test_moderator_finds_cropped_copy_not_unrelated(api, signup, session, 
     found = {m["evidence_id"]: m for m in body["matches"]}
     assert found[str(same_file)]["kind"] == "identical"
     assert found[str(cropped)]["kind"] == "similar" and found[str(cropped)]["similarity"] > 0.95
-    assert len(found) == 2  # the checkerboard is not a match
-    assert body["web_search"] is None  # evidence is private: no web search links
-
-
-# ---------- store photos ----------
+    assert len(found) == 2
+    assert body["web_search"] is None
 
 
 async def test_store_photos_indexed_from_snapshot(session, s3, test_bucket):
@@ -122,7 +115,7 @@ async def test_store_photos_indexed_from_snapshot(session, s3, test_bucket):
         "https://cdn.example/p1.jpg": circles(),
         "https://cdn.example/p2.jpg": checker(),
         "https://cdn.example/p1-small.jpg": circles(),
-    }  # same file, other URL
+    }
     profile, results = await snapshot_and_index(session, s3, test_bucket, COPY_STORE, files)
     assert sorted(results) == ["duplicate", "indexed", "indexed"]
     photos = list(await session.scalars(select(Image).where(Image.profile_id == profile.id)))
@@ -138,9 +131,6 @@ async def test_claim_against_store_schedules_snapshot(api, signup, session):
     assert (await api.post("/api/v1/claims", json=body, headers=buyer)).status_code == 201
     job = await session.scalar(select(OutboxJob).where(OutboxJob.job_type == "profile.snapshot"))
     assert job is not None
-
-
-# ---------- original photo registry ----------
 
 
 async def register(api, headers, ev_id):
@@ -161,7 +151,6 @@ async def test_registry_rules(api, signup, session, s3, test_bucket, verified_st
     assert r.status_code == 201 and r.json()["seen_on_other_stores"] == 0
     assert len((await api.get("/api/v1/stores/originals", headers=owner)).json()) == 1
 
-    # Another store can't register the same photo (even cropped) as its own.
     other, other_id = await signup(COPIER)
     await verified_stores.add(other_id)
     copy = await uploaded(
@@ -191,7 +180,6 @@ async def test_copy_on_another_store_alerts_owner_and_shows_publicly(
     r = await api.post(f"/api/v1/me/notifications/{note['id']}/read", headers=owner)
     assert r.status_code == 204
 
-    # Public facts: never a label, just what was seen.
     photos = (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()["photos"]
     assert (
         photos["photos_indexed"],
@@ -201,7 +189,6 @@ async def test_copy_on_another_store_alerts_owner_and_shows_publicly(
     body = (await api.post("/api/v1/lookup/store", json={"url": honest.url})).json()
     assert body["photos"]["originals_registered"] == 1
 
-    # Side-by-side example: our copies of both photos, never evidence.
     cluster = await IdentityService(session, get_crypto()).cluster_id_of(copier.identifier_id)
     [example] = (await photo_facts(session, cluster)).examples
     assert example["match"] in ("same_photo", "similar")
@@ -210,7 +197,6 @@ async def test_copy_on_another_store_alerts_owner_and_shows_publicly(
     assert "/originals/" in example["other_photo_url"]
     assert example["other_first_seen"]
 
-    # The two stores are linked only as a suggestion (stock photos are shared).
     edge = await session.scalar(
         select(IdentifierEdge).where(IdentifierEdge.reason_code == "phash_match")
     )
@@ -228,15 +214,10 @@ async def test_registering_photo_already_seen_elsewhere(
     ev = await uploaded(api, session, s3, test_bucket, owner, circles(), kind="original_photo")
     r = await register(api, owner, ev)
     assert r.json()["seen_on_other_stores"] == 1
-    # The registrant is told where it already appears.
     [note] = (await api.get("/api/v1/me/notifications", headers=owner)).json()
     assert note["payload"]["store"]["handle"] == "copy.store.tn"
-    # But registering later doesn't turn the store that showed it first into a copier.
     body = (await api.post("/api/v1/lookup/store", json={"url": COPY_STORE})).json()
     assert body["photos"]["also_on_other_stores"] == 0
-
-
-# ---------- moderator web search ----------
 
 
 async def test_store_photo_web_search_links(api, signup, session, s3, test_bucket):
@@ -250,7 +231,7 @@ async def test_store_photo_web_search_links(api, signup, session, s3, test_bucke
     assert links["google_lens"].startswith("https://lens.google.com/uploadbyurl?url=https%3A%2F%2F")
     assert "p%201.jpg" in links["tineye"]
     r = await api.post(f"/api/v1/moderation/images/{image.id}/web-search", headers=mod)
-    assert r.json()["error"]["code"] == "not_configured"  # no SerpApi key in tests
+    assert r.json()["error"]["code"] == "not_configured"
     assert await session.scalar(select(func.count()).select_from(Image)) == 1
 
 
@@ -261,7 +242,6 @@ async def test_victim_of_copying_is_never_flagged(
     honest = await verified_stores.add(owner_id)
     ev = await uploaded(api, session, s3, test_bucket, owner, circles(), kind="original_photo")
     assert (await register(api, owner, ev)).status_code == 201
-    # The honest store's own page shows its photo; a copier posts a cropped copy.
     await snapshot_and_index(
         session, s3, test_bucket, honest.url, {"https://cdn.example/mine.jpg": circles()}
     )
@@ -276,8 +256,6 @@ async def test_victim_of_copying_is_never_flagged(
 
 
 async def test_crawl_order_flags_neither_store(session, s3, test_bucket, api):
-    """Without a registered original nobody knows who had the photo first (reported
-    stores are crawled first): the public fact stays at 0 for both."""
     first = "https://www.instagram.com/first.store.tn/"
     await snapshot_and_index(
         session, s3, test_bucket, first, {"https://cdn.example/a.jpg": checker()}

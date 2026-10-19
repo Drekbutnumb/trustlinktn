@@ -13,7 +13,6 @@ import { LevelMap } from "../components/LevelMap";
 
 afterEach(cleanup);
 
-/** The Arabic catalog may carry a top-level `_review` list (dropped by src/i18n/request.ts). */
 function catalog(messages: Record<string, unknown>): Record<string, unknown> {
   const { _review: _ignored, ...rest } = messages;
   return rest;
@@ -51,7 +50,6 @@ describe("LevelMap", () => {
     const list = screen.getByRole("list", { name: MAP_NAME });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(7);
-    // Branches sit right under the level they leave from.
     expect(items.map((li) => li.getAttribute("data-tier"))).toEqual([
       "no_reports",
       "under_review",
@@ -80,7 +78,6 @@ describe("LevelMap", () => {
     expect(m.getByText("plus de preuves indépendantes")).toBeInTheDocument();
     expect(m.getByText("réponse avec preuves")).toBeInTheDocument();
     expect(m.getByText("accord des deux parties")).toBeInTheDocument();
-    // The line reads left → right in every language.
     expect(screen.getByRole("group", { name: MAP_NAME })).toHaveAttribute("dir", "ltr");
   });
 
@@ -113,7 +110,6 @@ describe("LevelMap", () => {
     fireEvent.keyDown(dot, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 
-    // Focus stays on the dot after Escape; leaving and coming back shows the card again.
     act(() => dot.blur());
     act(() => dot.focus());
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
@@ -134,18 +130,15 @@ describe("LevelMap", () => {
     expect(dot.querySelector("[data-slot=halo]")?.className).toContain("tl-breathe");
     expect(map().getAllByText("résultat du scan")).toHaveLength(1);
 
-    // Only one dot is highlighted; the others stay idle.
     const others = map()
       .getAllByRole("button")
       .filter((d) => d !== dot);
     expect(others.every((d) => d.getAttribute("data-state") === "idle")).toBe(true);
 
-    // The phone list carries the same highlight.
     const list = screen.getByRole("list", { name: MAP_NAME });
     expect(within(list).getByText("résultat du scan")).toBeInTheDocument();
     expect(list.querySelector("[data-result=true]")).toHaveAttribute("data-tier", "corroborated");
 
-    // Hovering the result dot swaps the breathing halo for the hover state.
     fireEvent.mouseEnter(dot);
     expect(dot).toHaveAttribute("data-state", "active");
     expect(dot.querySelector("[data-slot=halo]")?.className).not.toContain("tl-breathe");
@@ -185,12 +178,9 @@ describe("LevelMap", () => {
         </NextIntlClientProvider>,
       );
       expect(container.textContent, locale).not.toMatch(/levels\./);
-      // Facts, never labels: the legend included, no label word is displayed in any language
-      // (the e2e guard `expectNoLabels` checks the same on the whole page, with no exception).
       expect(container.textContent, locale).not.toMatch(
         /arnaqu|escroc|fraud|scam|coupable|نصّاب|نصاب|محتال|مذنب/i,
       );
-      // "Résolu" is the green word of the legend in every language (<g> tag).
       const green = messages.levels.legend.resolved.match(/<g>(.*?)<\/g>/)?.[1];
       expect(green, locale).toBeTruthy();
       expect(
@@ -218,14 +208,9 @@ describe("LevelMap", () => {
         </NextIntlClientProvider>,
       );
       const group = screen.getByRole("group", { name: messages.levels.title });
-      // The geometry never flips: more independent evidence is always to the right.
       expect(group, locale).toHaveAttribute("dir", "ltr");
 
-      // Counts start with a digit in Arabic ("2 أو أكثر · مؤكَّدة"): in a left-to-right line the
-      // digit would be placed at the wrong end, so each text restates the reading direction.
       const m = within(group);
-      // The counts take the setting of the moment (`{minReporters}`: GET /reference, its default
-      // until it answers).
       const withSetting = (text: string) =>
         text.replace("{minReporters}", String(DEFAULT_THRESHOLDS.minReporters));
       const texts = [

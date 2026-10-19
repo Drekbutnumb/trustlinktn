@@ -49,15 +49,6 @@ import {
 
 const followedTitle = (d: FollowedDispute) => segmentsText(toSegments(d.title));
 
-/**
- * "Mes litiges" on the phone (the website's MyDisputesScreen, drawing disputes-desktop): the four
- * numbers (each one filters the list), what moved since the last visit, the tabs with their counts
- * and the search (a store's name, a title, a case number), then my disputes grouped (À vous, En
- * cours, Terminés) and my drafts with what they still miss, or "Suivis". One list with pull to
- * refresh; a row unfolds in place with what comes next, and opening it marks it as seen;
- * "Déposer une réclamation" stays at the bottom. A private claim stays private here too: only its
- * parties see it.
- */
 export function MyDisputesScreen() {
   const t = useTranslations("myDisputes");
   const tErr = useTranslations("errors.codes");
@@ -101,7 +92,6 @@ export function MyDisputesScreen() {
 
 function Loaded({ store }: { store: boolean }) {
   const t = useTranslations("myDisputes");
-  // the guide "Premiers pas" lights the head of the list up (its counts, tabs and search)
   const anchor = useGuideAnchor("disputes-mine");
   const tApp = useTranslations("app.myDisputes");
   const tBack = useTranslations("dispute.screen");
@@ -117,9 +107,7 @@ function Loaded({ store }: { store: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [doneOpen, setDoneOpen] = useState(false);
-  // the row the reader unfolded; null = not chosen yet (the first one that waits for me), "none" = all folded
   const [choice, setChoice] = useState<string | null>(null);
-  // drafts and followed disputes unfold on their own (their key)
   const [openKey, setOpenKey] = useState<string | null>(null);
 
   const data = useMyDisputes(tab === "followed");
@@ -143,7 +131,6 @@ function Loaded({ store }: { store: boolean }) {
     [rows, drafts, followed, data.followedNext, counts, tab, q, filter, doneOpen, store],
   );
   const unfolded = unfoldedId(choice, items);
-  // the first rows fade in as they replace the skeletons (the motion language)
   const fresh = useReveal(!items.some((i) => i.kind === "loading"));
 
   const pickTab = useCallback((next: Tab) => {
@@ -156,7 +143,6 @@ function Loaded({ store }: { store: boolean }) {
     const next = nextFilter(filter, picked);
     setFilter(next);
     setChoice(null);
-    // the numbers are about my own disputes (and the drafts belong to no tab)
     if (next !== "all" && (tab === "followed" || next === "drafts")) setTab("all");
   };
   const search = useCallback((next: string) => {
@@ -257,7 +243,6 @@ function Loaded({ store }: { store: boolean }) {
     <Screen
       scroll={false}
       edges={["top", "bottom"]}
-      // the kit's top padding stays (under the safe area), as on every pushed screen
       contentStyle={{ paddingHorizontal: 0, paddingBottom: 0, gap: 0 }}
       testID="my-disputes-screen"
       footer={

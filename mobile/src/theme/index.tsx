@@ -1,8 +1,3 @@
-/**
- * The website's look on the phone: the same tokens (src/shared/tokens.ts, synced from
- * frontend/src/styles/tokens.css), dark by default with a full light mode, the same radii and
- * motion. Screens read them with `useTheme()` or `makeStyles()`; never a raw colour.
- */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { useEffect } from "react";
@@ -27,7 +22,6 @@ export interface Theme {
   radii: typeof radii;
   durations: typeof durations;
   easings: typeof easings;
-  /** The reader asked for less motion (system setting or Paramètres › Réduire les animations). */
   reducedMotion: boolean;
 }
 
@@ -54,7 +48,6 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // dark unless the reader chose light (the website's default)
   const [mode, setModeState] = useState<ThemeMode>(() =>
     getItem(KEYS.theme) === "light" ? "light" : "dark",
   );
@@ -98,11 +91,6 @@ export function useThemeControls(): Omit<ThemeContextValue, "theme"> & { mode: T
   return { mode: ctx.theme.mode, setMode: ctx.setMode, setReducedMotion: ctx.setReducedMotion };
 }
 
-/**
- * Styles built from the theme, once per theme:
- *   const useStyles = makeStyles((t) => ({ card: { backgroundColor: t.colors.panel } }));
- *   const s = useStyles();
- */
 export function makeStyles<T extends StyleSheet.NamedStyles<T>>(
   factory: (theme: Theme) => T,
 ): () => T {

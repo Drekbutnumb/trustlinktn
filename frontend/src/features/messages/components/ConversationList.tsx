@@ -14,12 +14,10 @@ import { initials, otherName, railOf } from "../rules";
 import { partySeed, partyTint } from "./marks";
 import styles from "./Messages.module.css";
 
-/** The kind's colour: an order in blue, a question in amber (text-safe in both themes). */
 export function kindColor(kind: string): CSSProperties {
   return { "--kc": kind === "order" ? "var(--step-blue)" : "var(--step-amber)" } as CSSProperties;
 }
 
-/** The list (drawing: search, filters with counts, one row per conversation). */
 export function ConversationList({
   page,
   items,
@@ -33,7 +31,6 @@ export function ConversationList({
   onOpen,
 }: {
   page: ConversationPage | null;
-  /** The rows shown: the first page, then the older ones read with "Voir plus". */
   items: ConversationRow[];
   more: { hasMore: boolean; loading: boolean; load: () => Promise<void> };
   filter: Filter;
@@ -212,7 +209,6 @@ function Row({ c, current, onOpen }: { c: ConversationRow; current: boolean; onO
   );
 }
 
-/** A thumb without a photo (drawing `.ms-thumb`): a box for an order, a tag for a question. */
 export function ThumbIcon({ order }: { order: boolean }) {
   return (
     <Icon
@@ -225,7 +221,6 @@ export function ThumbIcon({ order }: { order: boolean }) {
   );
 }
 
-/** "09:41" today, "hier", a weekday this week, else "21/09". */
 function when(
   iso: string,
   now: number,

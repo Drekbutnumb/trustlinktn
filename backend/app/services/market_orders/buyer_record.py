@@ -1,30 +1,3 @@
-"""The buyer's record, in ONE function (build map ACC-2, on top of 7a's order record).
-
-Counts over a buyer's orders in every store, as facts: never a mark, a score or a rank. Three
-readers use it, so they can never disagree:
-- a store inside a confirmed order (`StoreOrderService._buyer_record`): the buyer's OTHER orders
-  (`exclude_order_id`), five of the numbers;
-- the buyer herself (`GET /me/record`) and a store reading her profile inside a confirmed order
-  (`GET /public/profiles/{nickname}?order_id=`): all her orders, every number.
-
-The buyer is the same person when the order's phone identifier or its account is the same
-(a book order has no account until she confirms).
-
-Definitions (an order is read once, in one state):
-- `placed`: every order she placed (any state);
-- `confirmed`: the store accepted it (a Marché order's `confirmed_at`; a book order's buyer
-  confirmation) -- the months are drawn from these;
-- `in_progress`: confirmed and still moving (confirmed, shipped, or delivered and not finished);
-- `finished`: delivered, she said "reçu" (or it became received by itself) and, for a Marché
-  order, "how it went" is shown (both answers in, or the timer); a book order has no such step;
-- `received`: she said "reçu" (or the timer did);
-- `said_received_median_hours`: the median time between "livré" and HER OWN answer "reçu" (the
-  timer's automatic answers do not count: they say nothing about her); None without any;
-- `returned_or_refused`, `not_picked_up`: the parcel did not stay with her; `contested`: of the
-  returned / refused / not picked up ones, those she answered (her words sit next to the fact);
-- `good` / `problem`: orders whose "how it went" is shown and the store said yes / no.
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -36,7 +9,6 @@ from app.core.tz import TUNIS
 from app.models.commerce import Order, OrderContactView, OrderEvent
 from app.services.market_orders.common import CONTEST_NOTE, MISSED
 
-# The timer's answer for a buyer who said nothing (order_jobs.receive_unanswered).
 AUTO_RECEIVED_NOTE = "received by itself"
 STILL_MOVING = ("confirmed", "shipped", "delivered")
 
@@ -54,18 +26,15 @@ class BuyerFacts:
     contested: int = 0
     good: int = 0
     problem: int = 0
-    # Confirmed orders per month (Tunis time), the last `months` months, oldest first.
     by_month: list[tuple[str, int]] = field(default_factory=list)
 
 
 def same_buyer(identifier_id: uuid.UUID, user_id: uuid.UUID | None):
-    """SQL condition: an order of this buyer (her phone identifier, or her account)."""
     cond = Order.buyer_identifier_id == identifier_id
     return or_(cond, Order.buyer_user_id == user_id) if user_id is not None else cond
 
 
 def _confirmed():
-    """The store accepted the order (a book order: the buyer confirmed it on WhatsApp)."""
     return or_(
         and_(Order.source == "market", Order.confirmed_at.is_not(None)),
         and_(Order.source == "book", Order.buyer_confirmed_at.is_not(None)),
@@ -81,7 +50,6 @@ def _finished():
 
 
 def month_keys(now: datetime, months: int) -> list[str]:
-    """The last `months` months as "YYYY-MM" (Tunis time), oldest first, this month last."""
     local = now.astimezone(TUNIS)
     year, month = local.year, local.month
     keys = []
@@ -102,8 +70,6 @@ async def buyer_facts(
     months: int = 12,
     now: datetime | None = None,
 ) -> BuyerFacts:
-    """The record of this buyer over her orders (all but `exclude_order_id`: the order a store is
-    looking at). Two queries whatever the number of orders."""
     now = now or datetime.now(UTC)
     where = [same_buyer(identifier_id, user_id)]
     if exclude_order_id is not None:
@@ -173,9 +139,6 @@ async def buyer_facts(
     )
 
 
-# ---------- the log: every display of the buyer's record is written for her ----------
-
-
 async def log_record_view(
     session: AsyncSession,
     *,
@@ -183,9 +146,6 @@ async def log_record_view(
     viewer_user_id: uuid.UUID,
     within_minutes: int = 0,
 ) -> bool:
-    """Writes one display of her record (`order_contact_views`, field `record`): the buyer sees who
-    looked, for which order, when. Reading it again within `within_minutes` is the same display
-    (0 = every read is logged). Returns whether a line was written."""
     if within_minutes > 0:
         recent = await session.scalar(
             select(OrderContactView.id)

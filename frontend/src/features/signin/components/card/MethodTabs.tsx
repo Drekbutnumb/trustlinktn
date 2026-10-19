@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * "Mot de passe" / "Code SMS" (drawing: the tab list under the title): a sliding white pill
- * under the selected tab, a green dot on the method used last on this device. Real tabs:
- * `role="tablist"`, one tab stop, arrow keys move between them (mirrored in Arabic),
- * Home / End jump to the ends.
- */
 import { MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, type KeyboardEvent } from "react";
@@ -17,7 +11,6 @@ import { SIGNIN_METHODS, type SigninMethod } from "./logic";
 import styles from "../../signin.module.css";
 
 export interface MethodTabsProps {
-  /** Base of the tab ids: `${idBase}-tab-<method>`; the panel is `${idBase}-panel`. */
   idBase: string;
   selected: SigninMethod;
   last: SigninMethod | null;

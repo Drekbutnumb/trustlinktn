@@ -17,12 +17,6 @@ export interface RowActionsHandlers {
   onFlip: (row: ProductRow) => Promise<void>;
 }
 
-/**
- * One product's actions on the phone (the website's card links and RowActions, in a sheet opened
- * by the card's "⋯"): Modifier, Partager and Partager dans une communauté for a product online,
- * Dupliquer (a draft copy, the window opens on it), the switch "en vente" (pause / resume), and
- * Supprimer, asked first (soft: the orders in progress keep it).
- */
 export function ProductActions({
   row,
   onClose,

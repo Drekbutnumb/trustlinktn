@@ -1,5 +1,3 @@
-"""What the store's notices share: who owns a verified store now."""
-
 import uuid
 from datetime import datetime
 
@@ -13,8 +11,6 @@ from app.models.users import User
 async def verified_owner(
     session: AsyncSession, profile_id: uuid.UUID, now: datetime
 ) -> uuid.UUID | None:
-    """The active account that owns this store with a verification still valid at `now`, or
-    None (a store that is not verified any more is told nothing about its stock or cash)."""
     owner = await session.scalar(
         select(OwnershipPeriod.user_id)
         .where(

@@ -49,20 +49,12 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 
-/** The drawing's small label (".dp-k"): mono, spaced capitals. */
 const KICKER = "font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase";
-/** The drawing's ghost chip (".hm-chip"), 22 px in a card's foot. */
 const CHIP =
   "inline-flex h-[22px] items-center gap-1 rounded-xs border border-line bg-transparent px-2 text-[11px] font-bold whitespace-nowrap text-muted";
-/** The drawing's tool button (".sp-tool"). */
 const TOOL =
   "inline-flex h-[30px] items-center gap-1.5 rounded-pill border bg-transparent px-[9px] text-[12px] font-bold whitespace-nowrap";
 
-/**
- * "Enregistrés" (docs/design/saved-desktop.dc.html; build map SAV-1…4): what she saved, of every
- * kind, with what changed since ("depuis votre dernière visite"), her lists and notes, the price and
- * stock alerts; a store also gets "Prix à suivre". Only she sees it.
- */
 export function SavedScreen() {
   const t = useTranslations("saved");
   return (
@@ -77,7 +69,6 @@ function Saved() {
   const th = useTranslations("saved.holes");
   const { me } = useMe();
   const isStore = !!me?.verified_store;
-  // the open tab is in the address (`?kind=search` from the Marché), so a link can open it
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -87,17 +78,13 @@ function Saved() {
   const [listId, setListId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState<SavedPage | null>(null);
-  // the cards shown: the first page, then each "Voir plus" (kind, list and words kept)
   const [items, setItems] = useState<Any[]>([]);
-  /** The filters the items on screen were asked with (another tab: they are filtered until it answers). */
   const [itemsKey, setItemsKey] = useState("");
   const [next, setNext] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  // the unfiltered page, kept for the lists' little photo stacks
   const [everything, setEverything] = useState<Any[]>([]);
   const [tick, setTick] = useState(0);
   const [newList, setNewList] = useState<string | null>(null);
-  // after a change, the same filters bring back as many cards as were shown (up to the API's most)
   const shown = useRef({ key: "", count: 0 });
 
   useEffect(() => {
@@ -127,7 +114,6 @@ function Saved() {
       c.abort();
     };
   }, [kind, listId, q, tick]);
-  // the lists' thumbnails come from the whole list: another tab, a list or a search loads it too
   useEffect(() => {
     if (kind === "all" && !listId && !q) return;
     const c = new AbortController();
@@ -137,8 +123,6 @@ function Saved() {
     );
     return () => c.abort();
   }, [kind, listId, q, tick]);
-  // a tab or a list picked: until its own page answers, the cards already here that belong to it
-  // (never the other kinds' cards as if they were this tab's)
   const visible =
     itemsKey === `${kind}|${listId ?? ""}|${q}`
       ? items
@@ -156,13 +140,11 @@ function Saved() {
       setItems((x) => [...x, ...got]);
       setNext(str((r as Any).next_cursor) || null);
     } catch {
-      // the button stays: she can try again
     } finally {
       setLoadingMore(false);
     }
   };
   const remove = useRemove(reload);
-  // the page renders after sign-in, in the browser: the remembered layout is read once
   const [layout, setLayout] = useState<"grid" | "list">(() => {
     try {
       return typeof window !== "undefined" &&
@@ -189,7 +171,6 @@ function Saved() {
       0,
   ).length;
   const gone = items.filter((i) => obj(i.changes).sold_out === true).length;
-  // the photos shown on a list's row: its first three saved products
   const swatchesOf = (id: string | null) =>
     everything
       .filter((i) => i.type === "product" && (id === null || str(i.list_id) === id))
@@ -316,7 +297,6 @@ function Saved() {
             ))}
           </div>
           <span className="flex-1" />
-          {/* drawn: "Grille" or one per line (remembered on this device only) */}
           <span
             role="group"
             aria-label={t("layoutAria")}
@@ -333,9 +313,7 @@ function Saved() {
                   setLayout(l);
                   try {
                     window.localStorage.setItem("tl_saved_layout", l);
-                  } catch {
-                    /* private window: this visit only */
-                  }
+                  } catch {}
                 }}
                 className={cn(
                   "inline-flex h-[30px] items-center gap-1.5 rounded-pill border-0 px-[11px] text-[12.5px] font-bold",
@@ -536,8 +514,6 @@ function SavedCard({
     str(obj(item.title).text) ||
     str(query.q) ||
     str(item.case_number);
-  // the line under the title, as drawn: the product's store and sizes, a post's author and
-  // community, the store a dispute concerns and its public state, a search's filters
   const state = str(item.public_state);
   const sub = (
     type === "product"
@@ -551,7 +527,6 @@ function SavedCard({
       : type === "post"
         ? [
             t("sub.post", {
-              // a Latin @handle or name keeps its order inside an Arabic line
               author: isolate(
                 str(obj(item.author).display_name) || str(obj(item.author).name) || "",
                 locale,
@@ -596,7 +571,6 @@ function SavedCard({
     .join(" · ");
   const photo = obj(list(item.photos)[0] ?? item.photo);
   const price = item.promo_price ?? item.price;
-  // her price when she saved it against today's: two bars, the change, as drawn
   const atSave = num(ch.price_at_save);
   const nowPrice = num(ch.price_now);
   const hasBars = type === "product" && atSave > 0 && nowPrice > 0 && !ch.sold_out;
@@ -631,7 +605,6 @@ function SavedCard({
       )}
       data-testid="saved-card"
     >
-      {/* the ribbon is the bookmark: a click takes it out of her saved things */}
       <button
         type="button"
         aria-label={t("remove")}
@@ -760,7 +733,6 @@ function SavedCard({
         ) : null}
         {type === "search" && it.available !== false ? (
           <div className="mt-[3px] flex flex-wrap gap-1.5">
-            {/* "alerte nouveautés": told once a day at most when it has new results */}
             <button
               type="button"
               aria-pressed={it.alert_new === true}
@@ -857,7 +829,6 @@ function SavedCard({
         <div className="mt-1.5 flex items-center gap-2 border-t border-dashed border-line-hi pt-[9px]">
           <span className="flex min-w-0 flex-1 flex-wrap gap-[5px]">
             {myList ? <span className={CHIP}>{str(myList.name)}</span> : null}
-            {/* a saved search is never in a list (the API keeps searches apart) */}
             {type !== "search" ? (
               <button
                 type="button"
@@ -916,7 +887,6 @@ function SavedCard({
   );
 }
 
-/** "Prix à suivre" (a store): other stores' products it saved, their price over time, its nearest own. */
 function Watch() {
   const t = useTranslations("saved.watch");
   const locale = useLocale();
@@ -966,11 +936,6 @@ function Watch() {
   );
 }
 
-/**
- * Taking something off (the ribbon): it goes at once, and "Annuler" stays five seconds (drawing
- * saved-desktop): the thing is saved again through its own path (a store and a dispute are followed
- * again), with its note and its list; a saved search comes back with its words, name and alert.
- */
 function useRemove(onChanged: () => void): (it: Any, type: string, id: string) => void {
   const t = useTranslations("saved.holes.undo");
   return (it, type, id) => {
@@ -1013,10 +978,6 @@ async function restore(it: Any, type: string, id: string): Promise<void> {
   if (Object.keys(body).length) await updateSaved(type, id, body);
 }
 
-/**
- * One list in the column of lists: picking it filters the page; "…" renames it or deletes it (what
- * was in it goes back to no list: nothing saved is lost). "Tout" has no menu.
- */
 function ListRow({
   id,
   name,
@@ -1133,11 +1094,6 @@ function ListRow({
   );
 }
 
-/**
- * "CHEZ VOUS" (a verified store; drawing saved-desktop): how many times its own products were saved
- * this week, the change from the week before, and the way to "Ma boutique › Analyse". Counts only,
- * never who saved.
- */
 function AtYourStore() {
   const t = useTranslations("saved.holes.home");
   const [week, setWeek] = useState<{ saves: number; before: number } | null>(null);

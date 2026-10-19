@@ -1,17 +1,3 @@
-"""The notification settings of the settings page (ACC-4): read the mixing desk, change it.
-
-`GET /me/notification-settings` lists the groups of her audience (a buyer's or a store's:
-services/preferences/groups.py) with the channels of each (the bell, WhatsApp, e-mail, push), which
-channels exist for her (`email` only with a confirmed address, `push` only with a phone of the app
-signed in and registered) and her quiet hours. `PUT` changes some of it. The choices
-are applied by `notify_user` and the senders (services/preferences/delivery.py): this module only
-reads and writes them.
-
-Errors: `422 unknown_group` (not a group of her audience), `422 unknown_channel`,
-`422 locked_channel` (a dispute is always shown in the app: `disputes.app` stays on),
-`422 invalid_quiet_hours` (start and end must differ).
-"""
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.preferences_schemas import (
@@ -73,8 +59,6 @@ class NotificationSettingsService:
         )
 
     async def update(self, user: User, body: NotificationSettingsIn) -> NotificationSettingsOut:
-        """Changes what was sent (all or nothing: the whole body is checked first). The caller
-        commits."""
         audience = await audience_of(self.s, user)
         changes: dict[str, dict[str, bool]] = {}
         for code, channels in (body.groups or {}).items():

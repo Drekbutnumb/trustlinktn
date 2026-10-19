@@ -20,11 +20,6 @@ import {
 import { cellKey, cellLabel, toldOnReception, valueNamer } from "../tools";
 import { StoreGate } from "./StoreGate";
 
-/**
- * "Ma boutique › Produits › Stock" (drawing dashboard-desktop, products / stock; build map DSH-8):
- * each product's cells with their stock, the last 14 days' sales, the days left and the waiting
- * list; a reception adds several quantities at once (the waiting list is told).
- */
 export function StockScreen() {
   return (
     <StoreGate>
@@ -35,7 +30,6 @@ export function StockScreen() {
   );
 }
 
-/** "Ma boutique › Produits › Sorties": scheduled products, and how the last ones started. */
 export function ReleasesScreen() {
   return (
     <StoreGate>
@@ -84,8 +78,6 @@ function Reception({
   const t = useTranslations("dashboard.stock");
   const [qty, setQty] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
-  // the readers told by the last reception: the server tells them in the background, so the
-  // waiting count may still show them for a moment; the cell says "prévenus" instead
   const [told, setTold] = useState<{ keys: string[]; n: number } | null>(null);
   const cells = p.cells
     .map((c, i) => ({ options: c.options, quantity: Number(qty[i] ?? 0) }))

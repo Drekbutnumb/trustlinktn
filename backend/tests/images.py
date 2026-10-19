@@ -1,5 +1,3 @@
-"""Test image factory (no real photos needed)."""
-
 import io
 import random
 
@@ -17,9 +15,9 @@ def make_image(seed: int = 1, size=(320, 240), exif: bool = False, fmt: str = "J
     buf = io.BytesIO()
     if exif:
         e = Image.Exif()
-        e[0x010F] = "TestMake"  # Make
-        e[0x0131] = "Snapseed"  # Software (edited)
-        e[0x0132] = "2026:09:01 10:00:00"  # DateTime
+        e[0x010F] = "TestMake"
+        e[0x0131] = "Snapseed"
+        e[0x0132] = "2026:09:01 10:00:00"
         e[ExifTags.IFD.GPSInfo] = {1: "N", 2: (36.0, 48.0, 0.0), 3: "E", 4: (10.0, 11.0, 0.0)}
         img.save(buf, format=fmt, exif=e)
     else:
@@ -27,8 +25,6 @@ def make_image(seed: int = 1, size=(320, 240), exif: bool = False, fmt: str = "J
     return buf.getvalue()
 
 
-# Visually distinct test images (AI similarity between them 0.5-0.78; a crop of the
-# same image stays ~0.98). Returned as JPEG bytes.
 def _jpeg(img) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=92)

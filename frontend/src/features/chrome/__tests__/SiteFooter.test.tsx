@@ -18,7 +18,6 @@ describe("SiteFooter", () => {
     expect(footer).toHaveTextContent(
       "Preuves privées · Réclamations immuables · Droit de réponse pour tous",
     );
-    // The flag is decorative here: the text next to it already says Tunisia.
     const flag = footer.querySelector("svg");
     expect(flag).not.toBeNull();
     expect(flag).toHaveAttribute("aria-hidden", "true");
@@ -27,8 +26,6 @@ describe("SiteFooter", () => {
   it("keeps the principles clear of the fixed assistant bubble on desktop", () => {
     renderChrome(<SiteFooter />);
 
-    // The bubble (50px at 28px from the end edge) reaches 14px into the 64px gutter on the
-    // desktop row layout; the end text reserves one extra gutter so it is never covered.
     const principles = screen.getByText(/Droit de réponse pour tous/);
     expect(principles).toHaveClass("xl:pe-16");
   });

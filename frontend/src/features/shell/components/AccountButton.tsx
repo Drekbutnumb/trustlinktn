@@ -13,19 +13,9 @@ import { cn, composeRefs, focusRing } from "@/lib/utils";
 import { ACCOUNT_ACTIONS, initialOf } from "../data";
 import { useTicketWindow } from "../tickets/TicketWindow";
 
-/** What the account button shows: the public nickname and the kind of account. */
 export interface AccountInfo {
-  /** "@amira" (the public nickname), or the masked phone for an account made before nicknames. */
   nickname: string;
-  /**
-   * The public nickname itself ("amira"), or null for an account without one: "Profil" then
-   * opens Paramètres > Compte (where she picks one), never a path built from a name or a phone.
-   */
   handle?: string | null;
-  /**
-   * storeVerifiedHere: a store born on TrustLinkTN ("Vérifiée sur TrustLinkTN", never plain);
-   * storeAccount: a verified store while the menu does not know yet how it was verified.
-   */
   kind:
     | "buyer"
     | "storeVerified"
@@ -34,7 +24,6 @@ export interface AccountInfo {
     | "storeUnverified"
     | "staffModerator"
     | "staffAdmin";
-  /** A moderator or an admin: the menu also shows "Modération". */
   staff?: boolean;
 }
 
@@ -42,12 +31,6 @@ const LABEL = "max-[900px]:hidden";
 const ITEM =
   "flex h-[42px] w-full cursor-pointer items-center gap-[11px] rounded-tile border-0 bg-transparent px-[11px] text-start text-[14px] font-semibold text-text transition-[color,box-shadow] duration-normal hover:shadow-[inset_2px_0_0_var(--text)] rtl:hover:shadow-[inset_-2px_0_0_var(--text)]";
 
-/**
- * The account block at the bottom of the left menu (home-desktop `.hm-acct`): the red round
- * initial, the nickname, the kind of account; it opens a small menu upward (Paramètres,
- * Se déconnecter). WAI-ARIA menu button: arrows move, Escape or a press outside close, the
- * focus goes back to the button.
- */
 export function AccountButton({ account }: { account: AccountInfo }) {
   const t = useTranslations("shell.account");
   const tg = useTranslations("guide");
@@ -72,7 +55,6 @@ export function AccountButton({ account }: { account: AccountInfo }) {
     try {
       await logout();
     } catch {
-      // The local session is gone either way (the helper clears it).
     } finally {
       setBusy(false);
       setOpen(false);
@@ -124,7 +106,7 @@ export function AccountButton({ account }: { account: AccountInfo }) {
           role="menu"
           aria-label={t("menu")}
           onKeyDown={onMenuKeyDown}
-          className="absolute start-0 bottom-[62px] z-50 box-border w-full tl-popover tl-origin-bottom-start rounded-t-lg border border-b-0 border-line-hi bg-bg px-1.5 pt-1.5 pb-1 max-[900px]:bottom-[70px] max-[900px]:w-[236px] max-[900px]:rounded-lg max-[900px]:border-b"
+          className="absolute start-0 bottom-[62px] z-50 box-border w-full tl-popover rounded-t-lg border border-b-0 border-line-hi bg-bg px-1.5 pt-1.5 pb-1 tl-origin-bottom-start max-[900px]:bottom-[70px] max-[900px]:w-[236px] max-[900px]:rounded-lg max-[900px]:border-b"
         >
           {ACCOUNT_ACTIONS.map((action, i) => {
             const last = i === ACCOUNT_ACTIONS.length - 1;
@@ -198,7 +180,6 @@ export function AccountButton({ account }: { account: AccountInfo }) {
           {initialOf(account.nickname) || <Icon name="user" size={18} strokeWidth={2.2} />}
         </span>
         <span className={cn("flex min-w-0 flex-1 flex-col gap-px", LABEL)}>
-          {/* "@amira" keeps its order in Arabic; the line keeps the menu's alignment */}
           <span className="truncate text-[14.5px] font-bold">
             <bdi>{account.nickname}</bdi>
           </span>

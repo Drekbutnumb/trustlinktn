@@ -11,10 +11,6 @@ import { countFor, nameIn, STATUS_EDGES, targetLook } from "../data";
 import { EmptyCase, useErrorText, useFadeMask, useNow } from "./parts";
 import { TicketRow } from "./TicketRow";
 
-/**
- * The queue card: a search in the loaded rows, the status chips (two rows at most) with the late
- * answers, the subjects as one scrolling row (its hidden ends fade), the rows, more.
- */
 export function TicketQueue({
   className,
   list,
@@ -59,7 +55,6 @@ export function TicketQueue({
   const now = useNow();
   const errorText = useErrorText();
 
-  // J / K keep the highlighted row in view.
   useEffect(() => {
     if (!cursorId) return;
     document

@@ -1,10 +1,3 @@
-/**
- * The fill of a bar (a password's strength, a progress bar, a countdown): it grows from the start
- * side by sliding (a transform, the native driver: the UI thread), never by changing its width
- * (the motion language: `motion.ts`). Put it inside the bar's track, a View with
- * `overflow: "hidden"`; the fill covers the track and slides in from the start side. Reduced
- * motion: it jumps to its value.
- */
 import { useEffect, useState } from "react";
 import { Animated, Platform, StyleSheet, View, type ColorValue } from "react-native";
 
@@ -17,16 +10,11 @@ const NATIVE = Platform.OS !== "web";
 const LINEAR: Bezier = [0, 0, 1, 1];
 
 export interface ProgressFillProps {
-  /** How full (0..1). */
   value: number;
-  /** Where it starts when it appears (a countdown: 0); by default at `value`. */
   from?: number;
   color: ColorValue;
-  /** The fill's radius (the track's). */
   radius?: number;
-  /** How long a change takes (ms). */
   duration?: number;
-  /** `linear` for a countdown; the language's ease-out otherwise. */
   linear?: boolean;
   testID?: string;
 }
@@ -58,7 +46,6 @@ export function ProgressFill({
     anim.start();
     return () => anim.stop();
   }, [value, duration, linear, shown, t.reducedMotion]);
-  // the part not filled waits beyond the track's start side
   const away = (rtl ? 1 : -1) * width;
   return (
     <View
@@ -76,7 +63,6 @@ export function ProgressFill({
           end: 0,
           borderRadius: radius,
           backgroundColor: color,
-          // nothing drawn before the track is measured
           opacity: width > 0 ? 1 : 0,
           transform: [
             {

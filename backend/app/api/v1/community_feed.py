@@ -1,11 +1,3 @@
-"""Community discovery: feed tabs and filters, search, suggestions, verified-store
-directory, store social pages and store follows.
-
-Everything here is readable without signing in (public talk, no personal data); the
-signed-in viewer gets their own flags and the personalized "for you" tab. Stores are
-public entities; people are never listed, suggested, ranked or searchable.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -63,9 +55,6 @@ def _discovery(session: DbSession, redis: RedisDep) -> DiscoveryService:
 Discovery = Annotated[DiscoveryService, Depends(_discovery)]
 
 
-# ---------- response models ----------
-
-
 class FeedReasonOut(BaseModel):
     """Why something is shown. `code` is stable (translate it in the UI); `message` is
     the English default; `params` fill a translated message (community, store...)."""
@@ -80,8 +69,8 @@ class FeedReasonOut(BaseModel):
 
 
 class FeedPageOut(Page[PostCardOut]):
-    tab: str  # the tab actually served: for_you falls back to hot (signed out / opt-out)
-    personalized: bool  # true = ranked with what you follow, read and react to
+    tab: str
+    personalized: bool
 
 
 class NotInterestedIn(BaseModel):
@@ -90,25 +79,23 @@ class NotInterestedIn(BaseModel):
 
 class NotInterestedOut(BaseModel):
     post_id: uuid.UUID
-    hidden: bool  # true = no longer shown in your feed tabs
+    hidden: bool
 
 
 class ExplainOut(BaseModel):
     post_id: uuid.UUID
-    personalized: bool  # your feed uses your activity (signed in, personalization on)
+    personalized: bool
     reasons: list[FeedReasonOut]
 
 
 class StoreCommunityOut(BaseModel):
     community: CommunityRefOut
-    posts: int  # its visible posts there
+    posts: int
 
 
 class StoreCardFactsOut(BaseModel):
     """The same facts as a store lookup, in short. Facts, never a verdict."""
 
-    # Claims filed by buyers: no_reports | under_review | resolved | disputed |
-    # single_report | multiple_reports | corroborated (describes the evidence)
     claims_tier: str
     claims_under_review: int
     claims_reviewed: int
@@ -116,7 +103,7 @@ class StoreCardFactsOut(BaseModel):
         description="finished orders: delivered and received by the buyer (the facts "
         "record's count, commerce_facts.finished_sql)"
     )
-    ratings: RatingsOut  # ratings with proof of purchase
+    ratings: RatingsOut
 
 
 class StoreViewerOut(BaseModel):
@@ -131,22 +118,16 @@ class StoreCardOut(BaseModel):
     platform: str
     handle: str | None
     url: str
-    display_name: str  # "@handle" (or the link)
-    verified: bool  # ownership currently verified: badge "owner verified" (never "trusted")
-    # How: "social" (a code on its page elsewhere) | "native" (a store born on TrustLinkTN,
-    # by its owner's e-mail). null = not verified.
+    display_name: str
+    verified: bool
     verification_kind: Literal["social", "native"] | None = None
     verified_since: datetime | None
     followers: int
-    posts: int  # visible store posts
-    communities: list[StoreCommunityOut]  # where it posts most (up to 3)
-    trust_card_url: str | None  # its public trust card (the owner opted in)
-    # its page on TrustLinkTN (/stores/<slug>) and the name it shows there; null: no page
+    posts: int
+    communities: list[StoreCommunityOut]
+    trust_card_url: str | None
     page_slug: str | None = None
     page_name: str | None = None
-    # The pages elsewhere its owner proved she controls now (the store page's confirmed
-    # accounts; never the internal page of a store born here): the directory's platform filter
-    # counts them, for both kinds of store.
     accounts: list[PageAccountOut] = []
     facts: StoreCardFactsOut
     viewer: StoreViewerOut
@@ -206,11 +187,11 @@ class StorePageOut(BaseModel):
 
     store: StoreCardOut
     claims_by_buyers: SideOut
-    facts: StoreFactsOut  # first seen, name history, response record
+    facts: StoreFactsOut
     photos: PhotosOut
     commerce: CommerceOut
-    recent_ratings: list[PublicRatingOut]  # latest 3 (all: GET /public/stores/ratings)
-    can_follow: bool  # signed in, verified store, not your own
+    recent_ratings: list[PublicRatingOut]
+    can_follow: bool
     posts: Page[PostCardOut]
 
 
@@ -228,7 +209,7 @@ class StoreFollowOut(BaseModel):
     profile_id: uuid.UUID
     following: bool
     followers: int
-    notify_products: bool = False  # the reader asked to hear of new products (while following)
+    notify_products: bool = False
 
 
 class SearchOut(BaseModel):
@@ -251,9 +232,6 @@ def _rate_key(viewer, request: Request) -> str:
     if viewer is not None:
         return f"u:{viewer.id}"
     return f"ip:{get_crypto().hmac('ip', _ip(request)).hex()[:32]}"
-
-
-# ---------- feed ----------
 
 
 @router.get("/feed", response_model=FeedPageOut, summary="Community feed (tabs + filters)")
@@ -299,7 +277,6 @@ async def list_feed(
     interested" are left out. Pass next_cursor as ?cursor= with the same tab and
     filters for the next page. Authors are display names + badges or stores, never a
     phone number.
-
     Errors: `401 auth_required` (following, signed out), `404 community_not_found`,
     `422 invalid_cursor` (cursor of another tab / filter set, or damaged: reload),
     `invalid_period`."""
@@ -318,7 +295,6 @@ async def list_feed(
         viewer, tab, period=period, filters=filters, cursor=cursor, limit=limit
     )
     if page.personalized and cursor is None and get_settings().ai_enabled:
-        # AI task feed_personalize (low risk): the learned interests ranked this feed.
         from app.services.ai import router as ai_router
 
         await ai_router.record_local(
@@ -342,7 +318,6 @@ async def mark_not_interested(
     """Signed-in, active member. The post leaves your feed tabs, and "for you" shows
     less from its community and store (it learns from you; nobody else is affected,
     the post's counters don't change). Idempotent. Undo: `undoNotInterested`.
-
     Errors: `404 post_not_found`."""
     hidden = await FeedService(session, redis).set_not_interested(user, body.post_id, True)
     await session.commit()
@@ -374,7 +349,6 @@ async def explain_feed_post(
     Fashion", "You often read posts in TikTok shops", "Popular in Fashion", "A question
     still waiting for answers": facts about your own follows and activity and about
     the post, never about people. Translate `code`, fill it with `params`.
-
     Errors: `404 post_not_found`."""
     _, reasons = await FeedService(session, redis).explain(viewer, post_id)
     return ExplainOut(
@@ -384,42 +358,37 @@ async def explain_feed_post(
     )
 
 
-# ---------- one community: its week and its last visit; the feed's hidden posts ----------
-
-
 class CommunityWeekDayOut(BaseModel):
-    date: date  # a Tunis day
+    date: date
     posts: int
     replies: int
 
 
 class CommunitySinceVisitOut(BaseModel):
-    posts: int  # written by others since your last visit (since you joined, if never opened)
+    posts: int
     replies: int
 
 
 class CommunityQuestionsOut(BaseModel):
-    posted: int  # questions written this week
-    answered: int  # of those, with at least one visible reply
-    open: int  # every question without a visible reply now, whatever its age
+    posted: int
+    answered: int
+    open: int
 
 
 class CommunityWeekOut(BaseModel):
     """A community's last 7 Tunis days, today included (counts of visible content)."""
 
     posts: int
-    replies: int  # visible comments, replies included
+    replies: int
     new_members: int
-    days: list[CommunityWeekDayOut]  # 7 entries, oldest first (the last one is today)
+    days: list[CommunityWeekDayOut]
     questions: CommunityQuestionsOut
-    since_last_visit: CommunitySinceVisitOut | None  # null: signed out or not a member of it
+    since_last_visit: CommunitySinceVisitOut | None
 
 
 class CommunityVisitOut(BaseModel):
-    following: bool  # false: not a member, nothing was kept
-    last_visit_at: datetime | None  # now
-    # What was written after this time is new to you (your previous visit, or the day you
-    # joined when you had never opened it). Null when not a member.
+    following: bool
+    last_visit_at: datetime | None
     new_since: datetime | None
 
 
@@ -428,10 +397,10 @@ class HiddenPostOut(BaseModel):
 
     post_id: uuid.UUID
     community: CommunityRefOut
-    created_at: datetime  # when the post was written (to place the line in the feed)
+    created_at: datetime
     hidden_at: datetime | None
-    hidden_by: Literal["reports", "animateur"]  # member reports | the community's animateur
-    can_restore: bool  # you are the animateur who hid it, and no moderator has decided yet
+    hidden_by: Literal["reports", "animateur"]
+    can_restore: bool
 
 
 @router.get(
@@ -441,7 +410,6 @@ async def get_community_week(slug: str, session: DbSession, viewer: Viewer) -> C
     """Public, no sign-in (a token adds `since_last_visit` for a member). The last 7 Tunis days
     of one community: posts, replies and new members, per day, and how its questions went.
     Facts about talk; nothing lists a person.
-
     Errors: `404 community_not_found`."""
     community = await community_by_slug(session, slug, include_archived=True)
     week = await WeekService(session).week(community, viewer)
@@ -469,7 +437,6 @@ async def visit_community(slug: str, user: CurrentUser, session: DbSession) -> C
     """Signed-in, active member. Call it when the community's feed is opened, after reading
     `getCommunityWeek` (which counts what is new since the previous visit): your last visit
     moves to now. Not a member: nothing is kept (`following` false).
-
     Errors: `404 community_not_found`."""
     community = await community_by_slug(session, slug, include_archived=True)
     visit = await WeekService(session).visit(user, community)
@@ -498,7 +465,6 @@ async def list_feed_hidden_posts(
     No text, no author: only where, when, and who hid it (`reports` | `animateur`);
     `can_restore` is true for the animateur who hid it. Place a line with `created_at`. Once a
     moderator decides, the post is visible again (back in the feed) or gone (no line).
-
     Errors: `404 community_not_found`."""
     found = None
     if community is not None:
@@ -519,9 +485,6 @@ async def list_feed_hidden_posts(
         )
         for x in await hidden_lines(session, found, viewer)
     ]
-
-
-# ---------- suggestions ----------
 
 
 @router.get(
@@ -560,9 +523,6 @@ async def list_suggested_stores(
     ]
 
 
-# ---------- directory, store pages, follows ----------
-
-
 @router.get(
     "/directory/stores", response_model=Page[StoreCardOut], summary="Verified store directory"
 )
@@ -587,7 +547,6 @@ async def list_store_directory(
     the community they post in, platform (its own page, or a page there its owner proved:
     a store born here with a proved Instagram page is under Instagram too), or name. Never
     sorted by claims.
-
     Errors: `404 community_not_found`, `422 invalid_cursor`, `invalid_sort`."""
     cards, next_cursor = await svc.directory(
         viewer,
@@ -614,7 +573,6 @@ async def get_store_page(
     a store); their followers and owner also reach it. Facts are the same as a store
     lookup (tier, counts, first seen, name history), never a verdict; the owner is
     never shown.
-
     Errors: `404 store_page_not_found` (not public here: use `POST /lookup/store` with
     the link)."""
     page = await svc.store_page(profile_id, viewer, posts_limit=posts_limit)
@@ -654,7 +612,6 @@ async def list_store_posts(
     """Public. The store's visible posts, newest first (same access as the store page). The
     store's owner (signed in) also gets `owner_numbers` under each post: the raw numbers of
     readers, reactions and comments that only they see.
-
     Errors: `404 store_page_not_found`, `422 invalid_cursor`."""
     posts, next_cursor = await svc.store_posts(profile_id, viewer, cursor=cursor, limit=limit)
     numbers = (
@@ -701,7 +658,6 @@ async def follow_store(
     `{notify_products}` switches "me prévenir des nouveaux produits" on or off (a notice
     `store.new_product` when the store puts a product online, once per product); sending the
     request again without it leaves the choice as it is.
-
     Errors: `404 store_page_not_found`, `422 own_store`, `store_not_verified`, `429
     rate_limited`."""
     notify = body.notify_products if body is not None else None
@@ -715,7 +671,6 @@ async def unfollow_store(
     profile_id: uuid.UUID, svc: Discovery, user: CurrentUser, session: DbSession
 ) -> StoreFollowOut:
     """Signed-in, active member. Idempotent (also for stores no longer verified).
-
     Errors: `404 store_page_not_found` (unknown store), `429 rate_limited`."""
     return await _follow(svc, session, user, profile_id, False)
 
@@ -731,9 +686,6 @@ async def list_followed_stores(
     verified, to unfollow them). Errors: `422 invalid_cursor`."""
     cards, next_cursor = await svc.followed_stores(user, cursor=cursor, limit=limit)
     return Page[StoreCardOut](items=[StoreCardOut.of(c) for c in cards], next_cursor=next_cursor)
-
-
-# ---------- search ----------
 
 
 @router.get("/search", response_model=SearchOut, summary="Search posts, communities, stores")
@@ -756,7 +708,6 @@ async def search_community(
     only; people are never searchable. Phone numbers are never searched (hint
     lookup_phone: send the user to the phone lookup); a store link returns the matching
     directory store and hint lookup_store.
-
     Errors: `404 community_not_found`, `422 query_too_short`, `invalid_cursor` (a
     cursor needs ?type=), `429 rate_limited`."""
     result = await SearchService(session, redis, get_crypto()).search(

@@ -12,12 +12,6 @@ import { clockOf, infoLead, TODO_CATEGORIES, todoHref, type TodoCategory } from 
 import { getTodo, type TodoItem } from "../web/api";
 import { Dot, Ring, useLoad } from "./parts";
 
-/**
- * "À vous" (drawing "À vous, version 2"): closed, one card with the most urgent thing, its clock
- * (a ring and a bar that empty with the time left) and a dot per other thing; open, the urgent
- * thing with what it answers to, the other things one per row with their action, and "pour info".
- * Signed-in readers only; nothing pending shows nothing.
- */
 export function AVous({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations("home.avous");
   const format = useFormatter();
@@ -27,7 +21,6 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
   const todo = useLoad(getTodo, isSignedIn, refreshKey);
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState<TodoCategory>("all");
-  // the clock moves while the page is open (one tick a minute)
   const now = useNow({ updateInterval: 60_000 }).getTime();
 
   if (!todo || (todo.items.length === 0 && todo.info.length === 0)) return null;
@@ -307,7 +300,6 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
   );
 }
 
-/** A to-do's words: who or what, from its kind and facts (the store answers the buyer's claim). */
 function ItemTitle({ item, short = false }: { item: TodoItem; short?: boolean }) {
   const t = useTranslations("home.avous.title");
   const values = {

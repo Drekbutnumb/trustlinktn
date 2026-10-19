@@ -1,8 +1,3 @@
-/**
- * "Vos vérifications récentes" as Vérifier reads them: loaded as soon as the session is back, also
- * when a link opened the report first (the rehearsal's "+ Suivre" on a store the reader follows:
- * the report came before the session, so her follows were never read).
- */
 import { describe, expect, it, jest } from "@jest/globals";
 import { renderHook, waitFor } from "@testing-library/react-native";
 
@@ -38,7 +33,6 @@ describe("the reader's checks in Vérifier", () => {
     await rerender({ signedIn: true });
     await waitFor(() => expect(result.current.checks).not.toBeNull());
     expect(myChecks).toHaveBeenCalledTimes(1);
-    // the report's button then reads "Suivie"
     expect(followsStore(result.current.checks, "p-chic")).toBe(true);
   });
 });

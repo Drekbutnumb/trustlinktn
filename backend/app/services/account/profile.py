@@ -1,12 +1,3 @@
-"""The settings page's account section: what she reads (`GET /me/settings`) and the changes that
-need no code (`PATCH /me/settings`: full name, language, nickname).
-
-The nickname is the public name; it follows the sign-up's rules (3-20 characters, unique, no label
-word or phone number: services/nicknames.py) and changes once every `nickname_change_days`
-(`409 nickname_too_soon {next_at}`). Full name, e-mail and phone are private: they are decrypted
-here for her own page only. "Compte protégé 3 sur 4" counts four facts of her own account.
-"""
-
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,7 +28,6 @@ class NicknameTooSoonError(ConflictError):
 
 
 async def own_phone(s: AsyncSession, crypto: IdentifierCrypto, user: User) -> str:
-    """Her own number in E.164 (for her own settings and her own password rule only)."""
     ident = await s.get_one(Identifier, user.phone_identifier_id)
     return crypto.decrypt(ident.value_encrypted, aad=ident.type_code)
 
@@ -48,7 +38,6 @@ class AccountProfileService:
         self.crypto = crypto
 
     async def next_nickname_change(self, user: User) -> datetime | None:
-        """When the nickname can change again; None = now."""
         if user.nickname_changed_at is None:
             return None
         days = int(await get_setting(self.s, "nickname_change_days"))
@@ -88,9 +77,6 @@ class AccountProfileService:
         language: str | None = None,
         nickname: str | None = None,
     ) -> None:
-        """Changes what was sent; everything is checked before anything is written (the caller
-        commits). Errors: `422 full_name_invalid`, `409 nickname_too_soon`, `409
-        nickname_taken`, `422 nickname_invalid | nickname_reserved | nickname_not_allowed`."""
         new_name = normalize_full_name(full_name) if full_name is not None else None
         new_nickname = None
         if nickname is not None and normalize_nickname(nickname) != user.nickname:
@@ -105,7 +91,7 @@ class AccountProfileService:
         if language is not None:
             user.language = language
         if new_nickname is not None:
-            if user.nickname is not None and user.display_name == user.nickname:  # the mirror
+            if user.nickname is not None and user.display_name == user.nickname:
                 user.display_name = new_nickname
             user.nickname = new_nickname
             user.nickname_changed_at = datetime.now(UTC)

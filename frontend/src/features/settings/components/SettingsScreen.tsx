@@ -25,16 +25,10 @@ import styles from "./Settings.module.css";
 import { SellingSection, ShopSection } from "./StoreSections";
 import { TicketsSection } from "./TicketsSection";
 
-/** `/settings/<section>` (and `/settings`, the first one). */
 export function settingsHref(key: SectionKey): string {
   return `${ROUTES.settings}/${key}`;
 }
 
-/**
- * "Paramètres" (docs/design/settings-desktop.dc.html; build map ACC-3…6, TKT-2): the account as an
- * identity card ("compte protégé n sur 4": her own account's facts), one section at a time with a
- * numbered list on the left, a search that looks in every section ("/"). Everything saves by itself.
- */
 export function SettingsScreen({ section }: { section: SectionKey }) {
   const t = useTranslations("settings");
   return (
@@ -50,8 +44,6 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
   const isStore = !!me?.verified_store;
   const audience = isStore ? "store" : "buyer";
   const SECTIONS = useMemo(() => sectionsFor(audience), [audience]);
-  // a section of the other audience falls back to its neighbour here (a store's "Livraison" is
-  // "Vente et livraison"; a buyer has no "Boutique")
   const section: SectionKey = SECTIONS.some((s) => s.key === asked)
     ? asked
     : asked === "delivery"
@@ -70,7 +62,6 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
     return () => c.abort();
   }, [tick]);
 
-  // "1 en cours" next to "Mes tickets"
   const [openTickets, setOpenTickets] = useState(0);
   useEffect(() => {
     const c = new AbortController();
@@ -81,7 +72,6 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
     return () => c.abort();
   }, []);
 
-  // "1 en cours" next to "Restrictions et recours" while a restriction is in force
   const th = useTranslations("settings.hints2");
   const [limited, setLimited] = useState(0);
   useEffect(() => {
@@ -93,7 +83,6 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
     return () => c.abort();
   }, []);
 
-  // "/" jumps to the search (unless typing somewhere)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -118,7 +107,6 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
     [t, SECTIONS, audience],
   );
   const found = search(q, lines).slice(0, 8);
-  // the small words on the right of the list: what is left to do, the lock, the open tickets
   const protection = ((settings as { protection?: Record<string, unknown> } | null)?.protection ??
     null) as Record<string, unknown> | null;
   const todo = protection
@@ -306,7 +294,6 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
   );
 }
 
-/** "Carte du compte": the account in one glance, with what protects it. */
 function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) {
   const t = useTranslations("settings.card");
   const format = useFormatter();
@@ -319,7 +306,6 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
   const created = (s as { created_at?: string } | null)?.created_at ?? "";
   const since = created.slice(0, 4);
   const tail = ((s as { phone?: string } | null)?.phone ?? "").replace(/\D/g, "").slice(-3);
-  // each fact opens the section where it is set
   const checks: { key: "phone" | "password" | "alert" | "email"; go: SectionKey }[] = [
     { key: "phone", go: "account" },
     { key: "password", go: "account" },
@@ -331,7 +317,6 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
     `TLTN<${isStore ? "BOUTIQUE" : "ACHETEUR"}<<${nick.toUpperCase()}<<${tail ? `216XXXXX${tail}<<` : ""}${since}<<${p?.email ? "EMAIL<OK" : "EMAIL<A<CONFIRMER"}<<`
       .padEnd(110, "<")
       .slice(0, 110);
-  // the lock closes step by step: one quarter of the ring per fact
   const quarter = (i: number) => (count > i ? "var(--green)" : "var(--line-hi)");
   return (
     <section className={styles.card} aria-label={t("k")} data-testid="identity-card">
@@ -371,7 +356,6 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
                   )}
                 >
                   <Icon name={ok ? "check" : "close"} size={11} strokeWidth={3} />
-                  {/* the fact's name; when it is not done yet, a screen reader hears so */}
                   <span aria-hidden={!ok}>{t(`checks.${c.key}.on`)}</span>
                   {ok ? null : <span className="sr-only">{t(`checks.${c.key}.off`)}</span>}
                 </Link>

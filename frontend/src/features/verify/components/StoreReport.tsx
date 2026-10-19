@@ -21,15 +21,6 @@ import { ReceiptWindow } from "./ReceiptWindow";
 import { ShareCard } from "./ShareCard";
 import { StoreHome } from "./StoreHome";
 
-/**
- * A store's report (drawing "3 · the report: the page itself"): the state of the evidence and why,
- * the timeline, the reviewed reports (each public one opens its thread) and their counts by type,
- * status and outcome, identity and the store's answers, photos, orders and ratings — never mixed
- * into one score. Facts only; it never says "arnaque". The sticky bar files a claim or adds a proof
- * of purchase (`receiptOnOpen`: the window opens at once, from `?receipt=1`). A pasted listing whose
- * public page names its seller (`resolved_from`) says so on top ("Annonce de …"): the report, the
- * share card and the receipt are then about the seller's own page.
- */
 export function StoreReport({
   result,
   input,
@@ -49,8 +40,6 @@ export function StoreReport({
   const [why, setWhy] = useState(false);
   const [receipt, setReceipt] = useState<"auto" | "open" | "closed">("auto");
   const extra = result;
-  // The reader's own state comes with the report (signed in): "Suivi" when she already follows the
-  // store; what she changed here wins for this store until the next report.
   const [picked, setPicked] = useState<{ id: string; on: boolean } | null>(null);
   const side = result.claims_by_buyers;
   const store = result.store;
@@ -63,7 +52,6 @@ export function StoreReport({
   const answered = store?.answered ?? 0;
   const settled = store?.settled ?? 0;
   const resolved = result.resolved_from ?? null;
-  // A listing: the seller's own page is what is shared, rated and reported.
   const storeLink = resolved?.seller_url ?? input;
   const name = store?.name ?? resolved?.seller_name ?? store?.current_handle ?? result.display;
   const initials = name.replace(/^@/, "").slice(0, 2).toUpperCase();
@@ -71,8 +59,6 @@ export function StoreReport({
   const photosElsewhere = result.photos?.also_on_other_stores ?? 0;
   const ordersConfirmed = result.commerce?.orders_delivered_confirmed ?? 0;
 
-  // "Ajouter une preuve d'achat" asked from elsewhere (the console, a sign-in) opens once signed
-  // in, until the reader closes it.
   const receiptOpen = receipt === "open" || (receipt === "auto" && receiptOnOpen && isSignedIn);
 
   const brief: string[] = [
@@ -89,7 +75,6 @@ export function StoreReport({
     ...(ordersConfirmed > 0 ? [t("brief.orders", { n: ordersConfirmed })] : []),
   ];
 
-  // The share card's facts: what the report counts, never a person.
   const shareFacts = [
     t("shareFacts.reviewed", { n: reviewed }),
     ...(reviewed > 0 ? [t("shareFacts.answers", { answered, n: reviewed })] : []),
@@ -122,7 +107,6 @@ export function StoreReport({
   return (
     <section aria-labelledby="rp-title" className="mt-6" data-testid="store-report">
       {resolved ? <ListingFrom from={resolved} seller={name} /> : null}
-      {/* header */}
       <header className={styles.reportHead}>
         <span aria-hidden="true" className={styles.mark}>
           {initials}
@@ -188,7 +172,6 @@ export function StoreReport({
         ) : null}
       </header>
 
-      {/* a · the state of the evidence, and why */}
       <Block id="rp-niveau" k={t("briefK")} sub={t("briefSub")}>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {brief.map((line) => (
@@ -252,7 +235,6 @@ export function StoreReport({
         ) : null}
       </Block>
 
-      {/* b · timeline */}
       {extra.timeline && extra.timeline.length > 0 ? (
         <Block id="rp-chrono" k={t("timelineK")}>
           <ol className="m-0 flex list-none flex-col gap-2 p-0">
@@ -268,7 +250,6 @@ export function StoreReport({
         </Block>
       ) : null}
 
-      {/* c · the reports */}
       <Block id="rp-signalements" k={t("reportsK")} sub="Chkoun 9al chnowa ?">
         <div className="grid grid-cols-4 gap-2 max-[640px]:grid-cols-2">
           <Tile v={String(reviewed)} l={t("tiles.reviewed", { n: reviewed })} />
@@ -334,7 +315,6 @@ export function StoreReport({
         <p className="mt-3 mb-0 text-[12.5px] leading-[1.5] text-muted">{t("reportsNote")}</p>
       </Block>
 
-      {/* d · identity + the store's answers */}
       {store ? (
         <section
           aria-labelledby="rp-identite"
@@ -384,10 +364,8 @@ export function StoreReport({
         </section>
       ) : null}
 
-      {/* e · photos */}
       {result.photos ? <Photos photos={result.photos} /> : null}
 
-      {/* f · orders and ratings */}
       {result.commerce ? (
         <Commerce commerce={result.commerce} profileId={store?.profile_id} />
       ) : null}
@@ -396,7 +374,6 @@ export function StoreReport({
         <span className="flex-1">{t("footer")}</span>
       </div>
 
-      {/* sticky actions while reading: the sentence on top, both actions under it */}
       <div className={cn(styles.sticky, styles.stickyCol)}>
         <span className="text-[13px] leading-[1.45] text-text-soft">{t("actionsLine")}</span>
         <span className="flex flex-wrap gap-2">
@@ -439,7 +416,6 @@ export function StoreReport({
   );
 }
 
-/** A count map's non-zero entries, the biggest first. */
 function countsOf(map: Record<string, number> | undefined): [string, number][] {
   return Object.entries(map ?? {})
     .filter(([, n]) => n > 0)
@@ -489,7 +465,6 @@ function Tile({ v, l }: { v: string; l: string }) {
   );
 }
 
-/** A label, a bar for the share it stands for, the value (drawing: "RÉPONSES DE LA BOUTIQUE"). */
 function BarRow({ k, v, ratio, color }: { k: string; v: string; ratio: number; color: string }) {
   return (
     <div className="flex items-center gap-2.5 text-[13.5px]">
@@ -507,7 +482,6 @@ function BarRow({ k, v, ratio, color }: { k: string; v: string; ratio: number; c
   );
 }
 
-/** Orders and ratings (drawing block f): confirmed orders, buyers, ratings by criterion, "Voir les avis". */
 function Commerce({
   commerce,
   profileId,
@@ -521,7 +495,6 @@ function Commerce({
   const [slug, setSlug] = useState<string | null>(null);
   const averages = commerce.ratings.averages;
 
-  // Its page shows the reviews: only a store with a page (verified, open) has a short name.
   useEffect(() => {
     if (!profileId || commerce.ratings.count === 0) return;
     let alive = true;
@@ -575,7 +548,6 @@ function Commerce({
   );
 }
 
-/** Photos: indexed, also elsewhere, originals; examples side by side (the only window). */
 function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
   const t = useTranslations("verify.report.photos");
   const [open, setOpen] = useState<number | null>(null);
@@ -583,7 +555,6 @@ function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
   const indexed = photos.photos_indexed;
   const elsewhere = photos.also_on_other_stores;
   const originals = photos.originals_registered;
-  // The summary lines (drawing: "4 photos sur 12 vues sur d'autres boutiques").
   const [line, sub] =
     elsewhere > 0
       ? [t("line.elsewhere", { n: elsewhere, of: indexed }), t("sub.elsewhere")]
@@ -627,7 +598,6 @@ function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
               className="flex items-center gap-1 rounded-tile border border-line bg-panel2 p-1.5"
             >
               {ex.photo_url ? (
-                // Photo thumbnails served by the API: next/image can't optimise them.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={ex.photo_url} alt="" className="size-16 rounded-sm object-cover" />
               ) : null}

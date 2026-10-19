@@ -31,21 +31,12 @@ import {
   type Line,
 } from "../tools";
 
-/**
- * The product window's extras (holes 2026-10-16; drawing dashboard-desktop, product window): the
- * photos in order (cover, drag), the note for a used item, the history, the size guide, the free
- * option of a general product, the store's own lines, the assistant's draft. Each part saves
- * through the window's own savers; nothing here publishes.
- */
-
 const K = "mb-1.5 block font-mono text-[11px] tracking-[0.12em] text-muted uppercase";
 const INPUT = "h-10 w-full rounded-md border border-line bg-input px-3 text-[14px] text-text";
 const SMALL =
   "h-7 rounded-md border border-line bg-transparent px-2 text-[12px] font-bold text-text";
 
 type Photo = Product["photos"][number];
-
-/* ---- the photos: cover, order, remove ---- */
 
 export function PhotoTiles({
   productId,
@@ -178,8 +169,6 @@ export function UsedNote() {
   );
 }
 
-/* ---- the history ---- */
-
 const EVENT_KINDS = [
   "added",
   "submitted",
@@ -263,8 +252,6 @@ export function HistoryPanel({ productId }: { productId: string }) {
     </section>
   );
 }
-
-/* ---- the size guide ---- */
 
 export function SizeGuideEditor({
   value,
@@ -403,8 +390,6 @@ export function SizeGuideEditor({
   );
 }
 
-/* ---- the free option of a general product ---- */
-
 type Free = { name: string; values: string[] };
 type Cell = { options: Record<string, string>; stock: number };
 
@@ -514,7 +499,6 @@ export function FreeOptionEditor({
                     onClick={() => {
                       const next = values.filter((x) => x !== v);
                       setValues(next);
-                      // an option has values: without any, it is taken off
                       if (next.length) send(name, next);
                       else onOption(null);
                       onCells(freeCells(next, cells));
@@ -546,9 +530,6 @@ export function FreeOptionEditor({
   );
 }
 
-/* ---- the store's own lines ---- */
-
-/** The lines as typed (the window keeps them; only complete ones are sent: `completeLines`). */
 export function ExtraLinesEditor({
   lines,
   onLines,
@@ -598,8 +579,6 @@ export function ExtraLinesEditor({
     </div>
   );
 }
-
-/* ---- the assistant's draft ---- */
 
 export function DraftButton({
   name,

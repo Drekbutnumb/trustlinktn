@@ -1,10 +1,3 @@
-/**
- * The directory's calls, all public (no sign-in; a token only fills `viewer`):
- * - `GET /directory/stores`: verified stores whose owner published a trust card (opt-in), filtered
- *   by community, platform or name, in a neutral order (never by claims), paged by `next_cursor`;
- * - `GET /public/stores/by-profile/{id}`: where a card's store page is (its short name and name);
- * - `GET /communities`: the communities of the filter (the module can be off: then no filter).
- */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 
@@ -34,7 +27,6 @@ export interface StorePageRef {
   name: string | null;
 }
 
-/** A store's page, by its profile id; null when it has none (the card then leads to Vérifier). */
 export async function storePageOf(profileId: string): Promise<StorePageRef | null> {
   try {
     const out = await unwrap(
@@ -48,7 +40,6 @@ export async function storePageOf(profileId: string): Promise<StorePageRef | nul
   }
 }
 
-/** The communities to filter by; none when the module is off or the call fails. */
 export async function listCommunities(signal?: AbortSignal): Promise<DirectoryCommunity[]> {
   try {
     const list = await unwrap(api.GET("/api/v1/communities", { signal }));

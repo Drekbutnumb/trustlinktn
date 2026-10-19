@@ -12,12 +12,6 @@ import { ASK_FIELDS, isAskCode, type AskField } from "../web/data";
 import { FieldLabel, Notice } from "./parts";
 import { Storyline } from "./Storyline";
 
-/**
- * Step 2 · Ce qui s'est passé (the website's part 2): the story with the helper (the person's own
- * words kept: "Voir mon texte d'origine" / "Reprendre mon texte"; what it could not find, each one
- * opening its field), the title, the date, the amount, the type; for a delivery report the facts
- * day by day.
- */
 export function StoryStep({ form, onGo }: { form: ClaimForm; onGo: (step: StepId) => void }) {
   const t = useTranslations("claim");
   const tApp = useTranslations("app.claim");

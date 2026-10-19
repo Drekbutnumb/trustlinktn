@@ -29,20 +29,10 @@ import {
 import { BOARD_COLUMNS, BOARD_DOT, CHANNELS, CLAIM_STATES, type BoardColumn } from "../data";
 import { boardMove, reportRowExtras, type BoardMove } from "../rules";
 
-/** The buyer report a verified store gets for a full number (reviewed claims only, logged). */
 type BuyerReport = NonNullable<Awaited<ReturnType<typeof lookupBuyer>>["buyer_report"]>;
 
 type Source = "all" | "market" | "book";
 
-/**
- * "Ma boutique › Commandes" (drawing dashboard-desktop, tab orders): one column per step (à
- * confirmer, à préparer, chez le livreur, attend l'acheteur, terminées), the orders of the Marché
- * and of the order book together, filtered by where they came from and by governorate. A card
- * opens its order; the column's action is done on the card. Several cards: the bulk bar. "Mode
- * préparation" packs today's parcels in big, with the private photo before shipping and the
- * packing video filmed in the app (`PackRecorder`, the proof locker). "+ Commande
- * hors Marché" (`?new=1`) types an order taken elsewhere: the buyer confirms it on WhatsApp.
- */
 export function StoreOrdersBoard() {
   const t = useTranslations("orders.board");
   const lang = useLocale();
@@ -55,7 +45,6 @@ export function StoreOrdersBoard() {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [pack, setPack] = useState(false);
-  // a card being dragged to its next column (the drop runs the card's own button)
   const [drag, setDrag] = useState<{ id: string; move: BoardMove } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const drawer = params.get("new") === "1";
@@ -73,7 +62,6 @@ export function StoreOrdersBoard() {
   const items = useMemo(() => board?.columns.flatMap((c) => c.items) ?? [], [board]);
   const sel = items.filter((o) => picked.includes(o.id));
   const canConfirm = sel.filter((o) => o.next_action === "confirm" && o.source === "market");
-  // only what a carrier takes: a pickup or the store's own delivery is handed over in person
   const canShip = sel.filter(
     (o) => o.status === "confirmed" && boardMove("to_prepare", o)?.action === "ship",
   );
@@ -278,7 +266,6 @@ export function StoreOrdersBoard() {
         })}
       </div>
 
-      {/* over the whole window: a parent of the page has a transform, so fixed would stay inside it */}
       <Portal>
         <Presence when={pack}>
           {() => <PackMode items={toPrepare} onClose={() => setPack(false)} onDone={reload} />}
@@ -309,7 +296,6 @@ const btn = (strong: boolean) =>
     strong ? "border-red bg-red text-on-red" : "border-line-hi bg-transparent text-text",
   );
 
-/** One order on the board: what it is, for whom, from where, its amount, its next move. */
 function Card({
   o,
   column,
@@ -325,15 +311,12 @@ function Card({
   onPick: (on: boolean) => void;
   busy: boolean;
   onAct: (run: () => Promise<unknown>) => Promise<void>;
-  /** The card is dragged (its move) or let go (`null`). */
   onDrag: (move: BoardMove | null) => void;
 }) {
   const t = useTranslations("orders.board");
   const lang = useLocale();
   const format = useFormatter();
   const book = o.source !== "market";
-  // the card's next move: its button, and where it lands when dragged (the button is the
-  // keyboard's way to do the same)
   const move = boardMove(column, o);
   const moveLabel = move
     ? t(
@@ -413,7 +396,6 @@ function Card({
           {o.reference}
         </span>
         {o.has_note ? (
-          // the store's private note: a flag only, the text stays inside the order
           <span
             role="img"
             aria-label={t("card.note")}
@@ -432,8 +414,6 @@ function Card({
           className="relative z-10 size-4"
         />
       </div>
-      {/* the whole card opens the order (its ::after covers the card; the controls sit above);
-          not draggable itself, so a drag still moves the card */}
       <Link
         href={storeOrderHref(o.id)}
         draggable={false}
@@ -510,7 +490,6 @@ function Card({
   );
 }
 
-/** Terminées: the newest finished orders and how they went, said by both sides (or on its own). */
 function Done({ items }: { items: BoardItem[] }) {
   const t = useTranslations("orders.board");
   const lang = useLocale();
@@ -560,8 +539,6 @@ function Done({ items }: { items: BoardItem[] }) {
   );
 }
 
-/** "Mode préparation": today's parcels in big; ticked when packed, the photo before shipping
- * (private evidence kept with the order), then the shipments of what is packed. */
 function PackMode({
   items,
   onClose,
@@ -580,7 +557,6 @@ function PackMode({
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [shotFor, setShotFor] = useState<string | null>(null);
-  // only what a carrier takes is shipped; a pickup or own delivery is handed over from its card
   const toShip = items
     .filter((o) => packed.includes(o.id) && boardMove("to_prepare", o)?.action === "ship")
     .map((o) => o.id);
@@ -746,8 +722,6 @@ function PackMode({
   );
 }
 
-/** A packing label to print: the reference, what is in the parcel, the city and the cash to collect.
- * No phone and no address here (they are seen inside the order, logged). */
 function printLabels(
   orders: BoardItem[],
   words: { title: string; cash: (total: string) => string },
@@ -777,9 +751,6 @@ function printLabels(
   w.print();
 }
 
-/** "Commande hors Marché" (drawing: the drawer "CARNET"): an order taken on Facebook, Instagram,
- * TikTok or by phone. The store can check the number first (logged), picks the product, and the
- * buyer gets a WhatsApp message to confirm with a word: the order enters the book with its proof. */
 function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const t = useTranslations("orders.board");
   const errors = useTranslations("errors.codes");
@@ -795,7 +766,6 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   const [product, setProduct] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // the order just added: its reference and the WhatsApp message exactly as the server wrote it
   const [sent, setSent] = useState<{ reference: string; text: string; link: string } | null>(null);
   useEffect(() => {
     const c = new AbortController();
@@ -810,8 +780,6 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   }, []);
   const chosen = products.find((p) => p.id === product) ?? null;
   const phoneOk = phone.replace(/\D/g, "").length >= 8;
-  // What the message will hold (the server writes it when the order is added, with its reference
-  // and its link): said as a summary, never as a text that is not the one sent.
   const preview = t("new.preview", {
     product: chosen?.name ?? "…",
     price: chosen?.price ? formatDinars(chosen.price, lang) : "…",
@@ -848,7 +816,6 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
           </button>
         </div>
         {sent ? (
-          // Added: said at once, at the top, with the WhatsApp link and the message really sent
           <div className="flex-1 overflow-y-auto px-5 py-4" data-testid="new-order-sent">
             <p className="m-0 flex items-center gap-2 font-display text-[19px] font-bold">
               <Icon name="check" size={18} strokeWidth={2.6} className="text-green" />
@@ -1056,9 +1023,6 @@ function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreated: () =
   );
 }
 
-/** The buyer report's reviewed claims, newest first (Vérifier's rows): the month, the type, where
- * the claim stands, its outcome, whether the buyer answered. Never who reported, never a proof,
- * never a dismissed claim (the API leaves them out). */
 function ReportRows({ report }: { report: BuyerReport }) {
   const t = useTranslations("orders.board.new.report");
   const lang = useLocale() as "fr" | "ar" | "en";

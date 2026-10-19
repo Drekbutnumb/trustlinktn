@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The code was right but the number has no account (`no_account`, said only once the code is
- * proven): offer to create one, or to use another number. The sign-up page's "Ce numéro a
- * déjà un compte" notice, the other way round. The number never goes into the link.
- */
 import { useTranslations } from "next-intl";
 
 import { Icon } from "@/components/ui";

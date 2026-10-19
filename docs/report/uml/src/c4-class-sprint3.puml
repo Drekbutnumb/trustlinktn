@@ -1,8 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 3: identity graph and trust levels (backend/app/models identity.py, claims.py,
-' credibility.py, system.py, users.py). Figure fig:c4-class-s3.
-' Only the attributes that matter here; no parentheses in attributes (they would be methods).
 skinparam linetype polyline
 hide methods
 

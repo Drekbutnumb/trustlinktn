@@ -1,14 +1,3 @@
-"""A nickname to a member, and the small facts a profile shows (counts, switches, useful received).
-
-Rules that bite:
-- a profile is reached by its nickname and nothing else: an unknown, suspended (banned) or deleted
-  account answers `404 profile_not_found`, all three the same way;
-- the nickname of a member who owns a verified store is that store's page (its profile is its
-  page): the answer carries the store's slug and nothing about the person;
-- the public profile never shows orders, parcels or disputes: two numbers may be shown, and only
-  when the owner switched them on (both off at the start).
-"""
-
 import re
 import uuid
 from dataclasses import dataclass
@@ -49,12 +38,10 @@ class ProfileNotFoundError(NotFoundError):
 class Found:
     user: User
     store_slug: str | None = None
-    is_store: bool = False  # the account owns a verified store: its nickname is the store's page
+    is_store: bool = False
 
 
 async def find_member(session: AsyncSession, nickname: str) -> Found:
-    """The active member with this nickname (`404 profile_not_found`), and whether the nickname is
-    a verified store's page. Case does not matter (nicknames are stored lowercase)."""
     nick = (nickname or "").strip().lower()
     user = (
         await session.scalar(select(User).where(User.nickname == nick, User.status == "active"))
@@ -67,7 +54,6 @@ async def find_member(session: AsyncSession, nickname: str) -> Found:
 
 
 async def store_of(session: AsyncSession, user: User) -> Found:
-    """`Found` for this account: a verified store makes it a store (its page is the profile)."""
     ref = await resolve_my_store(session, user)
     if ref is None or not ref.verified:
         return Found(user)
@@ -77,17 +63,12 @@ async def store_of(session: AsyncSession, user: User) -> Found:
     return Found(user, store_slug=slug, is_store=True)
 
 
-# ---------- what the owner chose to show ----------
-
-
 def profile_prefs(user: User) -> dict[str, Any]:
-    """`users.preferences["profile"]` (switches and the governorate she set)."""
     value = (user.preferences or {}).get("profile")
     return dict(value) if isinstance(value, dict) else {}
 
 
 async def switches_of(session: AsyncSession, user: User) -> SwitchesOut:
-    """Her two switches: her own choice, else the default of the setting."""
     defaults = await get_setting(session, "profile_switch_defaults")
     prefs = profile_prefs(user)
     return SwitchesOut(
@@ -99,7 +80,6 @@ async def switches_of(session: AsyncSession, user: User) -> SwitchesOut:
 
 
 async def governorate_of(session: AsyncSession, user: User) -> GovernorateOut | None:
-    """The governorate she set (a code of the `governorates` lookup), if still active."""
     code = profile_prefs(user).get("governorate_code")
     row = await session.get(Governorate, code) if isinstance(code, str) else None
     if row is None or not row.active:
@@ -109,13 +89,7 @@ async def governorate_of(session: AsyncSession, user: User) -> GovernorateOut | 
     )
 
 
-# ---------- the lists' bases (the profile and its counts read the same rows) ----------
-
-
 def public_posts(user_id: uuid.UUID):
-    """Her public posts: visible, in a live community, written as herself. A post as a store shows
-    the store, not the person; a post that shares a dispute is left out (the buyer of a public
-    dispute stays the anonymous "Acheteur")."""
     return visible_posts().where(
         Post.author_user_id == user_id,
         Post.store_profile_id.is_(None),
@@ -142,7 +116,6 @@ async def _count(session: AsyncSession, stmt) -> int:
 
 
 async def useful_received(session: AsyncSession, user_id: uuid.UUID) -> int:
-    """The "utile" she received on her visible posts and comments (the counted ones)."""
     posts = await session.scalar(
         select(func.coalesce(func.sum(Post.helpful_count), 0)).where(
             Post.author_user_id == user_id,
@@ -164,7 +137,6 @@ async def useful_received(session: AsyncSession, user_id: uuid.UUID) -> int:
 
 
 async def build_core(session: AsyncSession, user: User) -> ProfileCoreOut:
-    """What the public sees of a member, given her switches."""
     switches = await switches_of(session, user)
     finished = None
     if switches.show_finished_orders:

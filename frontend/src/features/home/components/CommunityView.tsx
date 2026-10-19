@@ -23,29 +23,19 @@ import { CommunityComposer } from "./CommunityComposer";
 import { CommunityHeader } from "./CommunityHeader";
 import { PostCard } from "./PostCard";
 
-/**
- * The Communautés view (drawing "community"): the composer (always open, like a feed box), the
- * communities as chips, then the posts. Sorting is the feed's own (for you = your communities and
- * what you follow; recent; unanswered; shared disputes; followed): never paid, never a ranking of
- * people.
- */
 export function CommunityView({
   community,
   onCommunity,
 }: {
-  /** The community open in the feed (null: all). */
   community: string | null;
   onCommunity: (slug: string | null) => void;
 }) {
   const t = useTranslations("home.community");
-  // the feed waits for the session: a first request without it would be the signed-out feed
-  // (posts of the accounts she hid included); a signed-in reader opens on "Pour vous"
   const { isSignedIn, loading: restoring } = useMe();
   const [picked, setTab] = useState<CommunityTab | null>(null);
   const tab: CommunityTab = picked ?? (isSignedIn ? "for_you" : "latest");
   const [communities, setCommunities] = useState<Community[]>([]);
   const [attempt, setAttempt] = useState(0);
-  // a subject of the week picked in the right column (`?subject=`): only its posts
   const subject = useSearchParams().get("subject");
   const key = `${tab}|${community ?? ""}|${subject ?? ""}|${isSignedIn ? "in" : "out"}|${attempt}`;
   const [page, setPage] = useState<{
@@ -89,7 +79,11 @@ export function CommunityView({
 
   return (
     <>
-      <div role="tablist" aria-label={t("tabsAria")} className="relative mt-3 flex flex-wrap gap-0.5">
+      <div
+        role="tablist"
+        aria-label={t("tabsAria")}
+        className="relative mt-3 flex flex-wrap gap-0.5"
+      >
         {COMMUNITY_TABS.filter((k) => isSignedIn || (k !== "for_you" && k !== "following")).map(
           (k) => (
             <button
@@ -178,7 +172,7 @@ export function CommunityView({
           </p>
         ) : (
           <div
-            className="mt-5 flex tl-loaded flex-col gap-3.5"
+            className="mt-5 flex flex-col gap-3.5 tl-loaded"
             data-testid="community-feed"
             data-guide="communities"
           >

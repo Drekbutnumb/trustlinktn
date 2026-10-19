@@ -1,9 +1,3 @@
-// SYNCED FROM frontend/src/features/home/adapters.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * API → the home's model. Pure: the screen gives the words it needs (`CardLabels`), so these are
- * tested without a server.
- */
 import { toSegments } from "@/lib/masked-text";
 import { scanReportHref, storeHref } from "@/lib/routes";
 
@@ -23,7 +17,6 @@ const STATUS: Record<string, CardStatus> = {
   closed_by_moderation: "decided",
 };
 
-/** "Chic Store" → "CS" (two letters, the way the drawing marks a store). */
 export function initialsOf(name: string): string {
   const words = name
     .replace(/[^\p{L}\p{N} ]/gu, " ")
@@ -52,7 +45,6 @@ function linkText(url: string): string {
     .replace(/\/$/, "");
 }
 
-/** One feed card. `proofUrl(case, n)`: the masked copy's address. */
 export function cardOf(
   card: DisputeCard,
   labels: CardLabels,

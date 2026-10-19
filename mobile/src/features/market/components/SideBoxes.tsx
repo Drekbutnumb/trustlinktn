@@ -1,9 +1,3 @@
-/**
- * The website's right column boxes of the Marché (SideBoxes.tsx), at the end of the phone's list:
- * "Votre commande" (the latest order on its way as four steps: passée, confirmée, remise au
- * livreur, chez vous) and, for a verified store, its own small "À vous" (`GET /me/todo`, orders and
- * store items only) with the way to its dashboard. Nothing shows when there is nothing to show.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -19,7 +13,6 @@ import { TODO_SHOWN } from "../data";
 import { storeTodoOf } from "../logic";
 import { JOURNEY, journeyDone } from "../web/rules";
 
-/** A text link of a box ("Suivre la commande", "Mes commandes ›"). */
 function BoxLink({ label, href, muted = false }: { label: string; href: string; muted?: boolean }) {
   return (
     <Pressable

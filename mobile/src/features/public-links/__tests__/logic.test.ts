@@ -1,8 +1,3 @@
-/**
- * The link screens' rules: the website's (web/rules.ts, synced: the same cases as its Vitest
- * file) and the phone's own (logic.ts: route params, the sign-in that comes back, API file links,
- * the trust card's check answers).
- */
 import { describe, expect, it } from "@jest/globals";
 
 import { ApiError } from "@/lib/api";

@@ -79,7 +79,6 @@ describe("the composer's hints (one rule for Messages and the order page)", () =
     expect(guardsOf("une avance par D17 svp", "store", false)).toEqual([
       { key: "guardPayFirst", tone: "warn" },
     ]);
-    // a buyer writing those words is not asking to be paid
     expect(guardsOf("une avance par D17 ?", "buyer", false)).toEqual([]);
   });
 });

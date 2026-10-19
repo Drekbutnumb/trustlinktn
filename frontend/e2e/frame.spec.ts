@@ -1,8 +1,3 @@
-/**
- * The app frame (docs/design/home-desktop.dc.html: left menu, account menu, bell, phone bottom
- * bar) on `/home`, against the real backend and the demo seed: a guest, a buyer, a store. The
- * menu's numbers come from `GET /me/counters`, compared here with the API's own answer.
- */
 import type { Page } from "@playwright/test";
 
 import { API_ORIGIN, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
@@ -62,7 +57,6 @@ test("a buyer: the eight places, the claim button, the account menu and signing 
     "Enregistrés",
     "Profil",
   ];
-  // A badge adds its words to the name ("Mes litiges 1 réponse attendue"): match the start.
   for (const name of names) {
     await expect(nav.getByRole("link", { name: new RegExp(`^${name}(\\s|$)`) })).toBeVisible();
   }
@@ -77,7 +71,6 @@ test("a buyer: the eight places, the claim button, the account menu and signing 
   await account.click();
   const accountMenu = page.getByRole("menu", { name: "Votre compte" });
   await expect(accountMenu.getByRole("menuitem")).toHaveText([
-    // the guide "Premiers pas" (features/guide) opens from the account menu
     "Guide de démarrage",
     "Paramètres",
     "Contacter un modérateur",
@@ -149,7 +142,6 @@ test("the bell opens its list, closes on Escape and on a click outside", async (
   const panel = page.getByRole("dialog", { name: "Notifications" });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("link", { name: "Voir toutes les notifications" })).toBeVisible();
-  // The list is loaded (rows, or the empty line), never stuck on the spinner.
   await expect(panel.locator("svg.tl-spin")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();

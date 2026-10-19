@@ -23,11 +23,6 @@ import { Age, Box, CopyId, KeyCap, Stars, When } from "./bits";
 import { ActionBar, CaseHead, HeadLink } from "./layout";
 import { ZonedPhoto } from "./ZonedPhoto";
 
-/**
- * One review photo, opened: the photo with the zones the automatic check proposes (key Z), the
- * large view (key F), the review it belongs to (stars, text), the store with its page, the other
- * photos of the same review, the ids. The sticky bar shows (S) or hides (H) it.
- */
 export function PhotoCase({
   p,
   group,
@@ -41,9 +36,7 @@ export function PhotoCase({
   onBack,
 }: {
   p: ReviewPhoto;
-  /** every waiting photo of the same review, in the queue order (p included) */
   group: ReviewPhoto[];
-  /** how many other waiting photos are from the same store */
   sameStore: number;
   now: number;
   zones: boolean;
@@ -189,7 +182,6 @@ export function PhotoCase({
                       aria-label={t("photo.openSibling")}
                       className="block size-[72px] overflow-hidden rounded-md border border-line bg-panel2 p-0 hover:border-line-hi"
                     >
-                      {/* a short-lived storage link from the API (staff view) */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={s.thumb_url ?? s.url ?? undefined}

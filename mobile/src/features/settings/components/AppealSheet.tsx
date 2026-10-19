@@ -1,8 +1,3 @@
-/**
- * "Faire appel" (website: AppealForm; `POST /appeals`): why the decision does not match the facts,
- * in her words (20 characters at least). Once per decision; another moderator than the one who
- * decided reads it. Phone touch: a sheet, the send button at its foot, the count as she types.
- */
 import { useState } from "react";
 
 import { Button, Input, Presence, Sheet, Text } from "@/components/ui";
@@ -21,14 +16,11 @@ export function AppealSheet({
   onDone,
 }: {
   target: "sanction" | "ownership_rejection";
-  /** The decision appealed (a restriction, a refused verification); null: the sheet is closed. */
   id: string | null;
-  /** What is appealed ("Dépôt de réclamations suspendu", "Instagram"). */
   title: string;
   onClose: () => void;
   onDone: () => void;
 }) {
-  // kept while it closes (the motion language: the window goes down before it goes)
   return (
     <Presence open={!!id}>
       {id ? (

@@ -1,19 +1,3 @@
-"""The store's reviews (SPG-5): what buyers said after a purchase, and how it went.
-
-Only verified purchases: a published rating always has its proof (an order of the store, or a
-receipt photo a moderator checked), so every review here says `verified_purchase`. A pending or
-refused rating is never shown. The store answers once and can never delete a review: nothing here
-is written by the store except its single answer. A text or an answer that uses a label word stays
-hidden (the marks stay), as in the public ratings list.
-
-The summary says how it went, as counts of finished orders whose answers are shown (both sides
-answered, or the 7-day timer): `good` = the buyer said "comme sur la photo"; `problem` = she said it
-was not, or that she did not receive it. Never a mark on a person.
-
-The list takes the Avis tab's filter and sort (`app/services/reviews/listing.py`), and the summary
-counts what each filter holds.
-"""
-
 import uuid
 
 from sqlalchemy import func, select
@@ -81,9 +65,6 @@ async def reviews_page(
     filter_name: str = "all",
     sort: str = "newest",
 ) -> ReviewsPageOut:
-    """A page of published reviews (keyset): newest first, or the most useful first, narrowed by a
-    filter (`reviews.listing`), with the summary and the count of each filter. `viewer`: the
-    signed-in reader (her own "utile" votes show). Photos are the checked ones only."""
     size = max(1, min(limit or int(await get_setting(session, "store_page_reviews_page_size")), 50))
     rows, next_cursor = await listing.page(
         session,

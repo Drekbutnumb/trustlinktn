@@ -17,7 +17,6 @@ import { ProductPhoto } from "./ProductPhoto";
 
 type Shared = components["schemas"]["SharedProductOut"];
 
-/** "--tier-one" -> "tierOne" (the synced token names). */
 const tokenKey = (token: string) =>
   token
     .replace(/^--/, "")
@@ -26,7 +25,6 @@ const tokenKey = (token: string) =>
 const open = (id: string, focus?: "thread") =>
   router.push((focus ? `${productHref(id)}?focus=${focus}` : productHref(id)) as Href);
 
-/** A dark band on a photo (the store's name, "achat vérifié", "+3 photos"). */
 function OnPhoto({ children, style }: { children: ReactNode; style: ViewStyle }) {
   const t = useTheme();
   return (
@@ -57,11 +55,6 @@ function OnPhoto({ children, style }: { children: ReactNode; style: ViewStyle })
   );
 }
 
-/**
- * A product shared in a community post (the website's components/brand/SharedProduct.tsx, drawing
- * home-desktop "pc-big" and "pc-mini"): a big card with its photo, or a mini line. Today's price
- * and stock; "achat vérifié" when the writer bought it here; a product no longer for sale says so.
- */
 export function SharedProduct({ shared, style }: { shared: Shared; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const tr = useTranslations("common.product");
@@ -285,7 +278,6 @@ export function SharedProduct({ shared, style }: { shared: Shared; style?: Style
                   borderRadius: 7,
                   borderWidth: 1,
                   borderColor: t.colors.lineHi,
-                  // the product's own colour (a fact of the product, not a theme colour)
                   backgroundColor: c.hex ?? t.colors.panel2,
                 }}
               />

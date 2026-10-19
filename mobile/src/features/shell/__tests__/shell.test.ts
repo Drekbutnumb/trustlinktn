@@ -20,7 +20,6 @@ import { useRefocus } from "../useRefocus";
 
 let mockFocus: (() => void) | null = null;
 
-// Expo Router's focus effect: runs on mount like the real one; `mockFocus()` is a later focus.
 jest.mock("expo-router", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   return {
@@ -136,7 +135,6 @@ describe("useRefocus", () => {
     await act(() => mockFocus?.());
     expect(first).toHaveBeenCalledTimes(1);
 
-    // the latest callback runs (the screen's current state), without a new focus effect
     const second = jest.fn();
     await rerender({ cb: second });
     expect(second).not.toHaveBeenCalled();

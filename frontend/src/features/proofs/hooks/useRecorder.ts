@@ -14,20 +14,17 @@ import {
   type RecorderPhase,
 } from "../rules";
 
-/** The camera the recorder asks for: the back camera, a phone-friendly size, the sound. */
 const RECORDER_CONSTRAINTS: MediaStreamConstraints = {
   video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
   audio: true,
 };
 
 export interface RecorderTarget {
-  /** A key of `recording_kinds` (unboxing, packing). */
   purpose: string;
   orderId?: string | null;
   purchaseId?: string | null;
 }
 
-/** Can this browser film at all (a camera API and MediaRecorder)? */
 export function canFilm(): boolean {
   return (
     typeof window !== "undefined" &&
@@ -36,11 +33,6 @@ export function canFilm(): boolean {
   );
 }
 
-/**
- * The recorder: the camera, then a session the server opens (its time, a one-time nonce), the
- * MediaRecorder until "Arrêter" or the longest recording, then the upload and the server's
- * completion (its sha256 and times). Steps follow `recorderStep` (rules.ts).
- */
 export function useRecorder(target: RecorderTarget, onDone?: (done: RecordingDone) => void) {
   const [state, dispatch] = useReducer(recorderStep, RECORDER_START);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -87,7 +79,6 @@ export function useRecorder(target: RecorderTarget, onDone?: (done: RecordingDon
     [release],
   );
 
-  /** Asks for the camera (and the microphone). */
   const ask = useCallback(async () => {
     if (!canFilm()) {
       dispatch({ type: "ask" });
@@ -139,7 +130,6 @@ export function useRecorder(target: RecorderTarget, onDone?: (done: RecordingDon
     [fail, release],
   );
 
-  /** "Commencer": the server opens the session, the camera records at once. */
   const start = useCallback(async () => {
     const media = streamRef.current;
     if (!media || state.phase !== "ready") return;
@@ -182,7 +172,6 @@ export function useRecorder(target: RecorderTarget, onDone?: (done: RecordingDon
     dispatch({ type: "opened" });
   }, [fail, finish, state.phase, target.orderId, target.purchaseId, target.purpose]);
 
-  /** "Arrêter et envoyer". */
   const stop = useCallback(() => {
     const rec = recorder.current;
     if (!rec || rec.state === "inactive" || state.phase !== "recording") return;
@@ -190,7 +179,6 @@ export function useRecorder(target: RecorderTarget, onDone?: (done: RecordingDon
     rec.stop();
   }, [state.phase]);
 
-  // The clock while filming; at the longest recording it stops by itself.
   const max = session?.max_seconds ?? 0;
   useEffect(() => {
     if (state.phase !== "recording" || startedMs === null) return;

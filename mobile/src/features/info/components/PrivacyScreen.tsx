@@ -10,12 +10,6 @@ import { viewerLook } from "../data";
 import { KEPT_FACTS, WHO_SEES, type Viewer } from "../web/data";
 import { FactList, InfoPage, InfoSection, TextLink } from "./parts";
 
-/**
- * "Confidentialité" (`/privacy`, website `info/components/PrivacyScreen.tsx`): who sees what, as the
- * hard rules say it: the originals, the masked copies, a member's number, the buyer report, a
- * buyer's record, a store's facts record, the conversations; how it is kept; where to export or
- * delete one's data.
- */
 export function PrivacyScreen() {
   const t = useTranslations("info.privacy");
   const theme = useTheme();
@@ -86,7 +80,6 @@ export function PrivacyScreen() {
   );
 }
 
-/** Who sees it: "Personne" is the one dashed chip, "Tout le monde" the one filled. */
 function ViewerChip({ viewer, label }: { viewer: Viewer; label: string }) {
   const theme = useTheme();
   const look = viewerLook(viewer);

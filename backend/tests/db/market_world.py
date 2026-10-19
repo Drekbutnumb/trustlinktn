@@ -1,9 +1,3 @@
-"""A Marché to test against: open verified stores with their details and delivery, buyers, photos.
-
-Used by the Marché tests (listing, search, product page and thread, alerts, products shared in a
-community). Products come from `tests/db/catalogue_factory.make_product` (rows written directly).
-"""
-
 import itertools
 import uuid
 from dataclasses import dataclass
@@ -35,7 +29,6 @@ class Shop:
 
 
 async def relax_limits(session) -> None:
-    """Posting limits of the safety module out of the way (tested there)."""
     for key, value in {
         "community_posts_per_hour": 1000,
         "community_posts_per_day": 1000,
@@ -61,7 +54,6 @@ async def open_store(
     delivery: bool = True,
     store_type: str | None = "resell",
 ) -> Shop:
-    """A verified store account, its details (open) and a flat delivery (7 DT, 2 days)."""
     headers, user_id = await signup(next_phone())
     profile = await verified_stores.add(uuid.UUID(user_id))
     details = StoreDetails(
@@ -91,7 +83,6 @@ async def open_store(
 
 
 async def buyer(session, signup, *, age_days: int = 30) -> tuple[dict[str, str], uuid.UUID]:
-    """A buyer account, old enough for its reactions to count."""
     headers, user_id = await signup(next_phone())
     await session.execute(
         update(User)
@@ -103,7 +94,6 @@ async def buyer(session, signup, *, age_days: int = 30) -> tuple[dict[str, str],
 
 
 async def add_photo(session, product, owner_id: uuid.UUID, position: int = 0, **fields) -> Media:
-    """A ready photo on the product (as the store's catalogue attaches it)."""
     media = Media(
         uploader_user_id=owner_id,
         product_id=product.id,

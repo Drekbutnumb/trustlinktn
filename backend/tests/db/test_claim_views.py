@@ -1,7 +1,3 @@
-"""Mes litiges (CLM-5, build map section 5): the numbers of the four tiles, what moved since the
-reader's last look, and marking as seen. Only the other side and the platform move a claim for you:
-what you did yourself never does."""
-
 import uuid
 
 import pytest
@@ -21,7 +17,6 @@ ZERO = {
     "drafts": 0,
     "moved_since_visit": 0,
     "followed": 0,
-    # the daily filing limit (setting claims_per_user_per_day, default 5)
     "filed_today": 0,
     "claims_per_user_per_day": 5,
     "limit_resets_in_seconds": None,
@@ -30,7 +25,6 @@ ZERO = {
 
 @pytest.fixture
 async def parties(api, signup):
-    """A buyer's claim against the seller's number (the seller has an account)."""
     buyer, _ = await signup(BUYER)
     ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
     body = claim_body(ids, target={"type": "phone", "value": SELLER})
@@ -60,14 +54,10 @@ async def approve(api, mod, claim_id):
     assert r.status_code == 200, r.text
 
 
-# ---------- the four numbers ----------
-
-
 async def test_the_numbers_cover_every_claim_once(api, parties, session):
     buyer, seller, claim_id = parties
-    # a claim in review: open for the reporter; the reported side only knows it exists
     mine = await counts(api, buyer)
-    assert mine["limit_resets_in_seconds"] > 0  # the buyer filed one: the window runs
+    assert mine["limit_resets_in_seconds"] > 0
     assert mine == {
         **ZERO,
         "open": 1,
@@ -82,17 +72,16 @@ async def test_the_numbers_cover_every_claim_once(api, parties, session):
         .values(status="awaiting_response", visibility="public")
     )
     await session.commit()
-    c = await counts(api, seller)  # the first answer is theirs
+    c = await counts(api, seller)
     assert (c["to_answer"], c["open"], c["finished"]) == (1, 0, 0)
     c = await counts(api, buyer)
     assert (c["to_answer"], c["open"], c["finished"]) == (0, 1, 0)
 
     assert (await reply(api, seller, claim_id, "response")).status_code == 201
-    c = await counts(api, buyer)  # now it is the reporter's turn
+    c = await counts(api, buyer)
     assert (c["to_answer"], c["open"]) == (1, 0)
     c = await counts(api, seller)
     assert (c["to_answer"], c["open"]) == (0, 1)
-    # the menu badge and the tile say the same
     assert (await api.get(f"{API}/me/counters", headers=buyer)).json()["disputes_to_answer"] == 1
 
     await session.execute(
@@ -119,16 +108,12 @@ async def test_drafts_are_counted_and_the_numbers_are_private(api, signup):
     assert (await api.get(f"{API}/me/claims/counts")).status_code == 401
 
 
-# ---------- moved since the last look ----------
-
-
 async def test_a_claim_about_you_is_new_until_you_look(api, parties):
     buyer, seller, claim_id = parties
     own = await mine(api, buyer, claim_id)
-    assert (own["moved"], own["seen_at"]) == (False, None)  # your own filing is not news
+    assert (own["moved"], own["seen_at"]) == (False, None)
     about = await mine(api, seller, claim_id, against=True)
     assert (about["moved"], about["seen_at"]) == (True, None)
-    # reading the thread does not mark it seen: the page says so with POST .../seen
     thread = (await api.get(f"{API}/claims/{claim_id}", headers=seller)).json()
     assert (thread["moved"], thread["seen_at"]) == (True, None)
     r = await api.post(f"{API}/claims/{claim_id}/seen", headers=seller)
@@ -146,21 +131,19 @@ async def test_the_other_sides_moves_count_and_your_own_do_not(api, parties, ses
     await api.post(f"{API}/claims/{claim_id}/seen", headers=seller)
     assert (await mine(api, buyer, claim_id))["moved"] is False
 
-    await approve(api, mod, claim_id)  # the platform: the claim is open for replies
+    await approve(api, mod, claim_id)
     assert (await mine(api, buyer, claim_id))["moved"] is True
     assert (await mine(api, seller, claim_id, against=True))["moved"] is True
     await api.post(f"{API}/claims/{claim_id}/seen", headers=buyer)
     await api.post(f"{API}/claims/{claim_id}/seen", headers=seller)
 
     assert (await reply(api, seller, claim_id, "response")).status_code == 201
-    assert (await mine(api, seller, claim_id, against=True))["moved"] is False  # their own entry
-    assert (await mine(api, buyer, claim_id))["moved"] is True  # the other side's
+    assert (await mine(api, seller, claim_id, against=True))["moved"] is False
+    assert (await mine(api, buyer, claim_id))["moved"] is True
     assert (await counts(api, buyer))["moved_since_visit"] == 1
     await api.post(f"{API}/claims/{claim_id}/seen", headers=buyer)
     assert (await mine(api, buyer, claim_id))["moved"] is False
 
-    # a settlement: proposed by the seller (news for the buyer); once the buyer accepts it,
-    # the buyer did it themselves, the seller hears
     r = await api.post(
         f"{API}/claims/{claim_id}/resolutions",
         json={"outcome": "refunded", "note": "Refund sent on D17"},
@@ -183,7 +166,6 @@ async def test_an_outcome_set_by_the_platform_is_news_for_both(api, parties, ses
     await api.post(f"{API}/claims/{claim_id}/seen", headers=buyer)
     await api.post(f"{API}/claims/{claim_id}/seen", headers=seller)
     assert (await mine(api, buyer, claim_id))["moved"] is False
-    # public, then closed as "not answered" by the system
     await session.execute(
         update(Claim)
         .where(Claim.id == uuid.UUID(claim_id))
@@ -208,9 +190,7 @@ async def test_mark_everything_as_seen(api, parties, signup):
     assert r.status_code == 200 and r.json()["marked"] == 1
     assert (await counts(api, seller))["moved_since_visit"] == 0
     assert (await mine(api, seller, claim_id, against=True))["moved"] is False
-    # nothing about the claim itself changed
     assert (await mine(api, seller, claim_id, against=True))["status"] == "submitted"
-    # nothing to mark: fine
     stranger, _ = await signup(STRANGER)
     assert (await api.post(f"{API}/me/claims/seen", headers=stranger)).json()["marked"] == 0
     assert (await api.post(f"{API}/me/claims/seen")).status_code == 401

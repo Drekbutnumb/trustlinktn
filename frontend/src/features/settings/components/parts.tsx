@@ -6,7 +6,6 @@ import { Icon } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-/** One line of a section: what it is, a sentence under it, its control on the right. */
 export function SettingRow({
   k,
   sub,
@@ -34,7 +33,6 @@ export function SettingRow({
   );
 }
 
-/** The small outlined button on the right of a row ("Changer", "Voir"). */
 export function ToolButton({
   pressed,
   onClick,
@@ -59,7 +57,6 @@ export function ToolButton({
   );
 }
 
-/** A fact next to a value ("à confirmer", "confirmé par SMS"), in its colour. */
 export function Chip({ tone, children }: { tone: "green" | "warn"; children: React.ReactNode }) {
   return (
     <span
@@ -73,7 +70,6 @@ export function Chip({ tone, children }: { tone: "green" | "warn"; children: Rea
   );
 }
 
-/** An on / off switch (saved at once by its owner). */
 export function Toggle({
   on,
   label,
@@ -111,7 +107,6 @@ export function Toggle({
   );
 }
 
-/** A setting that cannot change ("toujours ainsi"), with a padlock. */
 export function Locked({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line px-2 font-mono text-[11px] text-muted">
@@ -121,7 +116,6 @@ export function Locked({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The words of an API error code, or the section's own "failed" sentence. */
 export function useErrorText(fallback: string): (e: unknown) => string {
   const errors = useTranslations("errors.codes");
   return (e) =>

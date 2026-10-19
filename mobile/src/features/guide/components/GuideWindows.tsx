@@ -1,10 +1,3 @@
-/**
- * The guide's windows on the phone (the website's GuideWindows.tsx, as sheets): the welcome (also
- * after "Plus tard" and from the Profil hub), "Reprendre", the store verified, and "Pour aller
- * plus loin" after a chapter. One sheet each, so a closing sheet keeps its own words while it
- * slides away. The phone's back button is "Plus tard" (the end window with every chapter done:
- * "Terminer").
- */
 import { View } from "react-native";
 
 import { Icon, Text } from "@/components/ui";

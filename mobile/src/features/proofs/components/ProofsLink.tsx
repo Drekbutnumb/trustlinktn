@@ -6,7 +6,6 @@ import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-/** "Mes preuves": the link in the header of "Mes commandes" (the website's `ProofsLink`). */
 export function ProofsLink() {
   const t = useTranslations("proofs");
   const theme = useTheme();

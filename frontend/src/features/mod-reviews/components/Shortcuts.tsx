@@ -23,7 +23,6 @@ function partKeys(part: Part): Shortcut[] {
   return SHORTCUTS.filter((s) => !s.part || s.part === part);
 }
 
-/** Every key of the part (key ?), read from data.ts. */
 export function ShortcutsDialog({
   open,
   onOpenChange,
@@ -59,7 +58,6 @@ export function ShortcutsDialog({
   );
 }
 
-/** The main keys under the list, so nobody has to learn them first. */
 export function KeysStrip({ part, actions }: { part: Part; actions: readonly KeyAction[] }) {
   const t = useTranslations("modReviews");
   const keys = partKeys(part).filter((s) => actions.includes(s.action));

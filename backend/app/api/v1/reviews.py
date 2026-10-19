@@ -1,20 +1,3 @@
-"""Reviews as drawn (build map REV-1, section 9c): stars, "comme annoncé", a text and photos.
-
-- `POST /me/orders/{order_id}/review`  write a review after a finished Marché order;
-- `GET /me/orders/{order_id}/review`   my review of an order, my photos with where they stand;
-- `PUT|DELETE /reviews/{rating_id}/useful`  "Utile": one vote per reader;
-- `GET /moderation/review-photos`      the photos of reviews waiting for a moderator;
-- `POST /moderation/review-photos/{rating_id}/{media_id}`  show a photo, or hide it with a reason.
-
-The older four-criteria ratings keep their routes (`POST /ratings`, `POST /ratings/{id}/reply`,
-`GET /stores/ratings`...) in commerce.py; a review of either shape is answered by the store with the
-same reply route. Every list of ratings (the store page, the dashboard, a profile) carries the shape
-fields of `review_schemas.py`. Logic: app/services/reviews/.
-
-Hard rules: facts only; the text goes through the guard of comments; a buyer's photo is public only
-once a moderator checked its masking; "utile" never touches tiers, facts or ratings.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -65,7 +48,6 @@ async def write_review(
     published at once (the store is told); each photo is `waiting` until a moderator checked its
     masking, and only she sees it before. One review per order. The store answers once and can
     never edit or hide it.
-
     Errors: `404 not_found`, `409 not_received_yet`, `409 review_window_closed`, `409
     already_reviewed`, `403 own_store`, `422 invalid_text`, `422 phone_number_not_allowed` /
     `accusation_not_allowed` (the text; with the spans), `422 too_many_media`, `422
@@ -95,7 +77,6 @@ async def get_my_review(
 ) -> MyReviewOut:
     """Signed-in buyer. The review she wrote of this order, with each of her photos and where it
     stands: `waiting` (only she sees it), `shown`, or `hidden` (with the moderator's reason).
-
     Errors: `404 not_found` (not her order, or no review yet)."""
     rating = await ReviewWriter(session, get_crypto(), media).mine(user, order_id)
     return await my_review(session, rating, user, pres)
@@ -111,7 +92,6 @@ async def mark_review_useful(
 ) -> ReviewUsefulOut:
     """Signed-in reader, not the review's author, not the store's owner. One vote per reader
     (idempotent). It never touches a store's level, facts or ratings.
-
     Errors: `404 review_not_found`, `403 own_review`, `403 own_store`."""
     count, mine = await ReviewVotes(session, get_crypto()).vote(user, rating_id, True)
     await session.commit()
@@ -127,7 +107,6 @@ async def unmark_review_useful(
     rating_id: uuid.UUID, user: CurrentUser, session: DbSession
 ) -> ReviewUsefulOut:
     """Signed-in reader. Takes back her vote (idempotent).
-
     Errors: `404 review_not_found`, `403 own_review`, `403 own_store`."""
     count, mine = await ReviewVotes(session, get_crypto()).vote(user, rating_id, False)
     await session.commit()
@@ -148,7 +127,6 @@ async def list_review_photos_to_check(
     """Moderator or admin. The photos of reviews no moderator checked yet, the oldest review first,
     one row per photo, with the masking proposals of the automatic check (`check`: the phone numbers
     and faces it found, as boxes). Nothing a public list shows is unchecked.
-
     Errors: `403 forbidden`."""
     return await ReviewPhotoChecks(session, pres).queue(limit)
 
@@ -169,7 +147,6 @@ async def decide_review_photo(
     """Moderator or admin (not their own review). `show`: the masking is right, the photo is
     public from now on. `hide`: it never shows (a written `reason` is required) and the buyer is
     told. The decision is final and audited.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 review_photo_not_found`, `409
     already_decided`, `422 reason_required`."""
     out = await ReviewPhotoChecks(session, pres).decide(

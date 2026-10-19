@@ -168,7 +168,6 @@ describe("what the box holds", () => {
     });
     expect(targetOf("+216 22 123 456")).toEqual({ kind: "phone", value: "+21622123456" });
     expect(targetOf("22123456")).toEqual({ kind: "phone", value: "+21622123456" });
-    // a WhatsApp link carries a number, not a store
     expect(targetOf("https://wa.me/21622123456")).toEqual({ kind: "phone", value: "+21622123456" });
   });
 
@@ -221,7 +220,6 @@ describe("the suggestion list (the website's suggest.ts, synced)", () => {
     expect(suggest("instagram.com/x", [], carriers).groups.map((g) => g.key)).toEqual(["check"]);
     expect(suggest("colis express", [], carriers).groups.map((g) => g.key)).toEqual(["company"]);
     expect(suggest("robe rouge", [], carriers).groups.map((g) => g.key)).toEqual(["notHere"]);
-    // a number is a private check, never kept among the recent lines
     const number = suggest("22 123 456", recent, carriers);
     expect(number.groups[0]).toMatchObject({ key: "check" });
     expect(number.choices[0]).toMatchObject({ kind: "phone", value: "+21622123456" });
@@ -333,7 +331,6 @@ describe("the report", () => {
   });
 
   it("tells a fact found in both the statuses and the outcomes once", () => {
-    // a claim left without an answer is `unanswered` as a status and as an outcome
     const chips = countChips({
       by_type: {},
       by_status: { unanswered: 3, disputed: 1 },
@@ -352,9 +349,7 @@ describe("the report", () => {
       recent: [{ store: { profile_id: "p-best" } }],
     };
     expect(followsStore(checks, "p-chic")).toBe(true);
-    // checked, not followed
     expect(followsStore(checks, "p-best")).toBe(false);
-    // unknown: signed out or not loaded yet, or a store with nothing public
     expect(followsStore(null, "p-chic")).toBeNull();
     expect(followsStore(checks, null)).toBeNull();
   });
@@ -362,15 +357,11 @@ describe("the report", () => {
   it("starts '+ Suivre' from the report's own state, her tap winning", () => {
     const following = { viewer: { following: true } };
     const notFollowing = { viewer: { following: false } };
-    // the report says it (`POST /lookup/store` `viewer`, signed in): "Suivie" at once
     expect(followedOf(null, following, null)).toBe(true);
     expect(followedOf(null, notFollowing, null)).toBe(false);
-    // the report wins over checks read earlier
     expect(followedOf(null, notFollowing, true)).toBe(false);
-    // a report read before the session came back (no viewer): her checks say it
     expect(followedOf(null, { viewer: null }, true)).toBe(true);
     expect(followedOf(null, {}, null)).toBe(false);
-    // what she tapped here wins until the next report
     expect(followedOf(false, following, true)).toBe(false);
     expect(followedOf(true, notFollowing, false)).toBe(true);
   });

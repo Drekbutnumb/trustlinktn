@@ -1,7 +1,3 @@
-/**
- * `pickFiles` on the phone: a refused camera permission is told apart from a cancel and reaches
- * the frame's notice (`onPermissionDenied`), while the callers still get `[]`.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import * as ImagePicker from "expo-image-picker";
 
@@ -63,13 +59,11 @@ describe("pickFiles", () => {
     await expect(pickFiles({ camera: true })).resolves.toEqual([]);
     expect(heard).toEqual([{ permission: "camera", canAskAgain: true }]);
 
-    // a cancel is not a refusal
     picker.requestCameraPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
     picker.launchCameraAsync.mockResolvedValue({ canceled: true, assets: null });
     await expect(pickFiles({ camera: true })).resolves.toEqual([]);
     expect(heard).toHaveLength(1);
 
-    // stopped listening: nothing more
     stop();
     picker.requestCameraPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
     await expect(pickFiles({ camera: true })).resolves.toEqual([]);

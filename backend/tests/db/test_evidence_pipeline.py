@@ -47,9 +47,6 @@ async def make_staff(signup, session, phone=MOD):
     return headers
 
 
-# ---------- outbox ----------
-
-
 async def test_upload_queues_processing_job(api, signup, session):
     headers, _ = await signup(BUYER)
     ev_id = await uploaded(api, headers)
@@ -61,8 +58,8 @@ async def test_dispatch_sends_known_jobs_once(api, signup, session):
     headers, _ = await signup(BUYER)
     await clear_signup_jobs(session)
     ev_id = await uploaded(api, headers)
-    session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))  # AI analysis
-    session.add(OutboxJob(job_type="test.no_handler", payload={}))  # no handler: parked
+    session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))
+    session.add(OutboxJob(job_type="test.no_handler", payload={}))
     await session.commit()
 
     calls = []
@@ -76,13 +73,13 @@ async def test_dispatch_sends_known_jobs_once(api, signup, session):
         ("process_evidence_job", {"_job_id": calls[0][1]["_job_id"], "evidence_id": str(ev_id)}),
         ("analyze_claim_job", {"_job_id": calls[1][1]["_job_id"], "claim_id": "x"}),
     ]
-    assert await outbox.dispatch(session, enqueue) == 0  # already dispatched
+    assert await outbox.dispatch(session, enqueue) == 0
     waiting = await session.scalar(
         select(func.count()).where(
             OutboxJob.job_type == "test.no_handler", OutboxJob.dispatched_at.is_(None)
         )
     )
-    assert waiting == 1  # waits until a handler is registered, not lost
+    assert waiting == 1
 
 
 async def test_dispatch_retries_when_queue_is_down(api, signup, session):
@@ -95,7 +92,6 @@ async def test_dispatch_retries_when_queue_is_down(api, signup, session):
     assert await outbox.dispatch(session, broken) == 0
     await session.commit()
     job = await session.scalar(select(OutboxJob))
-    # attempts counts runs handed to the worker; Redis being down isn't one.
     assert job.dispatched_at is None and job.attempts == 0 and "redis down" in job.last_error
 
 
@@ -116,15 +112,11 @@ async def test_dispatch_into_real_arq_queue_is_deduplicated(api, signup, session
         assert await outbox.dispatch(session, pool.enqueue_job) == 1
         await session.commit()
         job = await session.scalar(select(OutboxJob))
-        # Re-enqueueing the same outbox row run is a no-op (same job id).
         job_id = f"outbox:{job.id}:{job.attempts}"
         assert await pool.enqueue_job("process_evidence_job", _job_id=job_id) is None
         assert len(await pool.queued_jobs()) == 1
     finally:
         await pool.aclose()
-
-
-# ---------- processing ----------
 
 
 async def test_process_image(api, signup, session, s3, test_bucket):
@@ -136,7 +128,6 @@ async def test_process_image(api, signup, session, s3, test_bucket):
     assert (ev.width, ev.height) == (320, 240)
     assert ev.exif["exif"]["Software"] == "Snapseed" and ev.exif["has_gps"] is True
     assert ev.phash is not None
-    # Idempotent: a re-delivered job does nothing.
     assert await process_evidence(session, s3, test_bucket, ev_id) == "ignored"
 
 
@@ -147,12 +138,8 @@ async def test_non_images_are_skipped(api, signup, session, s3, test_bucket):
     assert await process_evidence(session, s3, test_bucket, ev_id) == "skipped"
 
 
-# ---------- moderator redaction ----------
-
-
 @pytest.fixture
 async def processed(api, signup, session, s3, test_bucket):
-    """A processed image attached to a buyer's claim against SELLER."""
     buyer, _ = await signup(BUYER)
     ids = [await uploaded(api, buyer, kind=k) for k in ("listing_screenshot", "chat_screenshot")]
     ids.append(await uploaded(api, buyer, kind="item_photo"))
@@ -179,7 +166,7 @@ async def test_redact_and_publish(api, processed, signup, session, s3, test_buck
     assert review["metadata"]["exif"]["Software"] == "Snapseed"
     assert review["published"] is False and review["published_url"] is None
     assert review["entry_role"] == "claimant" and review["claim_id"]
-    assert f"/evidence/{ev_id}" in review["preview_url"]  # the original, for the editor
+    assert f"/evidence/{ev_id}" in review["preview_url"]
 
     r = await api.post(
         f"{base}/redactions",
@@ -194,7 +181,6 @@ async def test_redact_and_publish(api, processed, signup, session, s3, test_buck
     )
     assert r.json()["status"] == "confirmed"
 
-    # A detector suggestion must be decided before publishing.
     suggestion = Redaction(
         evidence_id=ev_id, source="face_detector", kind="face", x=200, y=100, w=40, h=40
     )
@@ -214,8 +200,8 @@ async def test_redact_and_publish(api, processed, signup, session, s3, test_buck
     await session.refresh(ev)
     data = s3.get_object(Bucket=test_bucket, Key=ev.redacted_key)["Body"].read()
     out = Image.open(io.BytesIO(data))
-    assert max(out.convert("RGB").getpixel((60, 60))) < 20  # confirmed box applied
-    assert not out.getexif()  # metadata stripped
+    assert max(out.convert("RGB").getpixel((60, 60))) < 20
+    assert not out.getexif()
     assert (
         await session.scalar(
             select(func.count()).where(AuditLog.action == "evidence.publish_redacted")
@@ -223,7 +209,6 @@ async def test_redact_and_publish(api, processed, signup, session, s3, test_buck
         == 1
     )
 
-    # A box drawn after publishing re-renders the published copy at once.
     r = await api.post(
         f"{base}/redactions",
         json={"kind": "address", "x": 200, "y": 150, "w": 60, "h": 40},
@@ -250,21 +235,17 @@ async def test_similar_images_found(api, signup, session, s3, test_bucket):
     assert review["similar"] == [{"evidence_id": str(first), "distance": 0}]
 
 
-# ---------- viewing ----------
-
-
 async def test_view_rules(api, processed, signup, session):
     buyer, ev_id = processed
     url = f"/api/v1/evidence/{ev_id}/view"
 
     assert (await api.get(f"{url}?variant=original", headers=buyer)).status_code == 200
-    r = await api.get(url, headers=buyer)  # no variant: the uploader gets the original
+    r = await api.get(url, headers=buyer)
     assert r.status_code == 200 and f"/evidence/{ev_id}" in r.json()["url"]
     stranger, _ = await signup(STRANGER)
     assert (await api.get(url, headers=stranger)).status_code == 404
 
-    seller, _ = await signup(SELLER)  # the respondent
-    # Still in moderation: the other party doesn't see the claim, nor its evidence.
+    seller, _ = await signup(SELLER)
     assert (await api.get(url, headers=seller)).status_code == 404
     mod = await make_staff(signup, session)
     mod_id = await session.scalar(select(User.id).where(User.role_code == "moderator"))
@@ -272,11 +253,11 @@ async def test_view_rules(api, processed, signup, session):
         update(Claim).values(status="awaiting_response", visibility="public", reviewed_by=mod_id)
     )
     await session.commit()
-    r = await api.get(url, headers=seller)  # approved: the reported side sees the original
+    r = await api.get(url, headers=seller)
     assert r.status_code == 200 and f"/evidence/{ev_id}" in r.json()["url"]
-    assert (await api.get(url, headers=stranger)).status_code == 404  # nobody else, ever
+    assert (await api.get(url, headers=stranger)).status_code == 404
     r = await api.get(f"{url}?variant=redacted", headers=seller)
-    assert r.json()["error"]["code"] == "not_published"  # blurring is optional
+    assert r.json()["error"]["code"] == "not_published"
 
     assert (
         await api.post(f"/api/v1/moderation/evidence/{ev_id}/publish", headers=mod)
@@ -290,7 +271,7 @@ async def test_view_rules(api, processed, signup, session):
             select(func.count()).where(AuditLog.action == "evidence.view_original")
         )
         == 1
-    )  # staff access to originals is audited; the uploader's isn't
+    )
 
 
 async def test_publish_reviewed_for_claim(api, signup, session, s3, test_bucket):
@@ -303,7 +284,7 @@ async def test_publish_reviewed_for_claim(api, signup, session, s3, test_bucket)
     r = await api.post("/api/v1/claims", json=body, headers=buyer)
     assert r.status_code == 201, r.text
     claim_id = uuid.UUID(r.json()["id"])
-    for ev_id in ids[:2]:  # ids[2] is still processing
+    for ev_id in ids[:2]:
         await process_evidence(session, s3, test_bucket, ev_id)
     suggestion = Redaction(
         evidence_id=ids[0], source="face_detector", kind="face", x=9, y=9, w=40, h=40
@@ -316,7 +297,7 @@ async def test_publish_reviewed_for_claim(api, signup, session, s3, test_bucket)
 
     pending = await svc.publish_reviewed_for_claim(claim_id, mod)
     await session.commit()
-    assert set(pending) == {ids[0], ids[2]}  # undecided box / not processed yet
+    assert set(pending) == {ids[0], ids[2]}
     for ev_id in (ids[1], ids[3]):
         ev = await session.get(Evidence, ev_id)
         assert ev.redacted_key is not None
@@ -336,7 +317,7 @@ async def test_publish_reviewed_for_claim(api, signup, session, s3, test_bucket)
         f"/api/v1/moderation/claims/{claim_id}/evidence/publish", headers=mod_headers
     )
     assert r.json() == {"published": [str(ids[0]), str(ids[2])], "needs_review": []}
-    assert await svc.publish_reviewed_for_claim(claim_id, mod) == []  # nothing left
+    assert await svc.publish_reviewed_for_claim(claim_id, mod) == []
     published = select(func.count()).where(AuditLog.action == "evidence.publish_redacted")
     assert await session.scalar(published) == 4
 
@@ -362,7 +343,7 @@ async def test_evidence_to_review_list(api, processed, signup, session):
 
 async def test_moderator_who_is_a_party_is_treated_as_a_party(api, processed, signup, session):
     _, ev_id = processed
-    respondent_mod = await make_staff(signup, session, phone=SELLER)  # owns the target number
+    respondent_mod = await make_staff(signup, session, phone=SELLER)
     base = f"/api/v1/moderation/evidence/{ev_id}"
     for r in (
         await api.get(base, headers=respondent_mod),
@@ -370,7 +351,6 @@ async def test_moderator_who_is_a_party_is_treated_as_a_party(api, processed, si
         await api.post(f"{base}/publish", headers=respondent_mod),
     ):
         assert r.status_code == 403 and r.json()["error"]["code"] == "conflict_of_interest"
-    # As a party, not staff: nothing before the claim is approved.
     r = await api.get(f"/api/v1/evidence/{ev_id}/view?variant=original", headers=respondent_mod)
     assert r.status_code == 404
     listed = await api.get("/api/v1/moderation/evidence/to-review", headers=respondent_mod)
@@ -394,9 +374,8 @@ async def test_uploaded_bytes_are_frozen(api, signup, session, s3, test_bucket):
         assert body["viewable"] is True and body["shared_with_other_party"] is False
         ev = await session.get(Evidence, uuid.UUID(body["id"]))
         assert ev.storage_key == f"evidence/{ev.id}"
-        with pytest.raises(ClientError):  # the upload key is gone
+        with pytest.raises(ClientError):
             s3.head_object(Bucket=test_bucket, Key=f"raw/{ev.uploader_user_id}/{ev.id}")
-        # The upload URL is still valid for a while, but a swapped file is never read.
         swap = bytes(len(data))
         assert (await raw.put(url, content=swap, headers=put_headers)).status_code == 200
     stored = s3.get_object(Bucket=test_bucket, Key=ev.storage_key)["Body"].read()
@@ -417,9 +396,6 @@ async def test_processing_survives_missing_image_model(
     await session.commit()
     image = await session.scalar(select(IndexedImage).where(IndexedImage.evidence_id == ev_id))
     assert image.status == "indexed" and image.phash is not None and image.embedding is None
-
-
-# ---------- scheduled jobs ----------
 
 
 async def test_close_unanswered(api, processed, session):

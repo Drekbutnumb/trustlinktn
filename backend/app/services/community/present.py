@@ -1,19 +1,3 @@
-"""Builds the community API models (app/api/v1/community_schemas.py) from ORM rows, in
-batch: one query per kind of data for a whole page (authors, badges, stores, media,
-viewer reactions), never one per row.
-
-Also the shared cursor pagination helpers (keyset, stable under inserts):
-    rows, next_cursor = await paginate(session, stmt, order, cursor=cursor, limit=limit,
-                                       key=lambda p: [p.hot_score, p.id])
-with `order = [(Post.hot_score, True), (Post.id, True)]` (column, descending). The last
-column must be unique (the id).
-
-Privacy: authors are display names + badges or stores; never phone numbers, never a
-store's owner (a display name with a phone number or a label word shows as the
-pseudonym). Hidden/removed content is shown in full only to its author and active
-staff (a suspended moderator reads like any member).
-"""
-
 import base64
 import binascii
 import json
@@ -94,9 +78,8 @@ from app.services.settings import get_setting
 
 MAX_CARD_MEDIA = 4
 
-# ---------- cursor pagination ----------
 
-SortOrder = Sequence[tuple[Any, bool]]  # (column, descending)
+SortOrder = Sequence[tuple[Any, bool]]
 
 
 def _enc(value: Any) -> Any:
@@ -124,13 +107,11 @@ def _dec(value: Any) -> Any:
 
 
 def encode_cursor(values: Sequence[Any]) -> str:
-    """Opaque cursor from the sort values of the last item of a page."""
     raw = json.dumps([_enc(v) for v in values], separators=(",", ":")).encode()
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
 def decode_cursor(cursor: str | None, size: int) -> list[Any] | None:
-    """The sort values back (None without a cursor). A tampered cursor is a 422."""
     if not cursor:
         return None
     try:
@@ -144,8 +125,6 @@ def decode_cursor(cursor: str | None, size: int) -> list[Any] | None:
 
 
 def keyset_after(order: SortOrder, values: Sequence[Any]) -> ColumnElement[bool]:
-    """Rows strictly after `values` in `order` (mixed directions allowed):
-    (a > x) OR (a = x AND b > y) OR ... with < for descending columns."""
     clauses = []
     for i, (col, desc) in enumerate(order):
         same = [c == v for (c, _), v in zip(order[:i], values[:i], strict=True)]
@@ -168,8 +147,6 @@ async def paginate(
     key: Callable[[Any], Sequence[Any]],
     scalars: bool = True,
 ) -> tuple[list[Any], str | None]:
-    """One page of `stmt` sorted by `order`, after `cursor`. key(row) -> the row's sort
-    values (same order as `order`). scalars=False for multi-column selects (rows)."""
     after = decode_cursor(cursor, len(order))
     if after is not None:
         stmt = stmt.where(keyset_after(order, after))
@@ -182,9 +159,6 @@ async def paginate(
     return rows, encode_cursor(key(rows[-1]))
 
 
-# ---------- small pure helpers ----------
-
-
 def body_preview(text: str, max_chars: int) -> str:
     flat = " ".join(text.split())
     if len(flat) <= max_chars:
@@ -194,21 +168,13 @@ def body_preview(text: str, max_chars: int) -> str:
 
 
 def active_staff(user: User | None) -> bool:
-    """Staff view of community content (hidden/removed bodies, removal reasons): an
-    active moderator or admin only; a suspended one reads like any member."""
     return user is not None and is_staff(user) and user.status == "active"
 
 
-# A phone number has 8 digits or more: a display name may hold a few ("Amira 2024"),
-# never enough to spell one, even glued to letters or split up ("amira22123456").
 NAME_MAX_DIGITS = 7
 
 
 def check_display_name(name: str, label_words: Sequence[str]) -> TextCheck:
-    """Display names follow the community text rules, stricter: a name shows next to
-    everything its owner writes, so a label word is always refused (whatever
-    community_label_words_action says), and so is a name with enough digits to hold a
-    phone number (posts let digits glued to letters through, for handles and codes)."""
     phones = find_phone_numbers(name)
     if phones or sum(ch.isdigit() for ch in name) > NAME_MAX_DIGITS:
         return TextCheck(
@@ -229,10 +195,6 @@ def check_display_name(name: str, label_words: Sequence[str]) -> TextCheck:
 
 
 def member_name(user: User | None, label_words: Sequence[str] = ()) -> str:
-    """Nickname (the public name from the sign-up form), else the older display name, or
-    a stable pseudonym. Never a phone number or a label word: a name that breaks the
-    display-name rules (saved before they were checked, or a word added to label_words
-    since) shows as the pseudonym."""
     if user is None:
         return "Member"
     name = (user.nickname or user.display_name or "").strip()
@@ -264,8 +226,6 @@ def comment_counts(comment: Comment) -> CommentCountsOut:
     )
 
 
-# Marker added by Presenter.viewer_reactions next to the reaction kinds: the viewer
-# already reported this content (not a reaction kind; reaction codes have no "_").
 REPORTED = "_reported"
 
 
@@ -293,9 +253,6 @@ def _comment_viewer(kinds: set[str], is_author: bool) -> CommentViewerOut:
 def dispute_side(
     comment: Comment, sides: Sides | None, post_author: uuid.UUID | None
 ) -> str | None:
-    """Under a post that shares a dispute: "store" for the reported store's own reply (written as
-    the store; a company: its official representatives'), "reporter" for the post's author when
-    they posted as the buyer. Never anyone else: a comment never marks a person as the buyer."""
     if sides is None:
         return None
     if comment.store_profile_id is not None:
@@ -308,7 +265,6 @@ def dispute_side(
 
 
 def _ai_facts(post: Post) -> PostAiFactsOut | None:
-    """Only the public facts (price comparison). Moderation flags stay with staff."""
     price = (post.ai_facts or {}).get("price")
     if not isinstance(price, dict):
         return None
@@ -350,18 +306,12 @@ def media_facts(facts: dict[str, Any] | None) -> MediaFactsOut | None:
 
 @lru_cache
 def _default_s3_public():
-    from app.storage import create_s3_client  # boto3 client, created once
+    from app.storage import create_s3_client
 
     return create_s3_client(public=True)
 
 
-# ---------- presenter ----------
-
-
 class Presenter:
-    """Turns rows into API models for one viewer (None = signed out). The caller decides
-    WHICH rows the viewer may see; the presenter decides HOW MUCH of each it shows."""
-
     def __init__(
         self,
         session: AsyncSession,
@@ -386,7 +336,6 @@ class Presenter:
         return active_staff(self.viewer)
 
     def sees_content(self, row: Post | Comment) -> bool:
-        """Full content: visible, or the viewer wrote it, or the viewer is staff."""
         return (
             row.status == "visible"
             or self.viewer_is_staff
@@ -402,12 +351,9 @@ class Presenter:
         return self._conf
 
     async def label_words(self) -> list[str]:
-        """Setting label_words, once per presenter (member names are checked with it)."""
         if self._label_words is None:
             self._label_words = [str(w) for w in await get_setting(self.s, "label_words")]
         return self._label_words
-
-    # ---------- media ----------
 
     def _url(self, key: str | None, ttl: int) -> str | None:
         if not key:
@@ -417,15 +363,11 @@ class Presenter:
         )
 
     async def media(self, rows: Iterable[Media]) -> list[MediaOut]:
-        """Pictures and files the viewer just sent (upload, complete, mask): with the result of
-        the automatic check (`check`), which no public list shows."""
         ttl = (await self._settings())["ttl"]
         blocks = [str(k) for k in await get_setting(self.s, "community_media_check_blocks")]
         return [self._media_out(m, ttl, blocks) for m in rows]
 
     async def media_public(self, rows: Iterable[Media]) -> list[MediaOut]:
-        """Pictures in public content (a product's comment): the link and the photo facts, never the
-        sender's own check."""
         ttl = (await self._settings())["ttl"]
         return [self._media_out(m, ttl) for m in rows]
 
@@ -446,12 +388,12 @@ class Presenter:
     @staticmethod
     def _check_out(m: Media, blocks: Sequence[str]) -> MediaCheckOut:
         if not m.mime.startswith("image/"):
-            return MediaCheckOut(state="not_checked")  # a file: no reader for it here
+            return MediaCheckOut(state="not_checked")
         check = (m.facts or {}).get(CHECK_KEY) or {}
         masked = set(check.get("masked") or [])
 
         def boxes(kind: str, key: str) -> list[MediaBoxOut]:
-            if kind in masked:  # covered since: nothing left to show
+            if kind in masked:
                 return []
             return [MediaBoxOut(x=x, y=y, w=w, h=h) for x, y, w, h in check.get(key) or []]
 
@@ -481,10 +423,7 @@ class Presenter:
                 out[m.comment_id].append(m)
         return out
 
-    # ---------- authors, stores ----------
-
     async def verified_profiles(self, profile_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
-        """Verified stores among these: profile id -> how ("social" | "native")."""
         return await verification_kinds(self.s, profile_ids)
 
     async def _user_badges(self, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
@@ -537,8 +476,6 @@ class Presenter:
     async def authors(
         self, rows: Sequence[Post | Comment], extra_profile_ids: Iterable[uuid.UUID] = ()
     ) -> tuple[dict[tuple, AuthorOut], dict[uuid.UUID, str], dict[uuid.UUID, Profile]]:
-        """AuthorOut per (author_user_id, store_profile_id), plus the verified set and
-        profiles (also for extra_profile_ids, e.g. mentions) from the same queries."""
         user_ids = {r.author_user_id for r in rows if r.store_profile_id is None}
         profile_ids = {r.store_profile_id for r in rows if r.store_profile_id is not None}
         profile_ids |= {p for p in extra_profile_ids if p is not None}
@@ -589,8 +526,6 @@ class Presenter:
                 )
         return out, verified, profiles
 
-    # ---------- viewer state ----------
-
     async def viewer_reactions(
         self, target_type: str, ids: Iterable[uuid.UUID]
     ) -> dict[uuid.UUID, set[str]]:
@@ -607,7 +542,7 @@ class Presenter:
         )
         for target_id, kind in rows:
             out[target_id].add(kind)
-        from app.services.community.moderation import reported_by  # (import cycle)
+        from app.services.community.moderation import reported_by
 
         for target_id in await reported_by(self.s, self.viewer.id, target_type, ids):
             out[target_id].add(REPORTED)
@@ -626,8 +561,6 @@ class Presenter:
             )
         )
 
-    # ---------- communities ----------
-
     @staticmethod
     def community_ref(c: Community) -> CommunityRefOut:
         return CommunityRefOut(id=c.id, slug=c.slug, name=c.name, icon=c.icon)
@@ -635,8 +568,6 @@ class Presenter:
     async def _animateurs(
         self, community_ids: Iterable[uuid.UUID]
     ) -> dict[uuid.UUID, list[tuple[uuid.UUID, str]]]:
-        """Active animateurs per community: [(user id, nickname)], in the order they were named.
-        One query for all the communities of a page."""
         ids = list(set(community_ids))
         out: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = defaultdict(list)
         if not ids:
@@ -693,8 +624,6 @@ class Presenter:
             c.id: c for c in await self.s.scalars(select(Community).where(Community.id.in_(ids)))
         }
 
-    # ---------- posts ----------
-
     @staticmethod
     def _mention_id(m: Any) -> uuid.UUID | None:
         try:
@@ -715,9 +644,6 @@ class Presenter:
         profiles: dict[uuid.UUID, Profile],
         verified: dict[uuid.UUID, str],
     ) -> list[MentionOut]:
-        """Stored mentions (filters.resolve_mentions) with today's store data: a store
-        link names its page (profile_id set only for verified stores). Member mentions of a
-        reply (kind "member") are not stores: see `_member_mentions`."""
         out = []
         seen = set()
         for m in post.mentions or []:
@@ -743,8 +669,6 @@ class Presenter:
         return out
 
     async def _member_names(self, rows: Sequence[Comment]) -> dict[uuid.UUID, User]:
-        """The active members the replies name (kind "member" mentions), by id: their nickname
-        today. One query for all of them."""
         ids: set[uuid.UUID] = set()
         for c in rows:
             for m in c.mentions or []:
@@ -784,9 +708,6 @@ class Presenter:
         return await PostFollowService(self.s, None).followed(self.viewer.id, post_ids)
 
     async def _shared_disputes(self, posts: Sequence[Post]) -> dict[uuid.UUID, SharedDisputeOut]:
-        """By post id: the live public card of the dispute a post shares (the same projection
-        as the disputes feed), and the poster's side. A dispute that is no longer public has no
-        card (`available` false)."""
         shared = [p for p in posts if p.shared_claim_id is not None and self.sees_content(p)]
         if not shared:
             return {}
@@ -806,12 +727,10 @@ class Presenter:
         return out
 
     async def _shared_products(self, posts: Sequence[Post]) -> dict[uuid.UUID, SharedProductOut]:
-        """By post id: the live Marché card of the product a post shares (today's price and stock),
-        in the shape the poster chose. A product the Marché no longer shows has no card."""
         shared = [p for p in posts if p.shared_product_id is not None and self.sees_content(p)]
         if not shared:
             return {}
-        from app.models.catalogue import Product  # (import cycle)
+        from app.models.catalogue import Product
         from app.services.catalogue.market import MarketService
         from app.services.catalogue.visibility import public_clause
 
@@ -824,7 +743,6 @@ class Presenter:
         )
         market = MarketService(self.s, self.viewer, s3_public=self.s3_public, bucket=self.bucket)
         cards = {c.id: c for c in await market.cards_for(products)}
-        # "achat vérifié": the writer (not a store sharing its own product) has a finished order
         bought = await verified_buyers(
             self.s,
             [(p.author_user_id, p.shared_product_id) for p in shared if p.store_profile_id is None],
@@ -891,13 +809,11 @@ class Presenter:
         return parts
 
     async def post_cards(self, posts: Sequence[Post]) -> list[PostCardOut]:
-        """Cards for a list, in the given order."""
         if not posts:
             return []
         return [PostCardOut(**part) for part in await self._post_parts(posts, all_media=False)]
 
     async def post(self, post: Post) -> PostOut:
-        """The full post, with its accepted answer (question posts)."""
         part = (await self._post_parts([post], all_media=True))[0]
         full = self.sees_content(post)
         accepted = None
@@ -942,8 +858,6 @@ class Presenter:
             for p in posts
         }
 
-    # ---------- comments ----------
-
     async def comments(
         self,
         roots: Sequence[Comment],
@@ -951,9 +865,6 @@ class Presenter:
         *,
         accepted_id: uuid.UUID | None = None,
     ) -> list[CommentOut]:
-        """Comments (roots) with their replies nested from `descendants` (any depth,
-        already in display order). Non-visible comments the viewer can't see become
-        placeholders, kept only when they still have replies to show."""
         everything = [*roots, *descendants]
         if not everything:
             return []
@@ -1026,11 +937,9 @@ class Presenter:
         return [out for c in roots if (out := build(c))]
 
     async def comment(self, comment: Comment, descendants: Sequence[Comment] = ()) -> CommentOut:
-        """One comment (with its replies when given), even if it is a placeholder."""
         built = await self.comments([comment], descendants)
         if built:
             return built[0]
-        # A non-visible comment without replies: still answer (placeholder).
         return CommentOut(
             id=comment.id,
             post_id=comment.post_id,
@@ -1048,7 +957,6 @@ class Presenter:
         )
 
     async def my_comments(self, rows: Sequence[Comment]) -> list[MyCommentOut]:
-        """Flat comments (no replies) with the post each belongs to."""
         if not rows:
             return []
         refs = await self.post_refs(c.post_id for c in rows)

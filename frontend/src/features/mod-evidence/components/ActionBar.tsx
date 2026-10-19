@@ -10,7 +10,6 @@ import { blockersOf, familyOf, publishStateOf, waitingOf } from "../data";
 import { KeyHint } from "./bits";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-/** One fact of the bar's line: a 6 px dot and the words (no chip: the head has the two chips). */
 function Fact({
   dot,
   children,
@@ -28,12 +27,6 @@ function Fact({
   );
 }
 
-/**
- * The bar under an opened file (it stays in view): one line of what the publish button waits for
- * (or that it is ready, or done), the next file, publishing the claim's ready files at once, and
- * publishing this one (P) after a confirmation: the other party then sees the masked copy; the
- * original stays private.
- */
 export function ActionBar({
   review,
   ask,
@@ -54,7 +47,6 @@ export function ActionBar({
   askClaim: boolean;
   onAskClaim: (open: boolean) => void;
   onPublishClaim: () => Promise<void>;
-  /** Files of the same claim in the queue, this one included. */
   claimFiles: number;
   nextId: string | null;
   onNext: () => void;

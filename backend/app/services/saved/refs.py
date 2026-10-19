@@ -1,6 +1,3 @@
-"""The member's saved things, from the tables where they live, as `Ref`s (newest first is the
-caller's job). One query per kind; a member keeps a few dozen things, so this is read whole."""
-
 import uuid
 
 from sqlalchemy import select
@@ -13,8 +10,6 @@ from app.services.saved.common import Ref
 
 
 async def load_refs(session: AsyncSession, user_id: uuid.UUID) -> list[Ref]:
-    """Every saved thing of the member, with its live detail row (see details.py: a row older than
-    the save it sits next to belongs to an earlier save and is left out)."""
     rows = {
         (d.target_type, d.target_id): d
         for d in await session.scalars(select(SavedDetail).where(SavedDetail.user_id == user_id))
@@ -72,7 +67,6 @@ async def load_refs(session: AsyncSession, user_id: uuid.UUID) -> list[Ref]:
 
 
 async def live_lists(session: AsyncSession, user_id: uuid.UUID) -> list[SavedList]:
-    """The member's lists (not removed), in their order."""
     return list(
         await session.scalars(
             select(SavedList)

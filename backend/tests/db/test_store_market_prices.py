@@ -1,8 +1,3 @@
-"""DSH-6, "Les prix": the close products of a product (another open store's published product of
-the same category with a similar name) and my price against theirs: the median and the position.
-Hard rules under test: only public facts of other stores, my own data only; nothing here is the
-trust score."""
-
 import pytest
 from sqlalchemy import func, update
 
@@ -28,7 +23,7 @@ MARKET = f"{API}/me/store/market"
 @pytest.fixture(autouse=True)
 async def limits(session):
     await relax_limits(session)
-    await clear_searches(session)  # market_searches is not truncated between tests
+    await clear_searches(session)
 
 
 @pytest.fixture
@@ -56,16 +51,13 @@ def row(prices: list[dict], item: Product) -> dict:
     return next(p for p in prices if p["product_id"] == str(item.id))
 
 
-# ---------- how close two names are (pure) ----------
-
-
 def close(a: str, b: str) -> float:
     return similarity(name_words(a), name_words(b))
 
 
 def test_the_same_words_are_the_same_name():
     assert close("Robe lin beige", "robe LIN beige") == 1.0
-    assert close("Robe lin beige", "Robe en lin") >= 0.5  # "en" is filler
+    assert close("Robe lin beige", "Robe en lin") >= 0.5
 
 
 def test_a_plural_or_a_small_slip_is_the_same_word():
@@ -84,9 +76,6 @@ def test_a_name_made_of_short_words_keeps_them():
     assert close("TV", "TV") == 1.0
 
 
-# ---------- the gate ----------
-
-
 async def test_only_the_verified_store_owner_reads_the_tab(api, session, signup):
     assert (await api.get(MARKET)).status_code == 401
     headers, _ = await buyer(session, signup)
@@ -95,9 +84,6 @@ async def test_only_the_verified_store_owner_reads_the_tab(api, session, signup)
     for path in ("watch", "stock", "releases"):
         r = await api.get(f"{API}/me/store/{path}", headers=headers)
         assert (r.status_code, code(r)) == (404, "no_store")
-
-
-# ---------- the close products ----------
 
 
 async def test_a_store_alone_has_no_close_product(api, session, chic):
@@ -113,7 +99,7 @@ async def test_close_products_of_other_open_stores_with_their_store_and_price(
     robe = await product(session, chic, "Robe lin beige", price="89.000")
     await product(session, lina, "Robe en lin terracotta", price="85.000")
     await product(session, atelier, "Robe chemise lin", price="99.000")
-    await product(session, atelier, "Chemise rayée", price="40.000")  # not close
+    await product(session, atelier, "Chemise rayée", price="40.000")
     p = row(await get_prices(api, chic), robe)
     assert p["n"] == 2
     got = {c["name"]: c for c in p["close"]}
@@ -125,9 +111,9 @@ async def test_close_products_of_other_open_stores_with_their_store_and_price(
 
 async def test_the_closest_comes_first_then_the_cheapest(api, session, chic, lina, atelier):
     robe = await product(session, chic, "Robe lin beige", price="89.000")
-    await product(session, lina, "Robe lin beige", price="95.000")  # the same name
-    await product(session, atelier, "Robe lin", price="70.000")  # 2 words of 3
-    await product(session, atelier, "Robe lin noire", price="60.000")  # 2 of 4
+    await product(session, lina, "Robe lin beige", price="95.000")
+    await product(session, atelier, "Robe lin", price="70.000")
+    await product(session, atelier, "Robe lin noire", price="60.000")
     close_ = row(await get_prices(api, chic), robe)["close"]
     assert [c["price"] for c in close_] == ["95.000", "70.000", "60.000"]
 
@@ -145,9 +131,9 @@ async def test_only_published_products_of_open_verified_stores_count(
     paused = await open_store(session, signup, verified_stores, name="Pause Shop", status="paused")
     closed = await open_store(session, signup, verified_stores, name="Closed Shop", status="closed")
     shop = await open_store(session, signup, verified_stores, name="Draft Shop")
-    await product(session, paused, "Robe lin beige", price="50.000")  # paused store
-    await product(session, closed, "Robe lin beige", price="50.000")  # closed store
-    await product(session, shop, "Robe lin beige", price="50.000", status="draft")  # a draft
+    await product(session, paused, "Robe lin beige", price="50.000")
+    await product(session, closed, "Robe lin beige", price="50.000")
+    await product(session, shop, "Robe lin beige", price="50.000", status="draft")
     gone = await product(session, shop, "Robe lin beige", price="50.000")
     await session.execute(
         update(Product).where(Product.id == gone.id).values(status="removed", removed_at=func.now())
@@ -215,14 +201,11 @@ async def test_at_most_close_products_max_per_product(api, session, signup, veri
 
 async def test_the_minimum_similarity_is_a_setting(api, session, chic, lina):
     robe = await product(session, chic, "Robe lin beige", price="89.000")
-    await product(session, lina, "Robe lin noire", price="60.000")  # 2 words of 4: 0.5
+    await product(session, lina, "Robe lin noire", price="60.000")
     assert row(await get_prices(api, chic), robe)["n"] == 1
     session.add(Setting(key="close_products_min_similarity", value=0.8))
     await session.commit()
     assert row(await get_prices(api, chic), robe)["n"] == 0
-
-
-# ---------- the median and the position ----------
 
 
 async def test_below_around_above_the_median(api, session, signup, verified_stores, chic):
@@ -251,14 +234,11 @@ async def test_the_median_of_an_even_number_is_the_mean_of_the_middle_two(
 
 async def test_around_is_a_setting(api, session, chic, lina):
     robe = await product(session, chic, "Robe lin beige", price="84.000")
-    await product(session, lina, "Robe lin beige", price="80.000")  # +5 %: around
+    await product(session, lina, "Robe lin beige", price="80.000")
     assert row(await get_prices(api, chic), robe)["position"] == "around"
     session.add(Setting(key="store_market_around_percent", value=2))
     await session.commit()
     assert row(await get_prices(api, chic), robe)["position"] == "above"
-
-
-# ---------- what is listed, and what is hidden ----------
 
 
 async def test_only_my_published_products_are_priced_and_only_mine(api, session, chic, lina):
@@ -272,7 +252,6 @@ async def test_only_my_published_products_are_priced_and_only_mine(api, session,
 
 
 async def test_a_closed_stores_own_tab_still_reads_its_prices(api, session, chic):
-    """Nothing hides a store's own data from it: a paused store still sees its prices."""
     robe = await product(session, chic, "Robe lin beige", price="89.000")
     await session.execute(
         update(StoreDetails)

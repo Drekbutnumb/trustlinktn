@@ -12,9 +12,6 @@ import {
   reportCompanyHref,
 } from "../logic";
 
-/** "Ma boutique" holes 2026-10-16 on the phone: paging, the trust card, the Monday summary, the
- * holidays, Livraison's export and report. */
-
 describe("Voir plus", () => {
   it("adds the next page under the first one, a row already shown kept once", () => {
     const now = [{ key: "a" }, { key: "b" }];

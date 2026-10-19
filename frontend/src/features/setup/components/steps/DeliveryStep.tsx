@@ -1,13 +1,5 @@
 "use client";
 
-/**
- * Step 2, "La livraison" (drawing `sp.is2`): from which governorate (the small dot map of the 24
- * beside the pills that pick it: the pills are the map's list for the keyboard and screen
- * readers), the delivery modes (switches that are real checkboxes), the fee plan (a radio group:
- * "7 DT partout", "7 DT, 9 DT au Sud", "Je règle par gouvernorat") and "Régler gouvernorat par
- * gouvernorat", which opens the per-governorate grid. Done (server) = one mode at least and a fee
- * plan with its fees: a plan picked here always comes with them.
- */
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 

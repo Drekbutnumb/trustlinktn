@@ -1,8 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 3: a store lookup through the identity graph (api/v1 POST /lookup/store and
-' services/lookup.py LookupService.store, services/identity.py). Figure fig:c4-seq-store.
-' Six lifelines: the route and its service are one controller. Accents as <U+00E9>.
 mainframe sd Check a Store
 autonumber
 

@@ -20,11 +20,6 @@ import { Age, FilterChip, ListSearch, ListSkeleton, QueueError, Stars } from "./
 import { SessionLog, type LogEntry } from "./layout";
 import { KeysStrip } from "./Shortcuts";
 
-/**
- * The list column of the photos: a search inside the loaded queue, the filters with their counts,
- * the photos as a grid grouped by review (oldest review first), each tile with its age and the
- * zones the check found.
- */
 export function PhotoQueue({
   queue,
   visible,
@@ -155,7 +150,6 @@ function Tile({
       )}
     >
       {p.thumb_url || p.url ? (
-        // a short-lived storage link from the API (staff view)
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={p.thumb_url ?? p.url ?? undefined}

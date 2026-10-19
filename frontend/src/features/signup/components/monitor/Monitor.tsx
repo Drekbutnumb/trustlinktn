@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * The live monitor of the sign-up page (docs/design/signup-desktop.dc.html, right column): a
- * glass frame that tilts under the mouse, holding a dark screen that shows, step by step, what
- * happens to what the user types (number -> scrambled value, code, public card vs private rows,
- * the end ticket or store page). Everything comes from the one flow state (`useSignupFlow()`);
- * the screen invents nothing: no code, no number in clear, no verdict.
- */
 import { useTranslations } from "next-intl";
 import type { MouseEvent } from "react";
 
@@ -37,7 +30,6 @@ function resetTilt(el: HTMLElement) {
   for (const name of TILT_VARS) el.style.removeProperty(name);
 }
 
-/** Writes the tilt as CSS variables on the frame (no React render per mouse move). */
 function applyTilt(event: MouseEvent<HTMLDivElement>) {
   const el = event.currentTarget;
   const box = el.getBoundingClientRect();
@@ -51,7 +43,6 @@ function applyTilt(event: MouseEvent<HTMLDivElement>) {
   el.style.setProperty("--glare-x", `${(tiltY * GLARE_PX_PER_DEG).toFixed(1)}px`);
 }
 
-/** The e-mail check of a store born here, as the store scene's status line says it. */
 function nativeSceneStatus(status: EmailCheck["status"]): StoreVerification["status"] {
   return status === "not_yet" ? "failed" : status;
 }

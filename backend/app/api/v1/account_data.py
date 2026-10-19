@@ -1,10 +1,3 @@
-"""Hidden accounts, "Mes données" and account deletion (build map 8b-2, ACC-7): the settings page's
-Confidentialité section.
-
-Everything is the signed-in person's own (a suspended account too: her data and her right to leave
-stay). Logic lives in `app.services.account_data`; these routes only translate.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Request, status
@@ -43,9 +36,6 @@ def _hidden_out(item: HiddenAccount) -> HiddenAccountOut:
     return HiddenAccountOut(nickname=item.nickname, name=item.name, since=item.since)
 
 
-# ---------- the accounts she hides ----------
-
-
 @router.get(
     "/hidden-accounts",
     response_model=HiddenAccountsOut,
@@ -70,7 +60,6 @@ async def hide_account(
 ) -> HiddenAccountOut:
     """Signed-in user (a suspended account too). Hides a member by nickname (with or without the
     "@"). Hiding twice is fine (the first date stays). It changes only what you read.
-
     Errors: `404 not_found` (no member with this nickname), `422 cannot_hide_self`, `409
     too_many_hidden` (over `hidden_accounts_max`, 200: show one again first)."""
     item = await HiddenAccountsService(session).hide(user, body.nickname)
@@ -89,13 +78,9 @@ async def show_account_again(
     """Signed-in user (a suspended account too). Takes the hide off: the account shows to you
     again (the row stays, with the date it ended). Nothing happens when you were not hiding it.
     No body.
-
     Errors: `404 not_found` (no member with this nickname)."""
     await HiddenAccountsService(session).show_again(user, nickname)
     await session.commit()
-
-
-# ---------- Mes données ----------
 
 
 def _export_out(request: Request, settings, row: DataExport, minutes: int) -> DataExportOut:
@@ -137,7 +122,6 @@ async def request_data_export(
     `data_export_files_max_mb`, 200, the zip holds the lists only and `manifest.json` says so). A
     job builds it; you are told in the bell (`account.data_export_ready`) and `GET /me/data-export`
     gives the link. One copy every `data_export_every_hours` (24).
-
     Errors: `409 export_too_soon` (with `next_at`)."""
     row = await ExportService(session, get_crypto()).request(user)
     await session.commit()
@@ -163,9 +147,6 @@ async def get_data_export(
     return _export_out(request, settings, row, minutes)
 
 
-# ---------- Supprimer mon compte ----------
-
-
 @router.post(
     "/deletion",
     response_model=AccountDeletionOut,
@@ -188,7 +169,6 @@ async def request_account_deletion(
     devices and sessions are removed, your posts and comments are removed. Your disputes, their
     entries and evidence, your ratings and your orders stay, without your name. The number cannot
     sign up again (`409 phone_account_deleted`) until a moderator frees it.
-
     Errors: `422 nickname_mismatch`, `400 wrong_password`, `429 rate_limited` (tries at the
     password), `409 store_must_close_first` (you run a verified store that is not closed: close it
     first), `409 orders_in_progress` (an order of yours is still on its way)."""

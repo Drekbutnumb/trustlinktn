@@ -1,11 +1,3 @@
-// SYNCED FROM frontend/src/features/market/api.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * The Marché's calls (build map section 6, contract `docs/contracts/section-6-catalogue.md` part B):
- * the listing (neutral sorts, filters, "Voir plus" pages), what arrived lately, the search that turns
- * words into filters, one product's window, its thread, save and "Me prévenir", the reader's
- * governorate. Reading is public; the rest needs an account.
- */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 import { uploadMedia } from "@/lib/api/uploads";
@@ -21,7 +13,6 @@ export type CatalogueReference = Schemas["ProductReferenceOut"];
 
 export interface ListQuery {
   category?: string;
-  /** A product type (`GET /reference/catalogue` types). */
   type?: string;
   condition?: string;
   price_min?: number;
@@ -33,13 +24,9 @@ export interface ListQuery {
   store?: string;
   store_type?: string;
   hashtag?: string;
-  /** Options of the stock grid in stock, `axis:value` (`GET /market/facets`). */
   option?: string[];
-  /** Lines of the product sheet, `field:value`, any case (`GET /market/facets`). */
   fact?: string[];
-  /** "Livré chez moi": only what the store delivers to the governorate. */
   delivers?: boolean;
-  /** "Livraison en 48 h": delivered to the governorate within the setting's days. */
   fast?: boolean;
   sort?: "newest" | "price_asc" | "price_desc" | "followed";
   cursor?: string | null;
@@ -51,7 +38,6 @@ export type AsPictured = Schemas["MarketAsPicturedOut"];
 export type BuyerPhoto = Schemas["MarketBuyerPhotoOut"];
 export type FirstWords = Schemas["MarketFirstWordsOut"];
 
-/** The filter rows of a category ("Marque", "Stockage"…), from what is on sale now. */
 export function getFacets(category: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/market/facets", { params: { query: { category } }, signal }));
 }
@@ -153,17 +139,13 @@ export async function setGovernorate(code: string): Promise<void> {
   await unwrap(api.PUT("/api/v1/me/market/governorate", { body: { code } }));
 }
 
-/** The governorate kept on the account (null = none). */
 export async function getGovernorate(signal?: AbortSignal): Promise<string | null> {
   return (await unwrap(api.GET("/api/v1/me/market/governorate", { signal }))).code ?? null;
 }
 
-/** The empty choice: the account forgets its governorate (no totals any more). */
 export async function clearGovernorate(): Promise<void> {
   await unwrap(api.DELETE("/api/v1/me/market/governorate"));
 }
-
-/* ---- comments: the author's edit and delete ---- */
 
 export function editComment(commentId: string, body: string) {
   return unwrap(
@@ -181,8 +163,6 @@ export async function deleteComment(commentId: string): Promise<void> {
     }),
   );
 }
-
-/* ---- reports: a product or a comment under it (`POST /content-reports`) ---- */
 
 export type ReportReason = Schemas["ReportReasonOut"];
 
@@ -203,8 +183,6 @@ export async function report(
   );
 }
 
-/* ---- the store behind a product ---- */
-
 export async function followStore(profileId: string, on: boolean): Promise<void> {
   const params = { path: { profile_id: profileId } };
   await unwrap(
@@ -214,14 +192,11 @@ export async function followStore(profileId: string, on: boolean): Promise<void>
   );
 }
 
-/** The store's public page (whether I follow it, its pages elsewhere for "Son rapport complet",
- * its shop for a pick-up). */
 export function getStorePage(slug: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/public/stores/{slug}", { params: { path: { slug } }, signal }));
 }
 export type StorePage = Awaited<ReturnType<typeof getStorePage>>;
 
-/** Its public disputes (masked cards), newest activity first. */
 export function getStoreDisputes(slug: string, limit: number, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/public/stores/{slug}/disputes", {
@@ -231,8 +206,6 @@ export function getStoreDisputes(slug: string, limit: number, signal?: AbortSign
   );
 }
 export type StoreDispute = Awaited<ReturnType<typeof getStoreDisputes>>["items"][number];
-
-/* ---- the right column: my order on its way, the store's "À vous", my saved searches ---- */
 
 export async function getOpenOrder(signal?: AbortSignal) {
   const rows = await unwrap(
@@ -252,7 +225,6 @@ export function getSavedSearches(signal?: AbortSignal) {
 }
 export type SavedSearch = Awaited<ReturnType<typeof getSavedSearches>>["items"][number];
 
-/** "−" / "+" in the basket. */
 export function setBasketQuantity(lineId: string, quantity: number) {
   return unwrap(
     api.PATCH("/api/v1/me/basket/lines/{line_id}", {
@@ -269,8 +241,6 @@ export function getReference(signal?: AbortSignal) {
 export function getStoreReference(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/reference/stores", { signal }));
 }
-
-/* ---- the basket (ORD-1): one group per store; one store = one order ---- */
 
 export function getBasket(governorate: string | null, signal?: AbortSignal) {
   return unwrap(
@@ -297,15 +267,10 @@ export async function removeBasketLine(id: string): Promise<void> {
   );
 }
 
-/** A private question to the store (MSG-1): opens (or finds) the conversation about this product. */
 export function openQuestion(productId: string) {
   return unwrap(api.POST("/api/v1/me/conversations", { body: { product_id: productId } }));
 }
 
-/**
- * "Enregistrer la recherche" (SAV-3): the words and filters of this search, kept in "Enregistrés"
- * with an alert on new results. Already saved counts as done.
- */
 export async function saveSearch(query: {
   q?: string;
   category?: string;
@@ -327,10 +292,6 @@ export async function saveSearch(query: {
   if (error && response.status !== 409) throw error;
 }
 
-/**
- * The stores' audience (DSH-5): which products were seen where, counted once per person and place
- * (the server keeps a keyed hash, never who). Fire and forget: a failure never bothers the buyer.
- */
 export function recordViews(body: {
   place: "market_feed" | "market_search" | "store_page" | "product_window";
   product_ids?: string[];
@@ -350,15 +311,11 @@ export function recordViews(body: {
     .catch(() => undefined);
 }
 
-/** "Chercher avec une photo": the picture is uploaded (`POST /media/uploads`), then the Marché's
- * products with the same or a close photo come back (`POST /market/search/photo`). */
 export async function searchByPhoto(file: File) {
   const media = await uploadMedia(file);
   return unwrap(api.POST("/api/v1/market/search/photo", { body: { media_id: media.id } }));
 }
 
-/** The Marché's right column for a signed-in reader: my last questions to stores and the products I
- * opened lately (`GET /me/market/side`). */
 export function getSide(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/market/side", { signal }));
 }

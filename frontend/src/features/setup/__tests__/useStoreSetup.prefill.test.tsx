@@ -1,9 +1,3 @@
-/**
- * "Remplir depuis ma page" in the page's hook (STO-8): the proposal is held apart from the draft,
- * the quiet save never sends it, "Enregistrer" saves it (the page's picture taken first),
- * "Annuler" drops it, the store never opens on top of it, and a page still being read is asked
- * again by itself.
- */
 import "@testing-library/jest-dom/vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -107,7 +101,6 @@ describe("Remplir depuis ma page", () => {
       hashtags: ["sousse", "faitmain"],
       logo: { id: PAGE_PICTURE_ID },
     });
-    // a change elsewhere is saved alone; a change to a filled field stays with the proposal
     act(() => result.current.changeDetails({ store_type: "make" }));
     act(() => result.current.changeDetails({ tagline: `${LINE} Petites séries.` }));
     await waitFor(() => expect(api.saveStoreDetails).toHaveBeenCalledTimes(1), { timeout: 2000 });

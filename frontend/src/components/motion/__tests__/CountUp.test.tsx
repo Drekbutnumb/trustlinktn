@@ -22,7 +22,6 @@ describe("CountUp", () => {
     expect(element.tagName).toBe("SPAN");
     expect(element.classList.contains("font-mono")).toBe(true);
     expect(element.textContent).toBe("0");
-    // Nothing starts until it is visible.
     await new Promise((resolve) => setTimeout(resolve, 60));
     expect(element.textContent).toBe("0");
     expect(onComplete).not.toHaveBeenCalled();
@@ -86,10 +85,8 @@ describe("CountUp", () => {
         data-testid="count"
       />,
     );
-    // Set in the mount effect: no 5 s delay, no 5 s count.
     expect(onComplete).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByTestId("count").textContent).toBe("7"));
-    // Only the start and the end were ever formatted: no intermediate value.
     expect(Array.from(seen).sort()).toEqual(["0", "7"]);
   });
 

@@ -226,7 +226,6 @@ describe("L'enseigne", () => {
     const picked = spies.onDetailsChange.mock.lastCall?.[0];
     expect(picked?.shop_hours?.days.mon).toEqual([["09:00", "19:00"]]);
     expect(picked?.shop_hours?.days.sun).toBeUndefined();
-    // a second click on the picked one clears it
     fireEvent.click(within(hours).getByRole("radio", { name: "Lun-Sam · 9 h-19 h" }));
     expect(spies.onDetailsChange).toHaveBeenLastCalledWith({ shop_hours: null });
   });
@@ -368,7 +367,6 @@ describe("La livraison", () => {
       spies.onDeliveryChange.mock.lastCall?.[0].zones.find((z) => z.governorate === "gabes"),
     ).toMatchObject({ fee: 9.5 });
 
-    // a fee left empty goes back to the last one: a served governorate always has a fee
     const calls = spies.onDeliveryChange.mock.calls.length;
     fireEvent.change(gabes, { target: { value: "" } });
     fireEvent.blur(gabes);

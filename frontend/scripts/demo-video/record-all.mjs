@@ -1,9 +1,3 @@
-// Records every scene, then assembles the film.
-// Usage:  node record-all.mjs                run all scenes (read-only ones first, then the ones that change data)
-//         node record-all.mjs --only 1,5,7   only these scene numbers
-//         node record-all.mjs --no-assemble  skip the final film
-// The seed must be fresh (docs/demo-script.md "Before the demo"): the scenes that change data (5 file a claim,
-// 6 moderation, 7 the store answers, 11 an order, 12 a message, 13 a stock reception) are recorded last.
 import { launchBrowser, recordScene } from "./lib.mjs";
 
 const scenes = [];
@@ -32,7 +26,6 @@ const args = process.argv.slice(2);
 const only = args.includes("--only")
   ? new Set(args[args.indexOf("--only") + 1].split(",").map(Number))
   : null;
-// Read-only scenes first, then the ones that change data, each group in story order.
 const CHANGES_DATA = new Set([5, 6, 7, 11, 12, 13]);
 const order = [
   ...scenes.filter((s) => !CHANGES_DATA.has(s.num)),

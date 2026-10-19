@@ -1,7 +1,3 @@
-/**
- * Test helpers for the hero feature: render inside next-intl (French catalog)
- * and a ScanModeProvider, as the landing page does.
- */
 import { render, type RenderOptions } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
@@ -15,7 +11,6 @@ export type TestLocale = keyof typeof messages;
 
 export interface RenderHeroOptions extends Omit<RenderOptions, "wrapper"> {
   locale?: TestLocale;
-  /** Omit to render without any ScanModeProvider (Hero then provides its own). */
   provider?: Omit<ScanModeProviderProps, "children"> | false;
 }
 

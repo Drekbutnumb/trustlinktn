@@ -1,15 +1,3 @@
-"""Reporter credibility: applied automatically when a claim closes (outbox "claim.closed").
-
-- Claim held up (not answered / not contradicted): + gain
-- Claim led to a settlement: + small gain
-- Contradicted / dismissed: the outcome's penalty; "manipulated evidence" adds a strike
-- Enough strikes: filing is suspended automatically (appealable)
-- Appeals that overturn an outcome reverse its effect (and lift the automatic
-  filing suspension when the strikes drop below the limit again)
-Idempotent: one event per (claim, decision): key "<outcome>@<when it was decided>",
-so a claim reopened and closed again with the same outcome counts again.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -28,7 +16,6 @@ REVERSAL = "reversal:"
 
 
 def decision_key(claim: Claim) -> str:
-    """One key per closure (at most 32 + 22 chars; "reversal:" + key fits in 64)."""
     code = claim.outcome_code or ""
     if claim.outcome_set_at is None:
         return code
@@ -118,9 +105,6 @@ async def reverse_outcome(
     actor: User | None = None,
     reason: str | None = None,
 ) -> None:
-    """The outcome was overturned (appeal) or undone (late reply): undo the credibility
-    effect of its latest closure that isn't reversed yet. Call it before or after
-    clearing the claim's outcome; actor = the moderator deciding (None = system)."""
     events = list(
         await session.scalars(
             select(CredibilityEvent)
@@ -167,7 +151,6 @@ async def _lift_strike_suspension(
     actor: User | None,
     reason: str | None,
 ) -> None:
-    """The automatic filing suspension ends when a strike is reversed below the limit."""
     if strikes >= int(await get_setting(session, "strikes_to_suspend_filing")):
         return
     now = datetime.now(UTC)

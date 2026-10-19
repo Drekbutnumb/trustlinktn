@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 1: accounts, identity core and store ownership (models/users.py, identity.py, ownership.py, stores.py).
 hide empty methods
 hide empty members
 skinparam nodesep 70

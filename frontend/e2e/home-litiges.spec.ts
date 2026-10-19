@@ -1,10 +1,3 @@
-/**
- * The home's Litiges view, the holes of 2026-10-16 (docs/design/home-desktop.dc.html), against the
- * real backend and the demo seed: J / K / O on the feed, the small scan box that follows it, the
- * card menu ("Dans une communauté", "Signaler", the follow as the home knows it) and the agenda's
- * lines (the guided tour became the guide "Premiers pas": e2e/guide.spec.ts). Words are the app's
- * French messages.
- */
 import type { Page } from "@playwright/test";
 
 import { expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
@@ -69,7 +62,6 @@ test("a signed-in reader's card menu: community, report, follow", async ({ page,
   await expect(ticket).toContainText(/Le litige TL-/);
   await page.keyboard.press("Escape");
 
-  // "Dans une communauté" opens the communities view
   await card.getByRole("button", { name: "Plus d'options" }).click();
   await card.getByRole("menuitem", { name: /Dans une communauté/ }).click();
   await expect(page).toHaveURL(/feed=community&share_dispute=TL-/);
@@ -110,8 +102,6 @@ test("the community feed waits for the session: no request without it, 'Pour vou
   request,
 }) => {
   await requireDevTools(request);
-  // a feed asked before the session is back would be the signed-out one (the accounts she hid
-  // in it): every feed request of a signed-in reader carries her session
   const asked: (string | null)[] = [];
   page.on("request", (r) => {
     if (r.url().includes("/api/v1/feed")) asked.push(r.headers()["authorization"] ?? null);

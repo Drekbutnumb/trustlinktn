@@ -17,19 +17,11 @@ import { LinkShell, Loading, Notice } from "./parts";
 
 type Resend = "idle" | "busy" | "sent" | (typeof RESEND_ERRORS)[number] | "failed";
 
-/**
- * `/verify-email?token=` (api map 4.0, the website's VerifyEmailScreen): the confirmation e-mail's
- * link. The token is posted once (`POST /auth/email/verify`, no sign-in); opening the link again
- * after it worked answers success too. A used, expired or replaced link offers a new one (signed
- * in) or the sign-in. When the confirmation verified the account's store born here, the screen
- * says so and leads to "Mise en route" (the footer).
- */
 export function VerifyEmailScreen({ token }: { token: string | null }) {
   const t = useTranslations("publicLinks.email");
   const result = useOnce(token, verifyEmailLink);
   const { isSignedIn, reload } = useMe();
 
-  // A store verified by this link: the menus read `/me.verified_store`.
   const reloaded = useRef(false);
   const verifiedStore = result.status === "done" && result.data.native_store_verified;
   useEffect(() => {
@@ -152,7 +144,6 @@ function FailedLine({
   );
 }
 
-/** "Envoyer un nouveau lien" (signed in), else the sign-in that comes back here. */
 function NewLink() {
   const t = useTranslations("publicLinks.email");
   const { isSignedIn } = useMe();

@@ -1,12 +1,3 @@
-"""The other lookup lists, worded by an admin in /moderation/system > Listes (GET / PATCH
-/admin/lists/{list_key}): report reasons, post and reaction kinds, payment methods, platforms,
-roles, store states, identifier types, edge reasons, verification kinds. Only the words and the
-on/off flag change (roles: the words only), never a code; every change is in the audit log; a
-label on a person or a phone number is refused in any word.
-
-Lookup rows outlive a test (only data tables are emptied): every test puts back what it changed.
-"""
-
 import pytest
 from sqlalchemy import select
 
@@ -64,10 +55,9 @@ async def test_every_registered_list_is_readable(api, admin):
                 assert isinstance(row["active"], bool), (key, row)
     roles = (await api.get(f"{BASE}/roles", headers=admin)).json()
     assert roles["switchable"] is False and roles["kept_active"] == []
-    assert {r["active"] for r in roles["rows"]} == {None}  # a role has no on/off flag
+    assert {r["active"] for r in roles["rows"]} == {None}
     payments = (await api.get(f"{BASE}/payment_methods", headers=admin)).json()
     assert payments["switchable"] is True and payments["kept_active"] == ["cod"]
-    # The image fingerprint's English description lost its build note (migration 0046).
     image_hash = await row_of(api, admin, "identifier_types", "image_hash")
     assert image_hash["descriptions"]["en"] == "Perceptual image hash"
 
@@ -84,7 +74,6 @@ async def test_only_an_admin(api, signup, mod):
 
 
 async def test_unknown_list_or_code(api, admin):
-    # The claim lists have their own routes; anything else is not a list.
     for key in ("claim_types", "carriers", "nope"):
         r = await api.get(f"{BASE}/{key}", headers=admin)
         assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_input", key
@@ -109,7 +98,6 @@ async def test_an_admin_words_a_row_and_it_is_logged(api, admin, session):
             "descriptions": None,
             "active": True,
         }
-        # Every page reads the new word from the reference.
         ref = (await api.get("/api/v1/reference")).json()
         assert ref["names"]["platforms"]["facebook"]["fr"] == "Facebook (Meta)"
         logged = await audit_rows(session, "platforms", "facebook")
@@ -119,13 +107,11 @@ async def test_an_admin_words_a_row_and_it_is_logged(api, admin, session):
             "from": {"name_fr": before["name"]["fr"]},
             "to": {"name_fr": "Facebook (Meta)"},
         }
-        # The same words again change nothing: nothing more in the log.
         r = await api.patch(
             f"{BASE}/platforms/facebook", json={"name": {"fr": "Facebook (Meta)"}}, headers=admin
         )
         assert r.status_code == 200
         assert len(await audit_rows(session, "platforms", "facebook")) == 1
-        # The audit log reads it by its action.
         rows = (await api.get("/api/v1/admin/audit?action=lookup.", headers=admin)).json()
         assert rows[0]["target_type"] == "platforms" and rows[0]["target_id"] == "facebook"
     finally:
@@ -152,9 +138,8 @@ async def test_descriptions_of_a_worded_list(api, admin, session):
             "ar": before["descriptions"]["ar"],
             "en": "x",
         }
-        assert body["active"] is None  # store states have no on/off flag
+        assert body["active"] is None
         ref = (await api.get("/api/v1/reference")).json()
-        # The English description is the older `description` column.
         assert ref["descriptions"]["store_statuses"]["paused"]["en"] == "x"
         (logged,) = await audit_rows(session, "store_statuses", "paused")
         assert set(logged.detail["to"]) == {"name_en", "description_fr", "description"}
@@ -182,7 +167,6 @@ async def test_roles_words_only(api, admin, session):
     finally:
         await api.patch(f"{BASE}/roles/moderator", json={"name": before["name"]}, headers=admin)
     assert (await row_of(api, admin, "roles", "moderator")) == before
-    # Store states have no flag at all; a named list has no description.
     r = await api.patch(f"{BASE}/store_statuses/open", json={"active": False}, headers=admin)
     assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_input"
     r = await api.patch(
@@ -197,13 +181,12 @@ async def test_switching_a_row_off_and_on(api, admin, session):
         assert r.status_code == 200 and r.json()["active"] is False
         ref = (await api.get("/api/v1/reference")).json()
         assert "mandat" not in {m["code"] for m in ref["payment_methods"]}
-        assert "mandat" in ref["names"]["payment_methods"]  # an older order still reads it
+        assert "mandat" in ref["names"]["payment_methods"]
         (logged,) = await audit_rows(session, "payment_methods", "mandat")
         assert logged.detail == {"from": {"active": True}, "to": {"active": False}}
     finally:
         r = await api.patch(f"{BASE}/payment_methods/mandat", json={"active": True}, headers=admin)
         assert r.json()["active"] is True
-    # A code the app relies on stays on.
     for key, code in (
         ("payment_methods", "cod"),
         ("platforms", "trustlinktn"),

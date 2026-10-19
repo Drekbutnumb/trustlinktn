@@ -1,8 +1,3 @@
-/**
- * Moderation › Réclamations: every call of the claim review queue and of one claim case, through
- * the typed client only (docs/design/openapi.json, tag moderation). Staff only: the API answers
- * `403 forbidden` to anyone else and `403 conflict_of_interest` on a claim the moderator is party to.
- */
 import { api, unwrap, type components } from "@/lib/api";
 
 type Schemas = components["schemas"];
@@ -18,10 +13,8 @@ export type TargetScore = Schemas["ScoreOut"];
 export type PublishResult = Schemas["ClaimPublishOut"];
 export type PublicRespondent = Schemas["DisputeThreadOut"]["respondent"];
 
-/** The four queues of `GET /moderation/claims` (adding one = one entry in data.ts `STAGES`). */
 export type QueueStage = "submitted" | "evidence_requested" | "disputed" | "final_review";
 
-/** One queue, oldest first; never the claims the moderator is party to. */
 export function listQueue(
   q: { stage: QueueStage; mine: boolean; limit: number },
   signal?: AbortSignal,
@@ -34,7 +27,6 @@ export function listQueue(
   );
 }
 
-/** The full case (opening a claim waiting for review assigns it to the moderator for a while). */
 export function getCase(id: string, signal?: AbortSignal): Promise<ClaimCase> {
   return unwrap(
     api.GET("/api/v1/moderation/claims/{claim_id}", {
@@ -44,7 +36,6 @@ export function getCase(id: string, signal?: AbortSignal): Promise<ClaimCase> {
   );
 }
 
-/** Approve: public facts, the response window starts. `target_confirmed` is required by the API. */
 export function approveClaim(
   id: string,
   body: { target_confirmed: boolean; type?: string | null; note?: string | null },
@@ -57,7 +48,6 @@ export function approveClaim(
   );
 }
 
-/** Ask the claimant for more evidence (the note is shown to them). */
 export function requestEvidence(id: string, note: string): Promise<ClaimSummary> {
   return unwrap(
     api.POST("/api/v1/moderation/claims/{claim_id}/request-evidence", {
@@ -67,7 +57,6 @@ export function requestEvidence(id: string, note: string): Promise<ClaimSummary>
   );
 }
 
-/** Set the claim type (`classified_by` becomes moderator). */
 export function classifyClaim(id: string, type: string): Promise<ClaimSummary> {
   return unwrap(
     api.POST("/api/v1/moderation/claims/{claim_id}/classify", {
@@ -77,7 +66,6 @@ export function classifyClaim(id: string, type: string): Promise<ClaimSummary> {
   );
 }
 
-/** A private staff note (never shown to the parties). */
 export function addNote(id: string, text: string): Promise<{ id: string }> {
   return unwrap(
     api.POST("/api/v1/moderation/claims/{claim_id}/notes", {
@@ -87,7 +75,6 @@ export function addNote(id: string, text: string): Promise<{ id: string }> {
   );
 }
 
-/** Final review of a fast-tracked claim: confirm, or pull back with a reason shown to both sides. */
 export function finalReview(
   id: string,
   decision: "confirm" | "pull_back",
@@ -101,7 +88,6 @@ export function finalReview(
   );
 }
 
-/** Run the automatic evidence checks again (facts, never a verdict; audited). */
 export function rerunAiChecks(id: string): Promise<AiChecks> {
   return unwrap(
     api.POST("/api/v1/moderation/claims/{claim_id}/ai-checks", {
@@ -110,7 +96,6 @@ export function rerunAiChecks(id: string): Promise<AiChecks> {
   );
 }
 
-/** A moderator outcome (contested / dismissed) with its written reason. */
 export function recordOutcome(id: string, outcome: string, reason: string): Promise<ClaimSummary> {
   return unwrap(
     api.POST("/api/v1/moderation/claims/{claim_id}/outcome", {
@@ -120,7 +105,6 @@ export function recordOutcome(id: string, outcome: string, reason: string): Prom
   );
 }
 
-/** The target's internal score, recomputed (staff only: no public route returns the number). */
 export function getScore(id: string, signal?: AbortSignal): Promise<TargetScore> {
   return unwrap(
     api.GET("/api/v1/moderation/claims/{claim_id}/score", {
@@ -130,7 +114,6 @@ export function getScore(id: string, signal?: AbortSignal): Promise<TargetScore>
   );
 }
 
-/** Confirm a top tier proposed for the target (moderator not involved in its claims). */
 export function confirmTopTier(
   clusterId: string,
   side: "seller" | "buyer" | "delivery",
@@ -142,7 +125,6 @@ export function confirmTopTier(
   );
 }
 
-/** Publish every reviewed (masked) file of the claim at once. */
 export function publishClaimEvidence(id: string): Promise<PublishResult> {
   return unwrap(
     api.POST("/api/v1/moderation/claims/{claim_id}/evidence/publish", {
@@ -151,7 +133,6 @@ export function publishClaimEvidence(id: string): Promise<PublishResult> {
   );
 }
 
-/** Hide an abusive entry with a reason (it stays stored and visible to staff). */
 export async function hideEntry(entryId: string, reason: string): Promise<void> {
   await unwrap(
     api.POST("/api/v1/moderation/entries/{entry_id}/hide", {
@@ -161,7 +142,6 @@ export async function hideEntry(entryId: string, reason: string): Promise<void> 
   );
 }
 
-/** A short-lived link to an evidence file (staff view, audited by the API). */
 export async function getEvidenceUrl(
   evidenceId: string,
   variant: "original" | "redacted",
@@ -176,7 +156,6 @@ export async function getEvidenceUrl(
   return out.url;
 }
 
-/** The public side of a published dispute: who it is about (store page slug, link, verification). */
 export async function getPublicRespondent(
   caseNumber: string,
   signal?: AbortSignal,

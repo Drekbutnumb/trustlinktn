@@ -27,10 +27,6 @@ import {
 } from "../kit";
 import { CommunityPanel } from "./CommunityPanel";
 
-/**
- * The communities (public list, archived ones too) and, for the one opened, its animateurs with
- * their history: name one by nickname, take one off, archive or open the community again (admin).
- */
 export function AnimateursPart({
   openId,
   onOpen,

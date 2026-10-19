@@ -1,14 +1,3 @@
-"""Communities: public list/get, admin create/edit/archive (audited), follow/unfollow.
-
-Anyone reads without signing in. member_count = followers, kept in the same transaction
-as the follow. An archived community stays readable but takes no new posts, comments or
-followers.
-
-A category community (Fashion, Beauté...) is tied to a product category
-(`product_category_code`, set by an admin): a store may share its products there (COM-4); the
-help communities (Avant d'acheter, Livraison...) have none.
-"""
-
 import re
 import uuid
 from datetime import UTC, datetime
@@ -27,7 +16,6 @@ from app.services.claims import ConflictError
 
 SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$")
 EDITABLE = ("name", "description", "category", "icon", "product_category_code")
-# Words that are routes next to /communities/{slug}: a community can't take them as its slug.
 RESERVED_SLUGS = {"subjects", "proposals"}
 
 
@@ -35,10 +23,7 @@ class CommunityService:
     def __init__(self, session: AsyncSession):
         self.s = session
 
-    # ---------- read ----------
-
     async def list_all(self, include_archived: bool = False) -> list[Community]:
-        """Active communities first, then by members and name (a short list: no paging)."""
         stmt = select(Community)
         if not include_archived:
             stmt = stmt.where(Community.archived_at.is_(None))
@@ -67,8 +52,6 @@ class CommunityService:
                 .order_by(Community.name)
             )
         )
-
-    # ---------- admin ----------
 
     async def create(self, admin: User, slug: str, name: str, **fields: Any) -> Community:
         slug = slug.strip().lower()
@@ -124,7 +107,6 @@ class CommunityService:
         return community
 
     async def _require_category(self, code: str) -> None:
-        """A product category a store can sell in (never a forbidden one): 422 invalid_category."""
         category = await self.s.get(Category, code)
         if category is None or not category.active or category.forbidden:
             raise ValidationFailedError(
@@ -149,8 +131,6 @@ class CommunityService:
         await self.s.flush()
         await self.s.refresh(community)
         return community
-
-    # ---------- follow ----------
 
     async def _adjust_members(self, community_id: uuid.UUID, delta: int) -> None:
         await self.s.execute(

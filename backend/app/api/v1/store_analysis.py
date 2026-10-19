@@ -1,18 +1,3 @@
-"""A store's Analyse and Audience tabs (build map DSH-4 and DSH-5, section 9b; drawing
-`dashboard-desktop`). Shapes: `store_analysis_schemas.py`. Logic: `app/services/store_analysis/`.
-
-- `POST /market/views`              product views recorded (anyone, signed in or not);
-- `GET /me/store/analysis?days=`    the four answers: where the store loses money, what sells, is it
-                                    as pictured, is its carrier reliable (and orders by day, hour);
-- `GET /me/store/audience?days=`    who saw its products, in numbers: places, governorates, hours,
-                                    actions, community posts.
-
-The two `/me/store` routes are the verified store owner's (`404 no_store`, `403
-store_not_verified`): a store that is not verified yet has a buyer's rights only. Numbers only:
-never who looked or who ordered, a cell under 5 people is hidden, never the trust score, never a
-buyer's phone or address.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response, status
@@ -53,7 +38,6 @@ async def record_product_views(
     numbers only (Audience, Analyse), with any cell under 5 people hidden. The same reader, product
     and place count once per 30 minutes; a store's own views are not counted; a product the Marché
     does not show is left out without a word. Always `204`.
-
     Errors: `422 invalid_place`, `422 too_many_products`, `422 nothing_to_record` (no id sent),
     `422 unknown_governorate`; `429 rate_limited`."""
     who = Viewer(
@@ -92,7 +76,6 @@ async def get_my_store_analysis(
     the median days to deliver, per company), `per_day` (orders per Tunis day, with the same day
     of the period before) and `hours` (orders per hour of the day). Numbers only: no buyer is
     named, no phone, no address.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_period`."""
     return await AnalysisService(session).analysis(user, days)
 
@@ -114,6 +97,5 @@ async def get_my_store_audience(
     governorate), `hours` (views per hour of the day), `actions` and `posts` (its community posts
     of the period with their numbers). A place or a governorate with fewer than 5 people is
     `under_five`: no number ("moins de 5"). Never who looked.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_period`."""
     return await AudienceService(session).audience(user, days)

@@ -1,17 +1,3 @@
-"""Sending one notification to her phones (the "push" channel of the outbox job
-"notification.deliver", services/preferences/send.py decides whether it goes at all).
-
-The push says what the messages sent outside the app say: "TrustLinkTN" and the one neutral
-sentence of the notification's group (or the kind's own sentence) in her language, never a name,
-a phone number, an amount, evidence or a label; `data` carries the page to open (`url`: a path of
-the website, e.g. /orders/<id>, that the app routes the same way) and the kind's code. A last check
-replaces a sentence that would hold a phone number or a label word (setting `label_words`) by the
-plain generic one.
-
-Answers: one ticket per phone. `DeviceNotRegistered` stops that phone's row; a network error, a 429
-or a 5xx raises (`PushSendError`: the job runs again).
-"""
-
 import logging
 from datetime import UTC, datetime
 from typing import Any
@@ -31,7 +17,6 @@ TITLE = "TrustLinkTN"
 
 
 async def safe_body(session: AsyncSession, text: str, fallback: str) -> str:
-    """The sentence, unless it holds a phone number or a label word: then `fallback`."""
     from app.services.community.filters import find_label_words, find_phone_numbers
 
     words = [str(w) for w in (await get_setting(session, "label_words") or [])]
@@ -42,7 +27,6 @@ async def safe_body(session: AsyncSession, text: str, fallback: str) -> str:
 
 
 def message(token: str, body: str, url: str, kind: str, ttl: int) -> dict[str, Any]:
-    """One Expo message: the title, the sentence, the page to open."""
     return {
         "to": token,
         "title": TITLE,
@@ -65,9 +49,6 @@ async def send_push(
     url: str | None,
     now: datetime | None = None,
 ) -> str:
-    """Sends `text` to her live phones. Returns `sent:push` (at least one phone took it),
-    `skipped` (push is off, or no phone of hers is signed in) or `not_sent` (Expo refused every
-    message). Raises `PushSendError` when it must be tried again. The caller commits."""
     if not await get_setting(session, "push_enabled"):
         return "skipped"
     now = now or datetime.now(UTC)

@@ -2,7 +2,6 @@
 
 import { Link } from "@/i18n";
 
-/** Counts as bars (the longest is full), as "Ma boutique › Analyse" draws them. */
 export function BarList({
   title,
   rows,

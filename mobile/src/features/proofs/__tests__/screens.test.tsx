@@ -1,11 +1,3 @@
-/**
- * "Mes preuves" on the phone (the website's ProofsScreen / KeepDialog / Recorder / ProofPicker tests):
- * the purchases and their files (level, "Filmé ici", the server's times, the claim a file is in),
- * "Ouvrir un litige avec ces preuves", removing with a confirmation, the empty locker, a store's
- * "Mes envois"; "Ajouter un achat" (a link or a few words, a file sent at once, then kept); the
- * recorder's run (camera first, the session, the upload, the server's times) and every error's
- * words; "Depuis mes preuves" (groups, picks, one at most for a receipt).
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -208,7 +200,6 @@ describe("the locker", () => {
     expect(screen.getByTestId("proof-captured")).toBeTruthy();
     expect(screen.getByTestId("proof-times")).toBeTruthy();
     expect(screen.getByText("Empreinte 3f9a1c2b…d41e")).toBeTruthy();
-    // a buyer's card: unboxing, the files' claim, the store, the order
     expect(screen.getByText("Filmer le déballage")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("proof-in-claim"));
     expect(router.push).toHaveBeenCalledWith("/disputes/c1");
@@ -499,7 +490,6 @@ describe("Depuis mes preuves", () => {
       ),
     );
     const picks = await screen.findAllByTestId("proof-pick");
-    // "c" is already in the form: not offered again
     expect(picks).toHaveLength(2);
     expect(screen.getByTestId("proof-picker-add")).toBeDisabled();
     await fireEvent.press(picks[0]!);

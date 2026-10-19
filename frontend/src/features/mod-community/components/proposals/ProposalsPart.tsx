@@ -32,10 +32,6 @@ import {
 } from "../kit";
 import { ProposalCase } from "./ProposalCase";
 
-/**
- * Community proposals (admin only): pending ones oldest first with their age, the history newest
- * first. Accepting creates the community; either way the member is told the written reason.
- */
 export function ProposalsPart({
   openId,
   onOpen,
@@ -44,7 +40,6 @@ export function ProposalsPart({
 }: {
   openId: string | null;
   onOpen: (id: string | null) => void;
-  /** Open a community in the animateurs part. */
   onCommunity: (communityId: string) => void;
   reloadKey: number;
 }) {

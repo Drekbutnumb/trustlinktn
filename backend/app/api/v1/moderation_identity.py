@@ -1,12 +1,3 @@
-"""Staff: linked identities (Modération > Identités).
-
-The identity graph for moderators: find a group, read it (its identifiers with numbers in full,
-its links live and removed, its history), decide the suggested links (shared photos, numbers and
-store links read in a claimant's evidence), link two identifiers or take a link away. Every
-decision needs a written reason and is kept in the group's history and the audit log. Logic in
-`services/identity/staff.py`. Values travel in POST bodies, never in URLs.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
@@ -33,9 +24,6 @@ Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
 
 def _service(session) -> IdentityStaffService:
     return IdentityStaffService(session, get_crypto())
-
-
-# ---------- schemas ----------
 
 
 class IdentityPersonOut(BaseModel):
@@ -302,16 +290,12 @@ class IdentityDecisionOut(BaseModel):
         return cls(edge=IdentityEdgeOut.of(d.edge), cluster_ids=d.cluster_ids)
 
 
-# ---------- routes ----------
-
-
 @router.post("/search", response_model=IdentitySearchOut, summary="Find a group of identifiers")
 async def search_identity(
     body: IdentitySearchIn, actor: Staff, session: DbSession
 ) -> IdentitySearchOut:
     """Moderator or admin. Matches by an id, a full phone number (staff only), a store link or
     a @handle, a store's name, a nickname; each with its group. A search by number is logged.
-
     Errors: `403 forbidden`."""
     found = await _service(session).search(actor, body.query)
     await session.commit()
@@ -332,7 +316,6 @@ async def get_identity_cluster(
     """Moderator or admin. Its identifiers (numbers in full), every link touching them (live and
     removed), the identifiers of other groups they point to, its history, the claims about it.
     A group merged into another answers that one. The view is logged.
-
     Errors: `403 forbidden`, `404 not_found`."""
     detail = await _service(session).cluster(actor, cluster_id)
     await session.commit()
@@ -351,7 +334,6 @@ async def list_identity_suggestions(
 ) -> IdentitySuggestionsOut:
     """Moderator or admin. The suggested links (shared photos, numbers and store links read in
     a claimant's evidence...), newest first, with both ends (masked) and their groups.
-
     Errors: `403 forbidden`."""
     items, total = await _service(session).suggestions(limit=limit, before=before, reason=reason)
     return IdentitySuggestionsOut(
@@ -369,7 +351,6 @@ async def confirm_identity_edge(
 ) -> IdentityDecisionOut:
     """Moderator or admin, with a written reason. The suggestion becomes a link: the two groups
     merge (their scores are computed again). Kept in the history and the audit log.
-
     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`."""
     decision = await _service(session).confirm(actor, edge_id, body.reason)
     await session.commit()
@@ -384,7 +365,6 @@ async def reject_identity_edge(
 ) -> IdentityDecisionOut:
     """Moderator or admin, with a written reason. The suggestion is refused: kept as a removed
     link, never proposed again by the system. Kept in the history and the audit log.
-
     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`."""
     decision = await _service(session).reject(actor, edge_id, body.reason)
     await session.commit()
@@ -398,7 +378,6 @@ async def remove_identity_edge(
     """Moderator or admin, with a written reason. The live link is removed (kept in history,
     never re-created by an automatic source); the group splits when it falls apart
     (`cluster_ids` lists the parts). Kept in the history and the audit log.
-
     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_active`, `422 reason_required`."""
     decision = await _service(session).unlink(actor, edge_id, body.reason)
     await session.commit()
@@ -412,7 +391,6 @@ async def link_identifiers(
     """Moderator or admin, with a written reason. Each end is an identifier's id or a typed
     number / store link (added if new); a moderator's link merges their groups (it may re-create
     a link removed earlier: an explicit decision). Kept in the history and the audit log.
-
     Errors: `403 forbidden`, `404 not_found`, `409 already_linked`, `422 self_link`,
     `422 invalid_identifier`, `422 reason_required`."""
     decision = await _service(session).link(

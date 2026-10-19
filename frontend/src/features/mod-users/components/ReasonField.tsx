@@ -7,10 +7,6 @@ import { cn } from "@/lib/utils";
 
 import { READY_REASONS, REASON_MAX, REASON_MIN, type ReasonGroup } from "../data";
 
-/**
- * A written reason: pick a ready one (data.ts READY_REASONS, its words in modUsers.reasons), then
- * edit the text. The counter says when the API would refuse it (5 to 1000 characters).
- */
 export function ReasonField({
   group,
   value,
@@ -36,7 +32,6 @@ export function ReasonField({
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("ready")}>
         {READY_REASONS[group].map((r) => {
           const text = t(`${group}.${r}.text` as "sanction.unsupported_claims.text");
-          // a ready text the moderator then edits stays "picked" only while unchanged
           const on = value.trim() === text;
           return (
             <button

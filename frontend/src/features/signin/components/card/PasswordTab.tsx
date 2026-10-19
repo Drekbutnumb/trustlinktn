@@ -1,16 +1,5 @@
 "use client";
 
-/**
- * The "Mot de passe" tab (docs/design/signin-desktop.dc.html): one identifier field that tells
- * a phone number (the +216 box slides in, mono digits) from an e-mail (the envelope pops in),
- * the password with its padlock, eye toggle and Caps Lock warning, "Mot de passe oublié ?",
- * then `POST /auth/login` -> `GET /me`.
- *
- * Errors stay neutral: `invalid_credentials` never says which of the two is wrong. A
- * `rate_limited` answer turns the button into "Réessayer dans m:ss" (its `retryAfterSeconds`).
- * The error box carries `data-card-error`: the card flashes red and shakes while it is shown
- * (signin.module.css, no state to pass up).
- */
 import { ArrowBigUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
@@ -33,16 +22,11 @@ import { signinErrorKey } from "../sms/errors";
 import { formatClock } from "../sms/time";
 
 export interface PasswordTabProps {
-  /** Signed in and `/me` loaded (or tried): the card shows the success view. */
-  /** `restored`: this sign-in cancelled a pending account deletion (ACC-7). */
   onSignedIn: (restored?: boolean) => void;
-  /** "Mot de passe oublié ?": the reset flow opens in the card. */
   onForgot: () => void;
-  /** "connectez-vous par code SMS" in the lock message: opens the SMS tab. */
   onUseSms: () => void;
 }
 
-/** Shared look of the two 50px inputs (drawing). */
 const INPUT =
   "h-[50px] w-full min-w-0 rounded-md border bg-input text-[16px] text-text placeholder:text-faint";
 
@@ -67,13 +51,11 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
   const kind = identifierKind(identifier);
   const ready =
     isIdentifierReady(identifier) && password.length >= MIN_PASSWORD_LENGTH && !busy && !locked;
-  // A countdown that ran out says nothing more: the box goes with it.
   const shownError = error === "rate_limited" && wait && !locked ? null : error;
 
   function onIdentifier(value: string) {
     setIdentifier(value);
     setError(null);
-    // The lock belongs to the identifier the server counted failures for.
     setWait(null);
   }
 
@@ -108,9 +90,7 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
     }
     try {
       await getMe();
-    } catch {
-      // The session exists (the token is stored): the welcome simply has no name.
-    }
+    } catch {}
     onSignedIn(restored);
   }
 
@@ -119,7 +99,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
 
   return (
     <form noValidate onSubmit={onSubmit} className={cn(styles.up, "flex flex-col gap-4")}>
-      {/* Identifier */}
       <div className="flex flex-col gap-2">
         <span className="flex items-center justify-between gap-3">
           <label htmlFor={identId} className="text-[14px] font-bold">
@@ -140,7 +119,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
             </span>
           ) : null}
         </span>
-        {/* A number or an address reads left to right in every language. */}
         <div dir="ltr" className="relative">
           {kind === "phone" ? (
             <span
@@ -189,7 +167,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
         </div>
       </div>
 
-      {/* Password */}
       <div className="flex flex-col gap-2">
         <span className="flex items-center justify-between gap-3">
           <label htmlFor={passwordId} className="text-[14px] font-bold">
@@ -238,7 +215,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
             aria-label={showPassword ? t("password.hide") : t("password.show")}
             aria-pressed={showPassword}
             data-slot="password-toggle"
-            // Keep the caret in the field when the eye is clicked.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setShowPassword((shown) => !shown)}
             className="absolute end-[3px] top-[3px] flex size-11 items-center justify-center rounded-sm border-0 bg-transparent text-muted"
@@ -279,7 +255,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
         <span aria-hidden="true" className="tl-shine" />
         {busy ? <Spinner size={17} /> : null}
         {locked ? (
-          // The clock changes every second: announced with the error box, not at every tick.
           <span aria-live="off">{t("password.retryIn", { time: formatClock(secondsLeft) })}</span>
         ) : (
           t("password.submit")
@@ -290,7 +265,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
   );
 }
 
-/** The red box of a refused sign-in: neutral for wrong credentials, the wait for a lock. */
 function ErrorBox({
   id,
   code,
@@ -310,7 +284,6 @@ function ErrorBox({
     text = t("password.neutral");
   } else if (code === "rate_limited" && locked) {
     title = t("password.locked.title");
-    // The way out of a lock is one click away: the words open the SMS tab.
     text = t.rich("password.locked.text", {
       sms: (chunks) => (
         <button

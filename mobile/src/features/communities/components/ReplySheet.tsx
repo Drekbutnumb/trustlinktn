@@ -18,16 +18,6 @@ import {
   type AttachSource,
 } from "./community-parts";
 
-/**
- * "Répondre en tant que @amira" (website post `Composer`), as a bottom sheet: an answer to the post
- * or a reply under a comment, with pictures from the phone (gallery, camera, or a capture copied to
- * the clipboard: the website's paste) and one file (a PDF, "Joindre un fichier" from the phone's
- * files, as the website: the community reference's `file_mimes`, `files_per_comment`,
- * `file_max_mb`), each with "Retirer". A picture where the automatic check sees
- * a phone number or a face must be masked before it goes out (the server refuses otherwise). The
- * text is checked live with the publishing rules, the posting limits are said before sending, and
- * "@" cites a name already on the page (never a suggestion of anyone else).
- */
 export function ReplySheet({
   open,
   onClose,
@@ -40,11 +30,8 @@ export function ReplySheet({
   open: boolean;
   onClose: () => void;
   postId: string;
-  /** The comment answered; null: an answer to the post. */
   parent: Comment | null;
-  /** "@amira", the reader's name. */
   me: string;
-  /** Names the "@" may cite (already on the page). */
   citable: readonly string[];
   onPosted: (c: Comment) => void;
 }) {
@@ -73,7 +60,6 @@ export function ReplySheet({
   const masking = useMemo(() => toMask(attached), [attached]);
   const room = pictureRoom(maxPictures, attached);
 
-  // a new parent: a new draft
   const parentId = parent?.id ?? null;
   const [draftFor, setDraftFor] = useState(parentId);
   if (draftFor !== parentId) {
@@ -106,7 +92,6 @@ export function ReplySheet({
     }
   };
 
-  /** "Joindre un fichier": one PDF from the phone's files, checked as the website does. */
   const addFile = async () => {
     setError(null);
     if (filesLeft <= 0) {
@@ -173,7 +158,6 @@ export function ReplySheet({
     }
   };
 
-  /** Puts "@name " where the cursor is (a space before it when needed). */
   const cite = (name: string | null) => {
     const next = citeAt(body, cursor, name);
     setBody(next.text);

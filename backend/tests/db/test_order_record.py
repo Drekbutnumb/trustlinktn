@@ -1,9 +1,3 @@
-"""The record of a Marché order as evidence (CLM-6): a claim filed with the order the claimant
-bought gets a PDF made by the server and attached to its first entry, next to the claimant's own
-photo (which the claim still needs). The record has no contact data. Nothing is attached for an
-order the claimant did not buy, an order typed in a store's order book, or a claim without an
-order."""
-
 import hashlib
 import os
 import uuid
@@ -44,7 +38,6 @@ async def robe(session, chic):
 
 
 async def photo(api, headers) -> str:
-    """An uploaded screenshot of the claimant's (the claim needs one photo)."""
     data = b"\xff\xd8\xff\xe0" + os.urandom(64)
     r = await api.post(
         f"{API}/evidence/uploads",
@@ -113,16 +106,13 @@ async def test_a_claim_from_a_marche_order_gets_the_orders_record(
     assert record.mime == "application/pdf" and record.status == "uploaded"
     assert record.uploader_user_id == user_id and record.strength_level == 3
     assert record.processing_status == "skipped" and record.captured_in_app is True
-    # the file is stored, and what is stored is what was hashed
     from app.main import app
 
     body = app.state.s3.get_object(Bucket=test_bucket, Key=record.storage_key)["Body"].read()
     assert body.startswith(b"%PDF-") and len(body) == record.size_bytes
     assert hashlib.sha256(body).digest() == record.sha256
-    # the claimant's own photo is still the one the claim needed
     claim = await session.get(Claim, claim_id)
     assert claim.order_id == uuid.UUID(out["id"])
-    # the claim's own answer lists both files
     kinds = {e["kind"] for e in r.json()["entries"][0]["evidence"]}
     assert kinds == {"item_photo", "order_record"}
 
@@ -134,7 +124,6 @@ async def test_nothing_is_attached_without_an_order_or_for_someone_elses(
     await unlock(session, user_id, chic)
     out = await delivered_order(api, session, chic, robe, headers)
 
-    # no order: nothing
     r = await file_claim(api, headers, chic, await photo(api, headers))
     assert r.status_code == 201
     entry = await session.scalar(
@@ -145,7 +134,6 @@ async def test_nothing_is_attached_without_an_order_or_for_someone_elses(
         for f in await session.scalars(select(Evidence).where(Evidence.entry_id == entry.id))
     ] == ["item_photo"]
 
-    # an order of another buyer is not accepted for a claim (the claim route's own rule)
     other, other_id = await buyer(session, signup)
     await unlock(session, other_id, chic)
     r = await file_claim(api, other, chic, await photo(api, other), out["id"])
@@ -157,7 +145,7 @@ async def test_nothing_is_attached_without_an_order_or_for_someone_elses(
 
 async def test_an_order_of_the_order_book_gets_no_record(api, session, signup, chic):
     headers, user_id = await buyer(session, signup)
-    book = await unlock(session, user_id, chic)  # source "book"
+    book = await unlock(session, user_id, chic)
     r = await file_claim(api, headers, chic, await photo(api, headers), str(book.id))
     assert r.status_code == 201, r.text
     assert not list(
@@ -216,7 +204,6 @@ async def test_the_record_lists_the_order_and_holds_no_contact_data(
     ):
         assert fact in text, fact
     assert "Aucun paiement" in text
-    # no contact data: the address, the name on the parcel, a phone number
     for secret in ("Jasmins", "Amira", "+216", "La Marsa"):
         assert secret not in text, secret
     assert "arnaque" not in text.lower()

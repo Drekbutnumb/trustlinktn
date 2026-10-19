@@ -19,10 +19,6 @@ import { useErrorText, useNow } from "../hooks";
 import { ErrorLine, LateWord, When } from "./bits";
 import { QueueRow } from "./QueueRow";
 
-/**
- * The left column: search in the loaded queue, the chips with their counts, the order, the rows
- * (oldest waiting first by default), and a footer with how long the oldest one waits.
- */
 export function QueueList({
   className,
   stage,

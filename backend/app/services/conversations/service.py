@@ -1,24 +1,3 @@
-"""Conversations: open, write, read, list, one conversation with its stream (MSG-1, MSG-2, MSG-4).
-
-A conversation exists only around a product (a question, one per buyer and product) or an order
-(one per order). Its two sides are the buyer and the store (the store's account answers as the
-store). Nobody else reads it: another account gets `404 not_found`, whatever it guesses.
-
-Rules that bite:
-- a store cannot open a question about its own product (`403 own_product`); a question needs a
-  product the Marché shows now (a published product of a verified, open store);
-- an order conversation is opened by the order's buyer or its store (an order-book order needs a
-  buyer with an account: `409 buyer_without_account`);
-- every message goes through `guards.guard_message`: label words refused, numbers masked, a store's
-  "pay first" flagged (never blocked); a message is never edited or deleted by its author;
-- writing needs the store side to be a verified store (`403 store_not_verified`, the one gate of
-  every store action) and the conversation open (`409 conversation_closed`: an order conversation
-  closes `conversation_close_days` after the order is finished, and stays readable);
-- the other side is told (`message.new`) only when it had nothing unread before: no flood;
-- a store reading an order conversation sees the buyer's record once the order is confirmed: facts
-  over her other orders, logged for the buyer (`order_contact_views`, field `record`).
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -79,8 +58,6 @@ STREAM_PAGE = 30
 
 
 class Prepared:
-    """A message that passed the guards, ready to be written."""
-
     def __init__(self, text: str | None, masked: bool, pay_first: bool, media: Media | None):
         self.text, self.masked, self.pay_first, self.media = text, masked, pay_first, media
 
@@ -95,15 +72,12 @@ class ConversationService:
         bucket: str | None = None,
     ):
         self.s = session
-        self.redis = redis  # None: no rate limit (a job, the demo seed)
+        self.redis = redis
         self.view = Presenter(session, s3_public, bucket)
-
-    # ---------- finding ----------
 
     async def get(
         self, user: User, conversation_id: uuid.UUID, *, lock: bool = False
     ) -> tuple[Conversation, str]:
-        """A conversation I am a side of, and which side (`404 not_found` for anyone else)."""
         stmt = select(Conversation).where(Conversation.id == conversation_id)
         conv = await self.s.scalar(stmt.with_for_update() if lock else stmt)
         side = side_of(conv, user.id) if conv is not None else None
@@ -113,8 +87,6 @@ class ConversationService:
 
     async def _order_of(self, conv: Conversation) -> Order | None:
         return await self.s.get(Order, conv.order_id) if conv.order_id else None
-
-    # ---------- opening (MSG-1) ----------
 
     async def open(
         self,
@@ -126,12 +98,8 @@ class ConversationService:
         media_id: uuid.UUID | None = None,
         at: datetime | None = None,
     ) -> tuple[Conversation, bool]:
-        """The conversation of a product question or of an order: the one that exists, or a new one
-        (`created`). With a `body` and / or a `media_id` it also sends the first message (checked
-        before anything is written). `at` is for the demo seed only (the routes never pass it)."""
         if (product_id is None) == (order_id is None):
             raise ValidationFailedError("give a product or an order, not both", "target_required")
-        # One savepoint: a first message the guards refuse leaves no empty conversation behind.
         async with self.s.begin_nested():
             if product_id is not None:
                 conv, created = await self._question(user, product_id)
@@ -147,8 +115,6 @@ class ConversationService:
         return conv, created
 
     async def _create(self, conv: Conversation, existing_stmt) -> tuple[Conversation, bool]:
-        """Writes the new conversation; a double submit that raced the unique index gets the one
-        that won."""
         try:
             async with self.s.begin_nested():
                 self.s.add(conv)
@@ -162,7 +128,7 @@ class ConversationService:
         return conv, True
 
     async def _question(self, user: User, product_id: uuid.UUID) -> tuple[Conversation, bool]:
-        product = await get_public_product(self.s, product_id)  # 404 product_not_found
+        product = await get_public_product(self.s, product_id)
         if product.owner_user_id == user.id or await owns_store(self.s, user, product.profile_id):
             raise ForbiddenError("this is your own product", "own_product")
         existing = select(Conversation).where(
@@ -221,8 +187,6 @@ class ConversationService:
             existing,
         )
 
-    # ---------- writing (MSG-1, MSG-3) ----------
-
     async def _prepare(
         self,
         user: User,
@@ -232,8 +196,6 @@ class ConversationService:
         *,
         required: bool = False,
     ) -> Prepared | None:
-        """Checks a message before anything is written: its length, the guards, the photo, the rate
-        limit. None when there is no message (and `422 empty_message` when one is `required`)."""
         text = await check_body(self.s, body)
         if text is None and media_id is None:
             if required:
@@ -253,7 +215,6 @@ class ConversationService:
         return Prepared(saved, masked, pay_first, media)
 
     async def _writable(self, user: User, conv: Conversation, side: str) -> None:
-        """The store side needs its verified store; nobody writes in a closed conversation."""
         if side == STORE and not await owns_store(self.s, user, conv.store_profile_id):
             raise StoreNotVerifiedError("verify the store first")
         order = await self._order_of(conv)
@@ -285,13 +246,12 @@ class ConversationService:
         self.s.add(message)
         conv.last_message_at = now
         if side == BUYER:
-            conv.buyer_read_at = now  # the sender has read everything up to here
+            conv.buyer_read_at = now
         else:
             conv.store_read_at = now
         await self.s.flush()
         await self.s.refresh(message)
         if side == BUYER and at is None:
-            # the store's night reply, when it asked for one (never the store's own answer)
             from app.services.store_today.night_reply import answer_at_night
 
             await answer_at_night(self.s, conv, now)
@@ -307,7 +267,7 @@ class ConversationService:
         payload = {"conversation_id": str(conversation_id)}
         if at is None:
             await notify_user(self.s, user_id, "message.new", payload)
-        else:  # the demo seed writes in the past
+        else:
             self.s.add(
                 Notification(user_id=user_id, kind="message.new", payload=payload, created_at=at)
             )
@@ -321,10 +281,6 @@ class ConversationService:
         *,
         at: datetime | None = None,
     ) -> tuple[Conversation, str, ConversationMessage]:
-        """A new message (text and / or one photo; numbers in the text are masked). `404
-        not_found` for a stranger, `403 store_not_verified`, `409 conversation_closed`, `422
-        empty_message` / `invalid_body` / `accusation_not_allowed` / `media_invalid` /
-        `media_flagged`, `429 rate_limited`."""
         conv, side = await self.get(user, conversation_id, lock=True)
         await self._writable(user, conv, side)
         prepared = await self._prepare(user, side, body, media_id, required=True)
@@ -340,8 +296,6 @@ class ConversationService:
     async def mark_read(
         self, user: User, conversation_id: uuid.UUID, *, at: datetime | None = None
     ) -> None:
-        """My last read moves to now (opening a conversation does not do it: the page asks when
-        the messages are on screen). The bell's `message.new` lines of it are read too."""
         conv, side = await self.get(user, conversation_id, lock=True)
         now = at or datetime.now(UTC)
         if side == BUYER:
@@ -360,8 +314,6 @@ class ConversationService:
         )
         await self.s.flush()
 
-    # ---------- my conversations (MSG-2) ----------
-
     async def my_conversations(
         self,
         user: User,
@@ -371,8 +323,6 @@ class ConversationService:
         cursor: str | None = None,
         limit: int = PAGE,
     ) -> ConversationPageOut:
-        """Newest activity first. A store sees the conversations of its store and the ones where it
-        is a buyer. `counts` cover all of mine, whatever the tab or the search."""
         stmt = select(Conversation).where(queries.mine(user.id))
         condition = queries.tab(tab, user.id)
         if condition is not None:
@@ -415,10 +365,7 @@ class ConversationService:
             ),
         )
 
-    # ---------- one conversation (MSG-4) ----------
-
     async def conversation_out(self, user: User, conv: Conversation, side: str) -> ConversationOut:
-        """The head and the context column of a conversation as `side` reads it."""
         ctx = await self.view.context([conv])
         order = ctx.orders.get(conv.order_id) if conv.order_id else None
         product = ctx.products.get(conv.product_id) if conv.product_id else None
@@ -451,9 +398,6 @@ class ConversationService:
     async def store_facts(
         self, conv: Conversation, stores: dict[uuid.UUID, Any]
     ) -> ConversationStoreFactsOut:
-        """What the buyer sees of the store: how it is verified, how fast it answers, how many
-        orders were finished (the facts record's count: `commerce_facts.finished_orders` over the
-        store's profiles). Facts, never a mark."""
         store = stores.get(conv.store_profile_id)
         profile = await self.s.get_one(Profile, conv.store_profile_id)
         finished, _ = await finished_orders(self.s, await profile_ids_of(self.s, profile))
@@ -464,9 +408,6 @@ class ConversationService:
         )
 
     async def _buyer_record(self, user: User, order: Order):
-        """The buyer's record (counts over her other orders) once the order is confirmed and while
-        the store may read the buyer's data. Each display is logged for the buyer; reading the
-        conversation again within `conversation_record_log_minutes` is the same display."""
         access_days = int(await get_setting(self.s, "order_contact_access_days"))
         if not data_open(order, datetime.now(UTC), access_days):
             return None
@@ -494,8 +435,6 @@ class ConversationService:
         before: str | None = None,
         limit: int = STREAM_PAGE,
     ) -> tuple[list[Any], str | None]:
-        """The newest `limit` items older than `before`, oldest first, and the cursor of the page
-        before them. The order's own state changes are merged in by time."""
         cursor = decode_cursor(before)
         stmt = select(ConversationMessage).where(ConversationMessage.conversation_id == conv.id)
         if cursor is not None:
@@ -521,7 +460,6 @@ class ConversationService:
                 for e in step_events(list(history))
                 if cursor is None or (e.created_at, e.id) < cursor
             ][-(limit + 1) :]
-        # the store's automatic answers (night reply), shown as messages of the store's side
         from app.services.store_today.night_reply import auto_replies_of
 
         autos = await auto_replies_of(self.s, conv.id, before=cursor, limit=limit + 1)
@@ -582,8 +520,6 @@ class ConversationService:
         before: str | None = None,
         limit: int = STREAM_PAGE,
     ) -> ConversationStreamOut:
-        """One conversation: its head and context, and a page of its stream. Opening does not mark
-        it read (`mark_read`)."""
         conv, side = await self.get(user, conversation_id)
         items, next_before = await self.stream_page(conv, my_side=side, before=before, limit=limit)
         return ConversationStreamOut(

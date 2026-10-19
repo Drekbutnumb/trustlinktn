@@ -1,30 +1,15 @@
-"""Which notification kinds the code sends, read from the source (F2, NTF-2).
-
-Every `notify_user(...)` call (and every `Notification(kind=...)` written straight to the bell) is
-found with the `ast` module and its kind is resolved:
-
-- a string, or a conditional between strings;
-- a name: a constant of the module (or one imported from another module of the app), or a local
-  variable assigned strings in the same function;
-- a parameter of a helper that passes it on (`notify_parties`, `_tell_buyer`...): the strings its
-  callers give for that parameter.
-
-A kind that cannot be read this way is reported (`unreadable`) so the test fails loudly and the
-reader is extended, rather than letting a kind slip through.
-"""
-
 import ast
 from dataclasses import dataclass, field
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent / "app"
-SKIP = ("demo",)  # the demo seed writes bell rows of its own, nothing the app sends
+SKIP = ("demo",)
 MAX_DEPTH = 4
 
 
 @dataclass
 class Scan:
-    kinds: dict[str, set[str]] = field(default_factory=dict)  # kind -> where it is sent
+    kinds: dict[str, set[str]] = field(default_factory=dict)
     unreadable: list[str] = field(default_factory=list)
 
 
@@ -34,7 +19,7 @@ class Module:
     path: Path
     tree: ast.Module
     constants: dict[str, str] = field(default_factory=dict)
-    imports: dict[str, tuple[str, str]] = field(default_factory=dict)  # alias -> (module, name)
+    imports: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
 def _modules() -> dict[str, Module]:
@@ -73,7 +58,6 @@ def _functions(tree: ast.Module):
 
 
 def _owner(tree: ast.Module, call: ast.Call):
-    """The innermost function that holds the call."""
     best = None
     for fn in _functions(tree):
         if any(n is call for n in ast.walk(fn)):
@@ -100,7 +84,6 @@ class Reader:
         return None
 
     def resolve(self, mod: Module, fn, expr: ast.expr, depth: int = 0) -> set[str] | None:
-        """The kinds `expr` can be, or None when it cannot be read."""
         if depth > MAX_DEPTH:
             return None
         if isinstance(expr, ast.Constant) and isinstance(expr.value, str):
@@ -151,7 +134,7 @@ class Reader:
             if expr is None and index is not None and 0 <= index < len(call.args):
                 expr = call.args[index]
             if expr is None:
-                continue  # the caller keeps the default
+                continue
             got = self.resolve(mod, _owner(mod.tree, call), expr, depth + 1)
             if got is None:
                 return None
@@ -160,7 +143,6 @@ class Reader:
 
 
 def sent_kinds() -> Scan:
-    """Every notification kind the app sends, with the places that send it."""
     reader = Reader()
     scan = Scan()
     for mod in reader.modules.values():
@@ -175,7 +157,7 @@ def sent_kinds() -> Scan:
             elif name == "Notification":
                 expr = next((k.value for k in node.keywords if k.arg == "kind"), None)
             if expr is None or mod.name == "app.services.inbox":
-                continue  # inbox.py is the sender itself (notify_user writes what it is given)
+                continue
             where = f"{mod.name}:{node.lineno}"
             kinds = reader.resolve(mod, _owner(mod.tree, node), expr)
             if kinds is None:

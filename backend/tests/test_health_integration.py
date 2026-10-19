@@ -1,5 +1,3 @@
-"""Runs against the real docker compose services: `uv run pytest -m integration`."""
-
 import pytest
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient

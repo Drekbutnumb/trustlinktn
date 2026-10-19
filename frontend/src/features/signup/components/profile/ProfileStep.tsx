@@ -1,18 +1,5 @@
 "use client";
 
-/**
- * Step 3's body (docs/design/signup-desktop.dc.html, "Votre profil"): the account-type cards,
- * under them, for a store, the question "Votre boutique a-t-elle déjà une page ailleurs ?" with
- * its two tiles and what each one asks (the link of its page, or the name of a store born
- * here), the grid of fields (Nom complet privé,
- * Pseudo public with its live check, E-mail privé, Mot de passe + Confirmer), the password's
- * live check and "Créer mon compte". The card shell and its header are the step stack's.
- *
- * Everything comes from the one flow state (`useSignupFlow()`); every field reports its focus
- * (`setFocus`) so the monitor lights up where that data goes. Server refusals come back per
- * field (`fieldErrors`) and are said under their field; the field then takes the focus.
- * General errors (`formError`, `accountExists`) are said by the card's footer (step stack).
- */
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FocusEvent, type FormEvent } from "react";
 
@@ -30,7 +17,6 @@ import { useSignupFlow } from "../../hooks/useSignupFlow";
 import { STORE_NAME_MAX, type StoreNameStatus } from "../../rules";
 import type { SignupField } from "../../types";
 
-/** Visual order: where "Créer mon compte" sends the focus when something is missing. */
 const FIELD_ORDER: readonly SignupField[] = [
   "storeUrl",
   "storeName",
@@ -41,7 +27,6 @@ const FIELD_ORDER: readonly SignupField[] = [
   "passwordConfirm",
 ];
 
-/** Marks the elements that belong to a field (inputs, the eye toggle). */
 const FIELD_ATTR = "data-signup-field";
 
 type NoteTone = "faint" | "warn" | "error" | "ok";
@@ -67,7 +52,6 @@ const NOTE_BORDER: Record<NoteTone, FieldTone> = {
   ok: "ok",
 };
 
-/** The live hint under the store's name: its tone and its `storeName.hint.<key>` text. */
 const STORE_NAME_HINT: Record<
   StoreNameStatus,
   { tone: NoteTone; key: "empty" | "short" | "free" }
@@ -81,9 +65,7 @@ interface NicknameNote {
   tone: NoteTone;
   text: string;
   dot: boolean;
-  /** "Prendre @amira.tn" when the nickname is taken. */
   suggestion: string | null;
-  /** The check is running. */
   pending?: boolean;
 }
 
@@ -100,8 +82,6 @@ export function ProfileStep() {
   const { fields, fieldErrors, focus } = state;
   const isStore = state.accountType === "store";
 
-  // A refused submit: the first field the server named takes the focus (once per answer, so
-  // typing in another field never pulls the focus back).
   const wasSubmitting = useRef(state.submitting);
   useEffect(() => {
     if (wasSubmitting.current && !state.submitting) {
@@ -111,7 +91,6 @@ export function ProfileStep() {
     wasSubmitting.current = state.submitting;
   }, [state.submitting, fieldErrors, base]);
 
-  /** Focus in / out of a field: the monitor follows. Moving to another field skips the null. */
   const focusProps = (field: SignupField) => ({
     [FIELD_ATTR]: field,
     onFocus: () => actions.setFocus(field),
@@ -125,7 +104,6 @@ export function ProfileStep() {
   const describedBy = (...ids: (string | false | null | undefined)[]) =>
     ids.filter(Boolean).join(" ") || undefined;
 
-  // ---------- nickname: live status ----------
   function nicknameNote(): NicknameNote {
     const server = fieldErrors.nickname;
     const check = state.nicknameCheck;
@@ -177,7 +155,6 @@ export function ProfileStep() {
   }
   const nick = nicknameNote();
 
-  // ---------- store name (a store born here): live hint, then the server's word ----------
   const storeNameServer = fieldErrors.storeName;
   const storeNameNote: { tone: NoteTone; text: string } = storeNameServer
     ? { tone: "warn", text: errorText(storeNameServer) }
@@ -186,11 +163,8 @@ export function ProfileStep() {
         text: t(`storeName.hint.${STORE_NAME_HINT[derived.storeName].key}`),
       };
 
-  // ---------- password ----------
   const password = derived.password;
   const hasPassword = fields.password.length > 0;
-  // Only while typing the password itself (drawing): open during "Confirmer" it folded on the
-  // next click and moved the submit button under the pointer, losing the click.
   const inPassword = focus === "password";
   const showPanel = inPassword || (hasPassword && !password.allOk);
   const showCompact = !showPanel && hasPassword && password.allOk;
@@ -207,7 +181,6 @@ export function ProfileStep() {
       ? "ok"
       : "bad";
 
-  // ---------- e-mail: a typed address that does not look right, once the user moved on ----------
   const emailFormatHint =
     !fieldErrors.email &&
     fields.email.trim().length > 0 &&
@@ -482,7 +455,6 @@ export function ProfileStep() {
               type="button"
               aria-label={showPassword ? t("password.hide") : t("password.show")}
               data-slot="password-toggle"
-              // Keep the caret in the field when the eye is clicked.
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setShowPassword((shown) => !shown)}
               className="absolute end-[3px] top-[3px] flex size-11 items-center justify-center rounded-sm border-0 bg-transparent text-muted"
@@ -561,8 +533,6 @@ export function ProfileStep() {
         aria-describedby={derived.formValid ? undefined : ids.missing}
         data-slot="profile-submit"
         data-valid={derived.formValid}
-        // Keep the focus where it is on press: a blur here folds the password panel and would
-        // move this button before the click lands.
         onMouseDown={(event) => event.preventDefault()}
         className={cn(
           "relative flex h-[58px] items-center justify-center gap-2.5 overflow-hidden rounded-md border-0 bg-red font-display text-[18px] font-bold text-on-red tl-cta",

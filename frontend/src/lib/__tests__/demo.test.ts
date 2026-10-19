@@ -9,7 +9,6 @@ import { detect } from "@/lib/scan";
 describe("demo inputs", () => {
   it("are fictional stores the scanner reads as store links", () => {
     for (const [name, link] of Object.entries(DEMO_STORES)) {
-      // Demo data never names a real company: every handle ends with `.demo`.
       expect(link, name).toMatch(/\.demo$/);
       expect(detect(link, "buyer"), name).toMatchObject({ kind: "link", value: link });
     }
@@ -34,8 +33,6 @@ describe("demo inputs", () => {
   });
 
   it("match the Playwright fixture, which checks the pages against the real seed", () => {
-    // e2e/fixtures.ts keeps its own copy (it imports Playwright, so it is read as text here).
-    // Vitest runs from frontend/ (vitest.config.mts).
     const fixture = readFileSync(resolve(process.cwd(), "e2e/fixtures.ts"), "utf8");
     for (const value of [...Object.values(DEMO_STORES), ...Object.values(DEMO_NUMBERS)]) {
       expect(fixture, value).toContain(`"${value}"`);

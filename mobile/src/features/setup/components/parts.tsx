@@ -1,9 +1,3 @@
-/**
- * Small pieces the new-store screen shares (website setup.module.css looks + steps/parts.tsx):
- * the store's tint as a context, the line under a field and under a refused one, the store's
- * logo, a dashed notice, the governorate sheet. The kicker, the pills, the status chip and the
- * seal come from the kit and the brand pieces.
- */
 import { Image } from "expo-image";
 import { createContext, useContext, type ReactNode } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
@@ -16,11 +10,8 @@ import { absUrl, stepErrorKey, tintColors, type TintColors } from "../logic";
 import { initialsOf, labelOf } from "../web/data";
 import type { StoreReference } from "../web/api";
 
-/* ---------------------------------------------------------------- the tint */
-
 const TintContext = createContext<TintColors | null>(null);
 
-/** The store's tint for everything under it (the page's `--st` / `--stx`). */
 export function TintProvider({
   tint,
   children,
@@ -39,9 +30,6 @@ export function useTint(): TintColors {
   return own ?? tintColors(null, t.colors as unknown as Record<string, string>, t.mode);
 }
 
-/* ---------------------------------------------------------------- text bits */
-
-/** A quiet line under a field. */
 export function Note({
   children,
   tone = "faint",
@@ -56,7 +44,6 @@ export function Note({
   );
 }
 
-/** The line under a field the server (or a hint) refused (`setup.steps.errors.<code>`). */
 export function FieldError({ code, max }: { code: string | null | undefined; max?: number }) {
   const t = useTranslations("setup.steps.errors");
   if (!code) return null;
@@ -67,15 +54,11 @@ export function FieldError({ code, max }: { code: string | null | undefined; max
   );
 }
 
-/* ---------------------------------------------------------------- pills and chips */
-
-/** A grey bar where the page will show something not written yet (drawing `.skeleton`). */
 export function Bar({ width, height = 8 }: { width: ViewStyle["width"]; height?: number }) {
   const t = useTheme();
   return <View style={{ width, height, borderRadius: 4, backgroundColor: t.colors.line2 }} />;
 }
 
-/** A dashed notice with an icon (drawing `.ob-warn`): warn by default. */
 export function Notice({
   icon,
   tone = "warnText",
@@ -109,9 +92,6 @@ export function Notice({
   );
 }
 
-/* ---------------------------------------------------------------- the store's logo */
-
-/** The store's logo, or its initials on its deep tint (drawing `logoSm`, `avMock`). */
 export function StoreLogo({
   name,
   url,
@@ -153,12 +133,6 @@ export function StoreLogo({
   );
 }
 
-/* ---------------------------------------------------------------- the governorates */
-
-/**
- * The 24 governorates as pills in a sheet (the website opens them under a button): one tap picks
- * and closes. Used for the shop's governorate and for "Vous expédiez depuis".
- */
 export function GovernorateSheet({
   open,
   title,
@@ -196,7 +170,6 @@ export function GovernorateSheet({
   );
 }
 
-/** A button that looks like a field (drawing `.sp-in` with a pin): opens a picker. */
 export function PickerField({
   label,
   value,

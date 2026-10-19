@@ -17,16 +17,9 @@ const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** The strength of each line of the 5…1 spread. */
 const SPREAD = ["5", "4", "3", "2", "1"] as const;
 const SPREAD_OPACITY = [1, 0.6, 0.38, 0.24, 0.14];
 
-/**
- * "Fiche de faits" (drawing store-desktop `.sp-rec`): a record kept by TrustLinkTN, never by the
- * store — a ticket notched on both sides, the evidence state as a turning seal, then one small
- * instrument per number (orders by month, "comme sur la photo", reply time, buyers' rating).
- * Never the trust score.
- */
 export function FactsRecord({ facts }: { facts: Any }) {
   const t = useTranslations("store.facts");
   const tiers = useTranslations("tiers");
@@ -41,7 +34,6 @@ export function FactsRecord({ facts }: { facts: Any }) {
   const bars = monthBars((orders.by_month as { month: string; n: number }[] | undefined) ?? []);
   const minAnswers = num(pictured.min_answers) || 1;
   const ten = outOfTen(num(pictured.yes), num(pictured.answered), minAnswers);
-  // fewer answers than the setting: the two counts ("1 sur 2"), never a score out of ten
   const raw = rawCounts(num(pictured.yes), num(pictured.answered), minAnswers);
   const boxes = raw ? Math.min(raw.answered, 10) : 10;
   const filled = raw ? raw.yes : (ten ?? 0);
@@ -212,7 +204,6 @@ export function FactsRecord({ facts }: { facts: Any }) {
   );
 }
 
-/** The drawing's small type: `.dp-k` label, `.sp-rviz` instrument row, `.sp-rsub` line. */
 const K = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
 const VIZ = "mt-[11px] flex h-[34px] items-end gap-[3px]";
 const SUB = "m-0 mt-[9px] text-[12px] leading-[1.4] text-muted";

@@ -1,9 +1,3 @@
-/**
- * The screen's sticky footer: the reader's next step, under the thumb. It holds what the website
- * puts in the folded card's "what comes next" box and the composer's place — the turn's button
- * (Répondre, Répliquer, Ajouter la preuve, Ajouter une précision, Faire appel) with the clock, or
- * the answer to a settlement proposal (Accepter / Refuser).
- */
 import { View } from "react-native";
 
 import { Button, Icon, Text } from "@/components/ui";
@@ -26,7 +20,6 @@ export function ActionBar({
 }: {
   action: FooterAction;
   plan: NextPlan;
-  /** The proposal's outcome in words (a deal). */
   outcome: string | null;
   now: number;
   busy: "accept" | "decline" | null;

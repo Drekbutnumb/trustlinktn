@@ -4,18 +4,10 @@ import { useEffect, useState } from "react";
 
 import { api, unwrap } from "@/lib/api";
 
-/** How the account's store is verified: by its page elsewhere, or born on TrustLinkTN. */
 export type StoreKind = "social" | "native";
 
-/** One answer per account for the whole visit (the menu is on every page). */
 const cache = new Map<string, Promise<StoreKind | null>>();
 
-/**
- * Which tag the account button shows for a verified store (`GET /stores/mine`): a store born here
- * is "Vérifiée sur TrustLinkTN", never plain "Boutique vérifiée" (hard rule), even when it also
- * proved its pages elsewhere (they come back as `social` rows, linked to the store born here, and
- * its store page says "Vérifiée sur TrustLinkTN" too). Null while unknown or for a non-store.
- */
 export function storeKindOf(
   stores: readonly { active: boolean; verification_kind: string }[],
 ): StoreKind | null {

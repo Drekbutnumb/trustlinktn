@@ -1,11 +1,3 @@
-/**
- * What the verification sheet does (the website's `useWindowFlow`, on the phone): every button
- * calls the real API, then `refresh()` reads `GET /me/store` again and the new state comes back
- * through the props. The hook keeps only what the server cannot know: the action running now,
- * its error, the picked screenshot (from the phone's photos), the typed e-mail code, the short
- * "Copié ✓" / "renvoyé ✓" flashes, the place picked for the code. While the server reads the page
- * (`checking`) it asks again every 3 s (api map 6.1). Copy goes through expo-clipboard.
- */
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -47,9 +39,7 @@ export type WindowAction = "check" | "shot" | "code" | "resend" | "renew";
 export interface WindowError {
   action: WindowAction | "pick";
   line: ErrorLine | "rate_limited";
-  /** `rate_limited`: when the action may run again (ms epoch), null = "plus tard". */
   retryUntil: number | null;
-  /** When the error came (the countdown never counts from an older clock). */
   at: number;
 }
 
@@ -58,7 +48,6 @@ export interface PickedShot {
   file: UploadSource;
   name: string;
   size: number;
-  /** The phone's own file, for the small picture. */
   uri: string;
 }
 
@@ -71,9 +60,7 @@ export interface VerifyFlow {
   copied: boolean;
   resent: boolean;
   shot: PickedShot | null;
-  /** 0..1 while the screenshot goes up. */
   progress: number;
-  /** Largest screenshot, in Mo (reference `evidence_max_image_mb`, else the drawing's 10). */
   maxMb: number;
   code: string;
   setCode: (code: string) => void;
@@ -113,7 +100,6 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
   const challengeId = verification.challenge_id;
   const view = viewOf(store, local);
 
-  // The last code seen: a verified store's answer has `code: null`.
   const [lastCode, setLastCode] = useState<string | null>(verification.code);
   if (verification.code && verification.code !== lastCode) setLastCode(verification.code);
 
@@ -132,7 +118,6 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
     timers.current.push(setTimeout(() => set(false), FLASH_MS));
   }, []);
 
-  /* ---- while the page is read: ask again until the answer is there ---- */
   const polling = verification.state === "checking";
   useEffect(() => {
     if (!polling) return;
@@ -142,9 +127,7 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
       timer = setTimeout(async () => {
         try {
           await refreshRef.current();
-        } catch {
-          // asked again at the next tick
-        }
+        } catch {}
         if (alive) next();
       }, CHECK_POLL_MS);
     };
@@ -155,14 +138,12 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
     };
   }, [polling]);
 
-  // Verified while the sheet is open (the code was found, the e-mail confirmed): a success buzz.
   const wasDone = useRef(view === "done");
   useEffect(() => {
     if (view === "done" && !wasDone.current) buzz("success");
     wasDone.current = view === "done";
   }, [view]);
 
-  /** One action at a time; a failure becomes a line (unless `onError` says it is not one). */
   const running = useRef<WindowAction | null>(null);
   const run = useCallback(
     async (
@@ -199,9 +180,7 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
   const resync = useCallback(async () => {
     try {
       await refreshRef.current();
-    } catch {
-      // the error line already says what happened
-    }
+    } catch {}
   }, []);
 
   const check = useCallback(async () => {
@@ -345,15 +324,12 @@ export function useVerifyFlow(store: StoreSetup, refresh: () => Promise<StoreSet
       await Clipboard.setStringAsync(value);
       if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       flash(setCopied);
-    } catch {
-      // no clipboard: the code stays on screen to copy by hand
-    }
+    } catch {}
   }, [verification.code, flash]);
 
   return {
     view,
     busy,
-    // `store_already_verified` is shown as a screen, never as a line.
     error: local.taken && error?.action === "renew" ? null : error,
     place,
     setPlace,

@@ -13,10 +13,6 @@ import { ErrorLine } from "./parts";
 export type OriginalWord =
   "audited" | "openLarge" | "evidencePage" | "loadError" | "refresh" | "expired" | "alt";
 
-/**
- * An evidence original as staff see it: the API gives a short-lived link and logs the opening.
- * Never used on a public page. `over` is drawn on the image's top edge (e.g. the code to find).
- */
 export function OriginalImage({
   evidenceId,
   words,

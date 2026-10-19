@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The step stack of the sign-up page (docs/design/signup-desktop.dc.html, left column): the
- * accordion, the phone step and the code step, driven by the real flow (useSignupFlow) with the
- * API calls mocked. The profile and ending cards (part B) are stand-ins here: they only expose
- * the flow's actions so the stack can be taken to its end.
- */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +11,6 @@ import fr from "../../../../messages/fr.json";
 import { StepStack } from "../components/StepStack";
 import { SignupFlowProvider } from "../hooks/useSignupFlow";
 
-// next-intl's Link: pretend we are on the French sign-up page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/sign-up", useParams: () => ({ locale: "fr" }) };
@@ -35,7 +28,6 @@ vi.mock("@/lib/api/auth", async (importOriginal) => ({
   ...api,
 }));
 
-// Part B's cards: stand-ins that fill the profile and submit through the real flow.
 vi.mock("../components/profile/ProfileStep", async () => {
   const { useSignupFlow } = await import("../hooks/useSignupFlow");
   function ProfileStep() {
@@ -160,7 +152,6 @@ describe("step stack", () => {
       "false",
       "false",
     ]);
-    // First arrival: the field waits for the visitor, no focus stolen.
     expect(phoneInput()).not.toHaveFocus();
   });
 
@@ -171,7 +162,6 @@ describe("step stack", () => {
     expect(phoneInput()).toHaveValue("22 123");
     expect(screen.queryByText("Numéro complet")).toBeNull();
 
-    // A pasted number with its prefix.
     fireEvent.change(phoneInput(), { target: { value: "+216 22 123 456" } });
     expect(phoneInput()).toHaveValue("22 123 456");
     expect(screen.getByText("Numéro complet")).toBeInTheDocument();
@@ -206,7 +196,6 @@ describe("step stack", () => {
       "false",
     );
 
-    // Ready to type or paste the SMS code.
     expect(codeInput()).toHaveFocus();
     expect(codeInput()).toHaveAttribute("autocomplete", "one-time-code");
     expect(document.querySelectorAll('[data-slot="code-box"]')).toHaveLength(6);
@@ -301,7 +290,6 @@ describe("step stack", () => {
     expect(within(item("code")).getByText("confirmé")).toBeInTheDocument();
     expect(within(item("profile")).getByText("étape 3 / 3")).toBeInTheDocument();
     expect(screen.getByTestId("profile-step")).toBeInTheDocument();
-    // The number can still be changed from its strip.
     expect(screen.getByRole("button", { name: "Modifier le numéro" })).toBeInTheDocument();
   });
 
@@ -313,7 +301,6 @@ describe("step stack", () => {
     expect(await screen.findByText("Ce numéro a déjà un compte")).toBeInTheDocument();
     const signIn = screen.getByRole("link", { name: /Se connecter/ });
     expect(signIn).toHaveAttribute("href", ROUTES.signIn);
-    // The number never travels in the link.
     expect(signIn.getAttribute("href")).not.toContain("22123456");
     expect(screen.queryByText("Expire dans")).toBeNull();
 
@@ -344,7 +331,6 @@ describe("step stack", () => {
     const resend = await screen.findByRole(
       "button",
       { name: "Renvoyer le code" },
-      // The countdown ticks once a second: leave room for a loaded machine.
       { timeout: 5000 },
     );
     expect(resend).not.toHaveAttribute("aria-disabled");
@@ -352,7 +338,6 @@ describe("step stack", () => {
 
     fireEvent.click(resend);
     await waitFor(() => expect(api.signupStart).toHaveBeenCalledTimes(2));
-    // a new countdown starts (a loaded machine may already show the next second)
     expect(
       await screen.findByRole("button", { name: /^Renvoyer \((1:00|0:5\d)\)$/ }),
     ).toBeInTheDocument();
@@ -383,7 +368,6 @@ describe("step stack", () => {
       "true",
     );
     expect(item("profile").textContent).toContain("@amira.tn · acheteur");
-    // Done: the number can no longer be changed.
     expect(screen.queryByRole("button", { name: "Modifier le numéro" })).toBeNull();
   });
 

@@ -46,14 +46,6 @@ import { Bubble, DayChip, EventLine, type Message, type Translation } from "./St
 
 type Conv = ConversationStream["conversation"];
 
-/**
- * One conversation on the phone (drawing messages-desktop, the middle column; website
- * `ConversationView`): its head is the ticket of the order (with the order's five steps) or of the
- * product; the flow mixes the order's events with the messages, day by day; the composer sits above
- * the keyboard. The context column (the slip, the other side's facts, who sees what) opens as a
- * sheet from the head. Pull down at the top for older messages; a new look every 10 s while on
- * screen; opening it marks it read.
- */
 export function ConversationScreen({ id }: { id: string }) {
   const { isSignedIn, loading } = useMe();
   if (!isSignedIn) return loading ? <Loading /> : <SignedOut />;
@@ -96,13 +88,11 @@ function Conversation({ id }: { id: string }) {
   const [failed, setFailed] = useState(false);
   const [pulling, setPulling] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
-  // the message she reports: the ticket window opens on it (the website's `openTicket`)
   const [report, setReport] = useState<{ id: string; label: string } | null>(null);
   const [actions, setActions] = useState<Message | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const [translations, setTranslations] = useState<Record<string, Translation>>({});
   const list = useRef<FlatList<StreamRow>>(null);
-  // the newest message stays in view (open, sent, a new one) unless the reader scrolled up
   const stick = useRef(true);
   const lastMarked = useRef<string | null>(null);
 
@@ -123,7 +113,6 @@ function Conversation({ id }: { id: string }) {
     [id],
   );
 
-  // read: when it opens, and again when something new arrived while it is open
   const markSeen = useCallback(
     (d: ConversationStream | null) => {
       if (!d) return;
@@ -171,7 +160,6 @@ function Conversation({ id }: { id: string }) {
       setOlder((o) => [...page.items, ...o]);
       setOlderCursor(page.next_before ?? null);
     } catch {
-      // the older messages stay where they are; pulling again retries
     } finally {
       setPulling(false);
     }
@@ -243,9 +231,6 @@ function Conversation({ id }: { id: string }) {
       testID="conversation"
     >
       <KeyboardAvoidingView
-        // padding on Android too: the app is edge-to-edge (SDK 54+), so the window no longer
-        // shrinks for the keyboard by itself; where it still does, the overlap is 0 and no
-        // padding is added. The browser build has no keyboard to avoid.
         behavior={Platform.OS === "web" ? undefined : "padding"}
         style={{ flex: 1 }}
       >
@@ -372,7 +357,6 @@ function Conversation({ id }: { id: string }) {
   );
 }
 
-/** The conversation's ticket (drawing `.ms-head`): what it is about, with whom, the order's steps. */
 function Head({ conv, onContext }: { conv: Conv; onContext: () => void }) {
   const t = useTranslations("messages");
   const theme = useTheme();

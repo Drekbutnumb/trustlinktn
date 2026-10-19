@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * Step 1, the number (drawing: "Votre numéro"). The +216 box with the flag, the number typed as
- * `22 123 456`, "Numéro complet" once it has 8 digits, the red CTA looking disabled until then.
- * Enter sends too (a real form). Errors come from `POST /auth/signup/start`
- * (`phone_not_tunisian`, `invalid_identifier`, `rate_limited` with its countdown).
- */
 import { useTranslations } from "next-intl";
 import { useId, type ChangeEvent, type FormEvent } from "react";
 
@@ -19,10 +13,6 @@ import { COUNTRY_PREFIX, cleanPhone, formatPhone } from "../../rules";
 import styles from "../signup.module.css";
 import { StepError } from "./StepError";
 
-/**
- * The digits after an edit of the formatted field. Deleting one of the spaces leaves the same
- * digits (the field would look stuck), so it removes the digit before the caret instead.
- */
 export function editedPhone(previous: string, raw: string, caret: number | null): string {
   const digits = cleanPhone(raw);
   if (digits !== previous || raw.length >= formatPhone(previous).length) return digits;
@@ -32,7 +22,6 @@ export function editedPhone(previous: string, raw: string, caret: number | null)
 }
 
 export interface PhoneStepProps {
-  /** Focus the field when the card opens again ("Modifier", "Ce n'est pas mon numéro"). */
   autoFocus?: boolean;
 }
 
@@ -65,7 +54,6 @@ export function PhoneStep({ autoFocus = false }: PhoneStepProps) {
         <label htmlFor={inputId} className="text-[14px] font-bold">
           {t("label")}
         </label>
-        {/* A phone number reads left to right in every language: +216 box first. */}
         <div dir="ltr" className="flex gap-2.5">
           <div
             aria-hidden="true"

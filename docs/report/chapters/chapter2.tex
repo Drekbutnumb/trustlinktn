@@ -1,5 +1,3 @@
-% Chapter 2 - Requirements Analysis and Global Design (docs/report/OUTLINE.md).
-% References: chapters/bib-c2.tex (and c1-scrum-guide from bib-c1.tex). Diagrams: uml/src/c2-*.puml.
 
 \chapter{Requirements Analysis and Global Design}
 \label{chap:c2}
@@ -11,7 +9,6 @@ what the platform must do and how it is organized as a whole: the actors and the
 diagram, the product backlog and the planning of the six sprints, the global class diagram, and the technical
 architecture with its tools.
 
-% ======================================================================================
 \section{Requirements Specification}
 \label{sec:c2-requirements}
 
@@ -160,7 +157,6 @@ application. Storage uses the S3 API, and the whole system runs on one Windows c
 \end{longtable}
 \endgroup
 
-% ======================================================================================
 \section{Global Use Case Diagram}
 \label{sec:c2-usecases}
 
@@ -192,7 +188,6 @@ the communities and the work of the staff.
 Except \textit{Browse the Marché}, each use case of this part includes \textit{Authenticate}; these links are left
 out of the figure to keep it readable.
 
-% ======================================================================================
 \section{Project Management with Scrum}
 \label{sec:c2-scrum}
 
@@ -356,7 +351,6 @@ Chapter~3, Sprints 3 and 4 in Chapter~4, and Sprints 5 and 6 in Chapter~5.
   \label{fig:c2-gantt}
 \end{figure}
 
-% ======================================================================================
 \section{Global Class Diagram}
 \label{sec:c2-class}
 
@@ -396,7 +390,6 @@ both sides. A \texttt{Conversation} belongs to one buyer and always concerns a p
 \texttt{Post} may be published as a store. The other tables (image index, credibility, appeals, AI module, proof
 locker, \texttt{settings}, \texttt{outbox}, \texttt{audit\_log}) are detailed in the sprint chapters.
 
-% ======================================================================================
 \section{Global Technical Architecture}
 \label{sec:c2-architecture}
 
@@ -464,7 +457,7 @@ the scores. The architecture has five tiers.
 \begin{facts}
 \item \textbf{Presentation tier:} the Next.js website and the Expo application, which call the API only through a
   typed client generated from its OpenAPI description and hold no business rule.
-\item \textbf{Application tier:} the FastAPI application, whose 528 operations on 460 paths are validated by Pydantic
+\item \textbf{Application tier:} the FastAPI application, whose 530 operations on 462 paths are validated by Pydantic
   models; every error is returned as \texttt{\{error: \{code, message\}\}}, and each client translates the code.
 \item \textbf{Processing tier:} the arq worker with the outbox dispatcher, the jobs (evidence, ownership checks with a
   headless Chromium, image index, scores, notifications, AI analysis) and the scheduled jobs.
@@ -630,7 +623,6 @@ Overleaf\cite{c2-overleaf} (Figure~\ref{fig:c2-logo-git}).
   \end{minipage}
 \end{figure}
 
-% ======================================================================================
 \unnumberedsection{Conclusion}
 
 This chapter specified TrustLinkTN as a whole: six primary actors and three external systems, 23 functional

@@ -1,26 +1,12 @@
-/**
- * The dispute page's small rules, pure (tested in `__tests__/rules.test.ts`): text from masked
- * segments, counts per side, what the band says about time, the links the page offers.
- */
 import { ROUTES } from "@/lib/routes";
 
 import { DELIVERY_PROBLEM_TYPES } from "./data";
 import type { Entry, Proof, Proposal, Segment, Side, ThreadView } from "./types";
 
-/**
- * "Dans une communauté": the home's community composer, opened on this public dispute (its card
- * is embedded in the post and stays live). Only a public dispute has a case number to share.
- */
 export function communityShareHref(caseNumber: string): string {
   return `${ROUTES.home}?feed=community&share_dispute=${encodeURIComponent(caseNumber)}`;
 }
 
-/**
- * "Signaler la société de livraison": the claim window about a delivery company, linked to this
- * dispute (`related`), for a party of a dispute against a store about a parcel on its way
- * (`DELIVERY_PROBLEM_TYPES`). Null when not offered: not a party, the public view, a dispute
- * already about a company, another kind of problem, or no claim id.
- */
 export function deliveryReportHref(view: ThreadView, asPublic: boolean): string | null {
   const party = view.viewer === "reporter" || view.viewer === "store";
   if (!party || asPublic || !view.claimId || view.target?.kind === "company") return null;
@@ -28,10 +14,6 @@ export function deliveryReportHref(view: ThreadView, asPublic: boolean): string 
   return `${ROUTES.newClaim}?about=company&related=${encodeURIComponent(view.claimId)}`;
 }
 
-/**
- * What "Traduire" sends for an entry: the claim's title and its text, as the reader sees them (a
- * masked part stays "•••": the public text never leaves masked parts in clear).
- */
 export function translatableText(entry: Pick<Entry, "title" | "text">): string {
   return [entry.title ? segmentsText(entry.title, "•••") : "", segmentsText(entry.text, "•••")]
     .map((part) => part.trim())
@@ -39,7 +21,6 @@ export function translatableText(entry: Pick<Entry, "title" | "text">): string {
     .join("\n\n");
 }
 
-/** A text as one string; a masked span becomes the given word ("•••"). */
 export function segmentsText(segments: Segment[], mask: string): string {
   return segments.map((s) => (s.kind === "text" ? s.text : mask)).join("");
 }
@@ -47,11 +28,9 @@ export function segmentsText(segments: Segment[], mask: string): string {
 export interface SideStat {
   entries: number;
   proofs: number;
-  /** When the side last wrote (ISO), null if never. */
   last: string | null;
 }
 
-/** Entries and proofs per side, and when anything last moved on the thread. */
 export function sideStats(view: Pick<ThreadView, "blocks">): {
   buyer: SideStat;
   seller: SideStat;
@@ -79,7 +58,6 @@ export function sideStats(view: Pick<ThreadView, "blocks">): {
   return out;
 }
 
-/** What the band says about time: a message key under `dispute.deadline.*` and its values. */
 export type DeadlineKey =
   | "privateReporter"
   | "privateStore"
@@ -95,10 +73,6 @@ export type DeadlineKey =
 
 export type DeadlineLine = { key: DeadlineKey; values?: Record<string, string | number> } | null;
 
-/**
- * The band's time line, from the reader's place (drawing `deadlineText`): not public yet, closed,
- * whose turn and until when, or the deadline that passed.
- */
 export function deadlineOf(view: ThreadView, now: number): DeadlineLine {
   const party = view.viewer === "reporter" || view.viewer === "store";
   if (view.state === "private") {
@@ -117,7 +91,6 @@ export function deadlineOf(view: ThreadView, now: number): DeadlineLine {
   }
   const turn = view.turn;
   if (!turn?.awaited || !turn.until) return null;
-  // the reader's side: a store that filed sits on the seller side (adapters' sideOfRole)
   const reporterSide = view.reporterSide ?? "buyer";
   const respondentSide = reporterSide === "buyer" ? "seller" : "buyer";
   const mineSide =
@@ -135,7 +108,6 @@ export function deadlineOf(view: ThreadView, now: number): DeadlineLine {
   };
 }
 
-/** Every proof of the thread in order, with who gave it and when (the viewer's P1…Pn). */
 export function flatProofs(
   view: Pick<ThreadView, "blocks">,
 ): { proof: Proof; side: Side; at: string }[] {
@@ -161,18 +133,15 @@ export function originalsWaitForReview(view: Pick<ThreadView, "state">): boolean
   return view.state === "unverified" || view.state === "final_review";
 }
 
-/** Whole days between two ISO dates (at least 1: a dispute settled the same day took a day). */
 export function daysBetween(from: string, to: string): number {
   const ms = Date.parse(to) - Date.parse(from);
   return Number.isFinite(ms) ? Math.max(1, Math.ceil(ms / 86_400_000)) : 1;
 }
 
-/** How many turns the thread had (its `TOUR n` lines). */
 export function turnsOf(view: Pick<ThreadView, "blocks">): number {
   return view.blocks.filter((b) => b.type === "rule" && b.label === "turn").length;
 }
 
-/** The thread card's footer fact: a message key under `dispute.fact.*`. */
 export type FactKey =
   | "hidden"
   | "private"
@@ -185,7 +154,6 @@ export type FactKey =
   | "unverified"
   | "verified";
 
-/** The one fact the footer states about where the dispute stands (drawing `fact`). */
 export function factOf(view: ThreadView): FactKey {
   if (view.state === "private") {
     if (view.viewer !== "reporter") return "hidden";
@@ -200,7 +168,6 @@ export function factOf(view: ThreadView): FactKey {
   return view.state;
 }
 
-/** The folded card's next-step body: a message key under `dispute.next.*`. */
 export type NextTextKey =
   | "hiddenStore"
   | "hiddenPublic"
@@ -217,32 +184,26 @@ export type NextTextKey =
   | "limit"
   | "ending";
 
-/** What comes next for this reader, before words and clicks are attached (drawing `nx`). */
 export interface NextPlan {
   key: "hidden" | "deal" | "yours" | "waiting" | "waitingModerator" | "ending";
   text: NextTextKey;
   cta: "reply" | "answer" | "proof" | "add" | "appeal" | null;
   tone: "muted" | "red" | "warn" | "ending";
   icon: "padlock" | "deal" | "clock" | "check" | "scale";
-  /** The deadline the text names (ISO), if any. */
   until: string | null;
-  /** The proposal to answer or that waits (its outcome code). */
   outcome: string | null;
 }
 
-/** The reader's side on the thread (null: not a party, or a party looking at the public view). */
 export function sideOf(
   view: Pick<ThreadView, "viewer" | "reporterSide">,
   asPublic: boolean,
 ): Side | null {
   if (asPublic) return null;
-  // The real sides: a store that filed (about a buyer, or a delivery report) is the seller side.
   const reporter = view.reporterSide ?? "buyer";
   const respondent = reporter === "buyer" ? "seller" : "buyer";
   return view.viewer === "reporter" ? reporter : view.viewer === "store" ? respondent : null;
 }
 
-/** What comes next for the reader (folded card, composer, band): pure, from the thread's model. */
 export function nextPlan(view: ThreadView, asPublic: boolean): NextPlan {
   const side = sideOf(view, asPublic);
   const turn = view.turn;

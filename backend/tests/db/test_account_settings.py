@@ -1,10 +1,3 @@
-"""The settings page's account section (ACC-3): what she reads, and the changes that need no code
-(full name, language, nickname once every `nickname_change_days`).
-
-Hard rules under test: her full name, e-mail and phone are private (her own settings only); the
-nickname follows the sign-up's rules and changes once in a while; nothing secret is ever in a
-response; the whole change is checked before any part of it is written."""
-
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -47,19 +40,16 @@ async def user_of(session, acct) -> User:
     return await session.get_one(User, acct.user_id, populate_existing=True)
 
 
-# ---------- reading ----------
-
-
 async def test_the_settings_are_her_own_account_in_full(api, sms):
     a = await make_account(api, sms)
     s = await settings_of(api, a.headers)
     assert set(s) == SETTINGS_KEYS
     assert s["nickname"] == a.nickname
-    assert s["nickname_change_after"] is None  # never changed: now
+    assert s["nickname_change_after"] is None
     assert s["full_name"] == "Test Member"
-    assert s["email"] == a.email  # her own, decrypted
+    assert s["email"] == a.email
     assert s["email_verified"] is False
-    assert s["phone"] == PHONE  # her own number, E.164
+    assert s["phone"] == PHONE
     assert s["password_set"] is True and s["password_changed_at"]
     assert s["language"] == "fr"
     assert s["created_at"]
@@ -112,14 +102,10 @@ async def test_the_other_accounts_never_see_her_private_fields(api, sms):
     mine = await settings_of(api, b.headers)
     assert mine["email"] == b.email and mine["phone"] == SECOND_PHONE
     assert mine["full_name"] == "Test Member"
-    me = await api.get(f"{API}", headers=b.headers)  # the older /me keeps the phone masked
+    me = await api.get(f"{API}", headers=b.headers)
     assert me.json()["phone"] != SECOND_PHONE
-    # the settings of one account never carry the other one's data
     text = (await api.get(f"{API}/settings", headers=b.headers)).text
     assert a.email not in text and PHONE not in text
-
-
-# ---------- full name, language ----------
 
 
 async def test_the_full_name_is_cleaned_and_kept_encrypted(api, sms, session):
@@ -128,7 +114,7 @@ async def test_the_full_name_is_cleaned_and_kept_encrypted(api, sms, session):
     assert r.status_code == 200, r.text
     assert r.json()["full_name"] == "Amira Ben Salah"
     user = await user_of(session, a)
-    assert b"Amira" not in user.full_name_encrypted  # AES-GCM at rest, never in clear
+    assert b"Amira" not in user.full_name_encrypted
     assert decrypt_full_name(get_crypto(), user) == "Amira Ben Salah"
 
 
@@ -151,14 +137,11 @@ async def test_the_language_changes_and_an_unknown_one_is_refused(api, sms):
 
 async def test_a_change_sends_only_what_changes(api, sms):
     a = await make_account(api, sms)
-    r = await patch(api, a.headers)  # nothing: unchanged
+    r = await patch(api, a.headers)
     assert r.status_code == 200 and r.json()["full_name"] == "Test Member"
     r = await patch(api, a.headers, language=None, nickname=None, full_name=None)
     assert r.status_code == 200
     assert r.json()["language"] == "fr" and r.json()["nickname"] == a.nickname
-
-
-# ---------- nickname ----------
 
 
 async def test_a_nickname_changes_in_lowercase_and_starts_the_wait(api, sms, session):
@@ -172,7 +155,7 @@ async def test_a_nickname_changes_in_lowercase_and_starts_the_wait(api, sms, ses
     assert before + timedelta(days=29, hours=23) < wait < before + timedelta(days=30, hours=1)
     user = await user_of(session, a)
     assert user.nickname == "amira.b" and user.nickname_changed_at is not None
-    assert user.display_name == "amira.b"  # the older readers' mirror follows
+    assert user.display_name == "amira.b"
 
 
 async def test_a_second_change_too_soon_says_when(api, sms, session):
@@ -182,7 +165,7 @@ async def test_a_second_change_too_soon_says_when(api, sms, session):
     assert r.status_code == 409 and code(r) == "nickname_too_soon"
     next_at = datetime.fromisoformat(r.json()["error"]["next_at"])
     assert timedelta(days=29) < next_at - datetime.now(UTC) < timedelta(days=31)
-    assert (await settings_of(api, a.headers))["nickname"] == "first.name"  # unchanged
+    assert (await settings_of(api, a.headers))["nickname"] == "first.name"
 
     await session.execute(
         update(User)
@@ -218,7 +201,7 @@ async def test_the_wait_is_a_setting(api, sms, session):
 async def test_the_same_nickname_again_is_not_a_change(api, sms):
     a = await make_account(api, sms)
     assert (await patch(api, a.headers, nickname="first.name")).status_code == 200
-    r = await patch(api, a.headers, nickname="FIRST.name")  # in the wait, but nothing changes
+    r = await patch(api, a.headers, nickname="FIRST.name")
     assert r.status_code == 200
     assert r.json()["nickname"] == "first.name"
 
@@ -239,8 +222,8 @@ async def test_the_signup_rules_hold_for_a_new_nickname(api, sms):
         "ab": "nickname_invalid",
         "has space": "nickname_invalid",
         "x" * 21: "nickname_invalid",
-        "scammer.tn": "nickname_not_allowed",  # a label word
-        "22123456": "nickname_not_allowed",  # a phone number
+        "scammer.tn": "nickname_not_allowed",
+        "22123456": "nickname_not_allowed",
         "admin.tn": "nickname_reserved",
     }
     for nickname, expected in cases.items():
@@ -260,7 +243,6 @@ async def test_one_refused_part_writes_nothing_of_the_others(api, sms, session):
 
 
 async def test_an_account_without_a_nickname_picks_its_first_one_at_once(api, sms, session):
-    """Accounts made before the sign-up form have none: the wait starts with the first pick."""
     a = await make_account(api, sms)
     await session.execute(
         update(User).where(User.id == a.user_id).values(nickname=None, display_name=None)
@@ -271,7 +253,7 @@ async def test_an_account_without_a_nickname_picks_its_first_one_at_once(api, sm
     r = await patch(api, a.headers, nickname="my.first")
     assert r.status_code == 200 and r.json()["nickname"] == "my.first"
     user = await user_of(session, a)
-    assert user.display_name is None  # a display name she never had is not invented
+    assert user.display_name is None
 
 
 async def test_a_custom_display_name_is_not_overwritten_by_a_new_nickname(api, sms, session):
@@ -280,9 +262,6 @@ async def test_a_custom_display_name_is_not_overwritten_by_a_new_nickname(api, s
     await session.commit()
     assert (await patch(api, a.headers, nickname="new.name")).status_code == 200
     assert (await user_of(session, a)).display_name == "Amira B."
-
-
-# ---------- nothing secret ----------
 
 
 async def test_no_secret_is_in_any_response(api, sms, session):
@@ -307,10 +286,7 @@ async def test_no_secret_is_in_any_response(api, sms, session):
             assert secret not in text
         for word in ("hash", "password_hash", "ip_hash", "device_key", "token"):
             assert word not in text, word
-        assert not re.search(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", text)  # no address
-
-
-# ---------- the API's contract ----------
+        assert not re.search(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", text)
 
 
 def _routes() -> list[APIRoute]:
@@ -335,7 +311,7 @@ def test_openapi_names_summaries_and_errors():
         assert (route.description or "").startswith("Signed-in"), f"{route.name}: who can call it"
         if route.status_code != 204:
             assert route.response_model is not None, f"{route.name}: response_model"
-    assert len(ops) == len(routes)  # unique operation ids
+    assert len(ops) == len(routes)
     for name in (
         "getAccountSettings",
         "updateAccountSettings",
@@ -351,7 +327,7 @@ def test_openapi_names_summaries_and_errors():
     ):
         assert name in ops, name
     schemas = spec["components"]["schemas"]
-    assert not [n for n in schemas if n.startswith("app__")]  # one schema per model name
+    assert not [n for n in schemas if n.startswith("app__")]
     assert {"MySettingsOut", "MySessionsOut", "PhoneChangeStartOut"} <= set(schemas)
 
 

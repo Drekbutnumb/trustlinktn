@@ -1,13 +1,6 @@
-/**
- * The steps' pages (`data.ts`, shared with the phone app) as the website serves them. A path the
- * site sends on elsewhere is replaced by where it lands, so the guide knows when it has arrived
- * and never pushes a page it is already on: `/dashboard` opens on Aujourd'hui, `/communities` is
- * the home's communities view. Pure.
- */
 import { dashboardHref, ROUTES } from "@/lib/routes";
 
 export interface Place {
-  /** Locale-free (`usePathname()` of `@/i18n`). */
   pathname: string;
   query: Record<string, string>;
 }
@@ -17,7 +10,6 @@ const LANDS_ON: Record<string, string> = {
   [ROUTES.communities]: `${ROUTES.home}?feed=community`,
 };
 
-/** A step that shows one view of its page: "Filmez vos colis" is Mes preuves › Mes envois. */
 const VIEW_OF: Record<string, string> = {
   packing: `${ROUTES.proofs}?side=store`,
 };
@@ -32,8 +24,6 @@ export function webPlace(path: string, step?: string): Place {
   };
 }
 
-/** The page shown is the step's: the same path and the same query (a filter of another view is
- * another page: `/home?feed=community` is not the disputes feed). */
 export function isAt(place: Place, pathname: string, search: string): boolean {
   if (decodeURI(pathname) !== decodeURI(place.pathname)) return false;
   const here = new URLSearchParams(search);

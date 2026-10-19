@@ -1,16 +1,3 @@
-"""'Congés prévus' (Ma boutique > Réglages > Ouverture; holes 2026-10-16): a date range of Tunis
-days, both included. On the first day the store pauses itself (the same pause as the owner's switch:
-the store and its products stay visible, nobody can add them to a basket or place a new order, the
-orders already placed go on), and the day after the last one it reopens by itself.
-
-What paused a store is kept (`store_details.pause_source`: `owner` or `holiday`), so the end of the
-holidays only reopens a store the holidays paused: a store the owner paused herself stays paused.
-The owner resuming during her holidays ends them (the dates are cleared); closing the store clears
-them too. Every change writes a `store_detail_changes` row (`holidays`, `status`): history over
-overwrite. A worker run (`run_holidays`, every 15 minutes) applies the days; saving or clearing
-the dates applies them at once.
-"""
-
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -31,7 +18,7 @@ from app.services.store_settings.view import details_for_update, present
 from app.services.store_setup import StoreNotOpenError
 
 OPEN = "open"
-OWNER, HOLIDAY = "owner", "holiday"  # what paused a store (`store_details.pause_source`)
+OWNER, HOLIDAY = "owner", "holiday"
 
 
 class HolidaysInvalidError(ValidationFailedError):
@@ -72,8 +59,6 @@ def _in_holidays(details: StoreDetails, today: date) -> bool:
 def apply_holidays(
     session: AsyncSession, details: StoreDetails, today: date, by: uuid.UUID, now: datetime
 ) -> str | None:
-    """Pauses an open store inside its holidays, reopens a store its holidays paused once they are
-    over (or moved), clears dates that are over. Returns `paused`, `reopened` or None."""
     inside = _in_holidays(details, today)
     if inside and details.status == OPEN:
         details.status, details.paused_at, details.pause_source = PAUSED, now, HOLIDAY
@@ -100,10 +85,6 @@ class StoreHolidayService:
     async def plan(
         self, user: User, first_day: date, last_day: date, now: datetime | None = None
     ) -> StoreSettingsOut:
-        """Saves the holidays and applies them at once (a range that holds today pauses an open
-        store now). `409 store_not_open` (a store in preparation or closed), `422
-        holidays_invalid` (the last day before the first, a range over, too long, or a first day
-        in the past that is not the one already planned)."""
         ref = await require_my_verified_store(self.s, user)
         now = now or datetime.now(UTC)
         today = tunis_day(now)
@@ -133,7 +114,6 @@ class StoreHolidayService:
         return await present(self.s, self.crypto, ref)
 
     async def cancel(self, user: User, now: datetime | None = None) -> StoreSettingsOut:
-        """No holidays any more; a store they paused reopens now."""
         ref = await require_my_verified_store(self.s, user)
         now = now or datetime.now(UTC)
         details = await details_for_update(self.s, ref.profile.id, user)
@@ -146,9 +126,6 @@ class StoreHolidayService:
 
 
 async def run_holidays(session: AsyncSession, now: datetime | None = None) -> tuple[int, int]:
-    """The worker's run: pauses the open stores whose holidays hold today, reopens the ones their
-    holidays paused once these are over, clears dates that are over. Returns (paused, reopened);
-    the caller commits."""
     now = now or datetime.now(UTC)
     today = tunis_day(now)
     rows = await session.scalars(

@@ -17,11 +17,9 @@ OWNER = "98765432"
 STORE = "https://www.instagram.com/chic.store.tn/"
 BIO_TEXT = "Vêtements femme 🇹🇳 livraison 58 wilayas. " * 8
 
-# ---------- a tiny local website standing in for platform pages ----------
-
 
 class _Pages(BaseHTTPRequestHandler):
-    def log_message(self, *args):  # keep test output clean
+    def log_message(self, *args):
         pass
 
     def _send(self, status: int, body: str, headers: dict | None = None):
@@ -83,12 +81,9 @@ async def test_real_browser_keeps_visitor_posts_out_of_the_owner_text(site):
 
 
 async def test_real_browser_detects_blocks(site):
-    assert (await fetch_page(f"{site}/private")).result == "blocked"  # login wall
-    assert (await fetch_page(f"{site}/shell")).result == "blocked"  # empty app shell
+    assert (await fetch_page(f"{site}/private")).result == "blocked"
+    assert (await fetch_page(f"{site}/shell")).result == "blocked"
     assert (await fetch_page(f"{site}/missing")).result == "not_found"
-
-
-# ---------- ownership check flow (fake fetcher, real DB + storage) ----------
 
 
 def fake_fetcher(
@@ -166,7 +161,7 @@ async def test_check_is_idempotent(api, signup, session, checker_for):
     _, challenge = await start_and_request(api, signup)
     svc = checker_for(fake_fetcher("ok", "no code here"))
     assert await svc.run_check(challenge["id"]) == "pending"
-    assert await svc.run_check(challenge["id"]) == "ignored"  # not 'checking' anymore
+    assert await svc.run_check(challenge["id"]) == "ignored"
 
 
 async def test_check_attempts_are_capped(api, signup, session):
@@ -211,7 +206,6 @@ async def test_tiktok_bio_code_verifies(api, signup, session, checker_for):
         "bio": f"Livraison 58 wilayas | {challenge['code']}",
         "avatar_url": None,
     }
-    # TikTok's visible page is empty for visitors; the bio comes from the page data.
     fetcher = fake_fetcher("ok", "", profile=data)
     assert await checker_for(fetcher).run_check(challenge["id"]) == "verified"
 
@@ -292,7 +286,6 @@ async def test_store_bound_to_account_id_and_rename_detected(session, checker_fo
     await checker_for(fake_fetcher("ok", profile=account)).snapshot_profile(old_profile)
     assert old_profile.platform_internal_id == "7301"
 
-    # Weeks later the same account shows up under a new handle.
     new, _ = await identity.add("profile", "https://www.tiktok.com/@chic.store.2026")
     new_profile = await session.scalar(select(Profile).where(Profile.identifier_id == new.id))
     renamed = {**account, "handle": "chic.store.2026"}
@@ -323,14 +316,10 @@ async def test_recycled_handle_is_not_linked(session, checker_for):
         "avatar_url": None,
     }
     await checker_for(fake_fetcher("ok", profile=other_account)).snapshot_profile(profile)
-    assert profile.platform_internal_id == "1111"  # untouched, nothing linked
-
-
-# ---------- failures, recycled handles, short links, staff snapshots ----------
+    assert profile.platform_internal_id == "1111"
 
 
 def test_real_browser_works_on_the_dev_server_loop(site):
-    """`fastapi dev` (reload) runs on a SelectorEventLoop on Windows: still works."""
     import asyncio
     import sys
 
@@ -355,7 +344,6 @@ async def test_crashed_check_goes_back_to_pending(api, signup, session, checker_
     r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}", headers=owner)
     assert (r.json()["status"], r.json()["last_check_result"]) == ("pending", "error")
 
-    # Storage down while saving the snapshot: rolled back, still retryable.
     r = await api.post(f"/api/v1/stores/ownership/{challenge['id']}/check", headers=owner)
     assert r.json()["status"] == "checking"
 
@@ -368,7 +356,6 @@ async def test_crashed_check_goes_back_to_pending(api, signup, session, checker_
     await session.commit()
     ch = await session.get(OwnershipChallenge, challenge["id"])
     assert (ch.status, ch.last_check_result, ch.attempts) == ("pending", "error", 2)
-    # Only the first (failed fetch) snapshot exists; the broken one was rolled back.
     assert await session.scalar(select(func.count()).select_from(Snapshot)) == 1
 
 

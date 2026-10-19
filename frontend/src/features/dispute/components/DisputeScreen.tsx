@@ -45,7 +45,6 @@ import type { Entry } from "../types";
 import { useDispute, type DisputeData } from "../useDispute";
 import { DisputePage, type DisputeActions } from "./DisputePage";
 
-/** One dispute, by the parties' claim id or the public case number (route `/disputes/[id]`). */
 export function DisputeScreen({ id }: { id: string }) {
   const t = useTranslations("dispute.screen");
   const { state, reload } = useDispute(id);
@@ -113,7 +112,6 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
   const [appealed, setAppealed] = useState(false);
   const { claim, pub } = data;
   const auth = useAuth();
-  // A signed-in reader who is not a party can follow (and so keep) the public dispute.
   const canFollow = !claim && pub !== null && auth.isSignedIn;
   const caseNumber = pub?.case_number ?? null;
   const [following, setFollowingState] = useState(false);
@@ -130,7 +128,6 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     setFollowing(caseNumber, on).catch(() => setFollowingState(!on));
   };
 
-  // "Traduire": the AI module answers 404 when it is off, then the page stops offering it
   const locale = useLocale();
   const [translateOff, setTranslateOff] = useState(false);
   const translate = async (entry: Entry) => {
@@ -144,7 +141,6 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     }
   };
 
-  // The outside reader's card: the store's public level (its facts' evidence state) and its page
   const tiers = useTranslations("tiers");
   const slug = pub?.respondent.slug ?? null;
   const outsideReader = !claim && pub !== null;
@@ -160,8 +156,6 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
       ? tiers(`${levelCode}.label` as never)
       : null;
 
-  // "Signaler une info personnelle visible": the ticket window on this public dispute, named by
-  // its public link (no claim id is public); signing in first for a guest
   const { openTicket } = useTicketWindow();
   const router = useRouter();
   const publicLink = (path: string) =>
@@ -181,7 +175,6 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
       }
     : null;
 
-  // the database's names in the page's locale; the page's own words while the reference loads
   const lookups = useLookupWords();
   const labels: Labels = useMemo(
     () => ({
@@ -195,7 +188,6 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     [t, tk, lookups],
   );
 
-  // A party without its originals (or a reader who isn't one) sees the public version.
   const asPublic = !claim || (publicWanted && pub !== null);
   const view = useMemo(() => {
     const pubView = pub
@@ -207,7 +199,6 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
         : fromClaim(claim!, {
             labels,
             proofUrls: data.proofUrls,
-            // What only the public thread knows: the store's link, the order, the year.
             target: pubView?.target ?? null,
             order: pubView?.order ?? null,
             claimantSince: pubView?.claimantSince ?? null,
@@ -264,13 +255,11 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     pub && typeof window !== "undefined"
       ? `${window.location.origin}${disputeHref(pub.case_number)}`
       : null;
-  // "Dans une communauté" needs an account: a guest signs in first and lands on the composer
   const communityHref = pub
     ? auth.isSignedIn
       ? communityShareHref(pub.case_number)
       : signInHref(communityShareHref(pub.case_number))
     : null;
-  // "Copier le lien": the public link, or (a private claim) the parties' own page
   const copyUrl =
     shareUrl ??
     (claimId && typeof window !== "undefined" ? publicLink(disputeHref(claimId)) : null);

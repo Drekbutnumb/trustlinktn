@@ -1,14 +1,6 @@
-/**
- * Finding the part a step lights up: `data-guide="<anchor>"` on the real pages (one per anchor
- * per page), the first one shown wins. `data-guide-alt="<anchor>"` marks a stand-in used only
- * when the main part is not shown (the states legend lives in the home's right column, hidden
- * under 1180px: the first dispute's state badge stands in for it).
- */
-
 export const ANCHOR_ATTR = "data-guide";
 export const ALT_ATTR = "data-guide-alt";
 
-/** On screen in the layout (not `display: none`, not hidden, not a zero box). */
 export function isShown(el: Element): el is HTMLElement {
   if (!(el instanceof HTMLElement) || !el.isConnected) return false;
   const box = el.getBoundingClientRect();
@@ -25,11 +17,6 @@ export function queryAnchor(anchor: string, root: ParentNode = document): HTMLEl
   return null;
 }
 
-/**
- * The part once it is there (a page still loading its list): looks at every change of the page
- * (MutationObserver, at most once a frame) and every 200 ms (a part that only becomes visible),
- * gives up after `timeout` ms with `null`.
- */
 export function waitForAnchor(
   anchor: string,
   timeout: number,
@@ -66,7 +53,6 @@ export function waitForAnchor(
   });
 }
 
-/** Resolves when `test()` holds (checked every 50 ms) or after `timeout` ms; `false` if aborted. */
 export function waitUntil(
   test: () => boolean,
   timeout: number,
@@ -97,7 +83,6 @@ export const sleep = (ms: number, signal?: AbortSignal) =>
     });
   });
 
-/** The nearest ancestor that scrolls on its own (the home's right column), else `null`. */
 export function scrollBox(el: HTMLElement): HTMLElement | null {
   for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
     const { overflowY } = window.getComputedStyle(node);
@@ -110,7 +95,6 @@ export function scrollBox(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** Another window of the page is open (a dialog, a sheet): the guide waits its turn. */
 export function otherWindowOpen(): boolean {
   return (
     document.body.hasAttribute("data-scroll-locked") ||

@@ -1,19 +1,3 @@
-"""A store's reviews as the Avis tab draws them (build map REV-1, section 9c part I): the filter
-chips (all / with photos / not as described), the sort (newest, or "les plus utiles"), keyset
-paging and the count of each chip. The store page and the store's Réputation tab both read through
-here, so the two never disagree.
-
-- filters: `photos` = at least one photo a moderator checked (a waiting or hidden photo is not
-  public, so it does not count); `not_as_described` = the buyer said "pas comme annoncé" (an older
-  four-criteria row has no such answer, so it is never here);
-- sorts: `newest`, or `useful` = "utile" votes first, then newest. A vote that arrives between two
-  pages can move a row: the order is stable for readers who do not wait for it;
-- the counts say how many reviews each chip holds, whatever chip is on.
-
-Hard rules: only published reviews; "utile" only orders the list, it never touches tiers, facts or
-ratings.
-"""
-
 import uuid
 from collections.abc import Sequence
 from typing import Any
@@ -29,12 +13,10 @@ from app.services.reviews.shape import has_shown_photo_sql
 
 
 def published(profile_ids: Sequence[uuid.UUID]) -> tuple[Any, ...]:
-    """The reviews of these store profiles that are shown (not pending, not refused)."""
     return (StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
 
 
 def filter_clause(name: str) -> Any | None:
-    """SQL for one filter chip; None for `all`."""
     if name == "all":
         return None
     if name == "photos":
@@ -45,7 +27,6 @@ def filter_clause(name: str) -> Any | None:
 
 
 async def counts(session: AsyncSession, profile_ids: Sequence[uuid.UUID]) -> ReviewCountsOut:
-    """How many published reviews each filter holds."""
     row = (
         await session.execute(
             select(
@@ -68,10 +49,6 @@ async def page(
     cursor: str | None,
     size: int,
 ) -> tuple[list[Any], str | None]:
-    """One page of `stmt`: a select whose first column is the `StoreRating` (and any joins the
-    caller needs). Adds the published rule, the filter, the sort and the cursor; rows come back
-    as they were selected, with the `next_cursor` (null on the last page). A cursor from the other
-    sort is `422 invalid_cursor`."""
     stmt = stmt.where(*published(profile_ids))
     clause = filter_clause(filter_name)
     if clause is not None:

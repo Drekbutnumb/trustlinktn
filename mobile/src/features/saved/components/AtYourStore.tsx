@@ -1,8 +1,3 @@
-/**
- * "CHEZ VOUS" (a verified store; website: SavedScreen's AtYourStore, drawing saved-desktop): how
- * many times its own products were saved this week (`GET /me/store/saves-week`), the change from
- * the week before, and the way to "Ma boutique › Analyse". Counts only, never who saved.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -15,7 +10,6 @@ import { useTheme } from "@/theme";
 import { weekChange } from "../logic";
 import { savesWeek } from "../web/api";
 
-/** "Ma boutique › Analyse", on its reach part (the website's link). */
 export const REACH_HREF = `${dashboardHref("analysis")}?sub=reach`;
 
 export function AtYourStore({ version }: { version: number }) {
@@ -51,7 +45,6 @@ export function AtYourStore({ version }: { version: number }) {
         backgroundColor: t.colors.panel,
       })}
     >
-      {/* the dashed bar of the drawing, as on "Depuis votre dernière visite" */}
       <View
         pointerEvents="none"
         style={{ position: "absolute", top: 0, bottom: 0, start: 0, width: 4, gap: 5 }}

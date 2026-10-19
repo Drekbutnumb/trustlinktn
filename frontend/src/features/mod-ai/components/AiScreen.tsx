@@ -22,12 +22,6 @@ export interface Handoff {
   text: string;
 }
 
-/**
- * Moderation › IA (no drawing: built like "Ma boutique" and the other moderator pages): what the AI
- * proposed and on which evidence, its internal models, the router, the watcher's alerts and the
- * Derja glossary. The AI informs; the moderator decides. The part, the filters and the opened case
- * are in the address, so a link opens the same view.
- */
 export function AiScreen() {
   const t = useTranslations("modAi");
   const q = useAiQuery();
@@ -36,7 +30,6 @@ export function AiScreen() {
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const overview = useLoad("overview", (s) => getOverview(s));
   const open = useLoad("open-alerts", (s) => listAlerts({ status: "open" }, null, s, 200));
-  /** After a decision or "Actualiser": the numbers of the tabs and the open part read again. */
   const refresh = () => {
     setRound((n) => n + 1);
     overview.reload();

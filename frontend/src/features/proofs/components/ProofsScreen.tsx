@@ -29,12 +29,6 @@ import { KeepDialog, type KeepTarget } from "./KeepDialog";
 import { FileFacts, FileThumb, useKindName } from "./parts";
 import { RecorderDialog } from "./Recorder";
 
-/**
- * "Mes preuves" (`/proofs`; no drawing, built in the look of "Mes commandes"): the purchases of the
- * account with the proofs kept before any problem (the order confirmation, the receipt, the store
- * link and the day, the unboxing video filmed here with the server's time), and for a verified
- * store its orders' packing videos ("Mes envois"). Private; a file joins a claim in one tap.
- */
 export function ProofsScreen() {
   const t = useTranslations("proofs");
   return (
@@ -48,8 +42,6 @@ function Locker() {
   const t = useTranslations("proofs");
   const { me } = useMe();
   const store = !!me?.verified_store;
-  // `?side=store` opens "Mes envois" (the guide's "Filmez vos colis") until she picks a tab;
-  // a buyer has only her purchases
   const asked: Side = useSearchParams().get("side") === "store" ? "store" : "buyer";
   const [picked, setSide] = useState<Side | null>(null);
   const side: Side = store ? (picked ?? asked) : "buyer";
@@ -154,7 +146,6 @@ function Locker() {
           <Empty side={side} onAdd={() => setAdding(true)} />
         ) : (
           <>
-            {/* what "Niveau 1 · 2 · 3" on a file means, once above the list */}
             <p className="m-0 text-[12.5px] leading-normal text-muted" data-testid="proofs-levels">
               {t("levelsNote")}
             </p>
@@ -306,7 +297,6 @@ function PurchaseCard({
             {t(`source.${source}`)}
             {p.order && !storeSide ? ` · ${p.order.reference}` : ""}
           </p>
-          {/* a store's card is one of its shipments, never "its" purchase from itself */}
           <h2 className="m-0 mt-1 truncate font-display text-[19px] font-bold">
             {storeSide
               ? p.label ||

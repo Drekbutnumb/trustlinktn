@@ -1,7 +1,3 @@
-"""A store with something in every place of its inbox (section 9c, part J): an order conversation, a
-private question, a public question, a public comment and a review, each from another invented
-buyer, newest last. Another store has the same kinds of things and must never show."""
-
 import uuid
 from dataclasses import dataclass
 
@@ -44,12 +40,12 @@ class World:
     shop: Shop
     dress: Product
     skirt: Product
-    amira: Person  # the order conversation
-    salma: Person  # the private question
-    rim: Person  # the public question
-    hedi: Person  # the public comment
-    nour: Person  # the review
-    keys: dict[str, str]  # order, private, question, comment, review
+    amira: Person
+    salma: Person
+    rim: Person
+    hedi: Person
+    nour: Person
+    keys: dict[str, str]
 
 
 async def nick(session, user_id) -> str:
@@ -62,7 +58,6 @@ async def set_language(session, user_id, language: str) -> None:
 
 
 async def post_comment(api, person: Person, product, body: str, kind="comment", parent_id=None):
-    """A public comment or question under a product, through the API."""
     payload = {"body": body, "kind": kind, **({"parent_id": str(parent_id)} if parent_id else {})}
     r = await api.post(
         f"{API}/market/products/{product.id}/comments", json=payload, headers=person.headers
@@ -84,7 +79,6 @@ async def make_world(session, signup, verified_stores, api) -> World:
         people[name] = Person(headers, user_id)
     amira = Person(talk.headers, talk.user_id)
 
-    # oldest first: the review, the comment, the public question, the private question, the order
     order = await finished_order(session, shop, people["nour"].user_id, talk.product)
     rating = await rate(
         session,
@@ -123,8 +117,6 @@ async def make_world(session, signup, verified_stores, api) -> World:
 
 
 async def make_other_store(session, signup, verified_stores, api, buyers: list[Person]) -> dict:
-    """Another store with an order conversation, a comment and a review: none may show in
-    `world`'s inbox. Returns its headers and its keys."""
     other = await open_store(session, signup, verified_stores, name="Autre Boutique")
     product = await make_product(session, other.profile.id, other.user_id, name="Sac cabas")
     asker = buyers[0]

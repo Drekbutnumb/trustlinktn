@@ -13,10 +13,6 @@ import { TICKET_FILTERS } from "../data";
 
 type Row = TicketRow & Record<string, unknown>;
 
-/**
- * Mes tickets (drawing: paper tickets with a stub and a state stamp; one opens into its thread
- * with the moderator). "Nouveau ticket" opens the same window as "Contacter un modérateur".
- */
 export function TicketsSection() {
   const t = useTranslations("settings.tickets");
   const tm = useTranslations("settings.tickets2");
@@ -40,7 +36,6 @@ export function TicketsSection() {
     );
     return () => c.abort();
   }, []);
-  // "Voir plus": the next page of older tickets, added under the ones shown
   const more = async () => {
     if (!next) return;
     setLoadingMore(true);
@@ -49,7 +44,6 @@ export function TicketsSection() {
       setRows((x) => [...(x ?? []), ...(r.items as Row[])]);
       setNext(r.next_cursor);
     } catch {
-      // the button stays: she can try again
     } finally {
       setLoadingMore(false);
     }

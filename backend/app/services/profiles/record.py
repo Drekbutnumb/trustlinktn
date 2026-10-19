@@ -1,23 +1,3 @@
-"""The buyer's record and "Qui a regardé" (build map ACC-2).
-
-**The record** is facts over her orders in every store (`buyer_record.buyer_facts`, the
-one function a store's order page reads too), plus the reports a moderator reviewed against her
-number (seller to buyer claims: how many, how many different stores, how many she answered). Never a
-score, a label or a rank; never who reported; never the evidence; never a claim a moderator has not
-reviewed (a claim under review would reveal itself).
-
-Who reads it: she does (`GET /me/record`), and a store reads exactly the same thing through her
-profile inside an order confirmed with her (`public.py`), watermarked, with a logged display.
-
-**Qui a regardé** merges the logs, newest first, so she sees every store that looked, when, and why:
-- `order_contact_views` (the store of one of her orders displayed her record, her phone or her
-  address; the order page and the order's conversation write the same lines, the log does not say
-  which one, so both are `why = "order"`);
-- `lookups` with the purpose `buyer_check` and a watermark (a verified store checked her number and
-  got a buyer report): `why = "buyer_report"`. A moderator's check carries no watermark: not listed
-  (staff reading is audited elsewhere).
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -51,11 +31,10 @@ from app.services.paging import decode_cursor, encode_cursor, older_than
 from app.services.public_disputes import answered_sql
 from app.services.settings import get_setting
 
-NO_STORE = "TrustLinkTN"  # the name shown when a store can no longer be named (should not happen)
+NO_STORE = "TrustLinkTN"
 
 
 def record_number(user: User) -> str:
-    """A stable short code of her record ("TL-" + 6 characters), the same for every reader."""
     return f"TL-{user.id.hex[-6:].upper()}"
 
 
@@ -64,10 +43,7 @@ class RecordService:
         self.s = session
         self.crypto = crypto or get_crypto()
 
-    # ---------- the record ----------
-
     async def record(self, user: User, now: datetime | None = None) -> RecordOut:
-        """Her record, as she reads it and as a store reads it inside a confirmed order."""
         now = now or datetime.now(UTC)
         facts = await buyer_facts(
             self.s,
@@ -102,16 +78,13 @@ class RecordService:
         )
 
     async def reports(self, user: User) -> RecordReportsOut:
-        """Seller to buyer claims a moderator reviewed against her number (the same rule as the
-        buyer report a verified store gets): how many, how many different stores, how many she
-        answered."""
         try:
             cluster_id = await IdentityService(self.s, self.crypto).cluster_id_of(
                 user.phone_identifier_id
             )
         except AppError:
             return RecordReportsOut(reviewed=0, stores=0, answered=0)
-        answered = answered_sql()  # a reply, or an outcome she proposed or accepted
+        answered = answered_sql()
         rows = (
             await self.s.execute(
                 select(Claim.claimant_user_id, answered)
@@ -137,13 +110,9 @@ class RecordService:
             answered=sum(1 for _, replied in rows if replied),
         )
 
-    # ---------- Qui a regardé ----------
-
     async def views(
         self, user: User, cursor: str | None = None, limit: int = 20
     ) -> RecordViewPageOut:
-        """Who looked at her, newest first: every display of her record, phone or address by the
-        store of one of her orders, and every buyer report a verified store got on her number."""
         after = decode_cursor(cursor)
         rows = [
             *await self._order_views(user, after, limit),
@@ -197,9 +166,7 @@ class RecordService:
         stmt = select(Lookup).where(
             Lookup.result_cluster_id == cluster_id,
             Lookup.purpose == "buyer_check",
-            Lookup.watermark_code.is_not(
-                None
-            ),  # a buyer report was shown (a store, not a moderator)
+            Lookup.watermark_code.is_not(None),
             Lookup.user_id.is_not(None),
             Lookup.user_id != user.id,
         )
@@ -228,8 +195,6 @@ class RecordService:
         return out
 
     async def _stores_of(self, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, list]:
-        """For each looking account, its store periods (the store it ran when it looked: a store
-        sold since still counts, the log is history)."""
         if not user_ids:
             return {}
         periods = list(
@@ -257,9 +222,7 @@ class _Row:
 
 
 def _store_at(periods: list, at: datetime):
-    """The store the account ran at that time (the latest period started before it), else its
-    oldest one."""
-    for started, name, slug in periods:  # newest first
+    for started, name, slug in periods:
         if started <= at + timedelta(seconds=1):
             return name, slug
     return (periods[-1][1], periods[-1][2]) if periods else None

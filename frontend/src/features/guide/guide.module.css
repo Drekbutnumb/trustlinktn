@@ -1,15 +1,3 @@
-/*
- * The guide's motion (tokens only; globals.css stops every animation and transition under
- * prefers-reduced-motion, and the tour's own JavaScript glide stops too).
- *
- * - `.dim`: the cut-out fades in and out (`fill-opacity`) between pages;
- * - `.ring`: the 1px red ring around the lit part; `[data-pulse]` sends one soft wave outwards;
- * - `.card`: the popover arriving (fade and a 6px rise; the outer box carries the position);
- * - `.swap`: a step's words when the step changes;
- * - `.loading`: the thin line under "Ouverture de la page…";
- * - `.row`: the welcome's numbered steps, one after the other.
- */
-
 .hole {
   transition: fill-opacity var(--dur) var(--ease-out);
 }

@@ -1,6 +1,3 @@
-"""The user's own lists: sanctions, store verifications, notifications (paged), and the
-public store ratings pages."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -26,9 +23,6 @@ async def sanction(api, headers, user_id, kind, days=None):
     return r.json()
 
 
-# ---------- GET /me/sanctions ----------
-
-
 async def test_my_sanctions_active_past_and_appealable(api, signup, session):
     mod, _ = await staff(signup, session, MOD1)
     user, user_id = await signup(USER)
@@ -46,18 +40,17 @@ async def test_my_sanctions_active_past_and_appealable(api, signup, session):
     r = await api.get("/api/v1/me/sanctions", headers=user)
     assert r.status_code == 200, r.text
     got = {s["id"]: s for s in r.json()}
-    assert [s["id"] for s in r.json()] == [filing["id"], lookups["id"]]  # newest first
+    assert [s["id"] for s in r.json()] == [filing["id"], lookups["id"]]
     now_filing, past = got[filing["id"]], got[lookups["id"]]
     assert now_filing["kind"] == "filing_suspended" and now_filing["source"] == "staff"
     assert now_filing["reason"] == "Several claims without evidence"
     assert now_filing["active"] is True and now_filing["ends_at"] is not None
-    assert now_filing["appealable"] is False  # already appealed
+    assert now_filing["appealable"] is False
     assert now_filing["appeal_status"] == "open" and now_filing["appeal_id"]
     assert past["active"] is False and past["lifted_at"] is not None
     assert past["appealable"] is False and past["appeal_id"] is None
-    assert "created_by" not in now_filing and "lift_reason" not in past  # never who / notes
+    assert "created_by" not in now_filing and "lift_reason" not in past
 
-    # The user is told (the bell), with the id to find it.
     kinds = [
         (n.kind, n.payload)
         for n in await session.scalars(
@@ -68,7 +61,6 @@ async def test_my_sanctions_active_past_and_appealable(api, signup, session):
     ]
     assert ("sanction.imposed", {"sanction_id": filing["id"], "kind": "filing_suspended"}) in kinds
 
-    # Someone else never sees them.
     other, _ = await signup(OWNER)
     assert (await api.get("/api/v1/me/sanctions", headers=other)).json() == []
 
@@ -77,15 +69,12 @@ async def test_suspended_account_finds_its_sanction_to_appeal(api, signup, sessi
     admin, _ = await with_role(signup, session, ADMIN, "admin")
     user, user_id = await signup(USER)
     suspended = await sanction(api, admin, user_id, "account_suspended", days=7)
-    user, _ = await signup(USER)  # suspension signs out everywhere; sign in again
+    user, _ = await signup(USER)
 
     [item] = (await api.get("/api/v1/me/sanctions", headers=user)).json()
     assert item["id"] == suspended["id"] and item["appealable"] is True
     r = await appeal(api, user, "sanction", item["id"])
     assert r.status_code == 201, r.text
-
-
-# ---------- GET /me/ownership-challenges ----------
 
 
 async def test_my_store_verifications(api, signup, session):
@@ -118,16 +107,11 @@ async def test_my_store_verifications(api, signup, session):
     items = (await api.get("/api/v1/me/ownership-challenges", headers=owner)).json()
     assert (items[1]["appealable"], items[1]["appeal_id"]) == (False, appeal_id)
 
-    # Only mine.
     other, _ = await signup(USER)
     assert (await api.get("/api/v1/me/ownership-challenges", headers=other)).json() == []
 
 
-# ---------- notifications: pages, read-all ----------
-
-
 async def add_notifications(session, user_id, n):
-    """n notifications a minute apart; the first two share one instant (keyset tie)."""
     base = datetime.now(UTC) - timedelta(hours=1)
     session.add_all(
         Notification(
@@ -158,9 +142,8 @@ async def test_notifications_pages_and_read_all(api, signup, session):
         if cursor is None:
             break
     assert pages == 3 and sorted(seen) == list(range(7)) and len(seen) == 7
-    assert seen[:5] == [6, 5, 4, 3, 2]  # newest first (0 and 1 share a timestamp)
+    assert seen[:5] == [6, 5, 4, 3, 2]
 
-    # Without paging parameters: the older plain list (latest 100).
     old = (await api.get("/api/v1/me/notifications", headers=user)).json()
     assert isinstance(old, list) and len(old) == 7
 
@@ -174,13 +157,9 @@ async def test_notifications_pages_and_read_all(api, signup, session):
     page = (await api.get("/api/v1/me/notifications?limit=20", headers=user)).json()
     assert page["unread_count"] == 0 and all(n["read"] for n in page["items"])
     assert (await api.get("/api/v1/me", headers=user)).json()["unread_notifications"] == 0
-    # Only mine were marked.
     assert (await api.get("/api/v1/me", headers=other)).json()["unread_notifications"] == 2
     r = await api.post("/api/v1/me/notifications/read-all", headers=user)
     assert r.json()["marked"] == 0
-
-
-# ---------- public store ratings: next_cursor ----------
 
 
 async def test_public_ratings_pages_with_cursor(api, signup, session, verified_stores):
@@ -200,7 +179,6 @@ async def test_public_ratings_pages_with_cursor(api, signup, session, verified_s
                 packaging=3,
                 comment=f"rating {i}",
                 status="published",
-                # 0 and 1 in the same instant: the id breaks the tie.
                 created_at=base + timedelta(days=max(i, 1)),
             )
         )
@@ -213,7 +191,7 @@ async def test_public_ratings_pages_with_cursor(api, signup, session, verified_s
             delivery_time=1,
             communication=1,
             packaging=1,
-            status="pending",  # never listed
+            status="pending",
         )
     )
     await session.commit()
@@ -232,7 +210,6 @@ async def test_public_ratings_pages_with_cursor(api, signup, session, verified_s
     assert len(seen) == 5 and set(seen) == {f"rating {i}" for i in range(5)}
     assert seen[:3] == ["rating 4", "rating 3", "rating 2"]
 
-    # A cursor past the last item: an empty last page.
     last = await session.scalar(
         select(StoreRating)
         .where(StoreRating.status == "published")

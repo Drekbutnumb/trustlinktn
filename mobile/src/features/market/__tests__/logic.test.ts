@@ -54,7 +54,6 @@ describe("isAvailable", () => {
     expect(isAvailable(cells, {}, "size", "l")).toBe(true);
     expect(isAvailable(cells, { colour: "green" }, "size", "l")).toBe(false);
     expect(isAvailable(cells, { colour: "red" }, "size", "m")).toBe(false);
-    // the axis being picked does not limit itself
     expect(isAvailable(cells, { size: "m" }, "size", "l")).toBe(true);
   });
 });

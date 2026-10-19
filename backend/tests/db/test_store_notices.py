@@ -1,13 +1,3 @@
-"""A store's own notices (holes 2026-10-16): "Stock bas" (`product.low_stock`), "Le reversement du
-livreur" (`store.cash_waiting`) and the end of a verification by a page elsewhere
-(`store.verification_ending`, `store.verification_lapsed`), all through the outbox; the page each
-notification opens (services/push/links.py); the thresholds the landing page explains in
-`GET /reference`.
-
-Hard rules under test: ids and numbers only in the payloads (facts, never labels); only the owner
-of a store still verified is told about its stock and cash; once per crossing / parcel / end date.
-People and stores are invented."""
-
 import inspect
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -78,9 +68,6 @@ def assert_facts_only(payload: dict) -> None:
     assert "+216" not in text
 
 
-# ---------- wiring ----------
-
-
 def test_every_job_type_has_its_worker_function():
     for job_type, (name, to_kwargs) in OUTBOX.items():
         assert outbox.HANDLERS[job_type] == (name, to_kwargs)
@@ -115,26 +102,22 @@ def test_the_kinds_are_placed_with_their_sentences():
     cash = Plan(group=group_by_code("store", "cash"))
     text = notice_texts("store.cash_waiting", cash, "en", "", {"parcels": 3, "days": 7})[0]
     assert "3 delivered parcel(s)" in text and "7 days" in text
-    # a missing number: the group's plain sentence, never a "{left}" left in the message
     assert "{" not in notice_texts("product.low_stock", stock, "ar", "", {})[0]
-
-
-# ---------- "Stock bas" ----------
 
 
 def test_a_crossing_is_from_above_the_band_into_it_keeping_some():
     assert crossed(5, 2, 2) and crossed(3, 1, 2)
-    assert not crossed(2, 1, 2)  # already in the band
-    assert not crossed(5, 0, 2)  # sold out: another event
-    assert not crossed(5, 3, 2)  # still above
-    assert not crossed(2, 5, 2)  # a refill
+    assert not crossed(2, 1, 2)
+    assert not crossed(5, 0, 2)
+    assert not crossed(5, 3, 2)
+    assert not crossed(2, 5, 2)
 
 
 async def test_a_drop_that_keeps_stock_writes_the_check_and_the_owner_is_told_once(session, shop):
     robe = await make_product(session, shop.profile.id, shop.user_id, stock={("beige", "m"): 5})
     log_stock_crossing(session, robe, M, 5, 2, 2)
-    log_stock_crossing(session, robe, M, 2, 0, 0)  # sold out: no check row
-    log_stock_crossing(session, robe, M, 0, 4, 4)  # a refill: no check row
+    log_stock_crossing(session, robe, M, 2, 0, 0)
+    log_stock_crossing(session, robe, M, 0, 4, 4)
     await session.commit()
     checks = await rows(session, CHECK_JOB)
     assert [c.payload for c in checks] == [
@@ -148,7 +131,6 @@ async def test_a_drop_that_keeps_stock_writes_the_check_and_the_owner_is_told_on
     [note] = await told(session, shop.user_id, "product.low_stock")
     assert note.payload == {"product_id": str(robe.id), "options": M, "left": 2}
     assert_facts_only(note.payload)
-    # one more sold inside the band: no new crossing
     assert not await notify_low_stock(session, robe.id, M, 2, 1)
 
 
@@ -163,7 +145,6 @@ async def test_the_band_is_the_setting_of_the_moment(session, shop):
 
 async def test_a_cell_refilled_or_a_store_not_verified_any_more_tells_nobody(session, shop):
     robe = await make_product(session, shop.profile.id, shop.user_id, stock={("beige", "m"): 6})
-    # refilled since the drop: the cell is above the band again
     assert not await notify_low_stock(session, robe.id, M, 5, 2)
     await session.execute(
         update(ProductVariant).where(ProductVariant.product_id == robe.id).values(stock=1)
@@ -175,7 +156,6 @@ async def test_a_cell_refilled_or_a_store_not_verified_any_more_tells_nobody(ses
     )
     await session.commit()
     assert not await notify_low_stock(session, robe.id, M, 5, 1)
-    # a draft is not on sale: nobody is told about its grid
     draft = await make_product(
         session, shop.profile.id, shop.user_id, status="draft", stock={("beige", "m"): 1}
     )
@@ -185,24 +165,18 @@ async def test_a_cell_refilled_or_a_store_not_verified_any_more_tells_nobody(ses
     assert await told(session, shop.user_id, "product.low_stock") == []
 
 
-# ---------- "Le reversement du livreur" ----------
-
-
 async def test_cash_waiting_too_long_is_told_once_per_parcel_and_store_day(session, signup, shop):
     _, buyer_id = await buyer(session, signup)
     late = await carrier_order(session, shop, buyer_id, ago=10 * DAY, total="96.000")
-    await carrier_order(session, shop, buyer_id, ago=2 * DAY)  # not late yet
-    await carrier_order(  # paid back already
-        session, shop, buyer_id, ago=12 * DAY, remitted_at=datetime.now(UTC) - DAY
-    )
-    await carrier_order(session, shop, buyer_id, ago=12 * DAY, payment="transfer")  # no cash
+    await carrier_order(session, shop, buyer_id, ago=2 * DAY)
+    await carrier_order(session, shop, buyer_id, ago=12 * DAY, remitted_at=datetime.now(UTC) - DAY)
+    await carrier_order(session, shop, buyer_id, ago=12 * DAY, payment="transfer")
     now = datetime.now(UTC)
     assert await queue_cash_waiting(session, now=now) == 1
     await session.commit()
     [row] = await rows(session, "store.cash_waiting")
     assert row.payload["order_ids"] == [str(late.id)]
     assert row.payload["user_id"] == str(shop.user_id)
-    # the same day, the next day: nothing new to tell
     assert await queue_cash_waiting(session, now=now) == 0
     assert await queue_cash_waiting(session, now=now + DAY) == 0
 
@@ -217,9 +191,8 @@ async def test_cash_waiting_too_long_is_told_once_per_parcel_and_store_day(sessi
     }
     assert_facts_only(note.payload)
 
-    # another parcel crosses: told the next Tunis day, alone
     newer = await carrier_order(session, shop, buyer_id, ago=8 * DAY)
-    assert await queue_cash_waiting(session, now=now) == 0  # same day as the first row
+    assert await queue_cash_waiting(session, now=now) == 0
     assert await queue_cash_waiting(session, now=now + DAY) == 1
     await session.commit()
     assert (await rows(session, "store.cash_waiting"))[-1].payload["order_ids"] == [str(newer.id)]
@@ -247,9 +220,6 @@ async def test_a_store_not_verified_any_more_gets_no_cash_row(session, signup, s
     assert await queue_cash_waiting(session) == 0
 
 
-# ---------- the end of a verification ----------
-
-
 async def _period(session, profile_id) -> OwnershipPeriod:
     return await session.scalar(
         select(OwnershipPeriod).where(OwnershipPeriod.profile_id == profile_id)
@@ -262,7 +232,7 @@ async def test_the_owner_is_told_before_the_end_then_on_the_end(session, shop):
     period.valid_until = now + 3 * DAY
     await session.commit()
     assert await queue_verification_notices(session, now=now) == 1
-    assert await queue_verification_notices(session, now=now) == 0  # once per end date
+    assert await queue_verification_notices(session, now=now) == 0
     await session.commit()
     [row] = await rows(session, "store.verification_notice")
     assert row.payload["stage"] == "ending"
@@ -275,12 +245,11 @@ async def test_the_owner_is_told_before_the_end_then_on_the_end(session, shop):
     assert note.payload["days_left"] == 3
     assert_facts_only(note.payload)
 
-    later = now + 4 * DAY  # the end came
+    later = now + 4 * DAY
     assert await queue_verification_notices(session, now=later) == 1
     await session.commit()
     lapsed = (await rows(session, "store.verification_notice"))[-1]
     assert lapsed.payload["stage"] == "lapsed"
-    # the "ending" row run late tells nothing: the "lapsed" one does
     assert not await notify_verification(
         session, period.id, "ending", row.payload["valid_until"], now=later
     )
@@ -299,7 +268,7 @@ async def test_verified_again_meanwhile_tells_nobody(session, shop):
     await queue_verification_notices(session, now=now)
     await session.commit()
     [row] = await rows(session, "store.verification_notice")
-    period.valid_until = now + 90 * DAY  # a new check extended the same period
+    period.valid_until = now + 90 * DAY
     await session.commit()
     assert not await notify_verification(
         session, period.id, "ending", row.payload["valid_until"], now=now
@@ -324,9 +293,6 @@ def test_days_left_counts_whole_days():
     assert days_left(now + timedelta(days=3), now) == 3
     assert days_left(now + timedelta(hours=30), now) == 2
     assert days_left(now + timedelta(minutes=5), now) == 1
-
-
-# ---------- the thresholds of the landing page ----------
 
 
 async def test_the_reference_gives_the_thresholds_the_landing_explains(api, session):

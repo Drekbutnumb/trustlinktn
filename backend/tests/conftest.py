@@ -3,7 +3,6 @@ import os
 
 from app.core.config import ROOT_ENV_FILE
 
-# Unit tests must run without a .env (e.g. CI). Values are placeholders; nothing connects.
 if not ROOT_ENV_FILE.exists():
     _key = base64.b64encode(b"k" * 32).decode()
     for key, value in {

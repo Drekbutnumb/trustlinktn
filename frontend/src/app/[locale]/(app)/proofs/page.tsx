@@ -14,7 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title"), description: t("lead") };
 }
 
-/** "Mes preuves": the proof locker and the in-app recorder (no drawing; project-context 14). */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

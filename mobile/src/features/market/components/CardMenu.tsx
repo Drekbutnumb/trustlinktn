@@ -1,9 +1,3 @@
-/**
- * The ⋯ of a Marché card (drawing home-desktop; the website's CardMenu): "En parler dans une
- * communauté", "Copier le lien", the phone's own "Partager", "Suivre <boutique>" and "Signaler ce
- * produit". Following and reporting need an account; the store's own product offers neither. One
- * sheet for the whole list: the Marché says which card it is for.
- */
 import * as Clipboard from "expo-clipboard";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
@@ -25,10 +19,8 @@ export function CardMenuSheet({
   onReported,
   onClose,
 }: {
-  /** The card whose ⋯ was tapped (null = closed). */
   card: Card | null;
   signedIn: boolean;
-  /** Whether I follow its store, once known (cards carry no follow state: "Suivre" first). */
   follows: boolean;
   onFollow: (storeId: string, on: boolean) => void;
   onReported: (productId: string) => void;
@@ -39,7 +31,6 @@ export function CardMenuSheet({
   const [view, setView] = useState<"menu" | "report">("menu");
   const [copied, setCopied] = useState(false);
   const [shownFor, setShownFor] = useState<string | null>(null);
-  // a new card: back to the menu, nothing copied yet
   if ((card?.id ?? null) !== shownFor) {
     setShownFor(card?.id ?? null);
     setView("menu");
@@ -72,9 +63,7 @@ export function CardMenuSheet({
             try {
               await Clipboard.setStringAsync(url);
               setCopied(true);
-            } catch {
-              // the clipboard refused: nothing copied, nothing said
-            }
+            } catch {}
           },
         },
         {

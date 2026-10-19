@@ -13,7 +13,6 @@ import { ProductPreview } from "./ProductPreview";
 import { AuthorBlock, ReportsBlock, useReasonLabel } from "./ReportsBlock";
 import { ThreadContext } from "./ThreadContext";
 
-/** The kind of a reported item: a product, or a comment / a question under one. */
 export function kindOf(
   item: Pick<MarketReport, "target_type" | "kind">,
 ): "product" | "comment" | "question" {
@@ -21,11 +20,6 @@ export function kindOf(
   return item.kind === "question" ? "question" : "comment";
 }
 
-/**
- * One reported item of the Marché, opened: what it is and how long it waits, the comment and the
- * exchange around it, the product as buyers see it, every report, the account behind it. The
- * decision bar comes from the part (`bar`), sticky at the bottom of the case.
- */
 export function ReportCase({ item, bar }: { item: MarketReport; bar: ReactNode }) {
   const t = useTranslations("modMarket");
   const now = useNow();

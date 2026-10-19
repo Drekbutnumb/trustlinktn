@@ -24,10 +24,6 @@ import {
 } from "../api";
 import { SettingRow, useErrorText } from "./parts";
 
-/**
- * "Comptes que vous ne voulez plus voir" (ACC-7): their posts and comments no longer show to her.
- * Only what she reads changes: never a report, a fact or a dispute.
- */
 export function HiddenAccountsBlock() {
   const t = useTranslations("settings.privacy.hidden");
   const errorText = useErrorText(t("failed"));
@@ -116,7 +112,6 @@ export function HiddenAccountsBlock() {
   );
 }
 
-/** "Mes données" (ACC-7): one copy of everything kept on her, built by a job, kept 72 hours. */
 export function MyDataRow({ isStore }: { isStore: boolean }) {
   const t = useTranslations("settings.privacy.data");
   const format = useFormatter();
@@ -130,7 +125,6 @@ export function MyDataRow({ isStore }: { isStore: boolean }) {
     getExport(c.signal).then(setX, () => setX(null));
     return () => c.abort();
   }, [tick]);
-  // while the copy is being built, look again every few seconds
   useEffect(() => {
     if (status !== "queued") return;
     const id = window.setTimeout(() => setTick((n) => n + 1), 4000);
@@ -190,11 +184,6 @@ export function MyDataRow({ isStore }: { isStore: boolean }) {
   );
 }
 
-/**
- * The sensitive zone: a buyer deletes her account (14 days to change her mind: signing in brings it
- * back; her disputes stay, without her name); a store closes (products off the Marché, the facts,
- * reviews and disputes stay; 30 days to reopen; an SMS code).
- */
 export function DangerZone({
   isStore,
   nickname,

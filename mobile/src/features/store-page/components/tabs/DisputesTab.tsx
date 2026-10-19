@@ -24,14 +24,6 @@ import { storeDisputes } from "../../store/api";
 import { usePages, type ListPage } from "../../store/hooks";
 import { KeptBy, Masked, More } from "./parts";
 
-/**
- * "Litiges" (drawing store-desktop): the store's public disputes, each a public thread — the
- * story, the masked screenshots, the store's answer with its proofs and the outcome. Only masked
- * text shows here (names, numbers, addresses: a bar), the buyer is "Acheteur", the originals stay
- * private. The state chip describes the evidence (Non vérifié, Revue finale, Vérifié par un
- * modérateur); outcomes are facts, never won or lost. On top, three counts of the facts record,
- * kept by TrustLinkTN: the store can neither remove a dispute nor hide these.
- */
 export function DisputesTab({
   page,
   owner,
@@ -168,7 +160,6 @@ function DisputeCard({ d }: { d: Any }) {
   const type = str(d.type) ? lookups.type(str(d.type)) : null;
   const when = str(d.published_at) || str(d.filed_at);
   const id = str(d.case_number) || str(d.id);
-  // a withheld text (a label word) says so; an empty one is a dash (the website's "—")
   const text = (v: unknown, lines: number, empty: string | null): ReactNode =>
     isWithheld(v) ? (
       <Text size={13} lineHeight={19} numberOfLines={lines}>

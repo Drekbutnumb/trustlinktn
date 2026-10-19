@@ -1,50 +1,36 @@
-/**
- * "Ma boutique" › Messages, Livraison, Réputation, Analyse (+ Audience), Marché (+ Veille),
- * Réglages on the phone: the pure figures behind the website's screens
- * (frontend/src/features/dashboard/components/*), kept apart so they are tested. The words are
- * put on them in the components, with the website's namespaces.
- */
 import type { ThemeColors } from "@/theme";
 
 import type { Analysis, Board, MarketBoard, Reputation } from "./dashboard/api";
 import { DASH_TABS, TINT_VAR, type DashTabId } from "./shell/dashboard/data";
 
-/* ---------------------------------------------------------------- shared */
-
-/** A name in three languages ({fr, ar, en}) or a plain string, in the reader's language. */
 export function nameOf(name: unknown, locale: string): string {
   if (typeof name === "string") return name;
   const n = (name ?? {}) as Record<string, string | undefined>;
   return n[locale] ?? n.fr ?? "";
 }
 
-/** A masked public title ({text, masks}) or a plain string. */
 export function textOf(v: unknown): string {
   if (typeof v === "string") return v;
   const o = (v ?? {}) as { text?: unknown };
   return typeof o.text === "string" ? o.text : "";
 }
 
-/** "var(--step-blue)" -> "stepBlue" (the synced token names). */
 export function tokenOfVar(cssVar: string): keyof ThemeColors {
   const name = cssVar.replace(/^var\(--/, "").replace(/\)$/, "");
   return name.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
 }
 
-/** The colour of a tab's group (today red; selling amber; understanding blue; running mint). */
 export function tintOf(tab: DashTabId): keyof ThemeColors {
   const tint = DASH_TABS.find((x) => x.id === tab)?.tint ?? "red";
   return tokenOfVar(TINT_VAR[tint]);
 }
 
-/** An image URL the phone can load: the API's relative paths get the API's origin. */
 export function absoluteUrl(url: string | null | undefined, origin: string): string | null {
   if (!url) return null;
   if (/^(https?:|data:|blob:|file:)/i.test(url)) return url;
   return `${origin.replace(/\/+$/, "")}/${url.replace(/^\/+/, "")}`;
 }
 
-/** A `#rrggbb` token with an alpha (the website's `color-mix(... N%, transparent)`). */
 export function withAlpha(color: string, alpha: number): string {
   const m = /^#([0-9a-f]{6})$/i.exec(color.trim());
   if (!m) return color;
@@ -52,7 +38,6 @@ export function withAlpha(color: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.max(0, Math.min(1, alpha))})`;
 }
 
-/** Two letters of a name ("Chic Store" -> "CS", "ColisExpress" -> "CO"). */
 export function initials(name: string, words = false): string {
   if (!words) return name.slice(0, 2).toUpperCase();
   return name
@@ -63,14 +48,10 @@ export function initials(name: string, words = false): string {
     .join("");
 }
 
-/** part / all in whole percent (0 when nothing to count). */
 export function pct(part: number, all: number): number {
   return all ? Math.round((part / all) * 100) : 0;
 }
 
-/* ---------------------------------------------------------------- Livraison */
-
-/** The carriers this store uses come first (its parcels went through them these 90 days). */
 export function sortCarriers<T extends { code: string }>(
   rows: readonly T[],
   board: Board | null,
@@ -88,7 +69,6 @@ export interface CarrierStats {
   delivered_rate?: number | null;
 }
 
-/** The three public lines of a carrier card (delay, came back or refused, delivered first time). */
 export function carrierLines(
   s: CarrierStats,
 ): { key: "delay" | "returned" | "delivered"; n: number; bar: number }[] {
@@ -103,34 +83,27 @@ export function carrierLines(
   ];
 }
 
-/** The zones a store serves (a zone switched off is not listed). */
 export function servedZones<Z extends { served?: boolean | null }>(
   zones: readonly Z[] | null | undefined,
 ): Z[] {
   return (zones ?? []).filter((z) => z.served !== false);
 }
 
-/** A parcel on the way this long is shown in red (the website: amber; one accent on the phone). */
 export const TRANSIT_SLOW_DAYS = 5;
-
-/* ---------------------------------------------------------------- Réputation */
 
 export type MonthState = "open" | "clear" | "quiet";
 
-/** A month of the strip: a dispute still open, a month with activity and none open, or quiet. */
 export function monthState(m: Reputation["months"][number]): MonthState {
   if (m.disputes_opened > m.disputes_resolved) return "open";
   return m.orders_finished || m.disputes_resolved ? "clear" : "quiet";
 }
 
 export const MONTH_TONE: Record<MonthState, keyof ThemeColors> = {
-  // one accent on the phone: red while a dispute waits, the calm months neutral
   open: "redText",
   clear: "muted",
   quiet: "line",
 };
 
-/** The public tier's code (the API gives it as a code or as `{code}`). */
 export function tierCodeOf(raw: unknown): string | null {
   if (typeof raw === "string") return raw;
   const code = (raw as { code?: unknown } | null)?.code;
@@ -146,15 +119,11 @@ export interface PublicFacts {
   disputes?: { public: number; answered: number; resolved: number };
 }
 
-/** The public disputes: all, resolved with the buyer, still open. */
 export function disputeCounts(f: PublicFacts): { all: number; resolved: number; open: number } {
   const d = f.disputes ?? { public: 0, answered: 0, resolved: 0 };
   return { all: d.public, resolved: d.resolved, open: Math.max(0, d.public - d.resolved) };
 }
 
-/* ---------------------------------------------------------------- Réglages */
-
-/** "Vos pages": one line per page, the newest challenge of each page counts (the API lists newest first). */
 export function onePerPage<P extends { store: { url: string } }>(pages: readonly P[]): P[] {
   const seen = new Set<string>();
   return pages.filter((p) => {
@@ -164,17 +133,13 @@ export function onePerPage<P extends { store: { url: string } }>(pages: readonly
   });
 }
 
-/** A governorate added to or taken out of "appeler avant d'expédier vers…". */
 export function toggleCode(codes: readonly string[], code: string): string[] {
   return codes.includes(code) ? codes.filter((c) => c !== code) : [...codes, code];
 }
 
-/* ---------------------------------------------------------------- Analyse */
-
 export const QUESTIONS = ["loss", "sells", "pictured", "carrier"] as const;
 export type Question = (typeof QUESTIONS)[number];
 
-/** The figures of the "Commandes par jour" card and of the four tiles. */
 export function analysisFigures(a: Analysis, compare: boolean) {
   const total = a.per_day.reduce((n, d) => n + d.orders, 0);
   const before = a.per_day.reduce((n, d) => n + d.previous, 0);
@@ -199,7 +164,6 @@ export function analysisFigures(a: Analysis, compare: boolean) {
     most,
     mostHour,
     peak,
-    /** views that became orders, in % with one decimal (null: no view yet) */
     convert: seen ? Math.round((sold / seen) * 1000) / 10 : null,
     parcels,
     avgDays,
@@ -207,16 +171,13 @@ export function analysisFigures(a: Analysis, compare: boolean) {
   };
 }
 
-/** One row of an answer's bars: the label, the bar (0-100) and its value; `note` in bold. */
 export interface BarRow {
   k: string;
   bar: number;
-  /** what the value says, filled with words by the screen */
   v: { key: string; values?: Record<string, string | number> } | string;
   note?: { key: string; values?: Record<string, string | number> };
 }
 
-/** "Où est-ce que je perds de l'argent ?": the governorates where parcels come back, the reasons. */
 export function lossAnswer(a: Analysis, locale: string) {
   const govs = a.losses.by_governorate.filter((g) => g.sent > 0);
   const worstRate = Math.max(0.0001, ...govs.map((g) => g.returned / g.sent));
@@ -242,13 +203,11 @@ export function lossAnswer(a: Analysis, locale: string) {
     reasons,
     ruleOn: (a.losses.call_rule_on ?? []).length > 0,
     worst: worst ? { name: nameOf(worst.name, locale), n: oneIn(worst) } : null,
-    /** one dot per parcel sent (at most 120), the ones that came back last */
     dots,
     backDots: Math.min(dots, a.losses.returned),
   };
 }
 
-/** "Qu'est-ce qui se vend ?": the best seller, views → orders (best rate first), the saves. */
 export function sellsAnswer(a: Analysis) {
   const best = [...a.sells].sort((x, y) => y.orders - x.orders)[0];
   const rate = (s: Analysis["sells"][number]) => (s.views ? s.orders / s.views : 0);
@@ -273,7 +232,6 @@ export function sellsAnswer(a: Analysis) {
   return { best: best && best.orders ? best.name : null, views, saves };
 }
 
-/** "Est-ce comme sur la photo ?": per product, the share of "yes". */
 export function picturedAnswer(a: Analysis): BarRow[] {
   return a.pictured.products
     .filter((p) => p.yes + p.no > 0)
@@ -285,7 +243,6 @@ export function picturedAnswer(a: Analysis): BarRow[] {
     }));
 }
 
-/** "Mon livreur est-il fiable ?": per carrier, its parcels, the share that came back, the delay. */
 export function carrierAnswer(a: Analysis) {
   return a.carriers.map((c) => ({
     name: c.name,
@@ -297,16 +254,12 @@ export function carrierAnswer(a: Analysis) {
   }));
 }
 
-/** A bar never vanishes (3 % at least) nor overflows. */
 export function barWidth(v: number): number {
   return Math.max(3, Math.min(100, v));
 }
 
-/* ---------------------------------------------------------------- Marché */
-
 type PriceItem = MarketBoard["prices"][number];
 
-/** The product shown under "Les prix": the picked one, else the first with close products. */
 export function pickPriceItem(
   items: readonly PriceItem[],
   pick: string | null,
@@ -314,7 +267,6 @@ export function pickPriceItem(
   return items.find((x) => x.product_id === pick) ?? items.find((x) => x.close.length) ?? items[0];
 }
 
-/** Where my price sits among the close products of other stores (public prices only). */
 export function pricePosition(p: PriceItem) {
   const mine = Number(p.price);
   const prices = p.close.map((c) => Number(c.price));
@@ -350,7 +302,6 @@ export interface BenchRow {
   better?: boolean | null;
 }
 
-/** A bench row on its range (low = 10th percentile, high = 90th), kept inside 4-96 %. */
 export function benchPlaces(r: BenchRow): { mine: number; median: number } | null {
   if (r.under_five || r.median == null || r.mine == null) return null;
   const lo = r.low ?? 0;
@@ -359,45 +310,35 @@ export function benchPlaces(r: BenchRow): { mine: number; median: number } | nul
   return { mine: at(r.mine), median: at(r.median) };
 }
 
-/** How many points a percent row is from the median (0 for the other units). */
 export function benchGap(r: BenchRow): number {
   return r.unit === "percent" && r.mine != null && r.median != null
     ? Math.round(Math.abs(r.mine - r.median))
     : 0;
 }
 
-/** A hashtag's trend colour: up in the text colour, down or flat muted (the sign says which). */
 export function trendTone(percent: number | null | undefined): keyof ThemeColors {
   const p = percent ?? 0;
   return p > 0 ? "text" : "muted";
 }
 
-/** "+12 %", "−4 %" or nothing (no week before). */
 export function trendText(percent: number | null | undefined): string {
   if (percent == null) return "";
   return ` (${percent > 0 ? "+" : ""}${percent} %)`;
 }
 
-/** A dot's colour in the products row of "Les prix". */
 export function positionTone(position: PriceItem["position"]): keyof ThemeColors {
-  // one accent on the phone: red for a price above the market (worth a look), the rest neutral
   return position === "above" ? "redText" : position === "below" ? "muted" : "lineHi";
 }
 
-/* ---------------------------------------------------------------- holes 2026-10-16 */
-
-/** "Voir plus": the next page under the first one, a row already shown kept once (by `key`). */
 export function appendPage<T, K>(now: readonly T[], next: readonly T[], keyOf: (row: T) => K): T[] {
   const seen = new Set(now.map(keyOf));
   return [...now, ...next.filter((x) => !seen.has(keyOf(x)))];
 }
 
-/** The trust card's image of a format (QR for the bio card, the square post, the story PNG). */
 export function cardImageUrl(origin: string, slug: string, image: "qr" | "post" | "story"): string {
   return `${origin.replace(/\/+$/, "")}/api/v1/public/cards/${encodeURIComponent(slug)}/${image}.png`;
 }
 
-/** A card preview's size on the phone: the drawn size, narrowed to the room there is. */
 export function fitPreview(
   shape: { w: number; h: number },
   room: number,
@@ -406,7 +347,6 @@ export function fitPreview(
   return { width, height: Math.round((width * shape.h) / shape.w) };
 }
 
-/** The link the card's footer shows (without the scheme), or null before a card exists. */
 export function cardLink(url: string | null | undefined): string | null {
   return url ? url.replace(/^https?:\/\//, "") : null;
 }
@@ -421,10 +361,6 @@ export interface WeeklyPreviewLike {
   cash_waiting: string;
 }
 
-/**
- * "Ce que vous recevrez lundi à 9 h": the five lines of the Monday summary as its words say them
- * (`dashboard.settings.monday.lines.*`), with the values each one takes.
- */
 export function mondayLines(
   p: WeeklyPreviewLike,
   locale: string,
@@ -456,7 +392,6 @@ export function mondayLines(
   ];
 }
 
-/** "Congés prévus": the days the form starts from (the planned ones, else today to in 3 days). */
 export function holidayDraft(
   planned: { first_day: string; last_day: string } | null | undefined,
   today: string,
@@ -467,7 +402,6 @@ export function holidayDraft(
     : { first: today, last: inThree };
 }
 
-/** A late or returned parcel can be reported: the claim window about its delivery company. */
 export function reportCompanyHref(newClaim: string, orderId: string): string {
   return `${newClaim}?order=${encodeURIComponent(orderId)}&about=company`;
 }

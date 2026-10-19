@@ -9,7 +9,6 @@ import {
   PLATFORM_RULES,
 } from "../detect";
 
-/** Types a string one character at a time through the formatter, as the box does. */
 function typeInto(text: string, start = ""): string {
   let value = start;
   for (const char of text) value = formatPhoneInput(value + char, value);

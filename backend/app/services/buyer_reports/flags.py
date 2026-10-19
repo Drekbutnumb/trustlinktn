@@ -1,17 +1,3 @@
-"""The nightly scan of buyer checks, and the staff queue it fills.
-
-`scan()` (the nightly job, through the outbox): for each account that was shown buyer reports in
-the last `buyer_check_flag_days`, its checks are compared with its orders of the same days (order
-book and Marché). At least `buyer_check_flag_min_checks` checks and more than
-`buyer_check_flag_ratio` times its orders (at least 1) -> a flag waits for a moderator. One open
-flag per account: a later scan refreshes its numbers. Never raised for an account whose buyer
-reports are revoked now, nor again within `buyer_check_flag_cooldown_days` after a moderator
-cleared one. A flag is a fact for staff, never shown to anyone else, never a label.
-
-A moderator clears a flag (written reason: the checks were explained) or revokes the account's
-buyer reports (`revoke.py`, which closes the flag as `revoked`). Decided flags stay (history).
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -43,7 +29,7 @@ class FlagView:
     flag: BuyerCheckFlag
     account: User | None
     store: StoreLine | None
-    numbers: AccountNumbers  # as the last scan counted them
+    numbers: AccountNumbers
     revocation: UserSanction | None
     decided_by: User | None
 
@@ -55,7 +41,6 @@ async def over_threshold(session: AsyncSession, numbers: AccountNumbers) -> bool
 
 
 async def scan(session: AsyncSession, now: datetime | None = None) -> int:
-    """Flags (or refreshes) the accounts over the threshold. Returns the new flags."""
     now = now or datetime.now(UTC)
     days = int(await get_setting(session, "buyer_check_flag_days"))
     min_checks = int(await get_setting(session, "buyer_check_flag_min_checks"))
@@ -77,7 +62,7 @@ async def scan(session: AsyncSession, now: datetime | None = None) -> int:
             .where(BuyerCheckFlag.user_id == user_id, BuyerCheckFlag.status == "open")
             .with_for_update()
         )
-        if open_flag is not None:  # still waiting: the newest numbers
+        if open_flag is not None:
             _count(open_flag, numbers, now)
             continue
         if not await over_threshold(session, numbers):
@@ -115,7 +100,6 @@ def _count(flag: BuyerCheckFlag, numbers: AccountNumbers, now: datetime) -> None
 async def list_flags(
     session: AsyncSession, status: str = "open", limit: int = 50
 ) -> tuple[list[FlagView], int]:
-    """The flags of one state, newest first, and how many are open."""
     status = status if status in STATUSES else "open"
     flags = list(
         await session.scalars(
@@ -156,7 +140,6 @@ async def list_flags(
 async def clear(
     session: AsyncSession, actor: User, flag_id: uuid.UUID, reason: str
 ) -> BuyerCheckFlag:
-    """A moderator found the checks explained: the flag closes (kept, with the reason)."""
     why = clean_reason(reason)
     flag = await session.get(BuyerCheckFlag, flag_id, with_for_update=True)
     if flag is None:

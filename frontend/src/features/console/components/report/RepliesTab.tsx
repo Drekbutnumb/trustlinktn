@@ -1,18 +1,5 @@
 "use client";
 
-/**
- * "Réponses": the store's response record on the reviewed reports, as the API gives it
- * (`StoreFactsOut.answered` / `settled`, `SideOut.by_status` / `by_outcome`).
- *
- * The drawing shows one case ("0 réponse sur 3", every claim closed as not answered). The
- * other cases say what is true for them:
- * - nothing reviewed yet: no "0 réponse sur 0", a neutral line instead;
- * - claims settled by agreement are named next to the replies;
- * - "La boutique peut encore répondre…" only while a claim is closed as not answered (the
- *   only status a late reply reopens);
- * - the reply window is the one of the reviewed claim types (`GET /reference`), a range when
- *   they differ, nothing when the reference has not answered.
- */
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 

@@ -1,17 +1,3 @@
-"""The public product page (CAT-8): one product with everything a reader needs to decide, and the
-save button.
-
-What it shows: all the photos (with the photo facts: "also seen earlier on another store", a fact,
-never a verdict), the sheet, the options with what is in stock (never the exact stock: "plus que 2"
-under `product_low_stock`), the price history, the promotion, what delivery to the reader's
-governorate costs and the total given to the delivery person, the store (name, page, how verified,
-evidence tier, its numbers), the number of comments, six other products of the store.
-
-`as_pictured` ("reçu comme sur la photo"): the shown answers of the buyers who received it, from
-`market_as_pictured_min_answers` answers; the store can never change it. `buyer_photos` ("Les
-acheteurs"): the photos of buyers' reviews a moderator checked, next to what was announced.
-"""
-
 import uuid
 from collections import defaultdict
 from typing import Any
@@ -155,13 +141,10 @@ class MarketProductService:
             published_at=product.published_at,
         )
 
-    # ---------- parts ----------
-
     @staticmethod
     def axes(
         product: Product, variants: list[ProductVariant], vocab: OptionVocabulary, low: int
     ) -> list[MarketAxisOut]:
-        """The product's options in its own order, each with the values some live cell has."""
         stock: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
         for v in variants:
             for axis, code in (v.options or {}).items():
@@ -213,8 +196,6 @@ class MarketProductService:
         ]
 
     async def price_history(self, product: Product) -> list[MarketPriceHistoryOut]:
-        """The prices the product had, newest first: each change gives the new price and the day;
-        the last line is the first price (when it came online)."""
         events = list(
             await self.s.scalars(
                 select(ProductEvent)
@@ -235,8 +216,6 @@ class MarketProductService:
         return out
 
     async def store_with_numbers(self, store, profile_id: uuid.UUID) -> MarketProductStoreOut:
-        """The store's line plus its public numbers: orders buyers confirmed, how many different
-        buyers, ratings published (counts only, never who)."""
         cluster = await self.s.scalar(
             select(IdentifierLink.cluster_id)
             .join(Profile, Profile.identifier_id == IdentifierLink.identifier_id)
@@ -253,7 +232,6 @@ class MarketProductService:
         )
 
     async def others(self, product: Product) -> list:
-        """Other products of the same store, newest first."""
         count = int(await get_setting(self.s, "market_other_products"))
         if count <= 0:
             return []
@@ -269,10 +247,7 @@ class MarketProductService:
         )
         return await self.cards.cards(list(rows))
 
-    # ---------- save ----------
-
     async def save(self, user: User, product_id: uuid.UUID, saved: bool) -> MarketSaveOut:
-        """Saves (or takes back) a product: the reader's own list, nothing public. Idempotent."""
         product = await get_public_product(self.s, product_id)
         existing = await self.s.scalar(
             select(Reaction).where(
@@ -288,7 +263,6 @@ class MarketProductService:
             self.s.add(
                 Reaction(user_id=user.id, target_type="product", target_id=product_id, kind="save")
             )
-            # the price shown now, so the saved page can say what changed (SAV-1)
             await record_price_at_save(
                 self.s,
                 user.id,

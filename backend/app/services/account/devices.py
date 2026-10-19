@@ -1,11 +1,3 @@
-"""The browser and the system of a device, read from its user agent (ACC-6).
-
-The sessions list names a device by browser and system, never by address: "Chrome sur Windows".
-Both lists are data (first match wins, so the order matters: Edge and Opera also say "Chrome",
-every browser says "Safari", an Android phone also says "Linux", an iPad says "Mac OS X"). An
-agent nobody recognises gives `None`: the app words it ("appareil inconnu").
-"""
-
 import re
 from dataclasses import dataclass
 
@@ -32,7 +24,7 @@ _SYSTEMS = tuple((name, re.compile(rx)) for name, rx in SYSTEMS)
 
 @dataclass(frozen=True)
 class DeviceInfo:
-    platform: str  # web | android | ios | other (what the client said it is)
+    platform: str
     browser: str | None
     system: str | None
 
@@ -45,6 +37,5 @@ def _first(rules: tuple[tuple[str, re.Pattern[str]], ...], text: str) -> str | N
 
 
 def describe_device(platform: str | None, user_agent: str | None) -> DeviceInfo:
-    """The device as the sessions list and the new-sign-in alert show it."""
     text = user_agent or ""
     return DeviceInfo(platform or "web", _first(_BROWSERS, text), _first(_SYSTEMS, text))

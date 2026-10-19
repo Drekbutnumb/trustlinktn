@@ -27,16 +27,12 @@ import { ThemeProvider, useTheme } from "@/theme";
 import { FONT_FILES } from "@/theme/fonts";
 
 void SplashScreen.preventAutoHideAsync();
-// the phone's own ground under the app from the start, in the reader's theme (no white frame
-// between two screens in dark mode); the frame keeps it in step when the theme changes
 void SystemUI.setBackgroundColorAsync(
   getItem(KEYS.theme) === "light" ? light.colors.bg : dark.colors.bg,
 );
 
-/** The routes that are windows (a close cross, not a back arrow): they rise from the bottom. */
 const MODAL_ROUTES: readonly string[] = ["disputes/new"];
 
-/** The layout itself threw: the error screen with its own providers (the website's global-error). */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
   return <RootErrorBoundary {...props} />;
 }
@@ -66,13 +62,6 @@ export default function RootLayout() {
   );
 }
 
-/**
- * The navigator in the theme's colours, laid out right to left in Arabic. Each screen has its own
- * error boundary (`ScreenFrame`): a render error shows the error screen in its place, the
- * navigator stays. Over it, the guide "Premiers pas" (`GuideHost`: its windows and the lit step,
- * signed in only). Beside it, what comes from outside the screens: push notifications
- * (`PushBridge`) and "Partager vers TrustLinkTN" (`ShareReceiver`), both drawn as nothing.
- */
 function Frame() {
   const t = useTheme();
   const { rtl, locale } = useAppLocale();
@@ -81,7 +70,6 @@ function Frame() {
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(t.colors.bg);
   }, [t.colors.bg]);
-  // the browser build: the page says its language and direction, like the website
   useEffect(() => {
     if (Platform.OS !== "web" || typeof document === "undefined") return;
     document.documentElement.lang = locale;
@@ -107,8 +95,6 @@ function Frame() {
       <NavThemeProvider value={navTheme}>
         <View style={{ flex: 1, direction: rtl ? "rtl" : "ltr", backgroundColor: t.colors.bg }}>
           <StatusBar style={t.mode === "dark" ? "light" : "dark"} />
-          {/* the motion language's screen changes (@/components/ui transitions.tsx): a push
-              slides in from the end side, the claim window rises from the bottom */}
           <Stack
             screenOptions={stack}
             screenLayout={({ children, navigation, route }) => (
@@ -123,15 +109,12 @@ function Frame() {
               </ScreenFrame>
             )}
           >
-            {/* the first route stays the first (only options are given here) */}
             <Stack.Screen name="index" />
             {MODAL_ROUTES.map((name) => (
               <Stack.Screen key={name} name={name} options={modal} />
             ))}
           </Stack>
-          {/* the guide over the screens (the dimmed screen and its card, its windows) */}
           <GuideHost />
-          {/* from outside the screens: push notifications (a tap opens its page), shares to the app */}
           <PushBridge />
           <ShareReceiver />
         </View>

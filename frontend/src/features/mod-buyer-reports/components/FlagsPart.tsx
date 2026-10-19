@@ -50,12 +50,6 @@ import {
 import { DecideDialog, type DecisionValues } from "./DecideDialog";
 import { FlagStatusChip, NumbersStrip, RevocationLine, useErrorText, WhoChecked } from "./parts";
 
-/**
- * The accounts the nightly scan flagged (buyer checks of the last days far above their orders):
- * the list by state (open first), the opened flag beside it with the account, its store, the
- * numbers against the scan's rule, and the two decisions of an open flag: revoke the buyer
- * reports (red, V) or clear the flag (L), each with a written reason; then the next one opens.
- */
 export function FlagsPart({
   queue,
   status,
@@ -211,7 +205,6 @@ export function FlagsPart({
   );
 }
 
-/** One flagged account in the list: its store, checks against orders, how long it waits. */
 function Row({
   f,
   open,
@@ -249,7 +242,6 @@ function Row({
   );
 }
 
-/** One flag: who, the numbers against the scan's rule, the decision (or how it was decided). */
 function FlagCase({
   f,
   thresholds,

@@ -32,7 +32,6 @@ import type { DetailState } from "../hooks";
 
 type Format = ReturnType<typeof useFormatter>;
 
-/** Fold or unfold with the theme's motion (none when the reader asked for less) and a light tick. */
 export function useFoldMotion() {
   const t = useTheme();
   return () => {
@@ -49,12 +48,6 @@ export function useFoldMotion() {
   };
 }
 
-/**
- * One of my disputes (the website's `DisputeRow`): who it is about first (bold), who filed it, its
- * case number, its title, then the time left when it waits for me, its type and where it stands. A tap unfolds it (as drawn):
- * its state and turn, the facts, both sides, the last events, the proofs and what comes next with
- * its buttons (Répliquer / Répondre / Ajouter la preuve, Accepter / Refuser).
- */
 export function ClaimCard({
   row,
   open,
@@ -67,7 +60,6 @@ export function ClaimCard({
 }: {
   row: Row;
   open: boolean;
-  /** Its "moved" dot. */
   unread: boolean;
   onToggle: () => void;
   detail: DetailState | undefined;
@@ -146,7 +138,6 @@ export function ClaimCard({
               />
             ) : null}
             {who ? (
-              // who it is about first: a store or a company (a person is never named in a list)
               <Text size={13.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
                 {who}
               </Text>
@@ -192,7 +183,6 @@ export function ClaimCard({
             </Text>
           </View>
         </View>
-        {/* the chevron points to the end, and down once the row is unfolded */}
         <View
           style={{
             paddingTop: 8,
@@ -217,7 +207,6 @@ export function ClaimCard({
   );
 }
 
-/** The unfolded row (the website's `RowDetails`), read when unfolded (`GET /claims/{id}`). */
 function ClaimDetails({
   claimId,
   mine,
@@ -454,10 +443,6 @@ function ClaimDetails({
   );
 }
 
-/**
- * "What comes next" (drawing disputes-desktop, website `NextBox`): who acts and until when, with
- * its buttons. The button opens the dispute on what to write; without one, "Ouvrir le litige".
- */
 function NextBox({
   step,
   format,

@@ -1,11 +1,3 @@
-"""The home page, Litiges side (build map section 3, HOME-1 to HOME-5): what the reader has to do,
-what is due, the week on the platform, what changed at the stores they follow, and the scan
-box's one-line answer for a store link.
-
-Everything is codes and facts: the app writes the words. People, buyers, delivery agents and
-phone numbers are never named or listed here; only stores and companies appear.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -34,8 +26,6 @@ Home = Annotated[HomeService, Depends(get_home_service)]
 class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-
-# ---------- shapes ----------
 
 TodoKind = Literal[
     "dispute_turn",
@@ -278,15 +268,11 @@ class StoreBriefOut(_Out):
     )
 
 
-# ---------- routes ----------
-
-
 @router.get("/me/todo", response_model=TodoListOut, summary="What I have to do (À vous)")
 async def get_my_todo(user: CurrentUserAllowSuspended, svc: Home) -> TodoListOut:
     """Signed in (a suspended account too: it can still answer its disputes). Everything the
     reader must do, across their disputes, orders and store, soonest deadline first, with
     `counts` per category for the filters and `info`: the last days' news that needs nothing.
-
     A dispute is one item at most: the other side's open settlement (`dispute_proposal`), else
     their turn (`dispute_turn`), a moderator's request for evidence (`dispute_evidence`) or a late
     answer still possible (`dispute_late`). `quote` is the other side's last entry, shortened:
@@ -307,7 +293,6 @@ async def get_my_deadlines(
     (`order_received`) and "how it went" (`order_how_it_went`), plus the store's parcels to hand
     over today (`orders_to_hand_over`, a count). `mine`: the reader must act; otherwise they wait
     for the other side. Something already late shows today. `link` is the page where it is done.
-
     Errors: `422 invalid_input` (`days` not between 1 and 14)."""
     return DeadlinesOut.model_validate(await svc.deadlines(user, days))
 
@@ -336,7 +321,6 @@ async def get_followed_stores_news(
     shows), their Marché products (put online, a new price or a promotion, back in stock; public
     products only) and their finished orders (one line per store: the count it reached). Facts
     only: never a buyer, a number or a mark.
-
     Errors: `422 invalid_input` (`days` not between 1 and 60)."""
     items = await store_news(session, get_crypto(), user, days)
     return StoreNewsOut(items=[StoreNewsItemOut.model_validate(i) for i in items])
@@ -361,7 +345,6 @@ async def get_store_brief(
     for a pasted store link: who it is, whether its owner is verified, its public tier and how
     many public disputes it has. An unknown store, or one with nothing public, answers `known:
     false` with zeros. The full facts are `POST /lookup/store`.
-
     Errors: `400 not_a_store` (a phone number, a wallet or a WhatsApp link: a number never answers
     in place), `422 invalid_identifier` (not a supported store link), `429 rate_limited`."""
     svc = LookupService(session, redis, get_crypto())

@@ -1,22 +1,9 @@
-"""AI API: assistant, claim helper, translation, suggestions, AI dashboard (admin).
-
-One router, three sections (each package edits only its own section):
-  a1  assistant, translation, helpers, provider status
-  a2  internal models / dashboard (/ai/admin/...)
-  a3  watcher (/ai/admin/watcher, /ai/admin/briefing)
-Section imports sit at the top of each section (ruff: E402 is ignored for this file).
-"""
-
 # ruff: noqa: E402
 
 from fastapi import APIRouter
 
 router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
 
-
-# =====================================================================================
-# a1: assistant, translation, helpers, provider status
-# =====================================================================================
 
 import uuid
 from datetime import date, datetime
@@ -47,46 +34,40 @@ def _ip_key(request: Request) -> str:
     return client_key(request.client.host if request.client else None)
 
 
-# ---------- assistant ----------
-
-
 class AssistantPageIn(BaseModel):
-    # a path only: it is shown to the model as "the page the user is on"
     route: str = Field(
         max_length=200, pattern=r"^/[\w\-/]*$", description="web app route, e.g. /claims/123"
     )
-    entity_id: uuid.UUID | None = None  # e.g. the claim shown on that page
+    entity_id: uuid.UUID | None = None
 
 
 class AssistantIn(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
-    conversation_id: uuid.UUID | None = None  # continue a conversation
+    conversation_id: uuid.UUID | None = None
     page: AssistantPageIn | None = None
-    # The app's language: answers to Arabizi Derja messages use it (clear Arabic,
-    # French or English messages are answered in their own language).
     language: Literal["ar", "fr", "en"] | None = None
 
 
 class AssistantActionOut(BaseModel):
-    id: str  # stable action id (help_kb.json)
-    label: str  # in the answer's language
-    route: str  # web app route to open
+    id: str
+    label: str
+    route: str
 
 
 class AssistantSourceOut(BaseModel):
-    id: str  # help topic id
+    id: str
     title: str
 
 
 class AssistantAnswerOut(BaseModel):
     conversation_id: uuid.UUID
-    message_id: uuid.UUID  # send it back with feedback
+    message_id: uuid.UUID
     answer: str
     actions: list[AssistantActionOut]
     sources: list[AssistantSourceOut]
-    suggestions: list[str]  # follow-up questions to show as chips
-    engine: Engine  # who answered: internal model, external AI, or rules
-    language: str  # ar | fr | en | derja
+    suggestions: list[str]
+    engine: Engine
+    language: str
 
 
 @router.post("/assistant", response_model=AssistantAnswerOut)
@@ -126,7 +107,7 @@ class AssistantMessageOut(BaseModel):
     id: uuid.UUID
     role: Literal["user", "assistant"]
     content: str
-    actions: list[AssistantActionOut]  # assistant messages only
+    actions: list[AssistantActionOut]
     suggestions: list[str]
     engine: Engine | None
     created_at: datetime
@@ -134,7 +115,7 @@ class AssistantMessageOut(BaseModel):
 
 class AssistantConversationOut(BaseModel):
     conversation_id: uuid.UUID
-    messages: list[AssistantMessageOut]  # oldest first
+    messages: list[AssistantMessageOut]
 
 
 @router.get("/assistant/conversations/{conversation_id}", response_model=AssistantConversationOut)
@@ -212,9 +193,6 @@ async def help_topics_list(lang: Literal["ar", "fr", "en"] = "en") -> list[HelpT
     ]
 
 
-# ---------- translation ----------
-
-
 class TranslateIn(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     target: Literal["ar", "fr", "en"]
@@ -226,15 +204,15 @@ class AiTranslationTermOut(BaseModel):
 
 
 class AiTranslationOut(BaseModel):
-    translated: str | None  # null = no AI provider and nothing a word list can read
+    translated: str | None
     target: str
-    source_language: str | None  # ar | derja | fr | en | mixed
+    source_language: str | None
     engine: Literal["external", "internal", "none"] = Field(
         description="external: an AI provider translated it; internal: the plain reading of the "
         "Derja / Arabizi word list (no AI key; see `note`); none: nothing"
     )
     cached: bool
-    reason: str | None  # "unavailable" when translated is null
+    reason: str | None
     note: Literal["simple_reading"] | None = Field(
         default=None,
         description="`simple_reading`: `translated` is the spellings unified and the glossary "
@@ -274,16 +252,12 @@ async def translate(
     )
 
 
-# ---------- claim helper ----------
-
-
 class ClaimHelperIn(BaseModel):
     story: str = Field(min_length=20, max_length=4000, description="what happened, any language")
     direction: Literal["buyer_to_seller", "seller_to_buyer", "to_delivery"] = "buyer_to_seller"
     target_hint: str | None = Field(
         default=None, max_length=512, description="store link / delivery company (optional)"
     )
-    # What the window already holds (all optional): `missing` only lists what is really missing.
     type: str | None = Field(
         default=None, max_length=32, description="the claim type the person picked (optional)"
     )
@@ -322,15 +296,15 @@ class ClaimHelperMissingOut(BaseModel):
 
 
 class ClaimHelperTypeOut(BaseModel):
-    code: str  # claim_types.code
+    code: str
     description: str
-    confidence: float | None  # internal model probability; null when from the external AI
-    explanation: list[str]  # words of the story that point to this type
+    confidence: float | None
+    explanation: list[str]
     source: Literal["internal", "external"]
 
 
 class ClaimHelperEventOut(BaseModel):
-    at: str | None  # ISO date / date-time; null = the user must fill it in
+    at: str | None
     event: str
 
 
@@ -339,12 +313,12 @@ class ClaimHelperDraftOut(BaseModel):
     text: str
     timeline: list[ClaimHelperEventOut]
     type_suggestion: ClaimHelperTypeOut | None
-    required_evidence: list[list[str]]  # evidence kind codes: one from every group
-    label_words_found: list[str]  # words to replace by facts (never labels)
+    required_evidence: list[list[str]]
+    label_words_found: list[str]
 
 
 class AiClaimHelpOut(BaseModel):
-    questions: list[str]  # missing facts to ask the user
+    questions: list[str]
     draft: ClaimHelperDraftOut
     engine: Engine
     missing: list[ClaimHelperMissingOut] = Field(
@@ -405,12 +379,8 @@ async def claim_helper(
     )
 
 
-# ---------- store copilot ----------
-
-
 class DraftReplyIn(BaseModel):
     claim_id: uuid.UUID
-    # Your uploaded files you'll attach to the reply (not attached anywhere yet).
     evidence_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
     notes: str | None = Field(default=None, max_length=1000, description="your facts, any language")
 
@@ -418,12 +388,12 @@ class DraftReplyIn(BaseModel):
 class AiReplyDraftOut(BaseModel):
     claim_id: uuid.UUID
     role: Literal["claimant", "respondent"]
-    entry_type: str | None  # what you can post now: response | rebuttal | correction
+    entry_type: str | None
     can_post: bool
-    draft: str  # edit it: [placeholders] are yours to fill
+    draft: str
     cited_evidence_ids: list[uuid.UUID]
-    attach_evidence_ids: list[uuid.UUID]  # attach these when posting
-    missing: list[str]  # evidence / facts that would make the reply stronger
+    attach_evidence_ids: list[uuid.UUID]
+    missing: list[str]
     engine: Literal["external", "rules"]
 
 
@@ -453,12 +423,12 @@ async def draft_reply(
 class PostCaptionIn(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     notes: str | None = Field(default=None, max_length=1000)
-    language: Literal["ar", "fr", "en", "derja"] | None = None  # default: the text's
+    language: Literal["ar", "fr", "en", "derja"] | None = None
 
 
 class AiCaptionOut(BaseModel):
     caption: str
-    hashtags: list[str]  # without '#'
+    hashtags: list[str]
     engine: Literal["external", "rules"]
 
 
@@ -472,16 +442,13 @@ async def post_caption(
     return AiCaptionOut(caption=c.caption, hashtags=c.hashtags, engine=c.engine)
 
 
-# ---------- moderator helper ----------
-
-
 class SummarizeClaimIn(BaseModel):
     claim_id: uuid.UUID
 
 
 class AiBriefPointOut(BaseModel):
     text: str
-    cites: list[str]  # "entry:<id>" | "evidence:<id>"
+    cites: list[str]
 
 
 class AiEvidenceNoteOut(BaseModel):
@@ -493,7 +460,7 @@ class AiEvidenceNoteOut(BaseModel):
 class AiClaimBriefOut(BaseModel):
     claim_id: uuid.UUID
     summary: str
-    points: list[AiBriefPointOut]  # every point cites entries / evidence
+    points: list[AiBriefPointOut]
     evidence_notes: list[AiEvidenceNoteOut]
     missing: list[str]
     engine: Literal["external", "rules"]
@@ -523,23 +490,20 @@ async def summarize_claim(
     )
 
 
-# ---------- provider status ----------
-
-
 class AiProviderStatusOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    name: str  # gemini | groq | openrouter
-    configured: bool  # has an API key (.env)
-    in_order: bool  # used (setting ai_provider_order)
+    name: str
+    configured: bool
+    in_order: bool
     model: str
     calls_today: int
     errors_today: int
     skipped_budget_today: int
-    used_today: int  # budget units used today
-    per_day: int | None  # our daily budget (setting ai_provider_limits)
+    used_today: int
+    per_day: int | None
     per_minute: int | None
-    cooling_down: bool  # skipped for a while after a failure
+    cooling_down: bool
 
 
 class AiProvidersStatusOut(BaseModel):
@@ -563,20 +527,10 @@ async def ai_status(_staff: StaffUser, session: DbSession, redis: RedisDep) -> A
     return AiProvidersStatusOut.model_validate(await ai_provider.status(session, redis))
 
 
-# =====================================================================================
-# a2: internal models / dashboard
-# =====================================================================================
-# Routes live in app/api/v1/ai_dashboard.py (/ai/admin/overview, /ai/admin/models...,
-# /ai/admin/predictions, /ai/admin/glossary).
-
 from app.api.v1.ai_dashboard import router as _a2_dashboard_router
 
 router.include_router(_a2_dashboard_router)
 
-
-# =====================================================================================
-# a3: watcher
-# =====================================================================================
 
 import uuid as _uuid
 from datetime import datetime as _datetime
@@ -604,17 +558,15 @@ class WatcherAlertOut(_BaseModel):
     """A platform-watcher finding (staff only). Facts and ids, never a verdict."""
 
     id: _uuid.UUID
-    # claim_spike | vote_ring | sybil_filing | outbox_failing | outbox_stuck |
-    # claims_backlog | final_review_backlog | content_backlog
     kind: str
-    severity: str  # info | attention
-    subject_type: str | None  # cluster | carrier | user | store | null
+    severity: str
+    subject_type: str | None
     subject_id: _uuid.UUID | None
-    detail: dict[str, _Any]  # numbers behind the finding (see services/ai/watcher.py)
+    detail: dict[str, _Any]
     created_at: _datetime
     resolved_at: _datetime | None
     resolved_by: _uuid.UUID | None
-    auto_resolved: bool  # the condition cleared by itself
+    auto_resolved: bool
 
     @classmethod
     def of(cls, a: _WatcherAlert) -> "WatcherAlertOut":
@@ -639,7 +591,7 @@ class WatcherResolveIn(_BaseModel):
 class WatcherRunOut(_BaseModel):
     raised: int
     updated: int
-    resolved: int  # condition alerts that cleared by themselves
+    resolved: int
     findings: int
 
 
@@ -657,12 +609,12 @@ class BriefingItemOut(_BaseModel):
 
 
 class BriefingOut(_BaseModel):
-    text: str  # short summary, one point per line (the AI's text is in the asked language)
-    engine: str  # external (AI provider) | rules
-    lines: list[str]  # the rules version, line by line, in English (always available)
-    items: list[BriefingItemOut] = _Field(default_factory=list)  # `lines` as codes + values
-    stats: dict[str, _Any]  # the numbers behind it
-    first_alert_ids: list[_uuid.UUID]  # watcher alerts to look at first
+    text: str
+    engine: str
+    lines: list[str]
+    items: list[BriefingItemOut] = _Field(default_factory=list)
+    stats: dict[str, _Any]
+    first_alert_ids: list[_uuid.UUID]
     generated_at: _datetime
 
 
@@ -718,7 +670,7 @@ async def admin_briefing(
     the rules facts also come as codes + values (`items`) for the screen to word."""
     lang = language or (_staff.language if _staff.language in ("fr", "ar", "en") else "fr")
     b = await _watcher.briefing(session, redis, language=lang)
-    await session.commit()  # the provider's cache + prediction log
+    await session.commit()
     return BriefingOut(
         text=b.text,
         engine=b.engine,

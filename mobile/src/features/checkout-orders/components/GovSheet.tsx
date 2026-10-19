@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from "@/lib/i18n";
 import { nameIn, useRefs } from "../refs";
 import { RadioRow } from "./parts";
 
-/** "Gouvernorat": the 24 governorates in their seven regions (the website's grouped `<select>`). */
 export function GovSheet({
   open,
   onClose,

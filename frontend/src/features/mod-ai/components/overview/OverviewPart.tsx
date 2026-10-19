@@ -16,7 +16,6 @@ import { Predictions24h } from "./Predictions24h";
 
 type Go = (part: AiPart, extra?: Record<string, string | null>) => void;
 
-/** "IA › Vue d'ensemble": the point of the day, then the AI's numbers as the API gives them. */
 export function OverviewPart({
   overview,
   error,

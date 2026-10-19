@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * The ordering page (docs/design/order-desktop.dc.html; build map ORD-2): opens in its own tab from
- * the basket or the product window, `?store=<profile id>` = the basket's group of that store.
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

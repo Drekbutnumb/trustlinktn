@@ -1,11 +1,4 @@
-/**
- * The Marché's rules (pure, tested in `__tests__/rules.test.ts`): the feed card's photo montage, the
- * price-drop line, the chips of what a search understood, and the sorts (neutral only: newest and
- * price, never "recommended").
- */
-
 export const SORTS = ["newest", "price_asc", "price_desc", "followed"] as const;
-/** Sorts that need an account ("Suivies": the stores I follow). */
 export const SIGNED_IN_SORTS: readonly Sort[] = ["followed"];
 export type Sort = (typeof SORTS)[number];
 
@@ -15,8 +8,6 @@ export interface PhotoLike {
   height?: number | null;
 }
 
-/** One big photo and up to two small ones; "+n" counts the rest. The big one keeps its shape:
- * a portrait photo stays portrait (drawing: "les photos gardent leur forme"). */
 export function montage<T extends PhotoLike>(
   photos: T[],
   total = photos.length,
@@ -33,7 +24,6 @@ export interface PriceDrop {
   at: string;
 }
 
-/** "↓ 99 → 89 DT le 28/09": only a real drop is said. */
 export function isDrop(drop: PriceDrop | null | undefined): drop is PriceDrop {
   return !!drop && Number(drop.from) > Number(drop.to);
 }
@@ -52,7 +42,6 @@ export type UnderstoodChip =
   | { kind: "size" | "colour" | "category"; value: string }
   | { kind: "hashtag"; value: string };
 
-/** What the search box understood, as removable chips (in the drawing's order). */
 export function chipsOf(u: Understood | null | undefined): UnderstoodChip[] {
   if (!u) return [];
   const chips: UnderstoodChip[] = [];
@@ -67,8 +56,6 @@ export function chipsOf(u: Understood | null | undefined): UnderstoodChip[] {
   return chips;
 }
 
-/* ---- "Reçu comme sur la photo": ten squares ---- */
-
 export const AS_PICTURED_SQUARES = 10;
 
 export interface AsPicturedLike {
@@ -77,25 +64,19 @@ export interface AsPicturedLike {
   answered?: number | null;
 }
 
-/** How many of the ten squares are green; null while there are not enough answers. */
 export function picturedSquares(a: AsPicturedLike | null | undefined): number | null {
   if (!a?.available || !a.answered) return null;
   const yes = Math.max(0, Math.min(a.yes ?? 0, a.answered));
   return Math.round((yes / a.answered) * AS_PICTURED_SQUARES);
 }
 
-/* ---- "Comparer": up to three products, nothing ranked ---- */
-
 export const COMPARE_MAX = 3;
 
-/** Adds or takes off a product; `full` when a fourth one was refused. */
 export function toggleCompare(ids: string[], id: string): { ids: string[]; full: boolean } {
   if (ids.includes(id)) return { ids: ids.filter((x) => x !== id), full: false };
   if (ids.length >= COMPARE_MAX) return { ids, full: true };
   return { ids: [...ids, id], full: false };
 }
-
-/* ---- the product window walks the shown list (← →) ---- */
 
 export function neighbours(
   ids: readonly string[],
@@ -111,20 +92,15 @@ export function neighbours(
   };
 }
 
-/* ---- "Votre commande": the parcel as four steps ---- */
-
 export const JOURNEY = ["placed", "confirmed", "shipped", "home"] as const;
 export type JourneyStep = (typeof JOURNEY)[number];
 
-/** How many of the four steps are done (the current one included). */
 export function journeyDone(status: string, delivered: boolean): number {
   if (delivered || status === "delivered") return 4;
   if (status === "shipped") return 3;
   if (status === "confirmed") return 2;
   return 1;
 }
-
-/* ---- the filter panel ---- */
 
 export interface FilterState {
   condition: string;
@@ -135,9 +111,7 @@ export interface FilterState {
   priceMin: string;
   priceMax: string;
   inStock: boolean;
-  /** `axis:value` */
   options: string[];
-  /** `field:value` */
   facts: string[];
   delivers: boolean;
   fast: boolean;
@@ -166,7 +140,6 @@ export type ActiveChip =
   | { kind: "option" | "fact"; value: string; code: string; label: string }
   | { kind: "inStock" | "delivers" | "fast"; value: "" };
 
-/** What filters the list right now, as removable chips (in the panel's order). */
 export function activeChips(f: FilterState): ActiveChip[] {
   const out: ActiveChip[] = [];
   for (const kind of ["condition", "type", "storeType", "size", "colour"] as const) {
@@ -190,7 +163,6 @@ export function activeChips(f: FilterState): ActiveChip[] {
   return out;
 }
 
-/** The filters without one chip. */
 export function withoutChip(f: FilterState, chip: ActiveChip): FilterState {
   switch (chip.kind) {
     case "option":
@@ -208,21 +180,16 @@ export function withoutChip(f: FilterState, chip: ActiveChip): FilterState {
   }
 }
 
-/** One value per option axis or sheet line: choosing another value of the same code replaces it,
- * the same one again takes it off. */
 export function togglePair(list: string[], code: string, value: string): string[] {
   const pair = `${code}:${value}`;
   const others = list.filter((x) => !x.startsWith(`${code}:`));
   return list.includes(pair) ? others : [...others, pair];
 }
 
-/** A price typed in the panel, as a number for the API (empty or not a number = none). */
 export function priceOf(raw: string): number | undefined {
   const n = Number(raw.replace(",", "."));
   return raw.trim() && Number.isFinite(n) && n >= 0 ? n : undefined;
 }
-
-/* ---- the size guide a store wrote (`size_guide`: unit, columns, rows) ---- */
 
 export interface SizeGuide {
   unit: string | null;
@@ -241,7 +208,6 @@ export function sizeGuideOf(raw: unknown): SizeGuide | null {
   return { unit: typeof g.unit === "string" && g.unit ? g.unit : null, columns, rows };
 }
 
-/** The listing's query from the page state; empty values are left out. */
 export function queryOf(state: Record<string, string | number | boolean | null | undefined>) {
   const out: Record<string, string | number | boolean> = {};
   for (const [k, v] of Object.entries(state)) {

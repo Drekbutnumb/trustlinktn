@@ -11,10 +11,6 @@ import { LIVE_PLATFORMS, LIVE_ROTATE_MS } from "../data";
 
 export type LiveEyebrowProps = HTMLAttributes<HTMLDivElement>;
 
-/**
- * "EN DIRECT · Facebook" with the pulsing dot; the platform name moves on every
- * 2.2 s (drawing). Under reduced motion the first name stays.
- */
 export function LiveEyebrow({ className, ...rest }: LiveEyebrowProps) {
   const t = useTranslations("hero");
   const tCommon = useTranslations("common");

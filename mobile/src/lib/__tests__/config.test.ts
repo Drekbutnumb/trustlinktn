@@ -76,12 +76,10 @@ describe("resolveWebOrigin", () => {
   });
 
   it("pairs the browser preview's e2e API with that copy's website", () => {
-    // the API writes its links (a shared report) with PUBLIC_BASE_URL 3100: the app's must match
     expect(resolveWebOrigin({ platform: "web", apiOrigin: WEB_PREVIEW_API })).toBe(
       WEB_PREVIEW_SITE,
     );
     expect(WEB_PREVIEW_SITE).toBe("http://127.0.0.1:3100");
-    // the preview pointed at the main API (8000): the main website, as on demo day
     expect(resolveWebOrigin({ platform: "web", apiOrigin: "http://127.0.0.1:8000" })).toBe(
       "http://127.0.0.1:3000",
     );

@@ -13,9 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * "Mes litiges" (docs/design/disputes-desktop.dc.html, build map section 5): signed in only.
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

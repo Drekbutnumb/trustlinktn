@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The store part of step 3 (docs/design/signup-desktop.dc.html, "Votre boutique a-t-elle déjà une
- * page ailleurs ?"): the two tiles, what each one asks (the link of its page, or the name of a
- * store born here with its live hint), the e-mail hint that changes, the e-mail that cannot be
- * missing and the server's words about a refused name. The flow value is built like the real one
- * (profile-helpers.tsx); the real flow + API is profile.flow.test.tsx.
- */
 import { fireEvent, screen, within } from "@testing-library/react";
 import type { KeyboardEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -37,7 +30,6 @@ function show(flow: SpyFlow, locale: TestLocale = "fr") {
 
 const QUESTION = "Votre boutique a-t-elle déjà une page ailleurs ?";
 
-/** A store account, with a page (default) or born here. */
 function storeFlow(
   kind: "page" | "here",
   fields: Partial<Record<SignupField, string>> = {},
@@ -72,7 +64,6 @@ describe("the two tiles", () => {
     expect(here).toHaveAccessibleName(
       /Non, elle commence ici.*vérifiée sur TrustLinkTN, par votre e-mail/,
     );
-    // One tab stop: the picked tile.
     expect(page).toHaveAttribute("aria-checked", "true");
     expect(page).toHaveAttribute("tabindex", "0");
     expect(here).toHaveAttribute("aria-checked", "false");
@@ -197,7 +188,6 @@ describe("a store born here", () => {
     expect(noEmail.derived.missing).toEqual(["email"]);
     expect(submit()).toHaveAttribute("data-valid", "false");
     expect(submit()).toHaveAttribute("aria-disabled", "true");
-    // The first field that is missing takes the focus.
     fireEvent.click(submit());
     expect(document.activeElement).toBe(screen.getByLabelText("E-mail"));
     expect(noEmail.actions.submit).not.toHaveBeenCalled();
@@ -208,10 +198,8 @@ describe("a store born here", () => {
     fireEvent.click(submit());
     expect(document.activeElement).toBe(nameInput());
 
-    // A store born here never needs the link of a page.
     const noLink = storeFlow("here", { ...complete, storeUrl: "" }, nicknameFree);
     expect(noLink.derived.missing).not.toContain("storeUrl");
-    // ... and a store with a page never needs the name.
     const pageStore = storeFlow("page", { ...complete, storeName: "" }, nicknameFree);
     expect(pageStore.derived.missing).toEqual(["storeUrl"]);
   });
@@ -228,7 +216,6 @@ describe("the server's word about the name", () => {
     );
     expect(hint()).toHaveAttribute("data-tone", "warn");
     expect(nameInput()).toHaveAttribute("aria-invalid", "true");
-    // The live "free" hint never overrides the server.
     expect(screen.queryByText(/Bon nom pour l'instant/)).toBeNull();
   });
 

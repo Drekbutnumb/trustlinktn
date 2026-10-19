@@ -1,5 +1,3 @@
-// Screenshots of the running landing page (http://127.0.0.1:3000) with Playwright's Chromium.
-// Usage (dev server on 3000 + backend on 8000 running): node scripts/screenshots.mjs ../docs/design/screenshots
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -42,9 +40,7 @@ async function shot(
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   await page.goto(base + path, { waitUntil: "networkidle" });
-  // Next's dev-mode indicator is not part of the page.
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
-  // Walk down the page so the in-view reveals (journey cards, role cards) have played.
   await page.evaluate(async () => {
     const step = Math.max(200, window.innerHeight / 2);
     for (let y = 0; y < document.documentElement.scrollHeight; y += step) {

@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The code was right but the number already has an account (`account_exists`, said only once
- * the code is proven): send the visitor to sign in, or let them use another number. The number
- * never goes into the link.
- */
 import { useTranslations } from "next-intl";
 
 import { Icon } from "@/components/ui";

@@ -32,7 +32,6 @@ import { ReasonField } from "./ReasonField";
 
 type Viewer = { id: string; role: string };
 
-/** A new sanction: the kind (the ones this viewer may give), how long, the reason shown to the member. */
 export function SanctionDialog({
   account,
   viewer,
@@ -151,7 +150,6 @@ export function SanctionDialog({
   );
 }
 
-/** Lift one sanction, with a written reason (the API keeps it with the sanction). */
 export function LiftDialog({
   sanction,
   onClose,
@@ -192,7 +190,6 @@ export function LiftDialog({
   );
 }
 
-/** Free the number of a deleted account: it can sign up again as a new account. */
 export function FreePhoneDialog({
   account,
   onClose,
@@ -234,7 +231,6 @@ export function FreePhoneDialog({
   );
 }
 
-/** Admin: a new role. The API closes every session of the account at once. */
 export function RoleDialog({
   account,
   onClose,
@@ -277,7 +273,6 @@ export function RoleDialog({
   );
 }
 
-/** Admin: the full number, once, after saying why. The API writes the display in the audit log. */
 export function RevealDialog({
   account,
   onClose,
@@ -313,7 +308,6 @@ export function RevealDialog({
   );
 }
 
-/** Admin: close every session of the account. */
 export function SignOutDialog({
   account,
   onClose,

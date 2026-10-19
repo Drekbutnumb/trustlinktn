@@ -1,9 +1,3 @@
-"""AI dashboard routes (a2): internal models, versions, retraining, playground, "teach"
-examples, the predictions log, the Derja glossary, the AI router (who answered each
-task: local model / external AI / rules). Mounted under /api/v1/ai by
-app/api/v1/ai.py (section a2). Staff read; admins retrain and switch versions.
-"""
-
 import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
@@ -28,16 +22,13 @@ ModelName = Annotated[
 ]
 
 
-# ---------- schemas ----------
-
-
 class AiClassMetricOut(BaseModel):
     label: str
-    samples: int  # training examples of this class
+    samples: int
     precision: float
     recall: float
     f1: float
-    support: int  # holdout examples of this class
+    support: int
 
 
 class AiComparedOut(BaseModel):
@@ -53,32 +44,32 @@ class AiModelMetricsOut(BaseModel):
     accuracy: float | None = None
     macro_f1: float | None = None
     mean_confidence: float | None = None
-    confident_share: float | None = None  # holdout predictions with >= 0.7 confidence
-    confident_accuracy: float | None = None  # how often those were right
+    confident_share: float | None = None
+    confident_accuracy: float | None = None
     classes: int = 0
     holdout: int = 0
     samples_seed: int = 0
-    samples_real: int = 0  # gold: moderators' labels, staff examples, helpful answers
-    samples_silver: int = 0  # the external AI's answers (lower weight)
-    skipped_classes: list[str] = Field(default_factory=list)  # too few examples
+    samples_real: int = 0
+    samples_silver: int = 0
+    skipped_classes: list[str] = Field(default_factory=list)
     per_class: list[AiClassMetricOut] = Field(default_factory=list)
     features: int | None = None
     train_seconds: float | None = None
     algo: str | None = None
-    compared_with: AiComparedOut | None = None  # the version active when this one trained
+    compared_with: AiComparedOut | None = None
 
 
 class AiModelVersionOut(BaseModel):
     id: uuid.UUID
     name: str
     version: int
-    tag: str  # "claim_type@v3" (as in the predictions log)
+    tag: str
     active: bool
     samples: int
     metrics: AiModelMetricsOut
     trained_at: datetime
-    trained_by: uuid.UUID | None  # null = automatic (first use, nightly)
-    notes: str | None  # why it was (not) activated, in English (word it from note_code)
+    trained_by: uuid.UUID | None
+    notes: str | None
     note_code: str | None = Field(
         default=None,
         description="first_version | activated | kept_inactive (null: an older free note)",
@@ -114,7 +105,7 @@ class AiLabelOut(BaseModel):
 
 
 class AiTeacherWeekOut(BaseModel):
-    week: str  # Monday of the week (ISO date)
+    week: str
     items: int
     agreement: float | None
 
@@ -124,8 +115,8 @@ class AiTeacherStatsOut(BaseModel):
 
     items_30d: int
     agreement_30d: float | None
-    weekly: list[AiTeacherWeekOut]  # oldest first: the local AI getting better
-    local_trusted: bool  # recent agreement high enough to skip confident external calls
+    weekly: list[AiTeacherWeekOut]
+    local_trusted: bool
 
 
 class AiGoldStatsOut(BaseModel):
@@ -136,16 +127,16 @@ class AiGoldStatsOut(BaseModel):
 
 
 class AiModelOut(BaseModel):
-    name: str  # claim_type | accusation | help_intent
+    name: str
     title: str
     description: str
-    status: Literal["active", "not_trained"]  # not_trained: trains on first use
+    status: Literal["active", "not_trained"]
     active: AiModelVersionOut | None
-    latest: AiModelVersionOut | None  # may be newer than the active one (kept inactive)
+    latest: AiModelVersionOut | None
     versions: int
-    labels: list[AiLabelOut]  # the classes it can predict
-    real_labels: int  # gold labels available now (moderators, staff examples, helpful)
-    teacher_labels: int  # silver labels (external AI answers) the next training uses
+    labels: list[AiLabelOut]
+    real_labels: int
+    teacher_labels: int
     predictions_24h: int
     teacher: AiTeacherStatsOut
     gold: AiGoldStatsOut
@@ -172,7 +163,7 @@ class AiModelOut(BaseModel):
 class AiRetrainOut(BaseModel):
     version: AiModelVersionOut | None
     activated: bool
-    reason: str  # in English, e.g. "activated: macro-F1 0.86 vs 0.84 (v2)"
+    reason: str
     reason_code: str | None = Field(
         default=None,
         description="first_version | activated | kept_inactive | no_new_data | already_active",
@@ -190,11 +181,11 @@ class AiScoreOut(BaseModel):
 class AiPredictionOut(BaseModel):
     label: str
     confidence: float
-    explanation: list[str]  # the user's words that drove the prediction
+    explanation: list[str]
     model: str
-    scores: list[AiScoreOut]  # every candidate, best first
+    scores: list[AiScoreOut]
     latency_ms: int
-    prediction_id: uuid.UUID | None  # ai_predictions row (null for a dry run)
+    prediction_id: uuid.UUID | None
 
     @classmethod
     def of(cls, p: Prediction) -> "AiPredictionOut":
@@ -217,8 +208,8 @@ class AiTryIn(BaseModel):
 
 
 class AiTryOut(BaseModel):
-    prediction: AiPredictionOut | None  # null: no model / nothing to classify
-    normalized: str  # the text as the model reads it (Derja normalization)
+    prediction: AiPredictionOut | None
+    normalized: str
     version: int | None
 
 
@@ -248,11 +239,8 @@ class AiExampleOut(BaseModel):
         )
 
 
-# The log is open to every moderator, including one who is a party to a claim: evidence
-# readings and users' private texts (assistant answers, claim drafts...) never go out.
 _EVIDENCE_TASKS = {"evidence_read"}
 _PRIVATE_TEXT_TASKS = {"assistant", "claim_helper", "draft_reply", "translate", "summarize_claim"}
-# metadata kept from a private-text answer (ids, codes, languages; never free text)
 _PRIVATE_TEXT_META = {"action_ids", "sources", "type_code", "source_language", "language"}
 
 
@@ -267,7 +255,6 @@ def _masked(value: Any) -> Any:
 
 
 def _evidence_counts(reading: dict[str, Any]) -> dict[str, Any]:
-    """A reading of evidence: counts only, plus the model's neutral description."""
     out: dict[str, Any] = {}
     for key, value in reading.items():
         if key == "description" and isinstance(value, str):
@@ -303,15 +290,15 @@ def _redacted(task: str, output: dict[str, Any]) -> dict[str, Any]:
 
 class AiPredictionLogOut(BaseModel):
     id: uuid.UUID
-    task: str  # claim_type | accusation | help_intent | assistant | ...
-    source: str  # internal | external | rules
+    task: str
+    source: str
     model: str
     target_type: str | None
     target_id: uuid.UUID | None
-    label: str | None  # output.label when the output has one
+    label: str | None
     confidence: float | None
     explanation: list[str]
-    input_preview: str | None  # internal models: start of the text (numbers masked)
+    input_preview: str | None
     output: dict[str, Any]
     latency_ms: int | None
     created_at: datetime
@@ -343,7 +330,7 @@ class AiGlossaryTermIn(BaseModel):
     normalized: str = Field(min_length=1, max_length=64, description="canonical word")
     meaning: str | None = Field(default=None, max_length=300)
     category: str | None = Field(default=None, pattern=r"^[a-z_]{2,32}$")
-    active: bool = True  # false = kept as a suggestion, not applied
+    active: bool = True
 
 
 class AiGlossaryTermOut(BaseModel):
@@ -354,7 +341,7 @@ class AiGlossaryTermOut(BaseModel):
     meaning: str | None
     category: str | None
     active: bool
-    added_by: uuid.UUID | None  # null = starter glossary
+    added_by: uuid.UUID | None
     created_at: datetime
 
     @classmethod
@@ -379,7 +366,7 @@ class AiProvidersSummaryOut(BaseModel):
     any_available: bool
     order: list[str]
     providers: list[AiProviderSummaryOut]
-    cache_hit_rate: float | None  # today
+    cache_hit_rate: float | None
     cache_entries: int
     cache_total_hits: int
 
@@ -418,22 +405,22 @@ class AiTaskCountOut(BaseModel):
 
 
 class AiFastTrackStatsOut(BaseModel):
-    analyzed: int  # claims the evidence checks ran on
+    analyzed: int
     fast_tracked: int
     awaiting_final_review: int
-    confirmed: int  # final review done: kept
-    pulled_back: int  # removed after fast-track
+    confirmed: int
+    pulled_back: int
     fast_tracked_7d: int
     avg_confidence: float | None
-    threshold: float | None  # setting ai_fast_track_threshold
+    threshold: float | None
 
 
 class AiGlossaryStatsOut(BaseModel):
     terms: int
     active: int
-    suggested: int  # inactive terms waiting for a staff decision
+    suggested: int
     by_category: dict[str, int]
-    seed_terms: int  # starter glossary size
+    seed_terms: int
 
 
 class AiSignalCountOut(BaseModel):
@@ -443,7 +430,7 @@ class AiSignalCountOut(BaseModel):
 
 class AiOverviewOut(BaseModel):
     ai_enabled: bool
-    providers: AiProvidersSummaryOut | None  # null if the status can't be read right now
+    providers: AiProvidersSummaryOut | None
     models: list[AiModelOut]
     predictions_24h: list[AiTaskCountOut]
     fast_track: AiFastTrackStatsOut
@@ -451,15 +438,11 @@ class AiOverviewOut(BaseModel):
     feedback_7d: list[AiSignalCountOut]
 
 
-# ---------- routes ----------
-
-
 @router.get("/overview", response_model=AiOverviewOut, summary="AI dashboard overview")
 async def get_ai_overview(_: Staff, session: DbSession, redis: RedisDep) -> AiOverviewOut:
     """AI dashboard home: providers, internal models (active version, metrics, samples,
     agreement with the external AI, accuracy on human decisions), predictions in the last
     24 h per task, fast-track numbers, glossary, feedback.
-
     Staff (moderator, admin). Errors: unauthorized, forbidden."""
     o = await dashboard.overview(session, redis)
     await session.commit()
@@ -505,7 +488,6 @@ async def retrain_ai_model(name: ModelName, admin: Admin, session: DbSession) ->
     """Train a new version now (seeds + gold + silver labels, a few seconds). It becomes
     active unless its macro-F1 drops below the active version's (setting
     ai_activation_tolerance); otherwise it is kept, inactive.
-
     Admin only, audited. Errors: model_not_found, not_enough_data."""
     result = await dashboard.retrain(session, admin, name)
     await session.commit()
@@ -531,7 +513,6 @@ async def activate_ai_model_version(
 ) -> AiModelVersionOut:
     """Make a version the active one (e.g. a kept-inactive version, or a rollback).
     Takes effect at the next prediction.
-
     Admin only, audited. Errors: model_not_found, model_version_not_found."""
     row = await dashboard.activate(session, admin, name, version)
     await session.commit()
@@ -543,7 +524,6 @@ async def try_ai_model(name: ModelName, body: AiTryIn, _: Staff, session: DbSess
     """Playground: the model's answer for a text, with the words that drove it and the
     text as the model reads it. `version` tries a specific (e.g. inactive) version as a
     dry run; the active version's answer is logged (target_type "playground").
-
     Staff. Errors: model_not_found, model_version_not_found."""
     r = await dashboard.try_model(
         session,
@@ -572,7 +552,6 @@ async def add_ai_model_example(
 ) -> AiExampleOut:
     """Teach the model: a text and its right label (a class of this model). Used from
     the next training as a gold label.
-
     Staff, audited. Errors: model_not_found, invalid_label, invalid_text."""
     row = await dashboard.add_example(session, staff, name, body.text, body.label)
     await session.commit()
@@ -610,7 +589,6 @@ async def list_ai_predictions(
 ) -> Page[AiPredictionLogOut]:
     """Every AI output, newest first (internal models, external providers, rules), with
     label, confidence and explanation. Filter by task, source or target.
-
     Staff. Errors: invalid_cursor."""
     rows, next_cursor = await dashboard.list_predictions(
         session,
@@ -644,7 +622,7 @@ async def list_derja_terms(
     rows, next_cursor = await dashboard.list_glossary(
         session, q=q, category=category, active=active, cursor=cursor, limit=limit
     )
-    await session.commit()  # the starter glossary is copied in on first open
+    await session.commit()
     return Page[AiGlossaryTermOut](
         items=[AiGlossaryTermOut.of(r) for r in rows], next_cursor=next_cursor
     )
@@ -656,7 +634,6 @@ async def upsert_derja_term(
 ) -> AiGlossaryTermOut:
     """Add a Derja term, or confirm / correct / deactivate one (same `term`). Models use
     it from their next training.
-
     Staff, audited. Errors: invalid_term."""
     row = await dashboard.upsert_term(
         session,
@@ -671,33 +648,30 @@ async def upsert_derja_term(
     return AiGlossaryTermOut.of(row)
 
 
-# ---------- AI router: who answered each task (router-wiring) ----------
-
-
 class AiRouterEnginesOut(BaseModel):
-    local: int  # answered by the local model
-    teacher: int  # answered by the external AI
-    rules: int  # nobody: the caller's rules (+ a human on high-risk tasks)
+    local: int
+    teacher: int
+    rules: int
 
 
 class AiRouterTaskOut(BaseModel):
     """One AI task (or the totals, task "all") over the window."""
 
-    task: str  # help_answer | claim_type_prefill | accusation_flag | fast_track | ... | all
-    risk: Literal["low", "medium", "high"] | None  # setting ai_task_risk; null for "all"
+    task: str
+    risk: Literal["low", "medium", "high"] | None
     calls: int
     engines: AiRouterEnginesOut
-    local_share: float | None  # share answered locally (null: no calls)
-    teacher_calls: int  # external calls made (answers, sampled re-checks, failed tries)
-    saved_calls: int  # calls answered without asking the external AI
-    compared: int  # items the local model and the teacher both labelled
+    local_share: float | None
+    teacher_calls: int
+    saved_calls: int
+    compared: int
     agreed: int
-    agreement: float | None  # agreed / compared (null: nothing compared yet)
-    local_trusted: bool  # medium risk: the local model may answer alone right now
+    agreement: float | None
+    local_trusted: bool
 
 
 class AiRouterDayOut(BaseModel):
-    day: date  # Tunisian day
+    day: date
     calls: int
     local: int
     teacher: int
@@ -714,21 +688,21 @@ class AiRouterSettingsOut(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    ai_teacher_sample_rate: float  # low risk: share of calls the teacher re-checks
-    ai_teacher_trust_confidence: float  # medium risk: local confidence needed
-    ai_teacher_trust_agreement: float  # medium risk: recent agreement needed
-    ai_teacher_trust_min_items: int  # ... over at least this many compared items
-    ai_teacher_window_days: int  # ... in the last N days
-    ai_silver_label_weight: float  # teacher labels in training, x a human label
+    ai_teacher_sample_rate: float
+    ai_teacher_trust_confidence: float
+    ai_teacher_trust_agreement: float
+    ai_teacher_trust_min_items: int
+    ai_teacher_window_days: int
+    ai_silver_label_weight: float
 
 
 class AiRouterOverviewOut(BaseModel):
     days: int
-    since: datetime  # start of the first day (Tunis midnight)
+    since: datetime
     settings: AiRouterSettingsOut
     totals: AiRouterTaskOut
-    tasks: list[AiRouterTaskOut]  # ordered low -> medium -> high risk
-    daily: list[AiRouterDayOut]  # oldest first, one point per day (zeros included)
+    tasks: list[AiRouterTaskOut]
+    daily: list[AiRouterDayOut]
 
 
 @router.get(
@@ -746,6 +720,5 @@ async def get_ai_router_overview(
     calls made and saved; the local model's agreement with the teacher; whether a
     medium-risk task is trusted to the local model right now. Plus totals and a daily
     series for charts. Per-model accuracy on human decisions: GET /ai/admin/models.
-
     Staff (moderator, admin). Errors: unauthorized, forbidden, validation_error."""
     return AiRouterOverviewOut.model_validate((await metrics.overview(session, days)).as_dict())

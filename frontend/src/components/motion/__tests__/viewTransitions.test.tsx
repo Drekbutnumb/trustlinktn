@@ -1,12 +1,3 @@
-/**
- * The names of the page transitions (viewTransitions.ts) and the CSS that animates them
- * (src/app/globals.css "Page transitions", timings in src/styles/tokens.css) must stay in sync:
- * a renamed class or a lost rule makes the transition silently fall back to the browser's
- * default crossfade, and nothing else fails.
- *
- * Also: without React's `<ViewTransition>` (the npm React of Vitest, like a React that does not
- * ship it) `PageTransition` / `SharedElement` render their children and nothing else.
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -38,7 +29,6 @@ const tokensCss = stripComments(
   readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), "utf8"),
 );
 
-/** The declarations of the first rule whose selector list contains `selector` exactly. */
 function ruleBody(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = new RegExp(`(?:^|[},;\\s])${escaped}\\s*(?:,[^{]*)?\\{([^}]*)\\}`).exec(globalsCss);
@@ -122,7 +112,6 @@ describe("globals.css 'Page transitions'", () => {
     expect(ruleBody(`::view-transition-group(.${STILL_CLASS})`)).toMatch(/z-index:\s*100/);
     expect(ruleBody(`::view-transition-old(.${STILL_CLASS})`)).toMatch(/display:\s*none/);
     expect(ruleBody(`::view-transition-new(.${STILL_CLASS})`)).toMatch(/animation:\s*none/);
-    // a part with no partner on the other page moves with its page
     expect(ruleBody(`::view-transition-old(.${STILL_CLASS}):only-child`)).toMatch(/tl-page-out/);
     expect(ruleBody(`::view-transition-new(.${STILL_CLASS}):only-child`)).toMatch(/tl-page-in/);
     expect(stillPart(STILL_PARTS.rail)).toEqual({

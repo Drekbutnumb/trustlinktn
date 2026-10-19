@@ -9,8 +9,6 @@ import { RoleCards } from "@/features/roles";
 import fr from "../../../../messages/fr.json";
 import { ROLES, ROLE_DEMO_FACTS, ROLE_ROUTES, type RoleId } from "../data";
 
-// The i18n Link reads the current route from Next; outside the app router we pretend the
-// visitor is on the French (unprefixed) landing page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return {
@@ -85,17 +83,14 @@ describe("RoleCards", () => {
 
   it("renders the mini demos with the demo-seed facts and the drawing's chips", () => {
     renderCards();
-    // Acheteurs: the WhatsApp chat and the nudging red chip.
     expect(screen.getByText(ROLE_DEMO_FACTS.buyers.chatNumber)).toBeInTheDocument();
     expect(screen.getByText(fr.roles.buyers.demo.message)).toBeInTheDocument();
     expect(screen.getByText(fr.roles.buyers.demo.nudge)).toHaveClass("tl-nudge");
-    // Boutiques: order card flipping to the buyer report, "Propriétaire vérifié" chip.
     expect(screen.getByText(ROLE_DEMO_FACTS.stores.buyerNumber)).toBeInTheDocument();
     expect(screen.getByText(fr.roles.stores.demo.verified)).toBeInTheDocument();
     expect(screen.getByText("2 colis refusés · 2 boutiques différentes")).toBeInTheDocument();
     expect(screen.getByText("filigrane TL-7F3K9")).toBeInTheDocument();
     expect(document.querySelector('[data-face="report"]')).toHaveClass("tl-back");
-    // Livraison: the storyline, the proof chips, the company's reply and the count chip.
     expect(screen.getByText(fr.roles.delivery.demo.count)).toBeInTheDocument();
     expect(screen.getByText(fr.roles.delivery.demo.marked)).toBeInTheDocument();
     expect(screen.getByText(fr.roles.delivery.demo.proofCalls)).toBeInTheDocument();
@@ -115,11 +110,9 @@ describe("RoleCards", () => {
       expect(tags.length).toBeGreaterThanOrEqual(1);
       for (const tag of tags) expect(tag).toHaveTextContent(fr.common.demo);
     }
-    // The flipping order card: one tag per face, so the marker shows whichever face is up.
     const faces = document.querySelectorAll("[data-face]");
     expect(faces).toHaveLength(2);
     for (const face of faces) expect(face.querySelector('[data-slot="demo-tag"]')).not.toBeNull();
-    // The tag is part of the illustration: inside the aria-hidden tile, never announced alone.
     for (const tag of document.querySelectorAll('[data-slot="demo-tag"]')) {
       expect(tag.closest('[aria-hidden="true"]')).not.toBeNull();
     }
@@ -129,15 +122,11 @@ describe("RoleCards", () => {
     renderCards();
     const demos = [...document.querySelectorAll<HTMLElement>('[data-slot="role-demo"]')];
     expect(demos).toHaveLength(ROLES.length);
-    // A tile that only had a minimum height would grow with its text and make the three cards
-    // taller than the drawing (the grid stretches them to the tallest one).
     for (const demo of demos) {
       expect(demo.className.split(/\s+/)).toEqual(
         expect.arrayContaining([expect.stringMatching(/^(xl:)?h-\[156px\]$/)]),
       );
     }
-    // Livraison: five lines in 130px of content, so the drawing's 1.3 line-height and the
-    // content-box bubble limit (78% + 2 × 10px padding + 2 × 1px border) are load-bearing.
     const delivery = demos[ROLES.findIndex((role) => role.id === "delivery")]!;
     expect(delivery).toHaveClass("leading-[1.3]");
     const reply = within(delivery).getByText("Colis au dépôt, relivraison demain.", {
@@ -161,7 +150,6 @@ describe("RoleCards", () => {
     expect(article.className).toContain("hover:-translate-y-1.5");
     expect(article.className).toContain("backdrop-blur-[14px]");
     expect(article.className).toContain("rounded-xl");
-    // the role card's 18px radius replaces the Card default (16px, `rounded-lg`)
     expect(article.className.split(/\s+/)).not.toContain("rounded-lg");
   });
 

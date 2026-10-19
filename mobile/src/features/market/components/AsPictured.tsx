@@ -1,9 +1,3 @@
-/**
- * "Reçu comme sur la photo : 9 acheteurs sur 10" with its ten squares (drawing home-desktop, the
- * card and the product), or "Pas encore assez de commandes" below the minimum of answers. The "?"
- * (or the link on the product) opens "D'où vient ce chiffre." The store can't change it. The
- * website's AsPicturedMeter.
- */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -23,9 +17,7 @@ export function AsPicturedMeter({
 }: {
   data: AsPictured | null | undefined;
   size?: "sm" | "md";
-  /** `dot`: a small "?" (the card); `link`: "D'où vient ce chiffre ?" under it (the product). */
   why?: "dot" | "link";
-  /** The product: the row opens "Les acheteurs". */
   onBuyers?: () => void;
   buyersLabel?: string;
 }) {

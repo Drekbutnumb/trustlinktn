@@ -18,16 +18,9 @@ export interface LivePreviewProps {
   details: DetailsDraft;
   delivery: DeliveryDraft;
   name: string;
-  /** The step open in "Mise en route": its part of the page lights up. */
   openStep: StepKey | null;
 }
 
-/**
- * The live copy of the store's public page while the store gets ready (website LivePreview.tsx,
- * drawing start-desktop stage 2): built from what the owner types, empty parts as grey lines; the
- * part of the open step is lit. On the phone it sits under "Mise en route"; "Lever le rideau" is
- * the screen's sticky main action.
- */
 export function LivePreview({
   store,
   reference,
@@ -99,14 +92,12 @@ export function LivePreview({
             {store.ready_to_open ? tr("ready") : tr("hidden")}
           </Text>
         </View>
-        {/* the cover: the deep tint into the light one */}
         <View style={{ height: 62, flexDirection: "row" }}>
           <View style={{ flex: 1, backgroundColor: tint.st }} />
           <View style={{ flex: 1, backgroundColor: tint.st, opacity: 0.85 }} />
           <View style={{ flex: 1, backgroundColor: tint.light }} />
         </View>
 
-        {/* 1 · l'enseigne */}
         <View style={part("identity")}>
           <View style={{ marginTop: -36 }}>
             <StoreLogo name={name} url={details.logo?.url} size={50} round />
@@ -201,7 +192,6 @@ export function LivePreview({
           ) : null}
         </View>
 
-        {/* 2 · la livraison */}
         <View style={part("delivery")}>
           {stepDone("delivery") ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
@@ -232,7 +222,6 @@ export function LivePreview({
           )}
         </View>
 
-        {/* 3 · les retours */}
         <View style={part("returns")}>
           {stepDone("returns") ? (
             <View
@@ -267,7 +256,6 @@ export function LivePreview({
           )}
         </View>
 
-        {/* 4 · un premier produit */}
         <View style={part("first_product")}>
           <View
             style={{

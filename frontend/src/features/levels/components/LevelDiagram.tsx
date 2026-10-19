@@ -11,30 +11,13 @@ import { ARROW, axis, branchPath, cardLeft, cardTop, CARD_WIDTH, pct } from "../
 import { LevelNode } from "./LevelNode";
 
 export interface LevelDiagramProps {
-  /** Dot to mark as "résultat du scan", or null. */
   resultCode: LevelTierCode | null;
   className?: string;
 }
 
-/**
- * The horizontal map of the drawing (desktop): a thin line from grey to red
- * ending in an arrow, five dots with their counts, two dotted branches whose
- * dashes flow slowly, the end labels, and the explanation card that appears
- * on hover / focus and disappears on leave.
- *
- * The drawing is a fixed 1260 × 204 canvas; here x positions are percentages
- * of the box and the SVG stretches horizontally (non-scaling strokes), so the
- * map follows the page width. Reading order is left → right whatever the
- * document direction: the axis means "more independent evidence".
- *
- * Only the geometry is `dir="ltr"`. Every text in it (labels, counts, hints,
- * end captions, the card) takes the direction of the page language again, so
- * Arabic strings with digits or punctuation keep their word order.
- */
 export function LevelDiagram({ resultCode, className }: LevelDiagramProps) {
   const t = useTranslations("levels");
   const tTiers = useTranslations("tiers");
-  // "≥ {minReporters} indépendants": the setting of the moment (GET /reference)
   const thresholds = useThresholds();
   const [activeCode, setActiveCode] = useState<LevelTierCode | null>(null);
   const cardId = useId();
@@ -100,7 +83,6 @@ export function LevelDiagram({ resultCode, className }: LevelDiagramProps) {
           ))}
         </svg>
 
-        {/* Arrow head: its own SVG so it never stretches with the line. */}
         <svg
           aria-hidden="true"
           width={ARROW.width}
@@ -112,13 +94,6 @@ export function LevelDiagram({ resultCode, className }: LevelDiagramProps) {
           <polygon points={`0,0 ${ARROW.width},${ARROW.height / 2} 0,${ARROW.height}`} />
         </svg>
 
-        {/* Drawing: top 56, the row of the mono counts. With the real fonts that row overlaps:
-            "0" (centred under the first dot) sits on the "M" of "moins de preuves" and
-            "≥ 2 · confirmés" covers the last ~48 px of "plus de preuves indépendantes"
-            (measured on the built page at 1243 px). Nudging the captions sideways only moves
-            the clash onto "≥ 2 indépendants"; lowering the two end counts breaks the count
-            row. One line lower (70) keeps the drawing's anchoring and copy; recorded in
-            docs/decisions.md ("Frontend design"), pending the design owner's sign-off. */}
         <span
           aria-hidden="true"
           dir={textDir}

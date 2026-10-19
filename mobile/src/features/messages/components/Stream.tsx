@@ -1,9 +1,3 @@
-/**
- * What the conversation's flow shows (drawing `.ms-flow`): the day chip, an order's event line, a
- * message bubble (photo, words, the translation, the time, "vu", "numéro masqué", Traduire,
- * Signaler) and, under a store's message that asks to be paid first, the buyer's warning (never a
- * block: she decides). A long press opens the message's actions (copy, translate, report).
- */
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import type { ReactNode } from "react";
@@ -21,7 +15,6 @@ export type Message = Extract<StreamItem, { type: "message" }>;
 export type Event = Extract<StreamItem, { type: "event" }>;
 export type Translation = { open: boolean; text: string | null; simple: boolean; busy?: boolean };
 
-/** A dashed rule on each side of a centred line (drawing `.ms-sys`). */
 function Sys({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
     <View
@@ -102,7 +95,6 @@ export function Bubble({
   onPhoto,
 }: {
   m: Message;
-  /** I am the buyer here (the pay-first warning is hers). */
   buyerSide: boolean;
   kc: keyof ThemeColors;
   translation: Translation | undefined;

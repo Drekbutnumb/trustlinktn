@@ -1,21 +1,3 @@
-"""The facts record of a store (SPG-2): a card kept by TrustLinkTN, with a serial number.
-
-One function, `facts(session, profile_id)`, read by the store page and, later, by Vérifier and the
-dashboard. The store can neither edit nor hide any of it, and nothing here is the trust score:
-
-- the evidence state is the public tier (what the evidence says, never a mark);
-- orders, "comme sur la photo", ratings, the delivery time and the reply time come from what buyers
-  and the platform recorded;
-- the disputes are the public ones (section 2's listed disputes), counted;
-- "finished" means delivered and the buyer said she received it (or the timer counted it);
-- "comme sur la photo" counts the answers that are shown (both sides answered, or the 7-day timer):
-  an answer is never public before the other side's.
-
-What the record is read over (the store's cluster, the profiles linked to it, its identifiers) is
-resolved once (`store_keys`) and handed to every part; a caller that already has the keys (the
-store page, Réputation) passes them in, so nothing is looked up twice.
-"""
-
 import hashlib
 import uuid
 from dataclasses import dataclass
@@ -56,17 +38,12 @@ from app.services.store_page.common import (
     tunis_month,
 )
 
-# Alphabet of the record number: no 0/O/1/I (read aloud, copied by hand).
 _ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-MEDIAN_ROWS = 5000  # the orders the delivery median reads, newest first
+MEDIAN_ROWS = 5000
 
 
 @dataclass(frozen=True)
 class StoreKeys:
-    """What a store's facts are read over: its profile, its cluster in the identity graph (None
-    without one), the profiles linked to it (the store's first) and its identifiers (its earlier
-    names' too: a renamed store keeps its disputes)."""
-
     profile: Profile
     cluster_id: uuid.UUID | None
     profile_ids: list[uuid.UUID]
@@ -80,14 +57,11 @@ async def store_keys(session: AsyncSession, profile: Profile) -> StoreKeys:
 
 
 def record_number(profile_id: uuid.UUID) -> str:
-    """The record's serial number: "TL-" and six characters made from the profile id. The same
-    number for ever (nothing in it changes), different for each store."""
     digest = hashlib.sha256(f"store-record:{profile_id}".encode()).digest()
     return "TL-" + "".join(_ALPHABET[b % len(_ALPHABET)] for b in digest[:6])
 
 
 def month_keys(today: date, months: int) -> list[str]:
-    """The last `months` months up to today's, oldest first, as "YYYY-MM"."""
     out = []
     year, month = today.year, today.month
     for _ in range(months):
@@ -99,10 +73,6 @@ def month_keys(today: date, months: int) -> list[str]:
 
 
 async def orders_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> PageRecordOrdersOut:
-    """The finished orders, in all and month by month (the month the buyer received the parcel,
-    Tunis time): one read, counted by month, the total being the sum of every month (a finished
-    order always has its month), so it is `commerce_facts.finished_orders` over the same profiles:
-    the one count every screen shows."""
     months = int(await get_setting(session, "store_facts_months"))
     keys = month_keys(datetime.now(TUNIS).date(), months)
     month = tunis_month(Order.buyer_received_at)
@@ -124,9 +94,6 @@ async def orders_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> 
 async def as_pictured_record(
     session: AsyncSession, profile_ids: list[uuid.UUID]
 ) -> PageAsPicturedOut:
-    """The shown answers to "comme sur la photo ?": both sides answered or the timer counted.
-    `min_answers` (setting `store_facts_as_pictured_min_answers`): below it, the pages show the
-    two counts ("1 sur 2"), never a score out of ten made of a handful of answers."""
     row = (
         await session.execute(
             select(
@@ -147,9 +114,6 @@ async def as_pictured_record(
 
 
 async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) -> RecordRatingsOut:
-    """Published ratings: the mean mark (a review's stars, the mean of the four criteria for an
-    older rating), how the marks spread (each rating rounds half up to one mark), and the answers
-    to "comme annoncé ?" the reviews as drawn gave."""
     mean = mark_sql()
     mark = func.floor(mean + 0.5)
     published = (StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
@@ -168,7 +132,7 @@ async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) ->
     ).all()
     spread = {str(i): 0 for i in range(1, 6)}
     count, total = 0, 0.0
-    described = [0, 0]  # "comme annoncé": yes, answered (every mark's together)
+    described = [0, 0]
     for m, n, s, yes, answered in rows:
         spread[str(int(m))] = n
         count += n
@@ -184,8 +148,6 @@ async def ratings_record(session: AsyncSession, profile_ids: list[uuid.UUID]) ->
 
 
 async def disputes_record(session: AsyncSession, identifiers: list[uuid.UUID]) -> RecordDisputesOut:
-    """Public disputes about the store (its identifiers: also under its earlier names), counted by
-    what they say: the same rule as the public feed (`listed_sql`)."""
     row = (
         await session.execute(
             select(
@@ -203,8 +165,6 @@ async def disputes_record(session: AsyncSession, identifiers: list[uuid.UUID]) -
 
 
 async def delivery_days(session: AsyncSession, profile_ids: list[uuid.UUID]) -> float | None:
-    """The median days between the store taking an order and the buyer receiving the parcel,
-    over the finished orders of the last `store_facts_median_days` days."""
     days = int(await get_setting(session, "store_facts_median_days"))
     took = func.coalesce(Order.confirmed_at, Order.created_at)
     waits = (
@@ -232,8 +192,6 @@ async def delivery_days(session: AsyncSession, profile_ids: list[uuid.UUID]) -> 
 async def last_active(
     session: AsyncSession, profile_id: uuid.UUID, profile_ids: list[uuid.UUID]
 ) -> datetime | None:
-    """The latest thing the store did: a message to a buyer, a post, an order moved, a product put
-    online. One statement: each latest date is a subquery of it."""
     messages = (
         select(func.max(ConversationMessage.created_at))
         .join(Conversation, Conversation.id == ConversationMessage.conversation_id)
@@ -266,9 +224,6 @@ async def last_active(
 async def facts(
     session: AsyncSession, profile_id: uuid.UUID, *, redis=None, keys: StoreKeys | None = None
 ) -> FactsRecordOut:
-    """The store's facts record. `404 store_not_found` for a profile that is not a store of ours.
-    Never the trust score, nothing the store can write. `keys`: the store's keys when the caller
-    already read them (`store_keys` of this profile)."""
     if keys is None:
         profile = await session.get(Profile, profile_id)
         if profile is None:

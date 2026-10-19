@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The communities' composer helpers, shared by the home's composer and the post page's reply box:
- * the live rule check (debounced, as the API asks), the posting limits, and the community
- * reference (report reasons, file limits) read once per page load.
- */
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -20,12 +15,9 @@ import {
 } from "./api";
 import { REPORT_REASONS } from "./rules";
 
-/** How long typing must pause before the live check runs (it is rate-limited server-side). */
 const CHECK_DELAY_MS = 700;
-/** Shorter texts are not checked (nothing to find yet). */
 const CHECK_MIN_CHARS = 6;
 
-/** The verdict of `POST /content-check` for `text`, once typing paused; null before / when short. */
 export function useTextCheck(text: string, enabled = true): TextCheck | null {
   const { isSignedIn } = useMe();
   const wanted = enabled && isSignedIn ? text.trim() : "";
@@ -47,7 +39,6 @@ export function useTextCheck(text: string, enabled = true): TextCheck | null {
   return state && state.text === wanted && wanted.length >= CHECK_MIN_CHARS ? state.out : null;
 }
 
-/** `GET /me/posting-limits` while `open` (read again by `refresh` after sending). */
 export function usePostingLimits(open: boolean): {
   limits: PostingLimits | null;
   refresh: () => void;
@@ -65,7 +56,6 @@ export function usePostingLimits(open: boolean): {
   return { limits: open && isSignedIn ? limits : null, refresh };
 }
 
-/** The community reference (null while loading, or when the module is off). */
 export function useCommunityReference(): CommunityReference | null {
   const [ref, setRef] = useState<CommunityReference | null>(null);
   useEffect(() => {
@@ -80,10 +70,6 @@ export function useCommunityReference(): CommunityReference | null {
   return ref;
 }
 
-/**
- * "Signaler": the reasons of the lookup table in the page's language; the app's own words while
- * the reference is not there.
- */
 export function useReportReasons(): { code: string; label: string }[] {
   const ref = useCommunityReference();
   const locale = useLocale() as "fr" | "ar" | "en";

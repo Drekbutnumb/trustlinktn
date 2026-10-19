@@ -3,23 +3,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * EmptyState — "nothing here (yet)" for lists and results, in the language of the
- * drawing's empty scan result: a `--panel2` box with a 1px line border and 12px
- * radius, an optional chip, a bold 14.5px title and a muted 13.5px text, then the
- * actions ("Ajoutez votre reçu", "Déposez une réclamation").
- *
- *   <EmptyState
- *     icon={<Inbox />}
- *     chip={<Chip variant="faint" size="md">{t("noReports")}</Chip>}
- *     title={t("empty.title")}
- *     text={t("empty.text")}
- *     action={<Button variant="secondary">{t("empty.action")}</Button>}
- *   />
- *
- * Wording is the caller's job: facts ("Aucun signalement pour l'instant"), never a
- * label, never "clean" or "safe".
- */
 export const emptyStateVariants = cva("flex flex-col text-text", {
   variants: {
     align: {
@@ -41,15 +24,11 @@ export const emptyStateVariants = cva("flex flex-col text-text", {
 
 export interface EmptyStateProps
   extends Omit<React.ComponentProps<"div">, "title">, VariantProps<typeof emptyStateVariants> {
-  /** A 20px stroke icon (Lucide); shown in a 44px panel box. */
   icon?: React.ReactNode;
-  /** A `Chip` above the title (the drawing: "Aucun signalement pour l'instant"). */
   chip?: React.ReactNode;
   title: React.ReactNode;
   text?: React.ReactNode;
-  /** One or more buttons / links; rendered in a wrapping row. */
   action?: React.ReactNode;
-  /** Heading level of the title (default `h3`, `p` for inline empties). */
   as?: "h2" | "h3" | "h4" | "p";
 }
 

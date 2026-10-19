@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { ErrorBoundary, ErrorFallback } from "../error-boundary";
 
-/** Throws while `boom.current` is set, renders its text otherwise. */
 const boom: { current: unknown } = { current: null };
 
 function Island({ text = "console" }: { text?: string }) {
@@ -16,7 +15,6 @@ function Island({ text = "console" }: { text?: string }) {
 
 beforeEach(() => {
   boom.current = null;
-  // React logs every error a boundary catches: expected here, so keep the output clean.
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -76,7 +74,6 @@ describe("ErrorBoundary", () => {
     );
     const retry = screen.getByRole("button", { name: "réessayer après « render failed »" });
 
-    // Still failing: the fallback comes back.
     fireEvent.click(retry);
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button")).toBeInTheDocument();

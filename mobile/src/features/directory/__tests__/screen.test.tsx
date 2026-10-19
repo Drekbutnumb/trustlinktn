@@ -1,9 +1,3 @@
-/**
- * The directory on the phone (the website's DirectoryScreen): both kinds of store side by side
- * with their tags, a card opens the store's page (its own `page_slug`, else the one asked for,
- * else its report), "Voir plus" for the next page, the neutral orders and the filters in the
- * route, the empty state.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -151,13 +145,10 @@ describe("the directory", () => {
 
     expect(screen.getByText("Chic Store")).toBeTruthy();
     expect(screen.getByText("Safa Créations")).toBeTruthy();
-    // a store born here never gets the plain tag
-    // one card and the explanation under the list each: born here, and by its page elsewhere
     expect(screen.getAllByText("Vérifiée sur TrustLinkTN", { exact: true })).toHaveLength(2);
     expect(screen.getAllByText("Vérifiée", { exact: true })).toHaveLength(2);
     const tags = screen.getAllByTestId("directory-tag");
-    expect(tags).toHaveLength(2 + 2); // two cards, then the two tags explained under the list
-    // a card that carries its page is never looked up
+    expect(tags).toHaveLength(2 + 2);
     expect(api.storePageOf).not.toHaveBeenCalled();
     expect(screen.getByText("C'est toute la liste.")).toBeTruthy();
 
@@ -196,7 +187,6 @@ describe("the directory", () => {
       "c1",
       20,
     );
-    // the same store is never shown twice
     expect(screen.getAllByTestId("directory-store")).toHaveLength(2);
     expect(screen.queryByTestId("directory-more")).toBeNull();
   });
@@ -212,7 +202,6 @@ describe("the directory", () => {
       20,
       expect.anything(),
     );
-    // filtered and empty: says so, and offers to clear
     expect(
       screen.getByText("Aucune boutique de l'annuaire ne correspond à ces filtres."),
     ).toBeTruthy();

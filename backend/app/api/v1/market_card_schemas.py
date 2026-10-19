@@ -1,13 +1,3 @@
-"""The Marché's product card (CAT-6): shared by the Marché routes (market.py), the product page and
-the cards of community posts that share a product (community_schemas.py, COM-4).
-
-No imports from other API modules: community_schemas imports this file, not the other way round.
-
-Wording: facts only. A price is what the product costs, a total is price + delivery (what is given
-to the delivery person: no money passes through the site), a tier describes the evidence state of
-the store (never a verdict), "sold out" is a stock fact.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -20,7 +10,7 @@ from app.api.v1.my_store_schemas import Labels
 
 class MarketPhotoOut(BaseModel):
     id: uuid.UUID
-    url: str  # short-lived link
+    url: str
     thumb_url: str | None
     width: int | None
     height: int | None
@@ -31,23 +21,20 @@ class MarketStoreOut(BaseModel):
 
     profile_id: uuid.UUID
     name: str
-    slug: str | None  # the store page: /stores/<slug>
-    # How its ownership was verified: "social" (a code on its page elsewhere) or "native" (born on
-    # TrustLinkTN). Always set on the Marché: only verified stores sell.
+    slug: str | None
     verification_kind: Literal["social", "native"] | None
-    # The public evidence-state tier (GET /reference): describes the evidence, never the store.
     tier: str
 
 
 class MarketColourOut(BaseModel):
-    code: str  # a colour option value (GET /reference/catalogue)
+    code: str
     hex: str | None
 
 
 class MarketSizeOut(BaseModel):
-    axis: str  # size_clothes | size_shoes | ...
+    axis: str
     code: str
-    in_stock: bool  # false = sold out in this size (struck on the card)
+    in_stock: bool
 
 
 class MarketDeliveryOut(BaseModel):
@@ -55,7 +42,7 @@ class MarketDeliveryOut(BaseModel):
     the amount given to the delivery person (paid at delivery only)."""
 
     governorate: str
-    delivered: bool  # false: the store does not deliver this product there (it can't be ordered)
+    delivered: bool
     fee: Decimal | None
     total: Decimal | None
     delay_days: int | None
@@ -64,8 +51,8 @@ class MarketDeliveryOut(BaseModel):
 class MarketPreparationOut(BaseModel):
     """How long the product takes before it leaves ("préparé en 48 h", "fabriqué sur commande")."""
 
-    code: str  # a code of `preparation_delays` (GET /reference/catalogue)
-    hours: int | None  # null: made to order
+    code: str
+    hours: int | None
     name: Labels
 
 
@@ -74,11 +61,11 @@ class MarketTermsOut(BaseModel):
     when the store offers that mode and this product does not say no to it."""
 
     preparation: MarketPreparationOut
-    free_delivery: bool  # the store pays the delivery fee
-    exchange: bool  # the store takes an exchange...
-    exchange_days: int  # ...within this many days (the setting `product_exchange_days`)
-    own_delivery: bool  # the store brings it itself
-    shop_pickup: bool  # it can be picked up at the shop
+    free_delivery: bool
+    exchange: bool
+    exchange_days: int
+    own_delivery: bool
+    shop_pickup: bool
 
 
 class MarketPriceDropOut(BaseModel):
@@ -99,8 +86,8 @@ class MarketAsPicturedOut(BaseModel):
     an answer back."""
 
     available: bool = False
-    yes: int | None = None  # answered "comme sur la photo: oui"
-    answered: int | None = None  # every shown answer
+    yes: int | None = None
+    answered: int | None = None
     minimum: int = 3
 
 
@@ -109,45 +96,40 @@ class MarketFirstWordsOut(BaseModel):
     comment under it by such a buyer (a fact, "a commandé", never a rating)."""
 
     comment_id: uuid.UUID
-    author: str  # the member's public nickname (never a phone number)
-    received_on: date | None  # "a commandé · reçue le 21/09" (Tunis day)
-    text: str  # the comment's first characters, cut at a word
+    author: str
+    received_on: date | None
+    text: str
 
 
 class MarketCardViewerOut(BaseModel):
     """The signed-in reader's own state (all false when signed out)."""
 
     saved: bool = False
-    alert: bool = False  # waiting for it to come back ("me prévenir")
-    is_owner: bool = False  # their own product: "Votre produit", "Modifier"
+    alert: bool = False
+    is_owner: bool = False
 
 
 class MarketCardOut(BaseModel):
     id: uuid.UUID
     name: str
     price: Decimal
-    promo_price: Decimal | None  # only while the promotion lasts
+    promo_price: Decimal | None
     currency: str
-    photos: list[MarketPhotoOut]  # the first 4
+    photos: list[MarketPhotoOut]
     store: MarketStoreOut
     category_code: str
     condition_code: str
-    colours: list[MarketColourOut]  # in stock
+    colours: list[MarketColourOut]
     sizes: list[MarketSizeOut]
     sold_out: bool
-    # false while the store is paused (or closed): the product shows, nothing can be ordered
     orderable: bool
-    delivery: MarketDeliveryOut | None  # null without a governorate (no totals then)
-    comments: int  # visible comments and questions
+    delivery: MarketDeliveryOut | None
+    comments: int
     price_drop: MarketPriceDropOut | None
     published_at: datetime | None
     viewer: MarketCardViewerOut
-    terms: MarketTermsOut  # preparation, free delivery, exchange, the store's own modes
-    # The description's first `market_card_excerpt_chars` characters, cut at a word; "" when none.
+    terms: MarketTermsOut
     excerpt: str
-    # Every photo on the card is the same file or the same photo as an original the store
-    # registered ("Photos enregistrées comme originales par la boutique"): a fact about photos.
-    # (a factory default: clients that build a card themselves may leave it out, it means false)
     originals: bool = Field(default_factory=bool)
     as_pictured: MarketAsPicturedOut = Field(default_factory=MarketAsPicturedOut)
-    first_words: MarketFirstWordsOut | None = None  # null: no buyer wrote under it yet
+    first_words: MarketFirstWordsOut | None = None

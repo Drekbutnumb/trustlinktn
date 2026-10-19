@@ -1,8 +1,3 @@
-/**
- * "Ma boutique" data hooks: one loader per screen part (aborted when the screen leaves or its key
- * changes), the section of a tab kept in the address (`?sub=`, as the website's `useSub`), and the
- * words of an error.
- */
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -17,10 +12,6 @@ interface LoadState<T> {
   error: ApiError | null;
 }
 
-/**
- * `const today = useLoad((signal) => getToday(signal), String(round))`: loads on mount and when
- * `key` changes; `reload()` (pull to refresh, after an action) resolves once the answer is in.
- */
 export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key = "", enabled = true) {
   const [state, setState] = useState<LoadState<T>>({ key: null, data: null, error: null });
   const live = useRef(load);
@@ -52,13 +43,11 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key = "", 
   return { data: state.data, error: state.error, loading: state.key !== key, reload };
 }
 
-/** A signed-in verified store (the gate of "Ma boutique", `has_verified_store`): loaders wait for it. */
 export function useIsStore(): boolean {
   const { me } = useMe();
   return me?.verified_store === true;
 }
 
-/** The section of a "Ma boutique" tab, kept in the address (`?sub=`) so a link can open it. */
 export function useDashSub(tab: DashTabId): { sub: string | null; setSub: (sub: string) => void } {
   const params = useLocalSearchParams<{ sub?: string }>();
   const sub = subOf(tab, typeof params.sub === "string" ? params.sub : null);
@@ -66,8 +55,6 @@ export function useDashSub(tab: DashTabId): { sub: string | null; setSub: (sub: 
   return { sub, setSub };
 }
 
-/** The words of an error: its code's sentence when the website has one, else the network or
- * generic one. */
 export function useErrorText(): (error: unknown) => string {
   const t = useTranslations("errors");
   return useCallback(

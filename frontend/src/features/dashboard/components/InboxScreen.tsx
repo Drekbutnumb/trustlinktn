@@ -24,13 +24,6 @@ import {
 import { INBOX_FILTERS, type InboxFilter } from "../data";
 import { StoreGate } from "./StoreGate";
 
-/**
- * "Ma boutique › Messages" (drawing dashboard-desktop, tab inbox; build map DSH-3): one inbox for
- * what waits for the store: order messages (private), questions and comments on its products and
- * its reviews (public answers). The list, the open thread with its answer box and a proposed
- * answer (never sent by itself), the context on the right. The Messages page stays the place of
- * every conversation.
- */
 export function InboxScreen() {
   return (
     <StoreGate>
@@ -74,7 +67,6 @@ function InboxTab() {
     return () => c.abort();
   }, []);
   const items = inbox?.items ?? [];
-  // "Voir plus": the next page of the same filter, under the first one
   const more = async () => {
     if (!inbox?.next_cursor) return;
     const next = await getInbox({ filter, cursor: inbox.next_cursor }).catch(() => null);
@@ -215,7 +207,6 @@ function When({ at }: { at: string }) {
   );
 }
 
-/** The open thread, its answer box with a proposed answer, and the context column. */
 function Thread({ itemKey, onAnswered }: { itemKey: string; onAnswered: () => void }) {
   const t = useTranslations("dashboard.inbox");
   const errors = useTranslations("errors.codes");

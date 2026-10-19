@@ -1,10 +1,3 @@
-"""Moderators' queue of reported Marché content: comments under a product and products (CAT-8).
-
-The community's own queue (`/moderation/content`) keeps posts and comments; this one is for what is
-reported on the Marché (`target_type` `pcomment` or `product`). Logic: app.services.catalogue.
-market_moderation. Reports and removals never touch a store's level, facts or ratings.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -40,7 +33,7 @@ class MarketReportItemOut(BaseModel):
     product_id: uuid.UUID
     product_name: str
     store_name: str
-    status: str  # a comment: visible | hidden | removed; a product: its status
+    status: str
     removed_by: Literal["author", "moderator"] | None = Field(
         default=None,
         description="a removed comment: who removed it (author: its author deleted it, or the "
@@ -51,17 +44,17 @@ class MarketReportItemOut(BaseModel):
         description="its author deleted it, even if a moderator's removal took it over since: it "
         "can't be restored (`409 not_restorable`)",
     )
-    body: str | None  # the comment's text (null for a product)
-    kind: str | None  # comment | question (null for a product)
+    body: str | None
+    kind: str | None
     author: MarketReportAuthorOut | None
     reasons: list[ReasonCountOut]
-    report_count: int  # reports from members
+    report_count: int
     reports: list[ModReportOut]
     first_reported_at: datetime | None
     last_reported_at: datetime | None
     decided_at: datetime | None
     can_decide: bool
-    cannot_decide_reason: str | None  # own_content
+    cannot_decide_reason: str | None
 
 
 def _out(i: MarketReportItem) -> MarketReportItemOut:
@@ -140,7 +133,6 @@ async def list_market_reports(
     target, with the reasons, the report count and the author's account facts (never a phone
     number; reporters are never shown). open: oldest report first; actioned / dismissed: history,
     latest decision first. `can_decide` is false on your own content.
-
     Errors: `403 forbidden`, `422 invalid_cursor`."""
     items, next_cursor = await MarketReportsService(session).queue(
         moderator, status=status_, target_type=target_type, cursor=cursor, limit=limit
@@ -178,7 +170,6 @@ async def decide_market_report(
     `POST /admin/products/{id}/remove`. A comment its author deleted (`removed_by` author): remove
     takes the removal over, restore is refused. Closes the open reports, tells the author
     (`content.removed` / `content.hidden` / `content.restored`) and the reporters, audited.
-
     Errors: `403 forbidden`, `403 own_content`, `404 not_found`, `409 not_visible`,
     `not_restorable`, `no_open_reports`, `use_product_removal`; `422 reason_required`,
     `invalid_action`."""

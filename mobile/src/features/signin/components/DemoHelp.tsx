@@ -1,10 +1,3 @@
-/**
- * The website's dev-only demo box (frontend/src/features/demo DemoBox), as a dashed card at the
- * end of the screen: the last SMS the app sent to the number being typed (read from the real dev
- * inbox) with "Remplir le code", "Recommencer depuis le début", and "Se connecter en tant que"
- * one of the demo accounts (folded by default). It exists only when the API serves the demo
- * tools; nothing here is simulated. So the jury demo works without a real SMS.
- */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -19,12 +12,9 @@ import { formatFullPhone } from "../web/components/sms/phone";
 
 export interface DemoHelpProps {
   personas: readonly DevPersona[];
-  /** E.164 number whose last SMS code is shown (null before a full number is typed). */
   phone: string | null;
-  /** Fills the screen's code boxes (code step only). */
   onFillCode?: (code: string) => void;
   onReset: () => void;
-  /** Signed in as a demo account: leave the screen like after a sign-in. */
   onSignedIn: () => void;
 }
 

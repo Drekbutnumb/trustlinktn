@@ -1,7 +1,3 @@
-/**
- * The directory's phone rules (the route's keys, the sheet's count, the platforms, paging, each
- * card's page) and the website's rules it leans on (the tag, the name, where a card leads).
- */
 import { describe, expect, it } from "@jest/globals";
 
 import {

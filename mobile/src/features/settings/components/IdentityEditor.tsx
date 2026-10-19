@@ -1,12 +1,3 @@
-/**
- * "L'enseigne et le magasin" (website: setup's StoreIdentityEditor in Paramètres › Boutique; the
- * same fields as the new store's set-up, saved the same way: a quiet save after each change, by the
- * website's own hook shared in `../setup/`): the name (a store born here edits it; a store with a
- * page shows its page's name), the one line, the store type, what it sells, up to five shop
- * hashtags, the real shop (address, governorate, ready opening hours, a Google Maps link), the logo
- * and the page's tint. A store with a page elsewhere first gets "Remplir depuis ma page".
- * Phone touch: in a sheet; the logo comes from the gallery.
- */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
@@ -113,7 +104,6 @@ function Editor() {
   );
 }
 
-/** The line under a field the server (or a hint) refused. */
 function FieldError({ code, max }: { code: string | null | undefined; max?: number }) {
   const t = useTranslations("setup.steps.errors");
   if (!code) return null;
@@ -438,7 +428,6 @@ function Shop({ reference, details, onDetailsChange, errors }: SetupCardProps) {
                   key={p.id}
                   label={th(p.id)}
                   on={hours === p.id}
-                  // a second tap on the picked one clears it
                   onPress={() =>
                     onDetailsChange({ shop_hours: hours === p.id ? null : hoursOfPreset(p.id) })
                   }
@@ -458,7 +447,6 @@ function Shop({ reference, details, onDetailsChange, errors }: SetupCardProps) {
   );
 }
 
-/** "LIEN GOOGLE MAPS": only a real Maps link (or nothing) goes up, so a half-typed link never blocks a save. */
 function MapsField({
   value,
   error,
@@ -522,7 +510,6 @@ function Logo({
   name,
 }: SetupCardProps & { name: string }) {
   const t = useTranslations("setup.steps.identity");
-  // the set-up's own word for the camera (the same logo row)
   const ta = useTranslations("app.setup");
   const theme = useTheme();
   const [upload, setUpload] = useState<Upload>({ status: "idle" });
@@ -537,7 +524,6 @@ function Logo({
   };
   const tintName = (code: string) =>
     (NAMED_TINTS as readonly string[]).includes(code) ? t(`tints.${code}`) : code;
-  // "Appareil photo / Galerie", as the set-up's logo row
   const pick = async (camera: boolean) => {
     const assets = await pickFiles({ camera }).catch(() => []);
     const asset = assets[0];
@@ -647,7 +633,6 @@ function Logo({
   );
 }
 
-/** "Remplir depuis ma page …": the page's proposal fills the form, saved only on "Enregistrer". */
 function PrefillButton({
   store,
   prefill,

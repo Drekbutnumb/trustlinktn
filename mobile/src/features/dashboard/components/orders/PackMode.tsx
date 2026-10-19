@@ -16,12 +16,6 @@ import { Bar, CheckBox } from "../parts";
 
 type Shot = "busy" | "ok" | "failed";
 
-/**
- * "Mode préparation" (the website's PackMode): today's parcels in big on the whole screen; ticked
- * when packed, the photo before shipping taken with the camera (private evidence kept with the
- * order), the label shared to print, the packing video filmed in the app ("Filmer l'emballage",
- * the proof locker's recorder), then the shipments of what is packed.
- */
 export function PackMode({
   open,
   items,
@@ -34,7 +28,6 @@ export function PackMode({
   onDone: () => void;
 }) {
   const theme = useTheme();
-  // a full-screen window: it rises over the board and goes back down (the kit's Window)
   return (
     <Window
       open={open}
@@ -62,7 +55,6 @@ function Pack({
   const [packed, setPacked] = useState<string[]>([]);
   const [shots, setShots] = useState<Record<string, Shot>>({});
   const [busy, setBusy] = useState(false);
-  // only what a carrier takes is shipped; a pickup or own delivery is handed over from its card
   const toShip = items.filter((o) => packed.includes(o.id) && carrierTakes(o)).map((o) => o.id);
   const n = toShip.length;
   const cash = (total: string) => t("label.cash", { total: formatDinars(total, lang) });
@@ -187,7 +179,6 @@ function Pack({
                     }
                   />
                 </View>
-                {/* the packing video filmed here, kept private with the order (the proof locker) */}
                 <PackRecorder
                   orderId={o.id}
                   reference={o.reference}

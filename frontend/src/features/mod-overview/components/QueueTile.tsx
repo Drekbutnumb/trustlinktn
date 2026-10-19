@@ -11,12 +11,6 @@ import { countText, type Queue, type QueueSummary, sectionHref } from "../data";
 import type { Slot } from "../hooks";
 import { AgeChip, CopyId, ErrorLine, ItemLinks, LineText, useItemTitle } from "./parts";
 
-/**
- * One queue: how many wait, the oldest item as a plain row with its age (red once late), the small
- * counts the API gives as one muted line (a late or urgent count in red), the way to the section.
- * Its group colour is the small dot only. J / K moves between tiles, Enter opens the section, O
- * the oldest item.
- */
 export function QueueTile({
   queue,
   slot,

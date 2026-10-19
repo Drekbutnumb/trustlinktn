@@ -1,12 +1,3 @@
-/**
- * The claim window's state and actions (frontend/src/features/claim/components/ClaimWindow.tsx), for
- * the phone's four screens: who it is about (a store, a number or a wallet, a delivery company or one
- * of its agents, a buyer), what happened (the helper keeps the person's own words, the storyline of a
- * delivery report), the proofs (each with its kind, masked on the phone), who will see what and the
- * consent; started from an order (`?order=`), a draft (`?draft=`) or another claim (`?related=`), kept
- * as a draft on the account while writing, the daily limit, filing and the sent state. Same calls
- * (`../web/api`), same rules (`../web/rules`), same address and draft (`../web/start`).
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useToast } from "@/components/ui";
@@ -88,17 +79,13 @@ type MyOrder = components["schemas"]["MyOrderDetailOut"];
 export type Missing = { field: string; code: string };
 type Who = Pick<DraftData, "about" | "provider" | "companyTarget" | "carrier" | "targetInput">;
 
-/** The confirmed target: what is sent, and how the flow names it. */
 export interface Target {
   api: TargetIn;
   label: string;
-  /** A delivery report: the company (also for one of its agents). */
   carrierCode: string | null;
-  /** It came from an order (`?order=`): not typed, so never shown in full. */
   fromOrder: boolean;
 }
 
-/** "Vous avez déjà un litige ouvert avec eux" (said, never blocked); `duplicate` said louder. */
 export interface OpenNotice {
   dispute: OpenDispute;
   duplicate: boolean;
@@ -106,10 +93,6 @@ export interface OpenNotice {
 
 export interface UseClaimFormOptions {
   verifiedStore: boolean;
-  /**
-   * The address the flow opened with (`?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`,
-   * `?proofs=`: a purchase of "Mes preuves" whose files come in at once).
-   */
   params: Readonly<Record<string, string | null | undefined>>;
 }
 
@@ -129,7 +112,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
   });
   const abouts = useMemo(() => aboutsFor(store), [store]);
 
-  // 1 · who
   const [about, setAbout] = useState<About>(start.about);
   const [provider, setProviderState] = useState<NumberProvider>("phone");
   const [companyTarget, setCompanyTargetState] = useState<CompanyTarget>("company");
@@ -143,7 +125,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
   const [related, setRelated] = useState<string | null>(start.related);
   const [notice, setNotice] = useState<OpenNotice | null>(null);
   const [carriers, setCarriers] = useState<Carrier[]>([]);
-  // 2 · what happened
   const [title, setTitleState] = useState("");
   const [text, setTextState] = useState("");
   const [original, setOriginal] = useState<string | null>(null);
@@ -155,12 +136,9 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
   const [helperRan, setHelperRan] = useState(false);
   const [helperBusy, setHelperBusy] = useState(false);
   const [timeline, setTimeline] = useState<StoryLine[]>([]);
-  // 3 · proofs
   const limits = ref?.limits ?? null;
   const proofs = useProofs(limits);
-  // 4 · before sending
   const [consent, setConsent] = useState(false);
-  // the flow
   const [draftId, setDraftId] = useState<string | null>(start.draft);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -186,8 +164,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
   const privateSet = privateSetOf(about);
   const party = partyOf(about);
   const noteKey = noteKeyOf(about, companyTarget);
-
-  /* ---------- who: confirming a target ---------- */
 
   const resolve = useCallback(
     async (w: Who, quiet = false): Promise<boolean> => {
@@ -216,7 +192,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
               fromOrder: false,
             };
           } else if (w.carrier) {
-            // one of its agents (a verified store): by number, never public
             const phone = parseTunisianPhone(w.targetInput);
             if (phone) {
               next = {
@@ -251,8 +226,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     },
     [t],
   );
-
-  /* ---------- starting from an order ---------- */
 
   const applyOrderDraft = useCallback((d: OrderDraft, fill: boolean) => {
     const a = aboutOf(d.direction) ?? "store";
@@ -298,7 +271,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     async (orderId: string, a: About, fill: boolean, signal: AbortSignal) => {
       try {
         if (a === "buyer" || a === "company") {
-          // the store's own order: refused / returned parcel (a buyer), or its delivery company
           const d =
             a === "buyer"
               ? await getOrderClaimDraft(orderId, signal)
@@ -315,7 +287,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     [applyBuyerOrder, applyOrderDraft],
   );
 
-  // What the flow needs, and where it starts: a draft, an order, or nothing.
   const restoreProofs = proofs.restore;
   const addKeptProofs = proofs.addKept;
   useEffect(() => {
@@ -356,7 +327,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
           setTimeline(data.timeline);
           if (data.related) setRelated(data.related);
           restoreProofs(d.evidence, data.names, data.reviewed);
-          // the target is confirmed again (an order's buyer comes back from the order)
           if (data.orderId) await fromOrder(data.orderId, a, false, signal);
           else if (data.targetInput.trim() || (a === "company" && data.carrier))
             await resolve({ ...data, about: a }, true);
@@ -364,8 +334,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
       } else if (start.order) {
         await fromOrder(start.order, start.about, true, signal);
       }
-      // opened from a purchase of "Mes preuves" (`?proofs=`): its usable files come in at once
-      // (the same evidence, no re-upload); a purchase outside names its store by its link
       if (start.proofs) {
         const kept = await keptFilesOf(start.proofs).catch(() => [] as PickableFile[]);
         if (signal.aborted) return;
@@ -379,13 +347,10 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     };
     void begin();
     return () => controller.abort();
-    // once, for the address the flow opened with
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The open-dispute notice follows the target, the day and the order (said, never blocked).
   useEffect(() => {
-    // a company report: several may be open at once, nothing to say (cleared with the target)
     if (!target || target.api.type === "carrier") return;
     let current = true;
     const timer = setTimeout(() => {
@@ -403,8 +368,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
       clearTimeout(timer);
     };
   }, [target, incidentDate, order]);
-
-  /* ---------- the draft on the account ---------- */
 
   const all = proofs.proofs;
   const ready = useMemo(() => all.filter((p) => p.status === "ready" && p.id), [all]);
@@ -457,23 +420,18 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     if (live.current) setSaved(true);
   }, [draftData, draftId, evidenceIds]);
 
-  // Autosave (CLM-2), a moment after the last change; never after sending.
   useEffect(() => {
     if (!loaded.current || sent || !worthKeeping) return;
     const timer = setTimeout(() => {
       saveNow().catch((e: unknown) => {
         if (!live.current) return;
         setSaved(false);
-        // Sent or deleted meanwhile: the next change starts a new draft.
         if (toApiError(e).code === "draft_closed") setDraftId(null);
       });
     }, AUTOSAVE_MS);
     return () => clearTimeout(timer);
-    // the evidence list is followed through its key
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftData, evidenceKey, sent, worthKeeping]);
-
-  /* ---------- what is ready ---------- */
 
   const reporterRole = store && about === "company" ? "store" : "buyer";
   const claimTypes = useMemo(
@@ -498,7 +456,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
       incidentDate,
       labels,
       required,
-      // nothing of a private report is ever public: no masking is asked for
       proofs: ready.map((p) => ({ ...p, toMask: isPrivate ? false : p.toMask })),
       minPhotos,
       consent,
@@ -550,8 +507,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     },
   );
 
-  /* ---------- actions: who ---------- */
-
   const clearTarget = useCallback(() => {
     resolveSeq.current += 1;
     setTarget(null);
@@ -584,7 +539,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     (c: CompanyTarget) => {
       setCompanyTargetState(c);
       clearTarget();
-      // the company itself needs nothing typed: it is confirmed at once
       if (c === "company" && carrier) {
         void resolve({ about, provider, companyTarget: c, carrier, targetInput: "" });
       }
@@ -592,7 +546,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     [about, provider, carrier, clearTarget, resolve],
   );
 
-  /** A company picked (a row): the company itself is confirmed at once, an agent waits for its number. */
   const pickCarrier = useCallback(
     (code: string) => {
       setCarrier(code);
@@ -617,8 +570,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
       resolve({ about, provider, companyTarget, carrier, targetInput: input ?? targetInput }),
     [about, provider, companyTarget, carrier, targetInput, resolve],
   );
-
-  /* ---------- actions: what happened ---------- */
 
   const setTitle = useCallback((v: string) => setTitleState(v.slice(0, TITLE_MAX)), []);
   const setText = useCallback((v: string) => setTextState(v.slice(0, TEXT_MAX)), []);
@@ -650,7 +601,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     }
     if (!title && out.draft.title) setTitleState(out.draft.title.slice(0, TITLE_MAX));
     if (out.draft.text && out.draft.text.trim() !== text.trim()) {
-      // the person's own words stay: one tap brings them back
       setOriginal((o) => o ?? text);
       setTextState(out.draft.text.slice(0, TEXT_MAX));
     }
@@ -672,9 +622,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     t,
   ]);
 
-  /* ---------- actions: proofs ---------- */
-
-  /** Picked files: with a wanted row's kinds ("Ajouter"), else as free files (`other`). */
   const addProofs = proofs.add;
   const addFiles = useCallback(
     (assets: readonly PickedAsset[], rowKinds: readonly string[] | null) =>
@@ -682,10 +629,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     [addProofs],
   );
 
-  /**
-   * "Depuis mes preuves": files kept in the locker join the proofs (no re-upload); a purchase
-   * outside the platform fills the store's link when none is typed yet (still confirmed).
-   */
   const takeKept = useCallback(
     (files: readonly PickableFile[]) => {
       addKeptProofs(files.map((f) => f.evidence));
@@ -705,9 +648,6 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     [changeProofKind, toast, t],
   );
 
-  /* ---------- actions: sending, closing ---------- */
-
-  /** Files the claim; the answer (the sent state), or null (the error is in `error`). */
   const send = useCallback(async (): Promise<Filed | null> => {
     if (!target || !sendable || busy || sent) return null;
     setBusy(true);
@@ -771,10 +711,8 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     t,
   ]);
 
-  /** "Garder et fermer": the draft is saved now (it stays in Mes litiges). */
   const keepDraft = useCallback(() => saveNow().catch(() => undefined), [saveNow]);
 
-  /** "Supprimer": the draft goes (twice is fine). */
   const dropDraft = useCallback(async () => {
     if (draftId) await deleteDraft(draftId).catch(() => undefined);
   }, [draftId]);

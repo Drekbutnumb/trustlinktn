@@ -1,13 +1,3 @@
-"""Discovery: community and store suggestions, the verified-store directory, store
-social pages and store follows.
-
-Stores are public entities; people are not. Only stores whose owner opted in (an active
-trust card of the current verified owner) are listed in the directory or suggested.
-Reported people, buyers and delivery agents are never listed, suggested or ranked, and
-claims never rank anything: a store card shows the same facts as a store lookup (tier,
-buyer-confirmed orders, ratings), whatever they are.
-"""
-
 import math
 import uuid
 from collections import defaultdict
@@ -51,16 +41,11 @@ from app.services.trust_cards import card_url
 
 MAX_SUGGESTIONS = 20
 DIRECTORY_SORTS = ("name", "followers", "active")
-_TOP_COMMUNITIES = 3  # per store card: where it posts most
+_TOP_COMMUNITIES = 3
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
-# ---------- shared query pieces ----------
-
-
 def listed_store() -> ColumnElement[bool]:
-    """In the directory (opt-in): an active trust card of the store's current verified
-    owner, whose account is active. Revoking the card or losing ownership unlists it."""
     return (
         select(TrustCard.id)
         .join(
@@ -100,9 +85,6 @@ def _live_period(period: Any) -> tuple[ColumnElement[bool], ColumnElement[bool]]
 
 
 def on_platform(platform: str) -> ColumnElement[bool]:
-    """A store is on this platform: its own page is there, or its current verified owner proved
-    a page there now (the store page's confirmed accounts, store_page.common.accounts_of). Both
-    kinds of store alike: a store born here with a proved Instagram page is on Instagram."""
     store_period, page_period = aliased(OwnershipPeriod), aliased(OwnershipPeriod)
     page = aliased(Profile)
     proved_there = (
@@ -130,34 +112,25 @@ def store_name(p: Profile) -> str:
     return f"@{p.current_handle}" if p.current_handle else p.url
 
 
-# ---------- store cards (batch) ----------
-
-
-# The store page statuses a card links to (the same as services/store_page/common.PUBLIC_STATUSES)
 _PAGE_STATUSES = ("open", "paused", "closed")
 
 
 @dataclass
 class StoreCard:
-    """A store as listed (directory, suggestions, follows, store page header)."""
-
     profile: Profile
     verified: bool
     verified_since: datetime | None
-    verification_kind: str | None  # social | native (born on TrustLinkTN); None: not verified
+    verification_kind: str | None
     followers: int
-    posts: int  # visible store posts
-    communities: list[tuple[Community, int]]  # where it posts most, with post counts
-    card_slug: str | None  # active trust card (the owner opted in)
-    claims: SideFacts  # claims filed by buyers: same facts as a store lookup
-    commerce: StoreCommerce  # buyer-confirmed orders + ratings with proof
+    posts: int
+    communities: list[tuple[Community, int]]
+    card_slug: str | None
+    claims: SideFacts
+    commerce: StoreCommerce
     viewer_following: bool = False
     viewer_is_owner: bool = False
-    # its page on TrustLinkTN (open, paused or closed): the short name and its own name
     page_slug: str | None = None
     page_name: str | None = None
-    # the pages elsewhere its owner proved now (the store page's confirmed accounts): what the
-    # directory's platform filter counts too (on_platform)
     accounts: list[Profile] = field(default_factory=list)
 
     @property
@@ -168,17 +141,17 @@ class StoreCard:
 @dataclass
 class StorePage:
     card: StoreCard
-    facts: StoreFacts  # public fact sheet (first seen, name history, response record)
+    facts: StoreFacts
     photos: PhotoFacts
     recent_ratings: list[StoreRating]
     can_follow: bool
-    posts: list[Post]  # first page, newest first
+    posts: list[Post]
     posts_next_cursor: str | None
 
 
 @dataclass
 class Suggestion:
-    item: Any  # Community | StoreCard
+    item: Any
     reason: Reason
     score: float = 0.0
 
@@ -189,12 +162,7 @@ class DiscoveryService:
         self.redis = redis
         self.crypto = crypto
 
-    # ----- store cards -----
-
     async def store_cards(self, profiles: list[Profile], viewer: User | None) -> list[StoreCard]:
-        """Cards for a list of stores, in the given order: a fixed number of queries for
-        the whole list (claims facts: one lookup per store, bounded by the page size, so
-        tiers are computed by exactly the same rules as lookups and trust cards)."""
         if not profiles:
             return []
         ids = [p.id for p in profiles]
@@ -257,7 +225,6 @@ class DiscoveryService:
                 )
             ).all()
         )
-        # the stores' pages (one query for the list): where a card leads
         pages = {
             profile_id: (slug, name)
             for profile_id, slug, name in await self.s.execute(
@@ -320,8 +287,6 @@ class DiscoveryService:
         return out
 
     async def _proved_pages(self, owner_ids: set[uuid.UUID]) -> dict[uuid.UUID, list[Profile]]:
-        """owner id -> the pages elsewhere she proved she controls now (Instagram, Facebook,
-        TikTok, Tayara; never a store's internal page), first proved first (one query)."""
         if not owner_ids:
             return {}
         out: dict[uuid.UUID, list[Profile]] = defaultdict(list)
@@ -339,7 +304,6 @@ class DiscoveryService:
         return out
 
     async def _clusters(self, profiles: list[Profile]) -> dict[uuid.UUID, uuid.UUID]:
-        """profile id -> identity cluster id (one query)."""
         by_ident = {p.identifier_id: p.id for p in profiles}
         rows = await self.s.execute(
             select(IdentifierLink.identifier_id, IdentifierLink.cluster_id).where(
@@ -349,8 +313,6 @@ class DiscoveryService:
         return {by_ident[ident]: cluster for ident, cluster in rows}
 
     async def _commerce(self, cluster_ids: set[uuid.UUID]) -> dict[uuid.UUID, StoreCommerce]:
-        """Positive history per cluster, same rules as commerce_facts.store_commerce
-        (finished orders, `commerce_facts.finished_sql`; published ratings), two queries in all."""
         if not cluster_ids:
             return {}
         member = (
@@ -387,8 +349,6 @@ class DiscoveryService:
                 out[row[0]].ratings = RatingSummary.of_row(row[1], row[2], row[3:])
         return out
 
-    # ----- directory -----
-
     async def directory(
         self,
         viewer: User | None,
@@ -400,9 +360,6 @@ class DiscoveryService:
         cursor: str | None = None,
         limit: int = 20,
     ) -> tuple[list[StoreCard], str | None]:
-        """Opt-in directory of verified stores (active trust card), filterable by the
-        community they post in, platform and name. Sorted by name (default), followers
-        or latest post; never by claims."""
         if sort not in DIRECTORY_SORTS:
             raise ValidationFailedError(f"unknown sort: {sort}", code="invalid_sort")
         stmt = select(Profile).where(listed_store())
@@ -454,11 +411,7 @@ class DiscoveryService:
         name = func.lower(func.coalesce(Profile.current_handle, Profile.url))
         return [SortKey(name, False, "str"), SortKey(Profile.id, False, "uuid")]
 
-    # ----- suggestions -----
-
     async def suggest_communities(self, viewer: User | None, limit: int = 6) -> list[Suggestion]:
-        """Communities you don't follow yet: what you read and react to (affinity), what
-        members with your follows also follow, and popularity."""
         limit = max(1, min(limit, MAX_SUGGESTIONS))
         days = int(await get_setting(self.s, "suggestions_activity_days"))
         since = datetime.now(UTC) - timedelta(days=days)
@@ -504,7 +457,7 @@ class DiscoveryService:
         out: list[Suggestion] = []
         for c, n_recent in await self.s.execute(stmt):
             a = aff.get(c.id, 0.0)
-            if a < -0.2:  # the user hides posts from there
+            if a < -0.2:
                 continue
             peers_n = co.get(c.id, 0)
             score = (
@@ -537,8 +490,6 @@ class DiscoveryService:
         return out[:limit]
 
     async def suggest_stores(self, viewer: User | None, limit: int = 6) -> list[Suggestion]:
-        """Directory stores you don't follow or own, by your affinity to them and to the
-        communities they post in, then activity and followers. Never by claims."""
         limit = max(1, min(limit, MAX_SUGGESTIONS))
         days = int(await get_setting(self.s, "suggestions_activity_days"))
         since = datetime.now(UTC) - timedelta(days=days)
@@ -580,7 +531,7 @@ class DiscoveryService:
         scored: list[tuple[float, uuid.UUID, str, dict[str, Any]]] = []
         for profile_id, n_followers in candidates.items():
             a_store = aff_s.get(profile_id, 0.0)
-            if a_store < -0.2:  # the user hides this store's posts
+            if a_store < -0.2:
                 continue
             posts_in = recent.get(profile_id, {})
             best_c, best_a = None, 0.0
@@ -647,12 +598,7 @@ class DiscoveryService:
             out.append(Suggestion(card, Reason(code, message, params), round(score, 6)))
         return out
 
-    # ----- store social page -----
-
     async def _page_profile(self, profile_id: uuid.UUID, viewer: User | None) -> Profile:
-        """A store has a page once it is public on the site: listed in the directory or
-        posting as a store. Its follower / owner still reach it. Otherwise 404 (use a
-        store lookup with its link instead)."""
         profile = await self.s.get(Profile, profile_id)
         if profile is not None:
             listed = await self.s.scalar(select(listed_store()).where(Profile.id == profile.id))
@@ -686,8 +632,6 @@ class DiscoveryService:
     async def store_page(
         self, profile_id: uuid.UUID, viewer: User | None, *, posts_limit: int = 10
     ) -> StorePage:
-        """Header, public facts (same as a lookup), photo facts, ratings and the first
-        page of its posts (next pages: store_posts)."""
         profile = await self._page_profile(profile_id, viewer)
         posts, posts_next = await self._posts_page(profile, None, posts_limit, viewer)
         card = (await self.store_cards([profile], viewer))[0]
@@ -718,7 +662,6 @@ class DiscoveryService:
         cursor: str | None = None,
         limit: int = 20,
     ) -> tuple[list[Post], str | None]:
-        """The store's visible posts, newest first."""
         return await self._posts_page(
             await self._page_profile(profile_id, viewer), cursor, limit, viewer
         )
@@ -734,8 +677,6 @@ class DiscoveryService:
             self.s, stmt, keys, limit=limit, scope=f"store_posts:{profile.id}", cursor=cursor
         )
 
-    # ----- follows -----
-
     async def set_follow(
         self,
         user: User,
@@ -743,10 +684,6 @@ class DiscoveryService:
         follow: bool,
         notify_products: bool | None = None,
     ) -> StoreCard:
-        """Follow / unfollow a store (idempotent). Following needs a currently verified
-        store, not your own (a page here is not needed: Vérifier follows a store from its
-        report); unfollowing always works. `notify_products` (SPG-3): "me prévenir des nouveaux
-        produits", kept on the follow; left out, it stays as it was (off for a new follow)."""
         limit = int(await get_setting(self.s, "store_follows_per_hour"))
         await hit(self.redis, f"storefollow:{user.id}", limit, 3600)
         if follow:
@@ -784,7 +721,6 @@ class DiscoveryService:
         return (await self.store_cards([profile], user))[0]
 
     async def notify_flag(self, user: User, profile_id: uuid.UUID) -> bool:
-        """The reader asked to hear of this store's new products (and still follows it)."""
         return bool(
             await self.s.scalar(
                 select(StoreFollow.notify_products).where(
@@ -796,8 +732,6 @@ class DiscoveryService:
     async def followed_stores(
         self, user: User, *, cursor: str | None = None, limit: int = 20
     ) -> tuple[list[StoreCard], str | None]:
-        """Stores I follow, most recently followed first (also the ones no longer
-        verified, so they can be unfollowed)."""
         stmt = select(StoreFollow).where(StoreFollow.user_id == user.id)
         keys = [SortKey(StoreFollow.created_at, True, "dt"), SortKey(StoreFollow.id, True, "uuid")]
         follows, next_cursor = await keyset_page(

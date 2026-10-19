@@ -1,17 +1,3 @@
-"""The demo's Marché orders (build map section 7a): every state an order can be in, for Amira and
-two other demo buyers, across five of the demo stores, so each side of the order screens has
-something to show: the store's tabs (to confirm, to ship, to hand over, on the way, to answer,
-done), the buyer's "Mes commandes", the contact log, the buyer's record, the basket.
-
-Data first: `DEMO_ORDERS` is plain rows, so one more order is one more row. `build_market_orders`
-writes them as the ordering leaves them (the rows are written directly so the dates are real past
-dates), then moves each one with `order_flow.move()` (the dates, the events, the stock given back
-for a cancelled, declined, returned or not picked up order): the same moves the app makes. The stock
-of the products is taken by each order accordingly; the notifications are the ones the app sends.
-
-Invented people and stores only: the buyers' addresses are made up, no real number is used.
-"""
-
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -30,43 +16,34 @@ from app.services.orders import new_reference
 from app.services.settings import get_setting
 from app.services.store_delivery import StoreDeliveryService
 
-# Where each demo buyer lives: governorate, city, address, name on the parcel, second number.
 BUYERS = {
     "amira": ("tunis", "Tunis", "Rue des Orangers 14, Lafayette", "Amira B.", None),
     "youssef": ("sfax", "Sfax", "Avenue des Oliviers 8, Sfax Ville", "Youssef M.", "+21654000111"),
     "salma": ("sousse", "Sousse", "Rue des Dattiers 3, Khezama", "Salma T.", None),
-    # lives in Gabès: the buyer who asked "Vous livrez à Gabès ?" under Chic's robe (step 20); his
-    # order is written by app/demo/store_today.py
     "karim": ("gabes", "Gabès", "Rue Habib Bourguiba 21, Gabès Ville", "Karim T.", None),
 }
 
 
 @dataclass
 class DemoOrder:
-    """One demo order. Hours are "hours ago": `placed` when it was placed, each step when it
-    happened. `lines`: (product key, options, quantity). `received`: when the buyer said so;
-    `answers`: (as pictured, store went well, shown at) for "how it went" (None = not answered)."""
-
     key: str
     buyer: str
-    store: str  # persona key of the store owner
+    store: str
     lines: list[tuple[str, dict[str, str], int]]
     placed: float
     steps: list[tuple[str, float]] = field(default_factory=list)
     mode: str = "carrier"
-    tracking: tuple[str, str] | None = None  # (number, carrier code)
+    tracking: tuple[str, str] | None = None
     received: float | None = None
     as_pictured: bool | None = None
     store_went_well: bool | None = None
     shown: float | None = None
-    contest: tuple[str, float] | None = None  # (the buyer's words, hours ago)
-    decline: str | None = None  # a code of the setting `order_decline_reasons`
-    by_buyer: bool = False  # the last step is the buyer's (a cancel)
+    contest: tuple[str, float] | None = None
+    decline: str | None = None
+    by_buyer: bool = False
 
 
 DEMO_ORDERS = [
-    # ----- Amira: every state of a Marché order, one store at a time. No delivered order at Chic
-    # Store: its facts (4 delivered orders) are the ones the demo script tells. -----
     DemoOrder(
         "amira_received",
         "amira",
@@ -107,8 +84,6 @@ DEMO_ORDERS = [
         steps=[("confirmed", 20)],
         mode="pickup",
     ),
-    # ----- Youssef: a parcel that arrived, a parcel that came back (he contests it), a pickup
-    # nobody came for -----
     DemoOrder(
         "youssef_delivered",
         "youssef",
@@ -140,7 +115,6 @@ DEMO_ORDERS = [
         steps=[("confirmed", 144), ("not_picked_up", 48)],
         mode="pickup",
     ),
-    # ----- Salma: received and waiting for the store's answer, cancelled, declined -----
     DemoOrder(
         "salma_to_answer",
         "salma",
@@ -172,7 +146,6 @@ DEMO_ORDERS = [
     ),
 ]
 
-# Amira's basket: two lines in two stores (one of them with its size still to choose).
 DEMO_BASKET = [
     ("amira", "chemise", {"colour": "white"}, 1),
     ("amira", "etagere", {"format": "compact"}, 1),
@@ -183,9 +156,6 @@ def _at(now: datetime, hours: float) -> datetime:
     return now - timedelta(hours=hours)
 
 
-# An order's history is append-only (the database refuses to change an event), so a past move must
-# be written with its past date. `order_flow.move()` writes the event itself: while a move runs
-# inside `happening_at(when)`, the events it inserts carry `when`. Only the demo seed imports this.
 _WHEN: ContextVar[datetime | None] = ContextVar("demo_order_event_time", default=None)
 
 
@@ -227,8 +197,6 @@ async def _variant(session, product: Product, options: dict[str, str]) -> Produc
 
 
 async def _place(seeder, spec: DemoOrder, products: dict[str, Product], now: datetime) -> Order:
-    """The order as the ordering leaves it: lines as ordered, the stock taken, the delivery
-    contact encrypted, the store told."""
     s = seeder.s
     buyer, owner = seeder.who(spec.buyer), seeder.users[spec.store]
     governorate, city, address, recipient, phone2 = BUYERS[spec.buyer]
@@ -243,7 +211,7 @@ async def _place(seeder, spec: DemoOrder, products: dict[str, Product], now: dat
     for key, options, quantity in spec.lines:
         product = products[key]
         variant = await _variant(s, product, options)
-        variant.stock -= quantity  # the order takes its stock
+        variant.stock -= quantity
         price = Decimal(product.promo_price or product.price)
         subtotal += price * quantity
         lines.append(
@@ -272,7 +240,7 @@ async def _place(seeder, spec: DemoOrder, products: dict[str, Product], now: dat
         seller_user_id=owner.id,
         buyer_identifier_id=buyer.phone_identifier_id,
         buyer_user_id=buyer.id,
-        buyer_confirmed_at=placed,  # the buyer placed it: nothing left to confirm on their side
+        buyer_confirmed_at=placed,
         items=items,
         total=subtotal + fee,
         payment_method="cod",
@@ -315,7 +283,6 @@ async def _place(seeder, spec: DemoOrder, products: dict[str, Product], now: dat
 
 
 async def _walk(seeder, spec: DemoOrder, order: Order, now: datetime, window: int) -> None:
-    """The order's steps through `move()`, then what the buyer and the store said."""
     s = seeder.s
     buyer, owner = seeder.who(spec.buyer), seeder.users[spec.store]
     carrier = None
@@ -388,8 +355,6 @@ async def _walk(seeder, spec: DemoOrder, order: Order, now: datetime, window: in
 
 
 async def build_market_orders(seeder, products: dict[str, Product]) -> dict[str, Order]:
-    """Writes the demo orders and the basket (see the module docstring); returns the orders by key.
-    Runs at the end of `build_market`: it needs the stores' products, delivery and open state."""
     s = seeder.s
     now = datetime.now(UTC)
     window = int(await get_setting(s, "order_contact_access_days"))

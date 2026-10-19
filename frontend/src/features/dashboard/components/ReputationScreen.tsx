@@ -26,11 +26,6 @@ import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 import { TrustCardBlock } from "./TrustCardBlock";
 
-/**
- * "Ma boutique › Réputation" (drawing dashboard-desktop, tab reputation; build map DSH-9): what the
- * public sees (the evidence-state tier, never a score), the last six months as facts, the disputes
- * about the store, the reviews and their answers, the trust cards. Nothing here can hide a fact.
- */
 export function ReputationScreen() {
   return (
     <StoreGate>
@@ -266,7 +261,6 @@ function PublicView({ rep }: { rep: Reputation | null }) {
   );
 }
 
-/** A card's head as drawn: the tab's dot, the mono kicker, a rule fading out. */
 function CardHead({ children }: { children: ReactNode }) {
   return (
     <div className="mb-0.5 flex items-center gap-2.5">
@@ -352,7 +346,6 @@ function Reviews({ rep, onDone }: { rep: Reputation | null; onDone: () => void }
     return () => c.abort();
   }, [filter, sort, rep]);
   const rows = page?.items ?? rep?.reviews ?? [];
-  // "Voir plus": the next page of the same filter and sort, added under the first one
   const more = async () => {
     if (!page?.next_cursor) return;
     const next = await reputationReviewsMore({ filter, sort, cursor: page.next_cursor }).catch(
@@ -458,7 +451,6 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
       {r.photos.length ? (
         <div className="flex gap-2">
           {r.photos.map((ph) => (
-            // checked by a moderator before it shows (presigned storage URL)
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={ph.url}
@@ -503,7 +495,6 @@ function ReviewRow({ r, onDone }: { r: Reputation["reviews"][number]; onDone: ()
   );
 }
 
-/** A masked public title ({text, masks}) or a plain string. */
 function textOf(v: unknown): string {
   if (typeof v === "string") return v;
   const o = (v ?? {}) as { text?: unknown };

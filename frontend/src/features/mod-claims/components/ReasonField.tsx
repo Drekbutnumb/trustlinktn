@@ -7,10 +7,6 @@ import { cn } from "@/lib/utils";
 
 import { readyReasonsFor, TEXT_LIMITS, type TextKind } from "../data";
 
-/**
- * A written reason: pick a ready reason (one click fills the box), then edit it. The limits are
- * the API's (min / max characters); Ctrl + Enter sends.
- */
 export function ReasonField({
   form,
   kind,
@@ -20,7 +16,6 @@ export function ReasonField({
   hint,
   onSubmit,
 }: {
-  /** Which ready reasons (data.ts `READY_REASONS`): a decision, or an outcome's category. */
   form: string | null;
   kind: TextKind;
   value: string;

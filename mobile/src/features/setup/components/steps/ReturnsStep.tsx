@@ -1,9 +1,3 @@
-/**
- * Step 3, "Les retours" (website steps/ReturnsStep.tsx, drawing `sp.is3`): the ready rules as
- * stamps (a second tap on the picked one clears it) or the store's own words. The server keeps one
- * or the other, never both: picking a rule clears the words, writing words clears the rule. Done
- * (server) = a rule, or words long enough.
- */
 import { Pressable, View } from "react-native";
 
 import { Input, Text } from "@/components/ui";

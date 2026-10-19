@@ -6,10 +6,6 @@ import { useTranslations } from "next-intl";
 import type { Review } from "../api";
 import { familyOf } from "../data";
 
-/**
- * A PDF (or another file the browser may not show): the original to read in full, then published
- * as it is (nothing is masked in it). The link is the API's short-lived staff link (logged).
- */
 export function DocumentView({ review }: { review: Review }) {
   const t = useTranslations("modEvidence.document");
   const pdf = familyOf(review.evidence.mime) === "pdf";

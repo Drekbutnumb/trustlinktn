@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Six lifelines: the API route and PostService are one controller; Redis (limits, queue) is folded into its steps.
 mainframe sd Publish a post with the text rules
 autonumber
 

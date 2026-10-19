@@ -1,17 +1,3 @@
-"""The demo's delivery board and reputation (build map DLV-4, DSH-9, section 9a): what Chic
-Store's "Livraison" tab shows — cash waiting at ColisExpress (one parcel for more than 7 days), cash
-paid back, parcels on the way, a returned parcel not back yet and one that came back — and what its
-"Réputation" tab reads (the reviews, disputes and facts come from the scenes before).
-
-Data first: `PARCELS` is plain rows, one more parcel is one more row. They are order-book orders
-(the store typed them, a buyer without an account), written directly so the dates are real past
-dates. They are not confirmed by the buyer: the facts record and the delivery company's numbers
-(which count confirmed orders only) are the ones the demo script tells. Chic Store's four delivered
-orders of step 8 are cash waiting too (delivered, paid at delivery, ColisExpress).
-
-Invented store, people and numbers only; ColisExpress is the demo's fictional company.
-"""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -20,23 +6,18 @@ from app.models.commerce import Order, OrderEvent
 from app.services.orders import new_reference
 
 CARRIER = "colisexpress"
-# Invented buyers of the order book: numbers with no account (the store typed them).
 BUYER_NUMBERS = ["+21621800101", "+21621800102", "+21621800103", "+21621800104", "+21621800105"]
 
 
 @dataclass
 class Parcel:
-    """One demo parcel of Chic Store. Days are "days ago". `status`: delivered | shipped |
-    returned | refused. `remitted`: (days ago, amount) when the carrier paid the cash back;
-    `back`: days ago the returned parcel reached the shop (None: not back yet)."""
-
     key: str
-    buyer: int  # index in BUYER_NUMBERS
+    buyer: int
     item: str
     total: str
     status: str
     shipped: float
-    done: float | None = None  # delivered / returned / refused, days ago
+    done: float | None = None
     governorate: str = "tunis"
     city: str = "Tunis"
     tracking: str | None = None
@@ -45,7 +26,6 @@ class Parcel:
 
 
 PARCELS = [
-    # cash waiting: one for more than 7 days (late), one recent
     Parcel(
         "late", 0, "Robe lin beige", "126.000", "delivered", 12, 10, "sousse", "Sousse", "CE-5101"
     ),
@@ -61,7 +41,6 @@ PARCELS = [
         "Ariana",
         "CE-5102",
     ),
-    # cash paid back (in the last 30 days)
     Parcel(
         "paid_1",
         2,
@@ -88,9 +67,7 @@ PARCELS = [
         "CE-5104",
         remitted=(4, "140.000"),
     ),
-    # on the way: one to Gabès, three days ago
     Parcel("transit", 4, "Jupe plissée", "72.000", "shipped", 3, None, "gabes", "Gabès", "CE-5105"),
-    # parcels that come back: one not back yet, one that reached the shop
     Parcel("returned", 0, "Veste en jean", "98.000", "returned", 8, 3, "sfax", "Sfax", "CE-5106"),
     Parcel(
         "refused",
@@ -113,8 +90,6 @@ def _ago(now: datetime, days: float | None) -> datetime | None:
 
 
 async def build_store_board(seeder, stores: dict[str, str]) -> None:
-    """Writes the demo parcels of Chic Store and the cheat lines (see the module docstring). Runs
-    after the order book scenes: it adds its own parcels, touching none of theirs."""
     s = seeder.s
     now = datetime.now(UTC)
     chic = await seeder.profile(stores["chic"])

@@ -25,7 +25,7 @@ def test_hmac_is_deterministic_and_type_bound():
 def test_encrypt_roundtrip_and_randomized():
     c = make({1: K1}, 1)
     a, b = c.encrypt("+21622123456", "phone"), c.encrypt("+21622123456", "phone")
-    assert a != b  # random nonce
+    assert a != b
     assert b"21622123456" not in a
     assert c.decrypt(a, "phone") == "+21622123456"
 

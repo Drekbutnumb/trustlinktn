@@ -1,9 +1,3 @@
-/**
- * The message box inside an order (drawing orders-desktop, "Messages avec …"; decisions "The
- * holes' product decisions"), against the real backend and the demo seed: the same conversation
- * and the same guards as the Messages page (a number will be masked, a label word held back), the
- * message appears in the order's thread and in Messages. Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -20,7 +14,6 @@ test("a buyer writes to the store from the order page; the guards are those of M
   await page.goto("/orders");
   await expect(page.getByTestId("orders")).toBeVisible();
 
-  // the first order whose conversation is open (an old finished order's is closed, readable)
   const opens = page.getByRole("link", { name: /Ouvrir la commande/ });
   await expect(opens.first()).toBeVisible();
   const hrefs = (await opens.evaluateAll((links) =>
@@ -34,7 +27,6 @@ test("a buyer writes to the store from the order page; the guards are those of M
       .getByTestId("order-composer")
       .or(page.getByTestId("order-conversation-closed"));
     await expect(box.first()).toBeVisible();
-    // an open conversation that already has messages (an old order without any would be closed)
     if (
       (await page.getByTestId("order-composer").isVisible()) &&
       (await page.getByTestId("order-thread").isVisible())
@@ -62,7 +54,6 @@ test("a buyer writes to the store from the order page; the guards are those of M
   await expect(send).toBeDisabled();
   await field.fill("");
 
-  // the same conversation in Messages
   await page.getByTestId("order-open-messages").click();
   await expect(page).toHaveURL(/\/messages\?c=/);
   await expect(page.getByTestId("conversation")).toContainText("après 17 h");

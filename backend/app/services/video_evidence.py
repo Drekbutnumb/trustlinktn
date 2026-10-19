@@ -1,29 +1,3 @@
-"""Video evidence: metadata, still frames and face suggestions (section 9c, part H).
-
-The evidence pipeline (services/evidence_processing.py) calls `scan_evidence` before it locks the
-evidence row and `record` after. OpenCV reads the file (streamed to a temporary file first), on
-imaging's one OpenCV thread (see the note there); ffprobe, when the machine has it (setting
-`FFPROBE_PATH`, else PATH), adds the file's own metadata in `evidence.exif`, the same place and the
-same staff-only access as a photo's EXIF: the creation date, the device (make, model), the encoder,
-the rotation and whether it carries a GPS position (`has_gps`; the coordinates are never stored).
-
-What is kept, all private (same access as the original file: the reporter, the reported party once
-the claim is approved, staff; never public):
-- evidence.extracted_fields["video"]: version, duration_seconds (frames / fps), fps, frame_count,
-  width, height (display orientation), codec, truncated, and `keyframes`: [{index, frame,
-  time_seconds, key, width, height, faces}]. Each face is a *suggested* box in that still frame's
-  own pixels ({id, x, y, w, h, confidence, status, reviewed_by, reviewed_at}); a moderator
-  confirms or rejects it (services/video_review.py). The redactions table holds boxes of an
-  evidence image and cannot carry a frame reference without a migration, so the faces stay here.
-  Nothing is applied to the video itself: a video is published as-is once a moderator looked at it.
-- frames/<evidence id>/<index>.jpg in the evidence bucket: the still frames (JPEG, no metadata).
-- A file OpenCV cannot read records {"video": {"version", "video_unreadable": true}} and keeps
-  working as before (status skipped, published as-is by a moderator). Nothing here fails the job.
-- evidence.width / height stay empty for a video: they are the blur editor's image pixels.
-Settings: video_keyframes, video_keyframe_max_side, video_max_seconds_scanned; the faces are
-found by services/faces.py (YuNet, settings image_face_*).
-"""
-
 import asyncio
 import json
 import logging
@@ -49,21 +23,21 @@ logger = logging.getLogger(__name__)
 VIDEO_VERSION = "video@v1"
 FRAMES_PREFIX = "frames"
 _JPEG_QUALITY = 85
-_MAX_FPS = 1000  # a header claiming more than this is junk
-_MAX_REPORTED_FRAMES = 10_000_000  # same
-_FALLBACK_FPS = 30  # only to bound the scan of a file that reports no frame rate
-_SAME_FACE_IOU = 0.3  # a new suggestion this close to a decided box is the same face
+_MAX_FPS = 1000
+_MAX_REPORTED_FRAMES = 10_000_000
+_FALLBACK_FPS = 30
+_SAME_FACE_IOU = 0.3
 
 
 @dataclass
 class Keyframe:
     index: int
-    frame: int  # frame number in the video
+    frame: int
     time_seconds: float | None
-    width: int  # of the still frame as stored
+    width: int
     height: int
     jpeg: bytes
-    faces: list[imaging.Box]  # in the still frame's pixels
+    faces: list[imaging.Box]
 
 
 @dataclass
@@ -74,17 +48,13 @@ class VideoScan:
     width: int
     height: int
     codec: str | None
-    truncated: bool  # the file reports no frame count: only the first seconds were counted
+    truncated: bool
     keyframes: list[Keyframe]
-    probe: dict[str, Any] | None = None  # ffprobe's metadata (probe_file), None without ffprobe
+    probe: dict[str, Any] | None = None
 
 
 def frame_key(evidence_id: uuid.UUID, index: int) -> str:
-    # A sibling prefix of evidence/<id>, never below it (an object key is not a folder).
     return f"{FRAMES_PREFIX}/{evidence_id}/{index}.jpg"
-
-
-# ---------- reading the file (sync, on the OpenCV thread) ----------
 
 
 def _num(value: float) -> float:
@@ -92,7 +62,6 @@ def _num(value: float) -> float:
 
 
 def _props(cap) -> dict[str, Any]:
-    """What the container says about itself; junk values become 0 (= unknown)."""
     fps = _num(cap.get(cv2.CAP_PROP_FPS))
     count = _num(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     return {
@@ -110,7 +79,6 @@ def _codec(fourcc: int) -> str | None:
 
 
 def _targets(total: int, wanted: int) -> list[int]:
-    """The first frame, the last and evenly spaced ones between, no duplicates."""
     count = max(1, min(wanted, total))
     if count == 1:
         return [0]
@@ -118,7 +86,6 @@ def _targets(total: int, wanted: int) -> list[int]:
 
 
 def _count_frames(cap, limit: int) -> tuple[int, bool]:
-    """Frames by reading, for a file that reports none: (count, stopped at the limit)."""
     n = 0
     while n < limit:
         if not cap.grab():
@@ -130,7 +97,7 @@ def _count_frames(cap, limit: int) -> tuple[int, bool]:
 def _pick_seek(cap, targets: list[int]) -> dict[int, Any]:
     out: dict[int, Any] = {}
     for n in targets:
-        for back in range(4):  # a file can report a frame or two more than it holds
+        for back in range(4):
             at = n - back
             if at < 0 or at in out:
                 break
@@ -163,7 +130,6 @@ def _fit(frame, max_side: int):
 
 
 def _faces(frame) -> list[imaging.Box]:
-    """Suggestions only (a moderator decides). A failure on one frame leaves it without any."""
     try:
         return imaging.detect_faces(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))
     except Exception:
@@ -174,7 +140,6 @@ def _faces(frame) -> list[imaging.Box]:
 def scan_file(
     path: str, wanted: int, max_side: int, max_seconds: float, with_faces: bool
 ) -> VideoScan | None:
-    """None when OpenCV cannot read the file. Runs on the OpenCV thread."""
     cap = cv2.VideoCapture(path)
     try:
         if not cap.isOpened():
@@ -190,7 +155,7 @@ def scan_file(
             )
             if total == 0:
                 return None
-            cap.release()  # counting used the stream up: read it again from the start
+            cap.release()
             if not cap.open(path):
                 return None
         targets = _targets(total, wanted)
@@ -231,17 +196,13 @@ def scan_file(
     )
 
 
-# ---------- ffprobe (the file's own metadata) ----------
-
 _PROBE_TIMEOUT_S = 20
-# where cameras and phones write the make, the model and the place (QuickTime / Android / MP4)
 _MAKE_TAGS = ("com.apple.quicktime.make", "com.android.manufacturer", "make", "manufacturer")
 _MODEL_TAGS = ("com.apple.quicktime.model", "com.android.model", "model")
 _GPS_TAGS = ("location", "com.apple.quicktime.location.iso6709", "location-eng")
 
 
 def ffprobe_bin() -> str | None:
-    """The ffprobe to run: the setting's path when it exists, else the one on PATH, else None."""
     configured = get_settings().ffprobe_path.strip()
     if configured and os.path.isfile(configured):
         return configured
@@ -258,14 +219,13 @@ def _tag(tags: dict[str, Any], names: tuple[str, ...]) -> str | None:
 
 
 def probe_facts(data: dict[str, Any]) -> dict[str, Any]:
-    """What is kept from ffprobe's JSON (-show_format -show_streams): never the coordinates."""
     fmt = data.get("format") or {}
     tags: dict[str, Any] = dict(fmt.get("tags") or {})
     rotation = None
     for stream in data.get("streams") or []:
         if stream.get("codec_type") != "video":
             continue
-        tags = {**(stream.get("tags") or {}), **tags}  # the container's tags win
+        tags = {**(stream.get("tags") or {}), **tags}
         for side in stream.get("side_data_list") or []:
             if isinstance(side.get("rotation"), int | float):
                 rotation = int(side["rotation"])
@@ -288,7 +248,6 @@ def probe_facts(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def probe_file(path: str) -> dict[str, Any] | None:
-    """The file's metadata through ffprobe, or None (no ffprobe, an unreadable file, a timeout)."""
     binary = ffprobe_bin()
     if binary is None:
         return None
@@ -310,9 +269,6 @@ def probe_file(path: str) -> dict[str, Any] | None:
         return None
 
 
-# ---------- the pipeline's two calls ----------
-
-
 def _download_to(s3, bucket: str, key: str, path: str) -> None:
     body = s3.get_object(Bucket=bucket, Key=key)["Body"]
     with open(path, "wb") as fh:
@@ -321,8 +277,6 @@ def _download_to(s3, bucket: str, key: str, path: str) -> None:
 
 
 def _store_frames(s3, bucket: str, evidence_id: uuid.UUID, scan: VideoScan | None, old: set[str]):
-    """The still frames (private, next to the original); frames of an earlier run that this run
-    does not replace are deleted."""
     keys: set[str] = set()
     for kf in scan.keyframes if scan else []:
         key = frame_key(evidence_id, kf.index)
@@ -336,8 +290,6 @@ def _store_frames(s3, bucket: str, evidence_id: uuid.UUID, scan: VideoScan | Non
 
 
 async def scan_evidence(session, s3, bucket: str, ev: Evidence) -> VideoScan | None:
-    """The metadata, the stored still frames and the face suggestions of an uploaded video, or
-    None when OpenCV cannot read it. Never raises: an unreadable video is not a failed job."""
     old = {k.get("key") for k in (facts_of(ev) or {}).get("keyframes") or [] if k.get("key")}
     scan = None
     try:
@@ -345,7 +297,7 @@ async def scan_evidence(session, s3, bucket: str, ev: Evidence) -> VideoScan | N
         max_side = max(16, int(await get_setting(session, "video_keyframe_max_side")))
         seconds = max(1.0, float(await get_setting(session, "video_max_seconds_scanned")))
         if get_settings().face_detection:
-            await faces.load_params(session)  # the face thresholds (settings rows)
+            await faces.load_params(session)
         suffix = {"video/quicktime": ".mov", "video/webm": ".webm"}.get(ev.mime, ".mp4")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             path = os.path.join(tmp, f"video{suffix}")
@@ -363,9 +315,6 @@ async def scan_evidence(session, s3, bucket: str, ev: Evidence) -> VideoScan | N
 
 
 def record(ev: Evidence, scan: VideoScan | None) -> str:
-    """Write the facts on the (locked) evidence row; returns its processing status: done for a
-    readable video, skipped for one OpenCV cannot read (as before). Faces a moderator decided on
-    an earlier run of the same frame are kept; the undecided ones are replaced by the new run."""
     fields = dict(ev.extracted_fields or {})
     old = fields.pop("video", None) or {}
     if scan is None:
@@ -396,7 +345,7 @@ def record(ev: Evidence, scan: VideoScan | None) -> str:
         ],
     }
     ev.extracted_fields = fields
-    if scan.probe is not None:  # the file's own metadata, as a photo's EXIF (staff only)
+    if scan.probe is not None:
         ev.exif = scan.probe
     return "done"
 
@@ -430,11 +379,7 @@ def _merge_faces(before: dict | None, boxes: list[imaging.Box]) -> list[dict]:
     return kept + fresh
 
 
-# ---------- reading the facts back ----------
-
-
 def facts_of(ev: Evidence) -> dict[str, Any] | None:
-    """The video facts of a video evidence, or None (not a video, not processed yet)."""
     if not ev.mime.startswith("video/"):
         return None
     facts = (ev.extracted_fields or {}).get("video")
@@ -442,18 +387,15 @@ def facts_of(ev: Evidence) -> dict[str, Any] | None:
 
 
 def duration_label(seconds: float | None) -> str | None:
-    """42.4 -> "0:42", 3725 -> "1:02:05"."""
     if seconds is None:
         return None
-    total = int(seconds + 0.5)  # half up (round() would make 2.5 s "0:02")
+    total = int(seconds + 0.5)
     hours, rest = divmod(total, 3600)
     minutes, secs = divmod(rest, 60)
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
 
 
 def summary(ev: Evidence) -> dict[str, Any] | None:
-    """What the owner of the file may see: duration, size, frame rate. None for a file that is
-    not a video or not processed yet."""
     facts = facts_of(ev)
     if facts is None:
         return None
@@ -474,7 +416,6 @@ def keyframes_of(ev: Evidence) -> list[dict[str, Any]]:
 
 
 def undecided_faces(ev: Evidence) -> int:
-    """Suggested faces on the still frames that wait for a moderator."""
     return sum(
         1
         for kf in keyframes_of(ev)

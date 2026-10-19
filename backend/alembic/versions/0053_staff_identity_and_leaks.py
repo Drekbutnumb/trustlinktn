@@ -1,28 +1,3 @@
-"""Staff tools: identity links and leaked buyer reports (2026-10-16).
-
-Linked identities (services/identity/staff.py, services/identity/evidence_links.py):
-- `edge_reasons`: `found_in_evidence` (a number, a handle or a store link read in a claimant's
-  evidence: a suggestion only, never merges clusters, a moderator decides), worded in fr / ar / en.
-- `identifier_edges`: who promoted a suggestion and why (`confirmed_at`, `confirmed_by`,
-  `confirm_reason`) and what a removed edge was before (`removed_from`: active = a link a
-  moderator took away, suggested = a suggestion refused). Removed edges stay (history).
-- `cluster_actions.action`: besides merge / split, each staff decision is its own row (link,
-  unlink, confirm, reject), so none is silent even when no cluster changed.
-
-Leaked buyer reports (services/buyer_reports/):
-- `user_sanctions.kind`: `buyer_checks_revoked` (a store loses the buyer reports; its other
-  lookups stay), imposed and lifted through the sanctions service (the store is told, can appeal).
-- `buyer_check_flags`: the staff queue the nightly scan fills (buyer checks of the last days far
-  above the store's orders; ratio, minimum and window are settings). One open flag per account.
-
-Downgrade: drops the table, the columns and the edge reason; rows written with the new kinds
-(sanctions, cluster actions, found-in-evidence edges) are deleted first so the older checks hold.
-
-Revision ID: 0053
-Revises: 0052
-Create Date: 2026-10-16 18:00:00.000000
-
-"""
 
 from collections.abc import Sequence
 
@@ -30,7 +5,6 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0053"
 down_revision: str | Sequence[str] | None = "0052"
 branch_labels: str | Sequence[str] | None = None
@@ -58,8 +32,6 @@ FOUND_IN_EVIDENCE = {
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
-    # ---- identity links ----
     edge_reasons = sa.table(
         "edge_reasons",
         *(
@@ -94,7 +66,6 @@ def upgrade() -> None:
         ["confirmed_by"],
         ["id"],
     )
-    # the suggestions queue: suggested edges, newest first
     op.create_index(
         "ix_identifier_edges_suggested",
         "identifier_edges",
@@ -108,7 +79,6 @@ def upgrade() -> None:
         "ix_cluster_actions_cluster", "cluster_actions", ["cluster_id", "created_at"], unique=False
     )
 
-    # ---- leaked buyer reports ----
     op.drop_constraint(op.f("ck_user_sanctions_kind"), "user_sanctions", type_="check")
     op.create_check_constraint(op.f("ck_user_sanctions_kind"), "user_sanctions", NEW_KINDS)
 
@@ -173,7 +143,6 @@ def upgrade() -> None:
         ["status", "created_at"],
         unique=False,
     )
-    # the trace box: a watermark code -> its lookup
     op.create_index(
         "ix_lookups_watermark",
         "lookups",
@@ -184,7 +153,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index("ix_lookups_watermark", table_name="lookups")
     op.drop_index("ix_buyer_check_flags_status", table_name="buyer_check_flags")
     op.drop_index("uq_buyer_check_flags_open", table_name="buyer_check_flags")

@@ -1,18 +1,3 @@
-"""The whole public store page (SPG-1): `GET /public/stores/{slug}`.
-
-Everything a visitor needs, in one answer: who the store is and how it was verified, its look, the
-real shop, returns, delivery by governorate, the counts, the facts record, the Vitrine and the
-reader's own state. A page exists only for a store that is verified now and open, paused or closed
-(shown with its state; a closed store keeps its facts, reviews and disputes, and has no shop and no
-product); the owner's view is the same page with `viewer.is_owner` (the facts are the same ones
-everybody sees).
-
-Hard rules: no phone number but the store's own SMS-confirmed business number, and only when its
-owner switched "show it without a click" on (otherwise it is shown on a click, elsewhere); the
-owner is never shown, the facts record is not the store's to edit, and no number here is the trust
-score.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Any
@@ -69,8 +54,6 @@ from app.services.store_page.viewer import viewer_of
 
 
 def open_now(hours: dict[str, Any] | None, at: datetime) -> bool | None:
-    """Is the shop open at `at` (Tunis time)? From the hours the store declared: a slot is open
-    from its opening up to its closing. None for "sur rendez-vous" and when no hours are given."""
     if not hours or hours.get("appointment") is True:
         return None
     days = {d: hours[d] for d in DAYS if d in hours}
@@ -82,8 +65,6 @@ def open_now(hours: dict[str, Any] | None, at: datetime) -> bool | None:
 
 
 async def delivery_zones(session: AsyncSession, profile_id: uuid.UUID) -> PageDeliveryOut:
-    """What the store delivers, governorate by governorate: the same rules as the delivery quote
-    (`StoreDeliveryService.quote`), for every governorate at once. Not listed = not served."""
     row = await session.get(StoreDelivery, profile_id)
     if row is None or row.fee_plan_code is None:
         return PageDeliveryOut(ships_from=None, modes=[], governorates=[])
@@ -147,15 +128,10 @@ class StorePageService:
             session, viewer, s3_public=s3_public, bucket=bucket, redis=redis
         )
 
-    # ---------- the routes' entries ----------
-
     async def by_slug(self, slug: str, governorate: str | None = None) -> PublicStorePageOut:
-        """`404 store_not_found` for a store that is not verified, or not open, paused or closed
-        (its signed-in owner sees it while it is in preparation: `viewer.preview`)."""
         return await self.build(await find_page_store(self.s, self.viewer, slug=slug), governorate)
 
     async def slug_of(self, profile_id: uuid.UUID) -> StoreSlugOut:
-        """The short name of a store known by its profile id, under the same rule as the page."""
         store = await find_public_store(self.s, profile_id=profile_id)
         if store.details.slug is None:
             raise StoreNotFoundError("store not found")
@@ -163,15 +139,12 @@ class StorePageService:
             slug=store.details.slug, name=store.details.name, linked=store.id != profile_id
         )
 
-    # ---------- the page ----------
-
     async def build(self, store: PageStore, governorate: str | None = None) -> PublicStorePageOut:
         details, profile = store.details, store.profile
-        if store.preview:  # the owner's look at her store in preparation: her products show
+        if store.preview:
             self.catalogue.preview_profile_id = store.id
-        keys = await store_keys(self.s, profile)  # read once, handed to every part
+        keys = await store_keys(self.s, profile)
         record = await facts(self.s, store.id, redis=self.redis, keys=keys)
-        # the store's line on its product cards: the rows and the tier this page already holds
         self.catalogue.known_stores[store.id] = KnownStore(profile, details, record.evidence_state)
         pictures = await Pictures(self.s, s3_public=self.s3_public, bucket=self.bucket).many(
             [details.logo_media_id, details.cover_media_id]
@@ -217,19 +190,12 @@ class StorePageService:
             facts=record,
             showcase=await build_showcase(self.s, store, self.catalogue, self.presenter, gov),
             viewer=await viewer_of(self.s, self.viewer, store, identifiers=keys.identifiers),
-            # under the minimum of answers there is no reply time, so no week to read either
             reply_week=(
                 await reply_week(self.s, store.id) if record.reply_hours is not None else None
             ),
         )
 
-    # ---------- the parts ----------
-
     async def _business_phone(self, store: PageStore, profile_ids: list[uuid.UUID]) -> str | None:
-        """The store's public business number (SMS-confirmed, its owner verified now), the same
-        number, in the same words, as the lookup's and "Afficher le numéro"'s; None when it has
-        none. The page prints it only with `store_details.show_phone_without_click` on. Never the
-        owner's own phone."""
         return await BusinessPhoneService(self.s, get_crypto()).public_number(
             [store.id, *[i for i in profile_ids if i != store.id]]
         )
@@ -269,7 +235,7 @@ class StorePageService:
 
     async def _shop(self, store: PageStore) -> ShopOut | None:
         d = store.details
-        if not d.has_shop or d.status == "closed":  # a closed store has no shop to show
+        if not d.has_shop or d.status == "closed":
             return None
         place = (
             await self.s.get(Governorate, d.shop_governorate_code)

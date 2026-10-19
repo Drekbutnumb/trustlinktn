@@ -21,28 +21,16 @@ export interface UserMenuProps {
 const ITEM =
   "flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-pill px-3 text-left text-[14px] font-semibold text-text hover:bg-panel2 rtl:text-right";
 
-/** Display name, or the masked phone from `/me` when the account has no name yet. */
 export function accountName(user: AuthUser): string {
   return user.display_name?.trim() || user.phone;
 }
 
-/**
- * `accountName` as printed: the display name as text, or the masked number in `Mono` when the
- * account has none. `Mono` is a left-to-right isolate: in an Arabic line a bare number would
- * be drawn group by group from the right (`456 123 22 +216`).
- */
 export function AccountName({ user, className }: { user: AuthUser; className?: string }) {
   const name = user.display_name?.trim();
   if (name) return <span className={className}>{name}</span>;
   return <Mono className={cn(className, "font-semibold")}>{user.phone}</Mono>;
 }
 
-/**
- * Desktop header, signed in: avatar + name button opening a small glass menu with
- * "Mon espace" and "Se déconnecter". WAI-ARIA menu button: `aria-haspopup="menu"`,
- * ArrowDown opens and focuses the first item, arrows / Home / End move, Escape and a press
- * outside close, focus returns to the button.
- */
 export function UserMenu({ user }: UserMenuProps) {
   const t = useTranslations("header");
   const menuId = useId();
@@ -75,7 +63,6 @@ export function UserMenu({ user }: UserMenuProps) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       setOpen(true);
-      // The menu mounts on the next render: focus once it exists.
       requestAnimationFrame(() => focusItem(event.key === "ArrowDown" ? 0 : -1));
     }
   };
@@ -101,7 +88,6 @@ export function UserMenu({ user }: UserMenuProps) {
         focusItem(-1);
         break;
       case "Tab":
-        // Leaving the menu with the keyboard closes it (focus goes where Tab takes it).
         setOpen(false);
         break;
       default:
@@ -143,7 +129,7 @@ export function UserMenu({ user }: UserMenuProps) {
           role="menu"
           aria-label={t("accountMenu")}
           onKeyDown={onMenuKeyDown}
-          className="absolute end-0 top-[calc(100%+8px)] z-20 flex min-w-[230px] tl-popover tl-origin-top-end flex-col gap-0.5 rounded-tile border border-line-hi bg-panel p-1.5 shadow-md tl-glass"
+          className="absolute end-0 top-[calc(100%+8px)] z-20 flex min-w-[230px] tl-popover flex-col gap-0.5 rounded-tile border border-line-hi bg-panel p-1.5 shadow-md tl-glass tl-origin-top-end"
         >
           <span className="flex flex-col gap-0.5 px-3 pt-1.5 pb-2">
             <AccountName user={user} className="truncate text-[14px] font-bold text-text" />

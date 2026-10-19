@@ -1,27 +1,3 @@
-"""Posts: create, read (one view per signed-in reader), edit, delete, my posts, saved.
-
-- Anyone reads visible posts without signing in; hidden/removed ones only their author
-  and staff. Posting needs an account (+ the safety limits of limits.py).
-- Store posts: kind store_post (any store_only kind) needs a store the user currently
-  owns (verified); the post shows the store, never the person. Only those kinds take a
-  price. Their photos go into the image index (stolen-photo fact, media.py).
-- Text goes through filters (no phone numbers, no labels: describe facts or file a
-  claim) and store mentions are kept as fact cards.
-- Kind `shared_dispute` (COM-3, shared_disputes.py): shares a public dispute the member is a
-  party to (`case_number`), under their own nickname, once per dispute per community; no photo,
-  no store; the title is the dispute's public title unless the member wrote one.
-- Kind `shared_product` (COM-4): shares a published product of the Marché as a big or a mini
-  card (`product_id`, `product_card`). Anyone may share one, under their own nickname; a store
-  sharing its own product posts as the store ("publication de boutique"), only in a category
-  community (`communities.product_category_code`) and at most `store_product_posts_per_day` per
-  community per day; never a paid boost. The post's card is the product's live card (today's
-  price and stock); the title is the product's name unless the member wrote one.
-- Counters (community post_count, comment/view counts) and scores change in the same
-  transaction as the action. Status changes go through apply_post_status so counters
-  stay right (moderation uses it too).
-- Outbox: community.post_created {post_id} (AI checks run in the worker).
-"""
-
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -59,21 +35,15 @@ from app.services.community.shared_disputes import (
 from app.services.settings import get_setting
 
 AUTHOR_DELETED = "deleted_by_author"
-PRODUCT_KIND = "shared_product"  # COM-4
+PRODUCT_KIND = "shared_product"
 PRODUCT_CARDS = ("big", "mini")
 
 
 class StoreProductPostLimitError(RateLimitedError):
-    """429 store_product_post_limit: this store already shared products here today."""
-
     code = "store_product_post_limit"
 
 
-# ---------- helpers shared with comments ----------
-
-
 async def owned_store(session: AsyncSession, user: User, profile_id: uuid.UUID) -> Profile:
-    """A store the user owns right now (verified ownership), or 403."""
     profile = await session.scalar(
         select(Profile)
         .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
@@ -110,8 +80,6 @@ _ENGLISH_WORDS = {
 
 
 def detect_language(text: str) -> str | None:
-    """Rough language tag for the feed filter: ar (Arabic script), derja (Arabizi),
-    fr, en. None when too short to tell."""
     if not text or not text.strip():
         return None
     letters = [ch for ch in text if ch.isalpha()]
@@ -148,9 +116,6 @@ async def apply_post_status(
     actor_id: uuid.UUID | None,
     reason: str | None = None,
 ) -> bool:
-    """visible | hidden | removed, keeping the community's post_count right (counts
-    visible posts). removed_* records who removed it and why; restoring clears them
-    (the audit log keeps the history). Returns False when nothing changed."""
     if status not in ("visible", "hidden", "removed"):
         raise ValueError(f"unknown status: {status}")
     before = post.status
@@ -171,7 +136,7 @@ async def apply_post_status(
 
 @dataclass
 class PostInput:
-    community: str  # slug
+    community: str
     kind: str
     title: str
     body: str = ""
@@ -179,16 +144,13 @@ class PostInput:
     price: Decimal | None = None
     store_profile_id: uuid.UUID | None = None
     language: str | None = None
-    case_number: str | None = None  # kind shared_dispute: the public dispute to share
-    product_id: uuid.UUID | None = None  # kind shared_product: the product to share
-    product_card: str | None = None  # kind shared_product: big | mini
+    case_number: str | None = None
+    product_id: uuid.UUID | None = None
+    product_card: str | None = None
 
 
 @dataclass
 class SharedProduct:
-    """What kind shared_product shares: the product, and the store it is posted as (the poster's
-    own store when the product is theirs, else None: their own nickname)."""
-
     product: Product
     store: Profile | None
 
@@ -205,10 +167,7 @@ class PostService:
             self._weights = await load_weights(self.s)
         return self._weights
 
-    # ---------- read ----------
-
     async def get(self, post_id: uuid.UUID, viewer: User | None, *, lock: bool = False) -> Post:
-        """The post if the viewer may see it (visible, or their own, or staff)."""
         post = await self.s.get(
             Post, post_id, with_for_update=True if lock else None, populate_existing=lock
         )
@@ -217,7 +176,6 @@ class PostService:
         return post
 
     async def record_view(self, post: Post, viewer: User | None) -> bool:
-        """Once per signed-in reader (not the author): the 'view' interaction."""
         if viewer is None or post.status != "visible" or post.author_user_id == viewer.id:
             return False
         inserted = await self.s.scalar(
@@ -233,8 +191,6 @@ class PostService:
         rescore_post(post, await self.weights())
         await self.s.flush()
         return True
-
-    # ---------- write ----------
 
     async def _community(self, slug: str) -> Community:
         community = await self.s.scalar(select(Community).where(Community.slug == slug.lower()))
@@ -298,8 +254,7 @@ class PostService:
         await self._check_text_limits(title, body)
         max_media = int(await get_setting(self.s, "community_media_per_post"))
         media = await self.media.attachable(user, data.media_ids, max_media)
-        # The dispute's own public title is already masked: only what the member wrote is checked.
-        written = bool(typed_title) or not (shared or product)  # else the title is not theirs
+        written = bool(typed_title) or not (shared or product)
         check = await filters.ensure_allowed(
             self.s, title=typed_title if written else None, body=body
         )
@@ -338,7 +293,6 @@ class PostService:
         return post
 
     async def _shared(self, user: User, community: Community, data: PostInput) -> Shareable:
-        """Kind shared_dispute: the dispute to share, after the rules of the kind."""
         if data.store_profile_id is not None:
             raise ValidationFailedError(
                 "a shared dispute is posted under your own nickname, not as a store",
@@ -358,7 +312,6 @@ class PostService:
     async def _shared_product(
         self, user: User, community: Community, data: PostInput
     ) -> SharedProduct:
-        """Kind shared_product: the product to share, after the rules of the kind."""
         if data.product_id is None:
             raise ValidationFailedError(
                 "say which product to share (product_id)", code="product_required"
@@ -378,7 +331,6 @@ class PostService:
             )
         if not owner:
             return SharedProduct(product, None)
-        # A store's own product: category communities only, a few a day (never a paid boost).
         if community.product_category_code is None:
             raise ConflictError(
                 "a store shares its products in the category communities (Fashion, Beauté...), "
@@ -408,9 +360,6 @@ class PostService:
         return SharedProduct(product, await owned_store(self.s, user, product.profile_id))
 
     async def _flush_new(self, post: Post, community: Community, shared: Shareable | None) -> None:
-        """Adds and saves the new post. Sharing a dispute twice at once loses to the unique index:
-        the loser gets the same 409 already_shared as a later one (the failed insert is undone
-        in its own savepoint, so the post never stays half-added in the session)."""
         if shared is None:
             self.s.add(post)
             await self.s.flush()
@@ -475,7 +424,6 @@ class PostService:
         return post
 
     async def delete(self, user: User, post_id: uuid.UUID) -> Post:
-        """The author deletes: status removed, removed_by self (the row stays)."""
         post = await self.s.get(Post, post_id, with_for_update=True, populate_existing=True)
         if post is None or post.author_user_id != user.id:
             raise NotFoundError("post not found", code="post_not_found")
@@ -484,13 +432,9 @@ class PostService:
         await apply_post_status(self.s, post, "removed", actor_id=user.id, reason=AUTHOR_DELETED)
         return post
 
-    # ---------- lists ----------
-
     async def my_posts(
         self, user: User, cursor: str | None, limit: int
     ) -> tuple[list[Post], str | None]:
-        """Your posts, newest first (hidden/removed by moderators included, with their
-        status; the ones you deleted are left out)."""
         stmt: Select = select(Post).where(
             Post.author_user_id == user.id,
             not_(and_(Post.status == "removed", Post.removed_by == user.id)),
@@ -507,7 +451,6 @@ class PostService:
     async def saved(
         self, user: User, cursor: str | None, limit: int
     ) -> tuple[list[Post], str | None]:
-        """Posts you saved (still visible), last saved first."""
         stmt = (
             select(Post, Reaction.created_at.label("saved_at"), Reaction.id.label("rid"))
             .join(Reaction, Reaction.target_id == Post.id)

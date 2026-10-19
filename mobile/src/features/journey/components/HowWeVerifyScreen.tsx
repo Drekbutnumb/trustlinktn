@@ -1,12 +1,3 @@
-/**
- * "Comment on vérifie" (`/how-we-verify`): the website's landing section `#verif` as a screen of the
- * app, read without the website. The title strip, the five steps (each with its mini demo), the
- * three public states of a dispute, the level map (the tier of a scan marked when the link carries
- * `?tier=`), and "Voir sur le site" for the same section on the website.
- *
- * Website: frontend/src/features/journey (Journey, TitleStrip, StepCard, demos) and
- * frontend/src/features/levels (LevelMap, its phone layout LevelList). Static: no API call.
- */
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Linking, Platform, View } from "react-native";
 
@@ -21,7 +12,6 @@ import { JOURNEY_STEPS, PUBLIC_STATES, WEBSITE_SECTION, type JourneyStep } from 
 import { DEMOS } from "./demos";
 
 export interface HowWeVerifyScreenProps {
-  /** The tier of a scan to mark on the level map (a link's `?tier=`); none when absent. */
   tier?: string | null;
 }
 
@@ -62,18 +52,12 @@ export function HowWeVerifyScreen({ tier = null }: HowWeVerifyScreenProps) {
   );
 }
 
-/* ---------------------------------------------------------------- title strip */
-
 const bold = (chunks: ReactNode) => (
   <Text size={14} weight={700}>
     {chunks}
   </Text>
 );
 
-/**
- * The strip that opens the section: the red edge, "COMMENT ON VÉRIFIE", the heading and the note
- * "L'IA prépare le dossier. Une personne décide. Toujours."
- */
 function TitleStrip() {
   const theme = useTheme();
   const t = useTranslations("journey");
@@ -121,9 +105,6 @@ function TitleStrip() {
   );
 }
 
-/* ---------------------------------------------------------------- steps */
-
-/** The card's entrance (website: a 14 px rise, 0.5 s, 0.12 s later per card); none with reduced motion. */
 function Rise({ index, children }: { index: number; children: ReactNode }) {
   const theme = useTheme();
   const [v] = useState(() => new Animated.Value(theme.reducedMotion ? 1 : 0));
@@ -150,7 +131,6 @@ function Rise({ index, children }: { index: number; children: ReactNode }) {
   );
 }
 
-/** One step: its mini demo, the title and the text (the AI step red-lined). */
 function StepCard({ step, index }: { step: JourneyStep; index: number }) {
   const theme = useTheme();
   const t = useTranslations("journey.steps");
@@ -174,12 +154,6 @@ function StepCard({ step, index }: { step: JourneyStep; index: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- public states */
-
-/**
- * The three public states of a dispute, in the order a dispute goes through them: the badge as the
- * feed shows it, what it means, and whether it counts in the store's level.
- */
 function PublicStates() {
   const theme = useTheme();
   const tApp = useTranslations("app.journey.states");

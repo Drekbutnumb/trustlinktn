@@ -36,10 +36,8 @@ const TAG_TONE: Record<Tag, "warn" | "seller" | "ok" | "plain"> = {
   animateur: "warn",
 };
 
-/** Codes that mean "this hide is not yours to take back any more" (another animateur's, or decided). */
 const RESTORE_GONE = ["not_hidden_by_you", "not_visible", "not_animateur", "conflict"];
 
-/** One comment and its replies: who, the facts it says, Utile / Répondre / Traduire, the menu. */
 export function CommentItem({
   comment,
   ctx,
@@ -47,7 +45,6 @@ export function CommentItem({
 }: {
   comment: Comment;
   ctx: PostCtx;
-  /** The store's pinned reply, shown inside the post (drawing). */
   boxed?: boolean;
 }) {
   const t = useTranslations("post.comment");
@@ -62,7 +59,6 @@ export function CommentItem({
   const [notice, setNotice] = useState<string | null>(null);
   const [tr, setTr] = useState<string | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
-  // the animateur may take her own hide back until a moderator decided (the server says no else)
   const [canRestore, setCanRestore] = useState(true);
   const { post } = ctx;
 
@@ -425,7 +421,6 @@ export function CommentItem({
   );
 }
 
-/** The author edits her reply in place: same rules as replying, checked live. */
 function CommentEdit({
   comment,
   onSaved,

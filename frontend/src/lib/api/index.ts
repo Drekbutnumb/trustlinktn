@@ -1,7 +1,3 @@
-/**
- * Public surface of the API layer. Features import from here (or from the area
- * files directly), never from openapi-fetch.
- */
 export {
   api,
   createApiClient,
@@ -130,8 +126,6 @@ export {
   type FrameCallOptions,
   type NotificationPage,
 } from "./frame";
-// Client only: `hooks.ts` is the `"use client"` boundary of this barrel. A server component
-// may import the barrel (`serverApi`, `unwrap`, the helpers) but never calls these.
 export {
   communityReferenceResource,
   countersResourceFor,
@@ -147,6 +141,5 @@ export {
   type UseMeResult,
   type UseResourceResult,
 } from "./hooks";
-// Plain module (no React): keep it that way, see `__tests__/server-safe.test.ts`.
 export { createResource, type Resource, type ResourceState, type ResourceStatus } from "./resource";
 export type { components, operations, paths } from "./schema";

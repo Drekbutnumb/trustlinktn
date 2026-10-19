@@ -1,26 +1,3 @@
-"""Numbers, handles and store links read in a claimant's evidence -> suggested links.
-
-Once a claimant's file has been read (local OCR and, when configured, the vision model:
-`evidence.ocr_text` + `extracted_fields["reading"]`, merged by `ocr.reading_facts`), each phone
-number, each store link (any link `parse_profile_url` reads; a wa.me link is its number) and,
-when the reported page is on a platform that names its pages by handle (setting
-`identity_evidence_handle_platforms`), each bare @handle becomes a *suggested* edge between the
-claim's target and that identifier: reason `found_in_evidence`, source the file
-(`source_type="evidence"`, `source_id=<evidence id>`). A suggestion never merges clusters and never
-moves a score or a tier: it waits for a moderator in "Identités" (services/identity/staff.py).
-
-Never proposed: the reporter's own number, or anything already in the reporter's group; the
-target itself or anything already in its group; a link a moderator refused or removed before
-(`add_edge` keeps it removed); the files of the other side (a store's reply); company reports
-(the target is a delivery company). At most `identity_evidence_links_per_claim` suggestions per
-claim, counted over all its files. Off with `identity_evidence_links_enabled`.
-
-Two moments, whichever comes last: a claim (or a claimant's later entry) is filed with files
-already read (`ClaimsService.file_claim`, `ThreadService.add_entry`), or a file of a filed claim
-finishes its reading (`evidence_processing.process_evidence`). It never fails its caller: its own
-savepoint, a failure is logged. Evidence text is data, never instructions.
-"""
-
 import logging
 import uuid
 
@@ -40,9 +17,8 @@ logger = logging.getLogger(__name__)
 
 REASON = "found_in_evidence"
 SOURCE = "evidence"
-TARGET_TYPES = ("phone", "profile")  # a company report (carrier target) proposes nothing
+TARGET_TYPES = ("phone", "profile")
 
-# A bare @handle -> the page it names, on the platforms that name pages by handle.
 HANDLE_URLS = {
     "instagram": "https://www.instagram.com/{handle}/",
     "tiktok": "https://www.tiktok.com/@{handle}",
@@ -52,8 +28,6 @@ HANDLE_URLS = {
 def candidates(
     ocr_text: str | None, fields: dict | None, handle_platform: str | None
 ) -> list[tuple[str, str]]:
-    """What one file shows, as (identifier type, raw value) in reading order: phone numbers,
-    then links, then (on a handle platform) the bare @handles. Values are not checked yet."""
     facts = reading_facts(ocr_text, fields)
     out: list[tuple[str, str]] = [("phone", p) for p in facts["phones"]]
     out += [("profile", link) for link in facts["links"]]
@@ -69,8 +43,6 @@ async def propose_for_claim(
     claim: Claim,
     files: list[Evidence] | None = None,
 ) -> int:
-    """Suggestions from the claim's read files (`files`: only these, else all its files).
-    Returns how many suggestions were added. Never raises."""
     try:
         async with session.begin_nested():
             return await _propose(session, crypto, claim, files)
@@ -82,7 +54,6 @@ async def propose_for_claim(
 async def propose_for_evidence(
     session: AsyncSession, crypto: IdentifierCrypto, ev: Evidence
 ) -> int:
-    """A file finished its reading: suggestions when it already belongs to a filed claim."""
     if ev.entry_id is None or ev.processing_status != "done":
         return 0
     claim = await session.scalar(
@@ -148,7 +119,7 @@ async def _propose(
             if used + added >= limit:
                 return added
             try:
-                resolve(type_code, raw)  # a value that reads as nothing is skipped
+                resolve(type_code, raw)
             except NormalizationError:
                 continue
             known = await identity.find(type_code, raw)
@@ -161,7 +132,7 @@ async def _propose(
                 ):
                     continue
                 if await _ever_linked(session, target.id, known.id):
-                    continue  # proposed before, or refused / removed by a moderator
+                    continue
             try:
                 ident, _ = await identity.add(type_code, raw, source=SOURCE)
             except NormalizationError:
@@ -176,7 +147,6 @@ async def _propose(
 
 
 async def _used(session: AsyncSession, file_ids: list[uuid.UUID]) -> int:
-    """Suggestions already made from these files (any state: a refused one still counts)."""
     if not file_ids:
         return 0
     return int(
@@ -194,7 +164,6 @@ async def _used(session: AsyncSession, file_ids: list[uuid.UUID]) -> int:
 
 
 async def _ever_linked(session: AsyncSession, a: uuid.UUID, b: uuid.UUID) -> bool:
-    """A found-in-evidence edge between the two exists in any state (live, refused, removed)."""
     x, y = sorted((a, b))
     return (
         await session.scalar(

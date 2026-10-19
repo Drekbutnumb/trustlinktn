@@ -8,7 +8,6 @@ import type { MyChecks as Checks } from "../api";
 import { HOW } from "../data";
 import { MyChecks } from "./MyChecks";
 
-/** Before any check (drawing "idle"): the reader's own checks, how it works, what is never shown. */
 export function Idle({
   checks,
   onOpen,

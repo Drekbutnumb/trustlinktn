@@ -1,8 +1,3 @@
-"""Conversations, reading (MSG-2, MSG-4): my list with its tabs, counts, search and paging, the
-unread and "to answer" rules, the stream with the order's own events merged in by time, "seen",
-and the menu badge. A store sees the conversations of its store and the ones where it is a buyer; a
-question stays anonymous for the store, also in the search."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -33,7 +28,6 @@ async def talk(session, signup, verified_stores):
 
 
 def hours(h: float) -> datetime:
-    """`h` hours ago."""
     return datetime.now(UTC) - timedelta(hours=h)
 
 
@@ -53,9 +47,6 @@ def ids(page: dict) -> list[str]:
 
 @pytest.fixture
 async def world(session, signup, verified_stores, talk):
-    """Amira's three conversations (two questions, one order) and Karim's question at Chic Store;
-    the store of the Chic Store account also asks a question at Mode Sfax as a buyer. Every message
-    is dated (`at`), so the order of the list is what the dates say."""
     mode = await open_store(session, signup, verified_stores, name="Mode Sfax")
     veste = await make_product(
         session, mode.profile.id, mode.user_id, name="Veste en jean", stock={("beige", "m"): 3}
@@ -78,7 +69,7 @@ async def world(session, signup, verified_stores, talk):
     await svc.send(chic, o1.id, "Oui, c'est noté pour le livreur.", at=hours(2))
     q3 = await write(karim, talk.product, "Quelle est la longueur de la robe ?", hours(1))
     q4 = await write(chic, veste, "Cette veste existe en noir ?", hours(0.5))
-    await svc.mark_read(amira, q1.id, at=hours(4.5))  # Amira read Chic's answer? no: after it
+    await svc.mark_read(amira, q1.id, at=hours(4.5))
     await session.commit()
     return {
         "q1": q1, "q2": q2, "o1": o1, "q3": q3, "q4": q4, "order": order, "mode": mode,
@@ -105,7 +96,6 @@ async def test_my_list_is_newest_activity_first_with_the_row_facts(api, talk, wo
     assert q1["about"]["product"]["name"] == "Robe lin beige" and q1["about"]["order"] is None
     assert q2["other"]["name"] == "Mode Sfax" and q2["last"]["side"] == "buyer"
     assert (o1["closed"], o1["closes_at"], q1["to_answer"]) == (False, None, False)
-    # unread = the other side's messages after my last read: the answer in q1 came before my read
     assert (o1["unread"], q1["unread"], q2["unread"]) == (1, 0, 0)
 
 
@@ -119,7 +109,7 @@ async def test_the_tabs_and_the_counts_cover_all_my_conversations(api, talk, wor
     ]
     only_unread = await listing(api, talk.headers, filter="unread")
     assert ids(only_unread) == [str(world["o1"].id)]
-    assert only_unread["counts"]["all"] == 3  # the counts ignore the tab
+    assert only_unread["counts"]["all"] == 3
     assert (await listing(api, talk.headers, filter="todo"))["items"] == []
     r = await api.get(f"{API}/me/conversations", params={"filter": "bogus"}, headers=talk.headers)
     assert r.status_code == 422
@@ -129,18 +119,16 @@ async def test_a_store_sees_its_store_and_the_conversations_where_it_is_a_buyer(
     page = await listing(api, talk.shop.headers)
     sides = {row["id"]: row["side"] for row in page["items"]}
     assert sides == {
-        str(world["q4"].id): "buyer",  # it asked Mode Sfax as a buyer
+        str(world["q4"].id): "buyer",
         str(world["q3"].id): "store",
         str(world["o1"].id): "store",
         str(world["q1"].id): "store",
     }
     assert ids(page) == [str(world[k].id) for k in ("q4", "q3", "o1", "q1")]
     by_id = {row["id"]: row for row in page["items"]}
-    # "à répondre": the store side, the buyer wrote last. As a buyer it has nothing to answer.
     assert [row["to_answer"] for row in page["items"]] == [False, True, False, False]
     assert page["counts"] == {"all": 4, "orders": 1, "questions": 3, "unread": 1, "todo": 1}
     assert ids(await listing(api, talk.shop.headers, filter="todo")) == [str(world["q3"].id)]
-    # Karim's question is anonymous; Amira's order shows her nickname
     assert by_id[str(world["q3"].id)]["other"]["name"] is None
     assert by_id[str(world["o1"].id)]["other"]["kind"] == "buyer"
     assert by_id[str(world["o1"].id)]["other"]["name"]
@@ -162,13 +150,11 @@ async def test_search_finds_a_product_an_order_a_store_or_a_buyer(api, session, 
         str(world["q1"].id),
     ]
     assert (await listing(api, talk.headers, q="rien du tout"))["items"] == []
-    # a store finds a buyer by nickname on an order, never on a question
     amira = await user(session, talk.user_id)
     found = await listing(api, talk.shop.headers, q=amira.nickname)
     assert ids(found) == [str(world["o1"].id)]
     karim = await user(session, world["karim"][1])
     assert (await listing(api, talk.shop.headers, q=karim.nickname))["items"] == []
-    # the search never escapes its pattern characters
     assert (await listing(api, talk.headers, q="%"))["items"] == []
 
 
@@ -181,7 +167,7 @@ async def test_the_list_pages_with_a_cursor_and_the_last_message_is_short(
     await session.commit()
     first = await listing(api, talk.shop.headers, limit=3)
     assert len(first["items"]) == 3 and first["next_cursor"]
-    assert first["items"][0]["id"] == str(world["q1"].id)  # new activity moves it up
+    assert first["items"][0]["id"] == str(world["q1"].id)
     last = first["items"][0]["last"]["text"]
     assert len(last) <= 120 and last.endswith("…") and last.startswith("Un très long message.")
     second = await listing(api, talk.shop.headers, limit=3, cursor=first["next_cursor"])
@@ -202,10 +188,7 @@ async def test_an_empty_conversation_is_listed_by_the_day_it_was_opened(api, ses
     assert row["id"] == c["id"] and row["last"] is None and row["unread"] == 0
     assert row["to_answer"] is False
     store = await listing(api, talk.shop.headers)
-    assert store["items"][0]["to_answer"] is False  # nobody wrote: nothing to answer
-
-
-# ---------- unread, seen, the badge ----------
+    assert store["items"][0]["to_answer"] is False
 
 
 async def test_unread_seen_and_the_menu_badge(api, session, talk):
@@ -215,26 +198,21 @@ async def test_unread_seen_and_the_menu_badge(api, session, talk):
     assert (await badge(talk.shop.headers)).json()["messages_unread"] == 0
     await say(api, talk.headers, cid, "Bonjour")
     await say(api, talk.headers, cid, "Vous êtes là ?")
-    assert (await badge(talk.shop.headers)).json()[
-        "messages_unread"
-    ] == 1  # conversations, not messages
-    assert (await badge(talk.headers)).json()["messages_unread"] == 0  # my own messages
+    assert (await badge(talk.shop.headers)).json()["messages_unread"] == 1
+    assert (await badge(talk.headers)).json()["messages_unread"] == 0
     row = (await listing(api, talk.shop.headers))["items"][0]
     assert row["unread"] == 2 and row["to_answer"] is True
-    # my messages are not "seen" until the other side reads
     stream = await read_conversation(api, talk.headers, cid)
     assert [i["seen"] for i in stream["items"]] == [False, False]
-    # opening does not mark it read
     await read_conversation(api, talk.shop.headers, cid)
     assert (await badge(talk.shop.headers)).json()["messages_unread"] == 1
     r = await api.post(f"{API}/me/conversations/{cid}/read", headers=talk.shop.headers)
     assert r.status_code == 204
     assert (await badge(talk.shop.headers)).json()["messages_unread"] == 0
     row = (await listing(api, talk.shop.headers))["items"][0]
-    assert row["unread"] == 0 and row["to_answer"] is True  # read, but still to answer
+    assert row["unread"] == 0 and row["to_answer"] is True
     stream = await read_conversation(api, talk.headers, cid)
     assert [i["seen"] for i in stream["items"]] == [True, True]
-    # the store answers: the buyer has one unread conversation, the store none, nothing to answer
     await say(api, talk.shop.headers, cid, "Oui, bonjour")
     assert (await badge(talk.headers)).json()["messages_unread"] == 1
     assert (await badge(talk.shop.headers)).json()["messages_unread"] == 0
@@ -245,7 +223,6 @@ async def test_unread_seen_and_the_menu_badge(api, session, talk):
         (True, False),
     ]
     assert (await listing(api, talk.shop.headers))["items"][0]["to_answer"] is False
-    # marking a conversation read is idempotent
     for _ in range(2):
         assert (
             await api.post(f"{API}/me/conversations/{cid}/read", headers=talk.headers)
@@ -265,17 +242,14 @@ async def test_a_removed_message_counts_for_nothing_and_shows_no_text(api, sessi
     removed = stream["items"][1]
     assert removed["removed"] is True and removed["body"] is None and removed["photo"] is None
     row = (await listing(api, talk.headers))["items"][0]
-    assert row["unread"] == 0 and row["last"]["text"] == "Bonjour"  # the removed one is skipped
+    assert row["unread"] == 0 and row["last"]["text"] == "Bonjour"
     assert (await api.get(f"{API}/me/counters", headers=talk.headers)).json()[
         "messages_unread"
     ] == 0
 
 
-# ---------- the stream with the order's events ----------
-
-
 async def test_the_orders_events_are_merged_into_the_stream_by_time(api, session, talk):
-    order = await order_of(session, talk)  # placed
+    order = await order_of(session, talk)
     placed = await session.scalar(
         select(OrderEvent.created_at).where(OrderEvent.order_id == order.id)
     )
@@ -285,7 +259,6 @@ async def test_the_orders_events_are_merged_into_the_stream_by_time(api, session
         session.add(OrderEvent(order_id=order.id, status=status, created_at=at))
         await session.commit()
 
-    # the dates are written, so the order of the stream is what they say (no clock involved)
     svc = ConversationService(session, None)
     amira, chic = await user(session, talk.user_id), await user(session, talk.shop.user_id)
     conv, _ = await svc.open(amira, order_id=order.id)
@@ -310,12 +283,10 @@ async def test_the_orders_events_are_merged_into_the_stream_by_time(api, session
     event_item = stream["items"][2]
     assert set(event_item) == {"type", "status", "status_name", "at"}
     assert event_item["status_name"]["fr"] and event_item["status_name"]["en"]
-    # both sides read the same stream
     mine = await read_conversation(api, talk.shop.headers, cid)
     assert [i["type"] for i in mine["items"]] == [i["type"] for i in stream["items"]]
     assert [i.get("mine") for i in mine["items"] if i["type"] == "message"] == [False, True, False]
 
-    # pages of two, oldest first inside a page, the cursor goes back in time
     pages, before = [], None
     while True:
         params = {"limit": 2, **({"before": before} if before else {})}
@@ -327,7 +298,6 @@ async def test_the_orders_events_are_merged_into_the_stream_by_time(api, session
     assert [len(p) for p in pages] == [2, 2, 2]
     flat = [i for p in reversed(pages) for i in p]
     assert [i.get("body") or i["status"] for i in flat] == shape
-    # a note on the order (a state that repeats) is not a step
     await event("shipped", placed + 6 * minute)
     again = await read_conversation(api, talk.headers, cid)
     assert [i["type"] for i in again["items"]].count("event") == 3
@@ -352,7 +322,6 @@ async def test_the_order_slip_holds_the_lines_the_steps_and_never_the_buyers_con
     assert [s["status"] for s in slip["steps"]] == ["pending_confirmation", "confirmed"]
     assert slip["delivery"] == {"mode": "carrier", "governorate": "ariana", "city": "Ariana"}
     assert slip["expected_on"] is not None and slip["status_name"]["fr"]
-    # the buyer's phone and address stay on the order
     text = str(c) + str(await read_conversation(api, talk.shop.headers, c["id"]))
     for secret in ("Jasmins", "Amira Test", "+2165", "Sonner"):
         assert secret not in text, secret
@@ -371,9 +340,6 @@ async def test_a_conversation_keeps_its_two_sides_even_if_the_order_changes_hand
     assert (await session.scalar(select(Order.id).where(Order.id == order.id))) == order.id
 
 
-# ---------- the product in the context column ----------
-
-
 async def test_the_product_card_is_live_price_photo_stock_and_whether_the_marche_shows_it(
     api, session, talk
 ):
@@ -389,7 +355,6 @@ async def test_the_product_card_is_live_price_photo_stock_and_whether_the_marche
     card = c["about"]["product"]
     assert card["price"] == "89.000" and card["photo"]["url"].startswith("http")
     assert card["photo"]["thumb_url"].startswith("http")
-    # a running promotion is the price now
     await session.execute(
         update(Product)
         .where(Product.id == talk.product.id)
@@ -400,7 +365,6 @@ async def test_the_product_card_is_live_price_photo_stock_and_whether_the_marche
     assert stream["conversation"]["about"]["product"]["price"] == "69.000"
     assert stream["conversation"]["product"]["price"] == "69.000"
     assert stream["conversation"]["product"]["in_stock"] is True
-    # sold out, then paused: the conversation stays, the card says what is true now
     await session.execute(update(ProductVariant).values(stock=0))
     await session.execute(
         update(Product).where(Product.id == talk.product.id).values(status="paused")
@@ -408,7 +372,7 @@ async def test_the_product_card_is_live_price_photo_stock_and_whether_the_marche
     await session.commit()
     product = (await read_conversation(api, talk.headers, c["id"]))["conversation"]["product"]
     assert product["in_stock"] is False and product["published"] is False
-    await say(api, talk.headers, c["id"], "Elle reviendra en stock ?")  # still writable
+    await say(api, talk.headers, c["id"], "Elle reviendra en stock ?")
 
 
 async def test_a_first_message_can_be_a_photo_alone(api, session, talk):
@@ -425,7 +389,6 @@ async def test_a_first_message_can_be_a_photo_alone(api, session, talk):
 
 
 async def test_two_opens_at_once_end_with_one_conversation(session, talk):
-    """A double submit that races the unique index gets the conversation that won."""
     from app.models.catalogue import Product
 
     svc = ConversationService(session, None)

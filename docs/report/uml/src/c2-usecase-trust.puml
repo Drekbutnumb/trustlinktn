@@ -1,9 +1,5 @@
 @startuml
 !include ../style.iuml
-' Global use case diagram, part 1: trust and reporting (chapter 2, Figure "c2-uc-trust").
-' Actors: account roles (models/users.py Role) + verified store (services/permissions.py
-' has_verified_store) + carrier representative (models/commerce.py CarrierRepresentative).
-' "Authenticate" (sign-up, sign-in, the account) is included by every use case that needs an account.
 left to right direction
 skinparam linetype polyline
 skinparam nodesep 20

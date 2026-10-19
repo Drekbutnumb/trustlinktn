@@ -103,7 +103,6 @@ describe("the words", () => {
       expect(words.stats[cell.key], cell.key).toBeTruthy();
       if (cell.sub) expect(words.stats[cell.sub], cell.sub).toBeTruthy();
     }
-    // the list shows the two rates: one row of two tiles, never a half-empty one
     expect(STAT_CELLS.filter((c) => c.inList).map((c) => c.key)).toEqual([
       "deliveredRate",
       "avgDays",

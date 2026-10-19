@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * "Dernière méthode utilisée sur cet appareil" (drawing `readLast` / `saveLast`): the method of
- * the last successful sign-in, kept in localStorage under `tl-signin-method`. A private window
- * or blocked storage simply remembers nothing. Hydration-safe: nothing on the server and the
- * first client render, the stored value right after.
- */
 import { useCallback, useSyncExternalStore } from "react";
 
 import { isSigninMethod, LAST_METHOD_KEY, type SigninMethod } from "../components/card/logic";
@@ -36,9 +30,7 @@ export function readLastMethod(): SigninMethod | null {
 export function saveLastMethod(method: SigninMethod): void {
   try {
     window.localStorage.setItem(LAST_METHOD_KEY, method);
-  } catch {
-    // private window, storage blocked: nothing is remembered
-  }
+  } catch {}
   listeners.forEach((listener) => listener());
 }
 

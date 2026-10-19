@@ -27,50 +27,24 @@ import { Text } from "./Text";
 export interface DateSheetProps {
   open: boolean;
   onClose: () => void;
-  /**
-   * The day picked (`YYYY-MM-DD`), or with `time` the moment (`YYYY-MM-DDTHH:MM`); "" for none
-   * yet.
-   */
   value: string;
-  /** Today (`YYYY-MM-DD`): marked in the month, and the month shown when nothing is picked. */
   today: string;
-  /** The first day (or, with `time`, moment `YYYY-MM-DDTHH:MM`) that can be picked. */
   min?: string;
-  /**
-   * The last day (or moment) that can be picked. Without `min` and `max` it is today: a day up to
-   * today (the website's `<input type="date" max={today}>`).
-   */
   max?: string;
-  /**
-   * A day, then an hour and a minute (the website's `<input type="datetime-local">`), the minutes
-   * every `step`; the moment is picked with "done". `labels`: the feature's words.
-   */
   time?: {
     step: number;
     labels: { hour: string; minute: string; done: string; changeDay: string };
   };
   onPick: (value: string) => void;
   title: string;
-  /** The feature's words: the month arrows; `today` / `yesterday` for the default quick picks. */
   labels: { today?: string; yesterday?: string; prevMonth: string; nextMonth: string };
-  /**
-   * The quick picks above the month (a quick pick outside `min` / `max` is left out). By default:
-   * today and yesterday, when their words are given.
-   */
   quick?: readonly { label: string; day: string }[];
   testID?: string;
-  /** Each day's test id is `${dayTestIDPrefix}-${iso}` (hours `-h<H>`, minutes `-m<M>`). */
   dayTestIDPrefix?: string;
 }
 
-/** Six cells a row for the hours and the minutes. */
 const TIME_COLUMNS = 6;
 
-/**
- * A day as a sheet: the month with weeks from Monday and quick picks one tap away; a day outside
- * `min` / `max` cannot be picked (by default no day after today). With `time` the sheet then asks
- * the hour and the minute, and the moment is kept with "done".
- */
 export function DateSheet({
   open,
   onClose,
@@ -105,7 +79,6 @@ export function DateSheet({
   const cells = useMemo(() => monthGrid(view.year, view.month), [view]);
   const canPrev = monthOpen(view.year, view.month, -1, min, max);
   const canNext = monthOpen(view.year, view.month, 1, min, max);
-  // 2024-01-01 was a Monday: the week's initials in the reader's language.
   const weekdays = useMemo(
     () =>
       Array.from({ length: 7 }, (_, i) =>
@@ -336,7 +309,6 @@ export function DateSheet({
   );
 }
 
-/** An hour or a minute of the time sheet (six a row, 44 px high). */
 function Cell({
   label,
   a11y,
@@ -382,19 +354,16 @@ function Cell({
   );
 }
 
-/** "mardi 20 octobre" -> "Mardi 20 octobre" (only the first letter: French months stay small). */
 function firstUpper(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The month shown first when nothing is picked: today, or the nearest day that can be picked. */
 function clampDay(today: string, min?: string, max?: string): string {
   if (min && today < min.slice(0, 10)) return min.slice(0, 10);
   if (max && today > max.slice(0, 10)) return max.slice(0, 10);
   return today;
 }
 
-/** The first open minute of an hour (the minute picked with the hour). */
 function firstMinute(
   day: string,
   hour: number,

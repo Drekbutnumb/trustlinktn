@@ -1,11 +1,3 @@
-"""Staff: leaked buyer reports (Modération > Rapports acheteurs).
-
-Trace the watermark code of a buyer report (which account / store read it, when, which number,
-how many checks that account made), revoke an account's buyer reports (a sanction the store is
-told about and can appeal; staff give them back), and the queue of accounts whose buyer checks
-far exceed their orders (the nightly scan). Logic in `services/buyer_reports/`.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -27,9 +19,6 @@ from app.services.settings import get_setting
 
 router = APIRouter(prefix="/api/v1/moderation/buyer-reports", tags=["moderation: buyer reports"])
 Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
-
-
-# ---------- schemas ----------
 
 
 class BuyerReportAccountOut(BaseModel):
@@ -199,7 +188,7 @@ class BuyerReportRevokeOut(BaseModel):
 async def _flag_out(session, flag: BuyerCheckFlag) -> BuyerCheckFlagOut:
     items, _ = await flag_service.list_flags(session, flag.status, limit=200)
     match = next((v for v in items if v.flag.id == flag.id), None)
-    if match is None:  # older than the newest 200 of its state
+    if match is None:
         match = FlagView(
             flag,
             await session.get(User, flag.user_id),
@@ -211,9 +200,6 @@ async def _flag_out(session, flag: BuyerCheckFlag) -> BuyerCheckFlagOut:
     return BuyerCheckFlagOut.of(match)
 
 
-# ---------- routes ----------
-
-
 @router.post("/trace", response_model=BuyerReportTraceOut, summary="Trace a buyer report's code")
 async def trace_code(
     body: BuyerReportTraceIn, actor: Staff, session: DbSession
@@ -222,7 +208,6 @@ async def trace_code(
     it, when, which number (masked; its group opens in Identités), how many checks the account
     made against its orders, and whether its buyer reports are revoked now. Every trace is in
     the audit log; an unknown code answers `found: false`.
-
     Errors: `403 forbidden`."""
     result = await trace(session, get_crypto(), actor, body.code)
     await session.commit()
@@ -258,7 +243,6 @@ async def list_buyer_check_flags(
 ) -> BuyerCheckFlagsOut:
     """Moderator or admin. What the nightly scan found: accounts whose buyer checks of the last
     days far exceed their orders (the thresholds come with the list), newest first.
-
     Errors: `403 forbidden`."""
     items, open_count = await flag_service.list_flags(session, status, limit)
     return BuyerCheckFlagsOut(
@@ -278,7 +262,6 @@ async def clear_buyer_check_flag(
 ) -> BuyerCheckFlagOut:
     """Moderator or admin, with a written reason (the checks were explained). The flag closes
     (kept); the scan does not raise it again for a while.
-
     Errors: `403 forbidden`, `404 not_found`, `409 flag_decided`, `422 reason_required`."""
     flag = await flag_service.clear(session, actor, flag_id, body.reason)
     out = await _flag_out(session, flag)
@@ -297,7 +280,6 @@ async def revoke_buyer_reports(
     """Moderator (regular accounts) or admin, with a written reason shown to the store. Its
     checks of a number show the store side only, never a buyer report, until staff give them back
     or `days` run out; the store is told and can appeal. An open flag of the account closes.
-
     Errors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`,
     `409 already_revoked`, `409 flag_decided`, `422 reason_required`."""
     sanction, flag = await revoke_service.revoke(
@@ -320,7 +302,6 @@ async def restore_buyer_reports(
 ) -> BuyerReportRevocationOut:
     """Moderator or admin, with a written reason (audit log). Lifts the active revocation: the
     store's checks show buyer reports again. Returns the lifted revocation.
-
     Errors: `403 forbidden`, `403 admin_only`, `409 not_revoked`, `422 reason_required`."""
     sanction = await revoke_service.restore(session, redis, actor, user_id, body.reason)
     await session.commit()

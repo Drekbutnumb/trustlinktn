@@ -1,22 +1,3 @@
-"""The alert "a close product went under mine" (DSH-6).
-
-When a price moves on the Marché (a `price_changed` or a `promo_started` in the product's history,
-which writes the outbox job `market.close_check`), the owner of every verified store with a close
-product (`close.py`) that costs more than the one that just moved is told: `market.close_cheaper
-{product_id (mine), close_product_id, price (its price now, three-decimal text)}`, in the group
-`stock` of the store's notification choices.
-
-- **Goes under**: the moved product costs less than mine now, and did not before (its price before
-  the move is at or above mine). A product that was already cheaper tells nobody again.
-- **Once per pair and day** (Tunis day). The outbox row `market.close_cheaper` the check writes is
-  the memory, so a second check the same day finds the pair told, whatever the owner's
-  notification choices are (an alert switched off in the app is not re-sent by WhatsApp later).
-  Another day, another drop of the same pair, is told again.
-- The row's handler (`notify_close_cheaper`) checks again that the pair still holds (my product is
-  still published, the other one still shown, open and cheaper), so a price that went back up
-  tells nobody. Facts only: ids and a price; nobody is called cheap or expensive.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -42,8 +23,6 @@ KIND = "market.close_cheaper"
 async def _mine_dearer(
     session: AsyncSession, category: str, other_profile: uuid.UUID, price: Decimal
 ) -> list[tuple[Product, Decimal, uuid.UUID]]:
-    """Published products of verified stores other than `other_profile`, in the category, that
-    cost more than `price` now: (product, its price now, its owner)."""
     now = price_now()
     stmt = (
         select(Product, now, OwnershipPeriod.user_id)
@@ -64,8 +43,6 @@ async def _mine_dearer(
 
 
 async def _told_today(session: AsyncSession, close_product_id: uuid.UUID, day: str) -> set[str]:
-    """The products of mine already told about this close product today (the rows are the
-    memory)."""
     rows = await session.scalars(
         select(OutboxJob.payload["product_id"].astext).where(
             OutboxJob.job_type == KIND,
@@ -79,14 +56,11 @@ async def _told_today(session: AsyncSession, close_product_id: uuid.UUID, day: s
 async def queue_close_cheaper(
     session: AsyncSession, product_id: uuid.UUID, before: Decimal | None = None
 ) -> int:
-    """The job `market.close_check`: this product's price moved. Writes the outbox row of every
-    pair (a product of mine, this one) that now holds and was not told today. `before`: the price
-    before the move (None: not known, the drop is not checked). How many rows."""
     product = await session.get(Product, product_id)
     if product is None:
         return 0
     found = await load_candidates(session, {product.category_code}, product_ids=[product_id])
-    if not found:  # not shown on the Marché now, or its store is not open
+    if not found:
         return 0
     other = found[0]
     min_similarity = float(await get_setting(session, "close_products_min_similarity"))
@@ -97,7 +71,7 @@ async def queue_close_cheaper(
         session, other.category_code, other.profile_id, other.price
     ):
         if before is not None and before < mine_price:
-            continue  # it was already under mine: not a new drop under
+            continue
         if str(mine.id) in told:
             continue
         if similarity(name_words(mine.name), other.words) < min_similarity:
@@ -126,7 +100,6 @@ async def notify_close_cheaper(
     product_id: uuid.UUID,
     close_product_id: uuid.UUID,
 ) -> bool:
-    """The row's handler: tells the owner if the pair still holds. True when told."""
     mine = await session.get(Product, product_id)
     if mine is None or mine.status != "published" or mine.removed_at is not None:
         return False

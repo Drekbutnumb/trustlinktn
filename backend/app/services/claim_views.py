@@ -1,27 +1,3 @@
-"""What moved since a reader's last look, the numbers of "Mes litiges", and marking as seen
-(CLM-5, build map section 5).
-
-A reader's last look at a thread is kept per account and claim (`claim_views`). A claim "moved"
-for someone when, after that look, the other side or the platform did something they may see:
-
-- the other side wrote an entry (not a moderator's note; a reported side sees entries only once the
-  claim is public: before that it only knows a claim exists),
-- the other side proposed a settlement, or accepted the one this side proposed,
-- a moderator or the system gave it an outcome (a moderator's decision, "not answered"),
-- it was approved, or published by the automatic checks, or a moderator asked for more evidence.
-
-What the reader did themselves never counts. Never looked at it: a claim someone filed against you
-is new to you (moved); one you filed started at its filing, so only what came after counts. Nothing
-here reads texts or evidence: only who did what, and when.
-
-The numbers (my claims = filed by me + about me, the same list as "Mes litiges"): to_answer (it is
-my move: `dispute_moves`, the rule of the menu badge and of /me/todo), open (still open, not
-to_answer), finished (not to_answer), drafts.
-A public dispute I follow moved when its public activity (an entry of either side, an outcome) is
-newer than my last look at it, or than the day I followed it when I never looked.
-moved_since_visit counts my claims and the disputes I follow ("tout marquer comme vu" clears both).
-"""
-
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -47,12 +23,12 @@ from app.services.dispute_moves import dispute_moves, my_claims
 from app.services.parties import party_role
 from app.services.public_disputes import activity_sql
 
-Role = str  # claimant | respondent
+Role = str
 
 
 @dataclass(frozen=True)
 class Seen:
-    seen_at: datetime | None  # the reader's last look; None = never
+    seen_at: datetime | None
     moved: bool
 
 
@@ -63,13 +39,12 @@ class ClaimCounts:
     finished: int
     drafts: int
     moved_since_visit: int
-    followed: int  # public disputes I follow (their list: GET /me/followed-disputes)
+    followed: int
 
 
 async def seen_states(
     session: AsyncSession, user: User, items: Sequence[tuple[Claim, Role]]
 ) -> dict[uuid.UUID, Seen]:
-    """`Seen` of each (claim, my role): one batch of queries for the whole list."""
     if not items:
         return {}
     ids = [c.id for c, _ in items]
@@ -83,8 +58,6 @@ async def seen_states(
         ).all()
     )
 
-    # What the other side did. A reported side reads entries and proposals once the claim is
-    # public; before that it only knows a claim exists.
     i_filed = [c.id for c, role in items if role == "claimant"]
     about_me = [c.id for c, role in items if role == "respondent" and c.visibility == "public"]
     latest: dict[uuid.UUID, datetime] = {}
@@ -111,7 +84,6 @@ async def seen_states(
                 )
             ).all()
         )
-        # settlements: proposed by the other side, or accepted when this side proposed it
         for claim_id, proposed, created, accepted in (
             await session.execute(
                 select(
@@ -124,8 +96,6 @@ async def seen_states(
         ).all():
             keep([(claim_id, created if proposed == theirs else accepted)])
 
-    # The platform: approval, automatic publication, a request for evidence, an outcome that
-    # neither party agreed on (a moderator's decision, or "not answered").
     set_by = dict((await session.execute(select(ClaimOutcome.code, ClaimOutcome.set_by))).all())
     for claim, role in items:
         if role == "respondent" and claim.visibility != "public":
@@ -141,7 +111,7 @@ async def seen_states(
     for claim, role in items:
         looked = seen_at.get(claim.id)
         if looked is None and role == "respondent":
-            moved = True  # a claim about you that you never opened is new to you
+            moved = True
         else:
             at = latest.get(claim.id)
             moved = at is not None and at > (looked or claim.created_at)
@@ -152,7 +122,6 @@ async def seen_states(
 async def followed_states(
     session: AsyncSession, user: User, claim_ids: list[uuid.UUID] | None = None
 ) -> dict[uuid.UUID, Seen]:
-    """`Seen` of the public disputes the reader follows (all, or these ids)."""
     stmt = (
         select(Claim.id, activity_sql(), ClaimView.seen_at, DisputeFollow.created_at)
         .select_from(Claim)
@@ -175,7 +144,6 @@ async def followed_states(
 
 
 async def mark_seen(session: AsyncSession, user: User, claim_id: uuid.UUID) -> datetime:
-    """The reader looked at this thread now. A party of the claim only (no commit)."""
     claim = await session.get(Claim, claim_id)
     if claim is None or await party_role(session, user, claim) is None:
         raise NotFoundError("claim not found")
@@ -183,12 +151,10 @@ async def mark_seen(session: AsyncSession, user: User, claim_id: uuid.UUID) -> d
 
 
 async def mark_followed_seen(session: AsyncSession, user: User, claim_id: uuid.UUID) -> datetime:
-    """The reader looked at a public dispute they follow (no commit)."""
     return await _upsert(session, user.id, [claim_id])
 
 
 async def mark_all_seen(session: AsyncSession, user: User) -> tuple[int, datetime]:
-    """ "Tout marquer comme vu": my claims (filed and about me) and the disputes I follow."""
     ids = {c.id for c, _ in await my_claims(session, user)}
     ids.update(await followed_states(session, user))
     now = await _upsert(session, user.id, sorted(ids))
@@ -198,8 +164,6 @@ async def mark_all_seen(session: AsyncSession, user: User) -> tuple[int, datetim
 async def _upsert(
     session: AsyncSession, user_id: uuid.UUID, claim_ids: list[uuid.UUID]
 ) -> datetime:
-    # The database's clock, like every timestamp this is compared with (created_at, entries...):
-    # the app's clock may differ by a few seconds.
     now = await session.scalar(select(func.now()))
     if claim_ids:
         stmt = insert(ClaimView).values(
@@ -215,9 +179,6 @@ async def _upsert(
 
 async def counts(session: AsyncSession, user: User) -> ClaimCounts:
     mine = await my_claims(session, user)
-    # À vous: the moves of `dispute_moves` (a late answer on a closed claim included), so the
-    # tile, the menu badge and "À vous" on the home count the same claims; each claim is in one
-    # tile only.
     due = {m.claim.id for m in await dispute_moves(session, user, mine)}
     rest = [c for c, _ in mine if c.id not in due]
     active = sum(1 for c in rest if c.status in ACTIVE_CLAIM_STATUSES)

@@ -12,11 +12,6 @@ import { ENGINES } from "../../data";
 
 const HEIGHT = 120;
 
-/**
- * Calls per day, stacked by who answered (local model, external AI, rules), oldest day first. The
- * day under the pointer (or the focused one) is read out under the chart; the same numbers exist as
- * a table.
- */
 export function DailyChart({ days }: { days: AiRouter["daily"] }) {
   const t = useTranslations("modAi.router");
   const format = useFormatter();

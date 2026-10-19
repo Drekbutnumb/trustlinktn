@@ -1,6 +1,3 @@
-/* The Messages page (docs/design/messages-desktop.dc.html): what Tailwind cannot say simply — the
-   three-column frame, the kind edge, the ticket notches, the dotted flow, the slip's perforation. */
-
 .wrap {
   display: grid;
   grid-template-columns: 252px minmax(0, 1fr) 272px;
@@ -23,7 +20,6 @@
   }
 }
 
-/* Phones: the list, or the open conversation with a way back. */
 @media (max-width: 860px) {
   .wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -169,7 +165,6 @@
   resize: none;
 }
 
-/* The other side's logo: the tint seeded by its id (the drawing's per-store gradient). */
 .logo {
   background: linear-gradient(135deg, var(--tl-a), var(--tl-b));
 }

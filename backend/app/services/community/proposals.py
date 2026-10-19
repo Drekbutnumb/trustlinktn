@@ -1,17 +1,3 @@
-"""Community proposals (COM-1): "a community is missing?" Members propose, an admin decides.
-
-- Any active member proposes a name, what it is about and (optionally) why it is missing. Every
-  text goes through the community text rules (no phone number, no label word) and a store link or
-  @handle is refused in the name and the description (they become the community's public text).
-  A setting caps proposals per member per week. A name that is already a community, or that this
-  member already proposed and is still waiting, is refused.
-- An admin accepts (the community is created through the communities service, the proposal is
-  linked to it) or refuses, always with a written reason. Nobody decides on their own proposal.
-- The proposer is told: inbox kind `community.proposal_decided` (payload proposal_id, decision
-  accepted | refused, community_id and slug when accepted); the reason is read in
-  GET /me/community-proposals.
-"""
-
 import re
 import unicodedata
 import uuid
@@ -38,14 +24,11 @@ from app.services.settings import get_setting
 Decision = Literal["accept", "refuse"]
 StatusFilter = Literal["pending", "accepted", "refused", "all"]
 NAME_MAX, DESCRIPTION_MAX, REASON_MAX = 80, 2000, 1000
-REASON_MIN = 5  # the written reason of a decision (like the moderators' decisions)
+REASON_MIN = 5
 WEEK = timedelta(days=7)
 
 
 def slugify(name: str) -> str:
-    """A slug from a name: lowercase letters, digits and dashes ("Électroménager" ->
-    "electromenager"). Empty when the name has no Latin letter or digit (an Arabic name: the admin
-    gives the slug)."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:48].strip("-")
 
@@ -60,8 +43,6 @@ class ProposalRow:
 class ProposalService:
     def __init__(self, session: AsyncSession):
         self.s = session
-
-    # ---------- members ----------
 
     async def propose(
         self, user: User, name: str, description: str, reason: str = ""
@@ -82,9 +63,7 @@ class ProposalService:
             raise ValidationFailedError(
                 f"the reason is too long (max {REASON_MAX} characters)", code="invalid_reason"
             )
-        # The text rules of the communities: no phone number, no label word.
         await filters.ensure_allowed(self.s, name=name, description=description, reason=reason)
-        # The name and the description become public: they name no store.
         if await filters.resolve_mentions(self.s, f"{name}\n{description}"):
             raise ValidationFailedError(
                 "a community's name and description don't name a store", code="mention_not_allowed"
@@ -133,7 +112,6 @@ class ProposalService:
             )
         )
         if len(times) >= max(cap, 0):
-            # Room again when the oldest proposal of the week leaves the window.
             retry = int((times[0] + WEEK - datetime.now(UTC)).total_seconds()) if times else 0
             error = RateLimitedError(
                 f"at most {cap} proposals a week, try again later", max(retry, 1)
@@ -142,7 +120,6 @@ class ProposalService:
             raise error
 
     async def mine(self, user: User, limit: int = 50) -> list[ProposalRow]:
-        """The member's own proposals, newest first, each with its decision and reason."""
         proposals = list(
             await self.s.scalars(
                 select(CommunityProposal)
@@ -153,12 +130,9 @@ class ProposalService:
         )
         return await self._rows(proposals, {user.id: user})
 
-    # ---------- admin ----------
-
     async def queue(
         self, status: StatusFilter, cursor: str | None, limit: int
     ) -> tuple[list[ProposalRow], str | None]:
-        """Pending: oldest first (the one waiting longest). Decided / all: newest first."""
         stmt = select(CommunityProposal)
         if status != "all":
             stmt = stmt.where(CommunityProposal.status == status)

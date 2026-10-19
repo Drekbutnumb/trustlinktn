@@ -1,12 +1,7 @@
-/**
- * One community post (docs/design/post-desktop.dc.html, build map COM-3 / COM-6), against the real
- * backend and the demo seed: public to read, an account to reply. Words are the app's French messages.
- */
 import type { APIRequestContext } from "@playwright/test";
 
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
-/** The demo question about Chic Store in "ask before you buy" (it has an accepted answer). */
 async function questionId(request: APIRequestContext): Promise<string> {
   const res = await request.get("/api/v1/feed?tab=latest&community=ask-before-you-buy");
   expect(res.ok()).toBe(true);

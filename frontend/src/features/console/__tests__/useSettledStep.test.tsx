@@ -78,7 +78,6 @@ describe("useSettledStep", () => {
 
     rerender({ state: initialScanState("store") });
     expect(result.current).toBeNull();
-    // Back in buyer mode a later scan is run 1 again: the old value must not surface.
     rerender({ state: scanning(1, 0) });
     expect(result.current).toBeNull();
     rerender({ state: scanning(1, 1) });

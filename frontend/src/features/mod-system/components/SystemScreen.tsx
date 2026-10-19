@@ -18,13 +18,6 @@ import { ReadOnlyLists } from "./lists/ReadOnlyLists";
 import { SettingsPart } from "./settings/SettingsPart";
 import { ToolsPart } from "./tools/ToolsPart";
 
-/**
- * Moderation › Système (`/moderation/system?part=…`): where the platform is changed without code —
- * every setting, the lookup lists, the delivery companies and their representatives, the background
- * jobs, the audit log, the tools. Administrators only; a moderator gets the two parts they can
- * read (the lists and the carriers, from the public reference) and "Lecture seule" on the job line,
- * nothing else: no tab with nothing behind it.
- */
 export function SystemScreen() {
   const t = useTranslations("modSystem");
   const tk = useTranslations("modSystem.keys");
@@ -34,7 +27,6 @@ export function SystemScreen() {
   const parts: readonly PartId[] = admin ? PARTS : READ_ONLY_PARTS;
   const asked = partOf(q.get("part"));
   const part = parts.includes(asked) ? asked : (parts[0] ?? "lists");
-  // The numbers of the sub-tabs and the tab (administrators: what changed, what fails).
   const settings = useLoad(listSettings, "settings-count", admin);
   const stats = useLoad(getStats, "stats-count", admin);
   const subs = parts.map((id) => ({

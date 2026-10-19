@@ -8,13 +8,6 @@ import { useTheme } from "@/theme";
 import { hidesTabBar } from "../data";
 import { TitleActions } from "./TitleActions";
 
-/**
- * Around each screen of the tabs' layout: what the screen needs to know about the bar (the kit's
- * `TabScreenProvider`): the room its footer keeps for the raised button, and a tab's title actions
- * (assistant, bell) for a screen written as a pushed one but shown as a tab (the Marché). A screen
- * that hides the bar (Réclamer) gets the phone's bottom safe area under it instead, in the paper
- * of its footer.
- */
 export function TabScreen({
   name,
   raise,

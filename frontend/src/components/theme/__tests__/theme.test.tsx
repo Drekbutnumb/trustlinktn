@@ -30,8 +30,6 @@ function mockMatchMedia(prefersLight: boolean) {
     .mockImplementation((query: string) =>
       query.includes("light") ? mql : { ...mql, matches: !prefersLight },
     );
-  // Vitest mirrors jsdom onto Node's global (`window === globalThis`), but an
-  // inline <script> runs inside jsdom's own realm: mock both.
   for (const target of matchMediaTargets()) {
     Object.defineProperty(target, "matchMedia", {
       configurable: true,
@@ -47,27 +45,17 @@ function matchMediaTargets(): object[] {
   return inner && inner !== window ? [window, inner] : [window];
 }
 
-/**
- * Execute the inline script. A real <script> element would run inside
- * jsdom's own realm, where the mocked `window.matchMedia` is invisible, so
- * the constant script text is evaluated in the test realm instead.
- */
 function runThemeScript() {
   const run = new Function(THEME_SCRIPT) as () => void;
   run();
 }
 
-/**
- * jsdom has no matchMedia; src/test/setup.ts installs a neutral stub before every test.
- * Removing it (from both realms) reproduces a browser without the API.
- */
 function removeMatchMedia() {
   for (const target of matchMediaTargets()) {
     delete (target as { matchMedia?: unknown }).matchMedia;
   }
 }
 
-/** The tag the root layout renders (`viewport.themeColor`): always the dark `--bg`. */
 function addThemeColorMeta(): HTMLMetaElement {
   const meta = document.createElement("meta");
   meta.setAttribute("name", "theme-color");
@@ -83,7 +71,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // Drop this file's mock; the setup file re-installs its stub before the next test.
   removeMatchMedia();
 });
 
@@ -191,7 +178,6 @@ describe("ThemeProvider + ThemeToggle", () => {
       "data-icon",
       "sun",
     );
-    // No OS listener either: the theme only changes through the toggle or another tab.
     expect(mql.addEventListener).not.toHaveBeenCalled();
   });
 
@@ -203,7 +189,6 @@ describe("ThemeProvider + ThemeToggle", () => {
         <ThemeToggle label="Thème" />
       </ThemeProvider>,
     );
-    // Light OS, nothing stored: the page is dark, so is the browser bar.
     expect(meta.getAttribute("content")).toBe(THEME_COLOR.dark);
 
     fireEvent.click(screen.getByRole("button"));

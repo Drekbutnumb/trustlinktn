@@ -27,7 +27,6 @@ vi.mock("next/navigation", async (importOriginal) => {
   };
 });
 
-// The page's calls, answered by each test.
 const api = vi.hoisted(() => ({
   getMyStore: vi.fn(),
   getStoreReference: vi.fn(),
@@ -42,7 +41,6 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../api", () => api);
 
-// The two parts built on their own are stand-ins here (their own tests cover them).
 vi.mock("../components/window", () => ({
   VerificationWindow: ({
     open,
@@ -71,7 +69,6 @@ vi.mock("../components/steps", async (importOriginal) => ({
   ),
 }));
 
-// The frame is not mounted: the page's title row only.
 vi.mock("@/features/shell", () => ({
   AppPage: ({
     title,
@@ -395,10 +392,9 @@ describe("following the store", () => {
   });
 
   it("refreshes the account's menu once the store is verified, however it happened", async () => {
-    api.getMyStore.mockResolvedValue(store(VERIFIED)); // e.g. a moderator approved it
+    api.getMyStore.mockResolvedValue(store(VERIFIED));
     renderPage();
     await screen.findByText("DÉVERROUILLÉ");
-    // the menu is refreshed by an effect right after the page shows it (slower under load)
     await waitFor(() => expect(frame.reloadMe).toHaveBeenCalled());
     expect(frame.reloadCounters).toHaveBeenCalled();
   });

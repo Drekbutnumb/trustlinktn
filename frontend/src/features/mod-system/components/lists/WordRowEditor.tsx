@@ -21,11 +21,6 @@ import { ErrorLine, Switch } from "../common";
 import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
 import { ActiveChip, WordsFields } from "./parts";
 
-/**
- * A row of the other lists (report reasons, platforms, roles...): its name in fr / ar / en, its
- * description where the list has one, "active" where the list can be switched (never a code the
- * app needs on). Its code never changes; a new row comes with the code.
- */
 export function WordRowEditor({
   list,
   rules,
@@ -113,7 +108,6 @@ export function WordRowEditor({
             <span className="text-[13px]">
               <strong>{d.active ? t("active") : t("inactive")}</strong>{" "}
               <span className="text-muted">
-                {/* every list that can be switched has its hint */}
                 {kept ? t("keptActive") : t(`${list}.activeHint` as "platforms.activeHint")}
               </span>
             </span>

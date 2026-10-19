@@ -1,10 +1,3 @@
-/**
- * The product window's extras on the phone (the website's EditorExtras, holes 2026-10-16; drawing
- * dashboard-desktop, product window): the photos in order (cover, earlier / later instead of the
- * website's drag), the note for a used item, the history, the size guide, the free option of a
- * general product, the store's own lines, the assistant's draft. Each part saves through the
- * window's own savers; nothing here publishes.
- */
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 
@@ -43,9 +36,6 @@ import { digits, photoSlots } from "../../logic";
 type Photo = Product["photos"][number];
 type Cell = { options: Record<string, string>; stock: number };
 
-/* ---------------------------------------------------------------- a number box */
-
-/** A number field for a stock (digits only, the phone's number pad). */
 export function NumberBox({
   value,
   onChange,
@@ -87,13 +77,6 @@ export function NumberBox({
   );
 }
 
-/* ---------------------------------------------------------------- the photos */
-
-/**
- * The photo slots: each photo with its × ("Retirer cette photo"), "Mettre en couverture" and the
- * arrows that move it earlier or later (PUT …/photos/order; the first one is the cover), then the
- * empty slots that open the gallery.
- */
 export function PhotoTiles({
   productId,
   photos,
@@ -305,7 +288,6 @@ function SmallIcon({
   );
 }
 
-/** A product whose condition is not "new": photos of the item itself. */
 export function UsedNote() {
   const tx = useTranslations("catalogue.editor.extras.used");
   const theme = useTheme();
@@ -336,8 +318,6 @@ export function UsedNote() {
   );
 }
 
-/* ---------------------------------------------------------------- the history */
-
 const EVENT_KINDS = [
   "added",
   "submitted",
@@ -354,7 +334,6 @@ const EVENT_KINDS = [
   "refused",
 ] as const;
 
-/** "Historique": what happened to the product, newest first, with "Voir plus". */
 export function HistoryPanel({ productId }: { productId: string }) {
   const tx = useTranslations("catalogue.editor.extras.history");
   const format = useFormatter();
@@ -432,11 +411,8 @@ export function HistoryPanel({ productId }: { productId: string }) {
   );
 }
 
-/* ---------------------------------------------------------------- the size guide */
-
 const GUIDE_CELL = 96;
 
-/** "Ajouter le guide des tailles" (fashion products): a table of measures, saved once complete. */
 export function SizeGuideEditor({
   value,
   sizes,
@@ -587,11 +563,8 @@ function DropButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
-/* ---------------------------------------------------------------- the free option */
-
 type Free = { name: string; values: string[] };
 
-/** "Une option à vous" (general products): an option with its values, each with its stock. */
 export function FreeOptionEditor({
   value,
   cells,
@@ -710,7 +683,6 @@ export function FreeOptionEditor({
                   onPress={() => {
                     const next = values.filter((x) => x !== v);
                     setValues(next);
-                    // an option has values: without any, it is taken off
                     if (next.length) send(name, next);
                     else onOption(null);
                     onCells(freeCells(next, cells));
@@ -739,9 +711,6 @@ export function FreeOptionEditor({
   );
 }
 
-/* ---------------------------------------------------------------- the store's own lines */
-
-/** The lines as typed (the window keeps them; only complete ones are sent: `completeLines`). */
 export function ExtraLinesEditor({
   lines,
   onLines,
@@ -789,9 +758,6 @@ export function ExtraLinesEditor({
   );
 }
 
-/* ---------------------------------------------------------------- the assistant's draft */
-
-/** "Écrire un brouillon" (POST /ai/post-caption): a proposed text, shown but never saved by itself. */
 export function DraftButton({
   name,
   notes,

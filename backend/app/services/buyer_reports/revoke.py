@@ -1,14 +1,3 @@
-"""Staff revoke an account's buyer reports, and give them back.
-
-Through the sanctions service (kind `buyer_checks_revoked`, a moderator's kind): the reason is
-written and shown to the store (it reads it in Paramètres and can appeal it), the store is told
-(notification `sanction.imposed`), the audit log keeps who and why. While it holds,
-`permissions.can_check_buyers` answers no: a check of a number shows the store side only, never a
-buyer report (its other lookups, its orders and their contact views stay). `days` empty = until
-lifted. An open flag of the nightly scan for the account is closed as `revoked` with the sanction.
-`restore` lifts it (written reason, audit log); the generic lift does the same.
-"""
-
 import uuid
 from datetime import UTC, datetime
 

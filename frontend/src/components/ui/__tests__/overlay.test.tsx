@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { useScrollLock } from "../overlay";
 
-// The Lenis instance `SmoothScroll` provides (or nothing, outside the provider / reduced motion).
 const scroller = vi.hoisted(() => ({ stop: vi.fn(), start: vi.fn(), mounted: true }));
 vi.mock("@/components/motion/SmoothScroll", () => ({
   useLenis: () => (scroller.mounted ? scroller : undefined),
@@ -16,7 +15,6 @@ function Locked({ active = true }: { active?: boolean }) {
   return null;
 }
 
-/** `layers` locks at once, like a dialog opened over a sheet. */
 function Layers({ count }: { count: number }) {
   return (
     <>
@@ -29,7 +27,6 @@ function Layers({ count }: { count: number }) {
 
 beforeEach(() => {
   scroller.mounted = true;
-  // A 15px scrollbar: the lock compensates it so the page does not shift.
   vi.stubGlobal("innerWidth", 1024);
   Object.defineProperty(document.documentElement, "clientWidth", {
     configurable: true,
@@ -40,7 +37,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  // Back to jsdom's own getter.
   delete (document.documentElement as { clientWidth?: number }).clientWidth;
   document.body.style.overflow = "";
   document.body.style.paddingRight = "";
@@ -56,12 +52,10 @@ describe("useScrollLock", () => {
     expect(scroller.stop).toHaveBeenCalledTimes(1);
     expect(scroller.start).not.toHaveBeenCalled();
 
-    // One layer closes: the other still holds the page.
     rerender(<Layers count={1} />);
     expect(document.body.style.overflow).toBe("hidden");
     expect(scroller.start).not.toHaveBeenCalled();
 
-    // The last one closes: everything restored, Lenis restarted once.
     rerender(<Layers count={0} />);
     expect(document.body.style.overflow).toBe("");
     expect(document.body.style.paddingRight).toBe("");

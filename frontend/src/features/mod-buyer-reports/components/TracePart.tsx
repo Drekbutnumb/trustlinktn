@@ -14,13 +14,6 @@ import { cleanCode, codeOk, type Decision } from "../data";
 import { DecideDialog } from "./DecideDialog";
 import { NumbersStrip, RevocationLine, useErrorText, WhoChecked } from "./parts";
 
-/**
- * Trace a code: the code printed on a buyer report a store read (a screenshot that turned up
- * somewhere else) -> which account and store read it, when, which number (masked; its group opens
- * in Identités), how often that account checked it and how its checks compare with its orders.
- * From there: revoke the account's buyer reports (red) or give them back, with a written reason.
- * Every trace is logged; the code is sent in the request body, never in the address.
- */
 export function TracePart() {
   const t = useTranslations("modBuyerReports");
   const errorText = useErrorText();

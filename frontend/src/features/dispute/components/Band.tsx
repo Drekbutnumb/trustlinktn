@@ -15,31 +15,23 @@ import type { ThreadView } from "../types";
 
 export interface BandProps {
   view: ThreadView;
-  /** Time the page was read (ms): the clock counts from it. */
   now: number;
   folded: boolean;
   onFold: (folded: boolean) => void;
-  /** A party looks at the public version. */
   asPublic: boolean;
   onAsPublic: (asPublic: boolean) => void;
-  /** What the band says about time (rules.deadlineOf). */
   deadline: DeadlineLine;
-  /** The public link to share (null: not public yet). */
   shareUrl: string | null;
-  /** "Dans une communauté": the community composer on this dispute (null: not offered). */
   communityHref?: string | null;
   followed: boolean;
   onFollow: (() => void) | null;
   saved: boolean;
   onSave: (() => void) | null;
-  /** The folded card's "what comes next" box. */
   next: NextStep;
 }
 
-/** The folded card's next step (rules.nextStepOf). */
 export interface NextStep {
   key: "hidden" | "deal" | "yours" | "waiting" | "waitingModerator" | "ending";
-  /** Kicker for an ending (`dispute.ending.k.*`) or the next key. */
   text: string;
   tone: string;
   icon: "padlock" | "deal" | "clock" | "check" | "scale";
@@ -48,7 +40,6 @@ export interface NextStep {
   endingTitle?: string;
 }
 
-/** "2 j 20 h" before a deadline (null when past or none). */
 function countdown(
   until: string | null,
   now: number,
@@ -61,11 +52,6 @@ function countdown(
   return words({ d: Math.floor(hours / 24), h: hours % 24 });
 }
 
-/**
- * The sticky band (drawing `the band`): the store, the title, the status and the five steps, the
- * public state, the clock, the reader's actions (follow, save, share, Originaux / Vue publique),
- * and the folded card (facts, both sides, the last event, what comes next).
- */
 export function Band(props: BandProps) {
   const { view, now, folded, onFold, asPublic, onAsPublic, deadline, next } = props;
   const t = useTranslations("dispute");
@@ -111,7 +97,6 @@ export function Band(props: BandProps) {
       <div className={styles.bandCard} data-testid="dispute-band">
         <span aria-hidden="true" className={styles.bandEdge} style={{ background: edge }} />
 
-        {/* row 1: what the dispute is, where it stands, and the fold */}
         <div className={styles.bandHead}>
           {view.target ? (
             <>
@@ -178,7 +163,6 @@ export function Band(props: BandProps) {
           </button>
         </div>
 
-        {/* row 2: the state, the clock, the reader's actions */}
         <div className="flex flex-wrap items-center gap-2.5 px-3 ps-3.5 pt-2 pb-[9px] text-[13px]">
           <span
             title={t(`band.stateTitle.${view.state}`)}
@@ -409,7 +393,6 @@ interface FoldedCardProps {
   onUnfold: () => void;
 }
 
-/** Folded: the top card alone says enough (facts, both sides, the last event, what comes next). */
 function FoldedCard({ view, hidden, next, stats, onUnfold }: FoldedCardProps) {
   const t = useTranslations("dispute");
   const format = useFormatter();

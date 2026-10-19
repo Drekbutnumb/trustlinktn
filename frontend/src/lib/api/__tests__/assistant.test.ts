@@ -16,8 +16,6 @@ const TOPICS: HelpTopic[] = [
   },
 ];
 
-// The helper uses the app-wide `api` (default origin outside the browser) and the
-// app-wide store; the fetch global is stubbed per test.
 beforeEach(() => {
   authStore.reset();
 });
@@ -60,7 +58,6 @@ describe("assistantLanguage", () => {
     expect(assistantLanguage("it")).toBeNull();
     expect(assistantLanguage("")).toBeNull();
     expect(assistantLanguage("FR")).toBeNull();
-    // Not a key inherited from Object.prototype either.
     expect(assistantLanguage("toString")).toBeNull();
   });
 });

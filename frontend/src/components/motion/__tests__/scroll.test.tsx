@@ -1,5 +1,4 @@
 /** @vitest-environment jsdom */
-/** The scroll-linked pieces: `Parallax`, `ScrollProgress`, `SmoothScroll` / `MotionProvider`. */
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -44,7 +43,6 @@ describe("Parallax", () => {
         x
       </Parallax>,
     );
-    // Start of its travel across the viewport: +speed × 100 px, drifting up from there.
     expect(screen.getByTestId("layer").style.transform).toContain("translateY(50px)");
   });
 
@@ -91,7 +89,6 @@ function LenisProbe() {
   return <output data-testid="lenis">{lenis ? "smooth" : "native"}</output>;
 }
 
-/** A live Lenis instance marks <html> with the `lenis` class and removes it when destroyed. */
 const pageIsSmooth = () => document.documentElement.classList.contains("lenis");
 
 describe("SmoothScroll", () => {
@@ -140,7 +137,6 @@ describe("SmoothScroll", () => {
       "MAIN",
       "OUTPUT",
     ]);
-    // Give a Lenis instance the time to appear: none must.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.getByTestId("lenis").textContent).toBe("native");
     expect(pageIsSmooth()).toBe(false);

@@ -1,24 +1,10 @@
-# The jury demo in one click, and its data saved / put back.
-#   start       : services, the API (reachable from a phone on the same Wi-Fi), the worker, the website
-#                 (production build) and the phone app's Expo server, each in its own window; then the
-#                 phone check below
-#   phone-check : what a phone (Expo Go or the jury APK) needs from this PC, each line [ok] or [fix]
-#                 with the command: the addresses in .env and mobile\.env.local, the firewall ports
-#                 8000 / 3000 / 8081 / 8333, and storage reachable from the network (mobile\README.md)
-#   snapshot    : save the demo database as it is now (after `uv run python -m app.demo.seed --yes-wipe`)
-#   restore     : put that saved state back in seconds (and clear Redis: rate limits, SMS codes, caches)
-# Called by demo-start.cmd, demo-snapshot.cmd and demo-restore.cmd at the repo root; the phone check
-# alone: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\demo.ps1 phone-check
 param([ValidateSet("start", "snapshot", "restore", "phone-check")][string]$Action = "start")
 
 $Root = Split-Path -Parent $PSScriptRoot
 $Distro = "Ubuntu"
 $Dump = Join-Path $Root "data\demo-snapshot.dump"
 $MobileEnv = Join-Path $Root "mobile\.env.local"
-# Windows Mobile Hotspot always gives the PC this address. The jury APK (mobile\eas.json, profile
-# "preview") points there, so it works on any Wi-Fi once the phone joins the PC's hotspot.
 $HotspotIp = "192.168.137.1"
-# What a phone opens on this PC (the rule names match mobile\README.md).
 $PhonePorts = @(
     [pscustomobject]@{ Port = 8000; What = "API"; Rule = "TrustLinkTN API" },
     [pscustomobject]@{ Port = 3000; What = "website"; Rule = "TrustLinkTN website" },
@@ -50,8 +36,6 @@ function Start-Window([string]$Title, [string]$Dir, [string]$Command) {
     Start-Process cmd.exe -ArgumentList "/k", "title $Title && cd /d `"$Dir`" && $Command" -WorkingDirectory $Dir
 }
 
-# ---------------------------------------------------------------------------------------------------
-# Phone check
 
 function Get-HostOf([string]$Url) {
     if ($Url -match "^[a-zA-Z][a-zA-Z0-9+.-]*://(\[[^\]]+\]|[^/:?#\s]+)") { return $Matches[1] }
@@ -59,7 +43,6 @@ function Get-HostOf([string]$Url) {
 }
 
 function Get-PcAddresses {
-    # IPv4 addresses a phone can reach (not loopback, link-local, WSL or Hyper-V's own switch)
     return @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
             $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" -and
             $_.InterfaceAlias -notmatch "WSL|Default Switch|Loopback|Bluetooth"
@@ -67,7 +50,6 @@ function Get-PcAddresses {
 }
 
 function Select-PhoneAddress($Addresses) {
-    # the address of mobile\.env.local when it is one of this PC's, else the hotspot, else Wi-Fi, else any
     $ips = @($Addresses | ForEach-Object { $_.Ip })
     $configured = Get-HostOf (Read-EnvFile $MobileEnv "EXPO_PUBLIC_API_ORIGIN")
     if ($configured -and ($ips -contains $configured)) { return $configured }
@@ -79,9 +61,6 @@ function Select-PhoneAddress($Addresses) {
 }
 
 function Get-OpenTcpPorts {
-    # Local TCP ports opened by enabled inbound "allow" rules of the active network profile ("*" = all:
-    # the firewall is off). $null when the rules can't be read. Read through COM: works without
-    # administrator rights and in every Windows language.
     try {
         $fw = New-Object -ComObject HNetCfg.FwPolicy2
         $profiles = $fw.CurrentProfileTypes
@@ -95,7 +74,6 @@ function Get-OpenTcpPorts {
             if (-not ($rule.Profiles -band $profiles)) { continue }
             $ports = "$($rule.LocalPorts)"
             if ($ports -eq "*" -or $ports -eq "") {
-                # every port, but only when the rule is not limited to one program or service
                 if (-not $rule.ApplicationName -and -not $rule.ServiceName) { $open.Add("*") }
                 continue
             }
@@ -160,7 +138,6 @@ function Show-PhoneCheck {
     $others = @($addresses | Where-Object { $_.Ip -ne $ip } | ForEach-Object { "$($_.Ip) ($($_.Alias))" })
     if ($others.Count -gt 0) { Write-Host "  other addresses of this PC: $($others -join ', ')" }
 
-    # 1. the app's addresses (mobile\.env.local; not set = the address of the QR code, the same PC)
     foreach ($entry in @(@("EXPO_PUBLIC_API_ORIGIN", $api), @("EXPO_PUBLIC_WEB_ORIGIN", $web))) {
         $name = $entry[0]
         $want = $entry[1]
@@ -174,7 +151,6 @@ function Show-PhoneCheck {
         }
     }
 
-    # 2. the API's addresses (.env): presigned uploads and files, links in messages and QR codes
     $s3 = Read-Env "S3_PUBLIC_ENDPOINT_URL" ""
     if (-not $s3) {
         Write-Check $false ".env: S3_PUBLIC_ENDPOINT_URL is empty (uploads, proof and photos would send a phone to 127.0.0.1)" @(
@@ -188,7 +164,6 @@ function Show-PhoneCheck {
     Write-Check ((Get-HostOf $base) -eq $ip) ".env: PUBLIC_BASE_URL=$base (links in messages, receipts and QR codes)" @(
         "set PUBLIC_BASE_URL=$web in .env, then restart the API and worker windows")
 
-    # 3. the Windows firewall
     $open = Get-OpenTcpPorts
     if ($null -eq $open) {
         Write-Host "  [?]   the firewall rules could not be read: allow TCP 8000, 3000, 8081 and 8333 by hand (mobile\README.md)"
@@ -203,7 +178,6 @@ function Show-PhoneCheck {
         }
     }
 
-    # 4. storage from the network: WSL forwards its ports to 127.0.0.1 only
     if (-not (Test-Tcp "127.0.0.1" 8333)) {
         Write-Check $false "storage does not answer on 127.0.0.1:8333" @("start the services: services-start.cmd")
     }
@@ -221,19 +195,14 @@ function Show-PhoneCheck {
     }
 }
 
-# ---------------------------------------------------------------------------------------------------
 
 switch ($Action) {
     "start" {
         & (Join-Path $PSScriptRoot "services.ps1") start
         $ip = Select-PhoneAddress (Get-PcAddresses)
-        # uvicorn itself (not `fastapi run`): idle connections kept 75 s, longer than the website's
-        # proxy keeps them, so the proxy never reuses one the API is closing (a bare 500).
         Start-Window "TrustLinkTN API :8000" (Join-Path $Root "backend") "uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75"
         Start-Window "TrustLinkTN worker" (Join-Path $Root "backend") "uv run arq app.workers.main.WorkerSettings"
         Start-Window "TrustLinkTN website :3000" (Join-Path $Root "frontend") "call `"$(Join-Path $PSScriptRoot 'website-start.cmd')`""
-        # The QR code carries the address chosen for the phone: the app finds the API (:8000) and the
-        # website (:3000) on the same PC (mobile/src/lib/config.ts).
         $expo = "pnpm start"
         if ($ip) { $expo = "set `"REACT_NATIVE_PACKAGER_HOSTNAME=$ip`" && pnpm start" }
         Start-Window "TrustLinkTN phone app (Expo)" (Join-Path $Root "mobile") $expo
@@ -248,7 +217,6 @@ switch ($Action) {
     }
     "snapshot" {
         New-Item -ItemType Directory -Force (Split-Path $Dump) | Out-Null
-        # the bytes stay on the Linux side (PowerShell 5.1 pipes would turn them into text)
         $linuxDump = (wsl -d $Distro wslpath -a ($Dump -replace "\\", "/")).Trim()
         Push-Location $Root
         wsl -d $Distro sh -c "docker compose exec -T postgres pg_dump -U $User -Fc $Db > '$linuxDump'"
@@ -258,8 +226,6 @@ switch ($Action) {
     }
     "restore" {
         if (-not (Test-Path $Dump)) { Write-Error "No snapshot yet: run demo-snapshot.cmd once after seeding."; exit 1 }
-        # The seed writes dates relative to the moment it ran (deadlines, "the last 24 h", orders that
-        # finish by themselves after 7 days): an old snapshot brings old dates back.
         $age = (Get-Date) - (Get-Item $Dump).LastWriteTime
         if ($age.TotalHours -ge 12) {
             Write-Host ""

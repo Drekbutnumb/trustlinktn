@@ -1,13 +1,3 @@
-"""A store's one inbox (section 9c, part J1 to J3): order conversations and private questions,
-public questions and comments, and reviews in one list, one thread at a time, answered where each
-lives.
-
-Hard rules under test: a buyer's phone and address never show; a private conversation stays between
-the store and the buyer; a question stays anonymous for the store until an order exists; another
-store's threads are `404 thread_not_found`; each answer follows the rules of its own place. Invented
-people and stores only.
-"""
-
 import json
 from datetime import UTC, datetime, timedelta
 
@@ -70,9 +60,6 @@ def by_key(page: dict) -> dict:
     return {i["key"]: i for i in page["items"]}
 
 
-# ---------- J1: the list ----------
-
-
 async def test_the_inbox_gathers_the_five_kinds_newest_first(api, session, w):
     page = await inbox(api, w)
     assert page["counts"] == {"all": 5, "todo": 5, "order": 1, "question": 3, "review": 1}
@@ -112,7 +99,7 @@ async def test_the_inbox_gathers_the_five_kinds_newest_first(api, session, w):
     assert order["refs"]["product_name"] == "Robe lin beige"
     assert order["refs"]["product_id"] == str(w.dress.id)
 
-    private = items[k["private"]]  # a question stays anonymous for the store
+    private = items[k["private"]]
     assert private["who"] is None and private["title"] == "Robe lin beige"
     assert private["refs"]["order_id"] is None and private["photo"] is False
 
@@ -142,7 +129,7 @@ async def test_filters_and_counts(api, w):
     }.items():
         page = await inbox(api, w, filter=name)
         assert [i["key"] for i in page["items"]] == keys, name
-        assert page["counts"]["all"] == 5  # the counts ignore the filter that is on
+        assert page["counts"]["all"] == 5
     await inbox(api, w, expect=422, filter="everything")
 
 
@@ -165,14 +152,13 @@ async def test_waiting_threads_come_first_and_answers_clear_them(api, session, w
     await answer(api, w, k["order"], "Oui, il passera après 17 h.")
     page = await inbox(api, w)
     assert page["counts"]["todo"] == 4
-    assert page["items"][-1]["key"] == k["order"]  # answered: after every waiting one
+    assert page["items"][-1]["key"] == k["order"]
     item = by_key(page)[k["order"]]
     assert item["waiting"] is False and item["last_side"] == "store"
     assert item["excerpt"] == "Oui, il passera après 17 h."
     todo = await inbox(api, w, filter="todo")
     assert todo["items"][0]["key"] == k["private"]
 
-    # the buyer writes again: waiting again, and first (the newest of the waiting ones)
     conv_id = k["order"].split(":")[1]
     await say(api, w.amira.headers, conv_id, "Merci, et avant midi ?")
     page = await inbox(api, w)
@@ -186,12 +172,10 @@ async def test_a_comment_is_waiting_until_the_store_replies_and_reopens_for_the_
     comment_id = k["comment"].split(":")[1]
     await answer(api, w, k["comment"], "Oui, la taille S correspond à un 36.")
     assert by_key(await inbox(api, w))[k["comment"]]["waiting"] is False
-    # another reader answering under it does not reopen it
     await post_comment(api, w.rim, w.skirt, "Pareil pour moi, merci.", parent_id=comment_id)
     item = by_key(await inbox(api, w))[k["comment"]]
     assert item["waiting"] is False and item["excerpt"] == "Pareil pour moi, merci."
     assert item["last_side"] == "buyer"
-    # the person who asked writes again: it waits again
     await post_comment(api, w.hedi, w.skirt, "Et la taille M ?", parent_id=comment_id)
     item = by_key(await inbox(api, w))[k["comment"]]
     assert item["waiting"] is True and item["excerpt"] == "Et la taille M ?"
@@ -243,10 +227,8 @@ async def test_what_the_store_hides_or_wrote_itself_is_not_in_the_inbox(api, ses
     await session.commit()
     page = await inbox(api, w)
     assert k["question"] not in by_key(page) and page["counts"]["all"] == 4
-    # the store's own comment under its product is not a thread
     await post_comment(api, Person(w.shop.headers, w.shop.user_id), w.skirt, "Nouveau lot.")
     assert (await inbox(api, w))["counts"]["all"] == 4
-    # a comment a moderator hid is gone
     await session.execute(
         update(ProductComment)
         .where(ProductComment.id == k["comment"].split(":")[1])
@@ -264,7 +246,6 @@ async def test_another_store_and_a_non_store_account_see_nothing_of_it(
     assert not set(other["keys"]) & set(by_key(mine))
     theirs = (await api.get(INBOX, headers=other["shop"].headers)).json()
     assert {i["key"] for i in theirs["items"]} == set(other["keys"])
-    # a key of the other store, a made-up one, a malformed one: the same 404
     for key in [*other["keys"], f"review:{w.shop.user_id}", "order:1", "garbage", "comment:zz"]:
         r = await api.get(f"{INBOX}/{key}", headers=w.shop.headers)
         assert r.status_code == 404 and code(r) == "thread_not_found", key
@@ -274,13 +255,9 @@ async def test_another_store_and_a_non_store_account_see_nothing_of_it(
         assert r.status_code == 404 and code(r) == "thread_not_found", key
         r = await api.post(f"{INBOX}/{key}/draft", headers=w.shop.headers)
         assert r.status_code == 404 and code(r) == "thread_not_found", key
-    # a buyer without a store, and a signed-out caller
     r = await api.get(INBOX, headers=w.amira.headers)
     assert r.status_code in (403, 404) and code(r) in ("no_store", "store_not_verified")
     assert (await api.get(INBOX)).status_code == 401
-
-
-# ---------- J2: one thread ----------
 
 
 async def test_an_order_thread_has_its_messages_the_product_and_the_order(api, session, w):
@@ -376,9 +353,6 @@ async def test_a_review_without_an_order_has_no_name_and_no_product(api, session
     assert t["who"] is None and t["title"] is None and t["order"] is None and t["product"] is None
 
 
-# ---------- J3: answering ----------
-
-
 async def test_an_order_answer_is_a_private_message_with_the_conversation_rules(api, session, w):
     k = w.keys
     conv_id = k["order"].split(":")[1]
@@ -387,7 +361,7 @@ async def test_an_order_answer_is_a_private_message_with_the_conversation_rules(
     assert sent["mine"] is True and sent["masked"] is True
     assert "20 123 456" not in sent["text"] and "•• ••• •••" in sent["text"]
     r = await answer(api, w, k["order"], "Payez d'avance, puis je livre", expect=201)
-    assert r.json()["messages"][-1]["pay_first"] is True  # flagged, never blocked
+    assert r.json()["messages"][-1]["pay_first"] is True
     r = await answer(api, w, k["order"], "Cet acheteur est un scammer", expect=422)
     assert code(r) == "accusation_not_allowed"
     r = await answer(api, w, k["order"], "   ", expect=422)
@@ -398,10 +372,8 @@ async def test_an_order_answer_is_a_private_message_with_the_conversation_rules(
         .where(ConversationMessage.conversation_id == conv_id, ConversationMessage.side == "store")
     )
     assert stored == 2
-    # private: the public thread of the product never shows it
     public = (await api.get(f"{API}/market/products/{w.dress.id}/comments")).text
     assert "Payez d'avance" not in public and "17 h" not in public
-    # and the buyer reads it in her conversation
     mine = await api.get(f"{API}/me/conversations/{conv_id}", headers=w.amira.headers)
     assert any(i.get("body") == "Payez d'avance, puis je livre" for i in mine.json()["items"])
 

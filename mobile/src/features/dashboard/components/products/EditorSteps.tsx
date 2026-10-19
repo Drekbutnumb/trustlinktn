@@ -1,8 +1,3 @@
-/**
- * The eight steps of the product window on the phone (the website's ProductEditor, middle column):
- * photos, the essentials, options and stock, price, description and sheet, hashtags, delivery,
- * publishing. Each step is a plain view over the editor's state; the editor saves.
- */
 import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -69,8 +64,6 @@ export interface StepCtx {
   category: Category | undefined;
 }
 
-/* ---------------------------------------------------------------- 1. photos */
-
 export function PhotosStep({
   product,
   uploading,
@@ -81,7 +74,6 @@ export function PhotosStep({
 }: {
   product: Product | null;
   uploading: number;
-  /** A used item: the note about photos of the item itself. */
   used: boolean;
   onPick: (camera: boolean) => void;
   onProduct: (p: Product) => void;
@@ -149,8 +141,6 @@ export function PhotosStep({
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- 2. the essentials */
 
 export function BaseStep({ ctx }: { ctx: StepCtx }) {
   const t = useTranslations("catalogue.editor");
@@ -238,8 +228,6 @@ export function BaseStep({ ctx }: { ctx: StepCtx }) {
   );
 }
 
-/* ---------------------------------------------------------------- 3. options and stock */
-
 export function VariantsStep({
   ctx,
   productKey,
@@ -252,7 +240,6 @@ export function VariantsStep({
   editCells,
 }: {
   ctx: StepCtx;
-  /** The product shown (the free option's editor starts again on another one). */
   productKey: string;
   axes: string[];
   rows: string[];
@@ -326,7 +313,6 @@ export function VariantsStep({
                       padding: 3,
                     }}
                   >
-                    {/* the colour itself is the product's data (its hex), not a theme colour */}
                     <View
                       style={{
                         flex: 1,
@@ -404,15 +390,12 @@ export function VariantsStep({
   );
 }
 
-/* ---------------------------------------------------------------- 4. price */
-
 export function PriceStep({ ctx }: { ctx: StepCtx }) {
   const t = useTranslations("catalogue.editor");
   const tApp = useTranslations("app.dashboard");
   const format = useFormatter();
   const { form, change } = ctx;
   const [day, setDay] = useState((form.promo_ends_at ?? "").slice(0, 10));
-  // the typed field is the fallback of the calendar; the sheet opens on the phone's today
   const [typing, setTyping] = useState(false);
   const [sheetToday, setSheetToday] = useState<string | null>(null);
   const promoOn = form.promo_price !== null && form.promo_price !== undefined;
@@ -533,10 +516,6 @@ export function PriceStep({ ctx }: { ctx: StepCtx }) {
   );
 }
 
-/**
- * A date of the product window as a field that opens the calendar (the website's date inputs):
- * the date picked, or what to pick; the cross takes the date away.
- */
 function DateField({
   label,
   shown,
@@ -608,7 +587,6 @@ function DateField({
   );
 }
 
-/** "Écrire la date au clavier" / "Choisir dans le calendrier": the typed field, as a fallback. */
 function TypeLink({ typing, onToggle }: { typing: boolean; onToggle: () => void }) {
   const tApp = useTranslations("app.dashboard");
   return (
@@ -625,23 +603,15 @@ function TypeLink({ typing, onToggle }: { typing: boolean; onToggle: () => void 
   );
 }
 
-/* ---------------------------------------------------------------- 5. description and sheet */
-
 export interface DescExtras {
-  /** The product shown (the size guide's editor starts again on another one). */
   productKey: string;
-  /** The store's own lines as typed (only complete ones are sent). */
   lines: Line[];
   onLines: (next: Line[]) => void;
-  /** What the assistant writes from (the sheet the store filled, never a buyer's data). */
   draftNotes: string;
-  /** The assistant's draft is shown and not kept yet. */
   aiDraft: boolean;
   onDraft: (text: string) => void;
   onKeepDraft: () => void;
-  /** Typing in the description drops the draft's note (the text is then the store's). */
   onTyped: () => void;
-  /** A fashion product: the size guide, starting from its chosen sizes. */
   fashion: boolean;
   sizeNames: string[];
 }
@@ -753,8 +723,6 @@ export function DescStep({ ctx, extras }: { ctx: StepCtx; extras: DescExtras }) 
   );
 }
 
-/* ---------------------------------------------------------------- 6. hashtags */
-
 export function TagsStep({ ctx }: { ctx: StepCtx }) {
   const t = useTranslations("catalogue.editor");
   const theme = useTheme();
@@ -834,8 +802,6 @@ export function TagsStep({ ctx }: { ctx: StepCtx }) {
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- 7. delivery */
 
 export function DeliveryStep({ ctx, governorates }: { ctx: StepCtx; governorates: Governorate[] }) {
   const t = useTranslations("catalogue.editor");
@@ -928,8 +894,6 @@ export function DeliveryStep({ ctx, governorates }: { ctx: StepCtx; governorates
   );
 }
 
-/* ---------------------------------------------------------------- 8. publishing */
-
 export function PublishStep({
   ctx,
   when,
@@ -953,7 +917,6 @@ export function PublishStep({
   const tApp = useTranslations("app.dashboard");
   const theme = useTheme();
   const format = useFormatter();
-  // the typed field is the fallback of the calendar; the sheet opens on the phone's clock
   const [typing, setTyping] = useState(false);
   const [sheetNow, setSheetNow] = useState<Date | null>(null);
   const picked = splitDateTime(releaseText);
@@ -1069,8 +1032,6 @@ export function PublishStep({
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- what the buyer will see */
 
 export function BuyerPreview({ ctx, product }: { ctx: StepCtx; product: Product | null }) {
   const t = useTranslations("catalogue.editor");

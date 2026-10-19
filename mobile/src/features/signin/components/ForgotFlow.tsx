@@ -1,13 +1,3 @@
-/**
- * "Mot de passe oublié" (the website's ForgotFlow), in the card in place of the tabs:
- * "← Retour à la connexion" and three progress bars, then three steps under
- * "MOT DE PASSE OUBLIÉ · ÉTAPE n/3":
- *   1. the number (`POST /auth/password/reset/start`, Tunisian numbers only);
- *   2. the SMS code (`…/reset/verify` -> a single-use reset token), the same boxes as the
- *      "Code SMS" tab; "changer" goes back to the number, a new code a minute after the last;
- *   3. the new password (`POST /auth/password/reset`): signed in right after, every other device
- *      signed out. An expired reset token goes back to step 1 ("Session expirée").
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
@@ -43,11 +33,8 @@ export interface ForgotFlowProps {
 type ForgotStep = "phone" | "code" | "new";
 
 const STEPS: readonly ForgotStep[] = ["phone", "code", "new"];
-/** "Code confirmé" before the new password step opens. */
 const CODE_OK_MS = 700;
-/** The code lifetime when the API did not say it (backend: 300 s). */
 const DEFAULT_TTL_SECONDS = 300;
-/** A new code can be asked for a minute after the last one. */
 const RESEND_SECONDS = 60;
 
 export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps) {
@@ -125,9 +112,7 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
     }
     try {
       await getMe();
-    } catch {
-      // Signed in (the token is stored): the profile loads again with the next screen.
-    }
+    } catch {}
     if (alive.current) setSaving(false);
     signedIn.current();
   }
@@ -263,7 +248,6 @@ function PhoneStep({
         digits={s.digits}
         onChange={challenge.setPhone}
         placeholder={t("phonePlaceholder")}
-        // Opening "Mot de passe oublié" moves the focus here (the link that opened it is gone).
         focus
         invalid={Boolean(error)}
         onSubmit={send}
@@ -330,11 +314,6 @@ interface NewPasswordStepProps {
   onEdit: () => void;
 }
 
-/**
- * Step 3: the new password with its padlock and eye, the strength bar, the three rules and
- * "Enregistrer et me connecter" in the footer. The account's number sits in a hidden username
- * field, so the phone's password manager saves the new password for the right account.
- */
 function NewPasswordStep({
   phone,
   e164,
@@ -379,7 +358,6 @@ function NewPasswordStep({
           setPassword(value);
           onEdit();
         }}
-        // Arrives right after the code was accepted: ready to type.
         autoFocus
         isNew
         borderTone={!password ? "line" : check.allOk ? "green" : "red"}

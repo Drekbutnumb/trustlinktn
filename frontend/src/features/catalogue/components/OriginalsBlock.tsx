@@ -12,7 +12,6 @@ import { ORIGINAL_WAITS } from "../tools";
 
 type Phase = "idle" | "sending" | "waiting";
 
-/** What happened to a photo sent in this visit (kept on screen with its local preview). */
 interface Sent {
   id: string;
   preview: string;
@@ -20,16 +19,8 @@ interface Sent {
   error: string | null;
 }
 
-/** The anchor other places link to ("Une de vos photos est utilisée ailleurs" in the bell). */
 export const ORIGINALS_ANCHOR = "originals";
 
-/**
- * "Mes photos d'origine" (Ma boutique › Produits; holes 2026-10-16, project-context 14): the store
- * registers the photos it took itself. Each one is uploaded as private evidence of kind
- * `original_photo`, processed by the worker (seconds), then registered: the registration date is
- * the proof of who had it first, and how many other stores already showed it is said as a fact.
- * A copy used later by another store is flagged, never blocked.
- */
 export function OriginalsBlock() {
   const t = useTranslations("catalogue.originals");
   const errors = useTranslations("errors.codes");
@@ -50,7 +41,6 @@ export function OriginalsBlock() {
     };
   }, [round]);
 
-  // the local previews are let go when the page goes
   const previews = useRef<string[]>([]);
   useEffect(() => {
     const urls = previews.current;
@@ -60,7 +50,6 @@ export function OriginalsBlock() {
   const wordOf = (e: unknown) =>
     e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed");
 
-  /** Registers the photo, trying again while the worker is still on it (`not_processed`). */
   const register = async (evidenceId: string) => {
     for (let i = 0; ; i += 1) {
       try {
@@ -142,7 +131,6 @@ export function OriginalsBlock() {
               className="flex w-[260px] items-center gap-2.5 rounded-lg border border-line2 bg-bg p-2 text-[12.5px]"
               data-testid="original-sent"
             >
-              {/* the photo just chosen, from this device (never a public link) */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={s.preview}

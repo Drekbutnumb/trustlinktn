@@ -1,8 +1,3 @@
-/**
- * The app frame's own parts (no website feature of that name: the website's frame is its route
- * files and `components/ui`): the 404 and error screens, each screen's error boundary keyed by the
- * signed-in account, and the notice of a refused camera permission.
- */
 export {
   accountTrackerFor,
   ACCOUNT_KEY_START,

@@ -20,10 +20,6 @@ import {
 } from "../data";
 import { CopyId, OUTLINE_CHIP, RoleChip, StatusChip, Tile } from "./parts";
 
-/**
- * Who the account is: nickname, role, status, active sanctions, id, masked phone (or the number an
- * admin revealed, until it is hidden again), language, link to the public profile.
- */
 export function AccountHeader({
   account,
   revealed,
@@ -133,7 +129,6 @@ export function AccountHeader({
   );
 }
 
-/** The facts strip: claims filed and about the number, strikes, credibility, joined, last seen. */
 export function FactsStrip({ account }: { account: Account }) {
   const t = useTranslations("modUsers.facts");
   const format = useFormatter();

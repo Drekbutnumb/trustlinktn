@@ -1,8 +1,3 @@
-"""Write docs/design/openapi.json from the FastAPI app and list what changed.
-
-Run from backend/: `TRUSTLINK_AUTOSTART=0 PYTHONPATH=. uv run python scripts/export_openapi.py`,
-then in frontend/: `pnpm gen:api` (regenerates src/lib/api/schema.d.ts).
-"""
 
 import json
 from pathlib import Path

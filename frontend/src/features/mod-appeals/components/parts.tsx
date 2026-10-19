@@ -4,13 +4,8 @@ import { CornerBrackets } from "@/components/brand";
 import { Button, Icon, type IconName, Kbd } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-/** A status as a neutral outline with its text and a 6 px dot (no amber, no fill). */
 export const OUTLINE_CHIP = "border-line-hi bg-transparent text-text";
 
-/**
- * The empty state of the moderator pages (as on "Réclamations"): the viewfinder corners, a 24 px
- * title, one sentence, the red "open the oldest ↵" when there is one, the keys of the list.
- */
 export function EmptyCase({
   icon,
   title,

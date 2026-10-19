@@ -1,15 +1,3 @@
-"""Sending a notification outside the app (the outbox job "notification.deliver").
-
-The job asks again, at the moment it runs, what she wants: a channel she switched off since is
-skipped; quiet hours that began meanwhile hold the message again until they end. The message is
-one neutral sentence of the group (or the fixed kind, or the kind's own sentence) in her language:
-no names, no amounts, no labels; the only payload that goes out is the whole numbers a kind's own
-sentence asks for (the morning summary: how many orders, how many parcels); the app has the
-detail. WhatsApp goes first to the account's own number (SMS when WhatsApp cannot, unless the
-setting `notification_sms_fallback` is off), e-mail to her confirmed address, push to her phones
-signed in to the app (services/push: the same sentence, and the page to open).
-"""
-
 import logging
 import uuid
 from datetime import datetime
@@ -41,9 +29,6 @@ def notice_texts(
     base_url: str,
     numbers: dict[str, int] | None = None,
 ) -> tuple[str, str, str, str]:
-    """(the sentence, the SMS text, the e-mail subject, the e-mail body) in her language. A kind's
-    own sentence may hold numbers (`{orders_to_confirm}`): they are filled from `numbers`; when one
-    is missing the group's plain sentence is used."""
     cat = catalog()
     fixed = cat.fixed.get(kind)
     if fixed is not None:
@@ -81,12 +66,6 @@ async def deliver(
     push_sender: ExpoPushClient | None = None,
     url: str | None = None,
 ) -> str:
-    """Runs one "notification.deliver" job. Returns `sent:whatsapp`, `sent:sms`, `sent:email`,
-    `sent:push`, `held` (quiet hours began: a new job waits for their end), `skipped` (she switched
-    the channel off, or there is no account / no confirmed address / no phone signed in any more)
-    or `not_sent` (WhatsApp could not deliver and the SMS fallback is off; Expo refused every
-    push). An e-mail that cannot be sent, or a push Expo could not take now, raises (the outbox
-    retries)."""
     user = await session.get(User, user_id)
     if user is None or user.status == "deleted":
         return "skipped"

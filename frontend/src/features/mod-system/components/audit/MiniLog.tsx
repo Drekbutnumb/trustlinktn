@@ -11,7 +11,6 @@ import { actionIcon, compactValue, shortId } from "../../data";
 import { Ago, ErrorLine, Label } from "../common";
 import { useAccountNames, useLoad } from "../hooks";
 
-/** A few lines of the log about one thing (who did what, when, the detail on one line). */
 export function MiniLog({
   query,
   title,

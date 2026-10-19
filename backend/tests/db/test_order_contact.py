@@ -1,8 +1,3 @@
-"""The buyer's data inside an order (ORD-6) and "how it went" on the store's side (REV-2): the phone
-and the address are displayed to the store of a confirmed order only, until `access_until`, each
-display logged for the buyer; the buyer's record is read inside a confirmed order only and logged;
-both "how it went" answers show at the same time."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -64,9 +59,6 @@ async def detail(api, w: World, order: Order) -> dict:
     return r.json()
 
 
-# ---------- the phone and the address ----------
-
-
 async def test_the_contact_is_closed_until_the_store_confirms(api, session, world):
     w = world
     order = await place(session, w)
@@ -97,7 +89,7 @@ async def test_the_phone_and_the_address_are_displayed_and_logged(api, session, 
         "recipient": BUYER_NAME,
         "phone2": None,
     }
-    await contact(api, w, order, "phone")  # every display is a row, even the same one again
+    await contact(api, w, order, "phone")
     assert await views(session, order) == [
         ("phone", w.shop.user_id),
         ("address", w.shop.user_id),
@@ -148,8 +140,6 @@ async def test_the_contact_closes_after_the_window(api, session, world):
 
 
 async def test_the_window_follows_the_delivery_when_access_until_is_not_set(api, session, world):
-    """A parcel the buyer's own answer moved to delivered has no `access_until`: the window is the
-    delivery + `order_contact_access_days`."""
     w = world
     order = await place(session, w, steps=("confirmed", "shipped", "delivered"))
     await session.execute(
@@ -195,7 +185,7 @@ async def test_a_pickup_has_no_address_to_display(api, session, world):
     r = await contact(api, w, order, "address")
     assert r.status_code == 200
     assert r.json() == {"field": "address", "value": None, "recipient": None, "phone2": None}
-    assert await views(session, order) == []  # nothing was shown: nothing to log
+    assert await views(session, order) == []
     assert (await contact(api, w, order, "phone")).status_code == 200
     assert await views(session, order) == [("phone", w.shop.user_id)]
 
@@ -207,18 +197,13 @@ async def test_another_store_cannot_read_the_contact(api, session, signup, verif
     r = await contact(api, w, order, "phone", headers=other.headers)
     assert r.status_code == 404
     assert await views(session, order) == []
-    r = await contact(api, w, order, "phone", headers=w.buyer_headers)  # the buyer has no store
+    r = await contact(api, w, order, "phone", headers=w.buyer_headers)
     assert r.status_code == 404 and code(r) == "no_store"
-
-
-# ---------- the buyer's record ----------
 
 
 async def test_the_record_is_read_inside_a_confirmed_order_and_logged(api, session, world):
     w = world
     now = datetime.now(UTC)
-    # the buyer's other orders, at this store and at others: received, returned, refused, not
-    # picked up, one that went well (both answers shown), one that is still open
     received = await place(session, w, steps=("confirmed", "shipped", "delivered"))
     went_well = await place(session, w, steps=("confirmed", "shipped", "delivered"))
     returned = await place(session, w, steps=("confirmed", "shipped", "returned"))
@@ -242,17 +227,16 @@ async def test_the_record_is_read_inside_a_confirmed_order_and_logged(api, sessi
     )
     this = await place(session, w)
     await session.commit()
-    # not confirmed yet: no record
     assert (await detail(api, w, this))["buyer_record"] is None
     assert await views(session, this) == []
     await act(api, w, this, "confirm")
     data = await detail(api, w, this)
     assert data["buyer_record"] == {
         "orders_received": 2,
-        "orders_returned": 2,  # returned, refused at the door
+        "orders_returned": 2,
         "not_picked_up": 1,
         "went_well": 1,
-        "contested": 1,  # the buyer's answer to the returned one (her words are in its steps)
+        "contested": 1,
     }
     await detail(api, w, this)
     assert await views(session, this) == [("record", w.shop.user_id), ("record", w.shop.user_id)]
@@ -296,9 +280,6 @@ async def test_no_record_for_a_declined_order_or_a_book_order_without_the_buyer(
     assert r.json()["buyer_record"] is None and r.json()["contact_open"] is False
 
 
-# ---------- how it went, the store's side ----------
-
-
 async def delivered_and_received(session, w: World, **kw) -> Order:
     order = await place(session, w, steps=("confirmed", "shipped", "delivered"), **kw)
     await session.execute(
@@ -312,7 +293,7 @@ async def test_the_store_answers_after_the_buyer_received(api, session, world):
     w = world
     sent = await place(session, w, steps=("confirmed", "shipped", "delivered"))
     r = await act(api, w, sent, "went-well", {"yes": True}, ok=False)
-    assert r.status_code == 409 and code(r) == "not_received_yet"  # the buyer has not answered
+    assert r.status_code == 409 and code(r) == "not_received_yet"
     pending = await place(session, w)
     r = await act(api, w, pending, "went-well", {"yes": True}, ok=False)
     assert r.status_code == 409 and code(r) == "not_received_yet"
@@ -331,7 +312,6 @@ async def test_the_store_answers_after_the_buyer_received(api, session, world):
 
 
 async def test_both_answers_show_together(api, session, world):
-    """The store never sees the buyer's answer before its own: they show when both are in."""
     w = world
     order = await delivered_and_received(session, w)
     await session.execute(
@@ -364,7 +344,6 @@ async def test_a_problem_answer_comes_with_a_claim_draft_and_logs_the_phone(api,
     assert draft["amount"] == "96.000" and draft["incident_date"]
     assert "ORD-DRAFT1" in draft["title"] and "ORD-DRAFT1" in draft["text"]
     assert "Marché" in draft["text"]
-    # a problem is not a mark: no label on the buyer; the number shown was logged
     for label in ("scam", "fraud", "arnaque"):
         assert label not in r.text.lower()
     assert await views(session, order) == [("phone", w.shop.user_id)]
@@ -381,7 +360,7 @@ async def test_no_claim_draft_once_the_contact_window_is_closed(api, session, wo
     )
     await session.commit()
     out = (await act(api, w, order, "went-well", {"yes": False})).json()
-    assert out["claim_draft"] is None  # the answer is kept; the number is not shown any more
+    assert out["claim_draft"] is None
     assert await views(session, order) == []
 
 
@@ -401,7 +380,6 @@ async def test_how_it_went_is_for_marche_orders(api, session, world):
 
 
 async def test_a_buyer_of_another_account_is_not_the_store(api, session, signup, world):
-    """The routes are the store's: the buyer's own token never reads a store's order."""
     w = world
     order = await place(session, w, steps=("confirmed",))
     other_headers, _ = await buyer(session, signup)

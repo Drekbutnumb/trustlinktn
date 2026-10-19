@@ -13,12 +13,10 @@ import type { LogLine } from "../types";
 
 export interface ConsoleScanningProps {
   input: string;
-  /** Index of the active step (0..3). */
   step: number;
   logs: LogLine[];
 }
 
-/** Translate one mono log line (the platform code becomes its label). */
 export function useLogText() {
   const t = useTranslations("console");
   const platformLabel = usePlatformLabel();
@@ -48,13 +46,6 @@ export function useLogText() {
   };
 }
 
-/**
- * Scanning: the input in mono, the log with its caret, the four steps ticking.
- *
- * This block is the console's busy content (its lines and steps change every tick), so
- * it carries `aria-busy`; the console's status region sits outside it, otherwise a
- * busy ancestor would let assistive technologies drop the "Scan en cours" message.
- */
 export function ConsoleScanning({ input, step, logs }: ConsoleScanningProps) {
   const t = useTranslations("console");
   const logText = useLogText();
@@ -65,7 +56,6 @@ export function ConsoleScanning({ input, step, logs }: ConsoleScanningProps) {
       className="relative flex tl-up flex-col gap-3 px-6 pt-3.5 pb-5"
     >
       <Mono className="text-[15px] font-semibold break-all">{input}</Mono>
-      {/* 122px outside: the drawing's log is 96px of content + 12px padding + 1px border. */}
       <div
         data-slot="scan-log"
         className="flex min-h-[122px] flex-col gap-1 rounded-md border border-line2 bg-input px-3.5 py-3 font-mono text-xs"
@@ -73,7 +63,6 @@ export function ConsoleScanning({ input, step, logs }: ConsoleScanningProps) {
         {logs.map((line, i) => (
           <span key={`${i}-${line.key}`} className="flex tl-up gap-2.5">
             <span className="shrink-0 text-faint">{line.t}</span>
-            {/* Mirrored in RTL: the arrow points from the timestamp to the text. */}
             <span className="shrink-0 text-red-text rtl:-scale-x-100" aria-hidden="true">
               →
             </span>

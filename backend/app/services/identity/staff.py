@@ -1,25 +1,3 @@
-"""Staff: the identity graph for moderators ("Modération > Identités", /moderation/identity/*).
-
-The proposal's graph-based identity resolution, decided by people: the system proposes links
-(shared photos, numbers / handles / store links read in a claimant's evidence: suggested edges
-that never merge anything), a moderator confirms or refuses them, links two identifiers or takes
-a link away. Rules of `service.py` hold: history over overwrite (a removed edge stays, with who,
-when and why), a refused or removed link is never re-created by an automatic source, merges and
-splits run under the graph lock and recompute the trust scores (outbox `cluster.changed`).
-
-- `search`: a group by an id (group, identifier, account or store page), a full phone number
-  (found by its HMAC; staff only), a store link or a @handle, a store's name or page name, an
-  account's nickname.
-- `cluster`: its identifiers (numbers in full: staff only, the view is logged), every edge that
-  touches them (live and removed), the identifiers at the other end of edges that leave the group
-  (suggestions towards other groups), its history (`cluster_actions`), the claims about it.
-- `suggestions`: the suggested edges, newest first, with both ends (masked hints only).
-- decisions, each with a written reason, kept in `cluster_actions` and the audit log, never
-  silent: `confirm` (a suggestion becomes a link: the groups merge), `reject` (refused, kept as a
-  removed edge), `link` (two identifiers, a `moderator_link` edge: the groups merge), `unlink` (a
-  live edge removed: the group splits when it falls apart).
-"""
-
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -56,23 +34,18 @@ _HANDLE = re.compile(r"^@?([a-z0-9_.]{2,40})$", re.I)
 _NICKNAME = re.compile(r"^[a-z0-9._]{3,20}$")
 
 
-# ---------- what the pages read ----------
-
-
 @dataclass
 class StaffIdentifier:
-    """One identifier as staff see it."""
-
     ident: Identifier
     cluster_id: uuid.UUID
     cluster_size: int
-    value: str | None = None  # the clear value (cluster view only)
+    value: str | None = None
     profile: Profile | None = None
     store_name: str | None = None
     store_slug: str | None = None
-    verification_kind: str | None = None  # social | native: a verified owner now
-    owner: User | None = None  # the verified owner of this store page
-    account: User | None = None  # the account whose sign-in number this is
+    verification_kind: str | None = None
+    owner: User | None = None
+    account: User | None = None
 
 
 @dataclass
@@ -95,14 +68,14 @@ class ClusterDetail:
     actions: list[ClusterAction]
     claims: list[ClaimLine]
     claims_total: int
-    people: dict[uuid.UUID, User] = field(default_factory=dict)  # actors of edges / actions
-    evidence_claims: dict[str, uuid.UUID] = field(default_factory=dict)  # evidence id -> claim
+    people: dict[uuid.UUID, User] = field(default_factory=dict)
+    evidence_claims: dict[str, uuid.UUID] = field(default_factory=dict)
 
 
 @dataclass
 class SearchMatch:
     item: StaffIdentifier
-    matched_by: str  # id | phone | link | handle | store | account
+    matched_by: str
 
 
 @dataclass
@@ -110,19 +83,17 @@ class Suggestion:
     edge: IdentifierEdge
     a: StaffIdentifier
     b: StaffIdentifier
-    claim_id: uuid.UUID | None  # the claim of the file it was read in (found_in_evidence)
+    claim_id: uuid.UUID | None
 
 
 @dataclass
 class Decision:
     edge: IdentifierEdge
-    cluster_ids: list[uuid.UUID]  # the groups after the decision (a split gives several)
+    cluster_ids: list[uuid.UUID]
 
 
 @dataclass
 class IdentifierRef:
-    """One end of a link a moderator makes: an identifier's id, or a typed value."""
-
     id: uuid.UUID | None = None
     type: str | None = None
     value: str | None = None
@@ -140,8 +111,6 @@ class IdentityStaffService:
         self.s = session
         self.crypto = crypto
         self.identity = IdentityService(session, crypto)
-
-    # ---------- search ----------
 
     async def search(self, actor: User, query: str) -> list[SearchMatch]:
         text = (query or "").strip()
@@ -174,8 +143,6 @@ class IdentityStaffService:
         return [SearchMatch(item, how[item.ident.id]) for item in items]
 
     async def _by_id(self, value: uuid.UUID) -> list[uuid.UUID]:
-        """A group's id (its members), an identifier's, an account's (its number) or a store
-        page's (its identifier)."""
         cluster = await self.s.get(Cluster, value)
         if cluster is not None:
             view = await self.identity.cluster_view(cluster.id)
@@ -190,7 +157,7 @@ class IdentityStaffService:
 
     async def _by_words(self, text: str) -> list[tuple[uuid.UUID, str]]:
         out: list[tuple[uuid.UUID, str]] = []
-        try:  # a store link (any platform), or a wa.me link (a number)
+        try:
             ident = await self.identity.find("profile", text)
         except NormalizationError:
             ident = None
@@ -221,11 +188,8 @@ class IdentityStaffService:
             out.append((ident_id, "store"))
         return out
 
-    # ---------- reading ----------
-
     async def cluster(self, actor: User, cluster_id: uuid.UUID) -> ClusterDetail:
-        """A group as staff see it (numbers in full; the view is logged)."""
-        view = await self.identity.cluster_view(cluster_id)  # follows merges; 404 if unknown
+        view = await self.identity.cluster_view(cluster_id)
         cluster = await self.s.get_one(Cluster, view.id)
         member_ids = [m.id for m in view.members]
         members = await self._items(member_ids, reveal=True)
@@ -277,7 +241,6 @@ class IdentityStaffService:
     async def suggestions(
         self, *, limit: int, before: datetime | None = None, reason: str | None = None
     ) -> tuple[list[Suggestion], int]:
-        """Suggested edges, newest first (`before`: older than this time), and how many wait."""
         limit = min(max(limit, 1), int(await get_setting(self.s, "identity_suggestions_page_max")))
         where = [IdentifierEdge.status == "suggested"]
         if reason:
@@ -311,8 +274,6 @@ class IdentityStaffService:
             if e.identifier_a_id in by_id and e.identifier_b_id in by_id
         ]
         return out, total
-
-    # ---------- decisions ----------
 
     async def confirm(self, actor: User, edge_id: uuid.UUID, reason: str) -> Decision:
         why = clean_reason(reason)
@@ -375,8 +336,6 @@ class IdentityStaffService:
         before["edge_id"] = str(edge.id)
         return await self._decided("link", actor, edge, why, before)
 
-    # ---------- internals ----------
-
     async def _edge(self, edge_id: uuid.UUID) -> IdentifierEdge:
         edge = await self.s.get(IdentifierEdge, edge_id)
         if edge is None or edge.status == "removed":
@@ -406,8 +365,6 @@ class IdentityStaffService:
         before: dict,
         parts: list[uuid.UUID] | None = None,
     ) -> Decision:
-        """The decision's own history row (before / after: the edge and its groups) and its
-        audit row. `parts`: the groups a removal left (a split gives several)."""
         await self.s.refresh(edge)
         ends = [
             await self.identity.cluster_id_of(edge.identifier_a_id),
@@ -458,8 +415,6 @@ class IdentityStaffService:
         )
 
     async def _items(self, ids: list[uuid.UUID], reveal: bool = False) -> list[StaffIdentifier]:
-        """The identifiers with their group, page, store and account (a fixed number of
-        queries), in the order given."""
         if not ids:
             return []
         idents = {
@@ -544,8 +499,6 @@ class IdentityStaffService:
     async def _history(
         self, cluster_id: uuid.UUID, edge_ids: list[uuid.UUID]
     ) -> list[ClusterAction]:
-        """The group's rows of cluster_actions, newest first: its own, the groups merged into it,
-        the ones that name it, and the decisions on its edges."""
         shown = int(await get_setting(self.s, "identity_history_shown"))
         merged = list(
             await self.s.scalars(select(Cluster.id).where(Cluster.merged_into_id == cluster_id))
@@ -588,7 +541,6 @@ class IdentityStaffService:
         return {u.id: u for u in await self.s.scalars(select(User).where(User.id.in_(wanted)))}
 
     async def _evidence_claims(self, edges: list[IdentifierEdge]) -> dict[str, uuid.UUID]:
-        """Evidence id (as the edge's source_id) -> the claim of that file."""
         ids = []
         for e in edges:
             if e.source_type == "evidence" and e.source_id:

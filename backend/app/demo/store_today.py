@@ -1,26 +1,3 @@
-"""The demo's "Aujourd'hui" and automatic rules (build map DSH-1, DSH-2, ACC-8, section 9a): what
-Chic Store's first tab of "Ma boutique" shows, every kind of task at least once.
-
-What the scenes before already leave in Chic's queue: a confirmed order to ship (Amira's sac), three
-reviews without a reply, a question without an answer (Karim's, about Gabès), products nearly out of
-stock. This scene adds what was missing, as data (`TODAY_ORDERS`, one more order is one more row):
-- an order placed and not confirmed yet (Youssef's, it cancels itself in the evening): a task to
-  confirm;
-- Karim's confirmed order to Gabès: a task to ship, and one "call before" (the store's rule);
-- an order Salma received, waiting for the store's "tout s'est bien passé ?": a task with a
-  deadline (it goes automatic after `order_outcome_days`);
-- a public dispute against Chic, filed by Mehdi: every required check passes, but the amount he
-  typed is not in his screenshot and his photo went through an editor, so it goes public at once as
-  "Non vérifié" (weight 0, the same road as the Promo Nabeul one): a task to answer, with a
-  deadline.
-Then Chic's rules: `call_before` Gabès, through the real service (logged like any change).
-`auto_confirm_in_stock` stays off: the end-to-end order flow confirms Chic's orders by hand; the
-presenter switches it on live in "Ma boutique", tab Réglages. The Monday summary runs once, so the
-stores with something to say have their `store.weekly_summary` line in the bell.
-
-Invented people and stores only.
-"""
-
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -38,11 +15,9 @@ from app.services.settings import get_setting
 from app.services.store_today.rules_service import StoreRulesService
 from app.services.store_today.weekly import run_weekly_summary
 
-# Chic Store's rules, as the settings page saves them.
 CHIC_RULES = {"call_before": ["gabes"]}
 
 TODAY_ORDERS = [
-    # placed 4 hours ago, not confirmed yet: it cancels itself 24 h after it was placed
     DemoOrder(
         "youssef_chic_placed",
         "youssef",
@@ -50,7 +25,6 @@ TODAY_ORDERS = [
         [("chemise", {"colour": "white", "size_clothes": "m"}, 1)],
         placed=4,
     ),
-    # confirmed, to Gabès: to ship, and the store asked to call before sending there
     DemoOrder(
         "karim_chic_gabes",
         "karim",
@@ -59,7 +33,6 @@ TODAY_ORDERS = [
         placed=9,
         steps=[("confirmed", 7)],
     ),
-    # received three days ago, the store has not said how it went
     DemoOrder(
         "salma_chic_received",
         "salma",
@@ -75,23 +48,16 @@ TODAY_ORDERS = [
 
 
 def _placed_to_cancel_tonight(placed: float, confirm_hours: float, now: datetime) -> float:
-    """Hours ago for the order that "cancels itself tonight": it cancels `confirm_hours` after it
-    was placed, and the queue's "Ce soir" group holds the deadlines before the end of the Tunis
-    day. The row asks for the first order to be 4 hours old (a deadline 20 h from now); that is
-    "tomorrow" whenever the seed runs after 04:00 Tunis time, so the deadline is pulled back inside
-    today."""
     local = now.astimezone(TUNIS)
     midnight = datetime.combine(local.date() + timedelta(days=1), datetime.min.time(), tzinfo=TUNIS)
-    left = (midnight - local).total_seconds() / 3600  # hours until the end of today
-    ahead = confirm_hours - placed  # the deadline, from now
+    left = (midnight - local).total_seconds() / 3600
+    ahead = confirm_hours - placed
     if ahead < left:
         return placed
     return confirm_hours - max(left * 0.5, 0.25)
 
 
 async def build_store_today(seeder, stores: dict[str, str], edited: Callable[[bytes, str], bytes]):
-    """Writes the extra orders, the public dispute, Chic's rules and runs the Monday summary once,
-    then the cheat lines. `edited`: the seed's "saved again by a photo editor" helper."""
     s = seeder.s
     now = datetime.now(UTC)
     chic = await seeder.profile(stores["chic"])
@@ -114,7 +80,7 @@ async def build_store_today(seeder, stores: dict[str, str], edited: Callable[[by
         made[spec.key] = order
 
     dispute = await _dispute(seeder, stores, edited)
-    seeder.chic_unverified = dispute  # the dispute Chic has to answer (None if it did not publish)
+    seeder.chic_unverified = dispute
 
     rules = await StoreRulesService(s).update(owner, StoreRulesIn(**CHIC_RULES))
     told = await run_weekly_summary(s, force=True)
@@ -173,7 +139,6 @@ async def build_store_today(seeder, stores: dict[str, str], edited: Callable[[by
 
 
 async def _dispute(seeder, stores: dict[str, str], edited):
-    """Mehdi's dispute against Chic, published at once as "Non vérifié" (see the module doc)."""
     claim = await seeder.claim(
         seeder.users["buyer_mehdi"],
         {"type": "profile", "value": stores["chic"]},

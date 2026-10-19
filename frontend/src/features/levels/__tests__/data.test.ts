@@ -31,7 +31,6 @@ describe("level map data", () => {
     expect(branchTiers.map((t) => t.code)).toEqual(["disputed", "resolved"]);
     expect(mainTiers.every((t) => t.y === MAIN_Y)).toBe(true);
     expect(branchTiers.every((t) => t.y === BRANCH_Y)).toBe(true);
-    // x grows with the evidence, left to right.
     const xs = mainTiers.map((t) => t.x);
     expect([...xs].sort((a, b) => a - b)).toEqual(xs);
   });
@@ -44,7 +43,6 @@ describe("level map data", () => {
     for (const code of TIERS) {
       expect(resolveLevelTier(code)?.code, code).toBeDefined();
     }
-    // Fast-tracked claims a moderator has not confirmed yet show as "En examen".
     expect(resolveLevelTier("under_final_review")?.code).toBe("under_review");
     expect(resolveLevelTier("corroborated")?.code).toBe("corroborated");
   });
@@ -69,16 +67,11 @@ describe("level map data", () => {
   it("takes each dot's colour from the shared tier look (one table for the whole app)", () => {
     for (const tier of tiers) {
       expect(tier.color, tier.code).toBe(TIER_LOOK[tier.code].color);
-      // An alias is shown at the same dot, so it has the same colour everywhere.
       for (const alias of tier.aliases) expect(TIER_LOOK[alias].color, alias).toBe(tier.color);
     }
   });
 
   it("has exactly the strings the map reads, in the three catalogs", () => {
-    // The short name is shared (`tiers.<code>.label`, read by the scan console too); the map
-    // adds `text` plus `count` for a dot on the line or `hint` for a branch. Exact shapes on
-    // purpose: the unused-keys scan matches `tiers.${code}.count` as a template, so it cannot
-    // see a `count` left on a branch or a whole entry for a code that has no dot.
     for (const [locale, catalog] of Object.entries({ fr, ar, en })) {
       const strings = catalog.levels.tiers as Record<string, Record<string, string>>;
       expect(Object.keys(strings).sort(), locale).toEqual(tiers.map((t) => t.code).sort());
@@ -87,13 +80,11 @@ describe("level map data", () => {
         expect(Object.keys(strings[tier.code]).sort(), `${locale} ${tier.code}`).toEqual(own);
         for (const key of own) expect(strings[tier.code][key], `${locale} ${key}`).toBeTruthy();
       }
-      // The shape of the shared `tiers` namespace is checked in src/lib/__tests__/tiers.test.ts.
       const names = catalog.tiers as Record<string, { label?: string } | undefined>;
       for (const tier of tiers) {
         expect(names[tier.code]?.label, `${locale} ${tier.code}`).toBeTruthy();
       }
     }
-    // Facts only: no label word in the tier wording.
     const all = JSON.stringify([fr.levels.tiers, fr.tiers]).toLowerCase();
     for (const word of ["arnaqueur", "escroc", "fraude", "coupable", "de confiance"]) {
       expect(all).not.toContain(word);
@@ -101,12 +92,9 @@ describe("level map data", () => {
   });
 
   it("never prints a label word anywhere in the level map, not even quoted (badge, legend)", () => {
-    // The drawing's badge line quoted « de confiance » to say the badge is not that; "trusted" is
-    // on the never-shown list (api map 2.7), so the line states the fact instead (decisions.md).
     const words: Record<string, string[]> = {
       fr: ["arnaqueur", "escroc", "fraude", "coupable", "de confiance"],
       en: ["scammer", "scam", "fraud", "guilty", "trusted"],
-      // "موثوق" (trusted) is not "موثَّق" (verified): the badge name itself stays.
       ar: ["نصّاب", "نصاب", "محتال", "موثوق"],
     };
     for (const [locale, catalog] of Object.entries({ fr, en, ar })) {

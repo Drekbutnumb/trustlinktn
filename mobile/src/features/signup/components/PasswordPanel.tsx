@@ -1,9 +1,3 @@
-/**
- * The password's live check (website profile/PasswordPanel.tsx): open while the password field
- * has the focus or while a rule still fails: strength word + bar (width = the score, red ->
- * amber -> green) and the three rules, red with a cross until met, then green with a check. Once
- * the focus left and every rule passes it folds into one green line, "Mot de passe solide".
- */
 import { View } from "react-native";
 
 import { Icon, ProgressFill, Text } from "@/components/ui";
@@ -12,7 +6,6 @@ import { useTheme, type Theme, type ThemeColors } from "@/theme";
 
 import { PASSWORD_MIN, type PasswordCheck, type PasswordLevel } from "../rules";
 
-/** Colour of the level word (drawing pwLevelColor). */
 const LEVEL_TONE: Record<PasswordLevel, keyof ThemeColors> = {
   empty: "faint",
   too_short: "redText",
@@ -22,7 +15,6 @@ const LEVEL_TONE: Record<PasswordLevel, keyof ThemeColors> = {
   very_strong: "green",
 };
 
-/** The bar's colour (the website's gradients end on these). */
 function barColor(t: Theme, level: PasswordLevel): string {
   switch (level) {
     case "too_short":
@@ -86,7 +78,6 @@ export function PasswordPanel({
       <View
         style={{ height: 8, borderRadius: 4, backgroundColor: th.colors.line2, overflow: "hidden" }}
       >
-        {/* the fill slides from the start side (a transform), never resized */}
         <ProgressFill
           value={check.score / 100}
           color={barColor(th, check.level)}
@@ -130,7 +121,6 @@ export function PasswordPanel({
   );
 }
 
-/** The folded state: every rule passes and the focus left the password field. */
 export function PasswordCompact({ level }: { level: PasswordLevel }) {
   const t = useTranslations("signup.profile.password");
   const th = useTheme();

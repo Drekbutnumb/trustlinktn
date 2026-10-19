@@ -10,11 +10,6 @@ import { SiteHeader } from "../components/SiteHeader";
 import { NAV_ITEMS, TAB_ITEMS } from "../data";
 import { itemState, type ChromeModules } from "../nav";
 
-/**
- * Feature detection of the communities module (CLAUDE.md "Frontend rules", api map intro):
- * a 404 on `GET /community/reference` = the module is off = its links are hidden. The real
- * once-per-session resource and hook run here; only the network call answers from the test.
- */
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/", useParams: () => ({ locale: "fr" }) };
@@ -28,11 +23,8 @@ vi.mock("@/lib/api/reference", async (importOriginal) => ({
 }));
 
 beforeEach(() => {
-  // Every test starts like a fresh page load: nothing detected yet.
   communityReferenceResource.reset();
   communityProbe().mockReset();
-  // The phone menu is a modal layer: reduced motion on and a synchronous frame (as in
-  // SiteHeader.test.tsx), so it opens and closes without waiting for an animation.
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -93,7 +85,6 @@ function pending(container: HTMLElement) {
   return Array.from(container.querySelectorAll("[data-nav-pending]"));
 }
 
-/** Lets the probe's answer reach the resource and the components re-render. */
 async function settled() {
   await waitFor(() =>
     expect(["ready", "error"]).toContain(communityReferenceResource.getSnapshot().status),
@@ -134,7 +125,6 @@ describe("communities feature detection", () => {
     expect(pillLabels()).toEqual(["Scanner", "Livraison", "Comment on vérifie"]);
     expect(tabLabels()).toEqual(["Scanner", "Livraison", "Compte"]);
     expect(await sheetLabels()).toEqual(["Scanner", "Livraison", "Comment on vérifie"]);
-    // Gone, not just hidden: no link to the module, no place kept for it.
     expect(pending(container)).toEqual([]);
     expect(screen.queryByText("Communautés")).not.toBeInTheDocument();
     expect(document.querySelector('a[href="/communities"]')).toBeNull();
@@ -150,7 +140,6 @@ describe("communities feature detection", () => {
     const { container } = renderBars();
     await waitFor(() => expect(communityProbe()).toHaveBeenCalledTimes(1));
 
-    // Not detected yet: no link anywhere, only an inert placeholder in each bar.
     expect(pillLabels()).toEqual(["Scanner", "Livraison", "Comment on vérifie"]);
     expect(tabLabels()).toEqual(["Scanner", "Livraison", "Compte"]);
     expect(document.querySelector('a[href="/communities"]')).toBeNull();
@@ -188,7 +177,6 @@ describe("communities feature detection", () => {
 
     cleanup();
     renderBars();
-    // Already known: the links are there on the first render, without a new request.
     expect(pillLabels()).toContain("Communautés");
     expect(tabLabels()).toContain("Communautés");
     expect(communityProbe()).toHaveBeenCalledTimes(1);

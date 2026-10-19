@@ -4,17 +4,10 @@ import { Reveal } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export interface TitleStripProps {
-  /** id of the heading, referenced by the section's aria-labelledby. */
   titleId: string;
   className?: string;
 }
 
-/**
- * The glass strip that opens the section: red edge, "COMMENT ON VÉRIFIE"
- * label, the heading, a line fading towards the note "L'IA prépare le
- * dossier. Une personne décide. Toujours." (the only section title allowed
- * inside a card, see docs/decisions.md). Wraps on narrow screens.
- */
 export function TitleStrip({ titleId, className }: TitleStripProps) {
   const t = useTranslations("journey");
 

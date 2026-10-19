@@ -132,7 +132,6 @@ describe("the queue", () => {
   });
 
   it("shortens ids and counts the seconds of a link", () => {
-    // time-ordered ids share their start: the end tells them apart
     expect(shortId("01a1146f-861a-7d43-9a2b-4c2e9b7d5a10")).toBe("9b7d5a10");
     expect(shortId("01a1146f-861a-7d43-9a2b-4c2e9b7d5a11")).not.toBe(
       shortId("01a1146f-861a-7d43-9a2b-4c2e9b7d5a10"),
@@ -196,7 +195,6 @@ describe("top tiers", () => {
       { id: "reporters", value: 3, need: 2, met: true },
       { id: "score", value: 62.5, need: 40, met: true },
     ]);
-    // already at the top tier: the lower "stay" threshold applies
     expect(tierRules(score({ tier: "corroborated", score: 35 }))[1]).toMatchObject({
       need: 30,
       met: true,

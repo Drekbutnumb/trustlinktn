@@ -1,12 +1,3 @@
-/**
- * The reader's own block (website `Composer`, drawing "the composer"), on the phone: the thread
- * ends on a short "your turn" row, and writing happens in a sheet — text and at least one proof
- * (camera, gallery, a PDF or a picture from the phone's files: "Choisir un fichier", the website's
- * `PROOF_TYPES`, a screenshot pasted from the clipboard: the website's Ctrl V, or files kept in
- * "Mes preuves": "Depuis mes preuves", the same evidence without a re-upload), numbers shown
- * as "sera masqué", the public preview before publishing (label words stop it), "Aidez-moi à
- * rédiger", and the settlement proposal on a reply turn.
- */
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
@@ -41,16 +32,12 @@ import {
 import type { Segment, Side } from "../web/types";
 import { K, Rail, Segments } from "./bits";
 
-/** The server's public version of a text (the author's preview). */
 export interface PublicPreview {
   segments: Segment[];
-  /** Label words found: publication stops until they are gone. */
   labels: string[];
-  /** Something was masked (a moderator checks the masking first). */
   masked: boolean;
 }
 
-/** The short "your turn" row at the end of the thread; a tap opens the composer sheet. */
 export function TurnPrompt({
   kind,
   side,
@@ -138,18 +125,13 @@ export interface ComposerSheetProps {
   onClose: () => void;
   kind: ComposerKind;
   side: Side;
-  /** The answer comes after the deadline (it reopens the dispute). */
   late: boolean;
   onPreview: (text: string) => Promise<PublicPreview>;
-  /** `kept`: evidence ids of files from "Mes preuves" (the same files, no re-upload). */
   onPublish: (text: string, files: PickedAsset[], kept?: string[]) => Promise<void>;
-  /** "Aidez-moi à rédiger" (null when the AI module is off). */
   onDraft: (() => Promise<string>) | null;
-  /** "Proposer un accord" (a reply turn only). */
   onPropose: ((outcome: string) => Promise<void>) | null;
 }
 
-/** The composer in a sheet: what stays while it is closed (text, proofs) until it is published. */
 export function ComposerSheet(props: ComposerSheetProps) {
   const t = useTranslations("dispute.composer");
   const tApp = useTranslations("app.dispute");
@@ -158,7 +140,6 @@ export function ComposerSheet(props: ComposerSheetProps) {
   const c = theme.colors;
   const [text, setText] = useState("");
   const [files, setFiles] = useState<PickedAsset[]>([]);
-  // files kept in "Mes preuves", sent as they are (their evidence ids)
   const [kept, setKept] = useState<PickableFile[]>([]);
   const kindWords = useLookupWords();
   const [drafted, setDrafted] = useState(false);
@@ -179,13 +160,13 @@ export function ComposerSheet(props: ComposerSheetProps) {
 
   const change = (value: string) => {
     setText(value);
-    setPreview(null); // the preview is of the text as it was
+    setPreview(null);
   };
 
   const addFiles = (picked: PickedAsset[]) => {
     if (!picked.length) return;
     setFiles((list) => [...list, ...picked]);
-    setPreview(null); // the preview is of the proofs as they were
+    setPreview(null);
   };
 
   const pick = async (source: "camera" | "gallery" | "file") => {
@@ -195,7 +176,6 @@ export function ComposerSheet(props: ComposerSheetProps) {
         addFiles(await pickFiles(source === "camera" ? { camera: true } : { multiple: true }));
         return;
       }
-      // the website's proof types only (a drive may ignore the picker's filter)
       const chosen = await pickDocuments({ types: PROOF_TYPES, multiple: true });
       const kept = chosen.filter((f) => acceptsMime(PROOF_TYPES, f.mimeType));
       if (kept.length < chosen.length) setError(tErr("invalid_file_type"));
@@ -205,9 +185,6 @@ export function ComposerSheet(props: ComposerSheetProps) {
     }
   };
 
-  // "ou collez une capture": the phone's Ctrl V is a button, shown while the clipboard holds an
-  // image (checked when the sheet opens and when the app comes back to the front). A browser
-  // asks a permission to look, so the preview shows the button and reads only on a tap.
   const pasteOn = canPasteShots(Platform.OS);
   const probe = Platform.OS !== "web";
   const [clipImage, setClipImage] = useState(!probe);
@@ -290,7 +267,6 @@ export function ComposerSheet(props: ComposerSheetProps) {
       change(await props.onDraft());
       setDrafted(true);
     } catch (e) {
-      // the AI module is off (404): the button goes away, as the website hides a module that is off
       if (toApiError(e).status === 404) setDraftOff(true);
       setError(t("error"));
     } finally {
@@ -432,7 +408,6 @@ export function ComposerSheet(props: ComposerSheetProps) {
         </View>
       ) : null}
 
-      {/* the proofs: at least one; from the camera or the gallery */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {files.map((file, i) => (
           <View
@@ -562,7 +537,6 @@ export function ComposerSheet(props: ComposerSheetProps) {
           variant="outline"
           onPress={() => void pick("file")}
         />
-        {/* "Depuis mes preuves": files kept in the proof locker, the same evidence */}
         <FromLocker
           style={{ height: 42 }}
           exclude={kept.map((f) => f.evidence.id)}

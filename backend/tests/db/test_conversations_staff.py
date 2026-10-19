@@ -1,8 +1,3 @@
-"""What reads a conversation besides its two sides, and the guards as functions: no route of the
-conversations lets staff in (a moderator reads one only through a ticket about one of its messages);
-the order record of a dispute opened from an order (CLM-6) carries the order's conversation (masked
-text, photos named, not embedded); `guard_message` on its own."""
-
 import hashlib
 import os
 import uuid
@@ -40,9 +35,6 @@ async def talk(session, signup, verified_stores):
     return await make_talk(session, signup, verified_stores)
 
 
-# ---------- the guards, as functions ----------
-
-
 def test_numbers_are_masked_and_a_date_or_a_size_run_is_not_a_number():
     text, masked = mask_numbers("Appelez le 22 123 456, ou le +216 98 765 432.")
     assert masked is True and text == f"Appelez le {PHONE_MASK}, ou le {PHONE_MASK}."
@@ -58,7 +50,7 @@ async def test_guard_message_masks_flags_and_refuses(session):
     assert (saved, masked, pay_first) == (f"Mon numéro {PHONE_MASK}", True, False)
     ask = "Payez d'avance la moitié, je vous envoie le colis ensuite"
     assert await guard_message(session, ask, "store") == (ask, False, True)
-    assert await guard_message(session, ask, "buyer") == (ask, False, False)  # a store's rule
+    assert await guard_message(session, ask, "buyer") == (ask, False, False)
     assert await guard_message(session, "pay first please", "store") == (
         "pay first please",
         False,
@@ -79,20 +71,14 @@ async def test_guard_message_masks_flags_and_refuses(session):
         assert caught.value.extra["spans"] and caught.value.extra["label_words"]
 
 
-# ---------- staff ----------
-
-
 async def test_a_moderator_has_no_route_into_a_conversation(api, session, signup, talk):
-    """Staff reads a conversation only through a ticket about one of its messages (part B's staff
-    route): on the conversations' own routes a moderator is a stranger like any other account."""
     c = await open_conversation(api, talk.headers, product_id=str(talk.product.id), body="Bonjour")
     cid = c["id"]
     media = await message_photo(session, talk.shop.user_id)
     sent = (await say(api, talk.shop.headers, cid, "Voici la photo", media.id)).json()
     row = await session.get(ConversationMessage, uuid.UUID(sent["id"]))
-    row.removed_at = datetime.now(UTC)  # a moderator removed it after a report
+    row.removed_at = datetime.now(UTC)
     await session.commit()
-    # the two sides read the removed message as removed: no text, no photo
     for headers in (talk.headers, talk.shop.headers):
         item = (await read_conversation(api, headers, cid))["items"][1]
         assert item["removed"] is True and item["body"] is None and item["photo"] is None
@@ -111,9 +97,6 @@ async def test_a_moderator_has_no_route_into_a_conversation(api, session, signup
         await api.post(f"{API}/me/conversations/{cid}/read", headers=mod_headers)
     ).status_code == 404
     assert (await api.get(f"{API}/me/conversations", headers=mod_headers)).json()["items"] == []
-
-
-# ---------- the order record of a dispute carries the conversation (CLM-6) ----------
 
 
 async def upload_photo(api, headers) -> str:
@@ -138,7 +121,7 @@ async def test_the_order_record_of_a_claim_lists_the_orders_conversation(
 ):
     from app.main import app
 
-    await unlock(session, talk.user_id, talk.shop)  # a finished order: the buyer may order freely
+    await unlock(session, talk.user_id, talk.shop)
     out = await put_order(api, talk.headers, order_body(talk.shop, talk.product))
     order = await session.get(Order, uuid.UUID(out["id"]))
     c = await open_conversation(api, talk.headers, order_id=out["id"])
@@ -160,7 +143,6 @@ async def test_the_order_record_of_a_claim_lists_the_orders_conversation(
     ]
     assert lines == sorted(lines, key=lambda x: x[0])
 
-    # a claim from this order gets the record, with the conversation in it
     for step in ("confirmed", "shipped", "delivered"):
         await move(session, order, step, actor_user_id=talk.shop.user_id)
     await session.commit()
@@ -185,7 +167,6 @@ async def test_the_order_record_of_a_claim_lists_the_orders_conversation(
     assert hashlib.sha256(body).digest() == record.sha256
     text = pdf_text(body)
     assert "Messages de la commande" in text and "Textes tels qu'enregistr" in text
-    # (a long line wraps in the page: each fact below sits inside one line)
     for fact in (
         "Acheteur : Vous livrez apr",
         "Boutique : Oui. Payez d'avance",
@@ -194,10 +175,8 @@ async def test_the_order_record_of_a_claim_lists_the_orders_conversation(
         "retiré par un modérateur",
     ):
         assert fact in text, fact
-    # the number was masked before it was ever saved: it cannot be in the record
     assert "22 123 456" not in text and "123 456" not in text
     assert "Message retiré par la suite" not in text
-    # the photo is named, not embedded: the record stays a one-page text file
     assert text.count("/Subtype /Image") == 0
 
 

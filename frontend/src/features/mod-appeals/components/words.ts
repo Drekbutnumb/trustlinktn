@@ -9,7 +9,6 @@ import { ERROR_CODES, known } from "../data";
 
 const PLATFORMS = ["instagram", "facebook", "tiktok", "tayara", "website"] as const;
 
-/** An API error in words: the app's `errors.codes`, then this page's own, else a general line. */
 export function useErrorText() {
   const t = useTranslations("modAppeals");
   const codes = useTranslations("errors.codes");
@@ -31,7 +30,6 @@ export function useErrorText() {
   );
 }
 
-/** The kit's words, and the names of codes the API sends, from this page's messages. */
 export function useWords() {
   const t = useTranslations("modAppeals");
   const user = useCallback(

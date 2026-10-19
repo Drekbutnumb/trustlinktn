@@ -208,7 +208,6 @@ describe("DisputePage: the holes filled (2026-10-16)", () => {
     expect(translate).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Masquer la traduction" }));
     expect(screen.queryByTestId("entry-translation")).toBeNull();
-    // read once: showing it again asks nothing more
     fireEvent.click(screen.getAllByTestId("entry-translate")[0]);
     expect(translate).toHaveBeenCalledOnce();
   });

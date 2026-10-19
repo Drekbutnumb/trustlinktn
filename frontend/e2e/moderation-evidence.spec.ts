@@ -1,15 +1,3 @@
-/**
- * Modération › Preuves à masquer (src/features/mod-evidence), against the real backend and the
- * demo seed, as the demo moderator: the queue of files the other party can't see yet (filters,
- * search), one file opened beside it and its link that opens it again at the same part, the
- * masking tool (the proposed zones with their labels, the reporter's own zones, publishing blocked
- * while something waits), a zone drawn by the moderator (a name) masked then left visible, and the
- * publish confirmation. Other agents use the same database: every test picks its file from the
- * list the page shows, and nothing irreversible is sent (the seeded proposals stay undecided, the
- * reporter's zones are neither adopted nor dismissed, nothing is published; the zone a test draws
- * ends "left visible", which changes nothing in the published copy). Words are the app's French
- * messages.
- */
 import type { Locator, Page } from "@playwright/test";
 
 import {
@@ -30,11 +18,9 @@ test.beforeEach(({ backend }, testInfo) => {
   requireBackend(backend);
 });
 
-/** What a zone hides (boxKinds) and who proposed it (sources), as the rows spell them. */
 const BOX_WORDS = /Visage|Numéro|Nom|Adresse|RIB|Plaque|Autre|E-mail|Identifiant @/;
 const SOURCE_WORDS = /détecteur de visages|texte lu|IA|modérateur/;
 
-/** Opens the queue and waits for its rows (the dev server compiles the page on first visit). */
 async function openQueue(page: Page): Promise<Locator> {
   await page.goto("/moderation/evidence");
   const rows = page.getByTestId("evidence-row");
@@ -42,7 +28,6 @@ async function openQueue(page: Page): Promise<Locator> {
   return rows;
 }
 
-/** Opens a row by click and waits for its file; returns the file's id. */
 async function openRow(page: Page, row: Locator): Promise<string> {
   const id = (await row.getAttribute("data-id"))!;
   await row.click();
@@ -63,12 +48,10 @@ test("the queue shows the seeded files with filters and a search", async ({ page
   await expect(page.getByTestId("queue-filter-all")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("queue-filter-all")).toContainText(String(count));
 
-  // on a wide screen the oldest file opens beside the queue, without changing the address
   const first = (await rows.first().getAttribute("data-id"))!;
   await expect(page.getByTestId("evidence-case")).toHaveAttribute("data-id", first);
   await expect(page).toHaveURL(/\/moderation\/evidence$/);
   await expect(page.getByTestId("evidence-head")).toContainText("Réclamation");
-  // where it stands: a processing chip, a publication chip; the bar says what publishing waits for
   await expect(page.getByTestId("evidence-state")).toBeVisible();
   await expect(page.getByTestId("evidence-publication")).toContainText("publiée");
   await expect(page.getByTestId("evidence-bar")).toBeVisible();
@@ -77,7 +60,6 @@ test("the queue shows the seeded files with filters and a search", async ({ page
     /^(published|blocked|ready)$/,
   );
 
-  // a search in the loaded list (the first block of an id finds that file)
   await page.getByTestId("queue-search").fill(first.slice(0, 8));
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute("data-id", first);
@@ -88,7 +70,6 @@ test("the queue shows the seeded files with filters and a search", async ({ page
   await page.getByTestId("queue-search").fill("");
   await expect(rows).toHaveCount(count);
 
-  // a filter shows its count and keeps only its files
   await page.getByTestId("queue-filter-images").click();
   await expect(page.getByTestId("queue-filter-images")).toHaveAttribute("aria-pressed", "true");
   const images = Number(
@@ -114,7 +95,6 @@ test("a file opens from the queue and its link opens it again at the same part",
     /\/moderation\/claims\/[0-9a-f-]{36}/,
   );
 
-  // the parts of the file: in the address, and the digits pick them too
   await page.getByTestId("mod-sub-reading").click();
   await expect(page).toHaveURL(/\?part=reading/);
   await expect(page.getByTestId("evidence-part-reading")).toBeVisible();
@@ -127,21 +107,18 @@ test("a file opens from the queue and its link opens it again at the same part",
   await expect(page.getByTestId("evidence-part-mask")).toBeVisible();
   await expect(page).toHaveURL(/\?part=mask/);
 
-  // the link alone opens the same file
   await page.goto(`/moderation/evidence/${id}`);
   await expect(page.getByTestId("evidence-case")).toHaveAttribute("data-id", id, {
     timeout: 30_000,
   });
   await expect(page.getByTestId("mask-tool")).toBeVisible();
 
-  // the keys: ? lists them
   await page.keyboard.press("?");
   const keys = page.getByRole("dialog", { name: "Raccourcis clavier" });
   await expect(keys).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(keys).toBeHidden();
 
-  // a file that isn't (or no longer is) in review says so, with a way back
   await page.goto("/moderation/evidence/00000000-0000-4000-8000-000000000000");
   await expect(page.getByTestId("evidence-case-error")).toContainText(
     "Ce fichier n'existe pas ou n'est plus à revoir.",
@@ -166,7 +143,6 @@ test("the proposed zones carry their labels; publishing waits until they are dec
   await openRow(page, rows.first());
   await expect(page.getByTestId("mask-image")).toBeVisible();
 
-  // each zone: what it hides, who proposed it, its state; drawn on the image with the same words
   const boxRows = page.getByTestId("box-row");
   const waiting = page.locator('[data-testid="box-row"][data-status="suggested"]');
   const reporter = page.getByTestId("reporter-masks");
@@ -176,7 +152,6 @@ test("the proposed zones carry their labels; publishing waits until they are dec
   for (let i = 0; i < n; i++) {
     await expect(boxRows.nth(i)).toContainText(BOX_WORDS);
     await expect(boxRows.nth(i)).toContainText(SOURCE_WORDS);
-    // a person's name is proposed from the parties' names (AI) or drawn by a moderator
     if (/\bNom\b/.test(await boxRows.nth(i).innerText()))
       await expect(boxRows.nth(i)).toContainText(/IA|modérateur/);
   }
@@ -184,7 +159,6 @@ test("the proposed zones carry their labels; publishing waits until they are dec
   if ((await waiting.count()) > 0) {
     await expect(waiting.first()).toContainText("à décider");
     await expect(page.getByTestId("blocker-boxes")).toContainText("à décider");
-    // the zone is chosen on the image too (no decision is sent)
     await waiting.first().locator("button[aria-pressed]").click();
     await expect(waiting.first().locator("button[aria-pressed]")).toHaveAttribute(
       "aria-pressed",
@@ -192,7 +166,6 @@ test("the proposed zones carry their labels; publishing waits until they are dec
     );
   }
 
-  // the reporter's own zones: a proposal, adopted or dismissed after a confirmation
   if (hasMasks && (await page.getByTestId("masks-adopt").count()) > 0) {
     await expect(page.getByTestId("blocker-masks")).toBeVisible();
     await page.getByTestId("masks-adopt").click();
@@ -207,7 +180,6 @@ test("the proposed zones carry their labels; publishing waits until they are dec
     await expect(page.getByTestId("masks-adopt")).toBeVisible();
   }
 
-  // nothing is published while a decision waits: the button says why
   await expect(page.getByTestId("evidence-publish")).toBeDisabled();
   await expect(page.getByTestId("evidence-publish")).toHaveAttribute(
     "title",
@@ -224,9 +196,6 @@ test("a name drawn by the moderator is masked, then left visible; publishing ask
   await signInAs(page, demo.personas.moderator);
   const rows = await openQueue(page);
   await page.getByTestId("queue-filter-images").click();
-  // the newest seeded picture (from the end of the list): a file the other tests don't decide on.
-  // A file another spec just uploaded is "En traitement", or, once a worker processed it, a tiny
-  // test picture nothing can be drawn on: go back until a real picture opens.
   const ready = rows.filter({ hasNotText: "En traitement" });
   for (let i = (await ready.count()) - 1; i >= 0; i -= 1) {
     await openRow(page, ready.nth(i));
@@ -239,7 +208,6 @@ test("a name drawn by the moderator is masked, then left visible; publishing ask
   const area = page.getByTestId("mask-area");
   await expect(page.getByTestId("mask-image")).toBeVisible();
 
-  // draw a zone (draw mode: the other zones let the drag through)
   await page.getByTestId("mask-draw").click();
   await expect(page.getByTestId("mask-draw")).toHaveAttribute("aria-pressed", "true");
   await area.scrollIntoViewIfNeeded();
@@ -260,7 +228,6 @@ test("a name drawn by the moderator is masked, then left visible; publishing ask
   await expect(strip).toBeHidden();
   await expect(page.getByTestId("box-row")).toHaveCount(before + 1);
 
-  // the new zone is the chosen one: a name, drawn by a moderator, masked at once
   const drawn = page
     .getByTestId("box-row")
     .filter({ has: page.locator('button[aria-pressed="true"]') });
@@ -270,18 +237,15 @@ test("a name drawn by the moderator is masked, then left visible; publishing ask
   await expect(drawn).toHaveAttribute("data-status", "confirmed");
   await expect(drawn).toContainText("masquée");
 
-  // the masked preview shows it solid; back to the original
   await page.getByTestId("mask-view").getByText("Masquée", { exact: true }).click();
   await expect(page.locator('[data-box="masked"]').first()).toBeVisible();
   await page.getByTestId("mask-view").getByText("Original", { exact: true }).click();
 
-  // a real decision, safe to repeat: the zone is left visible (the published copy shows it)
   await drawn.getByTestId("box-reject").click();
   await expect(page.getByText("Zone laissée visible : Nom")).toBeVisible();
   await expect(drawn).toHaveAttribute("data-status", "rejected");
   await expect(drawn).toContainText("laissée visible");
 
-  // publishing asks first and says what the copy hides; cancelled here (nothing is published)
   const publish = page.getByTestId("evidence-publish");
   await expect(page.getByTestId("publish-ready")).toBeVisible();
   await expect(publish).toBeEnabled();

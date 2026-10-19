@@ -1,8 +1,3 @@
-/**
- * Mes tickets (website: TicketsSection; drawing: paper tickets with a stub and a state stamp). A
- * ticket opens in a sheet with its thread with the moderator, where she can add a precision while
- * it is open. "Nouveau ticket" (the screen's main action) opens the ticket window.
- */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -35,7 +30,6 @@ export function TicketsSection() {
   const [filter, setFilter] = useState<TicketFilter>("all");
   const [open, setOpen] = useState<Ticket | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  // "Voir plus": the next page of older tickets, added under the ones shown
   const more = async () => {
     if (!data?.next_cursor || loadingMore) return;
     setLoadingMore(true);
@@ -47,7 +41,6 @@ export function TicketsSection() {
         next_cursor: r.next_cursor,
       });
     } catch {
-      // the button stays: she can try again
     } finally {
       setLoadingMore(false);
     }
@@ -59,7 +52,6 @@ export function TicketsSection() {
     setOpen(r);
     if (r.unread_answer) {
       void readTicket(String(r.id)).catch(() => undefined);
-      // the "nouvelle réponse" goes at once
       setData({
         ...data,
         items: data.items.map((x) => (x.id === r.id ? { ...x, unread_answer: false } : x)),
@@ -173,7 +165,6 @@ function TicketCard({ r, onOpen }: { r: Ticket; onOpen: () => void }) {
 }
 
 function ThreadSheet({ ticket, onClose }: { ticket: Ticket | null; onClose: () => void }) {
-  // kept while it closes (the motion language: the window goes down before it goes)
   return (
     <Presence open={!!ticket}>
       {ticket ? <Thread key={String(ticket.id)} ticket={ticket} onClose={onClose} /> : null}

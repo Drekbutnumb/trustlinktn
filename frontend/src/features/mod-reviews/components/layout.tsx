@@ -10,10 +10,6 @@ import { cn } from "@/lib/utils";
 import type { DecisionId, Part } from "../data";
 import { Age } from "./bits";
 
-/**
- * The split view of a queue, as on Messages: the list on the start side, the opened case on the
- * other; on a phone the list, then the case with a way back.
- */
 export function Split({
   list,
   view,
@@ -55,7 +51,6 @@ export function Split({
   );
 }
 
-/** One fact of the line above a queue. */
 export interface QueueFact {
   icon: IconName;
   label: string;
@@ -64,7 +59,6 @@ export interface QueueFact {
   testId?: string;
 }
 
-/** The facts of a queue in one line: what waits, the oldest, what is late, what was decided here. */
 export function QueueFacts({ facts }: { facts: QueueFact[] }) {
   return (
     <ul className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="queue-facts">
@@ -95,7 +89,6 @@ export function QueueFacts({ facts }: { facts: QueueFact[] }) {
   );
 }
 
-/** A decision taken on this page (kept while the page is open; the API keeps the audit). */
 export interface LogEntry {
   key: string;
   part: Part;
@@ -107,7 +100,6 @@ export interface LogEntry {
   external?: boolean;
 }
 
-/** "Décidé ici": the decisions of this visit, newest first, with their reason. */
 export function SessionLog({ entries, now }: { entries: LogEntry[]; now: number }) {
   const t = useTranslations("modReviews");
   const format = useFormatter();
@@ -177,7 +169,6 @@ export function SessionLog({ entries, now }: { entries: LogEntry[]; now: number 
   );
 }
 
-/** The opened case's head: a back link on a phone, the kicker, the title, chips, links. */
 export function CaseHead({
   kicker,
   title,
@@ -216,7 +207,6 @@ export function CaseHead({
   );
 }
 
-/** A link of the case head (internal route or another site). */
 export function HeadLink({
   href,
   children,
@@ -243,7 +233,6 @@ export function HeadLink({
   );
 }
 
-/** The sticky bar of decisions at the bottom of the case. */
 export function ActionBar({ children, note }: { children: ReactNode; note: ReactNode }) {
   return (
     <div
@@ -258,12 +247,10 @@ export function ActionBar({ children, note }: { children: ReactNode; note: React
   );
 }
 
-/** "Il y a" with the age colour, for the facts line. */
 export function OldestFact({ at, now }: { at: string; now: number }) {
   return <Age at={at} now={now} className="text-[12.5px]" />;
 }
 
-/** The case when the id in the address no longer waits (decided by someone, or a wrong link). */
 export function GoneCase({
   onFirst,
   onBack,
@@ -298,7 +285,6 @@ export function GoneCase({
   );
 }
 
-/** Nothing opened yet (desktop with an empty queue). */
 export function NoCase({ text }: { text: string }) {
   return (
     <div className="grid flex-1 place-items-center p-8 text-center text-[13px] text-muted">

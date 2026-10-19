@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-/** The smallest primitives: `Kbd`, `Skeleton`, `Spinner`, `VisuallyHidden`. */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -73,7 +72,6 @@ describe("VisuallyHidden", () => {
     expect(hidden.tagName).toBe("SPAN");
     expect(hidden).toHaveAttribute("data-slot", "visually-hidden");
     expect(hidden.className).toContain("sr-only");
-    // Still the accessible name of what contains it.
     expect(screen.getByRole("button")).toHaveAccessibleName("Changer de mode clair / sombre");
   });
 

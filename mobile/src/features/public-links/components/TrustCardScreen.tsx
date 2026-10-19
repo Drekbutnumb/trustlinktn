@@ -30,15 +30,6 @@ import {
   Tiles,
 } from "./parts";
 
-/**
- * `/c/<slug>` (api map 3.3; no drawing, docs/HANDOFF.md 3c; the website's TrustCardScreen): a
- * verified store's trust card. Live facts read at every visit (`GET /public/cards/{slug}`, which
- * counts a view): who it is and since when, its business number, its other stores, its name
- * changes, the state of the buyers' reports (a tier, never a score), its photos, orders and
- * latest reviews; "Vérifier que c'est bien eux"; the QR code and the story image. A revoked or
- * lapsed card says it is no longer active. On the phone: the card's link goes out through the
- * share sheet, the images open in the browser to be saved, pull to refresh reads it again.
- */
 export function TrustCardScreen({ slug }: { slug: string }) {
   const t = useTranslations("publicLinks.card");
   const common = useTranslations("publicLinks.common");
@@ -312,7 +303,6 @@ function Card({
   );
 }
 
-/** An underlined text link (a store, its page), with a 44 px tap area. */
 function LinkText({
   label,
   onPress,
@@ -346,7 +336,6 @@ function LinkText({
   );
 }
 
-/** The latest three reviews (never who wrote them): month, stars, words, the store's answer. */
 function Recent({ ratings }: { ratings: PublicRating[] }) {
   const t = useTranslations("publicLinks.card");
   return (
@@ -438,10 +427,6 @@ function Rating({ r }: { r: PublicRating }) {
   );
 }
 
-/**
- * The QR code (bio, parcels) and the story image: they open in the phone's browser, where a long
- * press saves them; the card's link goes out through the share sheet.
- */
 function ShareCard({
   slug,
   name,

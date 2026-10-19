@@ -4,11 +4,6 @@ import { Icon, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
-/**
- * Under a store's message that asks to be paid before delivery, for the buyer (drawing `.ms-warn`,
- * the website's `PayFirstNote`): a warning, never a block (the server flags the message
- * `pay_first`; the buyer decides). In a conversation and in the order page's thread.
- */
 export function PayFirstNote({ style }: { style?: ViewStyle }) {
   const t = useTranslations("messages");
   const theme = useTheme();

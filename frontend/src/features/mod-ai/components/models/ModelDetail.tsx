@@ -30,7 +30,6 @@ import { ModelExamples } from "./ModelExamples";
 import { ModelTry } from "./ModelTry";
 import { ModelVersions } from "./ModelVersions";
 
-/** One model: its job, its numbers, how it agrees with the external AI and with moderators. */
 export function ModelDetail({
   name,
   tab,

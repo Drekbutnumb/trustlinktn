@@ -63,17 +63,14 @@ describe("PhoneReport", () => {
       }),
     );
     const block = screen.getByTestId("buyer-report");
-    // the buyer report leads with its own tier; the empty "as a seller" side is not shown
     expect(within(block).getByTestId("buyer-report-tier")).toHaveTextContent("Corroborés");
     expect(screen.queryByTestId("seller-side")).not.toBeInTheDocument();
     expect(screen.queryByText("Aucun signalement")).not.toBeInTheDocument();
     expect(within(block).getByText("boutiques différentes")).toBeInTheDocument();
     expect(within(block).getByText("dernier mois")).toBeInTheDocument();
-    // six rows, then "Tout afficher"
     expect(within(block).getAllByTestId("private-row")).toHaveLength(6);
     fireEvent.click(within(block).getByRole("button", { name: "Tout afficher (8)" }));
     expect(within(block).getAllByTestId("private-row")).toHaveLength(8);
-    // each row says its state once: "sans réponse" is not followed by "pas de réponse"
     const rows = within(block)
       .getAllByTestId("private-row")
       .map((r) => r.textContent ?? "");
@@ -81,7 +78,6 @@ describe("PhoneReport", () => {
     expect(rows.join(" ")).not.toMatch(/pas de réponse de l'acheteur/);
     expect(rows.some((r) => r.includes("l'acheteur a répondu"))).toBe(true);
     expect(within(block).getByText("Type pas encore classé")).toBeInTheDocument();
-    // the code of this lookup and the reader's name, repeated over the report
     const mark = screen.getByTestId("watermark");
     expect(mark).toHaveAttribute("aria-hidden", "true");
     expect(mark.textContent).toContain("7F3K9A1B · @chic_owner");

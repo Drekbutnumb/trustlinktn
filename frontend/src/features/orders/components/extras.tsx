@@ -8,7 +8,6 @@ import { ApiError } from "@/lib/api";
 
 import { issueReceipt, myReceipt, setNote } from "../api";
 
-/** A side section's kicker with its fading rule (drawing: `.dp-k` + `.dp-rule`). */
 export function Kicker({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-2.5">
@@ -23,7 +22,6 @@ export function Kicker({ children }: { children: ReactNode }) {
   );
 }
 
-/** The time now, moving every `every` ms (a deadline counts down on the page). */
 export function useNow(every = 30_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -33,7 +31,6 @@ export function useNow(every = 30_000): number {
   return now;
 }
 
-/** "14 h", "2 h 05 min", "35 min": what is left, in the reader's words. */
 export function useLeftWords(): (left: { hours: number; minutes: number }) => string {
   const t = useTranslations("orders.left");
   return ({ hours, minutes }) =>
@@ -44,10 +41,6 @@ export function useLeftWords(): (left: { hours: number; minutes: number }) => st
         : t("hm", { h: hours, m: String(minutes).padStart(2, "0") });
 }
 
-/**
- * Opens, in a new tab, a link an API call answers with: the tab opens on the click itself (so a
- * popup blocker lets it through), then goes to the link; closed again when there is none.
- */
 async function openFrom(get: () => Promise<string | null>): Promise<void> {
   const tab = window.open("", "_blank");
   if (tab) tab.opener = null;
@@ -69,8 +62,6 @@ function useFailText() {
     e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed");
 }
 
-/** "Reçu PDF" (drawing dashboard-desktop: "Un reçu PDF est prêt"): the store issues the numbered
- * receipt of a confirmed order, with a QR code to check it; the same number when issued again. */
 export function StoreReceipt({ orderId, number }: { orderId: string; number: string | null }) {
   const t = useTranslations("orders.receipt");
   const failText = useFailText();
@@ -120,7 +111,6 @@ export function StoreReceipt({ orderId, number }: { orderId: string; number: str
   );
 }
 
-/** "Mon reçu": the receipt the store issued, for the buyer (the PDF, or its public check). */
 export function MyReceipt({
   orderId,
   number,
@@ -172,8 +162,6 @@ export function MyReceipt({
   );
 }
 
-/** "Note pour vous" (drawing dashboard-desktop, the order drawer): the store's private note, saved
- * when the box loses focus; an empty box clears it. The buyer never sees it. */
 export function OrderNote({ orderId, note }: { orderId: string; note: string | null }) {
   const t = useTranslations("orders.note");
   const [text, setText] = useState(note ?? "");

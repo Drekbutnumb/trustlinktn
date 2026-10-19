@@ -30,10 +30,6 @@ function Masked({ segments }: { segments: Segment[] }) {
   );
 }
 
-/**
- * The public dispute a post shares: its masked card, never the originals (the post page and the
- * communities feed show the same card; its state changes here when it changes there).
- */
 export function SharedDispute({ shared }: { shared: NonNullable<Post["shared_dispute"]> }) {
   const t = useTranslations("post.dispute");
   if (!shared.available || !shared.card)

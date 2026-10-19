@@ -8,7 +8,6 @@ import { useFormatter } from "@/i18n";
 import type { AiRouterTask } from "../../api";
 import { engineShares, RISK_CHIP } from "../../data";
 
-/** One row per AI task: risk, calls, who answered (stacked bar + numbers), external calls, agreement. */
 export function TasksTable({ tasks }: { tasks: AiRouterTask[] }) {
   const t = useTranslations("modAi.router");
   const format = useFormatter();

@@ -1,21 +1,5 @@
 "use client";
 
-/**
- * The scan state machine of the console (drawing: `startScan` / `reset` / `setWho`).
- *
- *   idle -> start(link, buyer)  -> scanning -> report | empty | error
- *   idle -> start(phone, buyer) -> phone-gate   (no API call: a number needs an account)
- *   idle -> start(phone, store) -> store-gate   (no API call: verified stores only)
- *   idle -> start(unknown)      -> unknown      (store mode: also for links)
- *   any  -> reset()             -> idle;  mode change -> idle
- *
- * While scanning, the theatre ticks 4 steps of `STEP_MS` and the request runs
- * in parallel; the result shows after both (`MIN_THEATRE_MS`). Failures show
- * after the first step; a server-side one first asks `GET /health` (bounded) so
- * "services starting" is told from "unreachable" (`refineScanError`). Timers and
- * requests belong to a `run`: anything from an older run (reset, mode change,
- * unmount) is ignored and its request aborted.
- */
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 
 import type { StoreLookup } from "@/lib/api";
@@ -78,16 +62,12 @@ export function initialScanState(mode: ScanMode): ScanState {
   };
 }
 
-/** The log line of step `n` (1-based); steps 2 and 3 need the API answer. */
 function lineFor(state: ScanState, n: number, now: number): LogLine | null {
   const t = formatElapsed(now - state.startedAt);
   const result = state.result;
-  // Step 1 runs before the answer: it says only what the browser knows (the platform it
-  // detected in the link). The lookup returns no "identifier read" fact, so none is claimed.
   if (n === 1) return { t, key: "recognized", values: { platform: state.platform ?? "link" } };
   if (!result) return null;
   const view = mapLookup(result);
-  // Only what the answer holds: former names. Linked numbers are never public (api map 8.10).
   if (n === 2) return { t, key: "identity", values: { handles: view.previousHandles.length } };
   if (n === 3) {
     return view.kind === "empty"
@@ -97,7 +77,6 @@ function lineFor(state: ScanState, n: number, now: number): LogLine | null {
   return { t, key: view.kind === "empty" ? "readyEmpty" : "readyReport" };
 }
 
-/** Append every line whose step was reached and whose data is known. */
 function fillLogs(state: ScanState, upTo: number, now: number): LogLine[] {
   const logs = [...state.logs];
   while (logs.length < upTo) {
@@ -111,7 +90,6 @@ function fillLogs(state: ScanState, upTo: number, now: number): LogLine[] {
 function phaseForStart(mode: ScanMode, kind: DetectedKind): ScanState["phase"] {
   if (kind === "unknown") return "unknown";
   if (kind === "phone") return mode === "store" ? "store-gate" : "phone-gate";
-  // A link in store mode: the buyer check needs the full number.
   return mode === "store" ? "unknown" : "scanning";
 }
 
@@ -132,8 +110,6 @@ export function scanReducer(state: ScanState, action: Action): ScanState {
         kind: action.kind,
         platform: action.platform,
         startedAt: action.now,
-        // Every started request gets an id: the drawing shows `#7f3k9` next to
-        // the clock for gates and unknown input too.
         scanId: action.scanId,
       };
     }
@@ -189,9 +165,7 @@ export function scanReducer(state: ScanState, action: Action): ScanState {
           },
         ],
       };
-      // A wa.me / phone link answered `auth_required`: same door as a number.
       if (error.kind === "auth") return { ...base, phase: "phone-gate", error: null };
-      // Not a store link at all: same screen as an unrecognised input.
       if (error.kind === "invalid") return { ...base, phase: "unknown", error: null };
       return { ...base, phase: "error", error };
     }
@@ -201,20 +175,12 @@ export function scanReducer(state: ScanState, action: Action): ScanState {
 }
 
 export interface ResolvedRequest {
-  /** What the API receives (E.164 for a number). */
   input: string;
-  /** What the console shows for it. */
   display: string;
   kind: DetectedKind;
   platform: DetectedPlatform | null;
 }
 
-/**
- * The request with its detection filled in. The hero's detection is used as is
- * (it already normalised the number and picked the platform); a request without
- * one (an "Essayer :" chip, a permalink, a retry of an unknown input) goes
- * through the shared `detect()` once, here. `null` for an empty input.
- */
 export function resolveRequest(request: ScanRequest, mode: ScanMode): ResolvedRequest | null {
   const input = (request.input ?? request.value ?? "").trim();
   if (!input) return null;
@@ -238,25 +204,18 @@ export function resolveRequest(request: ScanRequest, mode: ScanMode): ResolvedRe
 }
 
 export interface UseScanOptions {
-  /** `POST /lookup/store` by default; tests inject a fake. */
   lookup?: ScanLookup;
-  /** `GET /health` by default (asked only after a server-side failure); tests inject a fake. */
   health?: ScanHealthCheck;
-  /** Theatre timing (drawing: 520 ms per step, 400 ms settle). */
   stepMs?: number;
   settleMs?: number;
 }
 
 export interface UseScanResult {
   state: ScanState;
-  /** The mapped report once the answer is in (also during the theatre, for the log). */
   view: ReportView | null;
   chrome: ReturnType<typeof consoleChrome>;
-  /** Start a scan (the hero's `onScan`, an example chip, a retry). Ignores empty input. */
   start: (request: ScanRequest) => void;
-  /** Back to idle ("Nouveau scan"); an in-flight request is aborted. */
   reset: () => void;
-  /** Run the last input again (error states). */
   retry: () => void;
 }
 
@@ -265,7 +224,6 @@ type Outcome = { ok: true; result: StoreLookup } | { ok: false; error: ScanError
 export function useScan(mode: ScanMode, options: UseScanOptions = {}): UseScanResult {
   const [state, dispatch] = useReducer(scanReducer, mode, initialScanState);
 
-  // A mode change empties the console (drawing: `setWho`). Derived state, guarded.
   if (state.mode !== mode) dispatch({ type: "mode", mode });
 
   const optionsRef = useRef(options);
@@ -316,7 +274,6 @@ export function useScan(mode: ScanMode, options: UseScanOptions = {}): UseScanRe
           if (live()) dispatch({ type: "finish", run, now: Date.now() });
         });
       } else {
-        // Backend down or starting? `/health` knows (no call for the other failures).
         const refined = refineScanError(outcome.error, { health, signal: controller.signal });
         void Promise.all([refined, firstStep]).then(([error]) => {
           if (live()) dispatch({ type: "failed", run, error, now: Date.now() });

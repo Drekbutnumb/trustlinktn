@@ -26,7 +26,6 @@ import { csvOf, zoneRows, type ZonePlan } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
-/** "Signaler cette société": the claim window about the delivery company of this order. */
 function reportHref(orderId: string): string {
   return `${ROUTES.newClaim}?order=${encodeURIComponent(orderId)}&about=company`;
 }
@@ -46,11 +45,6 @@ function ReportCompany({ orderId }: { orderId: string }) {
 
 type Any = Record<string, unknown>;
 
-/**
- * "Ma boutique › Livraison" (drawing dashboard-desktop, tab delivery; build map DLV-2, DLV-4):
- * the zones and fees, the parcels on the way, the returns ("le colis est revenu"), the money the
- * carriers still hold ("payé" per parcel). The store's own carrier account; no money passes here.
- */
 export function DeliveryScreen() {
   return (
     <StoreGate>
@@ -91,7 +85,6 @@ function DeliveryTab() {
 function Zones() {
   const t = useTranslations("dashboard.delivery.zones");
   const locale = useLocale();
-  // the zones, fees and delays are edited in place, with the set-up's own editor (open question 65)
   const [editing, setEditing] = useState(false);
   const [d, setD] = useState<(ZonePlan & Any) | null>(null);
   const [ref, setRef] = useState<{
@@ -120,7 +113,6 @@ function Zones() {
   }, [locale, editing]);
   const govName = (code: string) =>
     nameOf(ref?.governorates.find((g) => g.code === code)?.name, locale) || code;
-  // every governorate, grouped by region (north, centre, south), with its fee and delay
   const rows = d && ref ? zoneRows(ref.governorates, d) : [];
   const served = rows.filter((r) => r.served).length;
   const regions = [...new Set(rows.map((r) => r.region))];
@@ -288,7 +280,6 @@ function Cash({ board, onDone }: { board: Board | null; onDone: () => void }) {
   const [exported, setExported] = useState(false);
   const cash = board?.cash;
   const money = (v: unknown) => `${formatDinars(v as string, locale)} ${t("dt")}`;
-  /** "Exporter la liste": the parcels whose cash is waiting, as loaded, in a CSV file. */
   const exportList = () => {
     const rows = (cash?.orders ?? []).map((o) => [
       o.reference,
@@ -307,7 +298,6 @@ function Cash({ board, onDone }: { board: Board | null; onDone: () => void }) {
       CASH_COLUMNS.map((c) => te(`columns.${c}`)),
       rows,
     );
-    // a byte-order mark first: spreadsheets then read the accents right
     const url = URL.createObjectURL(new Blob(["﻿", text], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
@@ -398,11 +388,6 @@ function nameOf(name: unknown, locale: string): string {
   return n[locale] ?? n.fr ?? "";
 }
 
-/**
- * "Transporteurs": each delivery company with its public numbers (all stores' parcels: the delay,
- * the parcels that came back, delivered on the first try), the ones this store uses first. The
- * carriers' own accounts are not connected here (the connectors were dropped).
- */
 function Carriers({ board }: { board: Board | null }) {
   const t = useTranslations("dashboard.delivery.carriers");
   const locale = useLocale();

@@ -1,12 +1,3 @@
-"""Print the Mermaid ER diagrams of docs/report/database.md from the SQLAlchemy models.
-
-Read-only: imports the models, never connects to the database or starts services.
-
-    cd backend
-    TRUSTLINK_AUTOSTART=0 uv run python ../docs/report/scripts/er_diagrams.py > er.md
-
-Paste the output into database.md after a schema change (tables are grouped by DOMAINS).
-"""
 
 import os
 import sys

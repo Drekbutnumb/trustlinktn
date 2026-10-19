@@ -1,11 +1,8 @@
-% TrustLinkTN – internship report (structure and look: docs/report/STYLE.md; content: docs/report/OUTLINE.md).
-% Build: docs/report/build.ps1 (diagrams with PlantUML, then the PDF), or upload the folder to Overleaf.
 \documentclass[12pt,a4paper]{report}
 \input{preamble}
 
 \begin{document}
 
-% ---------- front matter: no page numbers, the running head stays ----------
 \pagenumbering{roman}
 \input{frontmatter/cover}
 \input{frontmatter/signature}
@@ -21,12 +18,10 @@
 \listoffigures
 \listoftables
 
-% ---------- body: arabic numbers from the General Introduction ----------
 \cleardoublepage
 \pagenumbering{arabic}
 \pagestyle{fancy}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
-% The lists of figures and tables run on from chapter to chapter, with no gap between them (as in the reference).
 \addtocontents{lof}{\protect\renewcommand{\protect\addvspace}[1]{}}
 \addtocontents{lot}{\protect\renewcommand{\protect\addvspace}[1]{}}
 

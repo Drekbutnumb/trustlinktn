@@ -1,9 +1,3 @@
-/**
- * "Signaler ce produit" / "Signaler" a comment (`POST /content-reports`, `product` or `pcomment`):
- * the reasons of the lookup table (`GET /content-reports/reasons`), in the reader's language; "Autre"
- * asks for a few words. A product is only queued for the moderators (never hidden by reports). The
- * website's ReportPicker; on the phone it fills a sheet.
- */
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -18,7 +12,6 @@ import { canSendReport, reportNeedsNote } from "../logic";
 
 let reasonsOnce: Promise<ReportReason[]> | null = null;
 
-/** The reasons, read once per run (a lookup table). */
 function loadReasons(): Promise<ReportReason[]> {
   reasonsOnce ??= getReportReasons().catch((e: unknown) => {
     reasonsOnce = null;
@@ -29,7 +22,6 @@ function loadReasons(): Promise<ReportReason[]> {
 
 export type ReportTarget = "product" | "pcomment";
 
-/** The reasons, the note when one needs it, "Annuler". */
 export function ReportReasons({
   targetType,
   targetId,
@@ -144,7 +136,6 @@ export function ReportReasons({
   );
 }
 
-/** The reasons in their own sheet (the product's flag, a comment's "Signaler"). */
 export function ReportSheet({
   open,
   title,

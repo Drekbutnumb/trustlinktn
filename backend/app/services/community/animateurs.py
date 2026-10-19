@@ -1,23 +1,3 @@
-"""Animateurs (COM-2): members the team names to animate one community.
-
-- An admin names an animateur by nickname and can take the role back; history is kept
-  (`removed_at`, `removed_by`). At most `community_animateurs_max` per community.
-- An animateur of a community may, in that community only:
-  * pin / unpin a post (at most `community_pins_per_community` visible pinned posts; pinned posts
-    come first in that community's feed) and a reply (a top-level comment, one per post);
-  * hide a post or a reply until a moderator decides: the content becomes `hidden` (like an
-    auto-hide by reports: removed_by null) and an open report with source "animateur" goes to the
-    moderators' queue. The moderator restores, dismisses or removes it, with a written reason,
-    through the existing decision. The animateur can take their own hide back while no moderator
-    has decided.
-- Nothing here touches trust tiers, store facts or ratings. Every action is audited; the author of
-  hidden content is told (`content.hidden`, auto true, by "animateur").
-
-Inbox kinds written here (payloads: ids and codes only):
-  community.animateur_named    an admin named you animateur of a community (community_id, slug)
-  community.animateur_removed  an admin took the role back (community_id, slug)
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -49,29 +29,25 @@ from app.services.settings import get_setting
 
 ANIMATEUR_HIDDEN_REASON = "Hidden by the community's animateur, waiting for a moderator."
 UNDONE_NOTE = "undone_by_animateur"
-_NOTE_MIN = 5  # like a member's report: "other" needs a few words
+_NOTE_MIN = 5
 _NOTE_MAX = 1000
 SOURCE = "animateur"
 
 
 @dataclass
 class AnimateurRow:
-    """One line of the admin's roster: a current or former animateur."""
-
     entry: CommunityAnimateur
     nickname: str | None
 
 
 @dataclass
 class HiddenLine:
-    """A post hidden until a moderator decides: no text, no author, only the facts."""
-
     post_id: uuid.UUID
     community: Community
-    created_at: datetime  # when the post was written
+    created_at: datetime
     hidden_at: datetime | None
-    hidden_by: str  # reports | animateur
-    can_restore: bool  # the viewer is the animateur who hid it (and no moderator decided yet)
+    hidden_by: str
+    can_restore: bool
 
 
 def _target_ref(target_type: str, target: Post | Comment) -> dict[str, str]:
@@ -84,8 +60,6 @@ class AnimateurService:
         self.s = session
         self.redis = redis
 
-    # ---------- the roster (admin) ----------
-
     async def _community(self, community_id: uuid.UUID, *, lock: bool = False) -> Community:
         community = await self.s.get(
             Community, community_id, with_for_update=True if lock else None, populate_existing=lock
@@ -95,7 +69,6 @@ class AnimateurService:
         return community
 
     async def roster(self, community_id: uuid.UUID) -> list[AnimateurRow]:
-        """Every animateur the community had, current ones first, then the history."""
         await self._community(community_id)
         rows = await self.s.execute(
             select(CommunityAnimateur, User.nickname)
@@ -113,8 +86,6 @@ class AnimateurService:
         community = await self._community(community_id, lock=True)
         if community.archived_at is not None:
             raise ConflictError("this community is archived", code="community_archived")
-        # The same cleaning as sign-up (nicknames.normalize_nickname; not imported: that module
-        # reads the presenter, which reads this package).
         nick = nickname.strip().lstrip("@").lower()
         user = await self.s.scalar(select(User).where(User.nickname == nick))
         if user is None:
@@ -209,8 +180,6 @@ class AnimateurService:
             raise ConflictError("this community is archived (read only)", code="community_archived")
         return community
 
-    # ---------- pins ----------
-
     async def _post(self, post_id: uuid.UUID) -> Post:
         post = await self.s.get(Post, post_id, with_for_update=True, populate_existing=True)
         if post is None or post.status == "removed":
@@ -230,7 +199,6 @@ class AnimateurService:
 
     async def pin_post(self, user: User, post_id: uuid.UUID) -> Post:
         post = await self._post(post_id)
-        # The community row serializes pins: two animateurs can't both take the last place.
         await self._open_community(post.community_id, lock=True)
         await self._require(user, post.community_id)
         if post.status != "visible":
@@ -295,7 +263,6 @@ class AnimateurService:
             )
         if comment.pinned_at is not None:
             return comment
-        # One per post: the new pin takes the place of the old one.
         await self.s.execute(
             update(Comment)
             .where(
@@ -335,8 +302,6 @@ class AnimateurService:
             await self.s.flush()
         return comment
 
-    # ---------- hide until a moderator decides ----------
-
     async def _target(self, target_type: str, target_id: uuid.UUID) -> tuple[Post | Comment, Post]:
         if target_type == "post":
             post = await self._post(target_id)
@@ -366,8 +331,6 @@ class AnimateurService:
         reason_code: str,
         note: str | None = None,
     ) -> Post | Comment:
-        """Hides a post or reply until a moderator decides (status hidden, removed_by null) and
-        files an open report with source "animateur" in the moderators' queue."""
         target, post = await self._target(target_type, target_id)
         await self._open_community(post.community_id)
         await self._require(user, post.community_id)
@@ -382,7 +345,7 @@ class AnimateurService:
 
         if target_type == "post":
             assert isinstance(target, Post)
-            target.pinned_at, target.pinned_by = None, None  # a hidden post is no longer on top
+            target.pinned_at, target.pinned_by = None, None
             await apply_post_status(
                 self.s, target, "hidden", actor_id=None, reason=ANIMATEUR_HIDDEN_REASON
             )
@@ -393,8 +356,6 @@ class AnimateurService:
                 self.s, target, "hidden", actor_id=None, reason=ANIMATEUR_HIDDEN_REASON
             )
 
-        # One report per member and target: after a taken-back hide the same line is opened again
-        # (the audit log keeps every step).
         report = await self.s.scalar(
             select(ContentReport).where(
                 ContentReport.reporter_user_id == user.id,
@@ -431,7 +392,6 @@ class AnimateurService:
         return target
 
     async def undo_hide(self, user: User, target_type: str, target_id: uuid.UUID) -> Post | Comment:
-        """The animateur takes their own hide back, while no moderator has decided."""
         target, post = await self._target(target_type, target_id)
         await self._open_community(post.community_id)
         await self._require(user, post.community_id)
@@ -471,20 +431,13 @@ class AnimateurService:
             {"community_id": str(post.community_id)},
         )
         await self.s.flush()
-        # Member reports that came in while it was hidden still count.
         await ContentModerationService(self.s).hide_if_reports_pile_up(target_type, target)
         return target
-
-
-# ---------- the "waiting for a moderator" lines of the feed ----------
 
 
 async def hidden_lines(
     session: AsyncSession, community: Community | None, viewer: User | None
 ) -> list[HiddenLine]:
-    """Posts hidden until a moderator decides (by member reports or by an animateur): one line
-    each in the feed, of one community or of the live ones. No text, no author. Newest hidden
-    first."""
     limit = int(await get_setting(session, "community_hidden_lines_max"))
     mark = aliased(ContentReport)
     rows = await session.execute(

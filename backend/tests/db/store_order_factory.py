@@ -1,7 +1,3 @@
-"""Marché orders for the tests of the store's side (section 7a, part B): the rows are written
-directly (no checkout service), as the ordering would leave them: lines as ordered, the stock taken,
-the delivery contact encrypted, the buyer's phone as the order's identifier."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -35,8 +31,6 @@ async def make_market_order(
     step_ago: timedelta = timedelta(0),
     reference: str | None = None,
 ) -> Order:
-    """A placed Marché order for the buyer, then moved through `steps` with `move()` (each step is
-    stamped `step_ago` before now). Each line takes its quantity from the variant of its options."""
     buyer = await session.get_one(User, buyer_user_id)
     subtotal = Decimal(0)
     items = []
@@ -47,7 +41,7 @@ async def make_market_order(
         seller_user_id=store_user_id,
         buyer_identifier_id=buyer.phone_identifier_id,
         buyer_user_id=buyer_user_id,
-        buyer_confirmed_at=now - created_ago,  # the buyer placed it: nothing left to confirm
+        buyer_confirmed_at=now - created_ago,
         items=[],
         total=0,
         confirm_token=uuid.uuid4().hex,

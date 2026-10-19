@@ -20,7 +20,6 @@ export interface StoryProps {
   done: boolean;
   text: string;
   onText: (text: string) => void;
-  /** The person's own words, kept when the helper rewrote them. */
   original: string | null;
   onRestore: () => void;
   title: string;
@@ -34,7 +33,6 @@ export interface StoryProps {
   type: string | null;
   onType: (code: string | null) => void;
   labels: string[];
-  /** What the helper could not find (`missing` codes), each focusing its field. */
   missing: Missing[];
   helperRan: boolean;
   helperBusy: boolean;
@@ -42,13 +40,11 @@ export interface StoryProps {
   onAsk: (field: AskField) => void;
   numbers: string[];
   isPrivate: boolean;
-  /** A delivery report: "Les faits, jour par jour". */
   storyline: boolean;
   timeline: StoryLine[];
   onTimeline: (lines: StoryLine[]) => void;
 }
 
-/** Part 2 · "Ce qui s'est passé": the story (with the helper), the title, the day, the amount, the type. */
 export function StoryStep(p: StoryProps) {
   const t = useTranslations("claim");
   const [showOriginal, setShowOriginal] = useState(false);
@@ -219,7 +215,6 @@ export function StoryStep(p: StoryProps) {
   );
 }
 
-/** "Les faits, jour par jour" (a delivery report): dated lines, sent as the storyline. */
 function Storyline({
   lines,
   onLines,
@@ -289,7 +284,6 @@ function Storyline({
   );
 }
 
-/** A claim type's name in the page's locale (the database's words, src/lib/lookups). */
 function TypeLabel({ code }: { code: string }) {
   const t = useTranslations("claimTypes");
   const lookups = useLookupWords();

@@ -6,7 +6,7 @@ test("a guest opens the app: Accueil, the phone bar, Vérifier, the Marché", as
   for (const tab of ["home", "check", "communities"]) {
     await expect(page.getByTestId(`tab-${tab}`)).toBeVisible();
   }
-  await expect(page.getByTestId("tab-claim")).toHaveCount(0); // a guest has no claim to file
+  await expect(page.getByTestId("tab-claim")).toHaveCount(0);
   await page.getByTestId("tab-check").click();
   await expect(page).toHaveURL(/\/check/);
   await page.goto("/market");

@@ -26,11 +26,6 @@ import { ReadingPanel } from "./ReadingPanel";
 import { SimilarPanel } from "./SimilarPanel";
 import { VideoReview } from "./VideoReview";
 
-/**
- * One opened file (right column, or the whole page on a phone): its head, the chosen part (the
- * masking tool, what was read, the images alike, the file), and the bar to publish. Keys: the
- * digits pick a part, P publishes (after the confirmation).
- */
 export function CaseView({
   review,
   error,
@@ -61,9 +56,7 @@ export function CaseView({
   nextId: string | null;
   onOpen: (id: string) => void;
   onBack: () => void;
-  /** Something changed in the file (the queue's numbers may change). */
   onChanged: () => void;
-  /** The file left the queue (published): the next one opens. */
   onLeft: () => void;
 }) {
   const t = useTranslations("modEvidence");

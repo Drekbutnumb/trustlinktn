@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 
 import { AI_ERROR_CODES, isForbidden, SHORTCUTS, shortId, type AiPart } from "../data";
 
-/** The small section title of the app (dot, mono uppercase words, a hairline to the end). */
 export function Kicker({
   children,
   id,
@@ -34,7 +33,6 @@ export function Kicker({
   );
 }
 
-/** A filter chip with its count (the inbox's pills). */
 export function FilterChip({
   active,
   onClick,
@@ -69,7 +67,6 @@ export function FilterChip({
   );
 }
 
-/** A share (0..1) as a bar and a percentage: the AI's confidence, a metric, a share of calls. */
 export function Meter({
   value,
   color = "var(--text)",
@@ -105,7 +102,6 @@ export function Meter({
   );
 }
 
-/** "il y a 3 h", with the full date on hover. */
 export function When({ at, className }: { at: string | null | undefined; className?: string }) {
   const format = useFormatter();
   const [now] = useState(() => Date.now());
@@ -122,7 +118,6 @@ export function When({ at, className }: { at: string | null | undefined; classNa
   );
 }
 
-/** A full date and time (decisions, trainings). */
 export function DateTime({ at }: { at: string | null | undefined }) {
   const format = useFormatter();
   if (!at) return <span className="text-faint">—</span>;
@@ -133,7 +128,6 @@ export function DateTime({ at }: { at: string | null | undefined }) {
   );
 }
 
-/** An id: short in mono, the full one copied. */
 export function CopyId({ id, testId }: { id: string; testId?: string }) {
   const t = useTranslations("modAi.common");
   const copy = async () => {
@@ -146,7 +140,6 @@ export function CopyId({ id, testId }: { id: string; testId?: string }) {
   };
   return (
     <span className="inline-flex items-center gap-1" data-testid={testId}>
-      {/* the short reference only; the whole id is one click away (copy) or on hover */}
       <Mono className="text-[12px] text-muted" title={id}>
         {shortId(id)}
       </Mono>
@@ -162,7 +155,6 @@ export function CopyId({ id, testId }: { id: string; testId?: string }) {
   );
 }
 
-/** The keys of a part, as small hints. */
 export function KeysLegend({ part }: { part: AiPart }) {
   const t = useTranslations("modAi.keys");
   const keys = SHORTCUTS[part];
@@ -182,7 +174,6 @@ export function KeysLegend({ part }: { part: AiPart }) {
   );
 }
 
-/** The words of an error: one line for a refusal (403), the app's words for a known code. */
 export function useErrorText() {
   const t = useTranslations("modAi.common");
   const own = useTranslations("modAi.common.apiCodes");
@@ -201,7 +192,6 @@ export function useErrorText() {
   };
 }
 
-/** An error in place of a part (the API's envelope, a 403 as one line). */
 export function ErrorLine({
   error,
   onRetry,
@@ -238,7 +228,6 @@ export function ErrorLine({
   );
 }
 
-/** A row of numbers (the dashboard's tiles). */
 export function Tiles({
   items,
   testId,
@@ -268,7 +257,6 @@ export function Tiles({
   );
 }
 
-/** A card of the app (rounded panel). */
 export function Panel({
   children,
   className,

@@ -16,18 +16,6 @@ export interface MobileTabBarProps {
   className?: string;
 }
 
-/**
- * The phone bottom bar of the mobile drawing: Scanner · Communautés · Livraison · Compte,
- * 64px, icon over an 11px label, the current tab in the text colour. Hidden from xl up.
- *
- * Sticky at the bottom of the page: put it last in <body> (after the footer), so it stays
- * on screen while scrolling and never covers the end of the page. "Compte" goes to the
- * account home when signed in, to the sign-in page otherwise. "Communautés" is a link only
- * once the communities module answered, and is left out when it is off (`useModules()`).
- *
- * Not on the sign-up page: a sticky bar under a form (and over the phone keyboard) only gets
- * in the way; the header keeps the menu and the way back.
- */
 export function MobileTabBar({ className }: MobileTabBarProps) {
   const t = useTranslations("header");
   const pathname = usePathname();
@@ -47,10 +35,8 @@ export function MobileTabBar({ className }: MobileTabBarProps) {
       {TAB_ITEMS.map((item) => {
         const state = itemState(item, modules);
         if (state === "off") return null;
-        // The mobile drawing's tab icon: 20px, stroke 2.2.
         const icon = <Icon name={item.icon} size={20} strokeWidth={2.2} />;
         if (state === "unknown") {
-          // Module not detected yet: keep the tab's place in the bar, offer no link.
           return (
             <span
               key={item.id}

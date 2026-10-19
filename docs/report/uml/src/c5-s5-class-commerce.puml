@@ -1,7 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 5: catalog, orders and conversations in one object class diagram (ten classes).
-' Three ranks: the buyer and the store, then Order and Product, then what they hold (no crossing lines).
 skinparam linetype polyline
 hide methods
 hide empty members

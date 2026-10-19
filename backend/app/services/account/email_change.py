@@ -1,20 +1,3 @@
-"""Changing the e-mail address (ACC-3): the address changes only when the new one is confirmed.
-
-`start` mails the NEW address a link and a 6-digit code (same lifetime as the sign-up's,
-`email_token_ttl_hours`); the account keeps its old address until `confirm` gets the link's token
-or the code back, signed in as the same account. Only the newest e-mail of an account works.
-
-The pending change lives in Redis, key `email_change:<user id>`, for the lifetime of the link: the
-new address encrypted (never in clear), its HMAC, and the hashes of the token and of the code. It
-is not an `email_tokens` row because that table's CHECK allows only the purpose `verify_email` and
-holds no encrypted address (a migration would be needed); a lost key just means asking again.
-Confirming an address also verifies the account's store born here, like the sign-up's confirmation.
-
-Once the change is made, the OLD address is told (section 9c, C3): a short notice with the date,
-no link that undoes anything (the new address is not named; she contacts a moderator if it was not
-her). It is best effort: a failed notice never undoes the change.
-"""
-
 import base64
 import hmac
 import json
@@ -49,7 +32,6 @@ from app.services.signup import EmailTakenError, validate_email
 
 logger = logging.getLogger(__name__)
 
-# Where the e-mail's link opens in the web app (the settings page reads `email_token`).
 LINK_PATH = "/settings/account?email_token={token}"
 
 MESSAGES: dict[str, tuple[str, str]] = {
@@ -83,7 +65,6 @@ MESSAGES: dict[str, tuple[str, str]] = {
 }
 
 
-# The notice to the OLD address: the date, nothing else (no new address, no link).
 OLD_ADDRESS_NOTICES: dict[str, tuple[str, str]] = {
     "fr": (
         "L'adresse e-mail de votre compte a changé - TrustLinkTN",
@@ -139,13 +120,8 @@ class EmailChangeService:
         self.settings = settings
 
     async def start(self, user: User, raw_email: str) -> None:
-        """Mails a link and a code to the new address; the account's address is unchanged.
-        Errors: `422 email_invalid`, `409 email_unchanged` (already hers), `409 email_taken`
-        (another account has it), `429 rate_limited` (`email_change_per_user_hour`), `503
-        email_unavailable` (the e-mail server did not accept it)."""
         email = validate_email(raw_email)
         digest = email_hmac(self.crypto, email)
-        # Every try counts, so asking about other people's addresses is limited too.
         limit = int(await get_setting(self.s, "email_change_per_user_hour"))
         await hit(self.redis, f"email_change:user:{user.id}", limit, 3600)
         if digest == user.email_hmac:
@@ -161,7 +137,7 @@ class EmailChangeService:
             "token": token_hash(token).hex(),
             "code": code_hash(user.id, code).hex(),
         }
-        await self.redis.set(_key(user.id), json.dumps(record), ex=hours * 3600)  # the newest only
+        await self.redis.set(_key(user.id), json.dumps(record), ex=hours * 3600)
         link = self.settings.public_base_url.rstrip("/") + LINK_PATH.format(token=token)
         subject, body = MESSAGES.get(user.language, MESSAGES["fr"])
         try:
@@ -173,10 +149,6 @@ class EmailChangeService:
     async def confirm(
         self, user: User, *, token: str | None = None, code: str | None = None
     ) -> EmailChanged:
-        """The new address becomes the account's (and counts as confirmed). Errors: `400
-        email_token_invalid` / `400 email_code_invalid` (wrong, used, expired, replaced by a newer
-        e-mail), `409 email_taken` (someone took it meanwhile), `429 rate_limited`
-        (`email_code_tries_per_hour`)."""
         by_code = code is not None
         invalid = EmailCodeInvalidError if by_code else EmailTokenInvalidError
         tries = int(await get_setting(self.s, "email_code_tries_per_hour"))
@@ -193,7 +165,7 @@ class EmailChangeService:
             wanted = record["token"]
         if not hmac.compare_digest(given, wanted):
             raise invalid("this link or code is not valid (or expired)")
-        if not await self.redis.delete(_key(user.id)):  # a double submit: the first one wins
+        if not await self.redis.delete(_key(user.id)):
             raise invalid("this link or code is not valid (or expired)")
 
         digest = bytes.fromhex(record["hmac"])
@@ -214,8 +186,7 @@ class EmailChangeService:
     async def _tell_old_address(
         self, old_blob: bytes | None, language: str, when: datetime
     ) -> None:
-        """Best effort: the old address gets the notice; a failure never undoes the change."""
-        if old_blob is None:  # an account without an address has nobody to tell
+        if old_blob is None:
             return
         subject, body = OLD_ADDRESS_NOTICES.get(language, OLD_ADDRESS_NOTICES["fr"])
         try:

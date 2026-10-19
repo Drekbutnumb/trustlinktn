@@ -1,13 +1,5 @@
 "use client";
 
-/**
- * The 44px sun / moon button of the header (docs/design/landing-desktop.dc.html):
- * 1px --line border, 10px radius, transparent background, 18px stroke icon.
- * Sun while dark (click to go light), moon while light.
- *
- * `label` is the accessible name and must come from the messages:
- * t("header.theme.toggle") = "Changer de mode clair / sombre" (messages/fr.json).
- */
 import { useTheme } from "./ThemeProvider";
 
 export interface ThemeToggleProps {

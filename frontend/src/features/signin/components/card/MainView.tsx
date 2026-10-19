@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The card's first screen (drawing: "SE CONNECTER" / "Bon retour."): the two method tabs, the
- * "Dernière méthode utilisée" line, then the selected tab's panel (the password form, or
- * builder B's SMS tab).
- */
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 

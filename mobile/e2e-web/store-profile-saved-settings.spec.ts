@@ -1,9 +1,3 @@
-/**
- * The public and personal pages (store-desktop, profile-desktop, saved-desktop, settings-desktop): a
- * store page is public, with the facts record kept by TrustLinkTN and never a score; a buyer's profile
- * shows her own record to her and only the public strip to anyone else; Enregistrés lists her saved
- * things by kind; every Paramètres section opens. Read-only.
- */
 import { API, demo, expectNoLabels, requireDevTools, signInAs } from "./helpers";
 import { expect, test } from "./pw";
 
@@ -22,28 +16,24 @@ test("a store page is public: the facts kept by TrustLinkTN, the products, no sc
   await expect(facts).toContainText(/fiche de faits/i);
   await expect(facts).toContainText("La boutique ne peut ni modifier ni cacher cette fiche.");
   await expect(page.getByTestId("store-evidence-state")).toBeVisible();
-  // "Comme sur la photo": a score out of ten only from the setting's minimum of answers, the two
-  // counts below it ("1 sur 2", never "5 sur 10" made of two answers)
   const res = await request.get(`${API}/api/v1/public/stores/${CHIC}`);
   expect(res.ok()).toBe(true);
-  const pictured = ((await res.json()) as {
-    facts: { as_pictured: { yes: number; answered: number; min_answers: number } };
-  }).facts.as_pictured;
+  const pictured = (
+    (await res.json()) as {
+      facts: { as_pictured: { yes: number; answered: number; min_answers: number } };
+    }
+  ).facts.as_pictured;
   const shown = page.getByTestId("store-as-pictured");
   if (!pictured.answered) await expect(shown).toHaveText("—");
   else if (pictured.answered < Math.max(1, pictured.min_answers))
     await expect(shown).toHaveText(`${pictured.yes} sur ${pictured.answered}`);
   else
-    await expect(shown).toHaveText(
-      `${Math.round((pictured.yes / pictured.answered) * 10)} sur 10`,
-    );
-  // the evidence state is a tier's words, never a number out of something
+    await expect(shown).toHaveText(`${Math.round((pictured.yes / pictured.answered) * 10)} sur 10`);
   const text = (await store.innerText()).toLowerCase();
   expect(text).not.toMatch(/score|confiance|\/\s*100\b/);
   await expect(page.getByTestId("showcase")).toBeVisible();
   await page.getByTestId("store-tab-products").click();
   await expect(page.getByTestId("store-product").first()).toBeVisible();
-  // a guest gets the store's practical side, never "Vous et cette boutique"
   await expect(page.getByTestId("store-side")).toBeVisible();
   await expect(page.getByTestId("store-side")).not.toContainText(/vous et cette boutique/i);
   await expectNoLabels(page);
@@ -60,7 +50,6 @@ test("a buyer's profile: her record for her, the public strip for another buyer"
   await expect(profile).toBeVisible();
   await expect(page.getByTestId("record")).toContainText(/fiche de fiabilité/i);
   await expect(page.getByTestId("who-looked")).toBeVisible();
-  // "Le public": the record is hidden, the public strip shows
   await page
     .getByTestId("eye-switch")
     .getByRole("button", { name: "Le public", exact: true })
@@ -69,7 +58,6 @@ test("a buyer's profile: her record for her, the public strip for another buyer"
   await expect(page.getByTestId("public-strip")).toBeVisible();
   await expect(page.getByTestId("eye-note")).toBeVisible();
 
-  // another buyer: the public view only
   await signInAs(page, demo.personas.buyer2);
   await page.goto("/profile/amira");
   await expect(page.getByTestId("profile")).toBeVisible();
@@ -90,7 +78,6 @@ test("Enregistrés: her saved things, by kind", async ({ page, request }) => {
   await expect(saved).toBeVisible();
   await expect(saved).toContainText("vous seul les voyez");
   await expect(page.getByTestId("saved-card").first()).toBeVisible();
-  // the "Produits" tab keeps the products
   const productsTab = page.getByTestId("saved-tab-product");
   const n = Number((await productsTab.innerText()).match(/\d+/)?.[0] ?? "0");
   expect(n, "the seed saved products for her").toBeGreaterThan(0);

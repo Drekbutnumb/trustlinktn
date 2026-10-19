@@ -1,9 +1,3 @@
-"""Turn raw user input into one canonical value per identifier type.
-
-Same real-world thing -> same string -> same HMAC. Anything not canonical here
-breaks lookup, so every rule is tested.
-"""
-
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -14,30 +8,24 @@ from app.core.errors import ValidationFailedError
 
 DEFAULT_REGION = "TN"
 
-# Arabic-Indic (U+0660..) and Extended/Persian (U+06F0..) digits -> ASCII.
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "0123456789" * 2)
 
-# Wallets whose account id is the holder's phone number.
 PHONE_BASED_WALLETS = {"d17", "flouci"}
 
 
 class NormalizationError(ValidationFailedError):
-    """Input can't be turned into a valid identifier. Message is safe to show."""
-
     code = "invalid_identifier"
 
 
 @dataclass(frozen=True)
 class Normalized:
     type_code: str
-    value: str  # canonical, fed to HMAC and encrypted
-    display: str  # masked, safe to show
-    # For wallets tied to a phone number: that phone, so both can be linked.
+    value: str
+    display: str
     linked_phone: str | None = None
 
 
 def normalize_phone(raw: str, region: str = DEFAULT_REGION) -> str:
-    """Any common format -> E.164 (+216XXXXXXXX). Tunisia is the default region."""
     text = raw.translate(_DIGITS).strip()
     if text.startswith("00"):
         text = "+" + text[2:]
@@ -57,7 +45,6 @@ def mask_phone(e164: str) -> str:
 
 
 def normalize_name(raw: str) -> str:
-    """Loose form for similarity suggestions only (never auto-merged)."""
     text = unicodedata.normalize("NFKD", raw)
     text = "".join(c for c in text if not unicodedata.combining(c))
     text = re.sub(r"[^\w\s]", " ", text.casefold())
@@ -96,7 +83,6 @@ def normalize_payment_handle(raw: str, provider: str | None) -> Normalized:
 
 
 def normalize(type_code: str, raw: str, provider: str | None = None) -> Normalized:
-    """Entry point for non-profile types. Profiles go through profile_url.parse_profile_url."""
     match type_code:
         case "phone":
             phone = normalize_phone(raw)

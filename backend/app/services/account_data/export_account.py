@@ -1,7 +1,3 @@
-"""The account part of "Mes données": her account (her own name, e-mail, phone, nickname,
-language, dates), her saved addresses, her notification choices, the accounts she hides and the
-devices signed in (a browser and a system, dates: no address, no token)."""
-
 from typing import Any
 
 from sqlalchemy import select
@@ -32,7 +28,7 @@ async def _account(ctx: ExportContext) -> dict[str, Any]:
         "full_name": view.full_name,
         "email": view.email,
         "email_confirmed": view.email_verified,
-        "phone": view.phone,  # her own number: for her only
+        "phone": view.phone,
         "language": view.language,
         "account_type": user.account_type,
         "bio": user.bio,
@@ -70,8 +66,6 @@ async def _addresses(ctx: ExportContext) -> list[dict[str, Any]]:
 
 
 async def _sessions(ctx: ExportContext) -> list[dict[str, Any]]:
-    """One line per sign-in (a family of refresh tokens), newest first: the device, when it
-    started, when it was last used, and when and why it ended."""
     rows = await ctx.rows(
         "sessions.json",
         select(Session, Device)

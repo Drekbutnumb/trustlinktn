@@ -22,14 +22,11 @@ export interface CardProps {
   card: Card;
   labels: Labels;
   signedIn: boolean;
-  /** Opens the product window (photo index, or the thread). */
   onOpen: (id: string, focus?: "thread") => void;
   ago: (at: string) => string;
-  /** "Comparer" (the grid): this card is picked, and the toggle. */
   compare?: { on: boolean; toggle: () => void };
 }
 
-/** The price on its tag: "89 DT", the promotion's price when there is one. */
 export function PriceTag({
   price,
   promo,
@@ -75,8 +72,6 @@ function SaveButton({ id, saved, signedIn }: { id: string; saved: boolean; signe
   );
 }
 
-/** The card's main action (drawing): "Commander" (the window, to choose and order), "Me prévenir
- * quand il revient" for a sold-out product, "Modifier" for the store's own one. */
 function MainAction({
   card,
   signedIn,
@@ -123,7 +118,6 @@ function MainAction({
   );
 }
 
-/** "@nadia a commandé · reçue le 21/09 : « … »": the first words of someone who received it. */
 function FirstWords({ card, onOpen }: { card: Card; onOpen: () => void }) {
   const t = useTranslations("market");
   const format = useFormatter();
@@ -160,7 +154,6 @@ function FirstWords({ card, onOpen }: { card: Card; onOpen: () => void }) {
   );
 }
 
-/** A card of the feed (drawing: the montage, the store on glass, the facts under it). */
 export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
   const t = useTranslations("market");
   const locale = useLocale();
@@ -325,8 +318,6 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago }: CardProps) {
   );
 }
 
-/** A card of the grid: the same size for every product (user), the photo square; "Commander" and
- * the question slide up over the photo on hover or focus; the compare toggle sits on the photo. */
 export function GridCard({ card, labels, signedIn, onOpen, compare }: CardProps) {
   const t = useTranslations("market");
   const locale = useLocale();
@@ -430,5 +421,4 @@ export function GridCard({ card, labels, signedIn, onOpen, compare }: CardProps)
   );
 }
 
-/** Kept for the window and the strip: the store's two-letter mark. */
 export const initials = initialsOf;

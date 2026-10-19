@@ -1,5 +1,3 @@
-"""Derja normalization and the text-model core (no database, no storage)."""
-
 import json
 
 import pytest
@@ -18,19 +16,19 @@ from app.services.ai.textmodel import (
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("Ma3andich FLOUSS!!!", "maaandich flous"),  # Arabizi, glossary variant, punctuation
-        ("barchaaaa", "barcha"),  # elongation
+        ("Ma3andich FLOUSS!!!", "maaandich flous"),
+        ("barchaaaa", "barcha"),
         ("7aja", "haja"),
         ("5dmt", "khdmt"),
-        ("150dt w 42 w d17 w 1000", "150dt w 42 w d17 w 1000"),  # numbers stay numbers
+        ("150dt w 42 w d17 w 1000", "150dt w 42 w d17 w 1000"),
         ("+216 22 123 456", "+ 216 22 123 456"),
-        ("أنا خلّصت الفلوس ـــ", "انا khallast flous"),  # diacritics, tatweel, hamza, Arabic->canon
-        ("والكولي بالفلوس", "colis flous"),  # Arabic clitics
-        ("l'avance w lflous", "avance w flous"),  # French elision, Latin clitic
-        ("Livré, reçu, déçu", "livre recu decu"),  # accents
-        ("ma wsolch el colis", "mawsolch el colis"),  # glossary phrase
+        ("أنا خلّصت الفلوس ـــ", "انا khallast flous"),
+        ("والكولي بالفلوس", "colis flous"),
+        ("l'avance w lflous", "avance w flous"),
+        ("Livré, reçu, déçu", "livre recu decu"),
+        ("ma wsolch el colis", "mawsolch el colis"),
         ("ما وصلش", "mawsolch"),
-        ("٤٢", "42"),  # Arabic-Indic digits
+        ("٤٢", "42"),
         ("", ""),
     ],
 )
@@ -39,7 +37,6 @@ def test_normalize(text, expected):
 
 
 def test_glossary_file_is_consistent():
-    """No written variant maps to two different canonical words."""
     seen: dict[tuple[str, ...], str] = {}
     for entry in derja.seed_entries():
         assert entry["canonical"] and entry["category"] and entry["variants"]
@@ -73,15 +70,15 @@ def accusation_model() -> LoadedModel:
     assert metrics["holdout"] > 30 and 0 < metrics["mean_confidence"] <= 1
     assert {c["label"] for c in metrics["per_class"]} == {"accusation", "insult", "neutral"}
     blob = dump_artifact(pipeline, name="accusation", version=1, glossary=g, trained_at="t")
-    return LoadedModel.from_artifact("row", load_artifact(blob))  # round trip
+    return LoadedModel.from_artifact("row", load_artifact(blob))
 
 
 def test_predict_explain_and_surface_forms(accusation_model):
     label, conf, scores, why = accusation_model.predict("rod belek, hetha NASSAB w sarrak!")
     assert label == "accusation" and conf == scores["accusation"] and 0 < conf <= 1
     assert list(scores) == sorted(scores, key=lambda k: -scores[k])
-    assert "NASSAB" in why  # shown as the user wrote it
-    assert not {"w", "el", "hetha"} & set(why)  # no stopwords as reasons
+    assert "NASSAB" in why
+    assert not {"w", "el", "hetha"} & set(why)
     assert accusation_model.tag == "accusation@v1"
 
 

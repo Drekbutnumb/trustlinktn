@@ -1,5 +1,3 @@
-"""A device is named by browser and system read from its user agent (ACC-6)."""
-
 import pytest
 
 from app.services.account.devices import describe_device
@@ -39,14 +37,14 @@ CHROME_OS = CHROME_WINDOWS.replace("Windows NT 10.0; Win64; x64", "X11; CrOS x86
     ("agent", "browser", "system"),
     [
         (CHROME_WINDOWS, "Chrome", "Windows"),
-        (EDGE_WINDOWS, "Edge", "Windows"),  # Edge also says Chrome and Safari
+        (EDGE_WINDOWS, "Edge", "Windows"),
         (OPERA_WINDOWS, "Opera", "Windows"),
         (FIREFOX_WINDOWS, "Firefox", "Windows"),
         (SAFARI_MAC, "Safari", "macOS"),
-        (CHROME_ANDROID, "Chrome", "Android"),  # an Android phone also says Linux
+        (CHROME_ANDROID, "Chrome", "Android"),
         (SAMSUNG_ANDROID, "Samsung Internet", "Android"),
         (SAFARI_IPHONE, "Safari", "iOS"),
-        (CHROME_IPAD, "Chrome", "iOS"),  # an iPad also says Mac OS X
+        (CHROME_IPAD, "Chrome", "iOS"),
         (FIREFOX_LINUX, "Firefox", "Linux"),
         (CHROME_OS, "Chrome", "ChromeOS"),
         ("TrustLinkTN/1.2 (Android 14)", "TrustLinkTN", "Android"),

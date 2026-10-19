@@ -1,18 +1,3 @@
-"""`GET /me/store/audience`: who saw the store's products, in numbers (DSH-5).
-
-Read from `product_views` (one row per viewer, product and place, deduped; see `views.py`):
-- people = different `viewer_key`s; views = rows; interactions = the actions below;
-- places (where it was seen), governorates (where the readers are), hours of the day (Tunis);
-- actions of the period: saves of its products, "utile" on its posts, shares of its posts, questions
-  under its products, new followers;
-- its community posts of the period with their owner numbers (SPG-6);
-- deltas against the period before (in %, followers in units).
-
-Hard rules: numbers only, never who looked; a place or a governorate that counts fewer than
-`audience_min_people` (5) people is `under_five` and shows no number (the views and opens of a
-place go with it: a single view would give the person away). Nothing here is the trust score.
-"""
-
 import uuid
 from datetime import datetime
 
@@ -45,8 +30,8 @@ from app.services.store_analysis.common import (
 from app.services.store_page.common import labels
 from app.services.store_page.owner import owner_numbers
 
-KINDS = ("save", "useful", "share", "question", "follow")  # the order of the drawing
-USEFUL = ("upvote", "helpful")  # the reactions that say "utile" under a post
+KINDS = ("save", "useful", "share", "question", "follow")
+USEFUL = ("upvote", "helpful")
 
 
 class AudienceService:
@@ -54,7 +39,6 @@ class AudienceService:
         self.s = session
 
     async def audience(self, user: User, days: int | None) -> StoreAudienceOut:
-        """`404 no_store`, `403 store_not_verified`, `422 invalid_period`."""
         ref = await require_my_verified_store(self.s, user)
         period = await resolve_period(self.s, days)
         pid = ref.profile.id
@@ -83,8 +67,6 @@ class AudienceService:
             actions=[AudienceActionOut(kind=k, n=actions[k]) for k in KINDS],
             posts=await self._posts(pid, period),
         )
-
-    # ---------- what the views say ----------
 
     async def _totals(self, pid: uuid.UUID, start: datetime, end: datetime) -> tuple[int, int]:
         people, views = (
@@ -179,11 +161,7 @@ class AudienceService:
         }
         return [AudienceHourOut(hour=h, views=counted.get(h, 0)) for h in range(24)]
 
-    # ---------- what readers did ----------
-
     async def _actions(self, pid: uuid.UUID, start: datetime, end: datetime) -> dict[str, int]:
-        """What readers did in [start, end): saved a product, found a post useful, shared a post,
-        asked a question under a product, followed the store. Counts, never who."""
         products = select(Product.id).where(Product.profile_id == pid)
         posts = select(Post.id).where(Post.store_profile_id == pid, Post.removed_at.is_(None))
         when = (Reaction.created_at >= start, Reaction.created_at < end)
@@ -207,7 +185,7 @@ class AudienceService:
                     ProductComment.product_id.in_(products),
                     ProductComment.kind == "question",
                     ProductComment.parent_id.is_(None),
-                    ProductComment.store_profile_id.is_(None),  # a store's own words are not asked
+                    ProductComment.store_profile_id.is_(None),
                     ProductComment.status == "visible",
                     ProductComment.removed_at.is_(None),
                     ProductComment.created_at >= start,
@@ -239,7 +217,6 @@ class AudienceService:
         return await self.s.scalar(select(func.count()).where(StoreFollow.profile_id == pid)) or 0
 
     async def _posts(self, pid: uuid.UUID, period: Period) -> list[AudiencePostOut]:
-        """The store's visible posts of the period, newest first, with the owner's numbers."""
         limit = int(await get_setting(self.s, "audience_posts_max"))
         posts = list(
             await self.s.scalars(

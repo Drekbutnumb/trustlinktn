@@ -1,15 +1,3 @@
-"""The home's Litiges side, the platform's part (build map section 3, HOME-3, HOME-4, HOME-7):
-the week's counts on the platform, what changed at the stores a reader follows, and the guided
-tours an account has seen. The reader's own part is services/home.py.
-
-Counts only and public facts: nothing here lists a person, a number, a buyer or a delivery agent.
-Store news reads the public rules of each kind of fact: the public projection's
-(services/public_disputes.py) for disputes, so a private, pulled-back or dismissed claim never
-shows; the Marché's (services/catalogue/visibility.py) for products, so a draft, a paused or
-removed product, or a store that is not open, never shows; the store's facts record's
-(services/store_page/facts.py) for its finished orders, counted, never a buyer.
-"""
-
 import json
 import re
 import uuid
@@ -39,7 +27,7 @@ from app.services.public_disputes import PublicDisputes, activity_sql, listed_sq
 from app.services.settings import get_setting
 
 WEEK_DAYS = 7
-WEEK_CACHE_KEY = "home:week:v1:{day}"  # the version is in the key: change the shape, bump it
+WEEK_CACHE_KEY = "home:week:v1:{day}"
 NEWS_KINDS = (
     "dispute_new",
     "dispute_answered",
@@ -50,16 +38,11 @@ NEWS_KINDS = (
     "product_back",
     "order_milestone",
 )
-# The product history's events that are news for a follower (ProductEvent kinds).
 _PRICE_EVENTS = ("price_changed", "promo_started")
 _BACK_EVENT = "back_in_stock"
-_NEWS_POOL = 500  # product rows read before they are grouped and cut
-# A promotion that starts with the first publication is the new product, not a price change.
+_NEWS_POOL = 500
 _SAME_MOMENT = timedelta(minutes=5)
 TOUR_KEY = re.compile(r"^[a-z0-9][a-z0-9.\-]{0,47}$")
-
-
-# ---------- HOME-3: the week on the platform ----------
 
 
 @dataclass
@@ -73,12 +56,10 @@ class WeekDay:
 class WeekStats:
     from_date: date
     to_date: date
-    filed: int  # claims filed in the 7 Tunis days (every kind, counted, never listed)
-    # First answers whose time ran out in the 7 days, and how many came in time: the app shows
-    # answered_in_time / answers_due as a share.
+    filed: int
     answers_due: int
     answered_in_time: int
-    resolved: int  # settled by both sides in the 7 days
+    resolved: int
     days: list[WeekDay]
 
 
@@ -110,8 +91,6 @@ def _decode(raw: str) -> WeekStats:
 
 
 async def week_stats(session: AsyncSession, redis: Redis) -> WeekStats:
-    """The last 7 Tunis days on the platform, cached a few minutes (setting
-    home_week_cache_seconds). A damaged cache entry is recomputed."""
     today = tunis_today()
     key = WEEK_CACHE_KEY.format(day=today.isoformat())
     cached = await redis.get(key)
@@ -195,9 +174,6 @@ async def _compute_week(session: AsyncSession, today: date) -> WeekStats:
     )
 
 
-# ---------- HOME-4: what changed at the stores I follow ----------
-
-
 @dataclass
 class NewsProduct:
     id: uuid.UUID
@@ -207,31 +183,20 @@ class NewsProduct:
 @dataclass
 class NewsItem:
     store: StoreRef
-    # dispute_new | dispute_answered | dispute_resolved | dispute_decided | product_new |
-    # product_price | product_back | order_milestone
     kind: str
     at: datetime
-    link: str | None  # the website path it opens (null: a store without a page here)
-    case_number: str | None = None  # dispute_*
-    product: NewsProduct | None = None  # product_*: the product (product_new: the newest)
-    # product_new: products put online that Tunis day; order_milestone: the store's Nth finished
-    # order (delivered and received), the same count as its facts record
+    link: str | None
+    case_number: str | None = None
+    product: NewsProduct | None = None
     count: int | None = None
-    price_old: Decimal | None = None  # product_price: from
-    price_new: Decimal | None = None  # product_price: to
+    price_old: Decimal | None = None
+    price_new: Decimal | None = None
     currency: str | None = None
 
 
 async def store_news(
     session: AsyncSession, crypto: IdentifierCrypto, user: User, days: int
 ) -> list[NewsItem]:
-    """What moved in the last `days` days at the stores the reader follows, newest first, at
-    most `home_news_max_items`:
-    - their public disputes: one went public, the store answered, both sides settled, a
-      moderator decided (the store, the code and the time: the thread has the rest);
-    - their Marché products: put online (one item per store and Tunis day, with how many), a new
-      price or a promotion (from, to), back in stock (the newest of each, per product);
-    - their finished orders: one item per store, the count it reached (its facts record's)."""
     limit = int(await get_setting(session, "home_news_max_items"))
     max_stores = int(await get_setting(session, "home_following_max_stores"))
     followed = list(
@@ -262,9 +227,8 @@ async def _dispute_news(
     refs: dict[uuid.UUID, StoreRef],
     since: datetime,
 ) -> list[NewsItem]:
-    """The listed disputes' moves (public ones only)."""
     disputes = PublicDisputes(session, crypto)
-    store_of: dict[uuid.UUID, uuid.UUID] = {}  # a store's identifiers (earlier names too) -> it
+    store_of: dict[uuid.UUID, uuid.UUID] = {}
     for profile in await session.scalars(select(Profile).where(Profile.id.in_(followed))):
         for identifier_id in await disputes.store_identifiers(profile):
             store_of.setdefault(identifier_id, profile.id)
@@ -325,7 +289,6 @@ async def _dispute_news(
 
 
 def _money(raw) -> Decimal | None:
-    """A price kept in a product's history ("89.000"), or None."""
     if raw is None:
         return None
     try:
@@ -340,8 +303,6 @@ async def _product_news(
     refs: dict[uuid.UUID, StoreRef],
     since: datetime,
 ) -> list[NewsItem]:
-    """The followed stores' public products: put online (grouped per store and Tunis day), a new
-    price or a promotion, back in stock (the newest of each kind, per product)."""
     out: list[NewsItem] = []
     fresh = (
         await session.execute(
@@ -366,7 +327,7 @@ async def _product_news(
         store = refs.get(profile_id)
         if store is None:
             continue
-        product_id, name, at = rows[0]  # the newest of that day
+        product_id, name, at = rows[0]
         several = len(rows) > 1 and store.slug is not None
         out.append(
             NewsItem(
@@ -408,7 +369,7 @@ async def _product_news(
             continue
         online = put_online.get(product_id)
         if kind == "promo_started" and online is not None and abs(at - online) <= _SAME_MOMENT:
-            continue  # the promotion it was put online with: the new product says it
+            continue
         seen.add((product_id, news))
         item = NewsItem(
             store, news, at, f"/products/{product_id}", product=NewsProduct(product_id, name)
@@ -427,8 +388,6 @@ async def _product_news(
 async def _store_members(
     session: AsyncSession, followed: list[uuid.UUID]
 ) -> dict[uuid.UUID, uuid.UUID]:
-    """Every profile a followed store's facts are read over (its cluster in the identity graph:
-    its earlier handles, the same account elsewhere) -> the followed store. Two queries."""
     member_of = {profile_id: profile_id for profile_id in followed}
     cluster_of = dict(
         (
@@ -460,9 +419,6 @@ async def _order_news(
     refs: dict[uuid.UUID, StoreRef],
     since: datetime,
 ) -> list[NewsItem]:
-    """A followed store whose orders finished in the window (delivered, the buyer said she
-    received it, or the timer did): one item, the count it reached and when (the newest one).
-    The same rule and the same profiles as its facts record, counted, never a buyer."""
     member_of = await _store_members(session, followed)
     recent = (
         await session.execute(
@@ -504,9 +460,6 @@ async def _order_news(
     return out
 
 
-# ---------- HOME-7: guided tours ----------
-
-
 def check_tour_key(key: str) -> str:
     if not TOUR_KEY.fullmatch(key):
         raise ValidationFailedError("invalid tour key", code="invalid_tour_key")
@@ -524,7 +477,6 @@ async def seen_tours(session: AsyncSession, user: User) -> list[str]:
 
 
 async def mark_tour_seen(session: AsyncSession, user: User, key: str) -> None:
-    """The account has seen this tour. Idempotent (the first time stays). No commit."""
     await session.execute(
         insert(UserTour)
         .values(user_id=user.id, key=check_tour_key(key))
@@ -533,7 +485,6 @@ async def mark_tour_seen(session: AsyncSession, user: User, key: str) -> None:
 
 
 async def reset_tour(session: AsyncSession, user: User, key: str) -> None:
-    """Replay: the tour counts as not seen again. Idempotent. No commit."""
     await session.execute(
         delete(UserTour).where(
             and_(UserTour.user_id == user.id, UserTour.key == check_tour_key(key))

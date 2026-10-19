@@ -2,11 +2,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Keyboard key hint (drawing: `Ctrl` + `V` in the scanner field, 1px line border, mono, faint).
- * `leading-[normal]` = the font's natural line height, as drawn (key about 22px tall);
- * Tailwind's `leading-normal` would be 1.5.
- */
 export function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd

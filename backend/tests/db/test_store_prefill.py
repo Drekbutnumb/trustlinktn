@@ -1,9 +1,3 @@
-"""STO-8 "Remplir depuis ma page": the proposal from the latest reading of a verified store's page
-(real DB, storage, snapshot service and image index; the browser is a fake that returns the page).
-Who may ask, what is proposed and from where, that nothing is saved, the cleaning and hashtag
-rules, the logo taken as a picture of the store's own, and the new reading asked through the
-outbox when there is none or it is old."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -30,7 +24,7 @@ LOGO = f"{API}/me/store/prefill/logo"
 DETAILS = f"{API}/me/store/details"
 PHONES = iter(f"2{n:07d}" for n in range(4700000, 4800000))
 PICTURE = "https://cdn.example.test/page/profile.jpg"
-RSQ = "\N{RIGHT SINGLE QUOTATION MARK}"  # how Facebook writes "J'aime"
+RSQ = "\N{RIGHT SINGLE QUOTATION MARK}"
 PAGE = (
     f"Jasmin Déco. 2 345 mentions J{RSQ}aime · 12 en parlent. Coussins, nappes et rideaux "
     "brodés à la main à Sousse. Commandes en message ☎ 20 000 000 #faitmain #broderie #sousse"
@@ -44,7 +38,6 @@ def err(r) -> dict:
 
 @pytest.fixture
 def store(signup, verified_stores):
-    """A verified store with a page elsewhere (Instagram): (headers, user id, profile)."""
 
     async def _store():
         headers, user_id = await signup(next(PHONES))
@@ -65,7 +58,6 @@ async def read_page(
     result: str = "ok",
     html: bytes = b"<html></html>",
 ) -> Snapshot:
-    """The worker's reading of the page (fake browser), with its picture indexed."""
 
     async def fetch(url: str) -> PageFetch:
         return PageFetch(
@@ -110,32 +102,24 @@ async def reading_jobs(session, profile: Profile) -> int:
     )
 
 
-# ---------- who ----------
-
-
 async def test_who_may_ask(api, signup, sms, session, mail):
     assert (await api.get(PREFILL)).status_code == 401
     buyer, _ = await signup(next(PHONES))
     r = await api.get(PREFILL, headers=buyer)
     assert r.status_code == 404 and err(r)["code"] == "no_store"
 
-    # a page whose ownership is not proven yet
     attempt, _ = await signup(
         next(PHONES), account_type="store", store_url="https://www.instagram.com/lin.fil.tn/"
     )
     for r in (await api.get(PREFILL, headers=attempt), await api.post(LOGO, headers=attempt)):
         assert r.status_code == 403 and err(r)["code"] == "store_not_verified"
 
-    # a store born here has no page elsewhere to read, even once verified
     native = bearer(await verified_native(api, sms, session, mail, next(PHONES), "Atelier Nour"))
     for r in (await api.get(PREFILL, headers=native), await api.post(LOGO, headers=native)):
         assert r.status_code == 409 and err(r)["code"] == "no_page_elsewhere"
     unverified = bearer(await born_here(api, sms, next(PHONES), "Atelier Salma"))
     r = await api.get(PREFILL, headers=unverified)
     assert r.status_code == 403 and err(r)["code"] == "store_not_verified"
-
-
-# ---------- the proposal ----------
 
 
 async def test_a_proposal_from_the_page_and_nothing_is_saved(api, store, session, test_bucket):
@@ -171,7 +155,6 @@ async def test_a_proposal_from_the_page_and_nothing_is_saved(api, store, session
     assert body["logo"]["source"] == "page_picture" and body["logo"]["url"].startswith("http")
     assert body["expires_in"] > 0
 
-    # the button only proposes: the details are untouched, no change logged, no reading asked
     details = (await api.get(DETAILS, headers=headers)).json()
     assert details["tagline"] is None and details["categories"] == []
     assert details["hashtags"] == [] and details["logo"] is None
@@ -180,7 +163,6 @@ async def test_a_proposal_from_the_page_and_nothing_is_saved(api, store, session
     )
     assert await reading_jobs(session, profile) == 0
 
-    # what was proposed passes the details' own rules when the store saves it
     r = await api.patch(
         DETAILS,
         json={
@@ -194,7 +176,6 @@ async def test_a_proposal_from_the_page_and_nothing_is_saved(api, store, session
 
 
 async def test_the_bio_in_the_page_source_comes_first(api, store, session, test_bucket):
-    """TikTok ships the profile in the page: its bio is read again from the saved HTML."""
     headers, _, profile = await store()
     data = (
         '{"__DEFAULT_SCOPE__": {"webapp.user-detail": {"statusCode": 0, "userInfo": {"user": '
@@ -217,7 +198,7 @@ async def test_the_bio_in_the_page_source_comes_first(api, store, session, test_
     assert body["tagline"]["source"] == "page_bio"
     assert body["hashtags"] == {"value": ["lin", "robe"], "source": "page_bio", "left_out": 0}
     assert body["categories"]["value"] == ["fashion"]
-    assert body["logo"] is None  # no picture on that page
+    assert body["logo"] is None
 
 
 async def test_hashtags_follow_the_shop_rules_and_the_limit(api, store, session, test_bucket):
@@ -232,7 +213,6 @@ async def test_hashtags_follow_the_shop_rules_and_the_limit(api, store, session,
     )
     body = (await api.get(PREFILL, headers=headers)).json()
     assert body["tagline"]["value"] == "Robes cousues à Tunis, petites séries."
-    # a label word refused, one over the limit of 2
     assert body["hashtags"] == {
         "value": ["lin", "robe"],
         "source": "page_description",
@@ -280,12 +260,9 @@ async def test_a_page_with_nothing_of_its_own(api, store, session, test_bucket):
     assert body["hashtags"] is None and body["logo"] is None
 
 
-# ---------- the logo ----------
-
-
 async def test_the_page_picture_becomes_my_logo_only_when_kept(api, store, session, test_bucket):
     headers, user_id, profile = await store()
-    r = await api.post(LOGO, headers=headers)  # no reading yet
+    r = await api.post(LOGO, headers=headers)
     assert r.status_code == 404 and err(r)["code"] == "page_picture_not_found"
     await read_page(session, test_bucket, profile, picture=make_image(seed=9, size=(500, 500)))
 
@@ -296,18 +273,13 @@ async def test_the_page_picture_becomes_my_logo_only_when_kept(api, store, sessi
     media = await session.get(Media, uuid.UUID(taken["id"]))
     assert media.uploader_user_id == uuid.UUID(user_id) and media.status == "ready"
     assert media.mime == "image/jpeg" and media.thumb_key
-    # taking it again gives the same picture; the details still have no logo
     assert (await api.post(LOGO, headers=headers)).json()["id"] == taken["id"]
     assert (await api.get(DETAILS, headers=headers)).json()["logo"] is None
 
     r = await api.patch(DETAILS, json={"logo_media_id": taken["id"]}, headers=headers)
     assert r.status_code == 200, r.text
     assert r.json()["logo"]["id"] == taken["id"]
-    # a store with a logo is not offered the page's picture again
     assert (await api.get(PREFILL, headers=headers)).json()["logo"] is None
-
-
-# ---------- a new reading ----------
 
 
 async def test_no_reading_yet_asks_for_one_once(api, store, session, test_bucket):
@@ -318,9 +290,8 @@ async def test_no_reading_yet_asks_for_one_once(api, store, session, test_bucket
         body = r.json()
         assert body["state"] == "reading" and body["refreshing"] is True
         assert body["snapshot_id"] is None and body["tagline"] is None
-    assert await reading_jobs(session, profile) == 1  # the second ask waits for the first
+    assert await reading_jobs(session, profile) == 1
 
-    # the worker reads the page: the proposal is there
     await read_page(session, test_bucket, profile)
     body = (await api.get(PREFILL, headers=headers)).json()
     assert body["state"] == "ready" and body["refreshing"] is False
@@ -339,7 +310,7 @@ async def test_an_old_reading_is_proposed_and_a_new_one_asked(api, store, sessio
 
     body = (await api.get(PREFILL, headers=headers)).json()
     assert body["state"] == "ready" and body["refreshing"] is True
-    assert body["tagline"]["value"] == LINE  # never waited for
+    assert body["tagline"]["value"] == LINE
     assert await reading_jobs(session, profile) == 1
 
 
@@ -347,18 +318,12 @@ async def test_a_page_that_could_not_be_read_lately(api, store, session, test_bu
     headers, _, profile = await store()
     await read_page(session, test_bucket, profile, description=None, result="blocked")
     body = (await api.get(PREFILL, headers=headers)).json()
-    # read an hour ago (store_snapshot_min_hours): no new reading asked, nothing to propose
     assert body["state"] == "unavailable" and body["refreshing"] is False
     assert body["last_result"] == "blocked"
     assert await reading_jobs(session, profile) == 0
 
 
-# ---------- the demo ----------
-
-
 async def test_the_demo_reading_of_jasmin_deco(api, store, session, test_bucket):
-    """app/demo/store_prefill.py through the real services: what "Remplir depuis ma page"
-    proposes to Jasmin Déco in the live demo."""
     from app.demo.seed import JASMIN
     from app.demo.store_prefill import build_store_prefill
 

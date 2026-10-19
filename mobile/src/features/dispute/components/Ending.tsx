@@ -1,9 +1,3 @@
-/**
- * How the dispute ended (website `EndingBlock`, drawing "the ending"): a seal, the outcome as a
- * fact ("Résolu : remboursement", "Réponse avec des preuves contraires"), the moderator's written
- * reason, four facts, and for a party the appeal (once, another moderator decides). And the thread
- * card's footer line (website `ThreadFooter`).
- */
 import { View } from "react-native";
 
 import { Button, Icon, Text } from "@/components/ui";
@@ -182,7 +176,6 @@ export function EndingBlock({
   );
 }
 
-/** Where the dispute stands, the one fact that matters now, and the case number with the version shown. */
 export function ThreadFooter({ view, asPublic }: { view: ThreadView; asPublic: boolean }) {
   const t = useTranslations("dispute");
   const words = useOutcomeWords();

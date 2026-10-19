@@ -16,11 +16,6 @@ import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
 import { ValueField } from "./fields";
 import { SettingHistory } from "./SettingHistory";
 
-/**
- * One setting opened: the right input for its value (with its unit), its default, what changes
- * before saving, "back to default" (confirmed), and its history from the log. Ctrl+Enter saves,
- * D asks to go back to the default.
- */
 export function SettingEditor({
   setting,
   onSettings,

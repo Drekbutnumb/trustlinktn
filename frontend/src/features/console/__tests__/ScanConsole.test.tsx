@@ -20,14 +20,11 @@ import {
   UNKNOWN_STORE,
 } from "./fixtures";
 
-// The console links with next-intl's Link: pretend we are on the French landing page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/", useParams: () => ({ locale: "fr" }) };
 });
 
-// No network: `GET /reference` answers from the fixture, `POST /lookup/store` is injected per test.
-// `GET /health` (asked after a server-side failure) says "healthy" unless a test says otherwise.
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return {
@@ -50,7 +47,6 @@ type Props = {
   lookup?: (url: string, options: { signal?: AbortSignal }) => Promise<StoreLookup>;
   onReset?: () => void;
   onExample?: (request: ScanRequest) => void;
-  /** Rendered before the console (a paste box the page moves focus to). */
   before?: ReactNode;
 };
 
@@ -108,8 +104,6 @@ describe("ScanConsole: idle", () => {
       expect(within(aside).getByText(title)).toBeInTheDocument();
     }
     expect(within(aside).getByText("Essayer :")).toBeInTheDocument();
-    // The only chip that scans a store with reports says it is a demo (reported parties are
-    // never suggested).
     const reported = within(aside).getByRole("button", { name: "boutique signalée (démo)" });
     expect(reported.textContent).toContain(fr.common.demo);
     expect(within(aside).getByRole("button", { name: "sans signalement" })).toBeInTheDocument();
@@ -123,8 +117,6 @@ describe("ScanConsole: idle", () => {
     const aside = screen.getByRole("complementary", { name: "Rapport acheteur" });
     expect(within(aside).getByText("Signalements examinés uniquement")).toBeInTheDocument();
     expect(within(aside).getByText("Connexion et boutique vérifiée")).toBeInTheDocument();
-    // The chip puts a seeded buyer's full number (one with reports) in the box: it says "démo",
-    // like the reported store of buyer mode (reported parties are never suggested).
     const buyer = within(aside).getByRole("button", { name: "un numéro d'acheteur (démo)" });
     expect(buyer.textContent).toContain(fr.common.demo);
   });
@@ -147,8 +139,6 @@ describe("ScanConsole: scanning -> report", () => {
     expect(aside).toHaveAttribute("data-phase", "scanning");
     expect(within(aside).getByText("Analyse")).toBeInTheDocument();
     expect(within(aside).getByText("Plateforme et identifiant reconnus")).toBeInTheDocument();
-    // The busy element is the scanning block, never an ancestor of the status region:
-    // assistive technologies may drop updates owned by a busy element (ARIA 1.2).
     const status = within(aside).getByRole("status");
     expect(status).toHaveTextContent("Scan en cours : tiktok.com/@bestdeals.tn.demo");
     expect(aside).not.toHaveAttribute("aria-busy");
@@ -158,7 +148,6 @@ describe("ScanConsole: scanning -> report", () => {
     expect(status.closest("[aria-busy='true']")).toBeNull();
 
     await advance(STEP_MS);
-    // Step 1 states only what the browser knows (the platform), nothing about the answer.
     expect(within(aside).getByText("TikTok reconnu")).toBeInTheDocument();
     expect(within(aside).queryByText(/identifiant permanent/)).not.toBeInTheDocument();
     await advance(STEP_MS);
@@ -172,13 +161,10 @@ describe("ScanConsole: scanning -> report", () => {
       "Rapport prêt : Signalements corroborés",
     );
 
-    // Header: canonical display, platform tag, former name, seen since (joined with " · ").
     expect(aside.querySelector("[data-slot='handle']")).toHaveTextContent(
       "tiktok: @bestdeals.tn.demo",
     );
     expect(within(aside).getByRole("button", { name: "Copier l'identifiant" })).toBeInTheDocument();
-    // The clock is a <time> introduced by hidden text, never an aria-label on a generic span
-    // (ARIA prohibits naming generic elements; where honoured it would replace the digits).
     expect(within(aside).getByText("Heure locale")).toHaveClass("sr-only");
     expect(within(aside).queryByLabelText("Heure locale")).not.toBeInTheDocument();
     expect(within(aside).queryByLabelText("Identifiant de la boutique")).not.toBeInTheDocument();
@@ -194,14 +180,12 @@ describe("ScanConsole: scanning -> report", () => {
     );
     expect(within(aside).queryByText(/vous avez collé/)).not.toBeInTheDocument();
 
-    // Facts tab: level chip + sentence, claim types, four tiles, identity tree.
     expect(within(aside).getByRole("tablist", { name: "Rapport" })).toBeInTheDocument();
     expect(within(aside).getByRole("tab", { name: "Faits" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(within(aside).getByText("Signalements corroborés")).toBeInTheDocument();
-    // The count is `reviewed_total` (claims): the sentence never presents it as reporters.
     expect(
       within(aside).getByText(
         "3 signalements examinés, de sources indépendantes, confirmés par un modérateur",
@@ -226,7 +210,6 @@ describe("ScanConsole: scanning -> report", () => {
     expect(tree).toHaveTextContent("bestdeals.demo");
     expect(tree).toHaveTextContent("ancien nom de la page");
 
-    // Actions: full report (store link in the query), WhatsApp share, permalink line, scan id.
     const full = within(aside).getByRole("link", { name: /rapport complet/i });
     expect(full).toHaveAttribute("href", "/check?q=tiktok.com%2F%40bestdeals.tn.demo");
     const share = within(aside).getByRole("link", { name: "Partager sur WhatsApp" });
@@ -237,12 +220,10 @@ describe("ScanConsole: scanning -> report", () => {
     expect(shareText).toContain(
       "TrustLinkTN · tiktok: @bestdeals.tn.demo · Signalements corroborés",
     );
-    // The facts of the share text are the four tiles, in the tiles' order.
     expect(shareText).toContain(
       "0/3 réponses · 0 commande reçue · 1 changement de nom · 4/4 photos vues sur d'autres boutiques",
     );
     expect(shareText).toContain("?q=tiktok.com%2F%40bestdeals.tn.demo");
-    // Permalink line: the URL (decoded, the only part that may be cut) then "· faits seulement".
     expect(aside.querySelector("[data-slot='permalink']")).toHaveTextContent(
       /\?q=tiktok\.com\/@bestdeals\.tn\.demo$/,
     );
@@ -250,34 +231,28 @@ describe("ScanConsole: scanning -> report", () => {
     expect(within(aside).getByText(/^scan #[a-z2-9]{5} · /)).toBeInTheDocument();
     expectNoLabels();
 
-    // Replies and history tabs.
     fireEvent.click(within(aside).getByRole("tab", { name: "Réponses" }));
     expect(within(aside).getByText("0 réponse sur 3")).toBeInTheDocument();
     expect(
       within(aside).getByText("Fenêtre de réponse de 14 jours pour chaque signalement."),
     ).toBeInTheDocument();
-    // Statuses and outcomes read the same way (same casing after the count).
     expect(
       within(aside).getByText(
         "3 · sans réponse (pas définitif : une réponse tardive rouvre le dossier)",
       ),
     ).toBeInTheDocument();
     expect(within(aside).getByText("3 · sans réponse")).toBeInTheDocument();
-    // Three claims closed as not answered: a late reply reopens them.
     expect(within(aside).getByText(/La boutique peut encore répondre/)).toBeInTheDocument();
     fireEvent.click(within(aside).getByRole("tab", { name: "Historique" }));
     expect(within(aside).getByText("Première fois vue sur TrustLinkTN")).toBeInTheDocument();
-    // Drawing: the month starts with a capital ("Mai 2026").
     expect(within(aside).getByText("Mai 2026")).toBeInTheDocument();
     expect(aside.querySelector("[data-history='renamed']")).toHaveTextContent(
       "Renommée : bestdeals.demo → bestdeals.tn.demo",
     );
-    // Drawing: "niveau Corroborés" (the level map's short label), not the chip's long one.
     const reviewedRow = within(aside).getByText(/3 signalements examinés · niveau/);
     expect(reviewedRow).toHaveTextContent("3 signalements examinés · niveau Corroborés");
     expect(reviewedRow).not.toHaveTextContent("Signalements corroborés");
 
-    // "Nouveau scan" goes back to idle.
     fireEvent.click(within(aside).getByRole("button", { name: "Nouveau scan" }));
     expect(aside).toHaveAttribute("data-phase", "idle");
     expect(within(aside).getByText("EN ATTENTE")).toBeInTheDocument();
@@ -289,9 +264,6 @@ describe("ScanConsole: scanning -> report", () => {
     const status = within(consoleEl()).getByRole("status");
     expect(status).toHaveTextContent("Scan en cours : tiktok.com/@bestdeals.tn.demo");
 
-    // Step 1 turns active at STEP_MS; the region names it once it has settled, without the
-    // input (a link read again at every step would bury the result). Each tick is advanced
-    // to on its own: the render that arms the delay commits when the `act` scope ends.
     await advance(STEP_MS);
     expect(status).toHaveTextContent("Scan en cours : tiktok.com/@bestdeals.tn.demo");
     await advance(STEP_ANNOUNCE_MS);
@@ -307,8 +279,6 @@ describe("ScanConsole: scanning -> report", () => {
     await advance(STEP_ANNOUNCE_MS);
     expect(status).toHaveTextContent("Scan en cours — IA : preuves lues, photos comparées");
 
-    // The last step ("Rapport prêt") is active while the answer is awaited: not named early,
-    // the result message covers it.
     await advance(STEP_MS - STEP_ANNOUNCE_MS);
     await advance(STEP_ANNOUNCE_MS);
     expect(status).toHaveTextContent("Scan en cours — IA : preuves lues, photos comparées");
@@ -322,7 +292,6 @@ describe("ScanConsole: scanning -> report", () => {
     fireEvent.click(screen.getByRole("button", { name: "sans signalement" }));
     const aside = consoleEl();
 
-    // The AI log line says what the answer holds (0 photos, 0 reviewed), not "page enregistrée".
     await advance(STEP_MS * 3);
     expect(
       within(aside).getByText("IA : aucune photo indexée · aucun signalement examiné"),
@@ -331,7 +300,6 @@ describe("ScanConsole: scanning -> report", () => {
 
     await advance(MIN_THEATRE_MS);
     expect(aside).toHaveAttribute("data-phase", "empty");
-    // Black on the grey tier colour in both themes (white on `--faint` was 3.15:1 in dark mode).
     const emptyChip = within(aside).getByText("Aucun signalement pour l'instant");
     expect(emptyChip).toHaveClass("bg-tier-none", "text-black");
     expect(emptyChip).not.toHaveClass("text-white");
@@ -339,12 +307,10 @@ describe("ScanConsole: scanning -> report", () => {
       within(aside).getByText("Nouvelle sur notre radar — ça ne veut pas dire sans risque."),
     ).toBeInTheDocument();
     expect(within(aside).getByText(/Rien sur le dossier pour l'instant/)).toBeInTheDocument();
-    // `POST /lookup/store` registers nothing: no "first seen today", no "page recorded".
     expect(within(aside).queryByText(/première fois vue/)).not.toBeInTheDocument();
     expect(within(aside).queryByText(/vue depuis/)).not.toBeInTheDocument();
     expect(within(aside).queryByText(/enregistrée|indexées/)).not.toBeInTheDocument();
     expect(within(aside).getByText("Instagram")).toBeInTheDocument();
-    // "Ajoutez votre reçu": the store's full report with the proof-of-purchase window open.
     expect(within(aside).getByRole("link", { name: /ajoutez votre reçu/i })).toHaveAttribute(
       "href",
       `/check?q=${encodeURIComponent("instagram.com/nouvelle.boutique.demo")}&receipt=1`,
@@ -394,7 +360,6 @@ describe("ScanConsole: scanning -> report", () => {
   });
 
   it("a report without any indexed photo never logs 'photos comparées'", async () => {
-    // facebook.com/electro.bizerte.demo: 3 claims under review, no photo indexed.
     renderConsole({
       lookup: vi.fn().mockResolvedValue({
         ...UNKNOWN_STORE,
@@ -419,7 +384,6 @@ describe("ScanConsole: scanning -> report", () => {
   });
 
   it("scanned by a former handle: the headline shows the current one, the meta says what was pasted", async () => {
-    // Real answer for tiktok.com/@bestdeals.demo: `display` names the typed (old) handle.
     renderConsole({
       lookup: vi.fn().mockResolvedValue({ ...CORROBORATED, display: "tiktok: @bestdeals.demo" }),
       request: { input: "tiktok.com/@bestdeals.demo", kind: "link", platform: "tiktok", nonce: 1 },
@@ -434,11 +398,9 @@ describe("ScanConsole: scanning -> report", () => {
       "vous avez collé l'ancien nom bestdeals.demo · vue depuis mai 2026",
     );
     expect(within(aside).queryByText("ancien nom bestdeals.demo")).not.toBeInTheDocument();
-    // The identity tree still puts the current handle on top of the former one.
     const tree = aside.querySelector("[data-slot='identity-tree']");
     expect(tree).toHaveTextContent("bestdeals.tn.demo");
     expect(tree).toHaveTextContent("ancien nom de la page");
-    // The permalink and the share text keep what the visitor typed.
     expect(within(aside).getByRole("link", { name: /rapport complet/i })).toHaveAttribute(
       "href",
       "/check?q=tiktok.com%2F%40bestdeals.demo",
@@ -451,7 +413,6 @@ describe("ScanConsole: scanning -> report", () => {
   });
 
   it("one reporter with several reviewed claims: the count is claims, the source is named", async () => {
-    // `single_report` with reviewed_total 2 (two claims, one independent group).
     renderConsole({
       lookup: vi.fn().mockResolvedValue({
         ...RESOLVED,
@@ -587,7 +548,6 @@ describe("ScanConsole: gates and unknown input", () => {
 
   it("buyer mode: plain text is 'Entrée non reconnue'", () => {
     renderConsole({ request: { input: "bestdeals", nonce: 1 } });
-    // The title and the live announcer both carry the sentence.
     expect(within(consoleEl()).getAllByText("Entrée non reconnue").length).toBeGreaterThan(0);
   });
 });
@@ -647,7 +607,6 @@ describe("ScanConsole: keyboard focus", () => {
 describe("ScanConsole: phone layout (landing-mobile.dc.html)", () => {
   const desktopMatchMedia = window.matchMedia;
 
-  /** A phone-width viewport: only the console's phone query matches. */
   function phoneMatchMedia(query: string): MediaQueryList {
     const noop = () => {};
     return {
@@ -692,7 +651,6 @@ describe("ScanConsole: phone layout (landing-mobile.dc.html)", () => {
       "Rapport prêt : Signalements corroborés",
     );
 
-    // The card: eyebrow, mono handle, "Plateforme · ancien nom", chip + one line of facts.
     const card = aside.querySelector("[data-slot='last-scan']");
     expect(card).not.toBeNull();
     expect(within(aside).getByText("Dernier scan")).toBeInTheDocument();
@@ -702,10 +660,8 @@ describe("ScanConsole: phone layout (landing-mobile.dc.html)", () => {
     expect(within(aside).getByText("TikTok · ancien nom bestdeals.demo")).toBeInTheDocument();
     const chip = within(aside).getByText("Signalements corroborés");
     expect(chip.closest("[data-tier]")).toHaveAttribute("data-tier", "corroborated");
-    // Claims are counted (the API gives no reporter groups): never the drawing's "indépendants".
     expect(within(aside).getByText("3 signalements examinés · 0 réponse")).toBeInTheDocument();
 
-    // Two 44 px actions with the desktop's links; nothing of the desktop console frame.
     expect(within(aside).getByRole("link", { name: "Rapport complet" })).toHaveAttribute(
       "href",
       "/check?q=tiktok.com%2F%40bestdeals.tn.demo",
@@ -738,13 +694,10 @@ describe("ScanConsole: phone layout (landing-mobile.dc.html)", () => {
     const aside = consoleEl();
     expect(aside).toHaveAttribute("data-layout", "compact");
     expect(within(aside).getByText("En examen final")).toBeInTheDocument();
-    // Nothing reviewed: replies are counted on reviewed reports, so the line stops there.
     expect(within(aside).getByText("1 signalement en examen")).toBeInTheDocument();
     expect(within(aside).queryByText(/0 réponse/)).not.toBeInTheDocument();
-    // No former name: the meta line is the platform alone.
     expect(within(aside).getByText("Instagram")).toBeInTheDocument();
 
-    // Settled by agreement without a thread reply: the settlement is named next to the replies.
     rerender({ request: { input: "instagram.com/chic.store.demo", nonce: 2 } });
     await advance(MIN_THEATRE_MS);
     expect(within(aside).getByText("Résolu à l'amiable")).toBeInTheDocument();
@@ -815,7 +768,6 @@ describe("ScanConsole: errors", () => {
   });
 
   it("rate limited for a long time: the wait is said in minutes, then in seconds", async () => {
-    // The backend's window is one hour: `retry_after_seconds` can be far above a minute.
     const lookup = vi
       .fn()
       .mockRejectedValue(
@@ -868,8 +820,6 @@ describe("ScanConsole: errors", () => {
     expect(within(aside).queryByText("code internal_error")).not.toBeInTheDocument();
   });
 
-  // `link_unresolved` only says "nothing matched this link": a share link, or a Tayara listing
-  // the backend cannot tie to a seller. The API never says the page is private or unreachable.
   it.each([
     ["a share link", "vm.tiktok.com/ZMabc123", "tiktok: https://vm.tiktok.com/ZMabc123"],
     ["a Tayara listing", "tayara.tn/item/12345", "tayara: listing 12345"],

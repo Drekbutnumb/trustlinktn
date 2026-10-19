@@ -36,17 +36,6 @@ import { Block, Failure, Hint, LinkShell, Loading, Notice, Rows, StoreHead, Tick
 
 type MoveError = (typeof ORDER_ERRORS)[number] | "failed";
 
-/**
- * `/o/<token>` (api map 3.6, the website's OrderLinkScreen): the link of the WhatsApp message a
- * store sends from its order book. The order as the link shows it (`GET /public/orders/{token}`:
- * reference, store, items, total, payment, delivery company, state; never the buyer's own data),
- * then what the buyer can do: "Confirmer ma commande", and once the parcel left "Je l'ai reçue" /
- * "Je ne l'ai pas reçue". The moves need the sign-in with the order's number: a guest goes to the
- * sign-in with `?next=` back to this link and `?do=<move>`, and the move happens on the way back.
- * "Pas reçue" opens the claim window started from this order; "reçue" offers the review (on the
- * order's screen). On the phone: the first move sits in the footer, pull to refresh reads the
- * order again.
- */
 export function OrderLinkScreen({ token }: { token: string }) {
   const t = useTranslations("publicLinks.order");
   const order = useOnce(token, publicOrder);
@@ -117,7 +106,6 @@ function OrderView({
   const run = useCallback(
     async (move: OrderMove) => {
       if (!isSignedIn) {
-        // the sign-in replaces this screen and comes back to the link with the move to make
         router.replace(signInHref(orderLinkWithMove(token, move)) as Href);
         return;
       }
@@ -143,8 +131,6 @@ function OrderView({
     [isSignedIn, onChange, token],
   );
 
-  // Back from the sign-in with `?do=<move>`: make the move the buyer clicked, once, and drop the
-  // param (a reload must not make it again). After the render, not inside the effect's body.
   const ran = useRef(false);
   useEffect(() => {
     if (ran.current || auth.status === "unknown" || !pending) return;
@@ -158,7 +144,6 @@ function OrderView({
     return () => clearTimeout(id);
   }, [auth.status, isSignedIn, order, pending, run]);
 
-  // Signed in as the buyer: this order in "Mes commandes" (the review, the claim, the follow-up).
   const knows = isSignedIn && (order.buyer_confirmed || order.buyer_answer !== null);
   useEffect(() => {
     if (!knows) return;

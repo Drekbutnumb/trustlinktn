@@ -1,9 +1,4 @@
 // @vitest-environment node
-/**
- * The monitor's pure helpers: the illustrative scramble of the number (the drawing's `hash()`,
- * docs/design/signup-desktop.dc.html), the live number, the SMS digits (only what was typed),
- * the platform names and the step counters of the header and the footer.
- */
 import { describe, expect, it } from "vitest";
 
 import {
@@ -19,7 +14,6 @@ import {
 } from "../components/monitor/data";
 import { scramble, SCRAMBLE_PLACEHOLDER } from "../components/monitor/scramble";
 
-/** The drawing's function, copied verbatim: the port must print the same string. */
 function drawingHash(text: string): string {
   let out = "";
   for (let k = 0; k < 6; k++) {

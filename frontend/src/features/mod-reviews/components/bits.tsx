@@ -18,7 +18,6 @@ import {
   type Part,
 } from "../data";
 
-/** A card's head, as on "Ma boutique": the section's dot, the mono kicker, a rule fading out. */
 export function CardHead({ children, end }: { children: ReactNode; end?: ReactNode }) {
   return (
     <div className="mb-2 flex items-center gap-2.5">
@@ -35,7 +34,6 @@ export function CardHead({ children, end }: { children: ReactNode; end?: ReactNo
   );
 }
 
-/** A card of the opened case. */
 export function Box({
   title,
   end,
@@ -60,7 +58,6 @@ export function Box({
   );
 }
 
-/** Stars as on the store's reviews (warn colour, the empty ones faded). */
 export function Stars({ n, size = 12 }: { n: number | null; size?: number }) {
   const t = useTranslations("modReviews");
   if (n == null) return <span className="text-[12px] text-muted">{t("noStars")}</span>;
@@ -77,7 +74,6 @@ export function Stars({ n, size = 12 }: { n: number | null; size?: number }) {
   );
 }
 
-/** How long it waits, coloured after the thresholds of data.ts. */
 export function Age({ at, now, className }: { at: string; now: number; className?: string }) {
   const format = useFormatter();
   const level = ageLevel(at, now);
@@ -98,7 +94,6 @@ export function Age({ at, now, className }: { at: string; now: number; className
   );
 }
 
-/** A full date and its relative time. */
 export function When({ at, now }: { at: string; now: number }) {
   const format = useFormatter();
   return (
@@ -111,7 +106,6 @@ export function When({ at, now }: { at: string; now: number }) {
   );
 }
 
-/** An id, short in mono, with a copy button (the whole id goes to the clipboard). */
 export function CopyId({ id, label }: { id: string; label: string }) {
   const t = useTranslations("modReviews");
   const [done, setDone] = useState(false);
@@ -144,7 +138,6 @@ export function CopyId({ id, label }: { id: string; label: string }) {
   );
 }
 
-/** A key cap of the section (letters from data.ts, Enter / Esc translated). */
 export function KeyCap({
   action,
   part,
@@ -164,7 +157,6 @@ export function KeyCap({
   );
 }
 
-/** The words of an API error: the section's own, else `errors.codes`, else a generic line. */
 export function useErrorWords(): (e: unknown) => string {
   const t = useTranslations("modReviews");
   const codes = useTranslations("errors.codes");
@@ -177,7 +169,6 @@ export function useErrorWords(): (e: unknown) => string {
   };
 }
 
-/** A failed list: one line (403 says the pages are for staff), a retry. */
 export function QueueError({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
   const t = useTranslations("modReviews");
   const words = useErrorWords();
@@ -203,7 +194,6 @@ export function QueueError({ error, onRetry }: { error: ApiError; onRetry: () =>
   );
 }
 
-/** Placeholder rows while a list loads. */
 export function ListSkeleton({ grid }: { grid?: boolean }) {
   return grid ? (
     <div className="grid grid-cols-3 gap-2 p-3" aria-hidden>
@@ -226,7 +216,6 @@ export function ListSkeleton({ grid }: { grid?: boolean }) {
   );
 }
 
-/** Placeholder of the opened case. */
 export function CaseSkeleton() {
   return (
     <div className="flex flex-col gap-4 p-5" aria-hidden>
@@ -237,7 +226,6 @@ export function CaseSkeleton() {
   );
 }
 
-/** One filter chip with its count, as on the other lists of the app. */
 export function FilterChip({
   on,
   onClick,
@@ -271,7 +259,6 @@ export function FilterChip({
   );
 }
 
-/** The search inside a loaded list. */
 export function ListSearch({
   value,
   onChange,

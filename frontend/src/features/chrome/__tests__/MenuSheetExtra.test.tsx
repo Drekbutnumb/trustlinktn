@@ -5,8 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderChrome, settleCommunities } from "./helpers";
 import { SiteHeader } from "../components/SiteHeader";
 
-// Same environment as SiteHeader.test.tsx: a chosen path, no network, reduced motion and a
-// synchronous requestAnimationFrame (the sheet is a modal layer of the shared overlay core).
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/", useParams: () => ({ locale: "fr" }) };
@@ -59,13 +57,11 @@ describe("SiteHeader menuExtra (phone menu sheet)", () => {
       />,
     );
     const menuButton = screen.getByRole("button", { name: "Menu" });
-    // Nothing of it outside the sheet.
     expect(screen.queryByRole("button", { name: "Assistant" })).not.toBeInTheDocument();
 
     fireEvent.click(menuButton);
     const sheet = await screen.findByRole("dialog", { name: "Menu" });
     const extra = within(sheet).getByRole("button", { name: "Assistant" });
-    // After the primary links, before the account block.
     const nav = within(sheet).getByRole("navigation", { name: "Navigation principale" });
     const signUp = within(sheet).getByRole("link", { name: "Créer un compte" });
     expect(nav.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

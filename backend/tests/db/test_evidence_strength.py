@@ -1,8 +1,3 @@
-"""Evidence strength levels from the automatic checks (services/evidence_strength.py): a file that
-shows the claim's own facts is level 2, a suspect file stays level 1, a TrustLinkTN receipt of the
-reported store is level 3; the trust score takes the claim's best level. The same rule for a
-store with a page elsewhere and a store born here (one receipt registry)."""
-
 import uuid
 
 import pytest
@@ -36,7 +31,6 @@ def s3():
 
 @pytest.fixture
 def no_type_model(monkeypatch):
-    """The claim-type model pinned (as in test_ai_fasttrack): the checks are deterministic."""
 
     async def fixed(session, text, **kw):
         return internal.Prediction("different_product", 0.91, ["plastic", "leather"], "t@v1")
@@ -45,7 +39,6 @@ def no_type_model(monkeypatch):
 
 
 async def levels(session, claim_id) -> dict[str, int]:
-    """{evidence kind: level} of the claimant's files."""
     rows = await session.execute(
         select(Evidence.kind_code, Evidence.strength_level)
         .join(ClaimEntry, ClaimEntry.id == Evidence.entry_id)
@@ -72,9 +65,8 @@ async def test_files_showing_the_claims_facts_are_consistent(
     claim = await checked(session, claim_id)
 
     got = await levels(session, claim_id)
-    assert got["chat_screenshot"] == 2  # the reported number is read in it
-    assert got["item_photo"] == 1  # nothing in it confirms the claim
-    # the score weighs the claim by its best file
+    assert got["chat_screenshot"] == 2
+    assert got["item_photo"] == 1
     assert await TrustScoreService(session)._strength(claim) == 2
 
 
@@ -96,9 +88,6 @@ async def test_a_reused_file_stays_self_submitted(
 async def test_a_receipt_of_the_reported_store_is_verifiable(
     api, signup, session, s3, test_bucket, verified_stores
 ):
-    """A buyer of a store with a page elsewhere: its order-book receipt, read in her file,
-    raises the file to level 3 (the same registry as a Marché receipt); another store's
-    receipt does not."""
     owner, owner_id = await signup(OWNER)
     store = await verified_stores.add(owner_id)
     other, other_id = await signup(OTHER_OWNER)
@@ -127,7 +116,6 @@ async def test_a_receipt_of_the_reported_store_is_verifiable(
     r = await api.post("/api/v1/claims", json=body, headers=buyer)
     assert r.status_code == 201, r.text
     claim_id = uuid.UUID(r.json()["id"])
-    # what the reading found in each file (the OCR's own text)
     read = (f"Reçu n° {ours} · 199,500 DT", f"Reçu {theirs}", "Bonjour, toujours rien reçu")
     for ev_id, written in zip(ids, read, strict=True):
         await session.execute(
@@ -138,5 +126,5 @@ async def test_a_receipt_of_the_reported_store_is_verifiable(
 
     got = await levels(session, claim_id)
     assert got["listing_screenshot"] == 3
-    assert got["item_photo"] == 1  # another store's receipt proves nothing here
+    assert got["item_photo"] == 1
     assert await TrustScoreService(session)._strength(claim) == 3

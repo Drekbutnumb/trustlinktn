@@ -1,14 +1,3 @@
-"""How claims end. Outcomes are facts about what happened, never verdicts.
-
-- Resolved outcomes (refunded, replaced, misunderstanding...): one side proposes,
-  the other side must accept. One side alone can never close a claim (sides, not
-  users: two representatives of one company are the same side).
-- Contested outcomes ("Answered...") only once the respondent has answered (disputed);
-  dismissals at any stage. Set by a moderator with a written reason (appeals in step 9).
-- Unanswered: set by the system when the response window passes (worker). Not final:
-  a late response reopens it (threads), and a moderator can still record an outcome.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -27,7 +16,6 @@ from app.services.inbox import notify_user
 from app.services.parties import party_role, party_user_ids
 from app.services.permissions import is_staff
 
-# Only claims a moderator has let through can be closed by the parties.
 OPEN_STATUSES = ("awaiting_response", "disputed")
 MODERATOR_STATUS = {"contested": "closed_by_moderation", "dismissed": "removed_by_moderation"}
 
@@ -40,7 +28,6 @@ class ClaimNotOpenError(AppError):
 async def notify_parties(
     s: AsyncSession, claim: Claim, kind: str, payload: dict, sides=("claimant", "respondent")
 ) -> None:
-    """In-app notice to the given sides (the respondent only for public claims)."""
     parties = await party_user_ids(s, claim)
     for side in sides:
         if side == "respondent" and claim.visibility != "public":
@@ -81,8 +68,6 @@ class OutcomeService:
             .with_for_update()
         )
 
-    # ---------- mutual resolution ----------
-
     async def propose(
         self, user: User, claim_id: uuid.UUID, outcome_code: str, note: str | None
     ) -> ClaimResolution:
@@ -95,7 +80,7 @@ class OutcomeService:
         if existing:
             if existing.proposed_role != role:
                 raise AppError("answer the other party's proposal first", code="resolution_pending")
-            existing.cancelled_at = datetime.now(UTC)  # replacing my side's proposal
+            existing.cancelled_at = datetime.now(UTC)
             await self.s.flush()
 
         resolution = ClaimResolution(
@@ -128,7 +113,7 @@ class OutcomeService:
 
     async def accept(self, user: User, claim_id: uuid.UUID, resolution_id: uuid.UUID) -> Claim:
         claim, resolution, role = await self._open_proposal_for_party(user, claim_id, resolution_id)
-        if resolution.proposed_role == role:  # sides, not users (several representatives)
+        if resolution.proposed_role == role:
             raise ForbiddenError("the other party must accept", code="own_proposal")
         if claim.status not in OPEN_STATUSES:
             raise ClaimNotOpenError("this claim can't be resolved right now")
@@ -146,12 +131,9 @@ class OutcomeService:
         return claim
 
     async def decline(self, user: User, claim_id: uuid.UUID, resolution_id: uuid.UUID) -> None:
-        """Either party can withdraw or refuse an open proposal."""
         _, resolution, _ = await self._open_proposal_for_party(user, claim_id, resolution_id)
         resolution.cancelled_at = datetime.now(UTC)
         await self.s.flush()
-
-    # ---------- moderator ----------
 
     async def set_by_moderator(
         self, moderator: User, claim_id: uuid.UUID, outcome_code: str, reason: str
@@ -161,7 +143,6 @@ class OutcomeService:
         claim = await self.s.get(Claim, claim_id, with_for_update=True)
         if claim is None:
             raise NotFoundError("claim not found")
-        # A system "Not answered" can still be corrected (e.g. manipulated evidence found).
         system_unanswered = claim.status == "unanswered" and claim.outcome_set_by is None
         if claim.outcome_code is not None and not system_unanswered:
             raise ClaimNotOpenError("outcome already recorded (changes go through appeals)")

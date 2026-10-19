@@ -1,9 +1,3 @@
-/**
- * The store chip and the numbers on the tabs (`GET /me/store/tab-counts`, as the website's frame):
- * one call shared by every "Ma boutique" screen, fresh for 10 seconds, asked again on pull to refresh
- * and after an action that changes a number (`refreshDashboardCounts()`), forgotten when another
- * account signs in.
- */
 import { useEffect, useSyncExternalStore } from "react";
 
 import { api, createResource, unwrap, type components } from "@/lib/api";
@@ -21,12 +15,10 @@ const headResource = createResource<DashHead>(() =>
   }),
 );
 
-/** Ask the numbers again (after confirming an order, answering a review...). */
 export function refreshDashboardCounts(): Promise<DashHead | null> {
   return headResource.reload().catch(() => null);
 }
 
-/** The head of the signed-in store (`ownerId` = the account's id), loaded when `enabled`. */
 export function useDashHead(enabled: boolean, ownerId: string | null): DashHead | null {
   const state = useSyncExternalStore(
     headResource.subscribe,

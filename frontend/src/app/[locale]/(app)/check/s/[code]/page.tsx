@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("shared") };
 }
 
-/** What "Partager" on a store's report copies: its neutral preview, open to guests. */
 export default async function Page({ params }: PageProps) {
   const { locale, code } = await params;
   setRequestLocale(locale);

@@ -1,16 +1,5 @@
-// SYNCED FROM frontend/src/features/signin/components/sms/useCodeChallenge.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
 "use client";
 
-/**
- * The number -> SMS code part shared by the "Code SMS" tab and "Mot de passe oublié": the
- * number as typed, the send (`requestOtp` / `passwordResetStart`), the six-digit code sent by
- * itself at the 6th digit, and what the API answers: `otp_invalid` with
- * `details.attempts_left` (red boxes, cleared after a moment), `otp_locked` (a new code is
- * needed), `rate_limited` with its countdown, `no_account` (the code was right but the number
- * has no account: offer sign-up). Answers that come back after the visitor moved on (changed
- * the number, left the screen) are dropped.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { toApiError } from "@/lib/api";
@@ -18,30 +7,21 @@ import { toApiError } from "@/lib/api";
 import { cleanCode, CODE_LENGTH, editedPhone, isValidPhone, toE164 } from "./phone";
 import type { CodeState } from "./types";
 
-/** The backend's attempts per code (the API says the real number after a wrong one). */
 const MAX_ATTEMPTS = 5;
-/** How long a wrong code stays on screen before the boxes clear. */
 export const WRONG_CODE_MS = 1300;
 
 export interface ChallengeState {
   step: "phone" | "code";
-  /** National digits, as typed (0 to 8). */
   digits: string;
   sending: boolean;
-  /** Error of the number step (send refused). */
   phoneError: string | null;
   code: string;
   codeState: CodeState;
   attemptsLeft: number;
-  /** Error of the code step (resend refused, `no_account`, network...). */
   codeError: string | null;
-  /** When the code stops working (ms epoch), from `expires_in`. */
   expiresAt: number | null;
-  /** `expires_in` of the last send, in seconds ("5 minutes"). */
   ttlSeconds: number | null;
-  /** End of a `rate_limited` wait (ms epoch) when the API said when to retry. */
   rateLimitedUntil: number | null;
-  /** The number step came back from the code step: focus the field. */
   phoneFocus: boolean;
 }
 
@@ -61,17 +41,13 @@ const INITIAL: ChallengeState = {
 };
 
 export interface CodeChallengeOptions {
-  /** Sends the code; resolves with `expires_in` (seconds). */
   send: (e164: string) => Promise<{ expires_in: number }>;
-  /** Checks the code and moves the flow on; throws the API error when refused. */
   verify: (e164: string, code: string) => Promise<void>;
 }
 
 export interface CodeChallenge {
   state: ChallengeState;
-  /** The number is complete (8 digits, Tunisian). */
   phoneValid: boolean;
-  /** `+216…` once complete, else null. */
   e164: string | null;
   setPhone: (raw: string, caret: number | null) => void;
   send: () => Promise<void>;
@@ -89,8 +65,6 @@ export function useCodeChallenge({ send, verify }: CodeChallengeOptions): CodeCh
     optionsRef.current = { send, verify };
   });
 
-  // A generation number: an answer for an older generation (number changed, code resent,
-  // screen left) is dropped.
   const generation = useRef(0);
   const wrongTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearWrongTimer = () => {

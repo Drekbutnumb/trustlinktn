@@ -1,7 +1,3 @@
-/**
- * Moderation › Système: every call of the section, through the typed client (administrators only,
- * except the two public reference reads a moderator gets in read-only).
- */
 import { api, unwrap, type components } from "@/lib/api";
 
 import type { WordListId } from "./lists-data";
@@ -27,8 +23,6 @@ export type AdminUser = S["UserOut"];
 export type Reference = S["ReferenceOut"];
 export type JobStateParam = "all" | "waiting" | "parked" | "failing";
 
-/* ---- settings ---- */
-
 export const listSettings = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/settings", { signal }));
 
@@ -37,8 +31,6 @@ export const setSetting = (key: string, value: Setting["value"]) =>
 
 export const resetSetting = (key: string) =>
   unwrap(api.DELETE("/api/v1/admin/settings/{key}", { params: { path: { key } } }));
-
-/* ---- lookup lists ---- */
 
 export const listClaimTypes = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/claim-types", { signal }));
@@ -58,7 +50,6 @@ export const listEvidenceKinds = (signal?: AbortSignal) =>
 export const saveEvidenceKind = (code: string, body: EvidenceKindIn) =>
   unwrap(api.PUT("/api/v1/admin/evidence-kinds/{code}", { params: { path: { code } }, body }));
 
-/** One of the other lists (report reasons, platforms, roles...): its rules and every row. */
 export const listWordList = (list: WordListId, signal?: AbortSignal) =>
   unwrap(
     api.GET("/api/v1/admin/lists/{list_key}", { params: { path: { list_key: list } }, signal }),
@@ -71,8 +62,6 @@ export const saveWordRow = (list: WordListId, code: string, body: WordRowIn) =>
       body,
     }),
   );
-
-/* ---- carriers ---- */
 
 export const listCarriers = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/carriers", { signal }));
@@ -95,11 +84,8 @@ export const removeRepresentative = (code: string, userId: string) =>
     }),
   );
 
-/** The public facts of the active carriers (claims against them, delivery stats). */
 export const publicCarriers = (signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/lookup/carriers", { signal }));
-
-/* ---- jobs, stats, log ---- */
 
 export const listJobs = (state: JobStateParam, limit: number, signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/jobs", { params: { query: { state, limit } }, signal }));
@@ -134,11 +120,8 @@ export const readAudit = (q: AuditQuery, signal?: AbortSignal) =>
     }),
   );
 
-/** One account, for the names of the people in the log (who changed what). */
 export const getAdminUser = (id: string, signal?: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/users/{user_id}", { params: { path: { user_id: id } }, signal }));
-
-/* ---- tools ---- */
 
 export const sendWhatsAppTest = (body: { phone: string; template: string; lang: string }) =>
   unwrap(api.POST("/api/v1/admin/whatsapp/test", { body }));

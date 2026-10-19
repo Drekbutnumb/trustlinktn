@@ -1,10 +1,5 @@
 @startuml
 !include ../style.iuml
-' Deployment for the live demonstration and the path of a background job (chapter 2, Figure "c2-deployment").
-' Sources: README.md (demo-start.cmd), docker-compose.yml, mobile/README.md, frontend/next.config.ts
-' (/api/v1 forwarded), app/core/config.py (providers), app/services/outbox.py (dispatcher every 3 s,
-' job id outbox:<row>:<run>, 5 runs at most), app/workers/main.py, app/services/auth.py (codes sent by the API).
-' The three external systems share one cloud to keep the figure readable at the page's width.
 left to right direction
 skinparam linetype polyline
 skinparam nodesep 30

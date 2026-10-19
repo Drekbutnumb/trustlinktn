@@ -1,30 +1,3 @@
-"""External AI providers behind one internal interface: `complete()`.
-
-    result = await complete(session, task="translate", prompt_version="v1",
-                            system=..., user=..., json_schema={...})
-    if result is None: ...fall back to internal models / rules...
-
-- Providers are tried in the order of setting `ai_provider_order` (default Gemini -> Groq
-  -> OpenRouter, all free tiers). A provider without an API key (config) is skipped; one
-  over its budget or cooling down after a failure is skipped too (see budget.py).
-- Answers are cached in `ai_cache` by sha256(task|version|system|user|schema): the same
-  question never costs twice, and a rehearsed demo replays even without network.
-- Every answer (cached or not) is logged in `ai_predictions` (model, latency).
-- Never raises on provider errors (timeouts, quota, bad JSON): returns None when no
-  provider is configured or none answered. Callers always have a fallback.
-- Writes (cache row, prediction log) join the caller's transaction: the caller commits.
-
-Content from users and evidence is DATA: put it in `prompts.data_block()` and build
-system prompts with `prompts.render()` (the guardrail tells the model to ignore
-instructions inside data blocks).
-
-Images (vision): `complete(..., images=[(bytes, mime), ...])`. Gemini reads them inline;
-Groq / OpenRouter use the vision model of setting `ai_vision_models` (a provider without
-one there is skipped for image calls). The cache key includes each image's sha256.
-
-Adding a provider = one adapter in ADAPTERS + its key/model in config.
-"""
-
 import base64
 import hashlib
 import json
@@ -53,29 +26,23 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class ProviderResult:
-    text: str  # the raw answer
-    data: Any | None  # parsed JSON when a json_schema was given, else None
-    provider: str  # gemini | groq | openrouter
+    text: str
+    data: Any | None
+    provider: str
     model: str
     cached: bool
     latency_ms: int
-    prediction_id: uuid.UUID | None = None  # the ai_predictions row of this output
+    prediction_id: uuid.UUID | None = None
 
 
 class ProviderError(Exception):
-    """A provider call failed. cooldown: skip this provider for a while (quota, outage,
-    bad key); otherwise the failure is specific to this request (e.g. unparseable JSON)."""
-
     def __init__(self, message: str, cooldown: bool = False, long: bool = False):
         super().__init__(message)
         self.cooldown = cooldown
-        self.long = long  # misconfiguration (401/403): cool down much longer
+        self.long = long
 
 
-# ---------------------------------------------------------------------------- adapters
-
-
-Images = list[tuple[bytes, str]]  # (file bytes, mime type)
+Images = list[tuple[bytes, str]]
 
 
 class Adapter(Protocol):
@@ -116,8 +83,6 @@ def _raise_for_status(name: str, response: httpx.Response) -> None:
 
 
 class GeminiAdapter:
-    """Google AI Studio (Gemini API, generateContent)."""
-
     name = "gemini"
     url = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
@@ -132,12 +97,10 @@ class GeminiAdapter:
     ):
         config: dict[str, Any] = {
             "temperature": 0.2,
-            # Flash models "think" inside the output budget: leave room for it.
             "maxOutputTokens": max_tokens + extra_tokens,
         }
         if json_mode:
             config["responseMimeType"] = "application/json"
-        # Images first, then the text (Google's advice for single-image prompts).
         parts: list[dict[str, Any]] = [
             {"inlineData": {"mimeType": mime, "data": _b64(data)}} for data, mime in images or []
         ]
@@ -166,8 +129,6 @@ class GeminiAdapter:
 
 @dataclass
 class OpenAICompatibleAdapter:
-    """Chat Completions API (Groq, OpenRouter)."""
-
     name: str
     url: str
     key_field: str
@@ -184,7 +145,7 @@ class OpenAICompatibleAdapter:
         self, client, *, key, model, system, user, json_mode, max_tokens, extra_tokens, images=None
     ):
         content: str | list[dict[str, Any]] = user
-        if images:  # vision models: text + images as base64 data URLs
+        if images:
             content = [{"type": "text", "text": user}] + [
                 {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{_b64(data)}"}}
                 for data, mime in images
@@ -228,7 +189,6 @@ ADAPTERS: dict[str, Adapter] = {
     ),
 }
 
-# Tests swap the HTTP layer (httpx.MockTransport); None = real network.
 _transport: httpx.AsyncBaseTransport | None = None
 
 
@@ -238,19 +198,14 @@ def use_transport(transport: httpx.AsyncBaseTransport | None) -> None:
 
 
 def configured_providers(settings: Settings | None = None) -> list[str]:
-    """Providers with an API key, in adapter order (the setting decides the call order)."""
     settings = settings or get_settings()
     return [name for name, a in ADAPTERS.items() if a.api_key(settings)]
 
 
 def enabled() -> bool:
-    """AI module on and at least one provider key: worth preparing an external call
-    (e.g. encoding an image). complete() still checks the runtime settings."""
     settings = get_settings()
     return settings.ai_enabled and bool(configured_providers(settings))
 
-
-# -------------------------------------------------------------------------------- JSON
 
 _FENCE = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$", re.IGNORECASE)
 _TYPES: dict[str, tuple[type, ...]] = {
@@ -265,9 +220,6 @@ _TYPES: dict[str, tuple[type, ...]] = {
 
 
 def strip_nul(value: Any) -> Any:
-    """NUL characters removed from every string (keys too) of a value. PostgreSQL
-    rejects them in TEXT and JSONB ("unsupported Unicode escape sequence"): one NUL in a
-    model answer would abort the caller's whole transaction."""
     if isinstance(value, str):
         return value.replace("\x00", "")
     if isinstance(value, dict):
@@ -278,8 +230,6 @@ def strip_nul(value: Any) -> Any:
 
 
 def parse_json(text: str) -> Any | None:
-    """The JSON object in a model answer (tolerates ```json fences and text around it).
-    NUL characters (also written as \\u0000 escapes) are removed from its strings."""
     cleaned = _FENCE.sub("", text.strip())
     try:
         return strip_nul(json.loads(cleaned))
@@ -294,8 +244,6 @@ def parse_json(text: str) -> Any | None:
 
 
 def conforms(value: Any, schema: dict) -> bool:
-    """Small JSON-schema check (type, properties, required, items, enum): enough to
-    refuse a malformed answer and try the next provider."""
     if "enum" in schema and value not in schema["enum"]:
         return False
     kinds = schema.get("type")
@@ -326,9 +274,6 @@ def json_instruction(schema: dict) -> str:
     )
 
 
-# ------------------------------------------------------------------------ cache + logs
-
-
 def image_hashes(images: Images | None) -> list[str]:
     return [hashlib.sha256(data).hexdigest() for data, _ in images or []]
 
@@ -348,7 +293,7 @@ def cache_key(
         user,
         json.dumps(schema, sort_keys=True) if schema else "",
     ]
-    if image_shas:  # text-only keys stay what they were (existing cache rows keep working)
+    if image_shas:
         parts += [f"image:{sha}" for sha in image_shas]
     return hashlib.sha256("|".join(parts).encode()).hexdigest()
 
@@ -359,7 +304,6 @@ def _output(text: str, data: Any | None, **extra: Any) -> dict[str, Any]:
 
 
 def new_id() -> uuid.UUID:
-    """A time-ordered UUIDv7 (like the database's uuidv7()), known before the insert."""
     return uuid7()
 
 
@@ -375,8 +319,6 @@ def log_prediction(
     target_type: str | None = None,
     target_id: uuid.UUID | None = None,
 ) -> AiPrediction:
-    """Appends one AI output to ai_predictions (caller's transaction). source: internal |
-    external | rules; model: "claim_type@v3", "gemini/<model>", "rules/<name>"..."""
     row = AiPrediction(
         id=new_id(),
         task=task[:32],
@@ -428,9 +370,6 @@ async def _store(
     )
 
 
-# ---------------------------------------------------------------------------- complete
-
-
 def _as_list(value: Any) -> list:
     return value if isinstance(value, list) else []
 
@@ -454,12 +393,6 @@ async def complete(
     redis: Redis | None = None,
     images: Images | None = None,
 ) -> ProviderResult | None:
-    """One answer from the first available external provider, or None (see module doc).
-
-    json_schema: the answer must be one JSON object matching it (checked; a malformed
-    answer counts as a failure and the next provider is tried). cache=False for answers
-    that carry personal context (e.g. the assistant with the user's own state).
-    images: [(bytes, mime)] for vision tasks; only providers with a vision model answer."""
     settings = get_settings()
     if not settings.ai_enabled:
         return None
@@ -490,7 +423,7 @@ async def complete(
     order = [p for p in _as_list(await get_setting(session, "ai_provider_order")) if p in ADAPTERS]
     providers = [p for p in order if ADAPTERS[p].api_key(settings)]
     vision = _as_dict(await get_setting(session, "ai_vision_models")) if images else {}
-    if images:  # "" = the provider's own model reads images; missing / null = it can't
+    if images:
         providers = [p for p in providers if isinstance(vision.get(p), str)]
     if not providers:
         return None
@@ -531,7 +464,7 @@ async def complete(
                     extra_tokens=extra_tokens,
                     **({"images": images} if images else {}),
                 )
-            text = strip_nul(text)  # before caching / logging / parsing (JSONB, TEXT)
+            text = strip_nul(text)
             data = None
             if json_schema is not None:
                 data = parse_json(text)
@@ -548,7 +481,7 @@ async def complete(
             if exc.cooldown:
                 await budget.cool_down(redis, name, cooldown * (10 if exc.long else 1))
             continue
-        except Exception as exc:  # unexpected answer shape: never break the caller
+        except Exception as exc:
             logger.warning("ai provider %s answered unexpectedly: %r", name, exc)
             await budget.record(redis, "error", name)
             continue
@@ -571,19 +504,16 @@ async def complete(
     return None
 
 
-# ------------------------------------------------------------------------------ status
-
-
 @dataclass
 class ProviderStatus:
     name: str
-    configured: bool  # has an API key
-    in_order: bool  # listed in setting ai_provider_order
+    configured: bool
+    in_order: bool
     model: str
     calls_today: int
     errors_today: int
     skipped_budget_today: int
-    used_today: int  # budget units used today (calls incl. failed ones)
+    used_today: int
     per_day: int | None
     per_minute: int | None
     cooling_down: bool
@@ -595,16 +525,15 @@ class AiStatus:
     external_enabled: bool
     order: list[str]
     providers: list[ProviderStatus]
-    any_available: bool  # at least one configured provider in the order, not cooling down
+    any_available: bool
     cache_hits_today: int
     cache_misses_today: int
-    cache_hit_rate: float | None  # today; None before any cached request
+    cache_hit_rate: float | None
     cache_entries: int
     cache_total_hits: int
 
 
 async def status(session: AsyncSession, redis: Redis | None = None) -> AiStatus:
-    """Provider status for the AI dashboard (configured, usage today, cache hit rate)."""
     settings = get_settings()
     redis = redis or budget.get_redis()
     order = [str(p) for p in _as_list(await get_setting(session, "ai_provider_order"))]

@@ -19,7 +19,6 @@ import {
 import { Meter } from "../bits";
 import { LabelName, useLabelWords } from "../names";
 
-/** A brief code of a `claim_brief` row in words (BRIEF_LOG_CODES), else null (the code shows). */
 export function useBriefCodeWords(task: string) {
   const t = useTranslations("modAi.predictions.briefCodes");
   return (code: string): string | null => {
@@ -28,10 +27,6 @@ export function useBriefCodeWords(task: string) {
   };
 }
 
-/**
- * Why the external AI left a claim to the moderator (a `fast_track` answer), in words; a reason
- * logged before the codes keeps the API's text, marked as such.
- */
 export function TeacherReasons({
   task,
   output,
@@ -69,7 +64,6 @@ export function TeacherReasons({
   );
 }
 
-/** One block of a case: a small title, then its content. */
 export function Block({
   title,
   children,
@@ -95,7 +89,6 @@ export function Block({
   );
 }
 
-/** The scores of every class, highest first (the first one is what the model proposed). */
 export function ScoreBars({ scores, model }: { scores: Score[]; model: string }) {
   if (!scores.length) return null;
   const top = scores[0]!.score;
@@ -115,10 +108,6 @@ export function ScoreBars({ scores, model }: { scores: Score[]; model: string })
   );
 }
 
-/**
- * The words that drove the answer (as the model gives them). `wordOf`: a code the page has words
- * for (the brief's codes), shown in words with the code as its title.
- */
 export function Words({
   words,
   wordOf,
@@ -147,7 +136,6 @@ export function Words({
   );
 }
 
-/** The automatic checks of a claim: passed, not passed, not run. */
 export function ChecksList({ value }: { value: unknown }) {
   const t = useTranslations("modAi.checks");
   const rows = checksOf(value);
@@ -191,7 +179,6 @@ export function ChecksList({ value }: { value: unknown }) {
   );
 }
 
-/** The type the checks propose for a claim (from the claim_type model), with its confidence. */
 export function TypeSuggestion({ value }: { value: unknown }) {
   const t = useTranslations("modAi.predictions");
   if (!value || typeof value !== "object") return null;
@@ -219,7 +206,6 @@ export function TypeSuggestion({ value }: { value: unknown }) {
   );
 }
 
-/** Every other fact of the output, as the API gives it (the brief's codes in words). */
 export function RestFacts({ output, task }: { output: Record<string, unknown>; task: string }) {
   const facts = useTranslations("modAi.predictions.facts");
   const wordOf = useBriefCodeWords(task);

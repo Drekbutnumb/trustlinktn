@@ -1,13 +1,3 @@
-"""Trace a code: the watermark printed on a buyer report -> who read it.
-
-`trace(code)` finds the lookup that showed the report (`lookups.watermark_code`) and tells staff:
-the account that checked and the store it ran then, when, which number (masked: the number's
-group opens in "Identités" for the rest), how many times this account checked that number, and
-its buyer checks against its orders over the trace window. The answer also says whether its buyer
-reports are revoked now and whether a flag of the nightly scan waits for it. Every trace is in
-the audit log (who traced which code). A code that matches nothing answers None.
-"""
-
 import re
 import uuid
 from dataclasses import dataclass
@@ -37,7 +27,6 @@ _CODE = re.compile(r"^[0-9A-Z]{4,16}$")
 
 
 def clean_code(raw: str | None) -> str | None:
-    """What staff typed (spaces, dashes, lower case, a leading #) -> the stored form, or None."""
     code = re.sub(r"[\s\-#·.]", "", (raw or "")).upper()
     return code if _CODE.match(code) else None
 
@@ -46,14 +35,14 @@ def clean_code(raw: str | None) -> str | None:
 class TraceResult:
     lookup: Lookup
     account: User | None
-    store: StoreLine | None  # the store the account ran when it checked
-    number_masked: str | None  # None: the number is not on file any more
+    store: StoreLine | None
+    number_masked: str | None
     number_identifier_id: uuid.UUID | None
     number_cluster_id: uuid.UUID | None
-    same_number_checks: int  # this account's buyer reports on this number, all time
+    same_number_checks: int
     numbers: AccountNumbers | None
-    revocation: UserSanction | None  # active now
-    flag: BuyerCheckFlag | None  # open now
+    revocation: UserSanction | None
+    flag: BuyerCheckFlag | None
 
 
 async def trace(
@@ -127,7 +116,6 @@ async def trace(
 
 
 async def active_revocation(session: AsyncSession, user_id: uuid.UUID) -> UserSanction | None:
-    """The account's active `buyer_checks_revoked` sanction (the newest), if any."""
     rows = await session.scalars(
         select(UserSanction)
         .where(UserSanction.user_id == user_id, UserSanction.kind == BUYER_CHECKS_REVOKED)

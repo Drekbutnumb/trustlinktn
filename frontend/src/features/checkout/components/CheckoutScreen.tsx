@@ -54,11 +54,6 @@ type Gov = { code: string; name: Names };
 type Axis = { code: string; values: { code: string; hex?: string | null; in_stock: boolean }[] };
 const GOV_KEY = "tl_market_gov";
 
-/**
- * The ordering page (docs/design/order-desktop.dc.html; build map ORD-2): a bare page in its own tab,
- * the four steps on the left, the order slip that fills itself on the right, the bar at the bottom.
- * One order = one store (`?store=<profile id>`, the basket's group). Nothing is paid here.
- */
 export function CheckoutScreen() {
   return (
     <RequireAuth fallback={<div className="min-h-dvh" />}>
@@ -82,7 +77,6 @@ function Checkout() {
     values: new Map(),
   });
   const [open, setOpen] = useState<Step | null>(null);
-  // the mode the buyer picked; the store's only mode counts as picked (see `mode` below)
   const [pickedMode, setMode] = useState<string | null>(null);
   const [gov, setGov] = useState<string | null>(null);
   const [city, setCity] = useState("");
@@ -98,7 +92,6 @@ function Checkout() {
   const [leaving, setLeaving] = useState(false);
   const leaveAsk = usePresence(leaving);
   const [now] = useState(() => Date.now());
-  // the store's level (from its products' answer), its other products, its shop for a pick-up
   const [storeTier, setStoreTier] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [others, setOthers] = useState<StoreProduct[] | null>(null);
@@ -106,7 +99,6 @@ function Checkout() {
   const name = (n: Names | undefined, code: string) =>
     n ? (n[locale as keyof Names] ?? n.fr) : code;
 
-  // Lists, and the governorate chosen on the Marché.
   useEffect(() => {
     const c = new AbortController();
     Promise.all([getStoreReference(c.signal), getCatalogueReference(c.signal)]).then(
@@ -126,13 +118,11 @@ function Checkout() {
     return () => c.abort();
   }, []);
 
-  // The basket for the governorate (fees and modes follow it).
   useEffect(() => {
     const c = new AbortController();
     getBasket(gov, c.signal).then(
       (b) => {
         setBasket(b);
-        // The page opens once on the first step not done; then only "Continuer" moves it.
         const g = b.groups.find((x) => x.store.profile_id === storeId) ?? b.groups[0];
         const ready = !!g && g.lines.every((l) => l.missing_options.length === 0 && l.in_stock);
         setOpen((o) => o ?? (ready ? "delivery" : "product"));
@@ -152,11 +142,8 @@ function Checkout() {
     delivered: boolean;
     delay_days: number | null;
   }[];
-  // A store with one way to deliver: it is chosen already, so the slip and the total (fee
-  // included) match the basket from the start.
   const mode = pickedMode ?? defaultMode(modes);
 
-  // Each product's options (to choose what is still missing, knowing the stock).
   const productIds = (group?.lines ?? []).map((l) => l.product.id).join(",");
   useEffect(() => {
     if (!productIds) return;
@@ -178,7 +165,6 @@ function Checkout() {
     return () => c.abort();
   }, [productIds]);
 
-  // "Ajouter un autre produit de <boutique>": its products on the Marché, once asked
   const groupStore = group?.store.profile_id ?? null;
   useEffect(() => {
     if (!addOpen || !groupStore) return;
@@ -187,7 +173,6 @@ function Checkout() {
     return () => c.abort();
   }, [addOpen, groupStore]);
 
-  // the shop's address and hours, for a pick-up
   const storeSlug = group?.store.slug ?? null;
   useEffect(() => {
     if (mode !== "pickup" || !storeSlug) return;
@@ -219,7 +204,6 @@ function Checkout() {
   const fee = mode === "pickup" ? "0" : (chosenMode?.fee ?? null);
   const total = totalOf(group?.subtotal ?? null, fee);
   const filled = slipFilled(state);
-  // what the step's button still waits for, said beside it while it is disabled
   const missing = missingOf(step, state);
   const expected =
     chosenMode?.delay_days !== null && chosenMode?.delay_days !== undefined
@@ -228,7 +212,6 @@ function Checkout() {
   const dayWord = expected ? format.dateTime(expected, { weekday: "long" }) : t("dayUnknown");
 
   const reload = () => getBasket(gov).then(setBasket, () => undefined);
-  /** The store's products one can still add: not in this order yet, in stock, orderable. */
   const addable = (list: StoreProduct[]) => {
     const already = new Set((group?.lines ?? []).map((l) => l.product.id));
     return list.filter((p) => !already.has(p.id) && !p.sold_out && p.orderable !== false);
@@ -274,9 +257,7 @@ function Checkout() {
   const leave = () => {
     try {
       window.close();
-    } catch {
-      /* not a tab this page opened */
-    }
+    } catch {}
     router.push(ROUTES.market);
   };
 
@@ -310,7 +291,6 @@ function Checkout() {
   if (!group) return <Bare onClose={leave} step={null} t={t} />;
 
   const firstOrder = group.blocked === "first_order_pending";
-  // a store paused or closed since the product went into the basket: nobody can order (ACC-8)
   const storeOff = group.blocked === "store_paused" || group.blocked === "store_closed";
   const blocked = firstOrder || storeOff;
 
@@ -420,7 +400,6 @@ function Checkout() {
             ) : null}
           </div>
 
-          {/* the order slip, filling itself */}
           <aside
             className="border-s border-dashed border-line-hi bg-panel p-5 max-[860px]:border-s-0 max-[860px]:border-t"
             aria-label={t("slip.k")}
@@ -531,7 +510,6 @@ function Checkout() {
         </div>
       </div>
 
-      {/* the bottom bar */}
       {!placed ? (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg">
           <div className="mx-auto flex w-[min(1100px,100%)] items-center gap-3 px-4 py-3">
@@ -770,7 +748,6 @@ function Checkout() {
                         try {
                           await addToBasket(p.id);
                           setAddOpen(false);
-                          // its options are chosen here: the page stays on "Le produit"
                           setOpen("product");
                           await reload();
                         } catch (e) {
@@ -853,9 +830,7 @@ function Checkout() {
                     setGov(e.target.value || null);
                     try {
                       window.localStorage.setItem(GOV_KEY, e.target.value);
-                    } catch {
-                      /* storage blocked */
-                    }
+                    } catch {}
                   }}
                   aria-label={t("governorate")}
                   className={INPUT}
@@ -1097,7 +1072,6 @@ function Checkout() {
 
 const INPUT = "h-10 w-full rounded-md border border-line bg-input px-3 text-[14px] text-text";
 
-/** The store's name, a link to its page in a new tab (this page is the order being written). */
 function StoreLink({ store }: { store: { name: string; slug?: string | null } }) {
   const t = useTranslations("checkout");
   if (!store.slug) return <span>{store.name}</span>;
@@ -1114,7 +1088,6 @@ function StoreLink({ store }: { store: { name: string; slug?: string | null } })
   );
 }
 
-/** The store's level as a dot in its tier colour (the evidence state, never a verdict). */
 function LevelDot({ tier }: { tier: string | null }) {
   const tiers = useTranslations("tiers");
   if (!tier || !(tier in TIER_LOOK)) return null;
@@ -1130,11 +1103,9 @@ function LevelDot({ tier }: { tier: string | null }) {
   );
 }
 
-/** "Lun.–sam. 10:00–18:00 · sur rendez-vous": the shop's week, its days in the reader's language. */
 function ShopHours({ hours }: { hours: StoreShop["hours"] }) {
   const t = useTranslations("checkout.pickup");
   const format = useFormatter();
-  // 5 January 2026 is a Monday: the week's days in order, named by the reader's locale
   const dayName = (d: Day) =>
     format.dateTime(new Date(2026, 0, 5 + WEEK.indexOf(d)), { weekday: "short" });
   const groups = hoursGroups((hours?.days ?? {}) as Partial<Record<Day, string[][]>>);
@@ -1147,7 +1118,6 @@ function ShopHours({ hours }: { hours: StoreShop["hours"] }) {
   return <span className="block text-muted">{t("hours", { hours: parts.join(" · ") })}</span>;
 }
 
-/** Modes the words know; another code reads as the carrier (the store's own mode list is data). */
 function modeKey(code: string): "carrier" | "own" | "pickup" {
   return code === "pickup" ? "pickup" : code === "own" ? "own" : "carrier";
 }
@@ -1161,7 +1131,6 @@ function Dots() {
   );
 }
 
-/** The bare frame: a thin bar on top (logo, back, the four steps, "on paie à la livraison"). */
 function Bare({
   children,
   onClose,
@@ -1242,8 +1211,6 @@ function Done({
   dayWord: string;
   t: ReturnType<typeof useTranslations<"checkout">>;
 }) {
-  // The store confirms by itself what is in stock: then the order is confirmed already and the
-  // first step is done, not a 24-hour wait.
   const confirmed = confirmedAtOnce(placed.status);
   const current = confirmed ? 1 : 0;
   return (

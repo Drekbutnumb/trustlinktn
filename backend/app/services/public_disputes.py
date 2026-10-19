@@ -1,33 +1,3 @@
-"""Public disputes: the ONE projection of a claim for people who are not a party
-(build map PUB-1..10; CLAUDE.md hard rules "Who sees evidence", "Public vs private",
-"Public states of a dispute"). Every public endpoint goes through this module; nothing else
-serialises a claim for the public.
-
-Who may ever be public: claims against a store (a buyer about a store page) and against a
-delivery company (a delivery report about the company itself). Never a seller->buyer claim,
-a phone number, a wallet, a delivery agent or a person: those stay lookup-only and private.
-A listed dispute has a case number (TL-2026-0143, given when it first became public: the
-uuid never goes in a public URL), is public and not removed (a pulled-back or dismissed
-claim disappears).
-
-The public states (they describe the evidence, never the people):
-- unverified ("Non vérifié"): every required automatic check passed; weight 0;
-- final_review ("Revue finale"): the AI fast-track; weight 0;
-- verified ("Vérifié par un modérateur"): a moderator approved or confirmed it.
-Both automatic states wait for a moderator's final review (confirm -> verified, pull back
--> private again).
-
-What the public sees:
-- the buyer as the anonymous "Acheteur" (claimant kind buyer, or store for a store's
-  delivery report): no id, nickname, avatar, phone or e-mail; the store / company by its
-  public name and link;
-- every text masked (services/text_masking.py): numbers, e-mails, addresses, the parties'
-  names and the person names an AI labelled; a text with a label word is withheld;
-- files only as the masked copy a moderator confirmed (Evidence.redaction_published_at,
-  redacted_key, images only); the others are listed as awaiting masking, never shown;
-- no evidence ids, entry ids, user ids or identifier ids.
-"""
-
 import asyncio
 import base64
 import binascii
@@ -61,21 +31,16 @@ from app.services.settings import get_setting
 
 STATES = ("unverified", "final_review", "verified")
 TABS = ("latest", "open", "unanswered", "resolved")
-AGAINST = ("store", "company")  # the feed filter: disputes against stores / companies
+AGAINST = ("store", "company")
 OPEN = ("awaiting_response", "disputed")
-CARD_PROOFS = 4  # proofs shown on a feed card (the drawing: a row of up to four)
-CARD_REPLY_CHARS = 240  # the store's first words on a card
+CARD_PROOFS = 4
+CARD_REPLY_CHARS = 240
 PARTY_ROLES = ("claimant", "respondent")
 MINE = {"claimant": "reporter", "respondent": "store"}
 SIDE_OF_ROLE = {"claimant": "claimant", "respondent": "respondent"}
 
 
-# ---------- states ----------
-
-
 def public_state(claim: Claim) -> str | None:
-    """unverified | final_review | verified; None = private (not published yet, pulled
-    back, dismissed, or an old "under review" row)."""
     if claim.visibility != "public" or claim.status == "removed_by_moderation":
         return None
     if claim.reviewed_by is None:
@@ -87,7 +52,6 @@ def public_state(claim: Claim) -> str | None:
 
 
 def auto_published(claim: Claim) -> bool:
-    """Published by the automatic checks (Non vérifié or Revue finale), not by a moderator."""
     return claim.fast_tracked_at is not None or claim.unverified_published_at is not None
 
 
@@ -127,7 +91,6 @@ def _target_type_sql():
 
 
 def public_kind_sql():
-    """Claims that may ever be public: buyer -> store page, delivery report -> company."""
     target_type = _target_type_sql()
     return or_(
         and_(Claim.direction == "buyer_to_seller", target_type == "profile"),
@@ -140,7 +103,6 @@ def public_kind_sql():
 
 
 def listed_sql():
-    """Public disputes: a case number, public, not removed, of a kind that may be public."""
     return and_(
         Claim.case_number.is_not(None),
         Claim.visibility == "public",
@@ -162,11 +124,7 @@ async def is_public_kind(session: AsyncSession, claim: Claim) -> bool:
     return target_type == wanted
 
 
-# ---------- writes: case number and names, when a claim becomes public / gets an entry ----------
-
-
 async def assign_case_number(session: AsyncSession, claim: Claim) -> str | None:
-    """The public short code, given once when a store / company claim first becomes public."""
     if claim.case_number is not None or not await is_public_kind(session, claim):
         return claim.case_number
     n = await session.scalar(select(func.nextval("claim_case_number_seq")))
@@ -192,8 +150,6 @@ async def _party_texts(session: AsyncSession, claim: Claim) -> list[str]:
 
 
 async def label_names(session: AsyncSession, claim: Claim, texts: list[str] | None = None) -> None:
-    """With an AI provider on: person names in the claim's texts, kept on the claim and
-    masked on the public pages (with the parties' own names)."""
     texts = texts if texts is not None else await _party_texts(session, claim)
     names = await tm.ai_person_names(session, texts, target_type="claim", target_id=claim.id)
     if names:
@@ -201,13 +157,11 @@ async def label_names(session: AsyncSession, claim: Claim, texts: list[str] | No
 
 
 async def on_published(session: AsyncSession, claim: Claim) -> None:
-    """The claim just became public (approval, fast-track, Non vérifié)."""
     if await assign_case_number(session, claim):
         await label_names(session, claim)
 
 
 async def on_entry_added(session: AsyncSession, claim: Claim, entry: ClaimEntry) -> None:
-    """A reply / correction on a public dispute: its text goes public at once (masked)."""
     if claim.case_number is not None and claim.visibility == "public":
         await label_names(session, claim, [entry.text])
 
@@ -215,8 +169,6 @@ async def on_entry_added(session: AsyncSession, claim: Claim, entry: ClaimEntry)
 async def withheld_parts(
     session: AsyncSession, claim: Claim, entries: list[ClaimEntry]
 ) -> tuple[bool, list[uuid.UUID]]:
-    """What of a public-kind claim never goes public because it uses a label word: (the
-    title?, the entries). Shown to the parties so the author knows."""
     if not await is_public_kind(session, claim):
         return False, []
     rules = await tm.load_rules(session)
@@ -227,14 +179,8 @@ async def withheld_parts(
     ]
 
 
-# ---------- the projection ----------
-
-
 @dataclass
 class PublicText:
-    """text: masked (each hidden part is "•••", its place and kind in masks); None when
-    withheld (a label word: the text stays private)."""
-
     text: str | None
     masks: list[tm.Span]
     withheld: bool
@@ -245,8 +191,6 @@ def _public(masked: tm.Masked) -> PublicText:
 
 
 def _first_words(text: PublicText, limit: int) -> PublicText:
-    """The first words of an already masked text: cut at a space before `limit`, never inside a
-    masked part (it is cut before it), "…" added. Masking happens first, so nothing hidden leaks."""
     if text.text is None or len(text.text) <= limit:
         return text
     cut = text.text.rfind(" ", 0, limit)
@@ -260,24 +204,22 @@ def _first_words(text: PublicText, limit: int) -> PublicText:
 
 @dataclass
 class Respondent:
-    kind: str  # store | company
+    kind: str
     name: str
     platform: str | None
     handle: str | None
     url: str | None
     profile_id: uuid.UUID | None
-    slug: str | None  # the store's page on TrustLinkTN (/stores/<slug>), once it has one
+    slug: str | None
     carrier_code: str | None
     owner_verified: bool
-    verification_kind: str | None  # social | native
+    verification_kind: str | None
 
 
 @dataclass
 class Claimant:
-    """Never who: "Acheteur" (buyer) or a store's delivery report (store)."""
-
-    kind: str  # buyer | store
-    member_since: int | None  # year the account was created
+    kind: str
+    member_since: int | None
 
 
 @dataclass
@@ -289,30 +231,30 @@ class SideCount:
 
 @dataclass
 class Move:
-    kind: str  # published | opening | response | rebuttal | correction | outcome
-    side: str | None  # claimant | respondent | None (the platform)
+    kind: str
+    side: str | None
     at: datetime
 
 
 @dataclass
 class Outcome:
     code: str
-    category: str  # resolved | unanswered | contested | dismissed
-    set_by: str  # both_parties | moderator | system
+    category: str
+    set_by: str
     at: datetime | None
-    reason: PublicText | None  # a moderator's written reason, masked
+    reason: PublicText | None
 
 
 @dataclass
 class DisputeCard:
     case_number: str
     title: PublicText
-    story: PublicText  # the opening text
+    story: PublicText
     respondent: Respondent
     claimant: Claimant
     public_state: str
     status: str
-    answered: bool  # the store / company replied, or proposed / accepted an outcome
+    answered: bool
     outcome: Outcome | None
     type: str | None
     amount: Decimal | None
@@ -326,10 +268,9 @@ class DisputeCard:
     claimant_side: SideCount
     respondent_side: SideCount
     last_move: Move
-    # The card's extras (drawing: the claim's first proofs, the store's voice, "Votre réclamation").
-    proofs: "list[PublicFile]"  # the opening entry's files, at most CARD_PROOFS (P1, P2...)
-    reply: "CardReply | None"  # the reported side's latest visible entry, first words, masked
-    mine: str | None  # the signed-in reader is a party: reporter | store; None otherwise
+    proofs: "list[PublicFile]"
+    reply: "CardReply | None"
+    mine: str | None
 
 
 @dataclass
@@ -341,19 +282,19 @@ class CardReply:
 
 @dataclass
 class PublicFile:
-    number: int  # P1, P2... in thread order
-    side: str  # claimant | respondent
-    kind: str  # evidence kind code
-    media: str  # image | pdf | video | other
-    status: str  # masked | awaiting_masking | not_public
-    url: str | None  # the masked copy (status masked only)
+    number: int
+    side: str
+    kind: str
+    media: str
+    status: str
+    url: str | None
 
 
 @dataclass
 class PublicEntry:
     number: int
     side: str
-    kind: str  # opening | response | rebuttal | correction
+    kind: str
     at: datetime
     text: PublicText
     proofs: list[int]
@@ -367,14 +308,14 @@ class TimelineEvent:
 
 @dataclass
 class PassedCheck:
-    code: str  # target_in_evidence | required_evidence | evidence_not_reused ...
+    code: str
     proofs: list[int]
 
 
 @dataclass
 class Proposal:
     outcome: str
-    proposed_by: str  # claimant | respondent
+    proposed_by: str
     at: datetime
 
 
@@ -388,8 +329,8 @@ class OrderFacts:
 
 @dataclass
 class DisputeThread(DisputeCard):
-    viewer_role: str  # reporter | store | public | guest
-    claim_id: uuid.UUID | None  # parties only: their original thread (GET /claims/{id})
+    viewer_role: str
+    claim_id: uuid.UUID | None
     verified_at: datetime | None
     timeline: list[TimelineEvent]
     entries: list[PublicEntry]
@@ -397,8 +338,7 @@ class DisputeThread(DisputeCard):
     checks: list[PassedCheck]
     open_proposal: Proposal | None
     order: OrderFacts | None
-    # Whose turn it is and until when (services/turns.py), while the thread is open.
-    turn_holder: str | None = None  # claimant | respondent
+    turn_holder: str | None = None
     turn_deadline: datetime | None = None
 
 
@@ -410,19 +350,15 @@ class DisputePage:
 
 @dataclass
 class WhyReason:
-    """One fact that explains why a dispute is in the feed (HOME-6). Never a rank."""
-
-    code: str  # recent_activity | followed_store | same_platform | unanswered | resolved
+    code: str
     values: dict[str, str]
 
 
 @dataclass
 class StoreCounts:
-    """How many public disputes a store has, by what they describe (facts, no score)."""
-
     public_disputes: int = 0
-    resolved: int = 0  # resolved by agreement
-    unanswered: int = 0  # no answer from the store yet
+    resolved: int = 0
+    unanswered: int = 0
 
 
 @dataclass
@@ -430,11 +366,10 @@ class Preview:
     title: tm.Masked | None
     text: tm.Masked
     timeline: list[tm.Masked]
-    public_thread: bool | None  # this claim is a public thread (None: a new claim)
+    public_thread: bool | None
 
 
 def file_public(ev: Evidence) -> bool:
-    """A file the public may see: an image whose masked copy a moderator confirmed."""
     return (
         ev.status == "uploaded"
         and ev.mime.startswith("image/")
@@ -480,9 +415,6 @@ def activity_sql():
 
 
 def respondent_settlement(claim_id):
-    """SQL condition on claim_resolutions: the reported side took part in a settlement of this
-    claim, an outcome it proposed (even one refused or replaced later) or the buyer's it
-    accepted."""
     return and_(
         ClaimResolution.claim_id == claim_id,
         or_(
@@ -492,9 +424,6 @@ def respondent_settlement(claim_id):
 
 
 def answered_sql():
-    """The store / company answered: a visible reply in the thread, or a settlement it took part
-    in. Proposing or accepting an outcome is an answer: a dispute both sides settled never reads
-    "La boutique a répondu : pas encore" (the rehearsal, a store's facts and its disputes)."""
     return or_(
         exists(
             select(ClaimEntry.id).where(
@@ -508,7 +437,6 @@ def answered_sql():
 
 
 def marked_sql(user_id: uuid.UUID):
-    """The reader's live "pas intéressé" mark on a dispute (HOME-6)."""
     return exists(
         select(DisputeFeedMark.id).where(
             DisputeFeedMark.user_id == user_id,
@@ -544,8 +472,6 @@ def decode_cursor(cursor: str | None) -> tuple[datetime, str] | None:
         raise ValidationFailedError("invalid cursor", code="invalid_cursor") from exc
 
 
-# The "Pour vous" order has one more key in front: the group (0, 1, 2), "g<group>:" before the
-# usual cursor, so a cursor of the other order is refused, never misread.
 GROUP_PREFIX = "g"
 
 
@@ -568,17 +494,14 @@ def decode_group_cursor(cursor: str | None) -> tuple[int, datetime, str] | None:
 
 @dataclass
 class _Context:
-    """What masking and the cards need, loaded once for a page of claims."""
-
     rules: tm.MaskRules
     entries: dict[uuid.UUID, list[ClaimEntry]] = field(default_factory=dict)
-    files: dict[uuid.UUID, list[Evidence]] = field(default_factory=dict)  # by entry id
+    files: dict[uuid.UUID, list[Evidence]] = field(default_factory=dict)
     respondents: dict[uuid.UUID, Respondent] = field(default_factory=dict)
     claimants: dict[uuid.UUID, User] = field(default_factory=dict)
-    people: dict[uuid.UUID, list[str]] = field(default_factory=dict)  # names to mask, by claim
+    people: dict[uuid.UUID, list[str]] = field(default_factory=dict)
     outcomes: dict[str, ClaimOutcome] = field(default_factory=dict)
-    answering: dict[uuid.UUID, list[uuid.UUID]] = field(default_factory=dict)  # user ids, by claim
-    # claims whose reported side took part in a settlement (answered without a written reply)
+    answering: dict[uuid.UUID, list[uuid.UUID]] = field(default_factory=dict)
     settled_by_respondent: set[uuid.UUID] = field(default_factory=set)
 
     def rules_for(self, claim: Claim) -> tm.MaskRules:
@@ -594,8 +517,6 @@ class PublicDisputes:
         self.s = session
         self.crypto = crypto
 
-    # ---------- lists ----------
-
     async def feed(
         self,
         *,
@@ -609,10 +530,6 @@ class PublicDisputes:
         viewer: User | None = None,
         sort: str = "newest",
     ) -> DisputePage:
-        """viewer: a signed-in reader never sees again what they marked "pas intéressé".
-        sort: "newest" (newest activity first) or "for_you" (D1: the stores she follows, ordered
-        from or saved first, then the categories of her communities, then the rest; newest first
-        inside each group; a signed-out reader gets newest)."""
         where = []
         if viewer is not None:
             where.append(~marked_sql(viewer.id))
@@ -638,7 +555,6 @@ class PublicDisputes:
         return await self._page(where, cursor, limit, viewer)
 
     async def of_store(self, profile_id: uuid.UUID, cursor: str | None, limit: int) -> DisputePage:
-        """A store's public disputes, under its earlier names too (a renamed store)."""
         profile = await self.s.get(Profile, profile_id)
         if profile is None:
             raise NotFoundError("store not found")
@@ -656,9 +572,6 @@ class PublicDisputes:
     async def cards_of(
         self, claim_ids: list[uuid.UUID], viewer: User | None = None
     ) -> dict[uuid.UUID, DisputeCard]:
-        """The live public cards of these claims (a post that shares a dispute shows one): the
-        same projection as the feed, by claim id. A claim that is not listed (private, pulled
-        back, dismissed, removed) has no card: it is simply missing from the answer."""
         if not claim_ids:
             return {}
         claims = list(
@@ -669,12 +582,9 @@ class PublicDisputes:
         return {c.id: self._card(c, ctx, None, MINE.get(roles.get(c.id) or "")) for c in claims}
 
     async def store_identifiers(self, profile: Profile) -> list[uuid.UUID]:
-        """The store's identifier and its earlier names' (a renamed store keeps its disputes)."""
         return await self._same_account_identifiers(profile.identifier_id)
 
     async def store_counts(self, identifier_ids: list[uuid.UUID]) -> StoreCounts:
-        """Counts of the public disputes against a store (its identifiers: store_identifiers),
-        the same rules as the feed: listed disputes only."""
         row = (
             await self.s.execute(
                 select(
@@ -694,7 +604,7 @@ class PublicDisputes:
 
     async def _same_account_identifiers(self, identifier_id: uuid.UUID) -> list[uuid.UUID]:
         seen, frontier = {identifier_id}, [identifier_id]
-        for _ in range(10):  # a handful of renames at most
+        for _ in range(10):
             if not frontier:
                 break
             rows = await self.s.execute(
@@ -719,8 +629,6 @@ class PublicDisputes:
         viewer: User | None = None,
         group=None,
     ) -> DisputePage:
-        """`group`: a SQL group number per claim (the "Pour vous" order): lower groups come first,
-        newest activity first inside a group."""
         activity = activity_sql()
         columns = [Claim, activity.label("activity")]
         order = [activity.desc(), Claim.case_number.desc()]
@@ -759,8 +667,6 @@ class PublicDisputes:
                 else encode_cursor(last[1], last[0].case_number)
             )
         return DisputePage(items, next_cursor)
-
-    # ---------- one dispute ----------
 
     async def _listed(self, case_number: str) -> Claim:
         claim = await self.s.scalar(
@@ -828,8 +734,6 @@ class PublicDisputes:
         )
 
     async def _turn(self, claim: Claim) -> dict:
-        """The holder and deadline of the open turn (the band's clock); nothing once closed
-        or when every turn is used (a moderator decides)."""
         if claim.status not in ("awaiting_response", "disputed"):
             return {}
         entries = (await turns.entries_of(self.s, [claim.id])).get(claim.id, [])
@@ -843,7 +747,6 @@ class PublicDisputes:
     def _numbered_files(
         self, claim: Claim, ctx: _Context
     ) -> tuple[list[PublicFile], dict[uuid.UUID, int]]:
-        """P1, P2... in thread order (entries by time, files by upload)."""
         out: list[PublicFile] = []
         numbers: dict[uuid.UUID, int] = {}
         for e in ctx.entries.get(claim.id, []):
@@ -872,8 +775,6 @@ class PublicDisputes:
 
     @staticmethod
     def _checks(claim: Claim, numbers: dict[uuid.UUID, int]) -> list[PassedCheck]:
-        """The automatic checks that passed (codes and the proofs they are about). Never
-        the details (they are for moderators) nor the checks that failed."""
         out = []
         for check in (claim.ai_checks or {}).get("checks") or []:
             if not isinstance(check, dict) or check.get("passed") is not True:
@@ -904,8 +805,6 @@ class PublicDisputes:
         )
 
     async def masked_file(self, case_number: str, number: int, s3, bucket: str) -> bytes:
-        """The masked copy of proof P<number> (JPEG, re-encoded without metadata). Only
-        ever reads redacted_key: an original is never streamed."""
         claim = await self._listed(case_number)
         ctx = await self._context([claim])
         files = [ev for e in ctx.entries.get(claim.id, []) for ev in ctx.files.get(e.id, [])]
@@ -917,11 +816,7 @@ class PublicDisputes:
         key = ev.redacted_key
         return await asyncio.to_thread(lambda: s3.get_object(Bucket=bucket, Key=key)["Body"].read())
 
-    # ---------- the reader's marks and "why am I seeing this" (HOME-6) ----------
-
     async def set_not_interested(self, user: User, case_number: str, on: bool) -> None:
-        """The reader's "pas intéressé" on a public dispute: the feed leaves it out for them.
-        Idempotent; undoing it sets removed_at (the history stays). No commit."""
         claim = await self._listed(case_number)
         if on:
             await self.s.execute(
@@ -948,10 +843,6 @@ class PublicDisputes:
     async def why(
         self, case_number: str, viewer: User | None, platform: str | None = None
     ) -> list[WhyReason]:
-        """Why this dispute is in the feed, as facts. `recent_activity` is always there (the
-        feed is newest activity first); the others only when they are true: the reader follows
-        the store, the reader filtered by this platform, nobody answered yet, it was settled.
-        Nothing is ranked or recommended."""
         claim = await self._listed(case_number)
         ctx = await self._context([claim])
         card = self._card(claim, ctx, None)
@@ -994,8 +885,6 @@ class PublicDisputes:
             )
         return reasons
 
-    # ---------- the author's preview ----------
-
     async def preview(
         self,
         user: User,
@@ -1005,9 +894,6 @@ class PublicDisputes:
         timeline: list[str],
         claim_id: uuid.UUID | None,
     ) -> Preview:
-        """The public version of a text before it is posted (dry run, nothing saved): a new
-        claim (claim_id None: the author's own names are masked) or an entry in a claim the
-        user is a party to (both parties' names, the store's name kept)."""
         rules = await tm.load_rules(self.s)
         public_thread = None
         if claim_id is not None:
@@ -1028,12 +914,9 @@ class PublicDisputes:
             public_thread=public_thread,
         )
 
-    # ---------- building ----------
-
     def _names_of(self, user: User) -> list[str]:
         names = [user.nickname, user.display_name]
         if user.full_name_encrypted:
-            # An old key or a damaged value: the other names still count.
             with contextlib.suppress(Exception):
                 names.append(self.crypto.decrypt(user.full_name_encrypted, aad="full_name"))
         return [n for n in names if n]
@@ -1101,16 +984,11 @@ class PublicDisputes:
         return ctx
 
     async def respondent_of(self, claim: Claim) -> Respondent | None:
-        """The reported store or delivery company of a claim that may be public (the parties'
-        thread shows it too); None for a person, a number, a buyer or a delivery agent."""
         if not await is_public_kind(self.s, claim):
             return None
         return (await self._respondents([claim])).get(claim.id)
 
     async def targets_of(self, claims: list[Claim]) -> dict[uuid.UUID, tuple[str, str | None]]:
-        """Who each claim is about, for the parties' own lists (D3): ("store", its public name),
-        ("company", its name), or ("person", None): a reported person, number, wallet, buyer or
-        delivery agent is never named in a list."""
         ids = [c.id for c in claims]
         if not ids:
             return {}

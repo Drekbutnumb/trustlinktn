@@ -1,13 +1,3 @@
-/**
- * Moderation › Communautés (src/features/mod-community), against the real backend and the demo
- * seed, as the demo moderator: the reported content queue (counts and order read from the API at
- * test time, so the spec does not depend on one exact pending item), one case opened by the
- * keyboard and reopened by its link, every decision up to its confirmation (the written reason is
- * required for hide / remove), one real decision that is safe to repeat (a removed comment of the
- * history put back, then removed again with a ready reason: the seed ends as it started), the
- * proposals and animateurs parts (admin only: one line for a moderator) and the communities list.
- * Words are the app's French messages.
- */
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import {
@@ -32,7 +22,6 @@ test.beforeEach(({ backend }, testInfo) => {
 type QueueItem = { target_type: string; target_id: string; first_reported_at: string | null };
 type Stats = { open_items: number; open_user_items: number; open_ai_items: number };
 
-/** The moderator's API, read directly (mobile token): what the page must show. */
 async function moderatorApi(request: APIRequestContext) {
   const res = await request.post(`${API_ORIGIN}/api/v1/dev/login-as`, {
     data: { key: demo.personas.moderator },
@@ -58,7 +47,6 @@ async function moderatorApi(request: APIRequestContext) {
   };
 }
 
-/** The keys of the rows the page lists, in order. */
 async function rowKeys(page: Page): Promise<string[]> {
   return page
     .getByTestId("modc-row")
@@ -71,7 +59,6 @@ test("the reported content queue: filters with counts, oldest first", async ({ p
   const stats = await api.stats();
   const open = await api.items("status=open");
   expect(open.length, "the demo seed has reported content waiting").toBeGreaterThan(0);
-  // the API's open queue is oldest report first
   const firsts = open.map((it) => Date.parse(it.first_reported_at ?? ""));
   expect(firsts).toEqual([...firsts].sort((a, b) => a - b));
 
@@ -80,22 +67,18 @@ test("the reported content queue: filters with counts, oldest first", async ({ p
   await expect(page.getByTestId("mod-tab-community")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("mod-sub-content")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("modc-status-open")).toHaveAttribute("aria-pressed", "true");
-  // the counts are the API's
   await expect(page.getByTestId("modc-status-open")).toContainText(String(stats.open_items));
   await expect(page.getByTestId("modc-source-user")).toContainText(String(stats.open_user_items));
   await expect(page.getByTestId("modc-source-ai")).toContainText(String(stats.open_ai_items));
-  // the rows are the API's queue, in its order (oldest report first)
   await expect(page.getByTestId("modc-row")).toHaveCount(open.length);
   expect(await rowKeys(page)).toEqual(open.map((it) => `${it.target_type}:${it.target_id}`));
   await expect(page.getByTestId("modc-split")).toContainText("le plus ancien d'abord");
 
-  // the AI chip lists the AI flags only
   const ai = await api.keys("status=open&source=ai");
   await page.getByTestId("modc-source-ai").click();
   await expect(page.getByTestId("modc-source-ai")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("modc-row")).toHaveCount(ai.length);
   expect(await rowKeys(page)).toEqual(ai);
-  // comments only
   const comments = await api.keys("status=open&target_type=comment");
   await page.getByTestId("modc-source-all").click();
   await page.getByTestId("modc-type-comment").click();
@@ -132,7 +115,6 @@ test("J and Enter open a case; its link opens the same case again", async ({ pag
   await expect(page.getByTestId("modc-shortcuts")).toContainText("suivant");
   await expectNoLabels(page);
 
-  // the link opens the same case
   const link = page.url();
   await page.goto("/moderation/community");
   await expect(page.getByTestId("modc-case")).toBeHidden();
@@ -142,7 +124,6 @@ test("J and Enter open a case; its link opens the same case again", async ({ pag
     "aria-current",
     "true",
   );
-  // Esc goes back to the list
   await page.getByRole("heading", { name: "Modération", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("modc-case")).toBeHidden();
@@ -162,14 +143,12 @@ test("every decision asks first; hide and remove need a written reason", async (
   const confirm = page.getByTestId("modc-confirm");
   const cancel = () => dialog.getByRole("button", { name: "Annuler" }).click();
 
-  // keep visible: no reason needed
   await page.getByTestId("modc-decide-dismiss").click();
   await expect(dialog).toContainText("Garder ce contenu visible ?");
   await expect(confirm).toBeEnabled();
   await cancel();
   await expect(dialog).toBeHidden();
 
-  // hide, by its key: the reason is required (too short = still refused)
   await page.getByRole("heading", { name: "Modération", exact: true }).click();
   await page.keyboard.press("h");
   await expect(dialog).toContainText("Masquer ce contenu ?");
@@ -184,7 +163,6 @@ test("every decision asks first; hide and remove need a written reason", async (
   await cancel();
   await expect(dialog).toBeHidden();
 
-  // remove: counts toward the author's posting pause, so it is an alert dialog
   await page.getByTestId("modc-decide-remove").click();
   await expect(page.getByRole("alertdialog")).toContainText("Retirer ce contenu ?");
   await expect(dialog).toContainText("pause de publication");
@@ -193,7 +171,6 @@ test("every decision asks first; hide and remove need a written reason", async (
   await expect(confirm).toBeEnabled();
   await cancel();
   await expect(dialog).toBeHidden();
-  // nothing was decided: the case is still waiting
   await expect(page.getByTestId("modc-decide-dismiss")).toBeVisible();
 });
 
@@ -213,7 +190,6 @@ test("history: a removed comment put back, then removed again with its reason", 
   const dialog = page.getByTestId("modc-dialog");
   const confirm = page.getByTestId("modc-confirm");
 
-  // put back (a run stopped half-way leaves it visible: then this step is already done)
   const restore = page.getByTestId("modc-decide-restore");
   if (await restore.isVisible()) {
     await restore.click();
@@ -226,7 +202,6 @@ test("history: a removed comment put back, then removed again with its reason", 
   await expect(page.getByTestId("modc-history")).toContainText("Visible");
   await expect(page.getByTestId("modc-decide-restore")).toBeHidden();
 
-  // removed again, with a ready reason: the seed ends as it started
   await page.getByTestId("modc-decide-remove").click();
   await expect(confirm).toBeDisabled();
   await page.getByTestId("modc-ready-phone").click();
@@ -263,7 +238,6 @@ test("proposals and animateurs are admin decisions: one line for a moderator", a
   await expect(page.getByTestId("modc-animateurs-denied")).toContainText(
     "Réservé aux administrateurs",
   );
-  // the community's link opens it again
   const link = page.url();
   await page.goto("/moderation/community");
   await page.goto(link);

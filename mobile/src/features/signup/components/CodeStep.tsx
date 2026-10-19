@@ -1,12 +1,3 @@
-/**
- * Step 2, the SMS code (website steps/CodeStep.tsx, drawing "Le code reçu par SMS"). Six boxes
- * drawn over one transparent input: typing, pasting and the phone's code autofill (Android's SMS
- * suggestion, iOS "From Messages", the browser's one-time-code) all land in the same field, and
- * the flow sends the code by itself at the 6th digit. States: checking, wrong (red boxes, shake,
- * a buzz, attempts left), locked (a new code is needed), ok ("Numéro confirmé"). Below: the expiry
- * clock and "Renvoyer", available 60 s after a send. The phone adds "Coller le code" (reads the
- * clipboard). A number that already has an account gets the sign-in notice in their place.
- */
 import * as Clipboard from "expo-clipboard";
 import { useEffect, type RefObject } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -38,7 +29,6 @@ export function CodeStep({ inputRef }: { inputRef: RefObject<TextInput | null> }
   const readOnly = codeState === "checking" || codeState === "ok" || codeState === "locked";
   const expired = state.codeExpiresAt !== null && expiresIn === 0;
 
-  // The SMS was just sent: the field is ready to type or paste into.
   useEffect(() => {
     const id = setTimeout(() => inputRef.current?.focus(), 250);
     return () => clearTimeout(id);

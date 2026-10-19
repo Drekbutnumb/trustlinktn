@@ -13,11 +13,6 @@ import { MatchCard } from "./MatchCard";
 
 type Step = { key: string; view: ImageView | null; error: unknown };
 
-/**
- * Images that look alike (copied photos): the near-identical files the review lists, then a
- * search everywhere (other claims' files, store photos, registered originals). A match opens its
- * own matches (a trail you can go back on); a public photo also has its web searches.
- */
 export function SimilarPanel({ review, onOpen }: { review: Review; onOpen: (id: string) => void }) {
   const t = useTranslations("modEvidence.similar");
   const errorText = useErrorText();
@@ -26,7 +21,6 @@ export function SimilarPanel({ review, onOpen }: { review: Review; onOpen: (id: 
   const [asked, setAsked] = useState<string | null>(null);
   const top = trail.at(-1) ?? null;
 
-  // the first level: the file itself, asked once when the part opens (images only)
   useEffect(() => {
     if (!image) return;
     const c = new AbortController();

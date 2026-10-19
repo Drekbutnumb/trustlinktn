@@ -1,11 +1,3 @@
-"""The proof locker "Mes preuves" and the in-app recorder (project-context 14, build step 4).
-
-A buyer keeps the proofs of a purchase before any problem (the order confirmation, the payment
-receipt, the store link and the day, an unboxing video filmed here); a store keeps its packing
-video with its order. Everything is private to the account (and staff). A kept file is attached
-to a claim later in one tap: pass its `evidence.id` in the claim's `evidence_ids` (no re-upload).
-"""
-
 import uuid
 from typing import Annotated, Literal
 
@@ -66,9 +58,6 @@ async def get_proofs_reference(user: CurrentUser, locker: Locker) -> ProofRefere
     return await locker.reference()
 
 
-# ---------- the recorder (before /me/proofs/{purchase_id}: its paths are fixed words) ----------
-
-
 @router.post(
     "/me/proofs/recordings",
     response_model=CaptureSessionOut,
@@ -82,7 +71,6 @@ async def open_recording(
     one-time `nonce`: start the camera now, stop at `max_seconds` at the latest. `unboxing`: your
     parcel, for one of your orders (`order_id`) or a purchase of your locker (`purchase_id`);
     `packing`: an order of your verified store (`order_id`) while it is packed.
-
     Errors: `422 invalid_purpose`, `422 target_required`, `404 order_not_found`, `404
     purchase_not_found`, `404 no_store` / `403 store_not_verified` (packing), `409
     order_state_invalid`, `409 proof_files_full`, `429 rate_limited`."""
@@ -106,7 +94,6 @@ async def upload_recording(
     """The recording stopped: the server's time now is its end (`stopped_at`). Returns the
     evidence record and a presigned URL: PUT the bytes to it with the given headers (no
     Authorization header), then call `completeRecording`. Once per session.
-
     Errors: `404 recording_not_found` (unknown, another account's, wrong nonce), `409
     recording_used`, `409 recording_too_late` (asked after max_seconds + grace_seconds), `409
     recording_expired`, `422 invalid_file_type`, `422 file_too_large`, `429 rate_limited`."""
@@ -131,16 +118,12 @@ async def complete_recording(
     the file as filmed in the app (evidence level 2 at least while nothing makes it suspect) and
     keeps it in the locker: the order's purchase, or the purchase the recording was opened for.
     The file is private (a video is never public). Asked again once done: the same answer.
-
     Errors: `404 recording_not_found`, `409 recording_not_uploaded`, `409 recording_expired`,
     `400 upload_missing` (redo the PUT, then ask again), `422 upload_mismatch`, `422
     invalid_file_type`."""
     out = await recorder.complete(user, session_id, body.nonce)
     await session.commit()
     return out
-
-
-# ---------- the locker ----------
 
 
 @router.get(
@@ -178,7 +161,6 @@ async def get_order_proofs(
     """Signed in. The purchase of your locker for this order (null when nothing is kept yet):
     `buyer` for an order of yours (Marché or order book), `store` for an order of your verified
     store (its packing videos). Only you see it.
-
     Errors: `404 order_not_found`, `404 no_store` / `403 store_not_verified` (side store)."""
     return await locker.for_order(user, order_id, side)
 
@@ -193,7 +175,6 @@ async def list_proof_purchases(
 ) -> ProofPurchasePageOut:
     """Signed in. Your purchases and their kept files, the newest first (`side=store`: your
     store's orders). Includes the proofs of purchase sent from Vérifier. Private to you.
-
     Errors: `422 invalid_cursor`."""
     return await locker.mine(user, side=side, cursor=cursor, limit=limit)
 
@@ -210,7 +191,6 @@ async def create_proof_purchase(
     """Signed in. "Garder une preuve": an order of yours (`order_id`: the same purchase again
     when it exists), or a purchase outside the platform (`store_url` and / or `label`, the day:
     today by default). Files you already uploaded can be kept at once (`evidence_ids`).
-
     Errors: `404 order_not_found`, `422 order_required` (side store), `422
     store_or_label_required`, `422 not_a_store`, `422 invalid_date`, `422 evidence_invalid`, `422
     kind_not_kept`, `409 proof_files_full`."""
@@ -239,7 +219,6 @@ async def patch_proof_purchase(
 ) -> ProofPurchaseOut:
     """Only the fields sent change (null clears one). The store and the day of an order's
     purchase come from the order.
-
     Errors: `404 purchase_not_found`, `422 fixed_by_order`, `422 store_or_label_required`, `422
     not_a_store`, `422 invalid_date`."""
     out = await locker.update(user, purchase_id, body.model_dump(include=body.model_fields_set))
@@ -276,7 +255,6 @@ async def add_proof_files(
 ) -> ProofPurchaseOut:
     """Your uploads (`POST /evidence/uploads`, then complete). A file kept in another purchase
     moves here.
-
     Errors: `404 purchase_not_found`, `422 evidence_invalid`, `422 kind_not_kept`, `409
     proof_files_full`."""
     out = await locker.add_files(user, purchase_id, body.evidence_ids)

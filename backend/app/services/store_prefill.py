@@ -1,35 +1,3 @@
-"""STO-8 "Remplir depuis ma page": what the store's page elsewhere says, proposed for the set-up's
-first step and for Paramètres > Boutique (drawing start-desktop: "Remplir depuis ma page Instagram
-(phrase, catégorie, hashtags)", then "Rempli depuis votre page Instagram ✓ : vérifiez et
-corrigez").
-
-Who: the owner of a verified store with a page elsewhere (`403 store_not_verified` before that);
-a store born here has no page to read (`409 no_page_elsewhere`).
-
-What: from the latest reading of the page that opened (a `snapshots` row with result "ok", made
-by the browser automation: services/store_check.py):
-- the one line: the bio the page ships in its source (TikTok profile data, read again from the
-  saved HTML), else the page's short description; the page's counters ("1 234 followers"), its
-  own sentences ("See Instagram photos and videos from …") and its name are left out (setting
-  `store_prefill_page_noise`), then links, e-mails, @names, phone numbers (with the word that
-  announces them) and label words are removed; cut to the field's limit;
-- the hashtags written in it that pass the shop hashtag rules (2 to 40 letters or digits with one
-  letter at least, no phone number, no label word: `check_one_word`), up to `store_hashtags_max`;
-- the categories its words point to (setting `store_prefill_category_words`, active top-level
-  codes only; nothing found = nothing proposed);
-- the page's picture as the logo, only while the store has none and once the image index keeps a
-  copy of it (`POST /me/store/prefill/logo` turns it into a picture of the store's own).
-
-Nothing is saved here: the store checks, corrects and saves with `PATCH /me/store/details`, where
-every rule runs again.
-
-Freshness: a reading older than `store_prefill_max_age_days` is still proposed (with its date) and
-a new one is asked through the outbox (`profile.snapshot`, the worker's `snapshot_if_stale`), never
-waited for. While a reading asked less than `store_prefill_refresh_wait_minutes` ago is not
-answered, no second one is asked; a page read lately (`store_snapshot_min_hours`) is not asked
-again (the worker would skip it).
-"""
-
 import asyncio
 import contextlib
 import logging
@@ -77,10 +45,9 @@ from app.services.store_details import HASHTAG_MAX, HASHTAG_MIN, normalise_hasht
 log = logging.getLogger(__name__)
 
 SNAPSHOT_JOB = "profile.snapshot"
-PICTURE_URL_TTL = 300  # seconds the logo preview link lasts
-# media.facts key of a logo taken from the page: the image index row it was copied from
+PICTURE_URL_TTL = 300
 PAGE_PICTURE_FACT = "page_picture"
-HTML_READ_MAX = 8 * 1024 * 1024  # a saved page bigger than this is not read again for its bio
+HTML_READ_MAX = 8 * 1024 * 1024
 
 
 class NoPageElsewhereError(ConflictError):
@@ -88,7 +55,6 @@ class NoPageElsewhereError(ConflictError):
 
 
 def _field_max(name: str) -> int:
-    """The longest value `StoreDetailsIn` takes for a text field (one source of truth)."""
     for meta in StoreDetailsIn.model_fields[name].metadata:
         if isinstance(meta, MaxLen):
             return meta.max_length
@@ -98,11 +64,7 @@ def _field_max(name: str) -> int:
 TAGLINE_MAX = _field_max("tagline")
 
 
-# ---------- the page's own words ----------
-
-# "… on Instagram: "the bio"": the quoted part after a colon is the bio.
 _QUOTED_BIO = re.compile(r'^[^"“«]*?:\s*["“«]\s*(?P<bio>.+?)\s*["”»]?\s*$', re.S)
-# A description's parts: lines, " - " / " | " / " · " / " • " pieces, sentences.
 _PARTS = re.compile(r"\s*\n+\s*|\s+[-\N{EN DASH}—|·•]\s+|(?<=[.!?…])\s+")
 _APOSTROPHES = str.maketrans(
     dict.fromkeys(
@@ -115,15 +77,12 @@ _SENTENCE_END = ".!?…,;:"
 
 
 def _words_pattern(words: list[str]) -> str:
-    """An alternation of the words (longest first), a space matching any run of spaces."""
     ordered = sorted({w.translate(_APOSTROPHES).strip() for w in words if w.strip()}, key=len)
     return "|".join(re.escape(w).replace(r"\ ", r"\s+") for w in reversed(ordered))
 
 
 @dataclass(frozen=True)
 class PageNoise:
-    """Setting `store_prefill_page_noise` as patterns."""
-
     counter: re.Pattern | None
     phrase: re.Pattern | None
     phone_word: re.Pattern | None
@@ -135,10 +94,8 @@ class PageNoise:
             return re.compile(template.format(_words_pattern(words)), re.I) if words else None
 
         return cls(
-            # a counter word right after a number: "1,234 Followers", "12.3K likes", "2 345 J'aime"
             counter=compile_("counters", r"\d[\d\s.,]*[km]?\+?\s*(?:{})(?!\w)"),
             phrase=compile_("phrases", r"(?<!\w)(?:{})(?!\w)"),
-            # the word announcing a phone number, just before it ("Tél :", "WhatsApp")
             phone_word=compile_("phone_words", r"(?<!\w)(?:{})\.?$"),
         )
 
@@ -149,9 +106,6 @@ def _same_name(part: str, names: list[str]) -> bool:
 
 
 def page_words(raw: str, noise: PageNoise, names: list[str]) -> tuple[str, bool]:
-    """The page's own words in a description: the quoted bio when there is one; the parts that
-    are counters, the platform's own sentence, the page's name (alone or with its "(@handle)")
-    are left out. Returns the text and whether something was left out."""
     text = raw.replace(chr(0), "").translate(_APOSTROPHES).strip()
     quoted = _QUOTED_BIO.match(text)
     dropped = False
@@ -164,7 +118,7 @@ def page_words(raw: str, noise: PageNoise, names: list[str]) -> tuple[str, bool]
         if not part:
             continue
         if noise.phrase is not None and (found := noise.phrase.search(part)):
-            part, dropped = part[: found.start()].strip(), True  # the platform's own sentence
+            part, dropped = part[: found.start()].strip(), True
         if not part:
             continue
         if (
@@ -183,25 +137,20 @@ def page_words(raw: str, noise: PageNoise, names: list[str]) -> tuple[str, bool]
     return out, dropped
 
 
-# ---------- the one line ----------
-
 _URL = re.compile(
     r"(?:https?://|www\.)\S+"
     r"|(?<![\w@.])[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|tn|fr|me|io|shop|store|co|link|ly)\b\S*",
     re.I,
 )
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-# The ownership code the store put in its bio to prove the page ("TL-7F3K9Q", services/ownership).
 _OWNERSHIP_CODE = re.compile(r"(?<!\w)TL[\s-]?[A-Z0-9]{6}(?!\w)", re.I)
 _MENTION = re.compile(r"\(?\s*(?<![\w@])@\w[\w.]{0,28}\w\s*\)?")
-# A hashtag's letters: word characters and the Arabic marks and tatweel written inside words.
 _TAG_CHARS = (
     r"[\w\N{ARABIC FATHATAN}-\N{ARABIC SUKUN}"
     r"\N{ARABIC LETTER SUPERSCRIPT ALEF}\N{ARABIC TATWEEL}]+"
 )
 _TAG = re.compile(rf"(?<![\w&/#])#({_TAG_CHARS})")
 _TRAILING_TAGS = re.compile(rf"(?:\s*[,;·|]?\s*#{_TAG_CHARS})+\s*[.!]?\s*$")
-# "Lin & Fil (@linetfil)": how platforms write a page's name with its handle.
 _NAME_WITH_HANDLE = re.compile(r"\(\s*@[\w.]+\s*\)")
 _SENTENCE = re.compile(r"[^.!?…\n]*(?:[.!?…]+|\n|$)")
 
@@ -222,7 +171,6 @@ class CleanText:
 
 
 def _phone_spans(text: str, noise: PageNoise) -> list[tuple[int, int]]:
-    """The phone numbers, each with what announces it just before ("☎", "Tél :", "WhatsApp")."""
     spans = []
     for start, end in find_phone_numbers(text):
         i = start
@@ -237,23 +185,20 @@ def _phone_spans(text: str, noise: PageNoise) -> list[tuple[int, int]]:
 
 
 _SEPARATORS = " ,;:·|/\N{EN DASH}—-"
-_SEP = r"[,;:·|/\N{EN DASH}—-]"  # one separator, as a regex class
+_SEP = r"[,;:·|/\N{EN DASH}—-]"
 
 
 def _tidy(text: str) -> str:
-    """Spaces and separators left by the removals: one space, no separator twice or after a
-    stop, none at the ends (a final stop stays)."""
-    text = re.sub(r"\(\s*\)|\[\s*\]", " ", text)  # brackets left empty
+    text = re.sub(r"\(\s*\)|\[\s*\]", " ", text)
     text = re.sub(r"\s+", " ", text)
-    text = re.sub(rf"([.!?…])(?: (?:\.|{_SEP}))+", r"\1", text)  # a sentence left empty
-    text = re.sub(r"\s+([,.…])", r"\1", text)  # no space before a comma or a full stop
-    text = re.sub(rf"({_SEP})(?:\s*{_SEP})+", r"\1", text)  # a run of separators
-    text = re.sub(rf"([.!?…])(?:\s*{_SEP})+", r"\1", text)  # a separator after a stop
+    text = re.sub(rf"([.!?…])(?: (?:\.|{_SEP}))+", r"\1", text)
+    text = re.sub(r"\s+([,.…])", r"\1", text)
+    text = re.sub(rf"({_SEP})(?:\s*{_SEP})+", r"\1", text)
+    text = re.sub(rf"([.!?…])(?:\s*{_SEP})+", r"\1", text)
     return text.lstrip(_SEPARATORS + ".!?…").rstrip(_SEPARATORS)
 
 
 def _shorten(text: str, limit: int) -> str:
-    """Cut at the last space before the limit, with "…" (the field's length included)."""
     head = text[: limit - 1]
     if " " in head:
         head = head.rsplit(" ", 1)[0]
@@ -263,15 +208,12 @@ def _shorten(text: str, limit: int) -> str:
 def clean_tagline(
     text: str, *, label_words: list[str], noise: PageNoise, limit: int = TAGLINE_MAX
 ) -> CleanText:
-    """The one line as proposed: no link, e-mail, @name, hashtag run or phone number; a sentence
-    holding a label word goes whole (facts only); a hashtag inside a sentence keeps its word; cut
-    to `limit`."""
     out = CleanText(text.replace(chr(0), " "))
     out.cut([m.span() for m in _URL.finditer(out.text)], "link")
     out.cut([m.span() for m in _EMAIL.finditer(out.text)], "email")
     out.cut([m.span() for m in _OWNERSHIP_CODE.finditer(out.text)], "verification_code")
     out.cut([m.span() for m in _MENTION.finditer(out.text)], "mention")
-    if trailing := _TRAILING_TAGS.search(out.text):  # proposed as hashtags instead
+    if trailing := _TRAILING_TAGS.search(out.text):
         out.cut([trailing.span()], "hashtag")
     out.text, inline = _TAG.subn(r"\1", out.text)
     if inline and "hashtag" not in out.removed:
@@ -292,19 +234,13 @@ def clean_tagline(
     return out
 
 
-# ---------- hashtags ----------
-
-
 def page_hashtags(text: str) -> list[str]:
-    """The hashtags written in a text, in order ("#Lin" -> "Lin")."""
     return [m.group(1) for m in _TAG.finditer(text or "")]
 
 
 def proposed_hashtags(
     raw: list[str], *, label_words: list[str], max_tags: int
 ) -> tuple[list[str], int]:
-    """The page's hashtags that pass the shop rules, up to `max_tags`, and how many were left
-    out (refused or over the limit; a repeated one is not counted)."""
     out: list[str] = []
     left_out = 0
     seen: set[str] = set()
@@ -321,14 +257,10 @@ def proposed_hashtags(
     return out, left_out
 
 
-# ---------- categories ----------
-
 _PLURAL_ENDINGS = ("s", "x", "es")
 
 
 def _same_word(word: str, token: str) -> bool:
-    """One word of the list against one word of the page (both in `normalize` form): equal, a
-    Latin plural ending, or an Arabic word with a joined article or ending."""
     if token == word:
         return True
     if word.isascii():
@@ -337,7 +269,6 @@ def _same_word(word: str, token: str) -> bool:
 
 
 def _position(tokens: list[str], words: list[str]) -> tuple[int, str] | None:
-    """Where the first of `words` (single words or phrases) appears in `tokens`, and which."""
     best: tuple[int, str] | None = None
     for word in words:
         parts = normalize(word).split()
@@ -355,8 +286,6 @@ def _position(tokens: list[str], words: list[str]) -> tuple[int, str] | None:
 def match_categories(
     text: str, words_by_code: dict[str, list[str]], allowed: set[str]
 ) -> tuple[list[str], list[str]]:
-    """The categories (codes of `allowed`) the text's words point to, in the order the text names
-    them, with the word found for each."""
     tokens = normalize(text).split()
     hits = []
     for code, words in words_by_code.items():
@@ -369,14 +298,11 @@ def match_categories(
     return [code for _, code, _ in hits], [word for _, _, word in hits]
 
 
-# ---------- the service ----------
-
-
 @dataclass
 class _PageText:
     text: str
     source: PrefillSource
-    trimmed: bool  # the page's counters / own sentences / name were left out
+    trimmed: bool
 
 
 class StorePrefillService:
@@ -387,7 +313,6 @@ class StorePrefillService:
         self.bucket = bucket
 
     async def proposal(self, user: User) -> StorePrefillOut:
-        """`GET /me/store/prefill` (the caller commits: a new reading may have been asked)."""
         ref = await self._page_store(user)
         profile = ref.profile
         now = datetime.now(UTC)
@@ -420,9 +345,6 @@ class StorePrefillService:
         return out
 
     async def take_logo(self, user: User) -> Media:
-        """`POST /me/store/prefill/logo`: the page's picture as a picture of the store's own
-        (ready, like a finished upload), for `PATCH /me/store/details {logo_media_id}`. The same
-        picture taken twice gives the same media."""
         ref = await self._page_store(user)
         snapshot = await self._latest(ref.profile.id, ok_only=True)
         image = await self._page_picture(ref.profile, snapshot) if snapshot else None
@@ -478,8 +400,6 @@ class StorePrefillService:
         await self.s.flush()
         return media
 
-    # ---------- which store, which reading ----------
-
     async def _page_store(self, user: User) -> MyStoreRef:
         ref = await require_my_verified_store(self.s, user)
         if ref.kind != "page":
@@ -495,13 +415,10 @@ class StorePrefillService:
         return await self.s.scalar(stmt.order_by(Snapshot.created_at.desc()).limit(1))
 
     async def _ask_reading(self, profile: Profile, latest: Snapshot | None, now: datetime) -> bool:
-        """A new reading of the page is on its way: one asked lately and not answered yet, or
-        one asked now. False when the page was read lately (the worker would not read it again
-        yet)."""
         wait = int(await get_setting(self.s, "store_prefill_refresh_wait_minutes"))
         since = now - timedelta(minutes=wait)
         if latest is not None and latest.created_at > since:
-            since = latest.created_at  # a reading asked before the latest one was answered by it
+            since = latest.created_at
         asked = await self.s.scalar(
             select(OutboxJob.id)
             .where(
@@ -521,8 +438,6 @@ class StorePrefillService:
         self.s.add(OutboxJob(job_type=SNAPSHOT_JOB, payload={"profile_id": str(profile.id)}))
         await self.s.flush()
         return True
-
-    # ---------- the proposal ----------
 
     async def _fill(self, out: StorePrefillOut, ref: MyStoreRef, snapshot: Snapshot) -> None:
         details = await self.s.get(StoreDetails, ref.profile.id)
@@ -573,14 +488,11 @@ class StorePrefillService:
 
     @staticmethod
     def _allowed(text: str, label_words: list[str]) -> bool:
-        """The cleaned line passes the community rules (what the save will check again)."""
         return not find_phone_numbers(text) and not find_label_words(text, label_words)
 
     async def _page_text(
         self, snapshot: Snapshot, noise: PageNoise, names: list[str]
     ) -> _PageText | None:
-        """The bio the page ships in its source, else its short description (the page's own
-        words only)."""
         bio = await self._source_bio(snapshot)
         if bio:
             text, trimmed = page_words(bio, noise, names)
@@ -593,7 +505,6 @@ class StorePrefillService:
         return None
 
     async def _source_bio(self, snapshot: Snapshot) -> str | None:
-        """The bio of the profile data in the saved page (TikTok), or None."""
         if not snapshot.html_key:
             return None
         try:
@@ -621,7 +532,6 @@ class StorePrefillService:
         )
 
     async def _page_picture(self, profile: Profile, snapshot: Snapshot) -> Image | None:
-        """The image index's copy of the page's picture (og:image), once indexed."""
         if not snapshot.image_url:
             return None
         return await self.s.scalar(
@@ -637,15 +547,12 @@ class StorePrefillService:
             .limit(1)
         )
 
-    # ---------- storage ----------
-
     def _picture_url(self, key: str) -> str:
         return self.s3_public.generate_presigned_url(
             "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=PICTURE_URL_TTL
         )
 
     def _read(self, key: str, limit: int | None = None) -> bytes | None:
-        """The object's bytes (None when it is bigger than `limit`)."""
         obj = self.s3.get_object(Bucket=self.bucket, Key=key)
         body = obj["Body"]
         with contextlib.closing(body):

@@ -19,7 +19,6 @@ import {
 } from "../data";
 import type { ClaimDraft, FollowedDispute } from "../web/api";
 
-/** A group's small mono heading ("À VOUS · 2"); "Terminés" folds (as drawn). */
 export function GroupHead({
   group,
   n,
@@ -55,11 +54,6 @@ export function GroupHead({
   );
 }
 
-/**
- * A public dispute I follow (the website's "Suivis" row), masked like every public page. A tap
- * unfolds its state, its status and its last public events, with "Ne plus suivre" and "Ouvrir le
- * litige"; opening it marks it as seen.
- */
 export function FollowedCard({
   dispute,
   open,
@@ -236,7 +230,6 @@ export function FollowedCard({
   );
 }
 
-/** "Voir plus" at the end of "Suivis" (the next page). */
 export function MoreButton({ loading, onPress }: { loading: boolean; onPress: () => void }) {
   const t = useTranslations("myDisputes.followed");
   const theme = useTheme();
@@ -266,11 +259,6 @@ export function MoreButton({ loading, onPress }: { loading: boolean; onPress: ()
   );
 }
 
-/**
- * A draft kept on my account (drawing disputes-desktop): a tap unfolds "CE QUI MANQUE ENCORE"
- * (who it is about, title and story, date, photos), with Reprendre and Supprimer. A number is
- * never shown in a draft row.
- */
 export function DraftCard({
   draft,
   open,
@@ -440,10 +428,6 @@ export function DraftCard({
   );
 }
 
-/**
- * Nothing to show (the website's `EmptyCard`): each empty list says why in its own words; a new
- * account gets the two ways in (Déposer une réclamation, Vérifier une boutique).
- */
 export function EmptyCard({ which, query }: { which: EmptyKey; query: string }) {
   const t = useTranslations("myDisputes");
   const theme = useTheme();
@@ -495,7 +479,6 @@ export function EmptyCard({ which, query }: { which: EmptyKey; query: string }) 
   );
 }
 
-/** While the list loads. */
 export function ListSkeleton() {
   const theme = useTheme();
   return (

@@ -1,24 +1,3 @@
-"""Sign-up form: phone first (SMS code), then the form, in one transaction.
-
-1. start: text a code (purpose "signup", Tunisian numbers only). Same answer whether
-   or not the number has an account (no enumeration before the code is proven).
-2. verify-phone: the code is proven -> a single-use signup token (Redis, keyed by its
-   sha256, TTL setting `signup_token_ttl_seconds`). A number that already has an
-   account gets `409 account_exists` here, only after the code.
-3. signup: token + form. Everything is validated before anything is written; then the
-   user, the phone identifier, the session, the store verification (store accounts)
-   and the `email.verify` outbox job are written together. The token is consumed last.
-
-Store accounts come in two kinds (`store_kind`): "page" (a page elsewhere: its link, then
-the code in its bio; omitted with a `store_url` = "page") and "here" (a store born on
-TrustLinkTN: its name; verified when the e-mail is confirmed, services/native_store.py).
-
-Private fields (the user + staff only): full name and email, AES-GCM encrypted with the
-identifier convention (aad = the field's type code: "full_name", "email"); the email is
-also HMAC'd (type "email") for uniqueness and later sign-in lookup. The nickname is the
-public name; `display_name` mirrors it for older readers.
-"""
-
 import hashlib
 import re
 import secrets
@@ -58,11 +37,7 @@ _EMAIL_RE = re.compile(
 )
 
 
-# ---------- private fields ----------
-
-
 def validate_email(raw: str) -> str:
-    """Trimmed, lowercase, and shaped like an address (else 422 email_invalid)."""
     email = raw.strip().lower()
     local = email.partition("@")[0]
     if (
@@ -77,7 +52,6 @@ def validate_email(raw: str) -> str:
 
 
 def user_email(crypto: IdentifierCrypto, user: User) -> str | None:
-    """The account's email in clear (own /me, staff). Storage helpers: services/email.py."""
     return decrypt_email(crypto, user.email_encrypted) if user.email_encrypted else None
 
 
@@ -109,25 +83,17 @@ async def find_user_by_phone(
     )
 
 
-# ---------- flow ----------
-
-
 class AccountExistsError(ConflictError):
     code = "account_exists"
 
 
 class PhoneAccountDeletedError(ConflictError):
-    """The number belonged to an account that was deleted (ACC-7): the identity core keeps the
-    number, so it cannot sign up again; a moderator can free it."""
-
     code = "phone_account_deleted"
 
 
 async def refuse_taken_phone(
     session: AsyncSession, crypto: IdentifierCrypto, phone_e164: str
 ) -> None:
-    """`409 account_exists` when an account holds this number, `409 phone_account_deleted` when
-    the account that held it was deleted."""
     existing = await find_user_by_phone(session, crypto, phone_e164)
     if existing is None:
         return
@@ -153,11 +119,11 @@ class SignupForm:
     nickname: str
     email: str
     password: str
-    account_type: str  # buyer | store
+    account_type: str
     store_url: str | None = None
     language: str = "fr"
-    store_kind: str | None = None  # page | here (None: "page")
-    store_name: str | None = None  # store_kind "here"
+    store_kind: str | None = None
+    store_name: str | None = None
 
 
 @dataclass
@@ -166,7 +132,7 @@ class SignupResult:
     email_verification_sent: bool
     challenge: OwnershipChallenge | None = None
     store: Profile | None = None
-    native_store: NativeStore | None = None  # store_kind "here"
+    native_store: NativeStore | None = None
 
 
 class StoreUrlNotAllowedError(ValidationFailedError):
@@ -189,13 +155,11 @@ class SignupService:
         return ttl
 
     async def verify_phone(self, raw_phone: str, code: str) -> tuple[str, int]:
-        """(signup token, seconds valid). Errors: otp_invalid, otp_locked, account_exists,
-        phone_account_deleted."""
         phone = await self.auth.check_phone_code(raw_phone, code, "signup")
         try:
             await refuse_taken_phone(self.s, self.crypto, phone)
         except (AccountExistsError, PhoneAccountDeletedError):
-            await self.s.commit()  # the code is used up either way
+            await self.s.commit()
             raise
         ttl = int(await get_setting(self.s, "signup_token_ttl_seconds"))
         token = secrets.token_urlsafe(32)
@@ -211,16 +175,15 @@ class SignupService:
         return phone.decode() if isinstance(phone, bytes) else phone
 
     async def _check_store_url(self, url: str | None) -> str:
-        """Validate the store link without writing anything (ownership start redoes it)."""
         if not url or not url.strip():
             raise ValidationFailedError(
                 "a store account needs the store's link", code="store_url_required"
             )
-        resolved = resolve("profile", url)  # invalid_identifier
+        resolved = resolve("profile", url)
         parsed = resolved.profile
         if parsed is None:
             raise ValidationFailedError("that link is not a store profile", code="not_a_store")
-        refuse_native_link(url)  # a TrustLinkTN store page: born here, not "a page elsewhere"
+        refuse_native_link(url)
         if parsed.needs_resolution and parsed.platform not in RESOLVABLE_STORE_PLATFORMS:
             raise ValidationFailedError(
                 "paste your store's profile link (for example tiktok.com/@name or "
@@ -253,7 +216,6 @@ class SignupService:
     ) -> SignupResult:
         phone = await self._phone_for(form.signup_token)
 
-        # ---- validate everything first ----
         full_name = normalize_full_name(form.full_name)
         nickname = await check_nickname(self.s, form.nickname)
         email = validate_email(form.email)
@@ -278,7 +240,6 @@ class SignupService:
         await refuse_taken_phone(self.s, self.crypto, phone)
         password_hash = await hash_password_async(form.password)
 
-        # ---- write, one transaction ----
         now = datetime.now(UTC)
         ident, _ = await IdentityService(self.s, self.crypto).add(
             "phone", phone, source="user_signup"
@@ -306,12 +267,10 @@ class SignupService:
         if store_url:
             challenge, profile = await OwnershipService(self.s, self.crypto).start(user, store_url)
         if store_name:
-            # Verified when the e-mail is confirmed: its challenge lives as long as the link.
             hours = int(await get_setting(self.s, "email_token_ttl_hours"))
             born_here = await native.create(
                 user, store_name, email_expires_at=now + timedelta(hours=hours)
             )
-        # Sends the confirmation link (the account works before it is confirmed).
         self.s.add(OutboxJob(job_type="email.verify", payload={"user_id": str(user.id)}))
 
         device = await self.auth._upsert_device(user.id, device_key, platform, user_agent, ip)
@@ -319,7 +278,6 @@ class SignupService:
         pair.is_new_user = True
         await self.s.flush()
 
-        # Single use: the first request to consume the token wins.
         if not await self.redis.getdel(_token_key(form.signup_token)):
             raise AuthError("sign-up session already used", code="signup_token_invalid")
         return SignupResult(pair, True, challenge, profile, born_here)

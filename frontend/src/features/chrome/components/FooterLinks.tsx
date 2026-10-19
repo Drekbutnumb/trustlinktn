@@ -9,10 +9,6 @@ import { helpHref, ROUTES } from "@/lib/routes";
 
 import { FOOTER_LINKS } from "../data";
 
-/**
- * "Règles des litiges · Confidentialité · Aide" in the site footer (public pages): "Aide" opens
- * Paramètres › Aide when signed in, the public help page otherwise.
- */
 export function FooterLinks({ separator }: { separator: string }) {
   const t = useTranslations("footer.links");
   const signedIn = useAuth().isSignedIn;

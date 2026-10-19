@@ -18,10 +18,6 @@ import {
 } from "../data";
 import { KeyHint, Since, StatusChip } from "./bits";
 
-/**
- * The queue (left column): what waits, oldest first as the API sends it, the filters with their
- * counts, a search in the loaded list, one row per file. J / K move the cursor, Enter opens.
- */
 export function QueueList({
   items,
   shown,
@@ -61,7 +57,6 @@ export function QueueList({
 }) {
   const t = useTranslations("modEvidence.queue");
   const listRef = useRef<HTMLUListElement>(null);
-  // the cursor's row stays in view inside the list (never scrolls the page itself)
   useEffect(() => {
     const list = listRef.current;
     const row = list?.querySelector<HTMLElement>('[data-cursor="true"]');

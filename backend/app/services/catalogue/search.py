@@ -1,29 +1,4 @@
-# Arabic letters and curly quotes here are intended (not look-alikes of Latin ones):
 # ruff: noqa: RUF001
-"""The Marché's search (CAT-7): words become filters, a word finds the products that carry it as a
-hashtag, and a photo finds the same photo in the image index.
-
-Reading the words ("moins de 100", "taht 100", "taille M", "a7mar", "kattan"):
-- a price: "moins de 100 dt", "< 100", "taht 100", "under 100" → price_max; "plus de 50", "à partir
-  de 50" → price_min; "entre 50 et 100" → both; a bare "80 dt" is a budget (price_max);
-- a size: after "taille", "pointure" or "size" (any size of the lookup tables, fr / ar / en names),
-  or a bare "xl" / "xxl";
-- a colour: the colour names of the lookup tables (fr / ar / en) and the Derja / Arabizi names of
-  `data/market_terms.json`; a category: the same way. A colour or category word also stays a word
-  ("rose" can be a perfume): a product matches it as a colour, a category, a hashtag or a word;
-- every other word goes through `hashtag_key()` and matches product hashtags exactly ("lin" finds
-  #lin, "kattan" and "كتان" too, "lin" never finds "Maison Lina"), or a word of the name or
-  description. A product must match every word.
-
-Nothing is ranked: results are newest first (or by price). Stores found are only those that carry
-the word among their own shop hashtags, in alphabetical order.
-
-A phone number is never searched (`422 phone_number_not_allowed`: a number is checked with
-Vérifier, signed in). Searches are rate limited per reader (`search_per_minute`).
-
-The first page of a search is logged for the stores' "La demande" (`store_market/searches.py`): the
-words, how many products it found, the category and the governorate, never who. The route commits.
-"""
 
 import json
 import re
@@ -82,15 +57,11 @@ def _terms() -> dict[str, Any]:
 
 
 def _norm(word: str) -> str:
-    """One word the way the lookup names are compared: no accents or Arabic marks, lowercase,
-    Arabizi digits as letters ("a7mar" = "ahmar"), a space between words."""
     return base_normalize(word)
 
 
 @dataclass
 class Vocab:
-    """The names the search knows, all normalised (`_norm`): name → code."""
-
     sizes: dict[str, str] = field(default_factory=dict)
     colours: dict[str, str] = field(default_factory=dict)
     categories: dict[str, str] = field(default_factory=dict)
@@ -98,8 +69,6 @@ class Vocab:
 
 
 async def load_vocab(session: AsyncSession) -> Vocab:
-    """Sizes, colours and categories: the lookup tables' names (fr / ar / en) and the terms file's
-    Derja / Arabizi names. Small tables, read at each search."""
     terms = _terms()
     vocab = Vocab(stop={_norm(w) for w in terms.get("stop", [])})
     kinds = dict(
@@ -148,7 +117,7 @@ class Understood:
 @dataclass
 class Parsed:
     understood: Understood
-    words: list[SearchWord]  # every word a product must match (colour and category words too)
+    words: list[SearchWord]
 
 
 def _number(raw: str) -> Decimal | None:
@@ -163,7 +132,6 @@ def _cut(text: str, m: re.Match) -> str:
 
 
 def parse_query(q: str, vocab: Vocab) -> Parsed:
-    """The words of a search read as prices, a size, a colour, a category and plain words. Pure."""
     text = unicodedata.normalize("NFKC", q or "")[:MAX_QUERY].casefold().translate(_DIGITS)
     u = Understood()
     if m := _RANGE.search(text):
@@ -193,7 +161,7 @@ def parse_query(q: str, vocab: Vocab) -> Parsed:
     while i < len(tokens):
         step = 1
         word: SearchWord | None = None
-        for n in (3, 2, 1):  # a name of up to three words ("bleu marine")
+        for n in (3, 2, 1):
             if i + n > len(tokens):
                 continue
             phrase = " ".join(tokens[i : i + n])
@@ -210,7 +178,7 @@ def parse_query(q: str, vocab: Vocab) -> Parsed:
                 i += 1
                 continue
             if norm in vocab.sizes and norm.isalpha() and len(norm) >= 2 and u.size is None:
-                u.size = vocab.sizes[norm]  # a bare "xl"
+                u.size = vocab.sizes[norm]
                 i += 1
                 continue
             word = SearchWord(token, hashtag_key(token))
@@ -226,9 +194,6 @@ def parse_query(q: str, vocab: Vocab) -> Parsed:
 async def search_filters(
     session: AsyncSession, q: str, extra: Filters | None = None
 ) -> tuple[Parsed, Filters]:
-    """What the words of a search say, and the filters a product must meet: the words read as
-    prices, a size and words, then `extra` (filters asked for beside the words: they win). The
-    search and a saved search (services/saved_alerts) read a query the same way."""
     parsed = parse_query(q, await load_vocab(session))
     u = parsed.understood
     from_words = Filters(
@@ -267,9 +232,6 @@ class MarketSearch:
         rate_key: str | None = None,
         typeahead: bool = False,
     ) -> SearchResult:
-        """Products and stores for the words. `extra`: filters asked for beside the words (they win
-        over what the words say). `typeahead`: the answers while typing, never logged for the
-        stores' "La demande" (half-typed words are not a search)."""
         if find_phone_numbers(q):
             raise ValidationFailedError(
                 "a phone number is not searched here: check it with Vérifier", code=PHONE_BLOCKED
@@ -284,8 +246,8 @@ class MarketSearch:
         keys = [w.key for w in parsed.words if w.key]
         shops = await self._store_rows() if keys else []
         u.hashtags = await self._known_hashtags(keys, shops)
-        if cursor is None and not typeahead:  # the first page is the search ("Voir plus" too)
-            await record_search(  # what buyers look for, never who (the caller commits)
+        if cursor is None and not typeahead:
+            await record_search(
                 self.s,
                 raw=q,
                 words=parsed.words,
@@ -303,14 +265,11 @@ class MarketSearch:
         )
 
     async def _rate(self, rate_key: str | None) -> None:
-        """At most `search_per_minute` searches a minute per reader (their id, or their address)."""
         if rate_key and self.market.redis is not None:
             per_minute = int(await get_setting(self.s, "search_per_minute"))
             await hit(self.market.redis, f"market:search:{rate_key}", per_minute, 60)
 
     async def _known_hashtags(self, keys: list[str], shops: list) -> list[str]:
-        """The keys among the words that a public product carries as a hashtag, or that a store
-        carries as a shop hashtag (what the search says it understood)."""
         if not keys:
             return []
         tags = (
@@ -319,7 +278,7 @@ class MarketSearch:
             .subquery()
         )
         found = set(await self.s.scalars(select(tags.c.h).where(tags.c.h.in_(keys)).distinct()))
-        for row in shops:  # a shop hashtag is stored as the store wrote it: it meets the key here
+        for row in shops:
             found |= {hashtag_key(t) for t in row.hashtags or []} & set(keys)
         return [k for k in dict.fromkeys(keys) if k in found]
 
@@ -349,7 +308,6 @@ class MarketSearch:
         ).all()
 
     async def _stores(self, keys: list[str], shops: list) -> list[dict[str, Any]]:
-        """Stores that carry one of the words as a shop hashtag (open, verified), by name."""
         cap = int(await get_setting(self.s, "market_search_stores_max"))
         if not keys or cap <= 0:
             return []
@@ -363,8 +321,6 @@ class MarketSearch:
         found.sort(key=lambda s: (s["name"].casefold(), str(s["profile_id"])))
         return found[:cap]
 
-    # ---------- by photo ----------
-
     async def by_photo(
         self,
         user: User,
@@ -372,17 +328,12 @@ class MarketSearch:
         governorate: str | None = None,
         rate_key: str | None = None,
     ):
-        """Products whose photos match this picture in the image index: [(match kind, card)], best
-        match first. Same file (`identical`) or the same photo resized or recompressed
-        (`same_photo`). A fact about photos: it says nothing about the store. The picture must be
-        yours, ready, and not attached to anything."""
         await self._rate(rate_key)
         media = await self.s.get(Media, media_id)
         if media is None or media.uploader_user_id != user.id or media.status != "ready":
             raise NotFoundError("picture not found", code="media_not_found")
         if not media.mime.startswith("image/") or media.phash is None:
             raise ValidationFailedError("this file is not a picture", code="not_a_picture")
-        # The reader's picture is never added to the index: a loose entry, only to ask the question.
         probe = Image(
             id=uuid.uuid4(),
             source="store_photo",
@@ -405,7 +356,7 @@ class MarketSearch:
         for image_id, product_id in owners:
             by_image.setdefault(image_id, []).append(product_id)
         wanted: dict[uuid.UUID, str] = {}
-        for m in matches:  # best match first
+        for m in matches:
             for product_id in by_image.get(m.image.id, []):
                 wanted.setdefault(product_id, m.kind)
         if not wanted:

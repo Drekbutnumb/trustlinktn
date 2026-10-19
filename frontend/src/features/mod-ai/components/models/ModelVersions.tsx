@@ -16,10 +16,6 @@ import { LabelName, useLabelWords, useNoteWords } from "../names";
 import { Block } from "../predictions/OutputView";
 import { useLoad } from "../useLoad";
 
-/**
- * The versions of a model, newest first, each one unfolding to its metrics as the API measured
- * them on a holdout; an inactive version can be made the active one (admin, confirmed).
- */
 export function ModelVersions({
   model,
   version,
@@ -87,7 +83,6 @@ export function ModelVersions({
           {model.labels.map((l) => (
             <li key={l.code} className="flex flex-col text-[13px]">
               <LabelName model={model.name} label={l.code} className="font-bold" />
-              {/* the API's description (English) only for a class the app has no words for */}
               {labelWords(model.name, l.code) ? null : (
                 <span className="text-[12px] text-muted">{l.description}</span>
               )}
@@ -134,7 +129,6 @@ function VersionRow({
   const noteWords = useNoteWords();
   const m = v.metrics;
   const delta = f1Delta(m.macro_f1, m.compared_with?.macro_f1);
-  // the API's English note only for a code the page has no words for
   const note = noteWords(v.note_code, v.note_params) ?? v.notes;
   return (
     <li
@@ -271,7 +265,6 @@ function VersionRow({
   );
 }
 
-/** Precision, recall and F1 of each class on the holdout, weakest F1 first. */
 function PerClass({
   model,
   rows,

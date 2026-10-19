@@ -17,15 +17,6 @@ import { BuyerCheck, type BuyerReport } from "./BuyerReport";
 
 type Checked = "busy" | { report: BuyerReport | null } | "failed" | null;
 
-/**
- * "Commande hors Marché" (drawing: the drawer "CARNET"; the website's NewOrder): an order taken on
- * Facebook, Instagram, TikTok or by phone. The store can check the number first (logged: the buyer
- * report's reviewed claims, her finished orders, the copy's watermark), picks the product, and the
- * buyer gets a WhatsApp message to confirm with a word: the order enters the book with its proof.
- * The number is only sent, never shown back. The sheet shows the buyer's watermarked report: the
- * phone blocks screenshots and recordings while it is open (the block first, then the sheet: an
- * Android sheet takes the block only when it opens).
- */
 export function NewOrderSheet({
   open,
   onClose,
@@ -36,7 +27,6 @@ export function NewOrderSheet({
   onCreated: () => void;
 }) {
   const ready = useNoScreenCaptureFirst(open);
-  // a fresh order each time it opens, kept while it closes (its window keeps the phone's block)
   return (
     <Presence open={open && ready}>
       <NewOrder onClose={onClose} onCreated={onCreated} />

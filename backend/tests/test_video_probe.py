@@ -1,6 +1,3 @@
-"""A video's own metadata through ffprobe (services/video_evidence.py): the date, the device, the
-rotation and whether it carries a GPS position — never the coordinates."""
-
 import os
 import shutil
 import subprocess

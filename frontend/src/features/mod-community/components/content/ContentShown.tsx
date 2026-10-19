@@ -20,7 +20,6 @@ import {
 import { Age, useWhen } from "../kit";
 import { useCodeWords } from "./words";
 
-/** The text with what the check found marked: phone numbers in amber, label words in red. */
 function Marked({ segments }: { segments: readonly Segment[] }) {
   const t = useTranslations("modCommunity.case.check");
   return (
@@ -58,11 +57,6 @@ function initials(name: string): string {
   );
 }
 
-/**
- * The post or the comment as members see it in the app: who wrote it (a store shows as the
- * store), when, the title or the post it answers, the text, the price of a store post, its
- * photos with their facts, the stores it names.
- */
 export function ContentShown({
   item,
   check,
@@ -163,7 +157,6 @@ export function ContentShown({
   );
 }
 
-/** The photos of the content, each with what is known about it (facts, never a verdict). */
 function Media({ media }: { media: ModItem["content"]["media"] }) {
   const t = useTranslations("modCommunity.case");
   const words = useCodeWords();
@@ -175,7 +168,6 @@ function Media({ media }: { media: ModItem["content"]["media"] }) {
           <li key={m.id} className="overflow-hidden rounded-tile border border-line bg-input">
             {m.thumb_url || m.url ? (
               <a href={m.url ?? m.thumb_url ?? undefined} target="_blank" rel="noreferrer">
-                {/* A picture of the post, served by the API: next/image can't optimise it. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={m.thumb_url ?? m.url ?? ""}

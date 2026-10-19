@@ -47,22 +47,12 @@ type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 type Names = { fr: string; ar: string; en: string };
 
-/**
- * "Ma boutique › Produits" (drawing dashboard-desktop, tab products; the website's CatalogueScreen):
- * the catalogue as cards (two by two) or as a table, filters by state and category, a search by
- * name or hashtag, "+ Produit" at the bottom. Each product can be ticked: the bottom then holds the
- * bulk bar (Prix −10 %, Publier, Mettre en pause). Its "⋯" opens its actions (Dupliquer, the switch
- * "en vente", Supprimer asked first). Under the list, the store's original photos.
- * `?product=new|<id>` opens the product window, here a whole screen (`&name=&tags=` fill a new one:
- * "Créer ce produit" of the Marché tab).
- */
 export function CatalogueScreen() {
   const t = useTranslations("catalogue");
   const tl = useTranslations("catalogue.list");
   const lang = useLocale();
   const isStore = useIsStore();
   const errorText = useErrorText();
-  // the guide "Premiers pas" lights the products up (the cards, the table or the empty state)
   const anchor = useGuideAnchor("products");
   const params = useLocalSearchParams<{ product?: string; name?: string; tags?: string }>();
   const editing = typeof params.product === "string" && params.product ? params.product : null;
@@ -77,7 +67,6 @@ export function CatalogueScreen() {
     rows: ProductRow[];
     cursor: string | null;
   } | null>(null);
-  // the bulk bar: the ticked products, what the last action did
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [note, setNote] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -97,7 +86,6 @@ export function CatalogueScreen() {
     key,
     isStore,
   );
-  // The categories this store sells (from the unfiltered list): the chips show only those.
   const all = useLoad((signal) => listProducts({}, signal), String(round), isStore);
   const used = useMemo(
     () => [...new Set((all.data?.items ?? []).map((r) => r.category_code))],
@@ -143,7 +131,6 @@ export function CatalogueScreen() {
     reload();
   };
 
-  /** One bulk action over the ticked products, one call each (the existing routes). */
   const runBulk = async (action: BulkAction) => {
     const plan = planOf(action, chosen);
     setWorking(true);
@@ -158,9 +145,7 @@ export function CatalogueScreen() {
         else if (step.move === "resume") await pause(step.id, false);
         else if (step.move === "pause") await pause(step.id, true);
         done += 1;
-      } catch {
-        // counted below: the sheet is not complete, or its state does not allow it
-      }
+      } catch {}
     }
     const report = bulkReport(done, chosen.length);
     setNote(
@@ -178,7 +163,6 @@ export function CatalogueScreen() {
 
   const handlers: RowActionsHandlers = {
     onOpen: open,
-    /** "Dupliquer": a draft with the same fields, options and hashtags (no photo, stock at 0). */
     onDuplicate: async (id) => {
       setNote(null);
       try {
@@ -207,7 +191,6 @@ export function CatalogueScreen() {
         setNote(tl("failed"));
       }
     },
-    /** The switch "en vente": a published product pauses, a paused one goes back on sale. */
     onFlip: async (row) => {
       setNote(null);
       try {
@@ -372,7 +355,6 @@ export function CatalogueScreen() {
         {isStore ? <OriginalsBlock round={round} /> : null}
       </View>
       <ProductActions row={actionsFor} onClose={() => setActionsFor(null)} handlers={handlers} />
-      {/* the editor rises over the screen, and goes down before it goes */}
       <Presence open={!!(editing && ref)}>
         {editing && ref ? (
           <ProductEditor
@@ -415,7 +397,6 @@ function Empty({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-/** One product of the catalogue (drawing: photo with its tick, price tag and state badge, the facts). */
 function ProductCard({
   row,
   onOpen,
@@ -493,7 +474,6 @@ function ProductCard({
             </View>
           ) : null}
         </Pressable>
-        {/* the tick of the bulk bar, drawn on the photo's corner */}
         <View
           style={{
             position: "absolute",
@@ -542,7 +522,6 @@ function ProductCard({
           alignItems: "flex-start",
         }}
       >
-        {/* the card's links wrap; its "⋯" stays at the end of the first line */}
         <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap" }}>
           <CardAction label={t("edit")} onPress={() => onOpen(row.id)} />
           {row.status === "published" ? (
@@ -599,7 +578,6 @@ function CardAction({
   );
 }
 
-/** The "⋯" of a product: its actions in a sheet. */
 function MoreButton({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -621,7 +599,6 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
-/** "Tableau": one line per product with its tick, state, price, stock, how complete it is, its "⋯". */
 function Table({
   rows,
   onOpen,

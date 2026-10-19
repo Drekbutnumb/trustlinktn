@@ -1,6 +1,3 @@
-"""How an order moves (ORD-3): the allowed moves, the dates, the events, and a Marché order's stock
-that goes back on sale when the parcel does not stay with the buyer (once)."""
-
 import uuid
 
 import pytest
@@ -37,7 +34,7 @@ async def _market_order(session, signup, verified_stores):
     )
     session.add(order)
     await session.flush()
-    variant.stock = 0  # the order took the last one
+    variant.stock = 0
     session.add(
         OrderLine(
             order_id=order.id,

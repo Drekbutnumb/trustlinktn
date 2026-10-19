@@ -20,12 +20,6 @@ import { Age, Box, CopyId, KeyCap, Stars, When } from "./bits";
 import { ActionBar, CaseHead, HeadLink } from "./layout";
 import { ReceiptPanel, type ReceiptState } from "./ReceiptPanel";
 
-/**
- * One rating with a receipt photo, opened: the review as the buyer wrote it (stars or the four
- * marks, "comme annoncé", the text), the receipt (opened on demand, the access is logged), the
- * store with its page elsewhere and its check, the ids. The sticky bar publishes (P) or
- * rejects (X), each with a written reason.
- */
 export function RatingCase({
   r,
   now,

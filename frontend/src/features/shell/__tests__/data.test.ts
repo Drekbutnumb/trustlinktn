@@ -34,7 +34,6 @@ describe("menuFor", () => {
       "saved",
       "profile",
     ]);
-    // A store has its dashboard where a buyer has its orders.
     expect(menuFor("store").map((i) => i.id)).toEqual([
       "home",
       "check",
@@ -67,7 +66,6 @@ describe("badgeCount", () => {
     const [, , disputes, orders, messages] = menuFor("buyer");
     expect(badgeCount(disputes!, COUNTERS)).toBe(1);
     expect(badgeCount(orders!, COUNTERS)).toBe(2);
-    // Conversations are not built: null means no badge.
     expect(badgeCount(messages!, COUNTERS)).toBe(0);
   });
 

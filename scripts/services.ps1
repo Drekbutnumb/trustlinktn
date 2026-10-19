@@ -1,10 +1,3 @@
-# Dev services (Postgres, Redis, storage) in WSL Ubuntu with Docker Engine.
-#   start : start the containers, wait until they're healthy, keep Ubuntu awake,
-#           and launch the idle watcher
-#   stop  : stop the containers and shut Ubuntu down -> all its RAM goes back to Windows
-#   status: show what's running
-#   watch : (internal) stop everything after $IdleMinutes without any connection
-# The backend starts them automatically when needed (app/core/dev_services.py).
 param(
     [ValidateSet("start", "stop", "status", "watch")][string]$Action = "status",
     [int]$IdleMinutes = 30
@@ -40,11 +33,9 @@ function Stop-Services {
 switch ($Action) {
     "start" {
         if (-not (Get-KeepAlive)) {
-            # WSL shuts Ubuntu down when nothing on Windows uses it; this keeps it up.
             Start-Process wsl.exe -WindowStyle Hidden -ArgumentList "-d $Distro $KeepAliveArgs"
         }
         Compose @("up", "-d")
-        # Wait until every service reports healthy (max ~60 s).
         for ($i = 0; $i -lt 30; $i++) {
             Push-Location $Root
             $health = wsl -d $Distro docker compose ps --format "{{.Health}}"

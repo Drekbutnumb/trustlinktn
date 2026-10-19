@@ -24,9 +24,7 @@ describe("Card", () => {
       expect(classes).toContain(name);
     }
     expect(card.className).toContain("backdrop-blur");
-    // The 1px top highlight of the drawing.
     expect(card.className).toContain("var(--hi)");
-    // No option is on by default.
     expect(card.hasAttribute("data-spotlight")).toBe(false);
     expect(spot(card)).toBeNull();
     expect(card.className).not.toContain("hover:-translate-y-1.5");
@@ -36,7 +34,6 @@ describe("Card", () => {
     expect(cardVariants({ padding: "none" }).split(" ")).not.toContain("p-4");
     expect(cardVariants({ padding: "md" })).toContain("p-[22px]");
     expect(cardVariants({ padding: "lg" }).split(" ")).toContain("p-6");
-    // The shadows are the tokens (`shadow-md` / `shadow-lg` = var(--shadow-md) / var(--shadow-lg)).
     expect(cardVariants({ shadow: "md" })).toMatch(/shadow-md\b/);
     expect(cardVariants({ shadow: "lg" })).toMatch(/shadow-lg\b/);
     expect(cardVariants({ shadow: "none" })).not.toMatch(/shadow-(md|lg)\b/);
@@ -62,7 +59,6 @@ describe("Card", () => {
     expect(layer.className).toContain("pointer-events-none");
     expect(layer.className).toContain("opacity-0");
     expect(layer.className).toContain("group-hover/card:opacity-100");
-    // The glow sits where the motion layer writes --spot-x / --spot-y, red from the token.
     expect(layer.className).toContain("var(--spot-x,30%)");
     expect(layer.className).toContain("var(--spot-y,20%)");
     expect(layer.className).toContain("var(--red)");
@@ -155,8 +151,6 @@ describe("Card gradientBorder", () => {
     expect(layer).not.toBeNull();
     expect(layer?.getAttribute("aria-hidden")).toBe("true");
     expect(layer?.classList.contains("tl-gb")).toBe(true);
-    // `[mask:…]` is emitted after `[mask-composite:exclude]` and resets it to `add`:
-    // the gradient then fills the whole card instead of a 1px ring.
     expect(layer?.className).not.toMatch(/\[mask/);
   });
 

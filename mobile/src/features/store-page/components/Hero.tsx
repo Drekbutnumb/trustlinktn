@@ -28,17 +28,14 @@ import { label } from "../store/rules";
 import { Gradient } from "./bits";
 import { CoverTools, LogoChange, Words } from "./OwnerTools";
 
-/** The one line under the name (as on the website). */
 const TAGLINE_MAX = 160;
 
-/** The cover's line drawings (drawing `.sp-art`): sizes, strength and turn. */
 const ART = [
   { size: 150, opacity: 0.55, turn: -8 },
   { size: 200, opacity: 0.9, turn: 0 },
   { size: 130, opacity: 0.5, turn: 7 },
 ] as const;
 
-/** The layouts' shop fronts (drawing `.sp-journal`, `.sp-catalogue`): cover height, logo, art scale. */
 const FRONT: Record<
   Layout,
   { cover: number; logo: number; radius: number; art: number; overlap: number }
@@ -48,13 +45,6 @@ const FRONT: Record<
   catalogue: { cover: 104, logo: 68, radius: 20, art: 0.3, overlap: 26 },
 };
 
-/**
- * The shop front (drawing store-desktop, the hero, adapted to the phone): the cover in the store's
- * tint with what it sells drawn on it, the back and "more" buttons on it, the logo over its foot,
- * the name with the verified tag of its kind, where and since when, the counts, its words, its
- * hashtags (a search on the Marché), its chips, and "Afficher le numéro" (the business number).
- * In "Modifier" its owner changes the cover, the logo and the one line under the name in place.
- */
 export function Hero({
   page,
   layout,
@@ -68,9 +58,7 @@ export function Hero({
   layout: Layout;
   tint: { hi: keyof ThemeColors; deep: keyof ThemeColors; text: keyof ThemeColors };
   isOwner: boolean;
-  /** "Modifier": the cover, the logo and the tagline edited in place. */
   editing?: boolean;
-  /** Something of hers changed: read the page again. */
   onSaved?: () => void;
   onMore: () => void;
 }) {
@@ -136,10 +124,8 @@ export function Hero({
 
   return (
     <View>
-      {/* the cover */}
       <View
         style={{
-          // the cover tools need room under the top bar (the Catalogue's cover is low)
           height: editing ? Math.max(front.cover, 160) : front.cover,
           overflow: "hidden",
           borderRadius: theme.radii.xl + 6,
@@ -195,7 +181,6 @@ export function Hero({
           </>
         )}
         <Gradient from="transparent" to="transparent" shade={theme.colors.bg} />
-        {/* the phone's top bar, on the cover */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10 }}>
           {round(rtl ? "arrowRight" : "arrowLeft", t("back"), () =>
             router.canGoBack() ? router.back() : router.replace("/home" as Href),
@@ -231,7 +216,6 @@ export function Hero({
         {editing ? <CoverTools hasCover={!!cover} onSaved={onSaved} /> : null}
       </View>
 
-      {/* the logo over the cover's foot, the name, the counts */}
       <View
         style={{
           marginTop: -front.overlap,
@@ -346,8 +330,6 @@ export function Hero({
               justifyContent: centred ? "center" : "flex-start",
             }}
           >
-            {/* neutral chips (a hashtag is a search key on the Marché); only the "#" keeps the
-                store's own tint, as the website colours its hashtags */}
             {hashtags.map((h) => (
               <Pressable
                 key={h}
@@ -406,7 +388,6 @@ export function Hero({
   );
 }
 
-/** Followers, products, posts (the number only: followers are never listed). */
 function Counts({ counts, centred }: { counts: Any; centred?: boolean }) {
   const t = useTranslations("store.counts");
   const format = useFormatter();
@@ -426,7 +407,6 @@ function Counts({ counts, centred }: { counts: Any; centred?: boolean }) {
   );
 }
 
-/** "Vérifiée" (by its pages elsewhere: a solid tag) or "Vérifiée sur TrustLinkTN" (born here: dashed). */
 function VerifiedTag({ native, shorts }: { native: boolean; shorts: string[] }) {
   const t = useTranslations("store");
   const theme = useTheme();
@@ -505,10 +485,6 @@ function InfoChip({
   );
 }
 
-/**
- * "Afficher le numéro" among the chips: the store's business number on a tap (logged and
- * rate-limited), then a tap calls it. Never a person's number; nothing shows when it has none.
- */
 function NumberChip({ slug }: { slug: string }) {
   const t = useTranslations("store.side.number");
   const theme = useTheme();
@@ -568,7 +544,6 @@ function NumberChip({ slug }: { slug: string }) {
   );
 }
 
-/** The dotted grain on the start of the cover (drawing `.sp-dots`), fading towards the middle. */
 function Dots() {
   const theme = useTheme();
   const { rtl } = useAppLocale();

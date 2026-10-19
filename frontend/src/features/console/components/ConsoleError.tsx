@@ -13,7 +13,6 @@ import type { ScanError } from "../types";
 export interface ConsoleErrorProps {
   input: string;
   error: ScanError;
-  /** `Date.now()` when the scan failed (the rate-limit countdown starts there). */
   errorAt: number | null;
   onRetry: () => void;
 }
@@ -27,12 +26,6 @@ function ErrorTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * The error states, designed like the other console screens:
- * rate limited (countdown), backend unreachable / starting, link not matched to
- * a store (`blocked`: paste the store address or send a screenshot), and a
- * generic fallback showing the code.
- */
 export function ConsoleError({ input, error, errorAt, onRetry }: ConsoleErrorProps) {
   const t = useTranslations("console");
   const retryAt =
@@ -41,7 +34,6 @@ export function ConsoleError({ input, error, errorAt, onRetry }: ConsoleErrorPro
       : null;
   const secondsLeft = useCountdown(retryAt);
   const waiting = secondsLeft > 0;
-  // A one-hour window can leave "3412 s": a long wait is said in minutes.
   const wait = waitOf(secondsLeft);
 
   let title: string;

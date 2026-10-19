@@ -1,13 +1,3 @@
-"""J1, the rows of one page of the list: who wrote, the last word, what the thread is about. Each
-source is read in a fixed number of queries for the whole page (never one per row).
-
-Texts are shown as the sources' own screens show them: a conversation's message as saved (its
-numbers were masked when it was written), a comment as written, a review's text or answer withheld
-when it holds a label word. Every excerpt also goes through the number mask once more, so a
-number written before the rules existed never shows. A buyer's phone and address are never read
-here.
-"""
-
 import uuid
 from collections.abc import Sequence
 
@@ -30,7 +20,6 @@ from app.services.store_inbox.listing import Row
 
 
 def excerpt_of(text: str | None, limit: int) -> str:
-    """One line of the text, numbers masked, cut at `limit` characters ("" when there is none)."""
     if not text:
         return ""
     return preview(mask_numbers(text)[0], limit) or ""
@@ -39,7 +28,6 @@ def excerpt_of(text: str | None, limit: int) -> str:
 async def first_lines(
     session: AsyncSession, order_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[uuid.UUID | None, str]]:
-    """For each order the product and name of its first line (a Marché order)."""
     if not order_ids:
         return {}
     rows = await session.execute(
@@ -55,12 +43,9 @@ class ItemBuilder:
     def __init__(self, session: AsyncSession, view: Presenter):
         self.s = session
         self.view = view
-        # the context each conversation's item was built with (a thread reads it again)
         self.contexts: dict[uuid.UUID, Context] = {}
 
     async def items(self, rows: Sequence[Row]) -> list[InboxItemOut]:
-        """The rows of a page as items, in the page's order (a row whose thread vanished since the
-        list was read is left out)."""
         limit = int(await get_setting(self.s, "store_inbox_excerpt_chars"))
         by_source: dict[str, list[Row]] = {"conversation": [], "comment": [], "review": []}
         for row in rows:
@@ -70,8 +55,6 @@ class ItemBuilder:
         built.update(await self._comments(by_source["comment"], limit))
         built.update(await self._reviews(by_source["review"], limit))
         return [built[r.key] for r in rows if r.key in built]
-
-    # ---------- conversations ----------
 
     async def _conversations(self, rows: list[Row], limit: int) -> dict[str, InboxItemOut]:
         if not rows:
@@ -92,7 +75,6 @@ class ItemBuilder:
             out[row.key] = InboxItemOut(
                 key=row.key,
                 kind=conv.kind_code,  # type: ignore[arg-type]
-                # a question stays anonymous for the store until an order exists
                 who=ctx.nicknames.get(conv.buyer_user_id) if order else None,
                 at=row.at,
                 excerpt=excerpt_of(message.body if message else None, limit),
@@ -115,17 +97,14 @@ class ItemBuilder:
     def _product_of(
         conv: Conversation, order: Order | None, ctx
     ) -> tuple[uuid.UUID | None, str | None]:
-        """The product a conversation is about: asked about, or the first line of its order."""
         if order is not None:
             lines = ctx.lines.get(order.id, [])
             if lines:
                 return lines[0].product_id, lines[0].name
-            typed = (order.items or [{}])[0]  # an order-book order has typed lines
+            typed = (order.items or [{}])[0]
             return None, typed.get("name")
         product = ctx.products.get(conv.product_id) if conv.product_id else None
         return (product.id, product.name) if product else (None, None)
-
-    # ---------- comments ----------
 
     async def _comments(self, rows: list[Row], limit: int) -> dict[str, InboxItemOut]:
         if not rows:
@@ -163,7 +142,7 @@ class ItemBuilder:
         out: dict[str, InboxItemOut] = {}
         for comment, product_name in roots:
             row = by_id[comment.id]
-            shown = last.get(comment.id) or comment  # the last word: the latest reply, else it
+            shown = last.get(comment.id) or comment
             out[row.key] = InboxItemOut(
                 key=row.key,
                 kind=comment.kind,  # type: ignore[arg-type]
@@ -182,8 +161,6 @@ class ItemBuilder:
                 ),
             )
         return out
-
-    # ---------- reviews ----------
 
     async def _reviews(self, rows: list[Row], limit: int) -> dict[str, InboxItemOut]:
         if not rows:

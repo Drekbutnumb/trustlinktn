@@ -10,11 +10,6 @@ import { SENT_STEPS, type PrivateSet } from "../web/data";
 
 type Lines = (key: string, values: Record<string, string | number>) => string;
 
-/**
- * The flow after `201` (drawing state "sent", the website's SentView): the case number (or
- * "privée"), where the claim stands now as the answer says it, what happens next. "Voir le litige"
- * and "Fermer" sit in the flow's footer.
- */
 export function SentView({
   filed,
   isPrivate,
@@ -31,7 +26,6 @@ export function SentView({
   const t = useTranslations("claim.sent");
   const tc = useTranslations("claim");
   const theme = useTheme();
-  // the lines come from data arrays (web/data.ts): the website's tests check their words
   const tx = t as unknown as Lines;
   const set = isPrivate ? "private" : "public";
   const online = filed.public_state !== null && filed.public_state !== undefined;
@@ -44,7 +38,6 @@ export function SentView({
   const [pop] = useState(() => new Animated.Value(theme.reducedMotion ? 1 : 0.6));
   useEffect(() => {
     if (theme.reducedMotion) return;
-    // the motion language's spring: it settles, never bounces
     Animated.spring(pop, {
       ...animatedSpring(SPRINGS.rise),
       toValue: 1,

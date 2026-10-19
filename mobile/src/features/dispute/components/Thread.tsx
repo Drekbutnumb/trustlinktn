@@ -1,11 +1,3 @@
-/**
- * The thread as a timeline (website `Thread`, drawing "the thread"): the reported store, who is who
- * on the line, then every block in order on one rail — the parts' rules (VÉRIFICATION, TOUR n,
- * ISSUE), the small system lines, the two parties' entries with their proofs (P1, P2…), the
- * proposals — then the reader's turn, the wait line, the ending and the card's footer. The claim's
- * entry carries the dated storyline and, for a parcel problem, the way to the delivery company;
- * every entry can be read in the reader's language ("Traduire").
- */
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
@@ -33,22 +25,16 @@ import { Facts, Fade, K, Node, Rail, Segments } from "./bits";
 export interface ThreadProps {
   view: ThreadView;
   asPublic: boolean;
-  /** The card's edge (red for a party's own view, else the status colour). */
   edge: keyof ThemeColors;
   now: number;
   onOpenProof: (proof: Proof) => void;
   onAnswerProposal: ((accept: boolean) => void) | null;
-  /** "Traduire" an entry (null when the AI module is off: not offered). */
   onTranslate: ((entry: Entry) => Promise<Translation | null>) | null;
-  /** "Signaler la société de livraison" under the claim (null: not offered). */
   deliveryHref: string | null;
-  /** The "⋯" menu (copy the link, report personal info, how we verify, the store's report). */
   onMore: () => void;
-  /** The reader's turn at the end of the thread (null when the reader can't write now). */
   composer: ReactNode;
   ending: ReactNode;
   footer: ReactNode;
-  /** Resolves a proof's link for the phone (relative public copies get the API's origin). */
   srcOf: (src: string | null) => string | null;
 }
 
@@ -281,7 +267,6 @@ function LegendKey({ tone, label }: { tone: keyof ThemeColors; label: string }) 
   );
 }
 
-/** A labelled line between the parts of the dispute (VÉRIFICATION, TOUR n, ISSUE). */
 function RuleLine({ label, turn }: { label: "check" | "turn" | "end"; turn?: number }) {
   const t = useTranslations("dispute.thread.rule");
   const theme = useTheme();
@@ -320,7 +305,6 @@ function RuleLine({ label, turn }: { label: "check" | "turn" | "end"; turn?: num
   );
 }
 
-/** A small system line: checks (folded behind "n sur n"), a publication, a moderator's step. */
 function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
   const t = useTranslations("dispute.system");
   const tb = useTranslations("dispute.band");
@@ -374,7 +358,6 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
             aria-expanded={open}
             accessibilityLabel={t("checksPassed", { n: checks.length })}
             onPress={() => setOpen((o) => !o)}
-            // 36 px drawn, 44 px to the thumb (the timeline stays compact)
             hitSlop={4}
             style={({ pressed }) => ({
               alignSelf: "flex-start",
@@ -434,7 +417,6 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
   );
 }
 
-/** The last line while the other side has the turn (drawing `waitNode`). */
 function WaitRow({ view }: { view: ThreadView }) {
   const t = useTranslations("dispute.thread.wait");
   const format = useFormatter();
@@ -481,10 +463,6 @@ function WaitRow({ view }: { view: ThreadView }) {
   );
 }
 
-/**
- * A party's entry: who, the turn, the text (masked spans for the public), its translation when
- * asked, the claim's storyline, the proofs, and the delivery company's own claim for a parcel.
- */
 function EntryRow(props: {
   entry: Entry;
   view: ThreadView;
@@ -502,7 +480,6 @@ function EntryRow(props: {
   const c = theme.colors;
   const toneKey = SIDE_TOKEN[entry.side];
   const tone = c[toneKey];
-  // "Traduire": read once, then shown or hidden under the original (null = being read)
   const [translation, setTranslation] = useState<Translation | null | undefined>(undefined);
   const [shown, setShown] = useState(false);
   const translate = props.onTranslate;
@@ -592,7 +569,6 @@ function EntryRow(props: {
                 aria-expanded={shown}
                 accessibilityHint={t("thread.translateTitle")}
                 onPress={flipTranslation}
-                // a small text link drawn, 44 px to the thumb
                 hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                 style={{ minHeight: 24, justifyContent: "center" }}
               >
@@ -649,7 +625,6 @@ function EntryRow(props: {
   );
 }
 
-/** An entry read in the reader's language, under the original (never instead of it). */
 function TranslationBox({ translation }: { translation: Translation | null }) {
   const t = useTranslations("dispute.thread");
   const theme = useTheme();
@@ -681,7 +656,6 @@ function TranslationBox({ translation }: { translation: Translation | null }) {
   );
 }
 
-/** The reporter's dated storyline (claims.timeline), read-only: masked for the public. */
 function Storyline({ events }: { events: StoryEvent[] }) {
   const t = useTranslations("dispute.thread.story");
   const format = useFormatter();
@@ -753,7 +727,6 @@ function Storyline({ events }: { events: StoryEvent[] }) {
   );
 }
 
-/** A party of a dispute about a parcel on its way: the delivery company is reported apart. */
 function DeliveryReport({ href }: { href: string }) {
   const t = useTranslations("dispute.thread.delivery");
   const theme = useTheme();
@@ -806,7 +779,6 @@ function DeliveryReport({ href }: { href: string }) {
   );
 }
 
-/** The claim's facts under its title (type, amount, date, case; or the order's own facts). */
 function ClaimFacts({ view }: { view: ThreadView }) {
   const t = useTranslations("dispute.folded");
   const format = useFormatter();
@@ -831,7 +803,6 @@ function ClaimFacts({ view }: { view: ThreadView }) {
   return <Facts items={facts} />;
 }
 
-/** The entry's proofs in one sunken rail (PREUVES · P1 À P4); each opens the proof viewer. */
 function ProofRail({
   proofs,
   onOpen,
@@ -983,7 +954,6 @@ function ProofRail({
   );
 }
 
-/** A settlement proposal: its own block; the other side accepts or refuses. */
 function ProposalRow(props: {
   proposal: Proposal;
   view: ThreadView;

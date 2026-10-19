@@ -1,7 +1,3 @@
-// Scene 15: the phone app (demo-script "Phone app scenes" P1, P7): the home, the Marché, Mes preuves, then Arabic
-// (right to left). The app runs in its browser build at 375x812 (the real app's screens, the same backend); the
-// recording is 750x1624 (device scale 2), scaled and centred on a light-grey 1440x900 canvas by lib.mjs.
-// Persona: buyer_amira. The language switch sits in Profil, above the demo-tools card, which is never scrolled into view.
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {
@@ -29,11 +25,9 @@ export const scene = {
     await s.scroll(-560, { perStep: 50 });
     await s.hold(500);
 
-    // Verify before paying, on the phone.
     await s.click(tap("tab-check"), { after: 1200 });
     await s.hold(2400);
 
-    // Profil › Mes commandes › Mes preuves.
     await s.click(tap("tab-profile"), { after: 1200 });
     await s.hold(1400);
     await s.click(tap("menu-orders"), { after: 1200 });
@@ -47,7 +41,6 @@ export const scene = {
     await s.scroll(300, { at: { x: 187, y: 520 }, perStep: 35 });
     await s.hold(2600);
 
-    // Arabic: the whole app turns right to left.
     await s.click(tap("back").last(), { after: 900 });
     await s.click(tap("back").last(), { after: 1200 });
     await tap("profile-tab").waitFor({ state: "visible", timeout: 30000 });

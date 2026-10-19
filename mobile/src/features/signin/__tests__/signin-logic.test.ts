@@ -38,7 +38,6 @@ describe("identifier", () => {
     expect(identifierForApi("+216 22 123 456")).toBe("+21622123456");
     expect(identifierForApi("0021622123456")).toBe("+21622123456");
     expect(identifierForApi("  amira@exemple.tn ")).toBe("amira@exemple.tn");
-    // a foreign number stays as typed: the server answers neutrally
     expect(identifierForApi("+33 6 12 34 56 78")).toBe("+33 6 12 34 56 78");
   });
 
@@ -53,7 +52,6 @@ describe("identifier", () => {
 
 describe("number field", () => {
   it("finds where a space was deleted, so the digit before it goes", () => {
-    // "22 123 456" with the first space deleted
     const raw = "22123 456";
     const caret = caretAfterEdit("22123456", raw);
     expect(caret).toBe(2);

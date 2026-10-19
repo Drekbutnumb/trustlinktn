@@ -8,7 +8,6 @@ import { ApiError } from "@/lib/api";
 import { getCase, listQueue, type ClaimCase, type QueueItem, type QueueStage } from "./api";
 import { isCaseErrorCode, QUEUE_LIMIT, STAGES } from "./data";
 
-/** The clock of the ages: a new "now" every minute (never set during render). */
 export function useNow(intervalMs = 60_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -18,10 +17,6 @@ export function useNow(intervalMs = 60_000): number {
   return now;
 }
 
-/**
- * The words of an API error: the app's `errors.codes` when it has the code, else this page's own
- * (`modClaims.errors.<code>`), else a generic line. 403 forbidden says "staff only" in one line.
- */
 export function useErrorText(): (e: unknown) => string {
   const codes = useTranslations("errors.codes");
   const t = useTranslations("modClaims.errors");
@@ -39,9 +34,7 @@ export function useErrorText(): (e: unknown) => string {
 }
 
 export interface QueuesState {
-  /** Every queue, loaded together so each button shows its real count. */
   queues: Partial<Record<QueueStage, QueueItem[]>>;
-  /** First load of these filters still running (the previous queues stay shown on a refresh). */
   loading: boolean;
   refreshing: boolean;
   error: unknown;
@@ -50,7 +43,6 @@ export interface QueuesState {
 
 type Loaded = { key: string; queues: Partial<Record<QueueStage, QueueItem[]>>; error: unknown };
 
-/** The four queues of `GET /moderation/claims`, for "mine" or for everyone. */
 export function useQueues(mine: boolean): QueuesState {
   const [round, setRound] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -87,11 +79,9 @@ export interface CaseState {
   error: unknown;
   loading: boolean;
   reload: () => void;
-  /** Put a fresher piece in place (e.g. the AI checks just re-run). */
   patch: (fn: (c: ClaimCase) => ClaimCase) => void;
 }
 
-/** One claim case (`GET /moderation/claims/{id}`); a reload keeps the case on screen. */
 export function useCase(id: string): CaseState {
   const [round, setRound] = useState(0);
   const [loaded, setLoaded] = useState<{
@@ -126,7 +116,6 @@ export function useCase(id: string): CaseState {
   };
 }
 
-/** A small loader for one call tied to an id (score, public respondent...). */
 export function useLoad<T>(
   key: string | null,
   load: (signal: AbortSignal) => Promise<T>,
@@ -146,7 +135,6 @@ export function useLoad<T>(
       },
     );
     return () => c.abort();
-    // `load` is a new function each render: the key says when to load again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
   const same = !!key && loaded?.key.split("#")[0] === key;

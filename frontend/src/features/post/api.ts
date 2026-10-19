@@ -1,8 +1,3 @@
-/**
- * The post page's calls (drawing post-desktop, build map COM-3 / COM-6): the post, its comments
- * (a tree, best or newest first), replying with pictures, reactions, following, the accepted answer,
- * the animateur's tools and reports. Reading is public; everything else needs an account.
- */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 import { uploadMedia } from "@/lib/api/uploads";
@@ -30,7 +25,6 @@ export function getComments(id: string, sort: Sort, cursor: string | null, signa
   );
 }
 
-/** One comment with its replies ("Voir n réponses de plus"). */
 export function getComment(id: string, sort: Sort): Promise<Comment> {
   return unwrap(
     api.GET("/api/v1/comments/{comment_id}", {
@@ -43,7 +37,6 @@ export function getCommunity(slug: string, signal?: AbortSignal): Promise<Commun
   return unwrap(api.GET("/api/v1/communities/{slug}", { params: { path: { slug } }, signal }));
 }
 
-/** "Membre" / "Rejoindre" next to the community's name in the title row. */
 export async function followCommunity(slug: string, on: boolean): Promise<void> {
   const params = { path: { slug } };
   await unwrap(
@@ -53,7 +46,6 @@ export async function followCommunity(slug: string, on: boolean): Promise<void> 
   );
 }
 
-/** "Dans la même communauté": its latest posts. */
 export async function getRelated(slug: string, signal?: AbortSignal): Promise<PostCard[]> {
   const page = await unwrap(
     api.GET("/api/v1/feed", { params: { query: { tab: "latest", community: slug } }, signal }),
@@ -121,7 +113,6 @@ export async function pinComment(commentId: string, on: boolean): Promise<void> 
   );
 }
 
-/** The animateur hides a comment until a moderator decides (a reason code, never free blame). */
 export async function hideComment(commentId: string, reason: string): Promise<void> {
   await unwrap(
     api.POST("/api/v1/comments/{comment_id}/animateur-hide", {
@@ -143,7 +134,6 @@ export async function report(
   );
 }
 
-/** Null when no AI provider is reachable right now (said, not an error). */
 export async function translate(text: string, target: string): Promise<string | null> {
   const out = await unwrap(
     api.POST("/api/v1/ai/translate", { body: { text, target: target as "fr" | "ar" | "en" } }),
@@ -151,17 +141,12 @@ export async function translate(text: string, target: string): Promise<string | 
   return out.translated;
 }
 
-/** A picture for a reply (the shared upload: ticket, bytes, complete). */
 export const uploadPicture = uploadMedia;
 
-/** Masks the zones the automatic check proposed (a visible number, a face) before posting. */
 export function maskPicture(id: string): Promise<Media> {
   return unwrap(api.POST("/api/v1/media/{media_id}/mask", { params: { path: { media_id: id } } }));
 }
 
-// ---------- the author's own post and replies (COM-6) ----------
-
-/** The author edits the title, the text or (a store post) the price; `price: null` clears it. */
 export function editPost(
   id: string,
   body: { title?: string; body?: string; price?: string | null },
@@ -169,7 +154,6 @@ export function editPost(
   return unwrap(api.PATCH("/api/v1/posts/{post_id}", { params: { path: { post_id: id } }, body }));
 }
 
-/** The author deletes her post (kept as removed, history over overwrite). */
 export async function deletePost(id: string): Promise<void> {
   await unwrap(api.DELETE("/api/v1/posts/{post_id}", { params: { path: { post_id: id } } }));
 }
@@ -189,7 +173,6 @@ export async function deleteComment(id: string): Promise<void> {
   );
 }
 
-/** The animateur takes her own hide of a reply back, while no moderator has decided. */
 export async function undoHideComment(id: string): Promise<void> {
   await unwrap(
     api.DELETE("/api/v1/comments/{comment_id}/animateur-hide", {
@@ -198,14 +181,11 @@ export async function undoHideComment(id: string): Promise<void> {
   );
 }
 
-/** The animateur takes her own hide of a post back, while no moderator has decided. */
 export async function undoHidePost(id: string): Promise<void> {
   await unwrap(
     api.DELETE("/api/v1/posts/{post_id}/animateur-hide", { params: { path: { post_id: id } } }),
   );
 }
-
-// ---------- what every composer of the communities needs ----------
 
 export type TextCheck = Schemas["TextCheckOut"];
 export type PostingLimits = Schemas["PostingLimitsOut"];
@@ -214,22 +194,16 @@ export type Mention = Schemas["MentionOut"];
 export type MemberMention = Schemas["MemberMentionOut"];
 export type Author = Schemas["AuthorOut"];
 
-/** The live rule check while typing (same rules as publishing; always 200, verdict in `allowed`). */
 export function checkText(text: string, signal?: AbortSignal): Promise<TextCheck> {
   return unwrap(api.POST("/api/v1/content-check", { body: { text }, signal }));
 }
 
-/** Can I post / reply now, what is left today, until when a posting pause lasts. */
 export function getPostingLimits(signal?: AbortSignal): Promise<PostingLimits> {
   return unwrap(api.GET("/api/v1/me/posting-limits", { signal }));
 }
 
 let reference: Promise<CommunityReference | null> | null = null;
 
-/**
- * Post kinds, report reasons and limits (lookup tables and settings, never hard-coded). Read once
- * per page load; null when the communities module is off (404) or the call failed.
- */
 export function getCommunityReference(): Promise<CommunityReference | null> {
   reference ??= unwrap(api.GET("/api/v1/community/reference")).catch(() => {
     reference = null;
@@ -238,7 +212,6 @@ export function getCommunityReference(): Promise<CommunityReference | null> {
   return reference;
 }
 
-/** The short name of a store's page, or null (not verified, not open, no page). */
 export async function storeSlugOf(profileId: string): Promise<string | null> {
   try {
     const out = await unwrap(
@@ -252,10 +225,6 @@ export async function storeSlugOf(profileId: string): Promise<string | null> {
   }
 }
 
-/**
- * "Déposez une réclamation avec ce texte": the words become a private claim draft on her account
- * (stored encrypted, never in a URL); the claim window opens it with `?draft=`.
- */
 export async function claimDraftFrom(title: string, text: string): Promise<string> {
   const id = crypto.randomUUID();
   await unwrap(

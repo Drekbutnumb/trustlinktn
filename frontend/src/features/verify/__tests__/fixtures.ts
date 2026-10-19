@@ -1,9 +1,7 @@
-/** Shared data of the Vérifier tests: a reference, lookups as the API returns them. */
 import type { PhoneLookup, Reference } from "@/lib/api";
 
 const words = (fr: string) => ({ fr, ar: fr, en: fr });
 
-/** `GET /reference`, only the parts the page reads. */
 export const REFERENCE = {
   claim_types: [],
   evidence_kinds: [
@@ -28,7 +26,6 @@ export const REFERENCE = {
   descriptions: {},
 } as unknown as Reference;
 
-/** Raw-result helpers for a mocked `api` (what `unwrap` reads). */
 export function ok<T>(data: T) {
   return Promise.resolve({ data, response: new Response(null, { status: 200 }) });
 }
@@ -53,7 +50,6 @@ const side = (extra: Partial<PhoneLookup["claims_by_buyers"]> = {}) => ({
   ...extra,
 });
 
-/** A number's report as the API returns it. */
 export function phoneResult(extra: Partial<PhoneLookup> = {}): PhoneLookup {
   return {
     kind: "phone",

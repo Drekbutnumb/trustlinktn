@@ -1,24 +1,3 @@
-"""The store's side of its orders (build map ORD-5, ORD-6, ORD-7, REV-2 store side).
-
-One list holds the order book and the Marché orders; the store sees them in tabs (`store_rules.py`
-says where an order sits and which moves it may make). The gate is the account's verified store
-(`require_my_verified_store`); an order of another store is a `404 not_found`.
-
-Rules that bite:
-- every state change goes through `order_flow.move()` (dates, event, a Marché order's stock back on
-  sale); the moves below add only what is specific to the store (the buyer is told, the contact
-  window opens, the tracking is typed);
-- the buyer's phone and address are shown only here, only to the store of the order, once it is
-  confirmed and until `access_until`: each display is a row of `order_contact_views`, which the
-  buyer reads; the buyer's record (counts over her other orders) follows the same gate and is
-  logged too;
-- the store never sees how the buyer answered "comme sur la photo ?" before its own answer is in:
-  both show together (`maybe_reveal`);
-- the buyer is told of each move that concerns her (`order.confirmed`, `declined`, `shipped`,
-  `delivered`, `returned`, `not_picked_up`); a book order's buyer has no account until she confirms,
-  so she is told only if she has one.
-"""
-
 import json
 import uuid
 from collections import defaultdict
@@ -108,8 +87,6 @@ class StoreOrderConflictError(AppError):
 
 
 class OrderStateError(StoreOrderConflictError):
-    """409 order_state_invalid: the order's state does not allow this move (`status`)."""
-
     code = "order_state_invalid"
 
     def __init__(self, message: str, order: Order):
@@ -117,7 +94,7 @@ class OrderStateError(StoreOrderConflictError):
         self.extra = {"status": order.status}
 
 
-PARCEL_PHOTO_STATES = ("confirmed", "shipped")  # the parcel is packed, or on its way
+PARCEL_PHOTO_STATES = ("confirmed", "shipped")
 
 
 def _escape_like(text: str) -> str:
@@ -125,7 +102,6 @@ def _escape_like(text: str) -> str:
 
 
 def phone_tail(e164: str) -> str:
-    """The last 3 digits of a number."""
     digits = "".join(c for c in e164 if c.isdigit())
     return digits[-3:]
 
@@ -144,16 +120,13 @@ class StoreOrderService:
     ):
         self.s = session
         self.crypto = crypto or get_crypto()
-        self.s3_public = s3_public  # None: no picture URLs (a job, a test without storage)
+        self.s3_public = s3_public
         self.bucket = bucket
-
-    # ---------- the gate and small reads ----------
 
     async def _store(self, user: User) -> MyStoreRef:
         return await require_my_verified_store(self.s, user)
 
     async def _order(self, user: User, order_id: uuid.UUID, *, lock: bool = False) -> Order:
-        """An order of the account's store, or `404 not_found`."""
         ref = await self._store(user)
         stmt = select(Order).where(Order.id == order_id, Order.store_profile_id == ref.profile.id)
         order = await self.s.scalar(stmt.with_for_update() if lock else stmt)
@@ -170,8 +143,6 @@ class StoreOrderService:
             raise ValidationFailedError(
                 "this move is for orders placed on the Marché", code="not_a_market_order"
             )
-
-    # ---------- the list ----------
 
     async def list_orders(
         self,
@@ -222,8 +193,6 @@ class StoreOrderService:
 
     @staticmethod
     def _matches(q: str):
-        """The search: an order number, a product, or a buyer's nickname (the order book's items
-        are searched by name too)."""
         pat = f"%{_escape_like(q)}%"
         item = func.jsonb_array_elements(Order.items).table_valued(column("value", JSONB))
         book_item = (
@@ -239,8 +208,6 @@ class StoreOrderService:
             and_(Order.source == "book", book_item),
         )
 
-    # ---------- reading one page of orders into shapes ----------
-
     async def _photos(self, product_ids: list[uuid.UUID]) -> dict[uuid.UUID, StoreOrderPhotoOut]:
         if not product_ids or self.s3_public is None:
             return {}
@@ -255,7 +222,6 @@ class StoreOrderService:
         return out
 
     async def _lines(self, orders: list[Order]) -> dict[uuid.UUID, list[StoreOrderLineOut]]:
-        """Each order's lines as placed; a book order's `items` are read as lines."""
         market_ids = [o.id for o in orders if o.source == "market"]
         rows: dict[uuid.UUID, list[OrderLine]] = defaultdict(list)
         if market_ids:
@@ -301,7 +267,6 @@ class StoreOrderService:
         )
 
     async def hydrate(self, orders: list[Order]) -> list[StoreOrderItemOut]:
-        """List items for a page of orders: a fixed number of queries whatever the page."""
         if not orders:
             return []
         ids = [o.id for o in orders]
@@ -327,7 +292,7 @@ class StoreOrderService:
         }
         confirm_hours = await self._int("order_confirm_hours")
         hold_days = await self._int("pickup_hold_days")
-        talk = await order_message_facts(self.s, ids, STORE)  # last message and unread, per order
+        talk = await order_message_facts(self.s, ids, STORE)
         tails = await self._tails([o for o in orders if o.source == "book"])
         now = datetime.now(UTC)
         out = []
@@ -372,9 +337,6 @@ class StoreOrderService:
         return out
 
     async def _tails(self, book_orders: list[Order]) -> dict[uuid.UUID, str]:
-        """The last 3 digits of the number the store typed, for its order-book orders only (a
-        Marché order names its buyer by her nickname; her phone opens only inside the order,
-        logged)."""
         if not book_orders:
             return {}
         idents = {
@@ -400,14 +362,9 @@ class StoreOrderService:
         await self.s.flush()
         return (await self.hydrate([order]))[0]
 
-    # ---------- one order ----------
-
     async def detail(
         self, user: User, order_id: uuid.UUID, *, with_record: bool = True
     ) -> StoreOrderDetailOut:
-        """The order as its store sees it. Reading the buyer's record is logged (`record`): the
-        buyer sees who looked and when. `with_record=False` (the answer of a move that is not a
-        reading, like the parcel photo) leaves the record out, so nothing is read or logged."""
         order = await self._order(user, order_id)
         return await self._detail(user, order, with_record=with_record)
 
@@ -470,13 +427,6 @@ class StoreOrderService:
     async def _buyer_record(
         self, user: User, order: Order, *, log: bool = True
     ) -> StoreOrderBuyerRecordOut:
-        """Counts over the buyer's other orders (every store): received, returned, not picked up,
-        went well, and how many of the misses she contested (her words are written next to the
-        fact). Never a mark: the store reads facts, inside a confirmed order, and the read is
-        logged for the buyer (`log=False`: the conversation of the order shows the record again
-        within a few minutes of the last logged display, see `conversation_record_log_minutes`)."""
-        # The counting lives in `buyer_record.buyer_facts`, shared with the buyer's own record and
-        # her profile (ACC-2): one function, so the three never disagree.
         facts = await buyer_facts(
             self.s,
             identifier_id=order.buyer_identifier_id,
@@ -495,12 +445,7 @@ class StoreOrderService:
             contested=facts.contested,
         )
 
-    # ---------- the buyer's contact (ORD-6) ----------
-
     async def contact(self, user: User, order_id: uuid.UUID, field: str) -> StoreOrderContactOut:
-        """The buyer's confirmed number (and the second one for the courier), or her address (and
-        the name on the parcel). Marché orders, once confirmed, until `access_until`; each display
-        is logged and the buyer sees it. `403 contact_closed` otherwise."""
         order = await self._order(user, order_id)
         self._market_only(order)
         days = await self._int("order_contact_access_days")
@@ -518,7 +463,7 @@ class StoreOrderService:
             out = StoreOrderContactOut(
                 field="address", value=data["address"], recipient=data["recipient"], phone2=None
             )
-        if out.value is not None:  # nothing shown (a pickup has no address): nothing to log
+        if out.value is not None:
             self.s.add(OrderContactView(order_id=order.id, viewer_user_id=user.id, field=field))
             await self.s.flush()
         return out
@@ -526,8 +471,6 @@ class StoreOrderService:
     async def _buyer_phone(self, order: Order) -> str:
         ident = await self.s.get_one(Identifier, order.buyer_identifier_id)
         return IdentityService(self.s, self.crypto).reveal(ident)
-
-    # ---------- the moves ----------
 
     async def confirm(self, user: User, order_id: uuid.UUID) -> StoreOrderItemOut:
         order = await self._order(user, order_id, lock=True)
@@ -540,8 +483,6 @@ class StoreOrderService:
         await self._tell_buyer(order, "order.confirmed")
 
     async def confirm_many(self, user: User, ids: list[uuid.UUID]) -> StoreOrderBulkOut:
-        """Several orders in one go: each is confirmed or skipped with its code (the others still
-        go through)."""
         ref = await self._store(user)
         unique = list(dict.fromkeys(ids))
         if len(unique) > await self._int("store_orders_bulk_max"):
@@ -586,8 +527,6 @@ class StoreOrderService:
         tracking_number: str | None,
         carrier_code: str | None,
     ) -> StoreOrderItemOut:
-        """Handed to the courier (or on its way, for the store's own delivery). The tracking is
-        typed here (no carrier connection): a number and, if the store wants, the company."""
         order = await self._order(user, order_id, lock=True)
         if mode_of(order) == PICKUP:
             raise StoreOrderConflictError("a pickup order is not shipped", code="pickup_order")
@@ -603,15 +542,12 @@ class StoreOrderService:
         if carrier is not None:
             order.carrier_code, order.delivery_company = carrier.code, carrier.name
         await self._tell_buyer(order, "order.shipped", carrier_code=order.carrier_code)
-        # The store's rule `message_on_ship` (imported here: the conversations import this module).
         from app.services.store_today.ship_message import tell_parcel_left
 
         await tell_parcel_left(self.s, user, order)
         return await self._one(order)
 
     async def delivered(self, user: User, order_id: uuid.UUID) -> StoreOrderItemOut:
-        """The parcel reached the buyer (the store's own delivery, a pickup handed over, or the
-        carrier's word). The buyer is asked "reçue ?"; the contact window opens for its days."""
         order = await self._order(user, order_id, lock=True)
         if order.source == "market" and order.status == "confirmed" and mode_of(order) == CARRIER:
             raise AppError("hand the parcel to the courier first", code="invalid_transition")
@@ -624,7 +560,6 @@ class StoreOrderService:
     async def returned(
         self, user: User, order_id: uuid.UUID, note: str | None
     ) -> StoreOrderItemOut:
-        """The parcel came back to the store: a fact kept on the account (the buyer may contest)."""
         order = await self._order(user, order_id, lock=True)
         now = datetime.now(UTC)
         await move(
@@ -640,7 +575,6 @@ class StoreOrderService:
         return await self._one(order)
 
     async def not_picked_up(self, user: User, order_id: uuid.UUID) -> StoreOrderItemOut:
-        """A pickup order nobody came for, after `pickup_hold_days` (the timer does it too)."""
         order = await self._order(user, order_id, lock=True)
         self._market_only(order)
         if mode_of(order) != PICKUP:
@@ -663,13 +597,9 @@ class StoreOrderService:
         await self.s.flush()
         return await self._one(order)
 
-    # ---------- the parcel photo and the tracking number (section 9c) ----------
-
     async def _parcel_photos(
         self, orders: list[Order]
     ) -> dict[uuid.UUID, StoreOrderParcelPhotoOut]:
-        """The photo of each packed parcel that has one (an evidence of the store: its id and the
-        day it was uploaded)."""
         wanted = {o.id: o.parcel_photo_evidence_id for o in orders if o.parcel_photo_evidence_id}
         if not wanted:
             return {}
@@ -690,13 +620,6 @@ class StoreOrderService:
     async def set_parcel_photo(
         self, user: User, order_id: uuid.UUID, evidence_id: uuid.UUID
     ) -> StoreOrderDetailOut:
-        """The store's photo of the packed parcel, taken before it leaves (`photo_before_ship`): an
-        image the store's owner uploaded (`POST /evidence/uploads`), kept with the order as private
-        evidence. A new photo replaces the last one (the old file stays as evidence). Written as an
-        order event `parcel_photo` (no file name, no link) that the buyer's history leaves out.
-        `409 order_state_invalid` unless the order is confirmed or shipped; `404 evidence_not_found`
-        (not an upload of this account), `409 evidence_not_uploaded`, `409 evidence_in_use` (already
-        attached to a claim), `422 evidence_not_an_image`."""
         order = await self._order(user, order_id, lock=True)
         if order.status not in PARCEL_PHOTO_STATES:
             raise OrderStateError("a parcel photo is taken for a confirmed or shipped order", order)
@@ -728,10 +651,6 @@ class StoreOrderService:
     async def set_tracking(
         self, user: User, order_id: uuid.UUID, tracking: str
     ) -> StoreOrderDetailOut:
-        """Corrects the tracking number of a shipped order (a typo is common). Written as an order
-        event `tracking_changed` whose note holds the old and the new value as JSON. The same number
-        again changes nothing. `409 order_state_invalid` unless the order is shipped, `422
-        tracking_invalid` (empty)."""
         order = await self._order(user, order_id, lock=True)
         if order.status != "shipped":
             raise OrderStateError(
@@ -755,7 +674,6 @@ class StoreOrderService:
         return await self._detail(user, order, with_record=False)
 
     async def _open_window(self, order: Order, now: datetime) -> None:
-        """The buyer's data stay open `order_contact_access_days` from now (Marché orders)."""
         if order.source == "market" and order.access_until is None:
             order.access_until = now + timedelta(days=await self._int("order_contact_access_days"))
 
@@ -763,13 +681,7 @@ class StoreOrderService:
         payload = {k: v for k, v in payload.items() if v is not None}
         await notify_user(self.s, order.buyer_user_id, kind, {"order_id": str(order.id), **payload})
 
-    # ---------- how it went (REV-2, the store's side) ----------
-
     async def went_well(self, user: User, order_id: uuid.UUID, yes: bool) -> StoreOrderWentWellOut:
-        """ "Tout s'est bien passé avec cet acheteur ?", once, after the buyer received the parcel.
-        Both answers show at the same time (the buyer's is hidden from the store until then). "No"
-        is not a mark: it answers with the claim draft of the existing seller-to-buyer path, which
-        still needs the store's proof."""
         order = await self._order(user, order_id, lock=True)
         self._market_only(order)
         if order.status != "delivered" or order.buyer_received_at is None:
@@ -790,14 +702,12 @@ class StoreOrderService:
         return StoreOrderWentWellOut(order=await self._one(order), shown=shown, claim_draft=draft)
 
     async def _claim_draft(self, user: User, order: Order) -> dict[str, Any]:
-        """The seller-to-buyer claim, pre-filled from the order (facts only). The buyer's number is
-        in it, so building it is a logged display of the phone."""
         phone = await self._buyer_phone(order)
         self.s.add(OrderContactView(order_id=order.id, viewer_user_id=user.id, field="phone"))
         happened = order.delivered_at or order.created_at
         return {
             "title": f"Commande {order.reference} : un problème signalé par la boutique",
-            "type": None,  # classified later
+            "type": None,
             "direction": "seller_to_buyer",
             "target": {"type": "phone", "value": phone},
             "target_display": mask_phone(phone),
@@ -814,11 +724,7 @@ class StoreOrderService:
             ),
         }
 
-    # ---------- what to prepare ----------
-
     async def packing(self, user: User) -> StoreOrderPackingOut:
-        """The confirmed orders to prepare, as one list: each product with its options, the
-        quantity to pack and the order references it serves."""
         ref = await self._store(user)
         cap = await self._int("store_orders_packing_max")
         rows = list(
@@ -832,7 +738,7 @@ class StoreOrderService:
         truncated = len(rows) > cap
         orders = rows[:cap]
         lines = await self._lines(orders)
-        photo_asked = (await rules_of(self.s, ref.profile.id)).photo_before_ship  # store's rule
+        photo_asked = (await rules_of(self.s, ref.profile.id)).photo_before_ship
         groups: dict[tuple, dict[str, Any]] = {}
         for order in orders:
             for line in lines[order.id]:

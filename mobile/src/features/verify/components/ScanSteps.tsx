@@ -7,7 +7,6 @@ import { useTheme } from "@/theme";
 
 import { SCAN_STEPS, SCAN_STEP_MS } from "../data";
 
-/** The scan, in place (drawing "2 · what follows"): what is gathered, step by step. */
 export function ScanSteps({ kind }: { kind: "store" | "phone" }) {
   const t = useTranslations("verify.scan");
   const theme = useTheme();

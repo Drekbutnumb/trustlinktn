@@ -1,12 +1,3 @@
-"""The Marché holes of 2026-10-16 (package "marche-and-checkout"): "reçu comme sur la photo" per
-product (card and window, from the minimum of answers), "a commandé · reçue le …" next to a buyer's
-comment and the Acheteurs tab, a buyer's first words on the card, the originals flag, the buyers'
-checked photos, the new filters (options, sheet lines, "livré chez moi", "livraison en 48 h"), the
-filter rows of a category and saved searches that keep them.
-
-Hard rules: facts only; numbers only from the minimum of answers; a buyer's photo only once a
-moderator checked it; a comment of an account the reader hides is never quoted on a card."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -41,8 +32,6 @@ async def chic(session, signup, verified_stores):
 
 
 async def finished(session, shop, buyer_id, product, *, pictured: bool | None = True, days=3):
-    """A Marché order of the product, delivered and received `days` ago, with its "comme sur la
-    photo ?" answer shown (or no answer)."""
     order = await make_market_order(
         session,
         store_profile_id=shop.profile.id,
@@ -75,9 +64,6 @@ async def card_of(api, product, headers=None) -> dict:
     return next(c for c in await listing(api, headers) if c["id"] == str(product.id))
 
 
-# ---------- "reçu comme sur la photo" ----------
-
-
 async def test_as_pictured_shows_from_the_minimum_of_answers(api, session, signup, chic):
     robe = await make_product(
         session, chic.profile.id, chic.user_id, name="Robe lin", stock={("beige", "m"): 9}
@@ -86,23 +72,19 @@ async def test_as_pictured_shows_from_the_minimum_of_answers(api, session, signu
     ids = [(await buyer(session, signup))[1] for _ in range(3)]
     await finished(session, chic, ids[0], robe, pictured=True)
     await finished(session, chic, ids[1], robe, pictured=False)
-    await finished(session, chic, ids[2], other, pictured=True)  # another product: not counted
+    await finished(session, chic, ids[2], other, pictured=True)
     hidden = {"available": False, "yes": None, "answered": None, "minimum": 3}
-    assert (await card_of(api, robe))["as_pictured"] == hidden  # 2 answers: not enough
+    assert (await card_of(api, robe))["as_pictured"] == hidden
     assert (await window(api, robe))["as_pictured"] == hidden
     late = (await buyer(session, signup))[1]
     await finished(session, chic, late, robe, pictured=True)
-    await finished(session, chic, late, robe, pictured=None)  # no answer yet: not counted
+    await finished(session, chic, late, robe, pictured=None)
     shown = {"available": True, "yes": 2, "answered": 3, "minimum": 3}
     assert (await card_of(api, robe))["as_pictured"] == shown
     assert (await window(api, robe))["as_pictured"] == shown
-    # the minimum is a setting
     session.add(Setting(key="market_as_pictured_min_answers", value=5))
     await session.commit()
     assert (await card_of(api, robe))["as_pictured"]["available"] is False
-
-
-# ---------- who ordered it: the thread and the card ----------
 
 
 async def test_a_buyer_who_received_it_carries_the_fact(api, session, signup, chic):
@@ -128,13 +110,11 @@ async def test_a_buyer_who_received_it_carries_the_fact(api, session, signup, ch
     assert mine["ordered"] == {"received_at": day}
     assert by_body["Elle taille comment ?"]["ordered"] is None
     nick = (await session.get(User, nadia)).nickname
-    assert mine["author"]["nickname"] == nick  # her profile's address
-    # the Acheteurs tab: only her words
+    assert mine["author"]["nickname"] == nick
     tab = (
         await api.get(f"{API}/market/products/{robe.id}/comments", params={"filter": "buyers"})
     ).json()
     assert [c["body"] for c in tab["items"]] == ["Reçue comme sur la photo, le lin est épais."]
-    # the card quotes her first words, with the fact
     first = (await card_of(api, robe))["first_words"]
     assert first["author"] == nick and first["text"].startswith("Reçue comme sur la photo")
     assert first["received_on"] == mine["ordered"]["received_at"]
@@ -148,10 +128,9 @@ async def test_the_first_words_skip_what_is_not_visible(api, session, signup, ch
         f"{API}/market/products/{robe.id}/comments", json={"body": "Très bien."}, headers=headers
     )
     comment = await session.get(ProductComment, uuid.UUID(r.json()["id"]))
-    comment.status = "hidden"  # waiting for a moderator
+    comment.status = "hidden"
     await session.commit()
     assert (await card_of(api, robe))["first_words"] is None
-    # an order not received yet is no fact either
     jeans = await make_product(session, chic.profile.id, chic.user_id, name="Jean")
     other_h, other = await buyer(session, signup)
     await make_market_order(
@@ -167,9 +146,6 @@ async def test_the_first_words_skip_what_is_not_visible(api, session, signup, ch
     assert (await card_of(api, jeans))["first_words"] is None
     out = (await api.get(f"{API}/market/products/{jeans.id}/comments")).json()
     assert out["items"][0]["ordered"] is None and out["counts"]["buyers"] == 0
-
-
-# ---------- photos ----------
 
 
 async def test_originals_need_every_photo_registered_by_the_store(
@@ -193,7 +169,6 @@ async def test_originals_need_every_photo_registered_by_the_store(
     await add_photo(session, robe, chic.user_id, image_id=shot.id)
     assert (await card_of(api, robe))["originals"] is True
     assert (await window(api, robe))["originals"] is True
-    # a second photo the store never registered: not every photo is an original any more
     other = Image(
         source="store_photo", status="indexed", profile_id=chic.profile.id, sha256=b"n" * 32
     )
@@ -201,7 +176,6 @@ async def test_originals_need_every_photo_registered_by_the_store(
     await session.commit()
     await add_photo(session, robe, chic.user_id, position=1, image_id=other.id)
     assert (await card_of(api, robe))["originals"] is False
-    # another store's registered original never makes my photo "original"
     thief = await open_store(session, signup, verified_stores, name="Best Deals")
     copy = await make_product(session, thief.profile.id, thief.user_id, name="Robe copiée")
     copied = Image(source="store_photo", status="indexed", profile_id=thief.profile.id, sha256=sha)
@@ -209,7 +183,6 @@ async def test_originals_need_every_photo_registered_by_the_store(
     await session.commit()
     await add_photo(session, copy, thief.user_id, image_id=copied.id)
     assert (await card_of(api, copy))["originals"] is False
-    # no photo, no claim
     bare = await make_product(session, chic.profile.id, chic.user_id, name="Sans photo")
     assert (await card_of(api, bare))["originals"] is False
 
@@ -259,9 +232,6 @@ async def test_buyers_photos_are_the_checked_ones(api, session, signup, chic):
     assert (await window(api, other))["buyer_photos"] == []
 
 
-# ---------- filters ----------
-
-
 async def test_options_and_sheet_lines_filter(api, session, chic):
     phone = await make_product(
         session,
@@ -290,9 +260,9 @@ async def test_options_and_sheet_lines_filter(api, session, chic):
         return sorted(c["name"] for c in await listing(api, **params))
 
     assert await names(option="storage:128") == ["Galaxy A54"]
-    assert await names(option="storage:256") == ["Redmi 12"]  # 256 Go of the Galaxy: sold out
-    assert await names(fact="brand:  SAMSUNG ") == ["Galaxy A54"]  # any case, spaces around
-    assert await names(fact=["brand:samsung", "brand:xiaomi"]) == []  # every line must match
+    assert await names(option="storage:256") == ["Redmi 12"]
+    assert await names(fact="brand:  SAMSUNG ") == ["Galaxy A54"]
+    assert await names(fact=["brand:samsung", "brand:xiaomi"]) == []
     r = await api.get(f"{API}/market/search", params={"q": "galaxy", "fact": "brand:samsung"})
     assert [c["name"] for c in r.json()["products"]["items"]] == [phone.name]
     for bad, expected in [
@@ -305,7 +275,6 @@ async def test_options_and_sheet_lines_filter(api, session, chic):
 
 
 async def test_delivered_to_me_and_within_48_hours(api, session, signup, verified_stores, chic):
-    # Chic: a flat plan (every governorate, 2 days). Dar: per governorate (Sfax in 4 days only).
     dar = await open_store(session, signup, verified_stores, name="Dar Rayhana", delivery=False)
     session.add(
         StoreDelivery(
@@ -338,13 +307,12 @@ async def test_delivered_to_me_and_within_48_hours(api, session, signup, verifie
     async def names(**params):
         return sorted(c["name"] for c in await listing(api, **params))
 
-    assert await names(governorate="sfax") == ["Couffin", "Robe", "Table"]  # nothing hidden
+    assert await names(governorate="sfax") == ["Couffin", "Robe", "Table"]
     assert await names(governorate="sfax", delivers="true") == ["Couffin", "Robe"]
-    assert await names(governorate="sfax", fast="true") == ["Robe"]  # 4 days for the couffin
+    assert await names(governorate="sfax", fast="true") == ["Robe"]
     assert await names(governorate="tunis", delivers="true") == ["Robe", "Table"]
     r = await api.get(f"{API}/market/products", params={"delivers": "true"})
     assert r.status_code == 422 and code(r) == "governorate_required"
-    # the reader's own governorate is used when she kept one
     headers, _ = await buyer(session, signup)
     await api.put(f"{API}/me/market/governorate", json={"code": "sfax"}, headers=headers)
     assert sorted(c["name"] for c in await listing(api, headers, fast="true")) == ["Robe"]
@@ -371,10 +339,10 @@ async def test_the_filter_rows_of_a_category(api, session, chic):
     assert r.status_code == 200, r.text
     out = r.json()
     storage = next(o for o in out["options"] if o["code"] == "storage")
-    assert [v["code"] for v in storage["values"]] == ["64", "128"]  # in stock only, in order
+    assert [v["code"] for v in storage["values"]] == ["64", "128"]
     assert storage["values"][0]["name"]["fr"] == "64 Go"
     brand = next(f for f in out["facts"] if f["code"] == "brand")
-    assert brand["values"] == ["Samsung", "Xiaomi"]  # one value per spelling, the most common
+    assert brand["values"] == ["Samsung", "Xiaomi"]
     assert brand["name"]["fr"] == "Marque"
     empty = (await api.get(f"{API}/market/facets")).json()
     assert empty == {"category": None, "options": [], "facts": []}
@@ -401,7 +369,6 @@ async def test_a_saved_search_keeps_the_other_filters(api, session, signup, chic
     assert query["size"] == "m" and query["condition"] == "new" and query["in_stock"] is True
     assert query["option"] == ["size_clothes:m"]
     assert r.json()["last_count"] == 1
-    # a search with only a filter is not empty
     r = await api.post(
         f"{API}/me/saved/searches", json={"query": {"colour": "beige"}}, headers=headers
     )
@@ -413,7 +380,6 @@ async def test_a_saved_search_keeps_the_other_filters(api, session, signup, chic
 
 
 async def test_the_answers_while_typing_are_not_logged(api, session, chic):
-    """`typeahead`: half-typed words never reach the stores' "La demande"."""
     await make_product(session, chic.profile.id, chic.user_id, name="Robe lin")
     before = await session.scalar(select(func.count()).select_from(MarketSearchLog))
     r = await api.get(f"{API}/market/search", params={"q": "rob", "typeahead": "true"})
@@ -425,7 +391,6 @@ async def test_the_answers_while_typing_are_not_logged(api, session, chic):
 
 
 async def test_an_order_without_an_answer_counts_nothing(api, session, signup, chic):
-    """A received order whose answer is not shown yet (`outcome_shown_at` empty) is not counted."""
     robe = await make_product(
         session, chic.profile.id, chic.user_id, name="Robe", stock={("beige", "m"): 9}
     )

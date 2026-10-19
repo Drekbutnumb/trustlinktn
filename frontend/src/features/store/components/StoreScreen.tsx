@@ -30,21 +30,11 @@ const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 
-/**
- * A store's page (docs/design/store-desktop.dc.html; build map SPG-1…6): public, no sign-in. The
- * hero (cover, logo, name, the verified tag of its kind), the facts record kept by TrustLinkTN
- * (the store can never edit it), then the showcase and the tabs, and the side cards. Its owner
- * sees the same page with her three ways to look at it ("Ma vue" with her tools, "Modifier": the
- * cover, the logo and her words in place, "Vue acheteur": what a buyer sees, with "Revenir à ma vue")
- * and "Affichage" (layout, tint, pins, blocks). The layout sets the hero and the first tab:
- * Vitrine (products first), Journal (posts first, like a profile), Catalogue (dense, a rail).
- */
 export function StoreScreen({ slug }: { slug: string }) {
   const t = useTranslations("store");
   const [page, setPage] = useState<StorePage | null>(null);
   const [missing, setMissing] = useState(false);
   const [tick, setTick] = useState(0);
-  // The page is read once the session is back (a signed-in reader sees "vous et cette boutique").
   const auth = useAuth();
   const ready = !auth.isRestoring;
   const signedIn = auth.isSignedIn;
@@ -101,7 +91,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   const closeMenu = useCallback(() => setMenu(false), []);
   useDismiss(menu, closeMenu, menuRef);
   const menuLayer = usePresence(menu);
-  // "/" jumps to the search inside the store, as drawn (not while typing elsewhere)
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -133,7 +122,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   const since = str(obj(p.facts).since) || str(verification.verified_at);
   const shop = obj(p.shop);
   const accounts = (verification.accounts as Any[] | undefined) ?? [];
-  // A platform's words (lookup codes from the API; an unknown one shows its code).
   const plat = (code: string, form: "short" | "name") =>
     t.has(`platforms.${code}.${form}` as never) ? t(`platforms.${code}.${form}` as never) : code;
 
@@ -175,7 +163,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
       }
       titleExtra={
         <span className="flex flex-wrap items-center gap-3">
-          {/* the owner's tools need the room: her address stays one click away ("copier le lien") */}
           <span
             className={cn(
               "font-mono text-[12.5px] text-muted max-[700px]:hidden",
@@ -260,7 +247,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
               // eslint-disable-next-line @next/next/no-img-element -- a signed storage URL
               <img src={str(obj(p.cover).url)} alt="" className="size-full object-cover" />
             ) : (
-              // no cover yet: the line drawings of what it puts forward, on the right, as drawn
               <span aria-hidden className={styles.coverArt}>
                 {coverArt(p).map((icon, i) => (
                   <Icon
@@ -388,7 +374,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                     </Link>
                   </>
                 ) : isOwner ? (
-                  // her page as a buyer sees it: the button is there, she cannot follow herself
                   <Button
                     variant="primary"
                     disabled
@@ -446,7 +431,7 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                 {menuLayer.mounted ? (
                   <div
                     {...menuLayer.props}
-                    className="absolute end-0 top-[46px] z-40 w-[250px] tl-popover tl-origin-top-end rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg"
+                    className="absolute end-0 top-[46px] z-40 w-[250px] tl-popover rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg tl-origin-top-end"
                   >
                     {accounts[0] ? (
                       <Link href={scanReportHref(str(accounts[0].url))} className={MENU_ROW}>
@@ -459,7 +444,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
                       {t("menu.claim")}
                     </Link>
                     {isOwner ? null : (
-                      // a ticket (not a dispute): the page, its words or its pictures
                       <button
                         type="button"
                         onClick={() => {
@@ -547,7 +531,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
         </section>
 
         {viewer.preview === true ? (
-          // the owner of a store in preparation sees its page before anyone else (open question 41)
           <p
             className="m-0 flex flex-wrap items-center gap-2 rounded-lg border border-line-hi bg-panel px-4 py-2.5 text-[13px]"
             data-testid="store-preview"
@@ -562,8 +545,6 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
           </p>
         ) : null}
         {p.status === "paused" || p.status === "closed" ? (
-          // a paused store keeps its products (nobody can order); a closed one keeps its facts,
-          // reviews and disputes, never its shop (ACC-8)
           <p
             className="m-0 flex items-center gap-2 rounded-lg border border-warn-text/50 bg-warn-bg px-4 py-2.5 text-[13px] font-bold text-warn-text"
             data-testid="store-state"
@@ -664,14 +645,12 @@ function Store({ page, onChanged }: { page: StorePage; onChanged: () => void }) 
   );
 }
 
-/** The cover's three line drawings (drawing store-desktop `.sp-art`): sizes, strength and turn. */
 const ART = [
   { size: 150, opacity: 0.55, turn: -8 },
   { size: 200, opacity: 0.9, turn: 0 },
   { size: 130, opacity: 0.5, turn: 7 },
 ] as const;
 
-/** What the cover shows without a photo: the kinds of its pinned products, else its categories. */
 function coverArt(p: Any): IconName[] {
   const pinned = ((obj(p.showcase).pinned as Any[] | undefined) ?? []).map((x) =>
     str(x.category_code),
@@ -681,7 +660,6 @@ function coverArt(p: Any): IconName[] {
   return codes.map((c) => CATEGORY_ICONS[c] ?? "tag");
 }
 
-/** The hero's square buttons (share, more), as drawn: 42 px, 12 px corners. */
 const ROUND =
   "grid size-[42px] place-items-center rounded-tile border border-line-hi bg-transparent text-text hover:bg-panel2";
 const MENU_ROW =
@@ -706,8 +684,6 @@ function Chip({
   );
 }
 
-/** "Afficher le numéro" among the chips (drawing store-desktop): the store's business number on a
- * click, logged and rate-limited; never a person's number. Nothing shows when it has none. */
 function NumberChip({ slug }: { slug: string }) {
   const t = useTranslations("store.side.number");
   const [phone, setPhone] = useState<string | null | "none">(null);

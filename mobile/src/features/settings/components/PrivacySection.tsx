@@ -1,10 +1,3 @@
-/**
- * Confidentialité (website: OtherSections' PrivacySection + PrivacyExtras). A buyer: what the
- * public may see of her (two profile switches, off at first) and who looked at her record. A store:
- * its number without a click, public questions, what never hides. Both: the accounts she no longer
- * wants to see, "Mes données" (one copy of everything, built by a job, downloaded on the phone),
- * and the sensitive zone (delete the account / close the store, in a sheet).
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, View } from "react-native";
@@ -78,7 +71,6 @@ function BuyerPrivacy() {
     profile.setData({ ...(before ?? {}), switches: next } as unknown as Profile);
     try {
       profile.setData((await saveProfileSwitches({ [k]: next[k] })) as unknown as Profile);
-      // "Annuler" saves the switch as it was
       offerUndo(async () =>
         profile.setData((await saveProfileSwitches({ [k]: was })) as unknown as Profile),
       );
@@ -124,10 +116,6 @@ function BuyerPrivacy() {
   );
 }
 
-/**
- * "Comptes que vous ne voulez plus voir": their posts and comments no longer show to her. Only what
- * she reads changes: never a report, a fact or a dispute.
- */
 function HiddenAccounts() {
   const t = useTranslations("settings.privacy.hidden");
   const theme = useTheme();
@@ -229,7 +217,6 @@ function HiddenAccounts() {
   );
 }
 
-/** "Mes données": one copy of everything kept on her, built by a job, kept a few days. */
 function MyData({ isStore }: { isStore: boolean }) {
   const t = useTranslations("settings.privacy.data");
   const format = useFormatter();
@@ -238,7 +225,6 @@ function MyData({ isStore }: { isStore: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const status = x?.status ?? null;
-  // while the copy is being built, look again every few seconds
   useEffect(() => {
     if (status !== "queued") return;
     const id = setTimeout(reload, 4000);
@@ -298,11 +284,6 @@ function MyData({ isStore }: { isStore: boolean }) {
   );
 }
 
-/**
- * The sensitive zone: a buyer deletes her account (14 days to change her mind: signing in brings it
- * back; her disputes stay, without her name); a store closes (products off the Marché, the facts,
- * reviews and disputes stay; 30 days to reopen; an SMS code).
- */
 function DangerZone({
   isStore,
   nickname,

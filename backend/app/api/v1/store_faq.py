@@ -1,10 +1,3 @@
-"""FAQ proposals (section 9c, D7): the questions buyers keep asking about a store's products,
-offered to the store as lines for its FAQ. Logic: `app/services/faq_proposals.py`; the FAQ itself is
-edited with `PATCH /me/store/details` (`faq`), accepting a proposal is the same write.
-
-Errors every route can answer: `401`, `404 no_store`, `403 store_not_verified`.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -92,7 +85,6 @@ async def accept_faq_proposal(
 ) -> FaqProposalAcceptedOut:
     """The store's verified owner. Adds the question (as proposed) with the answer written here
     to the store's FAQ: the same write, checks and change log as `PATCH /me/store/details`.
-
     Errors: `404 proposal_not_found` (unknown, or the FAQ already has it), `422 too_many_faq`
     (the FAQ is full), `422 phone_number_not_allowed`, `422 accusation_not_allowed` (with
     `field` `faq` and the `index` of the line)."""
@@ -113,7 +105,6 @@ async def dismiss_faq_proposal(
 ) -> FaqProposalDismissedOut:
     """The store's verified owner. Hides the proposal for `faq_proposal_dismiss_days` days (a like
     question stays hidden too). Saying it twice changes nothing.
-
     Errors: `404 proposal_not_found`."""
     until = await FaqProposals(session).dismiss(user, key)
     await session.commit()

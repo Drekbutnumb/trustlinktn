@@ -1,9 +1,3 @@
-/**
- * Section 9c (docs/contracts/section-9c-drawn-gaps.md): what the drawings show and the build had left
- * out, against the real backend and the demo seed. The Commandes board of "Ma boutique" (drawing dashboard-desktop), the category comparison, a product shared in a community
- * post (home-desktop), the Marché's photo search and "Suivies", "Suivis" in Mes litiges, and the
- * store's facts on an order. Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -24,14 +18,11 @@ test("Commandes is a board of five steps, with packing mode and an off-Marché o
   await page.getByTestId("pack-open").click();
   await expect(page.getByTestId("pack-mode")).toContainText("Mode préparation");
   await page.getByRole("button", { name: "Fermer" }).click();
-  // "+ Commande hors Marché" opens the drawer: the buyer's number, the product, the WhatsApp text
   await page.getByTestId("dashboard-new-order").click();
   const drawer = page.getByTestId("new-order");
   await expect(drawer).toContainText("Commande hors Marché");
   await expect(page.getByTestId("new-order-send")).toBeDisabled();
   await page.getByTestId("new-order-phone").fill("+216 20 000 777");
-  // what the message holds (the server writes it, with the link the buyer confirms by), never a
-  // made-up text that is not the one sent
   await expect(drawer).toContainText("un lien pour confirmer");
   await expect(drawer).not.toContainText("Répondez OUI");
 });
@@ -79,7 +70,6 @@ test("the Marché has a photo search and, signed in, the stores I follow", async
   await expect(page.getByTestId("market-photo")).toBeVisible();
   await page.getByRole("button", { name: "Suivies" }).click();
   await expect(page.getByTestId("market")).toBeVisible();
-  // the right column is a desktop column (a phone shows the feed only)
   if (testInfo.project.name === "chromium")
     await expect(page.getByTestId("market-side")).toBeVisible();
 });
@@ -153,7 +143,6 @@ test("Ma boutique › Messages: one inbox, a thread, a proposed answer", async (
   await page.getByTestId("inbox-item").first().click();
   await expect(page.getByTestId("inbox-thread")).toContainText(/public|privé/);
   await page.getByTestId("inbox-draft").click();
-  // a proposal fills the box, or the page says there is none: nothing is sent by itself
   await expect(
     page.getByTestId("inbox-answer").or(page.getByText("Pas de proposition")),
   ).toBeVisible();

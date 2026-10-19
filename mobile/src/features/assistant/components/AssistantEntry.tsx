@@ -1,12 +1,3 @@
-/**
- * The doors to the assistant (the website's round button and its phone menu row,
- * `AssistantLauncher` / `AssistantMenuEntry`): nothing until the module probe answered, nothing
- * once a call said the module is off, and only the name, never a sentence. Both open the
- * assistant's screen with the current screen's path, so its answers know where you were.
- *
- * - `AssistantRow`: a row for a menu card (the Profil hub), with the mark and its online dot;
- * - `AssistantButton`: the round 44 px button for a title row (`Screen`'s `titleEnd`).
- */
 import { router, usePathname, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 

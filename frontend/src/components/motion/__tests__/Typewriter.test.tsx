@@ -36,11 +36,6 @@ function stubReducedMotion(matches: boolean) {
   });
 }
 
-/**
- * Every step schedules the next timer only after React has committed the
- * previous one, so the clock is advanced in 10 ms slices, each inside `act`
- * (10 divides every duration used here).
- */
 function advance(ms: number) {
   for (let elapsed = 0; elapsed < ms; elapsed += 10) {
     act(() => {
@@ -74,7 +69,6 @@ describe("useTypewriter", () => {
     expect(out()).toBe("abc");
     expect(last?.phase).toBe("holding");
 
-    // Holds for HOLD ms, then starts erasing at DEL ms per character.
     advance(HOLD - 1);
     expect(out()).toBe("abc");
     advance(1);
@@ -86,7 +80,6 @@ describe("useTypewriter", () => {
     advance(DEL);
     expect(out()).toBe("");
 
-    // One tick to switch strings, then the second one types.
     advance(TYPE);
     expect(last?.index).toBe(1);
     expect(last?.phase).toBe("typing");
@@ -99,7 +92,6 @@ describe("useTypewriter", () => {
   it("loops back to the first string after the last one", () => {
     let last: TypewriterState | undefined;
     render(<Probe strings={["ab", "c"]} onState={(s) => (last = s)} />);
-    // "ab": 2 ticks + hold + 2 deletes + switch; "c": 1 tick + hold + 1 delete + switch.
     advance(2 * TYPE + HOLD + 2 * DEL + TYPE);
     expect(last?.index).toBe(1);
     advance(TYPE + HOLD + DEL + TYPE);

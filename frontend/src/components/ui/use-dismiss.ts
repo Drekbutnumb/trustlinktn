@@ -2,13 +2,6 @@
 
 import { useEffect, type RefObject } from "react";
 
-/**
- * Closes a non-modal popover (account menus, the bell, the phone header's language pill) on Escape
- * or on a pointer press outside `ref` while `open`. Modal layers (the phone menu sheet, dialogs) do not use this: they
- * are built on the overlay core of `@/components/ui`, which owns Escape for the top-most
- * layer, the backdrop press, the focus trap and the scroll lock.
- * `onDismiss` should be stable (useCallback) so the listeners are not re-attached on every render.
- */
 export function useDismiss(
   open: boolean,
   onDismiss: () => void,

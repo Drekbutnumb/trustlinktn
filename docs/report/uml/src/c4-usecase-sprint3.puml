@@ -1,7 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 3: public disputes, Verifier, trust levels (chapter 4, figure fig:c4-usecase-s3).
-' Left to right: the visitor's use cases in the first column, the signed-in ones in the second.
 skinparam linetype polyline
 left to right direction
 

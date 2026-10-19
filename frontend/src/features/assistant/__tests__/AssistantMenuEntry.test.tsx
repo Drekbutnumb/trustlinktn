@@ -12,7 +12,6 @@ import { assistantModule } from "../api";
 import { assistantPanel } from "../hooks/panelStore";
 import { AssistantBubble, AssistantMenuEntry } from "../index";
 
-// Same environment as AssistantBubble.test.tsx: a fixed path, a plain <a> Link, no network.
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/",
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -40,10 +39,6 @@ const TOPICS: HelpTopic[] = [
   { id: "file-claim", title: "Déposer une réclamation", answer: "Avec vos preuves.", actions: [] },
 ];
 
-/**
- * The layout's composition: the entry sits in the header's menu sheet (here next to a stand-in
- * "Menu" button), the bubble at the end of <body>.
- */
 function renderBoth({ bubble = true }: { bubble?: boolean } = {}) {
   return render(
     <NextIntlClientProvider locale="fr" messages={fr} timeZone="Africa/Tunis">
@@ -93,7 +88,6 @@ describe("AssistantMenuEntry", () => {
     expect(button).toHaveAttribute("aria-haspopup", "dialog");
     expect(button).toHaveAccessibleName("Assistant");
     expect(button.textContent).toBe("Assistant");
-    // One probe for both doors.
     expect(probe).toHaveBeenCalledTimes(1);
   });
 
@@ -131,7 +125,6 @@ describe("AssistantMenuEntry", () => {
     const dialog = screen.getByRole("dialog", { name: "Assistant" });
     expect(screen.getByRole("textbox", { name: "Posez votre question…" })).toHaveFocus();
 
-    // Below `md` the round button is `display: none`: focusing it does nothing.
     launcher()!.focus = () => {};
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -153,8 +146,8 @@ describe("AssistantMenuEntry", () => {
     expect(
       await screen.findByText("L'assistant n'est pas disponible pour le moment."),
     ).toBeInTheDocument();
-    expect(entry()).toBeNull();
-    expect(launcher()).toBeNull();
+    await waitFor(() => expect(entry()).toBeNull());
+    await waitFor(() => expect(launcher()).toBeNull());
   });
 
   it("is withdrawn and the panel state reset when the bubble unmounts", async () => {

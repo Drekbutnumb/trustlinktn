@@ -1,7 +1,3 @@
-// Scene 11: the Marché and an order, then the store's board receives it (demo-script steps 25, 28, 30 and 47).
-// Personas: buyer_amira, then chic_owner. The ordering page opens in its own tab; the order's reference is read from the
-// slip at run time and found again on the store's board. Her seeded basket (Chic's shirt, a shelf from another store)
-// is shown, then the shirt is removed so that the order is the dress alone.
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {
@@ -23,7 +19,6 @@ export const scene = {
     await s.click(page.getByText("Prix ↑", { exact: true }).first(), { after: 1800 });
     await s.click(page.getByText("Prix ↓", { exact: true }).first(), { after: 1800 });
     await s.click(page.getByText("Nouveautés", { exact: true }).first(), { after: 1500 });
-    // The basket groups its lines by store: one order per store.
     await s.click(page.getByTestId("basket-button"), { after: 1200 });
     const panel = page.getByTestId("basket-panel");
     await panel.waitFor({ state: "visible", timeout: 10000 });
@@ -37,7 +32,6 @@ export const scene = {
     await s.hold(1200);
     await s.click(panel.getByRole("button", { name: "Fermer" }), { after: 900 });
 
-    // The product window: options, delivery, "Commander".
     const open = page.getByRole("button", { name: "Ouvrir Robe lin beige, coupe droite" }).first();
     await s.click(open, { after: 900 });
     const win = page.getByTestId("product-window");
@@ -60,7 +54,6 @@ export const scene = {
     await s.settled(1500);
     s.mark();
     await s.hold(3200);
-    // 2 · the delivery
     await s.click(order.getByRole("radio").first(), { after: 700 });
     await s.hover(tab.getByTestId("checkout-governorate"), { hold: 400 });
     await tab.getByTestId("checkout-governorate").selectOption("sfax");
@@ -70,11 +63,9 @@ export const scene = {
     await s.type(tab.getByTestId("checkout-recipient"), "Amira B.", { delay: 60 });
     await s.hold(1000);
     await s.click(tab.getByTestId("checkout-next"), { after: 1200 });
-    // 3 · what the store will see
     await s.hold(3200);
     await s.click(tab.getByTestId("checkout-consent"), { after: 800 });
     await s.click(tab.getByTestId("checkout-next"), { after: 1200 });
-    // 4 · check and confirm
     await s.hold(2600);
     await s.click(tab.getByTestId("checkout-commitment"), { after: 800 });
     await s.click(tab.getByTestId("checkout-confirm"), { after: 800 });
@@ -84,7 +75,6 @@ export const scene = {
     const reference = (await tab.getByTestId("order-slip").innerText()).match(/ORD-[A-Z0-9]+/)?.[0];
     if (!reference) throw new Error("no order reference on the slip");
 
-    // The store's side.
     s.adopt(main);
     await s.card("Now: the store's board", "The new order waits in its first column.", 2400);
     await s.switchTo("chic_owner");
@@ -102,7 +92,6 @@ export const scene = {
     await s.hold(600);
     await s.click(page.getByTestId("store-ship"), { after: 1500 });
     await s.hold(2200);
-    // The buyer's number is shown inside this order only; every display is logged and the buyer sees it.
     const show = page.getByRole("button", { name: /Voir le numéro/ }).first();
     await show.waitFor({ state: "visible", timeout: 15000 });
     await s.click(show, { after: 1500 });

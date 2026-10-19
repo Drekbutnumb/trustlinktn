@@ -1,12 +1,3 @@
-// Idempotent clean-up of frontend/messages/ar.json. Run from frontend/: node scripts/harmonize-ar.mjs
-// (owner: translations agent; re-run after any wholesale rewrite of ar.json by another agent).
-// Other agents write Arabic lines too; this pass makes them consistent:
-//  - Arabic punctuation never takes a space before ":" "؟" "؛" "!" (French habit carried over);
-//  - guillemets without inner spaces («x», not « x »);
-//  - one term per concept (see TERMS): Contesté, Corroborés, En examen, "IA :" prefix, hours/seconds
-//    in prose, "seen since" wording.
-// Writes a log of the changed keys to <tmpdir>/trustlinktn-harmonize-log.json (pass that path to
-// scripts/translations-review.mjs to annotate the review document).
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -16,7 +7,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const file = join(here, "..", "messages", "ar.json");
 const logFile = join(tmpdir(), "trustlinktn-harmonize-log.json");
 
-/** [pattern, replacement, reason] applied to every Arabic string. */
 const TERMS = [
   [/\s+([:؟؛!])/g, "$1", "pas d'espace avant la ponctuation en arabe"],
   [/«\s+/g, "«", "guillemets sans espace intérieur"],
@@ -33,11 +23,6 @@ const TERMS = [
   [/« موثوق به »|«موثوق به»/g, "«موثوق»", "« de confiance » = موثوق"],
 ];
 
-/**
- * Whole-line rewrites of other agents' Arabic plurals: Arabic needs few (3-10), many (11-99) and
- * other (100+) with different noun forms ("30 ثانية", not "30 ثوانٍ"). Applied only while the
- * line still equals `before` (idempotent, never clobbers a later edit).
- */
 const EXACT = {
   "console.errors.rateLimited.text": [
     "أعد المحاولة بعد {seconds, plural, one {ثانية واحدة} two {ثانيتين} other {# ثوانٍ}}.",

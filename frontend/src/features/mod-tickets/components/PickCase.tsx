@@ -8,11 +8,6 @@ import type { TicketRow } from "../api";
 import { keyLabel, SHORTCUTS } from "../data";
 import { EmptyCase } from "./parts";
 
-/**
- * No case open (the detail card): one sentence, the oldest waiting ticket to open in one click,
- * the keys of the list. Nothing is opened by itself: opening a ticket is written to the audit log
- * (and, for a message, reads a conversation), so the moderator chooses.
- */
 export function PickCase({
   first,
   loading,

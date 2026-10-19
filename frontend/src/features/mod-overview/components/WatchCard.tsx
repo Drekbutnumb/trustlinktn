@@ -21,11 +21,6 @@ import { AgeChip, CopyId, ErrorLine, LineText, SectionHead } from "./parts";
 
 const WATCHER = QUEUES.find((q) => q.id === "watcher") ?? { warnH: 12, lateH: 24 };
 
-/**
- * "Veille": the briefing of the platform watcher (written by the external AI when it answers,
- * else by rules) as information with the alerts it cites, then the open alerts. It informs; the
- * moderator decides. Hidden when the API refuses it (403 / 404).
- */
 export function WatchCard({
   briefing,
   alerts,
@@ -184,7 +179,6 @@ export function WatchCard({
   );
 }
 
-/** Alert kinds in the app's words (a comma-separated list of codes, or one code). */
 function kindNames(codes: string, t: ReturnType<typeof useTranslations<"modOverview">>): string {
   return codes
     .split(",")

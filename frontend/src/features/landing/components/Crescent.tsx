@@ -4,12 +4,6 @@ import { cn } from "@/lib/utils";
 
 export type CrescentProps = SVGProps<SVGSVGElement>;
 
-/**
- * The crescent watermark of the hero (drawing: a red disc with a second disc in the page
- * colour cut out of it, 8 % opacity, bleeding out of the top-right corner; 320 px at 7 % on
- * the phone). Purely decorative. Uses the logical end side so Arabic gets it top-left, and
- * mirrors itself there so the opening keeps facing the page.
- */
 export function Crescent({ className, ...props }: CrescentProps) {
   return (
     <svg

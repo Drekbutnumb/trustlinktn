@@ -1,14 +1,3 @@
-"""What a store says about itself (build map STO-5) and the store lists of the app.
-
-One row per store profile (`store_details`), written only by the store's owner. `PATCH` changes
-the fields sent; `null` clears one; every changed field also writes a `store_detail_changes` row
-(history over overwrite). Lists (types, categories, governorates, tints, layouts, return rules)
-are lookup tables: a code must exist and be active, else `422 unknown_code` with the `field`.
-
-Texts a store writes follow the community rules (no phone number, no label word): the filters of
-`services/community/filters.py`, so the answer is the same as in a public post.
-"""
-
 import re
 import unicodedata
 import uuid
@@ -69,7 +58,6 @@ HASHTAG_MIN, HASHTAG_MAX = 2, 40
 MAX_SLOTS_PER_DAY = 4
 MAPS_URL_MAX = 2000
 
-# The fields of StoreDetailsIn, and the column each one lives in.
 COLUMNS = {
     "name": "name",
     "tagline": "tagline",
@@ -90,9 +78,9 @@ COLUMNS = {
     "return_policy": "return_policy_code",
     "return_policy_text": "return_policy_text",
 }
-LIST_FIELDS = {"categories", "hashtags", "faq"}  # null clears them to an empty list
+LIST_FIELDS = {"categories", "hashtags", "faq"}
 TEXT_FIELDS = ("name", "tagline", "description", "shop_address", "return_policy_text")
-CODE_FIELDS = (  # field, lookup table
+CODE_FIELDS = (
     ("store_type", StoreType),
     ("shop_governorate", Governorate),
     ("tint", StoreTint),
@@ -102,8 +90,6 @@ CODE_FIELDS = (  # field, lookup table
 
 
 class StoreFieldError(ValidationFailedError):
-    """422 {"error": {"code", "message", "field"}}: a value of one field is not acceptable."""
-
     def __init__(self, code: str, message: str, field: str):
         super().__init__(message, code=code)
         self.extra = {"field": field}
@@ -115,7 +101,6 @@ def unknown_code(field: str, missing: Iterable[str]) -> StoreFieldError:
 
 
 async def require_codes(session: AsyncSession, model: Any, field: str, codes: Iterable[str]):
-    """Every code must be an active row of the lookup table `model` (else 422 unknown_code)."""
     wanted = set(codes)
     if not wanted:
         return
@@ -129,11 +114,6 @@ async def require_codes(session: AsyncSession, model: Any, field: str, codes: It
 
 
 async def ensure_can_write(session: AsyncSession, user: User) -> MyStoreRef:
-    """The account's store, for a change: `403 store_not_verified` unless the account owns it.
-    A store with a page elsewhere is the page owner's only once verified (an attempt, even
-    pending, rejected or expired, proves nothing: it must never rewrite another store's page);
-    a store born here is its account's from birth, so its set-up may start before the e-mail
-    is confirmed."""
     ref = await require_my_store(session, user)
     if ref.verified:
         return ref
@@ -154,7 +134,6 @@ async def ensure_can_write(session: AsyncSession, user: User) -> MyStoreRef:
 
 
 def to_json(value: Any) -> Any:
-    """A value of the change log: UUID and Decimal as strings, nothing lost."""
     if isinstance(value, uuid.UUID | Decimal):
         return str(value)
     if isinstance(value, dict):
@@ -164,18 +143,12 @@ def to_json(value: Any) -> Any:
     return value
 
 
-# ---------- the rules of each field ----------
-
-
 def normalise_hashtag(raw: str) -> str:
-    """One shop hashtag as stored: no "#", NFKC, case-folded, letters (Arabic included),
-    digits and "_" only. Marks (accents typed apart, Arabic vowels) are dropped."""
     text = unicodedata.normalize("NFKC", raw.strip()).lstrip("#").casefold()
     return "".join(c for c in text if c == "_" or c.isalpha() or unicodedata.category(c) == "Nd")
 
 
 def clean_hashtags(raw: list[str]) -> list[str]:
-    """The hashtags as stored (normalised, duplicates merged), or 422 hashtag_invalid."""
     tags: list[str] = []
     for item in raw:
         tag = normalise_hashtag(item)
@@ -196,7 +169,6 @@ _MAPS_PATH = re.compile(r"^/maps(?:[/@]|$)")
 
 
 def is_maps_link(url: str) -> bool:
-    """A Google Maps link: https, on maps.app.goo.gl, goo.gl/maps or google.<tld>/maps."""
     if not url or len(url) > MAPS_URL_MAX or re.search(r"\s", url):
         return False
     try:
@@ -217,8 +189,6 @@ _TIME = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 
 def clean_hours(hours: ShopHours) -> dict[str, Any]:
-    """The hours as stored (days at the top, `appointment` when true), or 422
-    shop_hours_invalid: "HH:MM" pairs, open before close, no overlap in a day."""
 
     def invalid(why: str) -> StoreFieldError:
         return StoreFieldError("shop_hours_invalid", why, "shop_hours")
@@ -255,13 +225,8 @@ def hours_out(raw: dict[str, Any] | None) -> ShopHours | None:
 
 
 def _blank(text: str | None) -> str | None:
-    """A text as stored: trimmed, without NUL characters (PostgreSQL refuses them in text),
-    and nothing but spaces means nothing."""
     text = (text or "").replace(chr(0), "").strip()
     return text or None
-
-
-# ---------- the service ----------
 
 
 class StoreDetailsService:
@@ -301,8 +266,6 @@ class StoreDetailsService:
                     new_value=to_json(value),
                 )
             )
-        # A verified store with a name gets its page's short name now if it has none yet (kept for
-        # good: shared links, QR codes); a store opened later gets it when it opens (store_setup).
         if ref.verified and row.name and await ensure_slug(self.s, row, ref.profile.current_handle):
             self.s.add(
                 StoreDetailChange(
@@ -317,12 +280,7 @@ class StoreDetailsService:
         await self.s.refresh(row)
         return await self._out(profile_id, row)
 
-    # ---------- validation ----------
-
     async def _renamed(self, ref: MyStoreRef, name: str | None) -> str:
-        """A new name: a store born here passes the sign-up's rule again (not close to a
-        verified store, its own names left out); a store with a page elsewhere takes its name
-        from that page, so changing it here is refused (`422 name_locked`)."""
         if ref.kind != "here":
             raise StoreFieldError(
                 "name_locked", "the name comes from the verified page elsewhere", "name"
@@ -334,17 +292,13 @@ class StoreDetailsService:
     async def _validated(
         self, user: User, body: StoreDetailsIn, old: dict[str, Any]
     ) -> dict[str, Any]:
-        """The new value of every field sent, normalised and checked. The form of a value is
-        always checked; what needs the lists, the settings or the community rules is checked
-        only for what changed, so a form sent whole never fails on a text or a code the store
-        saved before the rules moved."""
         sent = body.model_fields_set & COLUMNS.keys()
         values: dict[str, Any] = {}
         for field in sent:
             value = getattr(body, field)
             values[field] = [] if value is None and field in LIST_FIELDS else value
 
-        for field in TEXT_FIELDS:  # trimmed, nothing but spaces = cleared
+        for field in TEXT_FIELDS:
             if field in values:
                 values[field] = _blank(values[field])
         if values.get("name") is not None and len(values["name"]) < 2:
@@ -358,7 +312,7 @@ class StoreDetailsService:
         if values.get("shop_hours") is not None:
             values["shop_hours"] = clean_hours(values["shop_hours"])
         if "maps_url" in values:
-            values["maps_url"] = _blank(values["maps_url"])  # an emptied field clears it
+            values["maps_url"] = _blank(values["maps_url"])
         if values.get("maps_url") is not None:
             url = values["maps_url"]
             if not is_maps_link(url):
@@ -367,7 +321,6 @@ class StoreDetailsService:
                 )
             values["maps_url"] = url
 
-        # a ready return rule and the store's own words exclude each other
         code, words = values.get("return_policy"), values.get("return_policy_text")
         if code is not None and words is not None:
             raise StoreFieldError(
@@ -399,8 +352,6 @@ class StoreDetailsService:
     async def _check_changes(
         self, user: User, values: dict[str, Any], old: dict[str, Any], changed: set[str]
     ) -> None:
-        """The checks of what changed: lengths from the settings, codes of the lists, the
-        community rules on the texts, the pictures."""
         if "name" in changed and values["name"] is not None:
             max_name = int(await get_setting(self.s, "store_name_max_length"))
             if len(values["name"]) > max_name:
@@ -435,7 +386,6 @@ class StoreDetailsService:
     async def _check_texts(
         self, values: dict[str, Any], old: dict[str, Any], changed: set[str]
     ) -> None:
-        """The community rules on the texts that changed (one call: the rules are read once)."""
         texts: dict[str, str | None] = {}
         where: dict[str, tuple[str, int | None]] = {}
         for field in TEXT_FIELDS:
@@ -444,7 +394,6 @@ class StoreDetailsService:
                 where[field] = (field, None)
         for i, tag in enumerate(values.get("hashtags") or []):
             if "hashtags" in changed and tag not in old["hashtags"]:
-                # one glued word: phone numbers and label words hide inside it
                 try:
                     await ensure_one_word_allowed(self.s, "hashtags", tag)
                 except ContentBlockedError as exc:
@@ -475,10 +424,7 @@ class StoreDetailsService:
                 field,
             )
 
-    # ---------- reading ----------
-
     def _snapshot(self, row: StoreDetails | None) -> dict[str, Any]:
-        """Every field as the API names it (the empty values while nothing is saved)."""
         if row is None:
             return {f: ([] if f in LIST_FIELDS else None) for f in COLUMNS}
         return {f: getattr(row, column) for f, column in COLUMNS.items()}
@@ -510,7 +456,6 @@ class StoreDetailsService:
         )
 
     async def _pictures(self, *media_ids: uuid.UUID | None) -> dict[uuid.UUID, MediaRef]:
-        """The logo / cover as {id, url}: the community's short-lived picture URL."""
         ids = {m for m in media_ids if m is not None}
         if not ids:
             return {}
@@ -519,9 +464,6 @@ class StoreDetailsService:
         )
         shown = await self.presenter.media(rows)
         return {m.id: MediaRef(id=m.id, url=m.url) for m in shown if m.url}
-
-
-# ---------- the store lists (GET /reference/stores) ----------
 
 
 def _labels(row: Any, prefix: str = "name") -> Labels:
@@ -541,7 +483,6 @@ async def _active(session: AsyncSession, model: Any) -> list[Any]:
 
 
 async def store_reference(session: AsyncSession) -> StoreReferenceOut:
-    """The lists of the set-up and of the store pages: active rows, in their order."""
     types = []
     for t in await _active(session, StoreType):
         hints = (t.hint_fr, t.hint_ar, t.hint_en)
@@ -581,10 +522,8 @@ async def store_reference(session: AsyncSession) -> StoreReferenceOut:
             "name_max_length": int(await get_setting(session, "store_name_max_length")),
             "faq_max": int(await get_setting(session, "store_faq_max")),
             "name_min_length": int(await get_setting(session, "store_name_min_length")),
-            # the delivery step's ready choices start from these fees (DT)
             "default_flat_fee": int(await get_setting(session, "store_default_flat_fee")),
             "default_south_fee": int(await get_setting(session, "store_default_south_fee")),
-            # a store born here starts with a cap on orders (the set-up's note under "Ouvrir")
             "native_open_orders_max": int(
                 await get_setting(session, "native_store_open_orders_max")
             ),

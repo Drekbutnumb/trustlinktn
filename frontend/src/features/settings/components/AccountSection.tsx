@@ -29,13 +29,11 @@ import styles from "./Settings.module.css";
 type Any = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-/** Masks the middle of a value she may reveal ("Amira B••••••••"). */
 function masked(v: string, keep = 7): string {
   const k = Math.min(keep, Math.max(1, Math.floor(v.length / 2)));
   return `${v.slice(0, k)}${"•".repeat(Math.max(3, Math.min(8, v.length - k)))}`;
 }
 
-/** Compte: nickname, full name, e-mail, phone, password, language, look. */
 export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged: () => void }) {
   const t = useTranslations("settings.account");
   const errors = useTranslations("errors.codes");
@@ -49,12 +47,9 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
   const [open, setOpen] = useState<"nickname" | "email" | "phone" | "password" | null>(null);
   const [showName, setShowName] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
-  // A change of address started here waits for its own code (`/me/email/confirm`); with none, the
-  // code to type is the one of the sign-up's mail (`/auth/email/verify-code`).
   const [changePending, setChangePending] = useState(false);
   const te = useTranslations("settings.email2");
   const [note, setNote] = useState<{ key: string; text: string; bad?: boolean } | null>(null);
-  // The mail's link opens this page with ?email_token=: confirm it once.
   const params = useSearchParams();
   const token = params.get("email_token");
   const tried = useRef(false);
@@ -136,7 +131,6 @@ export function AccountSection({ s, onChanged }: { s: Settings | null; onChanged
         {a.email && !a.email_verified ? (
           <>
             <Chip tone="warn">{t("email.toConfirm")}</Chip>
-            {/* the code is in the mail already sent: "Confirmer" opens the box for it */}
             <ToolButton
               pressed={emailSent}
               onClick={() => {
@@ -353,7 +347,6 @@ function phoneMasked(p: string): string {
   return digits.length >= 3 ? `+216 •• ••• ${digits.slice(-3)}` : "—";
 }
 
-/** The little page drawn in each look's card: where the menu, the titles and the cards sit. */
 const LOOK_PARTS: {
   s: React.CSSProperties;
   c: "side" | "strong" | "weak" | "card" | "red" | "none";
@@ -390,7 +383,6 @@ function LookPreview({ mode }: { mode: "dark" | "light" }) {
   );
 }
 
-/** Her own address, the start hidden, the domain kept ("a••••@exemple.tn"). */
 function maskedEmail(e: string): string {
   const at = e.indexOf("@");
   return at > 0 ? `${e.slice(0, 1)}••••${e.slice(at)}` : masked(e, 1);

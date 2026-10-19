@@ -1,17 +1,10 @@
-/**
- * The crescent of the sign-in drawing (300 x 300): a ring and the crescent inside it (the big
- * faint one behind the card), or the crescent alone (the pale one in the card's corner).
- * Decorative; colours are CSS variables of signin.module.css.
- */
 import type { SVGProps } from "react";
 
 const CRESCENT = "M168 60a92 92 0 1 0 0 180a74 74 0 1 1 0-180z";
 
 export interface CrescentProps extends Omit<SVGProps<SVGSVGElement>, "width" | "height"> {
   size: number;
-  /** Fill of the crescent (a `var(--…)`). */
   fill: string;
-  /** Stroke of the ring around it; no ring when absent. */
   ring?: string;
 }
 

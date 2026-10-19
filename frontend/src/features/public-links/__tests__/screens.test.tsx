@@ -1,8 +1,3 @@
-/**
- * The public link pages against a mocked API: what each link shows, the moves of the order link
- * (a guest goes to the sign-in and comes back with `?do=`), the trust card's check, the e-mail link.
- * Words are the app's French messages.
- */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -57,7 +52,6 @@ vi.mock("../api", async (importOriginal) => ({
   ...api,
 }));
 
-// The app frame's page (title row, bell) needs the frame: a plain page stands in for it.
 vi.mock("@/features/shell", () => ({
   AppPage: ({ title, children }: { title: string; children?: ReactNode }) => (
     <main>
@@ -239,12 +233,10 @@ describe("the receipt check /r/<number>", () => {
     expect(screen.getByTestId("receipt-total")).toHaveTextContent("120,5 DT");
     expect(screen.getByText("2 articles")).toBeInTheDocument();
     expect(screen.getByText("Livrée")).toBeInTheDocument();
-    // the answer first, as one row: in the register, issued by this store on this date
     expect(screen.getByText("Ce reçu existe dans le registre de TrustLinkTN.")).toBeInTheDocument();
     expect(screen.getByTestId("receipt-valid")).toHaveTextContent(
       "@chic.store.demo · Émis le 20 septembre 2026",
     );
-    // one useful line instead of a slogan
     expect(
       screen.getByText("Comparez le montant et la boutique avec ce qu'on vous a envoyé."),
     ).toBeInTheDocument();
@@ -304,13 +296,11 @@ describe("the trust card /c/<slug>", () => {
     renderWith(<TrustCardScreen slug="chic" />);
     expect(await screen.findByTestId("card-sheet")).toBeInTheDocument();
     expect(screen.getByTestId("card-phone")).toHaveTextContent("+216 98 100 200");
-    // the facts a QR visitor asks first, right under the name: counts, never the tier's name
     const strip = screen.getByTestId("card-claims");
     expect(strip).toHaveTextContent("Vérifiée depuis");
     expect(strip).toHaveTextContent("Signalements des acheteurs1Examinés par un modérateur");
     expect(strip).toHaveTextContent("En examen0");
     expect(screen.getByTestId("link-tier")).toHaveTextContent("Réglés à l'amiable1sur 1 examiné");
-    // the store's name once (the title), the "rebuilt at each visit" line once
     expect(screen.getAllByText("@chic.store.demo")).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("@chic.store.demo");
     expect(screen.getByTestId("verified-tag")).toHaveTextContent("Vérifiée");

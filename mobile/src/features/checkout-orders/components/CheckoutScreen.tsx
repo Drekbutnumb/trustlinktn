@@ -83,12 +83,6 @@ type Mode = {
   delay_days: number | null;
 };
 
-/**
- * The ordering page (docs/design/order-desktop.dc.html; build map ORD-2), on the phone: `/checkout`
- * alone is the basket per store; `/checkout?store=<profile id>` is the four steps of that store's
- * order, the order slip that fills itself under them, the total and the next step in the footer.
- * One order = one store. Nothing is paid here.
- */
 export function CheckoutScreen() {
   const { store } = useLocalSearchParams<{ store?: string }>();
   return <SignedIn>{store ? <Checkout storeId={store} /> : <BasketView />}</SignedIn>;
@@ -109,7 +103,6 @@ function Checkout({ storeId }: { storeId: string }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [axes, setAxes] = useState<Record<string, Axis[]>>({});
   const [open, setOpen] = useState<Step | null>(null);
-  // the mode the buyer tapped; before that, the store's only one (`defaultMode`, as the website)
   const [picked, setMode] = useState<string | null>(null);
   const [gov, setGov] = useState<string | null>(() => getItem(GOV_KEY) || null);
   const [city, setCity] = useState("");
@@ -126,7 +119,6 @@ function Checkout({ storeId }: { storeId: string }) {
   const [leaving, setLeaving] = useState(false);
   const [govOpen, setGovOpen] = useState(false);
   const [now] = useState(() => Date.now());
-  // the store's level (from its products' answer), its other products, its shop for a pick-up
   const [storeTier, setStoreTier] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [others, setOthers] = useState<StoreProduct[] | null>(null);
@@ -134,8 +126,6 @@ function Checkout({ storeId }: { storeId: string }) {
   const [shop, setShop] = useState<StoreShop | null>(null);
   const name = (n: Names | undefined, code: string) => nameIn(n, locale, code);
 
-  // The basket for the governorate (fees and modes follow it); the page opens once on the first
-  // step not done, then only "Continuer" (or "Modifier") moves it.
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const c = new AbortController();
@@ -156,7 +146,6 @@ function Checkout({ storeId }: { storeId: string }) {
   const modes = (group?.modes ?? []) as Mode[];
   const mode = picked ?? defaultMode(modes);
 
-  // Each product's options (to choose what is still missing, knowing the stock).
   const productIds = (group?.lines ?? []).map((l) => l.product.id).join(",");
   useEffect(() => {
     if (!productIds) return;
@@ -178,7 +167,6 @@ function Checkout({ storeId }: { storeId: string }) {
     return () => c.abort();
   }, [productIds]);
 
-  // "Ajouter un autre produit de <boutique>": its products on the Marché, once asked
   const groupStore = group?.store.profile_id ?? null;
   useEffect(() => {
     if (!addOpen || !groupStore) return;
@@ -187,7 +175,6 @@ function Checkout({ storeId }: { storeId: string }) {
     return () => c.abort();
   }, [addOpen, groupStore]);
 
-  // the shop's address and hours, for a pick-up
   const storeSlug = group?.store.slug ?? null;
   useEffect(() => {
     if (mode !== "pickup" || !storeSlug) return;
@@ -199,8 +186,6 @@ function Checkout({ storeId }: { storeId: string }) {
     return () => c.abort();
   }, [mode, storeSlug]);
 
-  // Android's back button asks before throwing the order slip away (the website's Escape); only
-  // while this page is on screen (the store's page opened over it goes back as usual).
   useFocusEffect(
     useCallback(() => {
       if (placed) return;
@@ -264,8 +249,6 @@ function Checkout({ storeId }: { storeId: string }) {
     await reload();
     setLineBusy(null);
   };
-  // "Ajouter un autre produit": added to the basket in place; its options are chosen here, on
-  // "Le produit" (the page goes back to that step)
   const addOther = async (productId: string) => {
     if (adding) return;
     setAdding(productId);
@@ -435,7 +418,6 @@ function Checkout({ storeId }: { storeId: string }) {
           onPress={() => setOpen(next)}
         />
       )}
-      {/* a greyed button is never silent: the first thing the step still needs */}
       {missing && !blocked ? (
         <Text
           testID="checkout-missing"
@@ -813,7 +795,6 @@ function Checkout({ storeId }: { storeId: string }) {
                               opacity: v.in_stock ? 1 : 0.4,
                             }}
                           >
-                            {/* the product's own colour (data), not a theme colour */}
                             <View
                               style={{
                                 flex: 1,
@@ -935,7 +916,6 @@ function Checkout({ storeId }: { storeId: string }) {
             {t("how")}
           </Kicker>
           <View accessibilityRole="radiogroup" accessibilityLabel={t("how")} style={{ gap: 8 }}>
-            {/* radio rows with their dot, so a single way to deliver (held already) reads as chosen */}
             {modes.map((m) => {
               const usable = modeUsable(m, gov);
               return (
@@ -1207,7 +1187,6 @@ function Checkout({ storeId }: { storeId: string }) {
   }
 }
 
-/** − / + of the quantity: 44 px targets. */
 function StepButton({
   icon,
   label,
@@ -1244,7 +1223,6 @@ function StepButton({
   );
 }
 
-/** The order slip that fills itself (de / pour / quoi / quand), its total and its stamp. */
 function Slip({
   group,
   placed,
@@ -1272,7 +1250,6 @@ function Slip({
   filled: number;
   arrives: string | null;
   value: (axis: string, code: string) => string;
-  /** The store's level (its evidence tier), as a dot beside its name. */
   tier: string | null;
 }) {
   const t = useTranslations("checkout");
@@ -1285,7 +1262,6 @@ function Slip({
       stamp.setValue(1);
       return;
     }
-    // the motion language's spring: it settles, never bounces
     Animated.spring(stamp, {
       ...animatedSpring(SPRINGS.rise),
       toValue: 1,
@@ -1460,7 +1436,6 @@ function Dots() {
   );
 }
 
-/** "C'est fait": what happens next, the phone to keep near. */
 function Done({ store, dayWord }: { store: string; dayWord: string }) {
   const t = useTranslations("checkout");
   const theme = useTheme();

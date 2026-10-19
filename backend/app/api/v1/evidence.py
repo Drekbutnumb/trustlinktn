@@ -67,13 +67,8 @@ class EvidenceOut(BaseModel):
     strength_level: int
     reused_elsewhere: bool
     uploaded_at: datetime | None
-    processing_status: str  # pending | done | skipped | failed
-    # The viewer can open the original now with GET /evidence/{id}/view: the uploader;
-    # the claim's other party once a moderator approved the claim (files of visible
-    # entries); staff (audited). Nobody else. False = the view call would 404.
+    processing_status: str
     viewable: bool
-    # A moderator made a blurred copy (optional): open it with ?variant=redacted.
-    # (Name kept for compatibility: the other party sees the original anyway.)
     shared_with_other_party: bool
     video: VideoOut | None = Field(
         default=None,
@@ -90,9 +85,6 @@ class EvidenceOut(BaseModel):
         viewer: EvidenceViewer | None = None,
         entry_status: str | None = None,
     ) -> "EvidenceOut":
-        """viewer: who is looking, relative to the file's claim (same rule as the view
-        link). Without it only the uploader (viewer_id) counts as able to view.
-        entry_status: status of the claim entry the file is attached to."""
         shared = e.redacted_key is not None
         who = viewer or EvidenceViewer(viewer_id)
         return cls(
@@ -127,7 +119,6 @@ async def create_evidence_upload(
     file bytes to it with the given headers, then call `completeEvidenceUpload`.
     A suspended account can upload too: every reply needs evidence (right of reply);
     the routes that use evidence decide what it may do with it.
-
     Errors: `422 invalid_kind`, `422 invalid_file_type` (mime not accepted), `422
     file_too_large`, `429 rate_limited`."""
     ticket = await svc.create_upload(user.id, body.kind, body.mime, body.size_bytes)
@@ -147,7 +138,6 @@ async def complete_evidence_upload(
     """The uploader. Step 2: after the PUT, confirm. The server checks size and file
     type, fingerprints the file and queues its processing (OCR, blur suggestions...).
     Returns the evidence (`processing_status` pending until the worker is done).
-
     Errors: `404 not_found`, `400 upload_missing` (no PUT yet), `400 evidence_rejected`,
     `422 upload_mismatch` (size differs), `422 invalid_file_type` (content doesn't match
     the mime)."""
@@ -175,7 +165,6 @@ async def view_evidence(
     approved the claim (files of visible entries); staff (audited). Nobody else.
     No variant / `original`: the original file. `redacted`: the blurred copy, if a
     moderator made one (optional).
-
     Errors: `404 not_found` (unknown or not yours to see), `400 not_published` (no
     blurred copy)."""
     state = request.app.state
@@ -183,9 +172,6 @@ async def view_evidence(
     url = await svc.view_url(user, evidence_id, variant)
     await session.commit()
     return ViewOut(url=url, expires_in=VIEW_URL_TTL)
-
-
-# ---------- the reporter's own masks (CLM-3) ----------
 
 
 class MaskBoxIn(BaseModel):
@@ -245,7 +231,6 @@ async def get_mask_suggestions(
     phone number) as shares of the image, and the zones you drew yourself (`boxes`). The reading
     takes a few seconds after the upload: `processing_status` pending = ask again. Only you see
     this; nothing is public.
-
     Errors: `404 not_found` (unknown or not yours), `422 not_an_image`."""
     r = await ReporterMaskService(session).suggestions(user, evidence_id)
     return MaskSuggestionsOut(
@@ -282,7 +267,6 @@ async def set_reporter_masks(
     (replacing the earlier ones). They are a proposal for the masked copy of a public dispute:
     a moderator adopts or dismisses them, and confirms the masking before any copy is public.
     Your original is never touched; the other side and staff still see it.
-
     Errors: `404 not_found` (unknown or not yours), `409 evidence_attached` (already part of a
     claim), `422 not_an_image`, `422 too_many_boxes`, `422 invalid_box` (outside the image)."""
     boxes = await ReporterMaskService(session).set_boxes(

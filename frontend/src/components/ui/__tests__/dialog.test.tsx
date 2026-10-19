@@ -17,8 +17,6 @@ import {
 } from "../dialog";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "../sheet";
 
-// Reduced motion on: motion renders the final state at once, so the DOM is
-// deterministic (no exit animation to wait for).
 function stubMatchMedia(matches: (query: string) => boolean) {
   vi.stubGlobal(
     "matchMedia",
@@ -89,7 +87,6 @@ describe("Dialog", () => {
     expect(dialog).toHaveAccessibleName("Déposer une réclamation");
     expect(dialog).toHaveAccessibleDescription("Faits et preuves seulement.");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    // Rendered in a portal at the end of <body>, above the page.
     expect(dialog.closest("body")).toBe(document.body);
     expect(document.body.style.overflow).toBe("hidden");
   });
@@ -99,7 +96,6 @@ describe("Dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
     const dialog = await screen.findByRole("dialog");
 
-    // First tabbable element: the X button.
     const close = screen.getByRole("button", { name: "Fermer" });
     await waitFor(() => expect(document.activeElement).toBe(close));
 
@@ -111,7 +107,6 @@ describe("Dialog", () => {
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(confirm);
 
-    // Focus that escapes the panel (e.g. a script) is pulled back.
     const before = screen.getByRole("button", { name: "before" });
     act(() => {
       before.focus();
@@ -144,10 +139,8 @@ describe("Dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir" }));
     const dialog = await screen.findByRole("dialog");
     const frame = dialog.parentElement as HTMLElement;
-    // A press inside the panel does nothing…
     fireEvent.pointerDown(dialog);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    // …a press on the frame around it dismisses.
     fireEvent.pointerDown(frame);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

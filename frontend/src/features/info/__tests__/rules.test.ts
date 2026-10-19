@@ -109,7 +109,6 @@ describe("the words of the fact pages", () => {
   });
 
   it("never write a deadline as a number of their own", () => {
-    // the deadlines are ICU arguments ({days}, {n}, {min}…), filled from GET /reference
     const text = JSON.stringify(info.rules);
     expect(text).not.toMatch(/\b\d+\s*jours?\b/);
   });

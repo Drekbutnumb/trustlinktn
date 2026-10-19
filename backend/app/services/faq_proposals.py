@@ -1,31 +1,3 @@
-"""FAQ proposals (section 9c, D7): the questions buyers keep asking about a store's products,
-offered to the store as lines for its FAQ.
-
-What counts as a question asked: a buyer's public question under one of the store's products (a
-product comment of kind question, not a reply) and the first message of a buyer's question
-conversation about one of its products, both inside the last `faq_proposal_days` days. The store's
-own account never counts, and one person counts once per proposal (three questions from one person
-are one ask).
-
-Similar questions go together by their words: each text goes through the Marché search's
-normalizer (accents and Arabic marks dropped, Arabizi digits as letters, a word kept as the search
-keeps a hashtag), the stop words of the search and of the setting `faq_proposal_stop_words` and the
-one-letter words are left out, and two questions are alike when their word sets overlap by at least
-`faq_proposal_similarity`. Questions are taken oldest first and join the first group whose first
-question they match, so a new question never changes an existing group; its `key` is a hash of that
-first question's words and stays the same while the group lives.
-
-A group with at least `faq_proposal_min_asks` people becomes a proposal, unless the store's FAQ
-already has a like question or the store dismissed it less than `faq_proposal_dismiss_days` days ago
-(a dismissal is a `store_detail_changes` row, `faq_proposal_dismissed`: history over overwrite, no
-new table). The wording shown is the group's most common one, masked like any text that leaves a
-conversation (numbers, e-mails, addresses); `product` is set only when every ask is about one
-product.
-
-Facts about questions, never about people: no asker is named, listed or counted anywhere but as a
-number in `asks`.
-"""
-
 import hashlib
 import re
 import uuid
@@ -51,8 +23,8 @@ from app.services.my_store import require_my_verified_store
 from app.services.settings import get_setting
 from app.services.store_details import StoreDetailsService
 
-DISMISSED_FIELD = "faq_proposal_dismissed"  # the `store_detail_changes.field` of a dismissal
-QUESTION_MAX = 160  # a FAQ line's question holds at most this many characters (FaqItem)
+DISMISSED_FIELD = "faq_proposal_dismissed"
+QUESTION_MAX = 160
 QUESTION_MIN = 3
 _SPACES = re.compile(r"\s+")
 
@@ -68,7 +40,7 @@ class Ask:
 
 @dataclass
 class Group:
-    seed: frozenset[str]  # the words of the group's first question: its identity
+    seed: frozenset[str]
     asks: list[Ask] = field(default_factory=list)
     in_faq: bool = False
     dismissed: bool = False
@@ -89,8 +61,8 @@ class Group:
 @dataclass
 class Proposal:
     key: str
-    question: str  # the most common wording, masked
-    asks: int  # different people
+    question: str
+    asks: int
     product_id: uuid.UUID | None
     product_name: str | None
 
@@ -100,14 +72,12 @@ def key_of(words: frozenset[str]) -> str:
 
 
 def similar(a: frozenset[str], b: frozenset[str], threshold: float) -> bool:
-    """Two word sets that overlap enough (their intersection over their union)."""
     if not a or not b:
         return False
     return len(a & b) / len(a | b) >= threshold
 
 
 def stop_words(extra: Sequence[str]) -> set[str]:
-    """The words a question can lose: the search's stop words and the setting's, normalized."""
     words: set[str] = set()
     for raw in [*market_terms().get("stop", []), *extra]:
         words.update(base_normalize(str(raw)).split())
@@ -115,7 +85,6 @@ def stop_words(extra: Sequence[str]) -> set[str]:
 
 
 def words_of(text: str, stop: set[str]) -> frozenset[str]:
-    """The meaningful words of a question, as the Marché search reads words."""
     out = set()
     for token in base_normalize(text).split():
         if token in stop or (len(token) < 2 and not token.isdigit()):
@@ -125,7 +94,6 @@ def words_of(text: str, stop: set[str]) -> frozenset[str]:
 
 
 def group_asks(asks: list[Ask], threshold: float) -> list[Group]:
-    """Oldest first, each ask joins the first group whose first question it matches."""
     groups: list[Group] = []
     for ask in sorted(asks, key=lambda a: a.at):
         if not ask.words:
@@ -144,7 +112,6 @@ def clean(text: str) -> str:
 
 
 def cut(text: str, limit: int = QUESTION_MAX) -> str:
-    """At most `limit` characters, cut at a word."""
     if len(text) <= limit:
         return text
     return text[: limit + 1].rsplit(" ", 1)[0].rstrip(" ,;:-") or text[:limit]
@@ -154,11 +121,7 @@ class FaqProposals:
     def __init__(self, session: AsyncSession):
         self.s = session
 
-    # ---------- reading ----------
-
     async def proposals(self, user: User) -> list[Proposal]:
-        """The store's open proposals, the most asked first (`404 no_store`, `403
-        store_not_verified`)."""
         ref = await require_my_verified_store(self.s, user)
         groups = await self._groups(ref.profile.id, user.id)
         shown = [g for g in groups if not g.in_faq and not g.dismissed]
@@ -199,8 +162,6 @@ class FaqProposals:
 
     @staticmethod
     def _wording(group: Group, rules: tm.MaskRules) -> str | None:
-        """The group's most common wording (ties: the most recent), masked and cut. None when no
-        wording can be shown (every one holds a label word, or is too short for a FAQ line)."""
         seen: dict[str, tuple[int, datetime, str]] = {}
         for ask in group.asks:
             text = clean(ask.text)
@@ -213,11 +174,7 @@ class FaqProposals:
                 return line
         return None
 
-    # ---------- the groups ----------
-
     async def _groups(self, profile_id: uuid.UUID, owner_id: uuid.UUID) -> list[Group]:
-        """Every group of similar questions of the period with at least the asked number of people,
-        flagged `in_faq` / `dismissed`, the most asked first."""
         threshold = float(await get_setting(self.s, "faq_proposal_similarity"))
         minimum = int(await get_setting(self.s, "faq_proposal_min_asks"))
         stop = stop_words([str(w) for w in await get_setting(self.s, "faq_proposal_stop_words")])
@@ -236,8 +193,6 @@ class FaqProposals:
         return groups
 
     async def _asks(self, profile_id: uuid.UUID, owner_id: uuid.UUID) -> list[Ask]:
-        """The questions of the period: public questions under the store's products, and the first
-        message of the buyers' question conversations."""
         days = int(await get_setting(self.s, "faq_proposal_days"))
         scan = int(await get_setting(self.s, "faq_proposal_scan_max"))
         since = datetime.now(UTC) - timedelta(days=days)
@@ -288,8 +243,6 @@ class FaqProposals:
         return asks
 
     async def _dismissed(self, profile_id: uuid.UUID) -> list[tuple[str, frozenset[str]]]:
-        """The proposals the store dismissed less than `faq_proposal_dismiss_days` days ago: their
-        key and their words."""
         days = int(await get_setting(self.s, "faq_proposal_dismiss_days"))
         rows = await self.s.scalars(
             select(StoreDetailChange.new_value).where(
@@ -307,7 +260,6 @@ class FaqProposals:
         return out
 
     async def _find(self, user: User, key: str) -> tuple[Group, uuid.UUID, Proposal]:
-        """The group with this key and its proposal (`404 proposal_not_found`)."""
         ref = await require_my_verified_store(self.s, user)
         for group in await self._groups(ref.profile.id, user.id):
             if group.key == key:
@@ -316,16 +268,9 @@ class FaqProposals:
                     return group, ref.profile.id, shown[0]
         raise NotFoundError("no such proposal", code="proposal_not_found")
 
-    # ---------- the store's answers ----------
-
     async def accept(
         self, user: User, key: str, answer: str, details: StoreDetailsService
     ) -> list[FaqItem]:
-        """Adds the proposal as a line of the store's FAQ with the answer the store wrote (the same
-        write, checks and change log as editing the FAQ: `422 too_many_faq`, `422
-        phone_number_not_allowed`, `422 accusation_not_allowed`, `422 invalid_input`). The question
-        leaves the proposals at once (the FAQ now has it). `404 proposal_not_found` (also when the
-        FAQ already has it)."""
         group, profile_id, proposal = await self._find(user, key)
         if group.in_faq:
             raise NotFoundError("the FAQ already has this question", code="proposal_not_found")
@@ -336,8 +281,6 @@ class FaqProposals:
         return out.faq
 
     async def dismiss(self, user: User, key: str) -> datetime:
-        """Hides the proposal for `faq_proposal_dismiss_days` days (a like question stays hidden
-        too). Twice is fine. Returns the day it may show again. `404 proposal_not_found`."""
         group, profile_id, _ = await self._find(user, key)
         days = int(await get_setting(self.s, "faq_proposal_dismiss_days"))
         if not group.dismissed:

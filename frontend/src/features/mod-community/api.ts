@@ -1,7 +1,3 @@
-/**
- * Moderation › Communautés: every call of the section, through the typed client. The shapes are
- * the API's (`components["schemas"]`, re-exported from data.ts); nothing here is mocked.
- */
 import { api, unwrap } from "@/lib/api";
 
 import type {
@@ -19,8 +15,6 @@ import type {
   TargetType,
   TextCheck,
 } from "./data";
-
-/* ---- reported posts and comments ---- */
 
 export function listContent(
   filters: { status: ContentStatus; source: ContentSource; type: TargetFilter },
@@ -69,13 +63,9 @@ export function decideContent(
   );
 }
 
-/** The publishing rules run on a text (phone numbers, label words, store mentions): the same
- * check as the composer's, read here as facts about the reported text. */
 export function checkText(text: string, signal?: AbortSignal): Promise<TextCheck> {
   return unwrap(api.POST("/api/v1/content-check", { body: { text }, signal }));
 }
-
-/* ---- community proposals (admin) ---- */
 
 export function listProposals(status: ProposalStatus, cursor: string | null, signal?: AbortSignal) {
   return unwrap(
@@ -102,8 +92,6 @@ export function decideProposal(
     }),
   );
 }
-
-/* ---- communities and their animateurs (admin) ---- */
 
 export function listCommunities(signal?: AbortSignal): Promise<Community[]> {
   return unwrap(

@@ -1,10 +1,3 @@
-/**
- * The basket (the website's BasketPanel, decision "The basket, and the ordering page in its own
- * tab"): grouped by store, each store with its name (its page), its tick and level, its total for
- * the delivery person and its own "Commander chez <boutique>" (one store = one order). Each line:
- * "−" / "+", "Ouvrir le produit", "Retirer". Only the first store's button is filled red. On the
- * phone the ordering page opens as the next screen.
- */
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -25,7 +18,6 @@ import { LevelDot, StoreName, VerifiedTick } from "./StoreLine";
 
 const OFF = new Set(["first_order_pending", "store_paused", "store_closed"]);
 
-/** "−" or "+" of a line. */
 function Step({
   sign,
   label,
@@ -81,9 +73,7 @@ export function BasketSheet({
   onClose: () => void;
   governorate: string | null;
   labels: Labels;
-  /** The basket's count changed (the badge). */
   onChange: (count: number) => void;
-  /** "Ouvrir le produit" (the sheet closes first). */
   onOpenProduct: (id: string) => void;
 }) {
   const t = useTranslations("market.basket");
@@ -94,7 +84,6 @@ export function BasketSheet({
   const [basket, setBasket] = useState<Basket | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  // each store's level (the basket names the store; its first card carries the evidence tier)
   const [tiers, setTiers] = useState<Record<string, string>>({});
   const storeIds = (basket?.groups ?? []).map((g) => g.store.profile_id).join(",");
 

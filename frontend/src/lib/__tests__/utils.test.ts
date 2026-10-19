@@ -1,8 +1,3 @@
-/**
- * `cn()` must treat the token utilities of src/app/globals.css like Tailwind's own scales: the
- * caller's class replaces the primitive's default. The list of names is read from globals.css,
- * so a new radius / shadow / easing token without its tailwind-merge entry fails here.
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -15,7 +10,6 @@ const globalsCss = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "
   "",
 );
 
-/** Names declared as `--<namespace>-<name>:` in the @theme block (`--radius-tile` -> `tile`). */
 function themeNames(namespace: string): string[] {
   const names = [...globalsCss.matchAll(new RegExp(`--${namespace}-([a-z0-9-]+)\\s*:`, "g"))].map(
     (m) => m[1]!,
@@ -24,7 +18,6 @@ function themeNames(namespace: string): string[] {
   return names;
 }
 
-/** Names declared as `@utility <prefix>-<name>` (`duration-normal` -> `normal`). */
 function utilityNames(prefix: string): string[] {
   const names = [...globalsCss.matchAll(new RegExp(`@utility ${prefix}-([a-z0-9-]+)`, "g"))].map(
     (m) => m[1]!,
@@ -46,7 +39,6 @@ describe("cn", () => {
     expect(cn("rounded-[7px]", `rounded-${name}`)).toBe(`rounded-${name}`);
     expect(cn(`rounded-${name}`, "rounded-[7px]")).toBe("rounded-[7px]");
     expect(cn(`rounded-${name}`, "rounded-full")).toBe("rounded-full");
-    // a side radius after the full one is kept (chat bubble corner)
     expect(cn(`rounded-${name}`, "rounded-es-[2px]")).toBe(`rounded-${name} rounded-es-[2px]`);
   });
 

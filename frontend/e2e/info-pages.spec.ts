@@ -1,9 +1,3 @@
-/**
- * The footer pages of the drawings home, orders and post ("Règles des litiges", "Confidentialité",
- * "Aide"; decisions "The holes' product decisions"), against the real backend and the demo seed:
- * the dispute rules read their deadlines from `GET /reference` (settings), privacy says who sees
- * what, help shows the help topics; the footer lines lead there. Words are the app's French messages.
- */
 import {
   API_ORIGIN,
   demo,
@@ -37,7 +31,6 @@ test("'Règles des litiges': the turns, the three public states, outcomes and ap
   await expect(states).toContainText("Revue finale");
   await expect(states).toContainText("Vérifié par un modérateur");
 
-  // every number is the platform's setting, never the page's own
   if (typeof limits.appeal_window_days === "number")
     await expect(rules).toContainText(`faire appel pendant ${limits.appeal_window_days} jour`);
   if (typeof limits.thread_turn_window_days === "number")
@@ -45,7 +38,6 @@ test("'Règles des litiges': the turns, the three public states, outcomes and ap
   if (typeof limits.thread_max_rounds_per_side === "number")
     await expect(rules).toContainText(`au plus ${limits.thread_max_rounds_per_side} réponse`);
 
-  // the outcomes are the reference's, grouped by who sets them
   await expect(page.getByTestId("rules-outcomes")).toContainText("D'un commun accord");
   await expect(page.getByTestId("rules-outcomes")).toContainText("Par un modérateur");
   await expectNoLabels(page);
@@ -68,7 +60,6 @@ test("'Aide' is public: the help topics, and how to reach a moderator", async ({
   await page.goto("/help");
   await expect(page.getByRole("heading", { level: 1, name: "Aide" })).toBeVisible();
   await expect(page.getByTestId("help-section")).toBeVisible();
-  // the page's own way to a moderator (the header has its own "Se connecter" too)
   await expect(page.getByRole("main").getByRole("link", { name: "Se connecter" })).toBeVisible();
 });
 
@@ -76,13 +67,11 @@ test("the footer lines lead to the pages; signed in, 'Aide' opens Paramètres �
   page,
   request,
 }, testInfo) => {
-  // the landing's footer (the public site)
   await page.goto("/");
   await page.getByTestId("footer-links").getByRole("link", { name: "Règles des litiges" }).click();
   await expect(page).toHaveURL(/\/rules$/);
   await expect(page.getByTestId("info-rules")).toBeVisible();
 
-  // the right column of the app pages (hidden below 1181px)
   test.skip(testInfo.project.name !== "chromium", "the right column is a desktop column");
   await page.getByRole("link", { name: "Confidentialité ›" }).click();
   await expect(page).toHaveURL(/\/privacy$/);

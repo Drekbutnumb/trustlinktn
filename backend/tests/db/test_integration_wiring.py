@@ -1,7 +1,3 @@
-"""Integration glue between modules: admin checks on module settings, /me preferences,
-community media cleanup and store-photo embeddings, viewer "reported" flag, batched
-lookup facts, claim summary fast-track flags, shared optional sign-in."""
-
 import hashlib
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -23,12 +19,9 @@ from app.storage import create_s3_client
 from tests.db.test_community_core import API, new_post, upload_media
 from tests.images import make_image
 
-# Community fixtures shared with the core tests (members, a community, relaxed limits).
 member = core.member
 community = core.community
 relaxed_limits = core.relaxed_limits
-
-# ---------- admin: module settings are checked like core ones ----------
 
 
 async def test_admin_checks_module_settings(api, member):
@@ -49,23 +42,16 @@ async def test_admin_checks_module_settings(api, member):
     assert (await put("community_media_orphan_hours", 0)).status_code == 422
 
 
-# ---------- /me preferences ----------
-
-
 async def test_me_preferences_merge_and_feed(api, member, community):
     user, _ = await member()
     me = (await api.get(f"{API}/me", headers=user)).json()
     assert me["preferences"] == {"personalization": True}
     r = await api.patch(f"{API}/me", json={"preferences": {"personalization": False}}, headers=user)
     assert r.status_code == 200 and r.json()["preferences"]["personalization"] is False
-    # Other fields keep the preference (merge, not replace).
     r = await api.patch(f"{API}/me", json={"display_name": "Amira B."}, headers=user)
     assert r.json()["preferences"]["personalization"] is False
     feed = (await api.get(f"{API}/feed", params={"tab": "for_you"}, headers=user)).json()
     assert feed["personalized"] is False
-
-
-# ---------- community media: cleanup and embeddings ----------
 
 
 async def test_cleanup_deletes_only_orphan_media(session, member, test_bucket):
@@ -112,8 +98,6 @@ async def test_cleanup_deletes_only_orphan_media(session, member, test_bucket):
 async def test_store_photo_embedding_finds_a_similar_original(
     api, member, session, verified_stores, community, monkeypatch, test_bucket
 ):
-    """The request matches sha256 + pHash only; the worker adds the image embedding
-    and matches again, so a different file of the same product photo is found too."""
     _, victim_id = await member()
     copier, copier_id = await member()
     victim_store = await verified_stores.add(uuid.UUID(victim_id))
@@ -146,7 +130,7 @@ async def test_store_photo_embedding_finds_a_similar_original(
         media_ids=[media["id"]],
         store_profile_id=str(copier_store.id),
     )
-    assert post["media"][0]["facts"] is None  # not the same file, pHash far
+    assert post["media"][0]["facts"] is None
 
     monkeypatch.setattr(embeddings, "enabled", lambda: True)
     monkeypatch.setattr(embeddings, "embed", lambda img: vector)
@@ -164,11 +148,7 @@ async def test_store_photo_embedding_finds_a_similar_original(
         select(ContentReport).where(ContentReport.target_id == uuid.UUID(post["id"]))
     )
     assert report is not None and report.source == "ai" and report.reason_code == "scam_ad"
-    # Already embedded: nothing to do again.
     assert await svc.embed_store_photo(media_id) == "skipped"
-
-
-# ---------- viewer flag: already reported ----------
 
 
 async def test_viewer_sees_what_they_reported(api, member, community):
@@ -191,9 +171,6 @@ async def test_viewer_sees_what_they_reported(api, member, community):
     assert feed["items"][0]["viewer"]["reported"] is True
 
 
-# ---------- batched lookup facts ----------
-
-
 async def test_side_facts_many_matches_single_lookups(session, redis):
     lookup = LookupService(session, redis, get_crypto())
     unknown = uuid.uuid4()
@@ -201,9 +178,6 @@ async def test_side_facts_many_matches_single_lookups(session, redis):
     assert list(many) == [unknown]
     assert many[unknown] == SideFacts() == await lookup._facts(unknown, "buyer_to_seller")
     assert await lookup._facts(None, "buyer_to_seller") == SideFacts()
-
-
-# ---------- claim summaries say when a claim was fast-tracked ----------
 
 
 def test_claim_summary_fast_track_flags():
@@ -227,12 +201,7 @@ def test_claim_summary_fast_track_flags():
     assert not plain.fast_tracked and not plain.final_review_pending
 
 
-# ---------- shared optional sign-in ----------
-
-
 async def test_optional_sign_in_is_shared(api, member, community, session):
-    """Community pages and the assistant use the same optional sign-in (app.api.deps):
-    no token = signed out, a bad token = 401, a suspended account still reads."""
     bad = {"Authorization": "Bearer not-a-token"}
     chat = f"{API}/ai/assistant/conversations/{uuid.uuid4()}"
     assert (await api.get(f"{API}/communities")).status_code == 200
@@ -242,10 +211,7 @@ async def test_optional_sign_in_is_shared(api, member, community, session):
     await session.execute(update(User).where(User.id == uuid.UUID(uid)).values(status="suspended"))
     await session.commit()
     assert (await api.get(f"{API}/communities", headers=user)).status_code == 200
-    assert (await api.get(chat, headers=user)).status_code == 404  # signed in, no such chat
-
-
-# ---------- staff view of a claim: active staff only ----------
+    assert (await api.get(chat, headers=user)).status_code == 404
 
 
 async def test_suspended_moderator_loses_the_staff_view(api, signup, session):
@@ -259,15 +225,12 @@ async def test_suspended_moderator_loses_the_staff_view(api, signup, session):
     mod, mod_id = await signup("22999999")
     await session.execute(update(User).where(User.id == mod_id).values(role_code="moderator"))
     await session.commit()
-    mod, _ = await signup("22999999")  # new token with the role
+    mod, _ = await signup("22999999")
     assert (await api.get(f"{API}/claims/{claim_id}", headers=mod)).status_code == 200
     await session.execute(update(User).where(User.id == mod_id).values(status="suspended"))
     await session.commit()
     r = await api.get(f"{API}/claims/{claim_id}", headers=mod)
     assert r.status_code == 404
-
-
-# ---------- staff evidence review shows what was read ----------
 
 
 async def test_staff_evidence_review_shows_the_reading(api, signup, session):
@@ -304,10 +267,7 @@ async def test_staff_evidence_review_shows_the_reading(api, signup, session):
     assert "+21698765432" in reading["phones"] and "2026-09-12" in reading["dates"]
     assert any(a["value"] == "150.000" for a in reading["amounts"])
     other = (await api.get(f"{API}/moderation/evidence/{ids[0]}", headers=mod)).json()
-    assert other["reading"] is None  # nothing read (yet)
-
-
-# ---------- composer hints (low-risk local AI) ----------
+    assert other["reading"] is None
 
 
 async def test_composer_hints_suggest_community_and_answered_posts(api, member, session):
@@ -370,8 +330,6 @@ def test_case_view_shows_who_answered_the_fast_track_question():
 
 
 async def test_low_risk_local_tasks_are_counted(api, member, community, session):
-    """Label hints while typing and the personalized feed are AI tasks the local side
-    answers at once; each call is logged for the dashboard (router ai_route rows)."""
     from app.models.ai import AiFeedback, AiPrediction
 
     user, _ = await member()
@@ -381,7 +339,7 @@ async def test_low_risk_local_tasks_are_counted(api, member, community, session)
     assert r.status_code == 200 and r.json()["label_words"]
     feed = (await api.get(f"{API}/feed", params={"tab": "for_you"}, headers=user)).json()
     assert feed["personalized"] is True
-    await api.get(f"{API}/feed", params={"tab": "for_you"})  # signed out: plain hot, no log
+    await api.get(f"{API}/feed", params={"tab": "for_you"})
     tasks = list(await session.scalars(select(AiPrediction.task).order_by(AiPrediction.task)))
     assert tasks == ["feed_personalize", "label_hint"]
     routes = list(
@@ -392,8 +350,6 @@ async def test_low_risk_local_tasks_are_counted(api, member, community, session)
 
 
 async def test_evidence_reading_is_staff_only(api, signup, session):
-    """The AI reading of a file (description, phones, amounts...) is for staff: the
-    uploader's own views never carry it, and the staff route refuses everyone else."""
     from app.models.claims import Evidence
     from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 

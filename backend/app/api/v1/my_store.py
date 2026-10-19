@@ -1,9 +1,3 @@
-"""A store owner's store: where its verification and set-up stand, skip the first product, open
-(build map section 1: STO-4, STO-6 set-up part; drawing `start-desktop`). Shapes:
-`my_store_schemas.py`. Which store: `app/services/my_store.py` (one account = one store).
-Logic: `app/services/store_setup.py`.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -41,7 +35,6 @@ async def get_my_store(user: CurrentUserAllowSuspended, svc: Setup) -> StoreSetu
 async def get_my_store_qr(user: CurrentUser, svc: Setup) -> Response:
     """The store owner, once the store is open. PNG QR code to the store's public page (the
     open screen's "À partager"; print it, put it on parcels).
-
     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open`."""
     return Response(await svc.share_qr(user), media_type="image/png")
 
@@ -53,7 +46,6 @@ async def get_my_store_qr(user: CurrentUser, svc: Setup) -> Response:
 )
 async def skip_first_product(user: CurrentUser, svc: Setup) -> StoreSetupOut:
     """The store owner. "Passer pour l'instant": the fourth step counts as done (skipped).
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     out = await svc.skip_first_product(user)
     await svc.s.commit()
@@ -64,7 +56,6 @@ async def skip_first_product(user: CurrentUser, svc: Setup) -> StoreSetupOut:
 async def open_my_store(user: CurrentUser, svc: Setup) -> StoreSetupOut:
     """The store owner. "Lever le rideau": the store goes from `in_preparation` to `open` and
     buyers can order.
-
     Errors: `404 no_store`, `403 store_not_verified`, `409 setup_incomplete` (with the missing
     steps in the message), `409 already_open` (also a paused store), `409 store_closed` (reopen it
     with `POST /me/store/reopen`)."""

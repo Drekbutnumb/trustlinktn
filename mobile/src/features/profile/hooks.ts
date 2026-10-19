@@ -1,9 +1,3 @@
-/**
- * The profile's lists, a page at a time (the website's `useCursorPagination`): the first page when
- * `key` changes (a cursor belongs to its list), then "Voir plus" appends the next one, without the
- * rows already shown. A failed first page reads as an empty list, as on the website; a failed
- * next page says so and leaves "Voir plus" for another try.
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface Page<T> {
@@ -12,11 +6,9 @@ export interface Page<T> {
 }
 
 export interface Paged<T> {
-  /** null while the first page loads; [] when it failed. */
   rows: T[] | null;
   hasMore: boolean;
   loadingMore: boolean;
-  /** The last "Voir plus" failed. */
   moreFailed: boolean;
   loadMore: () => Promise<void>;
 }

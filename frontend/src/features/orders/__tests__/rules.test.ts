@@ -21,10 +21,9 @@ describe("groups and sentences", () => {
   it("puts what waits for you first, then what waits for the store, on the way, done", () => {
     expect(groupOf(o("delivered", false, "answer_received"))).toBe("toYou");
     expect(groupOf(o("shipped"))).toBe("onTheWay");
-    // not shipped yet: never "En route"
     expect(groupOf(o("pending_confirmation", false, "cancel_possible"))).toBe("waiting");
     expect(groupOf(o("confirmed"))).toBe("waiting");
-    expect(groupOf(o("delivered", false))).toBe("done"); // nothing left to answer
+    expect(groupOf(o("delivered", false))).toBe("done");
     expect(groupOf(o("delivered", true))).toBe("done");
     expect(groupOf(o("cancelled"))).toBe("done");
   });

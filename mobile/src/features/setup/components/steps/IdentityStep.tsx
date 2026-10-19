@@ -1,9 +1,3 @@
-/**
- * Step 1, "L'enseigne" (website steps/IdentityStep.tsx, drawing `sp.is1`): the name and the one
- * line, the store type (four cards), what it sells (pills), the shop hashtags, the real shop and
- * the logo. Done (server) = the line long enough, a type and at least one category. A store with
- * a page elsewhere first gets "Remplir depuis ma page" (STO-8).
- */
 import { Pressable, View } from "react-native";
 
 import { Icon, Input, Kicker, Pill, Text } from "@/components/ui";
@@ -24,7 +18,6 @@ export function IdentityStep(props: SetupCardProps) {
   const tr = useTranslations("setup.steps.identity");
   const locale = useLocale();
   const native = store.kind === "here";
-  // A store born here edits its own name; a store with a page shows its page's name, read-only.
   const name = native ? details.name : details.name || store.profile?.name || "";
   const taglineMin = limitOf(reference, "tagline_min_length");
   const taglineLacks = charsMissing(details.tagline, taglineMin);

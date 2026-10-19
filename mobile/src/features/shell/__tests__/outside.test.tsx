@@ -1,8 +1,3 @@
-/**
- * What reaches the app from outside its screens: a push notification (quiet while the app is open,
- * a tap opens its page, the phone registers for the account signed in and stops before a
- * sign-out) and a share from another app (a link opens Vérifier, files go to a claim's proofs).
- */
 import { act, render } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
 import { Platform } from "react-native";
@@ -52,7 +47,6 @@ jest.mock("@/lib/api", () => {
   };
 });
 
-// the phone's module of notifications, with its listeners kept to fire them
 const listeners: Record<string, (value: unknown) => void> = {};
 const mockN = {
   DEFAULT_ACTION_IDENTIFIER: "expo.modules.notifications.actions.DEFAULT",

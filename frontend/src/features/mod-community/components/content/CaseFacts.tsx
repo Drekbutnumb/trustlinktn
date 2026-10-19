@@ -23,7 +23,6 @@ import {
 import { CopyId, SectionLabel, useWhen } from "../kit";
 import { useCodeWords } from "./words";
 
-/** What the publishing rules find in the text today: phone numbers, label words, store names. */
 export function CheckBlock({ check }: { check: TextCheck | null | "failed" }) {
   const t = useTranslations("modCommunity.case.check");
   return (
@@ -96,13 +95,11 @@ function CheckResult({ check }: { check: TextCheck }) {
   );
 }
 
-/** What the AI noticed, with the photos it cites: information for the moderator, never a decision. */
 export function AiBlock({ item }: { item: ModItem }) {
   const t = useTranslations("modCommunity.case.ai");
   const words = useCodeWords();
   const format = useFormatter();
   const flags = aiFlags(item.content.ai_facts);
-  /** A day the API sends as an ISO date: shown like every other date of the page. */
   const day = (iso: string) => {
     const d = new Date(iso);
     return Number.isNaN(d.getTime())
@@ -164,10 +161,6 @@ export function AiBlock({ item }: { item: ModItem }) {
   );
 }
 
-/**
- * An AI report's note in words: what the AI read the text as (and the words that drove it), or
- * how many photos it saw elsewhere (and where). Information for the moderator, never a decision.
- */
 function AiNoteLine({ note }: { note: AiNoteWords }) {
   const t = useTranslations("modCommunity.case.reports.aiNotes");
   const format = useFormatter();
@@ -194,14 +187,11 @@ function AiNoteLine({ note }: { note: AiNoteWords }) {
   );
 }
 
-/** The reports: each reason with its count, then every report (the reporter is never shown). */
 export function ReportsBlock({ item }: { item: ModItem }) {
   const t = useTranslations("modCommunity.case.reports");
   const words = useCodeWords();
   const when = useWhen();
   const most = Math.max(1, ...item.reasons.map((r) => r.count));
-  // An AI report's note comes as a code + values (worded here); one the page cannot word (an older
-  // line) points to the AI's facts shown above, in words.
   const aiShown = aiFlags(item.content.ai_facts).length > 0;
   return (
     <section className="flex flex-col gap-2.5" data-testid="modc-reports">
@@ -277,7 +267,6 @@ export function ReportsBlock({ item }: { item: ModItem }) {
   );
 }
 
-/** The account behind the content (staff only, never a phone number) and where to look further. */
 export function AuthorBlock({ item }: { item: ModItem }) {
   const t = useTranslations("modCommunity.case.author");
   const words = useCodeWords();
@@ -342,7 +331,6 @@ export function AuthorBlock({ item }: { item: ModItem }) {
   );
 }
 
-/** Dates and ids of the case, as the API gives them. */
 export function HistoryBlock({ item }: { item: ModItem }) {
   const t = useTranslations("modCommunity.case.history");
   const words = useCodeWords();

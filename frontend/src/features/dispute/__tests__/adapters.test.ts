@@ -140,9 +140,7 @@ describe("fromPublic", () => {
     expect(view.blocks.some((b) => b.type === "rule" && b.label === "turn" && b.turn === 1)).toBe(
       true,
     );
-    // The claim first, then its checks, then the turns (the drawing's order).
     expect(view.blocks.slice(0, 2).map((b) => b.type)).toEqual(["entry", "rule"]);
-    // Whose turn and until when: the server's answer.
     expect(view.turn).toMatchObject({ awaited: "buyer", until: "2026-09-27T18:00:00Z" });
     expect(view.order).toEqual({
       reference: "CS-1042",
@@ -320,7 +318,6 @@ describe("fromClaim", () => {
   });
 
   it("reads a store's claim about a buyer with the store as the reporter", () => {
-    // seller_to_buyer: the server sends no reporter_role (delivery reports only)
     const view = fromClaim(
       { ...CLAIM, reporter_role: null, direction: "seller_to_buyer" } as unknown as ClaimDetail,
       { labels, proofUrls: {}, target: null },
@@ -344,7 +341,6 @@ describe("fromClaim", () => {
     expect(view.status).toBe("unanswered");
     expect(view.ending).toBeNull();
     expect(view.turn).toMatchObject({ canWrite: true, late: true });
-    // a closed turn nobody may write in stays closed
     const closed = fromClaim(
       {
         ...CLAIM,

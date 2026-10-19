@@ -1,10 +1,3 @@
-/**
- * The "..." of a saved thing, as a bottom sheet (the phone's form of the website card's tools):
- * open it, the price alert, its list (or a new one), her private note, share its link, take it
- * off her saved things ("Annuler" then rides in the screen's footer). A saved search gets its
- * "Alerte nouveautés", "Renommer" and its note through its own route, and no list. Every change
- * goes through the website's calls (`../web/api.ts`).
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
@@ -41,7 +34,6 @@ import {
   type Any,
 } from "../logic";
 
-/** The toast of a failed call: the website's words for the code when it has them, else the generic ones. */
 export function useFailToast() {
   const toast = useToast();
   const tErr = useTranslations("errors");
@@ -63,7 +55,6 @@ export function ItemSheet({
   lists: Any[];
   onClose: () => void;
   onChanged: () => void;
-  /** Takes it off (the screen offers "Annuler"); resolves true once it went. */
   onRemove: (it: Any) => Promise<boolean>;
 }) {
   const t = useTheme();
@@ -74,7 +65,6 @@ export function ItemSheet({
   const locale = useLocale();
   const fail = useFailToast();
   const [busy, setBusy] = useState<string | null>(null);
-  // drafts belong to one thing: a draft made for another key is ignored (no effect needed)
   const [noteDraft, setNoteDraft] = useState<{ key: string; text: string } | null>(null);
   const [listDraft, setListDraft] = useState<{ key: string; name: string } | null>(null);
   const [nameDraft, setNameDraft] = useState<{ key: string; name: string } | null>(null);
@@ -193,7 +183,6 @@ export function ItemSheet({
             </>
           ) : null}
 
-          {/* a saved search is never in a list (the API keeps searches apart) */}
           {search ? null : (
             <View style={{ gap: 8 }}>
               <Label>{tr("lists.move")}</Label>
@@ -279,7 +268,6 @@ export function ItemSheet({
                       void run(
                         "newList",
                         async () => {
-                          // made from a thing's sheet: the new list holds that thing at once
                           const made = (await createList(newList.trim())) as { id?: string };
                           if (made?.id) await updateSaved(type, id, { list_id: made.id });
                         },
@@ -319,7 +307,6 @@ export function ItemSheet({
                   onPress={() =>
                     void run(
                       "note",
-                      // a saved search's note goes through its own route (the items one refuses it)
                       () =>
                         search
                           ? updateSearch(id, { note: noteText.trim() || null })

@@ -1,12 +1,3 @@
-"""The buyer profile (ACC-1): the public profile by nickname, its three lists (posts, reviews,
-communities), my own profile with its bio guard, tint, governorate and two switches.
-
-Hard rules under test: a profile is reached by its nickname only (no list, no search, no
-suggestion of people); an unknown, suspended or deleted account is a plain 404; a store's nickname
-answers with its page; the public profile never carries orders, parcels, disputes, a phone, an
-e-mail or a full name; the two numbers she may show are off at the start; a label word or a phone
-number is refused in the line about herself."""
-
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -104,9 +95,6 @@ async def set_user(session, user_id, **values):
     await session.commit()
 
 
-# ---------- reaching a profile ----------
-
-
 async def test_an_unknown_nickname_is_a_404(api):
     r = await public(api, "nobody.here")
     assert r.status_code == 404 and code(r) == "profile_not_found"
@@ -139,13 +127,10 @@ async def test_there_is_no_list_search_or_suggestion_of_people(api, w):
     mine = {p: ops for p, ops in paths.items() if "/public/profiles" in p}
     assert mine, "the profile routes are part of the API"
     for path, ops in mine.items():
-        assert "{nickname}" in path, path  # always one person, by name
+        assert "{nickname}" in path, path
         for op in ops.values():
             names = {p["name"] for p in op.get("parameters", [])}
             assert not names & {"q", "query", "search", "name", "offset"}, path
-
-
-# ---------- what the public sees ----------
 
 
 async def test_the_public_profile_of_a_new_buyer(api, w):
@@ -169,7 +154,6 @@ async def test_the_email_is_confirmed_only_when_it_was(api, session, w):
 async def test_member_since_is_the_month_the_account_was_made(api, session, w):
     await set_user(session, w.buyer_id, created_at=datetime(2025, 3, 14, 10, 0, tzinfo=UTC))
     assert (await public(api, w.nickname)).json()["member_since"] == "2025-03"
-    # Tunis time: the first minutes of a month in UTC are already that month in Tunisia (UTC+1).
     await set_user(session, w.buyer_id, created_at=datetime(2025, 4, 30, 23, 30, tzinfo=UTC))
     assert (await public(api, w.nickname)).json()["member_since"] == "2025-05"
 
@@ -182,15 +166,15 @@ async def test_the_public_profile_carries_no_order_phone_email_or_name(api, sess
     for secret in (
         str(order.id),
         order.reference,
-        "Test Member",  # the full name of the sign-up form
-        "@example.test",  # her e-mail
-        "Robe lin",  # what she bought
-        "Ariana",  # where it went
-        "Jasmins",  # the delivery address
-        "+216",  # a phone number
+        "Test Member",
+        "@example.test",
+        "Robe lin",
+        "Ariana",
+        "Jasmins",
+        "+216",
     ):
         assert secret not in raw, secret
-    assert set(json.loads(raw)) == PUBLIC_KEYS  # nothing more than the contract
+    assert set(json.loads(raw)) == PUBLIC_KEYS
 
 
 async def test_the_viewer_flags(api, session, signup, w):
@@ -206,28 +190,21 @@ async def test_a_bad_token_is_a_401_not_a_silent_public_view(api, w):
     assert r.status_code == 401
 
 
-# ---------- a store's nickname is its page ----------
-
-
 async def test_a_verified_stores_nickname_answers_with_its_page_only(api, session, w):
     shop_nick = (await session.get_one(User, w.shop.user_id)).nickname
     r = await public(api, shop_nick)
     assert r.status_code == 200
     assert r.json() == {"kind": "store", "nickname": shop_nick, "slug": w.shop.details.slug}
-    for tail in ("posts", "reviews", "communities"):  # its posts and reviews are on its page
+    for tail in ("posts", "reviews", "communities"):
         assert (await api.get(f"{PUBLIC}/{shop_nick}/{tail}")).status_code == 404
 
 
 async def test_an_account_without_a_verified_store_is_a_buyer_profile(api, session, signup, w):
-    """A store account before its verification has a buyer's rights only (hard rule)."""
     _, user_id = await signup("22333444")
     await set_user(session, uuid.UUID(user_id), account_type="store")
     nick = (await session.get_one(User, uuid.UUID(user_id))).nickname
     body = (await public(api, nick)).json()
     assert body["kind"] == "buyer" and body["nickname"] == nick
-
-
-# ---------- her posts ----------
 
 
 async def test_her_posts_are_the_visible_ones_written_as_herself(api, session, signup, w):
@@ -244,7 +221,7 @@ async def test_her_posts_are_the_visible_ones_written_as_herself(api, session, s
     r = await api.get(f"{PUBLIC}/{w.nickname}/posts")
     assert r.status_code == 200, r.text
     titles = [p["title"] for p in r.json()["items"]]
-    assert titles == ["Mon avis 2", "Mon avis 1", "Mon avis 0"]  # newest first, nothing else
+    assert titles == ["Mon avis 2", "Mon avis 1", "Mon avis 0"]
     assert {p["id"] for p in r.json()["items"]} == {str(p.id) for p in mine}
     assert (await public(api, w.nickname)).json()["counts"]["posts"] == 3
 
@@ -285,9 +262,6 @@ async def test_a_shared_dispute_is_never_on_a_profile(api, session, signup, veri
     assert (await public(api, nick)).json()["counts"]["posts"] == 0
 
 
-# ---------- useful received ----------
-
-
 async def test_useful_received_counts_visible_posts_and_comments_of_hers(api, session, signup, w):
     c = await community(session, "mode")
     _, other_id = await buyer(session, signup)
@@ -302,9 +276,6 @@ async def test_useful_received_counts_visible_posts_and_comments_of_hers(api, se
     await comment(session, theirs, w.buyer_id, helpful_count=9, status="removed")
     await comment(session, theirs, other, helpful_count=50)
     assert (await public(api, w.nickname)).json()["useful_received"] == 3 + 4
-
-
-# ---------- her reviews ----------
 
 
 async def test_her_reviews_are_the_published_ones_each_a_verified_purchase(api, session, signup, w):
@@ -334,9 +305,9 @@ async def test_her_reviews_are_the_published_ones_each_a_verified_purchase(api, 
         first["verified_purchase"] is True and first["text"] == "Robe conforme, emballage soigné."
     )
     assert first["text_hidden"] is False and first["store_reply_hidden"] is False
-    assert first["as_pictured"] is True  # both sides answered: shown
+    assert first["as_pictured"] is True
     hidden_fact = next(i for i in items if not i["store_reply"])
-    assert hidden_fact["as_pictured"] is None  # the buyer's answer waits for the store's
+    assert hidden_fact["as_pictured"] is None
     assert (await public(api, w.nickname)).json()["counts"]["reviews"] == 2
 
 
@@ -370,9 +341,6 @@ async def test_her_reviews_page_and_never_show_another_buyers(api, session, sign
     assert [i["text"] for i in rest["items"]] == ["Avis 2"] and rest["next_cursor"] is None
 
 
-# ---------- her communities ----------
-
-
 async def test_her_communities_are_the_live_ones_she_joined_by_name(api, session, w):
     names = {"zeta": "Zeta", "alpha": "Alpha", "mid": "Milieu"}
     rows = {slug: await community(session, slug, name) for slug, name in names.items()}
@@ -396,13 +364,10 @@ async def test_her_communities_are_the_live_ones_she_joined_by_name(api, session
     assert [c["name"] for c in last["items"]] == ["Zeta"] and last["next_cursor"] is None
 
 
-# ---------- the two switches ----------
-
-
 async def test_the_two_numbers_are_off_until_she_turns_them_on(api, session, w):
     await deliver(session, await place(session, w, "confirmed"))
     await deliver(session, await place(session, w, "confirmed"))
-    await deliver(session, await place(session, w, "confirmed"), shown=False)  # not finished
+    await deliver(session, await place(session, w, "confirmed"), shown=False)
     shown = (await public(api, w.nickname)).json()["shown"]
     assert shown == {"finished_orders": None, "governorate": None}
 
@@ -411,8 +376,8 @@ async def test_the_two_numbers_are_off_until_she_turns_them_on(api, session, w):
     )
     assert r.status_code == 200, r.text
     shown = (await public(api, w.nickname)).json()["shown"]
-    assert shown["finished_orders"] == 2  # that number only
-    assert shown["governorate"] is None  # its own switch is still off
+    assert shown["finished_orders"] == 2
+    assert shown["governorate"] is None
 
     await patch(api, w.buyer_headers, switches={"show_governorate": True})
     shown = (await public(api, w.nickname)).json()["shown"]
@@ -450,9 +415,6 @@ async def test_the_default_of_the_switches_is_a_setting_and_her_own_choice_wins(
     assert (await public(api, w.nickname)).json()["shown"]["finished_orders"] is None
 
 
-# ---------- my profile ----------
-
-
 async def test_my_profile_needs_an_account(api):
     assert (await api.get(f"{ME}/profile")).status_code == 401
     assert (await api.patch(f"{ME}/profile", json={"bio": "x"})).status_code == 401
@@ -484,7 +446,7 @@ async def test_the_line_takes_120_characters_and_no_more(api, w):
     assert (await patch(api, w.buyer_headers, bio="é" * 120)).status_code == 200
     r = await patch(api, w.buyer_headers, bio="é" * 121)
     assert r.status_code == 422 and code(r) == "invalid_input"
-    assert (await public(api, w.nickname)).json()["bio"] == "é" * 120  # unchanged
+    assert (await public(api, w.nickname)).json()["bio"] == "é" * 120
 
 
 async def test_the_line_can_be_cleared(api, w):
@@ -510,7 +472,6 @@ async def test_a_label_word_is_refused_in_the_line_even_in_warn_mode(api, sessio
     err = r.json()["error"]
     assert err["code"] == "accusation_not_allowed" and err["field"] == "bio"
     assert err["suggest"] == "file_claim" and err["spans"]
-    # The community setting that only warns does not make a profile line a place for labels.
     session.add(Setting(key="community_label_words_action", value="warn"))
     await session.commit()
     r = await patch(api, w.buyer_headers, bio="Je dénonce les scammers de la région")
@@ -558,12 +519,11 @@ async def test_a_patch_changes_only_what_it_sends(api, w):
     assert body["bio"] == "Une ligne" and body["tint_code"] == "olive"
     assert body["switches"] == {"show_finished_orders": True, "show_governorate": False}
     assert body["governorate"]["code"] == "tunis"
-    r = await patch(api, w.buyer_headers)  # nothing to change
+    r = await patch(api, w.buyer_headers)
     assert r.status_code == 200 and r.json()["bio"] == "Une ligne"
 
 
 async def test_my_own_preferences_are_left_alone(api, session, w):
-    """The switches live next to the other preferences: saving one does not touch the others."""
     await api.patch(
         f"{ME}", json={"preferences": {"personalization": False}}, headers=w.buyer_headers
     )
@@ -595,7 +555,6 @@ async def test_a_tint_or_governorate_that_was_switched_off_is_refused(api, sessi
         r = await patch(api, w.buyer_headers, governorate_code="sfax")
         assert r.status_code == 422 and code(r) == "invalid_governorate"
     finally:
-        # lookup tables are not truncated between tests: switch them back on for the others
         await session.execute(
             update(StoreTint).where(StoreTint.code == "prune").values(active=True)
         )

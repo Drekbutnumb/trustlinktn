@@ -1,8 +1,3 @@
-/**
- * Which `signup.errors.<code>` text a step error shows. The API answers with codes (api map 2.2);
- * the phone step (`phoneError`) and the current card (`formError`) can show these. Any other code
- * falls back to `unknown`, so a new backend code never prints a raw key.
- */
 export const STEP_ERROR_CODES = [
   "phone_not_tunisian",
   "invalid_identifier",

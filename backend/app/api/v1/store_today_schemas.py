@@ -1,7 +1,3 @@
-"""Shapes of a store's "Aujourd'hui", its search bar and its automatic rules (build map DSH-1,
-DSH-2, ACC-8; drawing `dashboard-desktop`). Facts only: numbers, ids and codes, never a buyer's
-phone or address (they stay inside one order, logged, as before)."""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal

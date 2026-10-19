@@ -1,8 +1,3 @@
-/**
- * What the Marché and the product screen share: the catalogue (`GET /reference/catalogue`) and the
- * governorates and store types (`GET /reference/stores`), loaded once per session; the reader's
- * governorate ("Livré à", kept on the phone and on the account); the basket's count.
- */
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { createResource, useResource } from "@/lib/api";
@@ -30,16 +25,12 @@ const storesResource = createResource(() => getStoreReference());
 
 export interface MarketReference {
   labels: Labels;
-  /** The catalogue itself (types, option axes, sheet fields, conditions) for the filters. */
   reference: CatalogueReference | null;
   governorates: Governorate[];
   storeTypes: StoreType[];
   govName: (code: string) => string;
-  /** A name of a lookup row in the reader's language (the code when it has none). */
   nameOf: (n: Names | null | undefined, code: string) => string;
-  /** The catalogue's categories, in the reference's order. */
   categories: { code: string }[];
-  /** Fetch again (pull to refresh after a failed load). */
   reload: () => void;
 }
 
@@ -81,11 +72,6 @@ export function useMarketReference(): MarketReference {
   };
 }
 
-/**
- * "Livré à": the governorate chosen on this phone (the website keeps it in the browser), else the
- * one the account chose on another device (read once, only when the phone has none); a new choice
- * goes to both, and the empty choice makes both forget it.
- */
 export function useGovernorate(signedIn: boolean) {
   const [gov, setGov] = useState<string>(() => getItem(GOV_KEY) ?? "");
 
@@ -103,7 +89,6 @@ export function useGovernorate(signedIn: boolean) {
     return () => c.abort();
   }, [signedIn]);
 
-  /** Read again what another screen chose (the product screen has its own "Livré à"). */
   const sync = useCallback(() => {
     const stored = getItem(GOV_KEY) ?? "";
     setGov((prev) => (prev === stored ? prev : stored));
@@ -123,7 +108,6 @@ export function useGovernorate(signedIn: boolean) {
   return { gov, pick, sync };
 }
 
-/** The basket's count (the badge on the basket button); `refresh()` after a change elsewhere. */
 export function useBasketCount(signedIn: boolean, gov: string) {
   const [count, setCount] = useState(0);
   const [round, setRound] = useState(0);

@@ -32,21 +32,16 @@ function stubReducedMotion() {
 
 let store: ToastStore;
 
-/** Every toast in the stack (the <li> carries role status / alert, not listitem). */
 function toasts(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-slot="toast"]'));
 }
 
-/** A dismissed toast leaves the DOM on the next animation frame (exit animation, 0 ms). */
 async function flushExit() {
   await act(async () => {
     vi.advanceTimersByTime(100);
   });
 }
 
-// One fake clock for the whole file: motion schedules its animation frames on the
-// clock that is current when the first animation starts, so switching clocks between
-// tests would strand a pending frame and leave exiting toasts in the DOM.
 beforeAll(() => {
   vi.useFakeTimers();
 });
@@ -125,7 +120,6 @@ describe("Toast", () => {
     expect(items[2]).toHaveAttribute("data-variant", "success");
     expect(items[2].querySelector('[data-slot="toast-icon"] svg')).not.toBeNull();
     expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
-    // Every toast has the close button named from the messages.
     expect(screen.getAllByRole("button", { name: "Fermer" })).toHaveLength(3);
   });
 

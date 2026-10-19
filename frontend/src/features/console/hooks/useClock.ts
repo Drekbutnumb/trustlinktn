@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The console's live clock (`hh:mm:ss`, local time), ticking every second.
- * Hydration-safe: the server and the first client render return `null` (the
- * header shows a placeholder), then the real time appears.
- */
 import { useSyncExternalStore } from "react";
 
 import { formatClock } from "../view";

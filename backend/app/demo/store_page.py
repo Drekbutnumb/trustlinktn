@@ -1,15 +1,3 @@
-"""The demo store page (build map section 8a, SPG-1…6): Chic Store's page as the drawing shows it,
-and a short name for every verified store.
-
-Data first: `CHIC_PAGE` is a plain row, so a store with a richer page later is one more row. The
-page itself is read by the real routes (`GET /public/stores/{slug}`); what this writes is only what
-the store itself chooses: its description and its answers, its three pinned products, the order of
-its Vitrine blocks, and one follower who asked to hear of new products. Everything else on the page
-(the facts record, the reviews, the disputes, the products) comes from what the other scenes made.
-
-Invented store and people only.
-"""
-
 from sqlalchemy import select, update
 
 from app.models.catalogue import Product
@@ -35,23 +23,17 @@ CHIC_PAGE = {
             "answer": "Oui, sous 7 jours si l'article n'a pas servi.",
         },
     ],
-    # three pinned products, in order (their names are in app/demo/market.py)
     "pins": (
         "Sac cuir camel, anses réglables",
         "Robe lin beige, coupe droite",
         "Chemise en lin blanc",
     ),
-    # a custom order of the Vitrine: the posts before the new products, the delivery and the
-    # answers at the end (the shop block is left out: Chic has no shop)
     "blocks": ["pinned", "latest_posts", "new", "most_ordered", "delivery", "faq"],
-    # who asked to hear of its new products ("me prévenir")
     "notify": ["amira"],
 }
 
 
 async def give_slugs(seeder) -> list[str]:
-    """Every verified store has a short name (its page is /stores/<slug>): the ones set up before
-    the page existed get one from their name. Returns the short names given."""
     s = seeder.s
     rows = await s.execute(
         select(StoreDetails, Profile.current_handle)
@@ -68,8 +50,6 @@ async def give_slugs(seeder) -> list[str]:
 
 
 async def build_store_page(seeder, stores: dict[str, str]) -> None:
-    """Writes the demo store page (see the module docstring). Runs after the Marché and its orders
-    (scene_market): it pins products the Marché made. `stores`: persona key -> page url."""
     s = seeder.s
     chic = await seeder.profile(stores["chic"])
     pins = []
@@ -97,7 +77,7 @@ async def build_store_page(seeder, stores: dict[str, str]) -> None:
             .where(StoreFollow.user_id == user.id, StoreFollow.profile_id == chic.id)
             .values(notify_products=True)
         )
-        if not followed.rowcount:  # not following yet: follows, with the wish
+        if not followed.rowcount:
             s.add(StoreFollow(user_id=user.id, profile_id=chic.id, notify_products=True))
     await s.flush()
     given = await give_slugs(seeder)

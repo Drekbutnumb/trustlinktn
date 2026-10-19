@@ -1,9 +1,3 @@
-"""Marketplace listing link -> the seller's own page (services/listing_seller, Vérifier).
-
-No network: recorded pages (tests/fixtures/listings) behind a fake reader, robots.txt as the
-platforms publish it (Facebook's disallows every agent it does not name; Tayara's allows all).
-"""
-
 import asyncio
 import threading
 import time
@@ -41,7 +35,6 @@ FB_PAGE = "https://www.facebook.com/marketplace/item/1234567890123456/"
 FB_HIDDEN = "https://www.facebook.com/marketplace/item/6543210987654321/"
 FB_ROBOTS = "https://www.facebook.com/robots.txt"
 FB_SELLER = "https://www.facebook.com/profile.php?id=100071234567890"
-# Facebook's robots.txt, shortened: named crawlers only, then "User-agent: *  Disallow: /".
 FACEBOOK_ROBOTS = (
     "# Notice: Collection of data on Facebook through automated means is prohibited\n"
     "User-agent: Googlebot\nDisallow: /ajax/\n\nUser-agent: *\nDisallow: /\n"
@@ -54,8 +47,6 @@ def recorded(name: str, url: str, status: int = 200) -> HttpPage:
 
 
 class Web:
-    """The fake reader: url -> a recorded page (or an exception, or a slow answer)."""
-
     def __init__(self, pages: dict):
         self.pages = pages
         self.calls: list[str] = []
@@ -100,19 +91,16 @@ def parsed(url: str):
     return parse_profile_url(url)
 
 
-# ---------- the reader ----------
-
-
 async def test_tayara_listing_names_its_shop_and_is_read_once(session, redis):
     web = tayara_web()
     svc = listings(session, redis, web)
     found = (await svc.resolve(parsed(TAYARA_LISTING))).found
     assert found is not None
     assert (found.seller_url, found.seller_name) == (SHOP_URL.rstrip("/"), "Maison Yasmine Déco")
-    assert found.listing_url == TAYARA_PAGE  # opened by its id alone
+    assert found.listing_url == TAYARA_PAGE
     assert web.calls == [TAYARA_ROBOTS, TAYARA_PAGE]
-    again = await svc.resolve(parsed(TAYARA_PAGE))  # same listing, another form of its link
-    assert again.found == found and web.calls == [TAYARA_ROBOTS, TAYARA_PAGE]  # the cache
+    again = await svc.resolve(parsed(TAYARA_PAGE))
+    assert again.found == found and web.calls == [TAYARA_ROBOTS, TAYARA_PAGE]
 
 
 async def test_tayara_private_seller_is_no_shop(session, redis):
@@ -124,11 +112,10 @@ async def test_facebook_robots_forbid_reading_its_listings(session, redis):
     web = facebook_web()
     resolution = await listings(session, redis, web).resolve(parsed(FB_LISTING))
     assert (resolution.reason, resolution.found) == ("not_allowed", None)
-    assert web.calls == [FB_ROBOTS]  # the listing page itself is never opened
+    assert web.calls == [FB_ROBOTS]
 
 
 async def test_facebook_listing_where_robots_allow(session, redis):
-    # What happens if Facebook ever allowed it: the seller its public view shows, or none.
     web = facebook_web(robots=OPEN_ROBOTS)
     svc = listings(session, redis, web)
     found = (await svc.resolve(parsed(FB_LISTING))).found
@@ -158,7 +145,6 @@ async def test_share_link_that_opens_the_seller_page(session, redis):
     )
     found = (await listings(session, redis, web).resolve(parsed(share))).found
     assert found is not None and found.seller_url == "https://www.facebook.com/chic.store.tn"
-    # Never opened: its address names the account.
     assert "https://www.facebook.com/chic.store.tn" not in web.calls
 
 
@@ -177,11 +163,10 @@ async def test_failed_read_answers_not_read_and_is_retried_later(session, redis)
     assert (await svc.resolve(parsed(TAYARA_PAGE))).reason == "not_read"
     keys = [k async for k in redis.scan_iter("listing_seller:v1:*") if "robots" not in k]
     ttl = await redis.ttl(keys[0])
-    assert 0 < ttl <= 30 * 60  # listing_seller_retry_minutes, not a whole day
+    assert 0 < ttl <= 30 * 60
 
 
 async def test_short_host_follows_the_platforms_robots(session, redis):
-    # fb.me sends its robots.txt to Facebook (a web page there): Facebook's robots.txt applies.
     short = "https://fb.me/3xk9Qz"
     web = facebook_web(
         **{
@@ -192,7 +177,7 @@ async def test_short_host_follows_the_platforms_robots(session, redis):
     )
     resolution = await listings(session, redis, web).resolve(parsed(short))
     assert resolution.reason == "not_allowed"
-    assert web.calls == ["https://fb.me/robots.txt", FB_ROBOTS]  # the link itself: never opened
+    assert web.calls == ["https://fb.me/robots.txt", FB_ROBOTS]
 
 
 async def test_web_page_instead_of_robots_opens_nothing(session, redis):
@@ -252,13 +237,13 @@ async def test_one_read_per_listing_at_a_time(session, engine, redis):
     web = tayara_web(**{TAYARA_PAGE: held})
     first = asyncio.create_task(listings(session, redis, web).resolve(parsed(TAYARA_PAGE)))
     await asyncio.wait_for(reading.wait(), 5)
-    async with AsyncSession(engine) as other:  # another request, its own session
+    async with AsyncSession(engine) as other:
         second = asyncio.create_task(listings(other, redis, web).resolve(parsed(TAYARA_LISTING)))
         await asyncio.sleep(0.3)
         gate.set()
         a, b = await first, await second
     assert a.found is not None and b.found == a.found
-    assert web.calls.count(TAYARA_PAGE) == 1  # the second waited for the first one's answer
+    assert web.calls.count(TAYARA_PAGE) == 1
 
 
 async def test_other_platforms_short_links_are_not_read(session, redis):
@@ -296,12 +281,8 @@ async def test_real_reader_returns_redirects_unfollowed_and_cuts_big_pages(monke
         server.shutdown()
 
 
-# ---------- the lookup ----------
-
-
 @pytest.fixture
 def web():
-    """The recorded web of both platforms, plugged into every lookup of the test."""
     pages = tayara_web()
     pages.pages.update(facebook_web().pages)
     listing_service.use_http_get(pages.get)
@@ -309,7 +290,6 @@ def web():
 
 
 async def verified_shop(session, user_id) -> Profile:
-    """The Tayara shop of the recorded listing, with a verified owner (something public)."""
     ident, _ = await IdentityService(session, get_crypto()).add("profile", SHOP_URL)
     profile = await session.scalar(select(Profile).where(Profile.identifier_id == ident.id))
     now = datetime.now(UTC)
@@ -352,12 +332,10 @@ async def test_listing_answers_with_the_sellers_report(api, signup, session, web
     assert resolved["seller_name"] == "Maison Yasmine Déco"
     assert (resolved["platform"], resolved["listing_url"]) == ("tayara", TAYARA_PAGE)
     assert resolved["found_at"]
-    # The same facts as pasting the seller's own link.
     assert seller.pop("resolved_from") is None
     assert body == seller
     assert body["store"]["owner_verified"] is True and body["store"]["profile_id"] == str(shop.id)
     assert body["link_unresolved"] is False and body["unresolved"] is None
-    # Logged as what was pasted, answered by the seller's record.
     logged = (await session.scalars(select(Lookup).order_by(Lookup.created_at))).all()
     crypto = get_crypto()
     assert logged[0].query_hmac == crypto.hmac("profile", parsed(TAYARA_LISTING).key)
@@ -380,7 +358,6 @@ async def test_facebook_listing_stays_unresolved_and_says_why(api, web):
 
 
 async def test_offline_lookup_never_fails(api):
-    # The default test reader fails like a network error: the lookup still answers.
     body = await lookup(api, TAYARA_LISTING)
     assert body["link_unresolved"] is True
     assert body["unresolved"] == {"reason": "not_read", "platform": "tayara", "listing": True}
@@ -388,7 +365,7 @@ async def test_offline_lookup_never_fails(api):
 
 async def test_known_listing_suggests_its_seller_never_confirms(api, session, web):
     identity = IdentityService(session, get_crypto())
-    listing, _ = await identity.add("profile", TAYARA_LISTING)  # a claim named the listing
+    listing, _ = await identity.add("profile", TAYARA_LISTING)
     await session.commit()
     body = await lookup(api, TAYARA_LISTING)
     assert body["resolved_from"]["seller_url"] == SHOP_URL.rstrip("/")
@@ -398,7 +375,7 @@ async def test_known_listing_suggests_its_seller_never_confirms(api, session, we
     assert edge is not None and edge.status == "suggested"
     assert {edge.identifier_a_id, edge.identifier_b_id} == {listing.id, seller.id}
     assert await identity.cluster_id_of(listing.id) != await identity.cluster_id_of(seller.id)
-    await lookup(api, TAYARA_LISTING)  # again: still one suggestion
+    await lookup(api, TAYARA_LISTING)
     assert len((await session.scalars(same_listing)).all()) == 1
 
 
@@ -406,11 +383,11 @@ async def test_listing_on_record_answers_for_itself(api, session, web):
     identity = IdentityService(session, get_crypto())
     listing, _ = await identity.add("profile", TAYARA_LISTING)
     phone, _ = await identity.add("phone", "22123456")
-    await identity.add_edge(listing.id, phone.id, "same_claim")  # its own record here
+    await identity.add_edge(listing.id, phone.id, "same_claim")
     await session.commit()
     body = await lookup(api, TAYARA_LISTING)
     assert body["resolved_from"] is None and body["link_unresolved"] is False
-    assert web.calls == []  # nothing read
+    assert web.calls == []
 
 
 async def test_scan_box_brief_follows_the_listing(api, signup, session, web):

@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * The six boxes of the e-mail code (drawing `ob-boxes`): one real input per digit, each named
- * "Chiffre n sur 6", numeric keyboard. Typing moves to the next box, Backspace on an empty box
- * goes back and clears it, the arrows move, a pasted (or autofilled) 6-digit code fills every
- * box. The code never has a gap, and Tab stops once, on the box to type in next. The parent
- * sends the code when the sixth digit is there. Digits always read left to right.
- */
 import { useTranslations } from "next-intl";
 import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 
@@ -21,9 +14,7 @@ const BOXES = Array.from({ length: CODE_LENGTH }, (_, index) => index);
 export interface CodeBoxesProps {
   value: string;
   onChange: (value: string) => void;
-  /** The sixth digit is in: the parent confirms. */
   onComplete: (value: string) => void;
-  /** Read-only while the code is checked. */
   readOnly?: boolean;
   invalid?: boolean;
   describedBy?: string;
@@ -39,7 +30,6 @@ export function CodeBoxes({
 }: CodeBoxesProps) {
   const t = useTranslations("setup.window.mail");
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
-  // Set while the boxes move the focus themselves (the new value is not rendered yet).
   const moving = useRef(false);
 
   const focusBox = (index: number) => {
@@ -50,10 +40,6 @@ export function CodeBoxes({
     moving.current = false;
   };
 
-  /**
-   * Writes `digits` over the boxes from `from` on (the code never has a gap: `from` is at most the
-   * number of digits typed), then moves to the box after the last one written.
-   */
   const fill = (from: number, digits: string) => {
     const chars = value.split("");
     for (let i = 0; i < digits.length && from + i < CODE_LENGTH; i += 1) {
@@ -74,14 +60,11 @@ export function CodeBoxes({
     const at = Math.min(index, value.length);
     let digits = digitsOf(raw, CODE_LENGTH);
     if (!digits) {
-      // Emptied (a phone keyboard's delete sends no Backspace key): the digit goes.
       if (raw === "" && at < value.length) removeAt(at);
       return;
     }
-    // A box holds one digit: typed next to the old one, keep the new one.
     const old = value[at] ?? "";
     if (old && digits.length === 2) digits = digits.replace(old, "") || old;
-    // A whole code (autofill, a paste the browser did not report) fills from the first box.
     fill(digits.length === CODE_LENGTH ? 0 : at, digits);
   };
 
@@ -128,7 +111,6 @@ export function CodeBoxes({
     if (readOnly) return;
     const digits = digitsOf(event.clipboardData.getData("text"), CODE_LENGTH);
     if (!digits) return;
-    // A whole code always fills from the first box; a few digits go where the caret is.
     fill(digits.length === CODE_LENGTH ? 0 : Math.min(index, value.length), digits);
   };
 
@@ -155,7 +137,6 @@ export function CodeBoxes({
             aria-label={t("digit", { n: index + 1, total: CODE_LENGTH })}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            // One stop for Tab: the box to type in next (the arrows reach the others).
             tabIndex={index === Math.min(value.length, CODE_LENGTH - 1) ? 0 : -1}
             data-autofocus={index === Math.min(value.length, CODE_LENGTH - 1) ? "" : undefined}
             data-filled={digit !== ""}
@@ -165,7 +146,6 @@ export function CodeBoxes({
             onKeyDown={(event) => onKeyDown(index, event)}
             onPaste={(event) => onPaste(index, event)}
             onFocus={(event) => {
-              // Never leave a gap: a click on a box after the typed digits goes to the first empty one.
               if (!moving.current && index > value.length) focusBox(value.length);
               else event.target.select();
             }}

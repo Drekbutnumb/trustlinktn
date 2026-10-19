@@ -1,9 +1,3 @@
-/**
- * "Qui a regardé vos informations" (website: WhoLooked; drawing settings-desktop, privacy): every
- * time a store looked at her record, her number or her address inside an order with her, or
- * checked her number, logged and shown to her (`GET /me/record/views`), newest first, "Voir plus"
- * for older ones. Only the store's public name: never a person. The link to her profile stays.
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -23,7 +17,6 @@ export function WhoLooked({ nickname }: { nickname: string | null }) {
   const t = useTranslations("settings.privacy.looked");
   const format = useFormatter();
   const first = useLoad((signal) => recordViews(null, signal));
-  // the pages added by "Voir plus", after the first one (read again with it on a pull to refresh)
   const [more, setMore] = useState<{ items: Seen[]; next: string | null; after: unknown } | null>(
     null,
   );
@@ -39,7 +32,6 @@ export function WhoLooked({ nickname }: { nickname: string | null }) {
       const r = await recordViews(next);
       setMore({ items: [...(extra?.items ?? []), ...r.items], next: r.next_cursor, after: base });
     } catch {
-      // the button stays: she can try again
     } finally {
       setBusy(false);
     }

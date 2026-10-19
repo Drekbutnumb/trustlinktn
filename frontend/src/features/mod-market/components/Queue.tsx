@@ -6,11 +6,6 @@ import type { CSSProperties, ReactNode, RefObject } from "react";
 import { Icon, Kbd } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-/**
- * The list column of a queue (the Messages page's list, in a panel): the part's filters, a filter
- * over the loaded rows (the API has no search here), the rows, a footer. Sticky on a wide screen so
- * the list stays in view while a long case scrolls.
- */
 export function QueuePanel({
   label,
   toolbar,
@@ -80,7 +75,6 @@ export function QueuePanel({
   );
 }
 
-/** One row of a queue: the kind's colour on its edge, opened = filled, the keyboard's cursor = ringed. */
 export function QueueRow({
   color,
   active,
@@ -125,7 +119,6 @@ export function QueueRow({
   );
 }
 
-/** A chip-like filter button with its count (the Messages filters). */
 export function FilterChip({
   on,
   onClick,

@@ -10,14 +10,6 @@ import { useTheme } from "@/theme";
 import { shareStore } from "../api";
 import { COPIED_MS, linkMeta, shareLinkOf, whatsappShareHref } from "../data";
 
-/**
- * "Partager le rapport" (website ShareCard, drawing: the share popover of the report header) as a
- * sheet: the card the link shows (the store, its evidence state and its facts), "WhatsApp", "Copier
- * le lien", the phone's own share sheet, and the note. The link is the store's short code
- * (`POST /lookup/store/share` -> `/check/s/<code>`, the neutral preview), asked once the first time
- * the sheet opens; a store with nothing public yet shares its report's address instead. Stores
- * only: a number's report is never shared.
- */
 export function ShareSheet({
   open,
   onClose,
@@ -29,13 +21,10 @@ export function ShareSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** The store link the report was made from. */
   input: string;
   initials: string;
   name: string;
-  /** The evidence state's short name ("Corroborés"). */
   level: string;
-  /** The facts line of the card ("3 signalements examinés · 0 réponse"). */
   facts: string;
 }) {
   const t = useTranslations("verify.share");
@@ -46,7 +35,6 @@ export function ShareSheet({
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // The short code, once per report, the first time the sheet opens.
   useEffect(() => {
     if (!open || link) return;
     let alive = true;
@@ -91,7 +79,6 @@ export function ShareSheet({
           : { message: message, title: name },
       );
     } catch {
-      // no share sheet (the browser preview): the link goes to the clipboard instead
       await copy();
     }
   };

@@ -22,11 +22,6 @@ import {
   type DashTabId,
 } from "./data";
 
-/**
- * The frame of every "Ma boutique" tab (drawing dashboard-desktop): the search bar (an order by its
- * reference, a product by name or hashtag; Ctrl K), the tabs in their colour groups, the tab's job
- * line and its sections. The tab's own content goes in `children`.
- */
 export function DashboardFrame({
   tab,
   sub,
@@ -34,7 +29,6 @@ export function DashboardFrame({
   children,
 }: {
   tab: DashTabId;
-  /** The section shown (tabs with sections only). */
   sub?: string | null;
   onSub?: (sub: string) => void;
   children?: React.ReactNode;
@@ -50,7 +44,6 @@ export function DashboardFrame({
     : {};
   return (
     <div className="flex flex-col gap-4" style={{ "--tint": tint } as React.CSSProperties}>
-      {/* the toolbar and the tabs stay still from tab to tab; the underline glides to the new tab */}
       <FramePart name={STILL_PARTS.toolbar}>
         <div className="flex flex-wrap items-center gap-2">
           <StoreSearch />
@@ -175,7 +168,6 @@ export function DashboardFrame({
   );
 }
 
-/** The tabs whose number asks for action now (red), as drawn. */
 const HOT = new Set<DashTabId>(["today", "reputation"]);
 
 type Head = {
@@ -184,11 +176,9 @@ type Head = {
   messages: number;
   reputation: number;
   store: { name: string; slug: string | null; tier: string };
-  /** born on TrustLinkTN (verified by its number and e-mail): its shield says so, never plain */
   native: boolean;
 };
 
-// One call for the chip and the tab numbers of a page (both ask within a few seconds).
 let asked: { at: number; head: Promise<Head> } | null = null;
 const FRESH_MS = 10_000;
 
@@ -198,7 +188,6 @@ function loadHead(): Promise<Head> {
       at: Date.now(),
       head: Promise.all([
         unwrap(api.GET("/api/v1/me/store/tab-counts")),
-        // how the store is verified (a page elsewhere, or born here): the chip's shield
         unwrap(api.GET("/api/v1/me/store/settings")).then(
           (s) => s.verification_kind === "native",
           () => false,
@@ -212,7 +201,6 @@ function loadHead(): Promise<Head> {
   return asked.head;
 }
 
-/** The store chip and the numbers on the tabs. */
 function useHead(): Head | null {
   const [head, setHead] = useState<Head | null>(null);
   useEffect(() => {
@@ -228,13 +216,11 @@ function useHead(): Head | null {
   return head;
 }
 
-/** The store chip for the title row of every "Ma boutique" tab (AppPage `titleExtra`). */
 export function DashboardStoreChip() {
   const head = useHead();
   return head ? <StoreChip head={head} /> : null;
 }
 
-/** "Chic Store ✓ · Résolu à l'amiable" and "Voir comme un acheteur" (drawing dashboard-desktop). */
 function StoreChip({ head }: { head: Head }) {
   const t = useTranslations("shell.dashboard");
   const guide = useGuide();
@@ -270,7 +256,6 @@ function StoreChip({ head }: { head: Head }) {
           {t("seeAsBuyer")} ›
         </Link>
       ) : null}
-      {/* the guide "Premiers pas": the store's essentials, then its chapter "Ma boutique" */}
       <button
         type="button"
         onClick={() => guide.beginStoreTour()}
@@ -290,18 +275,15 @@ type Found = {
   products: { id: string; name: string; status: string }[];
 };
 
-/** "Chercher dans ma boutique": an order by its reference, a product by name or hashtag. */
 function StoreSearch() {
   const t = useTranslations("shell.dashboard");
   const router = useRouter();
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [open, setOpen] = useState(false);
-  // the result the arrows highlight (Enter opens it; with none, Enter opens the first)
   const [active, setActive] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  // Ctrl K (or Cmd K) jumps to the search
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -338,7 +320,6 @@ function StoreSearch() {
 
   const shown = q.trim().length >= 2 ? found : null;
   const empty = shown && shown.orders.length + shown.products.length === 0;
-  // the results in their order on screen: orders, then products
   const hrefs = shown
     ? [
         ...shown.orders.map((o) => storeOrderHref(o.id)),

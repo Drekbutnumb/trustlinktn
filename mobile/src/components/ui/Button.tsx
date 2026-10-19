@@ -14,7 +14,6 @@ import { BUTTON_PRESS_SCALE, ScalePressable } from "./press";
 import { hitSlopFor } from "./rules";
 import { Text } from "./Text";
 
-/** The website's button variants and sizes (frontend/src/components/ui/button.tsx). */
 export type ButtonVariant = "primary" | "outline" | "secondary" | "subtle" | "ghost" | "whatsapp";
 export type ButtonSize = "sm" | "md" | "lg" | "xl" | "icon";
 
@@ -23,18 +22,14 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IconName;
-  /** Icon after the label (a chevron). */
   iconEnd?: IconName;
   loading?: boolean;
-  /** Full width of its parent. */
   block?: boolean;
   style?: ViewStyle;
-  /** A light tap on press (the main actions); off for list taps. */
   haptic?: boolean;
 }
 
 const HEIGHT: Record<ButtonSize, number> = { sm: 34, md: 42, lg: 48, xl: 60, icon: 44 };
-/** sm and md are drawn smaller than the 44 px tap target: their touch area grows, not the look. */
 const SLOP = {
   sm: hitSlopFor(HEIGHT.sm),
   md: hitSlopFor(HEIGHT.md),
@@ -80,7 +75,6 @@ export function Button({
   const l = look(theme, variant);
   const off = disabled || loading;
   return (
-    // it shrinks a little under the finger (press.tsx), as every pressable surface
     <ScalePressable
       pressScale={BUTTON_PRESS_SCALE}
       accessibilityRole="button"

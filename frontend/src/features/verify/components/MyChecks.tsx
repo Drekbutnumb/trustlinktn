@@ -14,10 +14,6 @@ import styles from "../verify.module.css";
 type Checks = components["schemas"]["MyChecksOut"];
 type Check = Checks["followed"][number];
 
-/**
- * "Vos vérifications récentes" (drawing idle): the stores the reader follows (told when they change),
- * then their other checks, each with what changed since that check. Private, never a number.
- */
 export function MyChecks({ onOpen }: { onOpen: (link: string) => void }) {
   const t = useTranslations("verify.checks");
   const { isSignedIn } = useMe();

@@ -16,9 +16,6 @@ import {
 } from "../logic";
 import { doneKey, prefillOf, readDone } from "../web/tools";
 
-/** "Ma boutique" holes 2026-10-16 on the phone: the catalogue's actions, the prefilled draft,
- * Aujourd'hui's queue and its side box. */
-
 describe("Créer ce produit", () => {
   it("links the product window on a new draft with the search's words", () => {
     expect(newProductHref(prefillOf("robe kabyle 2026"))).toBe(
@@ -145,11 +142,9 @@ describe("Aujourd'hui", () => {
     const ship = { key: "ship:ORD-2" };
     const groups = [{ key: "tonight", tasks: [confirm, ship] }];
     expect(urgentNow(confirm, groups, new Set())).toBe(confirm);
-    // done a second ago: the next one still to do
     expect(
       urgentNow(confirm, visibleGroups(groups, new Set([confirm.key])), new Set([confirm.key])),
     ).toBe(ship);
-    // nothing left
     expect(urgentNow(confirm, [], new Set([confirm.key]))).toBeNull();
     expect(urgentNow(null, groups, new Set())).toBeNull();
   });

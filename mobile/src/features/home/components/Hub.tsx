@@ -13,7 +13,6 @@ import { DEMO_NUMBER_ANY, DEMO_STORE_RESOLVED, detect, hubKindOf, type HubKind }
 import { getStoreBrief, search, type SearchResult } from "../web/api";
 import { Flat } from "./parts";
 
-/** A known store's one-line answer, or null (unknown store, or the endpoint not there). */
 interface StoreBrief {
   name: string;
   initials: string;
@@ -34,13 +33,6 @@ const KIND_ICON: Record<HubKind, IconName> = {
   words: "search",
 };
 
-/**
- * The hub (drawing "the hub"): one box for a store, a number, a product or a question. A known
- * store answers in place in one line, and opens Vérifier with its report; a number never answers
- * here and never travels in a link (its report is private: Vérifier asks for it); words search the
- * communities and the verified stores, never a recommendation. What the box understands is one
- * line under it (the website's whole sentence on a tap), so the public disputes come into sight.
- */
 export function Hub() {
   const t = useTranslations("home.hub");
   const tiers = useTranslations("tiers");
@@ -154,7 +146,6 @@ export function Hub() {
               const text = await Clipboard.getStringAsync().catch(() => "");
               if (text.trim()) fill(text.trim());
             }}
-            // 34 px drawn inside the 52 px box, 44 px to the finger
             hitSlop={{ top: 5, bottom: 5 }}
             style={({ pressed }) => ({
               height: 34,
@@ -297,7 +288,6 @@ export function Hub() {
         <Results q={answer.q} results={answer.results} onClose={() => setAnswer(null)} />
       ) : null}
 
-      {/* what the box understands: one line, the whole sentence on a tap */}
       <Pressable
         testID="hub-help"
         accessibilityRole="button"
@@ -364,7 +354,6 @@ export function Hub() {
   );
 }
 
-/** What the words found: verified stores (to their report), communities, posts. */
 function Results({
   q,
   results,
@@ -439,7 +428,6 @@ function Results({
           key={`c-${c.id}`}
           testID="hub-community"
           accessibilityRole="link"
-          // the Communautés tab on that community (the website's `?feed=community&community=`)
           onPress={() =>
             router.push(`${ROUTES.communities}?community=${encodeURIComponent(c.slug)}` as Href)
           }

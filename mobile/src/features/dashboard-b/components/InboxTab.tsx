@@ -25,13 +25,6 @@ import { INBOX_FILTERS, type InboxFilter } from "../dashboard/data";
 import { absoluteUrl, appendPage } from "../logic";
 import { go, LinkText, ListCard, LoadState, Quiet, useLoad } from "./parts";
 
-/**
- * "Ma boutique › Messages" (drawing dashboard-desktop, tab inbox; website InboxScreen): one inbox
- * for what waits for the store: order messages (private), questions and comments on its products
- * and its reviews (public answers). On the phone: the filters, the list in one column; a thread
- * opens in a sheet with its context on top and the answer box fixed under it (a proposed answer is
- * never sent by itself). The Messages page stays the place of every conversation.
- */
 export function InboxTab() {
   const t = useTranslations("dashboard.inbox");
   const tm = useTranslations("dashboard.paging");
@@ -40,7 +33,6 @@ export function InboxTab() {
   const [open, setOpen] = useState<string | null>(null);
   const glance = useLoad((signal) => getGlance(signal));
   const reply = (glance.data as { reply_hours?: number | null } | null)?.reply_hours ?? null;
-  // "Voir plus": the next pages of the same filter, under the first one (read again: the first only)
   const [more, setMore] = useState<{
     first: Inbox;
     items: InboxItem[];
@@ -147,7 +139,6 @@ function InboxFilters({
             aria-selected={on}
             onPress={() => onFilter(f)}
             testID={`inbox-filter-${f}`}
-            // 38 px high like the website's pills; the touch reaches 44 px
             hitSlop={{ top: 3, bottom: 3 }}
             style={{
               flexDirection: "row",
@@ -246,7 +237,6 @@ function InboxRow({ it, onPress }: { it: InboxItem; onPress: () => void }) {
   );
 }
 
-/** The open thread: its context, the messages, the answer box and a proposed answer. */
 function Thread({
   itemKey,
   onAnswered,

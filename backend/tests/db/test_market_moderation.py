@@ -1,8 +1,3 @@
-"""Moderators' queue of reported Marché content: comments under a product and products. Hard rules:
-a written reason to remove or hide, every decision closes the reports and tells the author and the
-reporters, nobody decides on their own content, the reporter is never shown, a product is only
-dismissed here (taking it down is the catalogue's own tool)."""
-
 import uuid
 from types import SimpleNamespace
 
@@ -86,15 +81,12 @@ async def test_the_queue_lists_reported_comments_and_products(api, session, worl
     p = items["product"]
     assert p["body"] is None and p["status"] == "published" and p["report_count"] == 1
     assert p["author"]["user_id"] == str(shop.user_id)
-    # Never who reported, never a phone number.
     text = r.text
     assert str(reporters[0][1]) not in text and "reporter" not in text
-    # Filters, and the one case view with every report.
     r = await api.get(f"{API}/moderation/market", params={"target_type": "product"}, headers=mod)
     assert [i["target_type"] for i in r.json()["items"]] == ["product"]
     r = await api.get(f"{API}/moderation/market/pcomment/{comment['id']}", headers=mod)
     assert r.status_code == 200 and len(r.json()["reports"]) == 2
-    # Only staff.
     assert (await api.get(f"{API}/moderation/market", headers=author)).status_code == 403
     assert (await api.get(f"{API}/moderation/market")).status_code == 401
 
@@ -109,7 +101,7 @@ async def test_remove_hide_and_restore_a_comment(api, session, world):
     r = await api.post(url, json={"action": "remove"}, headers=mod)
     assert r.status_code == 422 and code(r) == "reason_required"
     r = await api.post(url, json={"action": "remove", "reason": "ok"}, headers=mod)
-    assert r.status_code == 422  # a few words, at least
+    assert r.status_code == 422
     r = await api.post(
         url, json={"action": "remove", "reason": "Publicité pour une autre page."}, headers=mod
     )
@@ -122,7 +114,6 @@ async def test_remove_hide_and_restore_a_comment(api, session, world):
         "status": "removed",
         "reports_closed": 1,
     }
-    # The comment is gone from the thread, the author and the reporter were told, it is audited.
     assert (await api.get(f"{API}/market/products/{veste.id}/comments")).json()["items"] == []
     assert await kinds(session, author_id) == ["content.removed"]
     assert await kinds(session, r1_id) == ["content.report_decided"]
@@ -133,13 +124,11 @@ async def test_remove_hide_and_restore_a_comment(api, session, world):
     assert [i["target_id"] for i in done.json()["items"]] == [comment["id"]]
     r = await api.post(url, json={"action": "remove", "reason": "Encore une fois"}, headers=mod)
     assert r.status_code == 409 and code(r) == "not_visible"
-    # Restore it (another moderator's call): back in the thread.
     r = await api.post(url, json={"action": "restore"}, headers=other_mod)
     assert r.status_code == 200 and r.json()["status"] == "visible"
     assert len((await api.get(f"{API}/market/products/{veste.id}/comments")).json()["items"]) == 1
     r = await api.post(url, json={"action": "restore"}, headers=other_mod)
     assert r.status_code == 409 and code(r) == "not_restorable"
-    # Hide with a reason.
     r = await api.post(
         url, json={"action": "hide", "reason": "En attendant de relire."}, headers=other_mod
     )
@@ -164,7 +153,7 @@ async def test_dismissing_the_reports_brings_back_a_comment_hidden_by_reports(ap
     assert len((await api.get(f"{API}/market/products/{veste.id}/comments")).json()["items"]) == 1
     assert "content.restored" in await kinds(session, author_id)
     for _, rid in reporters:
-        assert await kinds(session, rid) == ["content.report_decided"]  # once each
+        assert await kinds(session, rid) == ["content.report_decided"]
     r = await api.post(url, json={"action": "dismiss"}, headers=mod)
     assert r.status_code == 409 and code(r) == "no_open_reports"
     again = await session.scalars(select(ContentReport).where(ContentReport.status == "open"))
@@ -184,10 +173,8 @@ async def test_a_product_is_only_dismissed_here(api, session, world):
     )
     assert r.status_code == 200 and r.json()["status"] == "published"
     assert r.json()["reports_closed"] == 1
-    assert (await api.get(f"{API}/market/products/{veste.id}")).status_code == 200  # still on sale
-    assert await kinds(session, shop.user_id) == [
-        "product.comment"
-    ]  # the store is not told of reports
+    assert (await api.get(f"{API}/market/products/{veste.id}")).status_code == 200
+    assert await kinds(session, shop.user_id) == ["product.comment"]
 
 
 async def test_nobody_decides_on_their_own_content(api, session, signup, verified_stores):

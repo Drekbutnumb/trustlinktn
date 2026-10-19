@@ -8,9 +8,7 @@ const HEALTHY: Health = { ok: true, report: { status: "ok", checks: {} } };
 const STARTING: Health = { ok: false, report: null, reason: "starting" };
 const DOWN: Health = { ok: false, report: null, reason: "unreachable" };
 
-/** Exactly what the Next rewrite answers when nothing listens on `API_ORIGIN`. */
 const proxyDown = () => parseErrorEnvelope(500, "Internal Server Error");
-/** The API's own 500: the envelope with `internal_error`. */
 const apiBug = () =>
   parseErrorEnvelope(500, { error: { code: "internal_error", message: "something went wrong" } });
 
@@ -23,7 +21,6 @@ describe("toScanError", () => {
       status: 500,
       starting: false,
     });
-    // A gateway in front (502 / 504 without the envelope) reads the same way.
     expect(toScanError(parseErrorEnvelope(502, "<html>bad gateway</html>")).kind).toBe(
       "unreachable",
     );

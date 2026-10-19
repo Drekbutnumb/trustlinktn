@@ -27,15 +27,6 @@ function layerOpen(): boolean {
   return !!document.querySelector('[role="dialog"], [role="alertdialog"]');
 }
 
-/**
- * One claim case (`/moderation/claims/<id>`): the header (facts in one line, the files with what
- * the automatic check read, the parts as tabs), the story, the entries in order with their
- * evidence, the target and the reporter, the AI checks (facts that cite evidence ids), the
- * target's internal score, the staff notes, and the decisions in a sticky bar (one key each).
- * Approving needs the moderator's confirmation that the target appears in the evidence: one
- * state for the bar's box and the window's (pre-ticked when the automatic check read it). After
- * a decision that takes the claim out of its queue, the next one opens.
- */
 export function CaseView({ id }: { id: string }) {
   const t = useTranslations("modClaims");
   const nav = useClaimsNav();
@@ -46,7 +37,6 @@ export function CaseView({ id }: { id: string }) {
   const [aiBusy, setAiBusy] = useState(false);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const targetRef = useRef<HTMLInputElement>(null);
-  // null = not touched yet: the automatic check's suggestion (the window's pre-tick, as before)
   const [targetChoice, setTargetChoice] = useState<boolean | null>(null);
   const c = state.data;
   const targetOk = targetChoice ?? c?.suggested_target_confirmed ?? false;
@@ -82,7 +72,6 @@ export function CaseView({ id }: { id: string }) {
         return;
       }
       if (kind === "approve" && !targetOk) {
-        // the confirmation comes first (hard rule): the key leads to the box
         targetRef.current?.focus();
         targetRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
         return;
@@ -92,11 +81,9 @@ export function CaseView({ id }: { id: string }) {
     [runAi, targetOk],
   );
 
-  // One key per decision (the list's keys are J / K / Enter / / / R / Esc / ?).
   useEffect(() => {
     if (!c) return;
     const onKey = (e: KeyboardEvent) => {
-      // the keys still work on the target box (ticked with the space bar, then A approves)
       const onBox =
         e.target === targetRef.current && !e.ctrlKey && !e.altKey && !e.metaKey && e.key !== " ";
       if ((!isShortcutTarget(e) && !onBox) || layerOpen()) return;
@@ -126,13 +113,12 @@ export function CaseView({ id }: { id: string }) {
   return (
     <ThumbsProvider>
       <article
-        className="flex min-w-0 tl-loaded flex-col gap-5"
+        className="flex min-w-0 flex-col gap-5 tl-loaded"
         aria-labelledby="case-title"
         data-testid="mod-claim-case"
         data-claim-id={c.claim.id}
       >
         <CaseHeader c={c} item={nav?.itemOf(c.claim.id) ?? null} onBack={() => nav?.open(null)} />
-        {/* two columns only when the case itself is wide (the frame caps it near 600 px today) */}
         <div className="@container">
           <div className="grid items-start gap-5 @min-[60rem]:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-w-0 flex-col gap-6">
@@ -200,7 +186,6 @@ function CaseSkeleton() {
   );
 }
 
-/** The case could not open: a moderator is on it, it is the moderator's own, it does not exist... */
 function CaseError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const t = useTranslations("modClaims");
   const errorText = useErrorText();

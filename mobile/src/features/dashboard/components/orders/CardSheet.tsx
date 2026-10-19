@@ -10,12 +10,6 @@ import type { BoardItem } from "../../orders/api";
 import type { BoardColumn } from "../../orders/data";
 import { boardMove, type BoardMove } from "../../orders/rules";
 
-/**
- * A long press on a board card (the phone's form of the website's drag to the next column): the
- * card's own move (the same action as its button, `boardMove`) and the column it lands in, picking
- * it for the bulk bar, and opening the order. Never a move backwards; a card without a next move
- * only offers the other two.
- */
 export function CardSheet({
   card,
   picked,
@@ -28,7 +22,6 @@ export function CardSheet({
   picked: boolean;
   busy: boolean;
   onClose: () => void;
-  /** Runs the card's move (then the board is read again). */
   onMove: (o: BoardItem, move: BoardMove) => void;
   onPick: (o: BoardItem, on: boolean) => void;
 }) {

@@ -1,8 +1,3 @@
-/**
- * The top of a pushed screen, once for the whole app: the icon button (44 px tap target), the back
- * arrow (the website's bordered back link, mirrored in Arabic) and the header row (back, an
- * optional lead, the title with its crumb, actions at the end, something under it).
- */
 import { router, type Href } from "expo-router";
 import { type ReactNode } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
@@ -15,47 +10,30 @@ import { hitSlopFor } from "./rules";
 import { useTabScreen } from "./tab-screen";
 import { Text, Title } from "./Text";
 
-/** Back where the reader came from, or to `fallback` when the screen was opened from a link. */
 export function goBack(fallback: string = "/(tabs)/home"): void {
   if (router.canGoBack()) router.back();
   else router.replace(fallback as Href);
 }
 
-/* ---------------------------------------------------------------- IconButton */
-
 export interface IconButtonProps {
   icon: IconName;
-  /** Its accessible name (the icon has no words). */
   label: string;
   onPress: () => void;
-  /** `ghost` (no border, the default) or `outline` (a line border, the website's icon buttons). */
   variant?: "ghost" | "outline";
-  /** `square` (radius md) or `round`. */
   shape?: "square" | "round";
-  /** The box in px (44 = the tap target). */
   size?: number;
   iconSize?: number;
   strokeWidth?: number;
-  /** The icon's colour token; default `text`, `red` when `on`. */
   tone?: keyof ThemeColors;
-  /**
-   * A toggle (a saved bookmark): given (`true` or `false`), the button is a toggle, says whether it
-   * is on, and ticks under the finger when pressed; on = the icon in red.
-   */
   on?: boolean;
-  /** The icon filled (a saved bookmark). */
   fill?: boolean;
-  /** A red count in the corner (the basket). */
   count?: number;
-  /** Mirror the icon in Arabic; arrows and chevrons mirror by themselves (see `Icon`). */
   flipRtl?: boolean;
   disabled?: boolean;
-  /** The finger's reach around it; by default what a smaller `size` lacks to reach 44 px. */
   hitSlop?: number;
   testID?: string;
 }
 
-/** An icon alone on a button (back, share, search, copy, call), with an optional count. */
 export function IconButton({
   icon,
   label,
@@ -133,21 +111,14 @@ export function IconButton({
   );
 }
 
-/* ---------------------------------------------------------------- BackButton */
-
 export interface BackButtonProps {
-  /** Its accessible name (the website's "Retour"). */
   label: string;
-  /** Somewhere else than back (a step of a flow); default: back, else `fallback`. */
   onPress?: () => void;
-  /** Where to go when there is nothing to go back to (a screen opened from a link). */
   fallback?: string;
-  /** Round (the Messages screens, as on the website) instead of square. */
   round?: boolean;
   testID?: string;
 }
 
-/** The back arrow of a pushed screen: 44 px, a line border, mirrored in Arabic. */
 export function BackButton({
   label,
   onPress,
@@ -169,38 +140,24 @@ export function BackButton({
   );
 }
 
-/* ---------------------------------------------------------------- Header */
-
 export interface HeaderProps {
   title?: string;
-  /** A line under the title (the crumb "Mes litiges · Chic Store"), or any node. */
   sub?: ReactNode;
-  /** A back arrow: `true` goes back (or to `fallback`), a function goes there. */
   back?: boolean | (() => void);
   backLabel?: string;
   backTestID?: string;
   fallback?: string;
-  /** A round back arrow (Messages). */
   backRound?: boolean;
-  /** Between the back arrow and the title (a logo, an icon). */
   lead?: ReactNode;
-  /** At the end of the title row (actions, a count). */
   end?: ReactNode;
-  /** Under the row (a state chip, filters). */
   below?: ReactNode;
   titleSize?: number;
-  /** Lines the title may take (0 = as many as it needs). */
   titleLines?: number;
   titleTestID?: string;
   style?: ViewStyle;
   testID?: string;
 }
 
-/**
- * The header row of a pushed screen: back, lead, the title and its crumb, actions, then `below`.
- * Shown as a tab of the bottom bar (the Marché), a plain `back` has nowhere to go: the row is a
- * tab's instead, no back arrow and the tab's title actions (assistant, bell) after its own.
- */
 export function Header({
   title,
   sub,
@@ -219,7 +176,6 @@ export function Header({
   testID,
 }: HeaderProps) {
   const tab = useTabScreen();
-  // a pushed screen's plain "back" shown as a tab: the tab's row (a function stays: a flow's step)
   const asTab = tab !== null && back === true;
   const showBack = !!back && !asTab;
   const actions =

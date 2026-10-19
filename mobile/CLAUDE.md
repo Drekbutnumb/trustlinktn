@@ -15,7 +15,7 @@ states, rules and wording. Moderator pages stay on the website.
 the design tokens (`src/shared/tokens.ts`), the icon table (`src/components/ui/icons.ts`) and the pure
 helpers to the same paths (`src/lib/api/{auth,errors,hooks,lookup,reference,resource,frame,uploads,dev}.ts`,
 `src/lib/auth/{session,store}.ts`, `src/lib/{ids,money,governorates,masked-text,routes,tiers}.ts`).
-Files with the `SYNCED FROM` header are read-only here. A feature may share more pure files of its
+The files listed in `scripts/sync-shared.mjs` (`FILES`, and each feature's `shared.json`) are read-only here. A feature may share more pure files of its
 website feature: list them in `src/features/<f>/shared.json` (paths inside `frontend/src/features/<f>/`),
 run `pnpm sync`, import them from `src/features/<f>/web/...`. `pnpm gen:api` regenerates the API types
 from `docs/design/openapi.json`.

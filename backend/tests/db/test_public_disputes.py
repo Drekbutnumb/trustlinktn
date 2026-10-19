@@ -1,8 +1,3 @@
-"""Public disputes (build map PUB-1..10): the public states, the one projection, masking,
-the public endpoints, the case number, and the guarantees (PUB-9): no public endpoint ever
-returns an original file or its key, a buyer's identity, a delivery agent, a phone-number
-target, a seller->buyer claim, a private or pulled-back claim, or unmasked text."""
-
 import json
 import re
 import types
@@ -49,8 +44,6 @@ STORY = (
 
 
 async def published_unverified(session, claim_id) -> Claim:
-    """What the AI pipeline does when every required check passed without a fast-track:
-    "Non vérifié" (public, weight 0, waiting for a moderator's final review)."""
     claim = await ModerationService(session, get_crypto()).publish_unverified(
         uuid.UUID(str(claim_id)), 0.7, {"version": "checks@v2", "checks": [], "reasons": []}
     )
@@ -91,7 +84,7 @@ class World:
     store: object
     claims: dict[str, str] = field(default_factory=dict)
     cases: dict[str, str] = field(default_factory=dict)
-    real_proof: str = ""  # the store claim's P1 (a real image)
+    real_proof: str = ""
 
 
 async def build(api, signup, session, verified_stores) -> World:
@@ -107,7 +100,6 @@ async def build(api, signup, session, verified_stores) -> World:
     store = await verified_stores.add(uuid.UUID(users["owner"]))
     w = World(h, users, store)
 
-    # Buyer -> the verified store: P1 a real image (masked copy later), a storyline.
     r = await upload(api, h["buyer"], "listing_screenshot", data=make_image(seed=7))
     assert r.status_code == 200, r.text
     w.real_proof = r.json()["id"]
@@ -123,7 +115,6 @@ async def build(api, signup, session, verified_stores) -> World:
             timeline=[{"at": "2026-09-12T10:00", "event": "Message au 98 100 200, sans réponse"}],
         ),
     )
-    # Buyer -> a seller's phone number (lookup-only, never a public thread).
     w.claims["phone"] = await file(
         api,
         h["buyer"],
@@ -133,7 +124,6 @@ async def build(api, signup, session, verified_stores) -> World:
             target={"type": "phone", "value": SELLER},
         ),
     )
-    # The store -> a buyer (seller->buyer: private).
     w.claims["s2b"] = await file(
         api,
         h["owner"],
@@ -147,7 +137,6 @@ async def build(api, signup, session, verified_stores) -> World:
             "evidence_ids": await evidence_ids(api, h["owner"], "chat_screenshot", "delivery_slip"),
         },
     )
-    # Buyer B -> a delivery agent's number (never public) and -> the company (public).
     w.claims["agent"] = await file(
         api,
         h["buyer_b"],
@@ -179,7 +168,6 @@ async def build(api, signup, session, verified_stores) -> World:
             "evidence_ids": await evidence_ids(api, h["buyer_b"], "item_photo"),
         },
     )
-    # Buyer B -> another store, never reviewed (private).
     w.claims["private"] = await file(
         api,
         h["buyer_b"],
@@ -189,7 +177,6 @@ async def build(api, signup, session, verified_stores) -> World:
             target={"type": "profile", "value": OTHER_STORE},
         ),
     )
-    # Buyer -> a third store: published "Non vérifié", then pulled back.
     w.claims["pulled"] = await file(
         api,
         h["buyer"],
@@ -213,8 +200,6 @@ async def build(api, signup, session, verified_stores) -> World:
         if claim.case_number:
             w.cases[key] = claim.case_number
 
-    # The thread: the store answers (names / numbers masked), the buyer's rebuttal uses
-    # a label word (it stays private, the author is told).
     await write(
         api,
         h["owner"],
@@ -233,11 +218,7 @@ async def get(api, url, headers=None, **params):
     return await api.get(url, params=params, headers=headers or {})
 
 
-# ---------- states (PUB-2) ----------
-
-
 def pinned_checks(required_pass: bool, confidence: float):
-    """The evidence checks, pinned: the required ones pass or not; confidence as given."""
 
     async def run(session, claim, crypto):
         required = {
@@ -259,12 +240,9 @@ def pinned_checks(required_pass: bool, confidence: float):
 async def test_public_states_follow_the_checks_and_the_moderator(
     api, signup, session, verified_stores, monkeypatch
 ):
-    """Every claim starts private (no established reporters). Required checks passed but no
-    fast-track -> Non vérifié (public, weight 0, a case number); a required check failed ->
-    private; a moderator's final review -> Vérifié (counts) or pulled back (private)."""
     owner, owner_id = await signup(OWNER)
     store = await verified_stores.add(uuid.UUID(owner_id))
-    buyer, _ = await signup(BUYER)  # a brand-new account files like anyone else
+    buyer, _ = await signup(BUYER)
     mod, _ = await staff(signup, session, MOD)
     body = claim_body(
         await evidence_ids(api, buyer, *DIFFERENT_PRODUCT),
@@ -289,11 +267,9 @@ async def test_public_states_follow_the_checks_and_the_moderator(
     assert claim.ai_checks["decision"] == "published_unverified"
     mine = (await api.get(f"{API}/claims/{claim_id}", headers=buyer)).json()
     assert (mine["public_state"], mine["case_number"]) == ("unverified", claim.case_number)
-    # The reported store can read and answer at once.
     theirs = (await api.get(f"{API}/claims/{claim_id}", headers=owner)).json()
     assert theirs["content_hidden"] is False and theirs["public_state"] == "unverified"
 
-    # Weight 0: lookups and the score count it as under review, never as reviewed.
     side = (await api.post(f"{API}/lookup/store", json={"url": store.url})).json()
     side = side["claims_by_buyers"]
     assert (side["under_review"], side["reviewed_total"], side["tier"]) == (1, 0, "under_review")
@@ -303,7 +279,6 @@ async def test_public_states_follow_the_checks_and_the_moderator(
     assert [d["case_number"] for d in page["items"]] == [claim.case_number]
     assert page["items"][0]["public_state"] == "unverified"
 
-    # The moderator's final review: confirm -> Vérifié, counts.
     queue = (await api.get(f"{API}/moderation/claims?stage=final_review", headers=mod)).json()
     assert [q["claim"]["id"] for q in queue] == [str(claim_id)]
     assert queue[0]["claim"]["public_state"] == "unverified"
@@ -321,7 +296,6 @@ async def test_public_states_follow_the_checks_and_the_moderator(
     side = (await api.post(f"{API}/lookup/store", json={"url": store.url})).json()
     assert side["claims_by_buyers"]["reviewed_total"] == 1
 
-    # A required check failed: private, no case number, nothing public.
     other = claim_body(
         await evidence_ids(api, buyer, *DIFFERENT_PRODUCT),
         target={"type": "profile", "value": OTHER_STORE},
@@ -333,7 +307,6 @@ async def test_public_states_follow_the_checks_and_the_moderator(
     claim = await session.get(Claim, weak, populate_existing=True)
     assert (claim.status, public_state(claim), claim.case_number) == ("submitted", None, None)
 
-    # Fast-track conditions met -> Revue finale; pulled back -> private again, unlisted.
     monkeypatch.setattr(fasttrack, "run_checks", pinned_checks(True, 1.0))
     assert await fasttrack.analyze_claim(session, weak, get_crypto(), wait=False) == "fast_tracked"
     await session.commit()
@@ -375,12 +348,9 @@ async def test_publishing_unverified_can_be_turned_off(api, signup, session, ver
     assert await svc.publish_unverified(uuid.UUID(claim_id), 0.7, {"checks": []}) is None
 
 
-# ---------- the projection, masking, files, lists (PUB-1, 3..8, 10) ----------
-
-
 async def test_public_thread_is_masked_and_anonymous(api, signup, session, verified_stores):
     w = await build(api, signup, session, verified_stores)
-    assert set(w.cases) == {"store", "company", "pulled"}  # only stores and companies
+    assert set(w.cases) == {"store", "company", "pulled"}
     assert all(CASE.match(c) for c in w.cases.values())
     case = w.cases["store"]
     url = f"{API}/public/disputes/{case}"
@@ -400,7 +370,6 @@ async def test_public_thread_is_masked_and_anonymous(api, signup, session, verif
         "disputed",
         True,
     )
-    # Masked: numbers, addresses, the buyer's name; the store's name kept.
     story = guest["story"]
     assert "98 100 200" not in story["text"] and "Ibn Khaldoun" not in story["text"]
     assert "Amira" not in story["text"] and story["text"].count("•••") == 3
@@ -413,7 +382,6 @@ async def test_public_thread_is_masked_and_anonymous(api, signup, session, verif
         "withheld": False,
     }
     assert guest["timeline"][0]["text"]["text"] == "Message au •••, sans réponse"
-    # Entries: the opening, the store's answer (masked), the rebuttal (label word: withheld).
     opening, answer, rebuttal = guest["entries"]
     assert [e["side"] for e in guest["entries"]] == ["claimant", "respondent", "claimant"]
     assert answer["text"]["text"] == "Madame •••, la robe est le modèle lin beige; appelez le •••."
@@ -424,15 +392,12 @@ async def test_public_thread_is_masked_and_anonymous(api, signup, session, verif
     assert (guest["claimant_side"]["entries"], guest["claimant_side"]["proofs"]) == (2, 4)
     assert (guest["respondent_side"]["entries"], guest["respondent_side"]["proofs"]) == (1, 1)
     assert guest["last_move"]["kind"] == "rebuttal"
-    # The buyer replied last: the store's turn, with its clock (the band shows it).
     assert guest["turn_holder"] == "respondent" and guest["turn_deadline"] is not None
 
-    # The reader's role: a party gets its claim id (Originaux / Vue publique).
     for who, role in (("stranger", "public"), ("buyer", "reporter"), ("owner", "store")):
         body = (await get(api, url, w.h[who])).json()
         assert body["viewer_role"] == role
         assert body["claim_id"] == (w.claims["store"] if role != "public" else None)
-    # The author is told what stays private.
     mine = (await api.get(f"{API}/claims/{w.claims['store']}", headers=w.h["buyer"])).json()
     withheld = await session.scalar(
         select(ClaimEntry.id).where(
@@ -442,7 +407,6 @@ async def test_public_thread_is_masked_and_anonymous(api, signup, session, verif
     )
     assert mine["public_withheld_entry_ids"] == [str(withheld)]
     assert mine["public_title_withheld"] is False and mine["case_number"] == case
-    # The parties' thread names the store as the public sees it; no appeal before a decision.
     assert mine["target"] == {
         "kind": "store",
         "name": resp["name"],
@@ -452,7 +416,6 @@ async def test_public_thread_is_masked_and_anonymous(api, signup, session, verif
     }
     assert (mine["appeal_until"], mine["appealed"]) == (None, False)
 
-    # Unknown, private and pulled-back claims: 404 (the same answer).
     for missing in ("TL-2000-0001", w.cases["pulled"], "x" * 10):
         assert (await get(api, f"{API}/public/disputes/{missing}")).status_code == 404
 
@@ -460,13 +423,10 @@ async def test_public_thread_is_masked_and_anonymous(api, signup, session, verif
 async def test_masked_copies_only_after_a_moderator(
     api, signup, session, verified_stores, test_bucket
 ):
-    """Files: public only as the masked copy a moderator confirmed (redacted_key +
-    redaction_published_at); never the original, never a copy equal to it."""
     w = await build(api, signup, session, verified_stores)
     case = w.cases["store"]
     proof = f"{API}/public/disputes/{case}/evidence/1"
     assert (await get(api, proof)).json()["error"]["code"] == "not_public"
-    # A "reviewed" row pointing at the original (old test helper shape): still never served.
     await session.execute(
         update(Evidence)
         .where(Evidence.id == uuid.UUID(w.real_proof))
@@ -515,9 +475,8 @@ async def test_feed_tabs_filters_and_lists(api, signup, session, verified_stores
     assert await cases(type="parcel_damaged") == [company_case]
     assert await cases(state="final_review") == []
     assert sorted(await cases(state="verified")) == sorted([store_case, company_case])
-    # Newest activity first; the cursor pages without repeats.
     first = (await get(api, f"{API}/public/disputes", limit=1)).json()
-    assert first["items"][0]["case_number"] == store_case  # the rebuttal is the last move
+    assert first["items"][0]["case_number"] == store_case
     second = (await get(api, f"{API}/public/disputes", limit=1, cursor=first["next_cursor"])).json()
     assert [d["case_number"] for d in second["items"]] == [company_case]
     assert second["next_cursor"] is None
@@ -525,14 +484,12 @@ async def test_feed_tabs_filters_and_lists(api, signup, session, verified_stores
     assert bad.json()["error"]["code"] == "invalid_cursor"
     assert (await get(api, f"{API}/public/disputes", tab="nope")).status_code == 422
 
-    # The card's extras: the claim's first proofs (masked copies only), the store's first words
-    # (masked), and "mine" for a party only.
     store_card = first["items"][0]
     assert [p["number"] for p in store_card["proofs"]] == [1, 2, 3]
     assert all(p["url"] is None or "/evidence/" in p["url"] for p in store_card["proofs"])
     assert store_card["reply"]["text"]["text"].startswith("Madame •••")
     assert "98 100 200" not in str(store_card) and store_card["reply"]["proofs"] == 1
-    assert store_card["mine"] is None  # a guest
+    assert store_card["mine"] is None
     for who, mine in (("buyer", "reporter"), ("owner", "store"), ("stranger", None)):
         items = (await get(api, f"{API}/public/disputes", w.h[who])).json()["items"]
         assert next(d for d in items if d["case_number"] == store_case)["mine"] == mine
@@ -544,7 +501,6 @@ async def test_feed_tabs_filters_and_lists(api, signup, session, verified_stores
     )
     assert card["respondent"]["name"] == "Intigo" and card["amount"] == "45.000"
 
-    # A store's and a company's public disputes (PUB-10).
     assert await cases(f"{API}/public/stores/{w.store.id}/disputes") == [store_case]
     assert await cases(f"{API}/public/companies/intigo/disputes") == [company_case]
     assert await cases(f"{API}/public/companies/aramex/disputes") == []
@@ -569,7 +525,6 @@ async def test_preview_of_the_public_text(api, signup, session, verified_stores)
     start, end = p["timeline"][0]["label_spans"][0]
     assert body["timeline"][0][start:end] == "arnaqueur"
     assert p["public_thread"] is None
-    # An entry in a claim: both parties' names are masked, the store's handle kept.
     handle = w.store.current_handle
     r = await api.post(
         url,
@@ -586,8 +541,6 @@ async def test_preview_of_the_public_text(api, signup, session, verified_stores)
 
 
 async def test_ai_labelled_names_are_masked_too(api, signup, session, verified_stores, monkeypatch):
-    """With a provider on, the names it labels are kept on the claim and masked; a name
-    it invents (not in the texts) is ignored."""
 
     async def ask(session, name, **kw):
         assert name == "public_names" and "<<<DATA" in kw["texts"]
@@ -614,14 +567,7 @@ async def test_ai_labelled_names_are_masked_too(api, signup, session, verified_s
     assert story["text"] == "Le livreur (•••) a dit de voir avec la boutique, rien depuis."
 
 
-# ---------- guarantees (PUB-9) ----------
-
-
 async def test_no_public_dispute_route_leaks(api, signup, session, verified_stores):
-    """Walk every public dispute route (signed out, a stranger, another store) with the
-    world's real case numbers: never an original file or its key, a buyer's identity, a
-    delivery agent, a phone target, a seller->buyer claim, a private or pulled-back claim,
-    an id, a label word or a full phone number."""
     w = await build(api, signup, session, verified_stores)
     other_store, other_id = await signup("55123666")
     await verified_stores.add(uuid.UUID(other_id))
@@ -639,7 +585,7 @@ async def test_no_public_dispute_route_leaks(api, signup, session, verified_stor
     markers += [str(e.id) for e in entries] + ["redacted/"]
     markers += [w.users[k] for k in ("buyer", "buyer_b", "owner", "mod")]
     markers += [u.nickname for u in buyers] + ["Amira", "Karim", "Trabelsi", "example.test"]
-    markers += ["Ibn Khaldoun", "menteur"]  # an address, a label word (unmasked text)
+    markers += ["Ibn Khaldoun", "menteur"]
     markers += [claims[k].title for k in ("phone", "s2b", "agent", "private", "pulled")] + [
         "other.shop.tn",
         "pulled.shop.tn",
@@ -650,7 +596,6 @@ async def test_no_public_dispute_route_leaks(api, signup, session, verified_stor
         "case_number": [w.cases["store"], w.cases["company"], w.cases["pulled"]],
         "number": ["1", "4"],
         "profile_id": [str(w.store.id)],
-        # a store page's own route also accepts a profile id in place of the short name
         "slug": [str(w.store.id), "no-such-store"],
         "code": ["intigo"],
     }
@@ -666,8 +611,6 @@ async def test_no_public_dispute_route_leaks(api, signup, session, verified_stor
             )
         )
     ]
-    # feed, one dispute, its masked proofs, "why it is in the feed" (HOME-6), a store's (by profile
-    # id, and on its page by short name) and a company's disputes
     assert len(routes) == 7, [p for p, _ in routes]
     seen = []
     for headers in (None, w.h["stranger"], other_store):
@@ -689,7 +632,7 @@ async def test_no_public_dispute_route_leaks(api, signup, session, verified_stor
         assert phone_leaks(raw, s.data, known) == [], s.url
         assert label_hits(s.data) == [], s.url
         if isinstance(s.data, dict) and "viewer_role" in s.data:
-            assert s.data["claim_id"] is None  # not a party: never the uuid
+            assert s.data["claim_id"] is None
 
 
 @pytest.mark.parametrize("state", ["unverified", "final_review", "verified"])
@@ -699,7 +642,6 @@ async def test_state_filter_values(api, state):
 
 
 async def test_trust_score_row_for_unverified_only(api, signup, session, verified_stores):
-    """A store with only a "Non vérifié" dispute: tier under_review, score 0 (never a level)."""
     _, owner_id = await signup(OWNER)
     store = await verified_stores.add(uuid.UUID(owner_id))
     buyer, _ = await signup(BUYER)

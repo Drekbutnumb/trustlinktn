@@ -1,5 +1,3 @@
-"""Store owners: verify ownership of a store profile, publish a business number."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -51,7 +49,6 @@ class StoreOut(BaseModel):
         return cls(platform=p.platform_code, handle=p.current_handle, url=p.url)
 
 
-# What the owner reads after an automatic check (by last_check_result).
 CHECK_MESSAGES = {
     "code_found": "Code found in your bio: your store is verified.",
     "code_not_found": (
@@ -83,7 +80,7 @@ class ChallengeOut(BaseModel):
     id: uuid.UUID
     code: str
     status: str
-    method: str | None  # bio_code | screenshot | email (a store born on TrustLinkTN)
+    method: str | None
     expires_at: datetime
     last_check_result: str | None
     last_check_message: str | None = None
@@ -118,7 +115,7 @@ class ReviewItemOut(ChallengeOut):
     requested_by: uuid.UUID
     requested_at: datetime
     evidence_id: uuid.UUID | None
-    snapshot_id: uuid.UUID | None  # last automatic check (GET /moderation/snapshots/{id})
+    snapshot_id: uuid.UUID | None
     attempts: int
     store_currently_verified: bool
     verified_by_requester: bool
@@ -160,17 +157,13 @@ class ScreenshotIn(BaseModel):
 
 
 class MyStoreOut(BaseModel):
-    profile_id: uuid.UUID  # the store's id (business number routes, store page)
+    profile_id: uuid.UUID
     store: StoreOut
     verified_since: datetime
-    # social: the end of the 90 days (re-verify before); native: null (never expires).
     valid_until: datetime | None
-    active: bool  # False: verification lapsed, verify again to keep store features
-    badge: str  # "owner verified" | "verification expired", never "trusted"
-    # How: "social" (a code on its page elsewhere) | "native" (a store born on TrustLinkTN,
-    # verified by your e-mail; never re-checked).
+    active: bool
+    badge: str
     verification_kind: Literal["social", "native"]
-    # Your published business number (shown publicly while the store is verified).
     business_phone: str | None
 
 
@@ -190,7 +183,6 @@ class OwnershipDecisionIn(BaseModel):
 async def start_store_verification(body: StartIn, user: CurrentUser, svc: Service) -> StartOut:
     """Signed-in, active user. Returns a code to put in the store's bio (or reuses your
     open verification of that store) and the store as recognised from the link.
-
     Errors: `422 not_a_store` (not a store profile link, or a store page on TrustLinkTN:
     those are verified by the e-mail), `422 profile_link_needed`
     (a share or listing link: send the store's own profile link), `422
@@ -211,7 +203,6 @@ async def get_store_verification(
 ) -> ChallengeOut:
     """The user who started it. Poll it after `runStoreCheck`: `status`,
     `last_check_result` and a ready-to-show `last_check_message`.
-
     Errors: `404 not_found`."""
     return ChallengeOut.of(await svc.get_own(user, challenge_id))
 
@@ -240,12 +231,12 @@ class SnapshotOut(BaseModel):
     id: uuid.UUID
     taken_at: datetime
     store: StoreOut | None
-    result: str  # ok | blocked | not_found | error | other_account
+    result: str
     final_url: str | None
     title: str | None
     description: str | None
     has_screenshot: bool
-    screenshot_url: str | None  # short-lived link to the page screenshot
+    screenshot_url: str | None
     expires_in: int = SNAPSHOT_URL_TTL
 
     @classmethod
@@ -283,7 +274,6 @@ async def run_store_check(
 ) -> ChallengeOut:
     """The user who started the verification. Queues an automatic check of the public
     bio and returns the verification; poll `getStoreVerification` for the result.
-
     Errors: `404 not_found`, `400 challenge_closed` (already waiting for a moderator, or
     a store born on TrustLinkTN: confirm the e-mail instead), `400 too_many_checks`
     (upload a screenshot instead)."""
@@ -302,13 +292,12 @@ async def snapshot_profile(
 ) -> SnapshotOut:
     """Moderator or admin. Opens a store page now (10-30 s) and keeps a snapshot (HTML +
     screenshot). Returns the snapshot with a short-lived screenshot link.
-
     Errors: `403 forbidden`, `422 not_a_store`, `422 invalid_identifier`."""
     ident, _ = await checker.identity.add("profile", body.url, source="snapshot")
     profile = await checker.s.scalar(select(Profile).where(Profile.identifier_id == ident.id))
     if profile is None:
         raise ValidationFailedError("that link is not a store profile", code="not_a_store")
-    await checker.s.commit()  # no DB transaction held while the browser runs
+    await checker.s.commit()
     page = await checker.fetch(profile.url)
     profile = await checker.s.get_one(
         Profile, profile.id, with_for_update=True, populate_existing=True
@@ -327,7 +316,6 @@ async def get_snapshot(
 ) -> SnapshotOut:
     """Moderator or admin. A saved page snapshot (e.g. the last automatic ownership
     check), with a short-lived screenshot link.
-
     Errors: `403 forbidden`, `404 not_found`."""
     snap = await session.get(Snapshot, snapshot_id)
     if snap is None:
@@ -347,7 +335,6 @@ async def submit_store_screenshot(
 ) -> ChallengeOut:
     """The user who started the verification. Fallback when the platform blocks
     automatic checks: a moderator reviews the screenshot (`status` pending_review).
-
     Errors: `404 not_found`, `400 challenge_closed`, `400 challenge_expired` (start
     again), `422 evidence_invalid` (not your completed profile_screenshot upload)."""
     challenge = await svc.submit_screenshot(user, challenge_id, body.evidence_id)
@@ -361,9 +348,9 @@ class MyChallengeOut(ChallengeOut):
     store: StoreOut
     created_at: datetime
     decided_at: datetime | None
-    decision_reason: str | None  # a moderator's reason (screenshot reviews)
-    appealable: bool  # rejected, within the appeal window, not appealed yet
-    appeal_id: uuid.UUID | None  # my appeal of the rejection (GET /me/appeals)
+    decision_reason: str | None
+    appealable: bool
+    appeal_id: uuid.UUID | None
 
     @classmethod
     def of_own(cls, item: OwnChallenge) -> "MyChallengeOut":
@@ -428,7 +415,6 @@ async def list_my_stores(user: CurrentUser, svc: Service) -> list[MyStoreOut]:
 async def list_ownership_reviews(_: Staff, svc: Service) -> list[ReviewItemOut]:
     """Moderator or admin. Screenshot verifications waiting for a moderator, oldest
     first.
-
     Errors: `403 forbidden`."""
     return [ReviewItemOut.of_item(item) for item in await svc.review_queue()]
 
@@ -443,15 +429,11 @@ async def decide_ownership(
 ) -> ChallengeOut:
     """Moderator or admin (never for their own store). Approving verifies the store for
     the requester. Returns the verification.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     challenge_closed` (nothing to review), `409 store_already_verified`."""
     challenge = await svc.decide(mod, challenge_id, body.decision == "approve", body.reason)
     await svc.s.commit()
     return ChallengeOut.of(challenge)
-
-
-# ---------- business number (a store's public phone) ----------
 
 
 def get_business_phone_service(
@@ -473,7 +455,7 @@ class BusinessPhoneStartIn(BaseModel):
 
 
 class BusinessPhoneStartOut(BaseModel):
-    expires_in: int  # seconds the SMS code is valid
+    expires_in: int
 
 
 class BusinessPhoneVerifyIn(BusinessPhoneStartIn):
@@ -481,7 +463,7 @@ class BusinessPhoneVerifyIn(BusinessPhoneStartIn):
 
 
 class BusinessPhoneOut(BaseModel):
-    business_phone: str  # "+216 22 123 456", shown in full publicly
+    business_phone: str
     verified_at: datetime
 
 
@@ -501,7 +483,6 @@ async def start_business_phone(
     """The store's verified owner (valid ownership). Texts a 6-digit code to the number
     the store wants to show publicly. Your own account phone stays private: the
     business number is a separate, public one.
-
     Errors: `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
     invalid_identifier`, `429 rate_limited`."""
     ip = request.client.host if request.client else None
@@ -521,7 +502,6 @@ async def verify_business_phone(
     """The store's verified owner. Checks the code and makes the number the store's
     public one (store lookup, trust card), replacing the previous one (kept in history).
     The number is linked to the store in the identity graph.
-
     Errors: `401 otp_invalid` (wrong, expired or not requested), `401 otp_locked`,
     `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
     invalid_identifier`."""
@@ -539,7 +519,6 @@ async def verify_business_phone(
 async def remove_business_phone(profile_id: uuid.UUID, user: CurrentUser, phones: Phones) -> None:
     """The store's owner (also after the verification lapsed). The number stops showing
     publicly and is unlinked from the store (kept in history).
-
     Errors: `403 not_store_owner`, `404 not_found` (unknown store or no number)."""
     await phones.remove(user, profile_id)
     await phones.s.commit()

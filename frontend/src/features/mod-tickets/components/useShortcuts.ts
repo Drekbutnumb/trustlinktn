@@ -4,17 +4,12 @@ import { useEffect, useRef } from "react";
 
 import { shortcutFor, type ShortcutId, type ShortcutScope } from "../data";
 
-/** Typing in a field, a select or an editable box: letters are text, not shortcuts. */
 function typingIn(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   return !!target.closest("input, textarea, select");
 }
 
-/**
- * The page's keys (SHORTCUTS in data.ts) for one scope: the list (J / K / Enter / "/") or the open
- * case (R, T, A, S, H, Esc). Off while a dialog is open, while typing, and with Ctrl / Alt / Cmd.
- */
 export function useShortcuts(
   scope: ShortcutScope,
   on: Partial<Record<ShortcutId, () => void>>,
@@ -34,7 +29,6 @@ export function useShortcuts(
       if (!id) return;
       const run = handlers.current[id];
       if (!run) return;
-      // Enter on a focused button or link already does what it says.
       if (
         e.key === "Enter" &&
         e.target instanceof HTMLElement &&

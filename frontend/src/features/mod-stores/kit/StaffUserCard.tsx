@@ -1,6 +1,5 @@
 "use client";
 
-
 import { Avatar, Icon, Skeleton } from "@/components/ui";
 import { Link, useFormatter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
@@ -23,10 +22,6 @@ export type StaffUserWord =
   | "copied"
   | "unavailable";
 
-/**
- * An account in one card (the requester of a verification, the author of an appeal): its public
- * name, how old it is, its record as staff see it, a link to the account page. No phone number.
- */
 export function StaffUserCard({
   userId,
   title,
@@ -37,7 +32,6 @@ export function StaffUserCard({
   userId: string;
   title: string;
   words: (key: StaffUserWord, values?: Record<string, string | number>) => string;
-  /** A word about this account in this case ("auteur de la réclamation"). */
   role?: string;
   testId?: string;
 }) {

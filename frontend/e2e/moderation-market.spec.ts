@@ -1,12 +1,3 @@
-/**
- * Moderation › Marché (src/features/mod-market), against the real backend and the demo seed, as
- * the demo moderator: the report queue with the seeded products and comments, one case with its
- * reports, the link that reopens it; the decisions open on a reported product up to their
- * confirmation (nothing sent); one real decision safe to repeat: a comment this test writes and
- * reports itself is hidden with a written reason, then restored, then deleted by its author; the
- * products of a sensitive category to check, each decision up to its confirmation. Words are the
- * app's French messages.
- */
 import type { APIRequestContext } from "@playwright/test";
 
 import {
@@ -28,7 +19,6 @@ test.beforeEach(({ backend }, testInfo) => {
   requireBackend(backend);
 });
 
-/** An access token of a demo persona (the API's own sign-in for tests, no password typed). */
 async function tokenOf(request: APIRequestContext, key: string): Promise<string> {
   const res = await request.post(`${API_ORIGIN}/api/v1/dev/login-as`, {
     data: { key },
@@ -38,11 +28,6 @@ async function tokenOf(request: APIRequestContext, key: string): Promise<string>
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
-/**
- * A comment of its own for this run: written by one buyer under a product of the Marché, reported
- * by another, so the moderator's decision touches nothing the demo shows. Returns its id and the
- * words to find it in the queue.
- */
 async function reportedComment(
   request: APIRequestContext,
 ): Promise<{ id: string; mark: string; author: string }> {
@@ -86,7 +71,6 @@ test("the report queue: seeded items, one case with its reports, a link reopens 
   await expect(rows.first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("report-type-all")).toContainText(/\d/);
 
-  // a reported comment: the comment, the thread around it, every report
   await page.getByTestId("report-type-pcomment").click();
   await expect(page).toHaveURL(/[?&]type=pcomment/);
   const comment = page.getByTestId("report-row").first();
@@ -101,13 +85,11 @@ test("the report queue: seeded items, one case with its reports, a link reopens 
   await expect(page.getByTestId("case-thread")).toBeVisible();
   const title = await kase.locator("#case-title").innerText();
 
-  // the link opens the same case
   const url = page.url();
   await page.goto("/moderation/market");
   await page.goto(url);
   await expect(page.getByTestId("report-case").locator("#case-title")).toHaveText(title);
 
-  // a reported product: the product as the Marché shows it, the store's account
   await page.getByTestId("report-type-product").click();
   await expect(page).toHaveURL(/[?&]type=product/);
   const product = page.getByTestId("report-row").first();
@@ -132,10 +114,8 @@ test("a reported product: each decision opens to its confirmation, a reason is r
   await expect(page.getByTestId("report-case")).toBeVisible();
   const bar = page.getByTestId("decision-bar");
   await expect(bar.getByTestId("decide-dismiss")).toBeVisible();
-  // a product's reports: no hide, no comment removal
   await expect(bar.getByTestId("decide-hide")).toHaveCount(0);
 
-  // taking the product down cannot be undone: said, and a written reason is required
   await bar.getByTestId("decide-takeDown").click();
   const dialog = page.getByTestId("decision-dialog");
   await expect(dialog).toBeVisible();
@@ -151,7 +131,6 @@ test("a reported product: each decision opens to its confirmation, a reason is r
   await dialog.getByRole("button", { name: "Annuler" }).click();
   await expect(dialog).toHaveCount(0);
 
-  // dismissing: the reason is optional
   await bar.getByTestId("decide-dismiss").click();
   await expect(page.getByTestId("decision-dialog")).toContainText("Raison écrite (facultative)");
   await expect(page.getByTestId("decision-confirm")).toBeEnabled();
@@ -174,7 +153,6 @@ test("a comment is hidden with a written reason, then restored", async ({ page, 
     await expect(page).toHaveURL(new RegExp(`[?&]t=pcomment&id=${id}`));
     await expect(page.getByTestId("case-body")).toContainText(mark);
 
-    // hiding needs a written reason: empty or too short, nothing can be sent
     await page.getByTestId("decide-hide").click();
     const dialog = page.getByTestId("decision-dialog");
     await expect(dialog).toContainText("Raison écrite (obligatoire)");
@@ -187,7 +165,6 @@ test("a comment is hidden with a written reason, then restored", async ({ page, 
     await expect(page.getByText("Commentaire masqué").first()).toBeVisible();
     await expect(dialog).toHaveCount(0);
 
-    // the decision is in the history; restoring it there
     await page.goto(`/moderation/market?status=actioned&type=pcomment&t=pcomment&id=${id}`);
     const kase = page.getByTestId("report-case");
     await expect(kase).toBeVisible({ timeout: 20_000 });
@@ -199,7 +176,6 @@ test("a comment is hidden with a written reason, then restored", async ({ page, 
     await page.getByTestId("decision-confirm").click();
     await expect(page.getByText("Commentaire rétabli").first()).toBeVisible();
   } finally {
-    // the author takes the test comment away again (idempotent)
     await request.delete(`${API_ORIGIN}/api/v1/market/comments/${id}`, {
       headers: { Authorization: `Bearer ${author}` },
     });
@@ -226,13 +202,11 @@ test("products to check: the queue, one product, each decision to its confirmati
   await expect(page.getByTestId("review-store")).toBeVisible();
   const name = await kase.locator("h2").first().innerText();
 
-  // approving: the note is optional
   await page.getByTestId("decide-approve").click();
   await expect(page.getByTestId("decision-dialog")).toContainText("Approuver ce produit");
   await expect(page.getByTestId("decision-confirm")).toBeEnabled();
   await page.getByTestId("decision-dialog").getByRole("button", { name: "Annuler" }).click();
 
-  // refusing: the store reads the reason, so it is required
   await page.getByTestId("decide-refuse").click();
   const dialog = page.getByTestId("decision-dialog");
   await expect(dialog).toContainText("Raison écrite (obligatoire)");
@@ -243,13 +217,11 @@ test("products to check: the queue, one product, each decision to its confirmati
   await expect(page.getByTestId("decision-confirm")).toBeEnabled();
   await dialog.getByRole("button", { name: "Annuler" }).click();
 
-  // taking it down: cannot be undone, said before anything is sent
   await page.getByTestId("decide-takeDown").click();
   await expect(page.getByTestId("decision-dialog")).toContainText("ne peut pas être annulée");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("decision-dialog")).toHaveCount(0);
 
-  // the link opens the same product
   await page.reload();
   await expect(page.getByTestId("review-case").locator("h2").first()).toHaveText(name);
   await expectNoLabels(page);

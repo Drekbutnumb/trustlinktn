@@ -1,7 +1,3 @@
-/**
- * The three rules under the new password (drawing npwRules): red with a cross until met, then
- * green with a check. The sign-up page's rule rows, at the sign-in drawing's size.
- */
 import { useTranslations } from "next-intl";
 
 import { Icon, VisuallyHidden } from "@/components/ui";

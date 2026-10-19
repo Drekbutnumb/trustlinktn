@@ -11,15 +11,9 @@ import { cn } from "@/lib/utils";
 
 import styles from "../verify.module.css";
 
-/** `resolved_from`: the pasted link was a listing whose public page names its seller. */
 export type ResolvedFrom = NonNullable<StoreLookup["resolved_from"]>;
-/** `unresolved`: why a listing or a share link was not matched to a store. */
 export type UnresolvedWhy = NonNullable<StoreLookup["unresolved"]>;
 
-/**
- * "Annonce de <seller>", above the report: the pasted link was a marketplace listing (or a share
- * link) whose public page names its seller, and the report under it is that seller's page.
- */
 export function ListingFrom({ from, seller }: { from: ResolvedFrom; seller: string }) {
   const t = useTranslations("verify.listing");
   const format = useFormatter();
@@ -36,10 +30,6 @@ export function ListingFrom({ from, seller }: { from: ResolvedFrom; seller: stri
   );
 }
 
-/**
- * A listing or a share link that could not be matched to a store, worded as a fact (why), with
- * what to do instead: paste the seller's page, or send a screenshot.
- */
 export function LinkUnresolved({
   why,
   signedIn,

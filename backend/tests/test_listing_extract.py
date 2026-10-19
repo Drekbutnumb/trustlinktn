@@ -1,5 +1,3 @@
-"""What a listing's public page says about its seller (recorded pages, no network)."""
-
 from pathlib import Path
 
 from app.services.listing_seller.extract import seller_on_page
@@ -16,13 +14,11 @@ def test_tayara_shop_listing_names_its_shop():
     found = seller_on_page("tayara", page("tayara_shop.html"), "66f1a2b3c4d5e6f708192a3b")
     assert found.state == "found"
     assert found.seller_url == f"https://www.tayara.tn/shop/{SHOP_ID}/"
-    assert found.name == "Maison Yasmine Déco"  # a shop's own name, as the page shows it
-    # The page also carries the shop's phone and e-mail: never read, never kept.
+    assert found.name == "Maison Yasmine Déco"
     assert "98000111" not in repr(found) and "@" not in repr(found)
 
 
 def test_tayara_link_in_the_listing_text_is_never_taken():
-    # The description points at another shop: only the platform's own seller data counts.
     found = seller_on_page("tayara", page("tayara_shop.html"))
     assert "atelier-voisin" not in (found.seller_url or "")
 
@@ -46,14 +42,14 @@ def test_tayara_without_listing_data_reads_the_one_shop_link():
         None,
     )
     two = html.replace("</main>", '<a href="/shop/another-shop/">Une autre</a></main>')
-    assert seller_on_page("tayara", two).state == "hidden"  # two shops: never guessed
+    assert seller_on_page("tayara", two).state == "hidden"
 
 
 def test_facebook_listing_that_shows_its_seller():
     found = seller_on_page("facebook", page("facebook_seller.html"))
     assert found.state == "found"
     assert found.seller_url == "https://www.facebook.com/profile.php?id=100071234567890"
-    assert found.name is None  # a person's profile: the name is never kept
+    assert found.name is None
 
 
 def test_facebook_page_seller_keeps_the_page_name():
@@ -68,7 +64,6 @@ def test_facebook_listing_that_hides_its_seller():
 
 
 def test_facebook_profile_link_in_the_text_is_never_taken():
-    # Without the listing data only the page's own seller link counts, never the description's.
     html = page("facebook_seller.html").split('<script type="application/json"')[0]
     found = seller_on_page("facebook", html)
     assert found.seller_url == "https://www.facebook.com/profile.php?id=100071234567890"

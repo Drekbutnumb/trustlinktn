@@ -1,8 +1,3 @@
-/**
- * The constants of src/components/motion/easing.ts must equal their tokens in
- * src/styles/tokens.css: CSS transitions read the tokens, `motion` transitions read the numbers,
- * and both must move alike.
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 

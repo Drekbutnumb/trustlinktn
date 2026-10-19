@@ -15,10 +15,6 @@ import { CarrierFacts } from "./CarrierFacts";
 import { Representatives } from "./Representatives";
 import { ActiveChip, CodeField, Field } from "../lists/parts";
 
-/**
- * A delivery company, opened or new: its name, website and "active" (hidden from new reports when
- * off), the facts everyone sees, its representatives, and its history in the log.
- */
 export function CarrierEditor({
   carrier,
   codes,
@@ -59,7 +55,6 @@ export function CarrierEditor({
     setBusy(true);
     setError(null);
     try {
-      // An empty website clears it ("" is stored); a new company without one sends none.
       const body = isNew && !clean.website ? { ...patch, website: undefined } : patch;
       const saved = await saveCarrier(isNew ? code : carrier.code, body);
       toast.success(isNew ? t("created", { name: saved.name }) : t("saved", { name: saved.name }));

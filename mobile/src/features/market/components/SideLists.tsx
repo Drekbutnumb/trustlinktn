@@ -1,8 +1,3 @@
-/**
- * The website's right column of the Marché, at the end of the phone's list: signed in, my questions
- * to stores, what I opened lately, the ways to my saved things and saved searches; for everyone,
- * "Acheter ici, c'est" (three facts).
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -116,7 +111,6 @@ export function SideLists({ onOpen, round }: { onOpen: (id: string) => void; rou
   );
 }
 
-/** "Acheter ici, c'est": paid at delivery, every order leaves a trace, the same level for all. */
 export function BuyFacts() {
   const t = useTranslations("market.buy");
   return (
@@ -132,7 +126,6 @@ export function BuyFacts() {
           </Text>
         </Text>
       ))}
-      {/* every verified store that chose to be listed, both kinds side by side */}
       <Pressable
         accessibilityRole="link"
         testID="market-directory"

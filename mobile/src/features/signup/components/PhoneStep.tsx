@@ -1,10 +1,3 @@
-/**
- * Step 1, the number (website steps/PhoneStep.tsx, drawing "Votre numéro"): the +216 box with
- * the flag, the number typed as `22 123 456`, "Numéro complet" once it has 8 digits. The red
- * "Recevoir le code par SMS" sits in the screen's footer (`PhoneFooter`), above the keyboard;
- * the keyboard's "send" key sends too. Errors come from `POST /auth/signup/start`
- * (`phone_not_tunisian`, `invalid_identifier`, `rate_limited` with its countdown).
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useRef } from "react";
 import { TextInput, View } from "react-native";
@@ -19,7 +12,6 @@ import { useSignupFlow } from "../useSignupFlow";
 import { secondsUntil, useNow } from "../web/hooks/useNow";
 import { StepError, TextLink, useForwardIcon } from "./parts";
 
-/** Ready to send: a full number, nothing on its way, no rate-limit wait running. */
 function usePhoneReady(): boolean {
   const { state, derived } = useSignupFlow();
   const now = useNow();
@@ -37,7 +29,6 @@ export function PhoneStep() {
   const ready = usePhoneReady();
   const inputRef = useRef<TextInput>(null);
 
-  // Opens ready to type (back on a number already typed: "Modifier", an expired session too).
   useEffect(() => {
     const id = setTimeout(() => inputRef.current?.focus(), 250);
     return () => clearTimeout(id);
@@ -52,7 +43,6 @@ export function PhoneStep() {
         <Text size={14} weight={700}>
           {t("label")}
         </Text>
-        {/* A phone number reads left to right in every language: +216 box first. */}
         <PhoneRow
           ref={inputRef}
           testID="signup-phone"
@@ -101,7 +91,6 @@ export function PhoneStep() {
         </View>
         <StepError code={state.phoneError} retryAt={state.rateLimitedUntil} />
       </View>
-      {/* The website's header: "Déjà un compte ? Se connecter". */}
       <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
         <Text size={14} tone="muted">
           {tHeader("haveAccount")}
@@ -116,7 +105,6 @@ export function PhoneStep() {
   );
 }
 
-/** The sticky "Recevoir le code par SMS". It looks off until the number is complete. */
 export function PhoneFooter() {
   const t = useTranslations("signup.phone");
   const { state, actions } = useSignupFlow();

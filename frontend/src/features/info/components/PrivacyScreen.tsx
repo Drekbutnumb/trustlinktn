@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 import { KEPT_FACTS, WHO_SEES, type Viewer } from "../data";
 import { FactList, InfoPage, InfoSection } from "./parts";
 
-/** How a viewer chip looks: "Personne" is the one dashed chip. */
 const VIEWER_CHIP = (v: Viewer) =>
   cn(
     "inline-flex h-6 items-center rounded-full px-2 text-[11.5px] font-bold whitespace-nowrap",
@@ -21,12 +20,6 @@ const VIEWER_CHIP = (v: Viewer) =>
         : "border border-line text-text",
   );
 
-/**
- * "Confidentialité" (`/privacy`, the footer of the drawings home, orders and post): who sees what,
- * as the hard rules say it (CLAUDE.md): the originals, the masked copies, a member's number, the
- * buyer report, a buyer's record, a store's facts record, the conversations; how it is kept; where
- * to export or delete one's data.
- */
 export function PrivacyScreen() {
   const t = useTranslations("info.privacy");
   const sections = [

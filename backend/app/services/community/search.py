@@ -1,15 +1,3 @@
-"""Search: posts (title + text), communities and directory stores.
-
-Plain PostgreSQL, no extension: a full-text match with the 'simple' configuration
-(prefix match on every word, any language) plus a substring match (catches Arabic,
-Arabizi and partial words the tokenizer splits differently). Ranked by match strength,
-then interactions / members / followers; keyset pages like the feed.
-
-Lookup-only rule: people are never searchable. A phone number is not searched at all
-(the answer says to use the phone lookup); a store link is answered with the matching
-directory store, if any, and the hint to run a store lookup.
-"""
-
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -40,14 +28,12 @@ _SIMPLE = literal_column("'simple'::regconfig")
 
 
 def terms(q: str) -> list[str]:
-    """Search words: letters/digits (any script), lowercase, at most MAX_TERMS."""
     words = [w.lower()[:MAX_TERM_CHARS] for w in _WORD.findall(q)]
     words = [w for w in words if any(ch.isalnum() for ch in w)]
     return list(dict.fromkeys(words))[:MAX_TERMS]
 
 
 def tsquery_text(words: list[str]) -> str:
-    """'word1:* & word2:*' — words are \\w only, so nothing else reaches the tsquery."""
     return " & ".join(f"{w}:*" for w in words)
 
 
@@ -61,8 +47,6 @@ def prefix_like(text: str) -> str:
 
 
 def lookup_hint(q: str) -> tuple[str | None, str | None]:
-    """-> (hint, store handle). "lookup_phone" for a phone number or a WhatsApp link,
-    "lookup_store" for a store link (with its handle when it has one)."""
     text = q.strip()
     letters = sum(ch.isalpha() for ch in text)
     digits = sum(ch.isdigit() for ch in text)
@@ -92,10 +76,10 @@ class Section:
 @dataclass
 class SearchResult:
     query: str
-    hint: str | None  # lookup_phone | lookup_store | None
-    posts: Section | None = None  # items: Post
-    communities: Section | None = None  # items: Community
-    stores: Section | None = None  # items: StoreCard
+    hint: str | None
+    posts: Section | None = None
+    communities: Section | None = None
+    stores: Section | None = None
 
 
 class SearchService:
@@ -115,8 +99,6 @@ class SearchService:
         limit: int | None = None,
         rate_key: str | None = None,
     ) -> SearchResult:
-        """One section (type=posts|communities|stores, paginated) or a preview of all
-        three (first results of each, each with its own next_cursor)."""
         if type is not None and type not in SEARCH_TYPES:
             raise ValidationFailedError(f"unknown search type: {type}", code="invalid_type")
         q = " ".join(q.split())[:MAX_QUERY_CHARS]
@@ -136,12 +118,11 @@ class SearchService:
         hint, handle = lookup_hint(q)
         out = SearchResult(query=q, hint=hint)
         wanted = (type,) if type else SEARCH_TYPES
-        if hint == "lookup_phone":  # never searched: numbers belong to the phone lookup
+        if hint == "lookup_phone":
             for name in wanted:
                 setattr(out, name, Section())
             return out
         if hint == "lookup_store":
-            # A store link: only the directory store it points to (if listed).
             for name in wanted:
                 setattr(out, name, Section())
             if "stores" in wanted and handle:
@@ -156,8 +137,6 @@ class SearchService:
         if "stores" in wanted:
             out.stores = await self._stores(viewer, q, cursor, limit)
         return out
-
-    # ----- sections -----
 
     async def _posts(
         self,
@@ -221,7 +200,6 @@ class SearchService:
         *,
         exact: bool = False,
     ) -> Section:
-        """Directory stores (opt-in, verified) by handle or link. Never other profiles."""
         name = q.strip().lstrip("@").replace(" ", "")
         if not name:
             return Section()

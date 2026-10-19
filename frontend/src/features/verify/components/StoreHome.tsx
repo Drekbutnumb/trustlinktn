@@ -10,11 +10,6 @@ import { storeHref } from "@/lib/routes";
 
 import styles from "../verify.module.css";
 
-/**
- * "Cette page fait partie de la boutique X sur TrustLinkTN": the checked page is one its verified
- * owner linked to her store (a store born here, or another page of the same store), with the way
- * to that store's page. Nothing for a store's own page or a page with no store page.
- */
 export function StoreHome({ profileId }: { profileId: string }) {
   const t = useTranslations("verify.report");
   const [home, setHome] = useState<{ slug: string; name: string } | null>(null);

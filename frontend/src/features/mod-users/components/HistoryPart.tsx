@@ -23,10 +23,6 @@ import { CopyId, SectionLabel } from "./parts";
 
 type Page = { key: string; rows: AuditRow[]; more: boolean; error: unknown };
 
-/**
- * "Journal" (admin): what staff did to this account, from the audit log (`GET /admin/audit`,
- * target = the account), newest first: who, when, the written reason the API kept.
- */
 export function HistoryPart({ userId, round }: { userId: string; round: number }) {
   const t = useTranslations("modUsers.history");
   const errorText = useErrorText();

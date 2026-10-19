@@ -1,18 +1,3 @@
-"""The notices "your store's verification ends soon" and "it ended" (`store.verification_ending`,
-`store.verification_lapsed`).
-
-A store verified by a code on its page elsewhere keeps that status `ownership_valid_days` (90);
-then it has a buyer's rights only until the owner verifies it again (services/ownership.py: a new
-check of the same store extends the same period). A store born here never ends (`native`) and is
-never told.
-
-An hourly check writes the outbox row `store.verification_notice` of a period whose end comes
-within `ownership_ending_notice_days` (stage `ending`) or came less than
-`ownership_lapsed_notice_hours` ago (stage `lapsed`), once per period, end date and stage (the rows
-are the memory). The row's handler checks the period again (verified again meanwhile: the end date
-moved, nobody is told) and tells the owner; the notice opens the new-store page (/setup).
-"""
-
 import math
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -30,12 +15,10 @@ KIND_ENDING = "store.verification_ending"
 KIND_LAPSED = "store.verification_lapsed"
 ROW = "store.verification_notice"
 STAGES = {"ending": KIND_ENDING, "lapsed": KIND_LAPSED}
-NATIVE = "native"  # a store born here: its verification never ends
+NATIVE = "native"
 
 
 async def queue_verification_notices(session: AsyncSession, *, now: datetime | None = None) -> int:
-    """The hourly check: writes the rows of the periods ending soon or just ended, not told yet.
-    How many rows."""
     now = now or datetime.now(UTC)
     ahead = int(await get_setting(session, "ownership_ending_notice_days"))
     behind = int(await get_setting(session, "ownership_lapsed_notice_hours"))
@@ -83,7 +66,6 @@ async def queue_verification_notices(session: AsyncSession, *, now: datetime | N
 
 
 def days_left(valid_until: datetime, now: datetime) -> int:
-    """Whole days until the end, at least 1 while it has not ended."""
     return max(1, math.ceil((valid_until - now).total_seconds() / 86400))
 
 
@@ -95,8 +77,6 @@ async def notify_verification(
     *,
     now: datetime | None = None,
 ) -> bool:
-    """The row's handler: tells the owner if the period still ends (or ended) on that date. True
-    when told."""
     if stage not in STAGES:
         return False
     try:
@@ -111,9 +91,9 @@ async def notify_verification(
         or period.verification_kind == NATIVE
         or period.valid_until != end
     ):
-        return False  # gone, handed over, or verified again (the end moved)
+        return False
     if (stage == "ending") != (period.valid_until > now):
-        return False  # an "ending" row that ran after the end: the "lapsed" row tells it
+        return False
     user = await session.get(User, period.user_id)
     if user is None or user.status != "active":
         return False

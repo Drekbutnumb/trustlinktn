@@ -30,7 +30,6 @@ jest.mock("@/lib/storage", () => ({
   removeItem: (key: string) => void mockStore.delete(key),
 }));
 
-// read at call time (the module is imported before these values exist)
 jest.mock("expo-constants", () => ({
   __esModule: true,
   get default() {
@@ -41,7 +40,6 @@ jest.mock("@/lib/runtime", () => ({ inExpoGo: () => mockEnv.expoGo }));
 
 jest.mock("@/lib/api", () => ({
   api: { POST: jest.fn(), DELETE: jest.fn(), GET: jest.fn() },
-  // the calls below resolve with the data itself
   unwrap: (call: Promise<unknown>) => call,
 }));
 
@@ -88,7 +86,6 @@ beforeEach(() => {
   del.mockResolvedValue(undefined);
 });
 
-// the development log's lines ("[push] not registered: …") stay out of the test output
 const info = jest.spyOn(console, "info").mockImplementation(() => undefined);
 
 afterAll(() => {
@@ -106,7 +103,6 @@ describe("which build gets pushes", () => {
       "noProjectId",
     );
     expect(pushBlocker({ platform: "android", expoGo: false, projectId: PROJECT })).toBeNull();
-    // Expo Go on iOS still gets remote pushes
     expect(pushBlocker({ platform: "ios", expoGo: true, projectId: PROJECT })).toBeNull();
   });
 
@@ -216,12 +212,10 @@ describe("registerThisPhone", () => {
     });
     expect(mockStore.get("tl_push_asked")).toBe("1");
 
-    // the same account again during this run: nothing sent
     N.getPermissionsAsync.mockResolvedValue({ granted: true, canAskAgain: true });
     expect(await registerThisPhone({ userId: "u1", channel, wanted })).toBe("kept");
     expect(post).toHaveBeenCalledTimes(1);
 
-    // another account signs in on the phone: the token moves to it
     expect(await registerThisPhone({ userId: "u2", channel, wanted })).toBe("registered");
     expect(post).toHaveBeenCalledTimes(2);
   });

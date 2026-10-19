@@ -29,12 +29,6 @@ import {
 } from "../data";
 import { useErrorText } from "./words";
 
-/**
- * Link one member of the group to another identifier a moderator knows of (a number, a store
- * link: added if new), with a written reason. A moderator's link merges the two groups (their
- * scores are computed again); it is kept in both groups' history and the audit log.
- * Give it a new `key` each time it opens, so the fields start empty.
- */
 export function LinkDialog({
   open,
   onOpenChange,

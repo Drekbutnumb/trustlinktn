@@ -1,13 +1,5 @@
 "use client";
 
-/**
- * Step 2, the SMS code (drawing: "Le code reçu par SMS"). Six boxes drawn over one transparent
- * input: typing, pasting and the phone's one-time-code autofill all land in the same field, and
- * the flow sends the code by itself at the 6th digit. States: checking (spinner), wrong (red
- * boxes, shake, attempts left), locked (a new code is needed), ok ("Numéro confirmé"). Below:
- * the expiry clock and "Renvoyer", available 60 s after a send. A number that already has an
- * account gets the sign-in notice in their place.
- */
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 
@@ -98,7 +90,6 @@ export function CodeStep() {
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
-          // The SMS was just sent: the field is ready to type or paste into.
           autoFocus
           value={code}
           readOnly={readOnly}
@@ -187,7 +178,6 @@ function CodeStatus({
     case "wrong":
       return (
         <span
-          // A new attempt pops again.
           key={attemptsLeft}
           className={cn(styles.pop, "flex items-center gap-2 font-bold text-red-text")}
         >

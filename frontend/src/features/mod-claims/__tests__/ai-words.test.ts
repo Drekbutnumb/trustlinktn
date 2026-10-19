@@ -1,10 +1,3 @@
-/**
- * The words of the AI checks' results and of the brief's timeline, summary and plain reading
- * (data.ts + messages/mod-claims.json): every code the backend writes has words in fr, ar and en,
- * every message formats with the values the page gives it (plurals, selects, percents), and a
- * check or a line without a known code falls back to the API's text. Label words are never
- * repeated: their count is enough.
- */
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
@@ -35,8 +28,6 @@ type T = (key: string, values?: Record<string, string | number>) => string;
 function translator(locale: Locale, namespace: string): T {
   return createTranslator({
     locale,
-    // Cast: next-intl types `messages` as the fr.json shape (keys.test.ts checks the three
-    // catalogs have the same keys).
     messages: catalogs[locale] as unknown as typeof fr,
     namespace: namespace as "modClaims",
     onError: (error) => {
@@ -55,7 +46,6 @@ const words: CheckWords = {
   problem: (code, values) => `${code}[${values.account_days ?? values.strikes ?? ""}]`,
 };
 
-/** Values like the backend's, for every result code (checks.py). */
 const SAMPLES: Record<string, Record<string, unknown>> = {
   target_found: { target: "profile", files: 2 },
   target_not_found: { target: "phone" },
@@ -157,7 +147,7 @@ describe("the checks' results", () => {
           const values = checkValues(SAMPLES[code] ?? {}, words);
           const text = t(`details.${check}.${code}`, values);
           expect(text, `${locale}: ${check}.${code}`).not.toMatch(/[{}]/);
-          expect(text).not.toContain("xxx"); // a label word is never repeated
+          expect(text).not.toContain("xxx");
         }
       }
       for (const p of REPORTER_PROBLEMS) {

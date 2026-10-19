@@ -1,14 +1,3 @@
-"""The locker "Mes preuves": the purchases of an account and the files kept in them.
-
-A purchase is an order of hers (a Marché order or an order-book order: its store and day come from
-the order), or a purchase outside the platform (a store link and / or a few words, the day). A
-store keeps the files of its own orders the same way (`side` store: its packing videos). Files are
-the account's evidence rows: kept here before any problem, attached to a claim later in one tap
-(`files(usable_only=True)` lists the ones a claim may take). Private: only the account reads its
-locker (and staff, through the claims a file joins). Removing a purchase or a file takes it out of
-the locker only: the evidence stays, and a claim it joined keeps it.
-"""
-
 import asyncio
 import uuid
 from datetime import UTC, date, datetime
@@ -59,7 +48,6 @@ from app.services.proofs.keep import keep_files, purchase_for_order
 from app.services.redaction import VIEW_URL_TTL
 from app.services.settings import get_setting
 
-# The picker lists this many files at most (the newest purchases first).
 PICKER_MAX = 200
 
 
@@ -69,8 +57,6 @@ class ProofLockerService:
         self.s3_public = s3_public
         self.bucket = bucket
         self.crypto = crypto
-
-    # ---------- the reference ----------
 
     async def reference(self) -> ProofReferenceOut:
         kinds = await get_setting(self.s, "proof_recording_kinds")
@@ -87,12 +73,9 @@ class ProofLockerService:
             note_max_chars=await int_setting(self.s, "proof_note_max_chars"),
         )
 
-    # ---------- reading ----------
-
     async def mine(
         self, user: User, *, side: str = "buyer", cursor: str | None = None, limit: int = 20
     ) -> ProofPurchasePageOut:
-        """The account's purchases on `side`, the newest first (keyset paging)."""
         check_side(side)
         stmt = select(ProofPurchase).where(
             ProofPurchase.user_id == user.id,
@@ -129,7 +112,6 @@ class ProofLockerService:
         return (await self.build(user, [await self._purchase(user, purchase_id)]))[0]
 
     async def for_order(self, user: User, order_id: uuid.UUID, side: str) -> OrderProofsOut:
-        """What the account keeps for one of its orders (the order page's block)."""
         check_side(side)
         order = await order_of(self.s, user, order_id, side)
         purchase = await self.s.scalar(
@@ -151,8 +133,6 @@ class ProofLockerService:
         kinds: list[str] | None = None,
         images_only: bool = False,
     ) -> list[PickableFileOut]:
-        """Every file of the locker (both sides), the newest purchases first: the claim window's
-        and Vérifier's "Depuis mes preuves". `usable_only`: the ones a claim may still take."""
         purchases = list(
             await self.s.scalars(
                 select(ProofPurchase)
@@ -183,11 +163,7 @@ class ProofLockerService:
                     return out
         return out
 
-    # ---------- writing ----------
-
     async def _store_of(self, store_url: str) -> tuple[str, uuid.UUID | None]:
-        """A store link as kept (its canonical form) and the store on record, if any.
-        `422 not_a_store` when the link is not a store's page."""
         try:
             parsed = parse_profile_url(store_url)
         except NormalizationError as exc:
@@ -212,13 +188,6 @@ class ProofLockerService:
         return day
 
     async def create(self, user: User, body: ProofPurchaseIn) -> ProofPurchaseOut:
-        """A purchase of an order of the account (the same one again when it exists: "Garder une
-        preuve" twice opens the same purchase), or a purchase outside: a store link and / or a few
-        words, the day (today by default). Files already uploaded can be kept at once.
-
-        `404 order_not_found`, `422 order_required` (a store's side needs its order), `422
-        store_or_label_required`, `422 not_a_store`, `422 invalid_date`, the files' errors
-        (`keep.keep_files`)."""
         side = check_side(body.side)
         label_max = await int_setting(self.s, "proof_label_max_chars")
         note_max = await int_setting(self.s, "proof_note_max_chars")
@@ -260,8 +229,6 @@ class ProofLockerService:
     async def update(
         self, user: User, purchase_id: uuid.UUID, fields: dict[str, Any]
     ) -> ProofPurchaseOut:
-        """Changes the fields sent (null clears one). The store and the day of an order's purchase
-        come from the order: `422 fixed_by_order`."""
         purchase = await self._purchase(user, purchase_id, lock=True)
         if purchase.order_id is not None and ({"store_url", "purchased_on"} & fields.keys()):
             raise ValidationFailedError(
@@ -292,8 +259,6 @@ class ProofLockerService:
         return (await self.build(user, [purchase]))[0]
 
     async def remove(self, user: User, purchase_id: uuid.UUID) -> None:
-        """Takes the purchase and its files out of the locker. The files stay the account's
-        evidence (a claim they joined keeps them; they can be kept again elsewhere)."""
         purchase = await self._purchase(user, purchase_id, lock=True)
         now = datetime.now(UTC)
         purchase.removed_at = now
@@ -332,8 +297,6 @@ class ProofLockerService:
         await self.s.refresh(purchase)
         return (await self.build(user, [purchase]))[0]
 
-    # ---------- building ----------
-
     def _presign(self, keys: list[str]) -> list[str]:
         return [
             self.s3_public.generate_presigned_url(
@@ -343,7 +306,6 @@ class ProofLockerService:
         ]
 
     async def build(self, user: User, purchases: list[ProofPurchase]) -> list[ProofPurchaseOut]:
-        """The purchases with their live files, a fixed number of queries for the whole page."""
         if not purchases:
             return []
         ids = [p.id for p in purchases]

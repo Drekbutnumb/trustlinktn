@@ -12,12 +12,10 @@ import { cn } from "@/lib/utils";
 import { followStore } from "../api";
 import { ReportPicker } from "./Report";
 
-/** "En parler dans une communauté": the home's composer opens with the product joined. */
 export function communityShareHref(productId: string): string {
   return `${ROUTES.home}?feed=community&share=${encodeURIComponent(productId)}`;
 }
 
-/** Copies the product's own address (`/products/<id>`); true when the browser allowed it. */
 export async function copyProductLink(productId: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(`${window.location.origin}${productHref(productId)}`);
@@ -30,11 +28,6 @@ export async function copyProductLink(productId: string): Promise<boolean> {
 const ITEM =
   "flex min-h-9 w-full items-center rounded-md border-0 bg-transparent px-2.5 py-1.5 text-start text-[13.5px] font-semibold text-text no-underline hover:bg-panel2";
 
-/**
- * The ⋯ of a Marché card (drawing home-desktop): "En parler dans une communauté", "Copier le
- * lien", "Suivre <boutique>" and "Signaler ce produit". Following and reporting need an account;
- * the store's own product offers neither.
- */
 export function CardMenu({
   productId,
   store,
@@ -56,7 +49,6 @@ export function CardMenu({
   const [copied, setCopied] = useState(false);
   const [follows, setFollows] = useState<boolean | null>(null);
   const ref = useRef<HTMLDivElement | null>(null);
-  // The menu keeps its view while it closes (the trigger resets it on the next open).
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, ref);
   const menu = usePresence(open);

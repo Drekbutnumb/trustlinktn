@@ -1,19 +1,3 @@
-"""What waits for me in my disputes: one rule for the left menu's badge (`GET /me/counters`
-`disputes_to_answer`), the tile "À vous" of Mes litiges (`GET /me/claims/counts` `to_answer`) and
-the disputes of "À vous" (`GET /me/todo`), so the three never disagree.
-
-My claims are the ones I filed and the ones I answer for (`my_claims`). A claim is one move at most,
-the first that applies:
-
-- `dispute_proposal`: the other side proposed a settlement (an open claim): it waits for my answer;
-- `dispute_late`: the claim closed as "Not answered" and my late first answer is still possible
-  (the reported side, no newer claim of the reporter in the way: `claims.claim_turns`);
-- `dispute_evidence`: a moderator asked me (the reporter) for more evidence while it is in review;
-- `dispute_turn`: it is my turn and I have a turn left (services/turns.py).
-
-An ajout alone is never a move.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -32,15 +16,14 @@ from app.services.parties import candidate_target_ids, party_role
 @dataclass(frozen=True)
 class DisputeMove:
     claim: Claim
-    role: str  # claimant | respondent
-    kind: str  # dispute_proposal | dispute_late | dispute_evidence | dispute_turn
+    role: str
+    kind: str
     thread: turns.ThreadTurns
     turn: turns.TurnInfo
-    proposal_at: datetime | None  # dispute_proposal: when the other side proposed
+    proposal_at: datetime | None
 
 
 async def my_claims(session: AsyncSession, user: User) -> list[tuple[Claim, str]]:
-    """(claim, my role) for every claim I filed or answer for, without duplicates."""
     filed = await session.scalars(select(Claim).where(Claim.claimant_user_id == user.id))
     mine: dict[uuid.UUID, tuple[Claim, str]] = {c.id: (c, "claimant") for c in filed}
     for c in await session.scalars(select(Claim).where(candidate_target_ids(user))):
@@ -50,7 +33,6 @@ async def my_claims(session: AsyncSession, user: User) -> list[tuple[Claim, str]
 
 
 def _may_wait(claim: Claim, role: str) -> bool:
-    """A claim where a move of mine is possible at all (the others are skipped unread)."""
     return (
         claim.status in OPEN_STATUSES
         or (claim.status == "submitted" and claim.more_evidence_requested_at is not None)
@@ -61,7 +43,6 @@ def _may_wait(claim: Claim, role: str) -> bool:
 async def dispute_moves(
     session: AsyncSession, user: User, mine: list[tuple[Claim, str]] | None = None
 ) -> list[DisputeMove]:
-    """My moves, in the order of `my_claims` (pass `mine` when it is already read)."""
     claims = mine if mine is not None else await my_claims(session, user)
     live = [(c, role) for c, role in claims if _may_wait(c, role)]
     if not live:

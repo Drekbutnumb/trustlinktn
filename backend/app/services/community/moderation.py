@@ -1,25 +1,3 @@
-"""Community safety: content reports and the moderators' content queue.
-
-- Members report a post or comment (one report per member and target, never their own
-  content). When `community_reports_to_hide` different accounts (each at least
-  `community_report_min_account_days` old, not the author) have open reports on it, the
-  content is hidden until a moderator decides (auto-hidden: status hidden, removed_by
-  null). The AI files reports too (source "ai", report_from_ai): they never hide anything.
-- An animateur (animateurs.py) hides content the same way, until a moderator decides: status
-  hidden, removed_by null, and an open report with source "animateur". Dismiss and restore
-  bring it back, remove / hide are the moderator's own decisions.
-- Moderators work a queue of reported content (one item per target, oldest first) and
-  decide: remove | hide | restore | dismiss. Every decision closes the open reports,
-  is audited, notifies the author (codes only) and the reporters.
-- Conflict of interest: nobody decides on their own content.
-
-- The Marché (CAT-8): a product's comment (`pcomment`) is reported and auto-hidden the same way;
-  a product (`product`) is reported too, but reports never hide it: a moderator decides (the
-  staff queue of those is catalogue/market_moderation.py).
-
-Reports and removals never touch trust tiers, store facts or ratings.
-"""
-
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -57,17 +35,9 @@ ReportTargetType = Literal["post", "comment", "pcomment", "product"]
 DecisionAction = Literal["remove", "hide", "restore", "dismiss"]
 QueueStatus = Literal["open", "actioned", "dismissed"]
 TARGET_TYPES = ("post", "comment")
-REPORT_TARGET_TYPES = ("post", "comment", "pcomment", "product")  # what a member can report
+REPORT_TARGET_TYPES = ("post", "comment", "pcomment", "product")
 AUTO_HIDDEN_REASON = "Hidden after several reports, waiting for a moderator."
-_NOTE_MIN = 5  # written reason for remove / hide ("other" reports need a note too)
-
-# Inbox kinds written here (payloads: ids and codes only):
-#   content.removed          your post/comment was removed (target_type, target_id, post_id,
-#                            reason_code)
-#   content.hidden           your post/comment was hidden (same + auto: true when hidden
-#                            by reports, waiting for a moderator)
-#   content.restored         your post/comment is visible again
-#   content.report_decided   a report you filed was decided (outcome actioned|dismissed)
+_NOTE_MIN = 5
 
 
 class ConflictError(AppError):
@@ -78,7 +48,7 @@ class ConflictError(AppError):
 @dataclass
 class ReportResult:
     report: ContentReport
-    content_hidden: bool  # the content is hidden now (this report reached the threshold)
+    content_hidden: bool
 
 
 @dataclass
@@ -90,39 +60,32 @@ class ReasonCount:
 
 @dataclass
 class QueueItem:
-    """One reported post or comment with everything a moderator needs to decide."""
-
     target_type: str
     target: Post | Comment
-    post: Post  # the post itself, or the post a comment belongs to
+    post: Post
     community: Community
     author: User | None
-    store: Profile | None  # posted as a store
-    reports: list[ContentReport]  # the reports shown (queue status), oldest first
+    store: Profile | None
+    reports: list[ContentReport]
     reasons: list[ReasonCount]
     media: list[Media] = field(default_factory=list)
-    author_recent_removals: int = 0  # removed by moderators within the removal window
+    author_recent_removals: int = 0
     can_decide: bool = True
-    cannot_decide_reason: str | None = None  # own_content
-    # The author deleted it, even if a moderator's removal took it over since: never restored.
+    cannot_decide_reason: str | None = None
     author_deleted: bool = False
 
     @property
     def removed_by(self) -> Literal["author", "moderator"] | None:
-        """author | moderator, for removed content (the author: a delete, or the account's
-        deletion); None when it is not removed."""
         if self.target.status != "removed":
             return None
         return "author" if self.target.removed_by == self.target.author_user_id else "moderator"
 
     @property
     def auto_hidden(self) -> bool:
-        """Hidden and waiting for a moderator (by member reports or by an animateur)."""
         return self.target.status == "hidden" and self.target.removed_by is None
 
     @property
     def hidden_by(self) -> str | None:
-        """reports | animateur | moderator, for hidden content; None when it is not hidden."""
         if self.target.status != "hidden":
             return None
         if self.target.removed_by is not None:
@@ -173,11 +136,9 @@ async def load_target(
     lock: bool = False,
     reportable: bool = False,
 ) -> Post | Comment:
-    """A post or a comment (what the staff queue decides on); with `reportable`, also what a member
-    can report: a product's comment (`pcomment`) or a product (`product`) of the Marché."""
     models: dict[str, Any] = {"post": Post, "comment": Comment}
     if reportable:
-        from app.models.catalogue import Product, ProductComment  # (a shared table: no cycle)
+        from app.models.catalogue import Product, ProductComment
 
         models |= {"pcomment": ProductComment, "product": Product}
     model = models.get(target_type)
@@ -197,7 +158,6 @@ async def load_target(
 async def reported_by(
     session: AsyncSession, user_id: uuid.UUID | None, target_type: str, ids: list[uuid.UUID]
 ) -> set[uuid.UUID]:
-    """Targets among `ids` the user already reported (viewer flag "reported")."""
     if user_id is None or not ids:
         return set()
     return set(
@@ -218,9 +178,6 @@ async def report_from_ai(
     reason_code: str,
     note: str | None = None,
 ) -> ContentReport | None:
-    """An AI flag as a report in the moderators' queue (source "ai"). Never hides the
-    content. One open AI report per target and reason (None when it already exists).
-    Unknown reason codes are filed as "other"."""
     reason = await session.get(ContentReportReason, reason_code)
     code = reason.code if reason is not None and reason.active else "other"
     exists = await session.scalar(
@@ -252,7 +209,6 @@ def _post_id(target: Post | Comment) -> uuid.UUID:
 
 
 def _author_id(target: Any) -> uuid.UUID:
-    """Who wrote it (a comment, a post) or whose it is (a product of a store's owner)."""
     return target.owner_user_id if hasattr(target, "owner_user_id") else target.author_user_id
 
 
@@ -260,8 +216,6 @@ class ContentModerationService:
     def __init__(self, session: AsyncSession, redis: Redis | None = None):
         self.s = session
         self.redis = redis
-
-    # ---------- reasons ----------
 
     async def reasons(self) -> list[ContentReportReason]:
         return list(
@@ -277,8 +231,6 @@ class ContentModerationService:
         if reason is None or not reason.active:
             raise ValidationFailedError("unknown report reason", code="invalid_reason")
         return reason
-
-    # ---------- members: report ----------
 
     async def report(
         self,
@@ -328,12 +280,10 @@ class ContentModerationService:
         return ReportResult(report, hidden)
 
     async def hide_if_reports_pile_up(self, target_type: str, target: Post | Comment) -> bool:
-        """Hides the content when enough member reports are already open on it (used when an
-        animateur takes back a hide: reports that came in meanwhile still count)."""
         return await self._auto_hide(target_type, target)
 
     async def _auto_hide(self, target_type: str, target: Any) -> bool:
-        if target.status != "visible" or target_type == "product":  # a product: a moderator decides
+        if target.status != "visible" or target_type == "product":
             return False
         needed = int(await get_setting(self.s, "community_reports_to_hide"))
         if needed <= 0:
@@ -364,8 +314,6 @@ class ContentModerationService:
         await self.s.flush()
         return True
 
-    # ---------- moderators: queue ----------
-
     async def stats(self) -> QueueStats:
         r = ContentReport
         rows = (
@@ -375,8 +323,6 @@ class ContentModerationService:
                 .group_by(r.target_type, r.target_id)
             )
         ).all()
-        # Auto-hidden content always waits for a moderator (a decision un-hides it or
-        # sets removed_by), so this is also "hidden and waiting".
         auto = 0
         for model in (Post, Comment):
             auto += (
@@ -404,11 +350,9 @@ class ContentModerationService:
         cursor: str | None = None,
         limit: int = 20,
     ) -> tuple[list[QueueItem], str | None]:
-        """Reported content, one item per target. Open: oldest report first (FIFO).
-        Actioned / dismissed (history): latest decision first."""
         self._staff(viewer)
         r = ContentReport
-        where = [r.status == status, r.target_type.in_(TARGET_TYPES)]  # the Marché has its own
+        where = [r.status == status, r.target_type.in_(TARGET_TYPES)]
         if source:
             where.append(r.source == source)
         if target_type:
@@ -439,7 +383,6 @@ class ContentModerationService:
         return items, next_cursor
 
     async def item(self, viewer: User, target_type: str, target_id: uuid.UUID) -> QueueItem:
-        """One target with ALL its reports (any status): the moderator's case view."""
         self._staff(viewer)
         await load_target(self.s, target_type, target_id)
         items = await self._items(viewer, [(target_type, target_id)], report_status=None)
@@ -451,7 +394,6 @@ class ContentModerationService:
         keys: list[tuple[str, uuid.UUID]],
         report_status: str | None,
     ) -> list[QueueItem]:
-        """Batch-loads everything for these targets (a fixed number of queries)."""
         if not keys:
             return []
         post_target_ids = [tid for tt, tid in keys if tt == "post"]
@@ -494,7 +436,6 @@ class ContentModerationService:
             else {}
         )
         removals = await self._recent_removals(author_ids)
-        # Removals a moderator took over from the author's own delete (the audit keeps that).
         taken = [
             str(t.id)
             for t in targets.values()
@@ -595,8 +536,6 @@ class ContentModerationService:
         rows = await self.s.execute(select(both.c.uid, func.count()).group_by(both.c.uid))
         return {uid: n for uid, n in rows}
 
-    # ---------- moderators: decide ----------
-
     async def decide(
         self,
         moderator: User,
@@ -639,8 +578,6 @@ class ContentModerationService:
         outcome = "actioned"
         match action:
             case "remove":
-                # The author's own delete doesn't escape a removal: the moderator takes it
-                # over (who/why), so it is told and counts toward the posting pause.
                 if previous != "removed" or by_author:
                     await self._set_status(target_type, target, "removed", moderator.id, reason)
                     await notify_user(
@@ -671,7 +608,7 @@ class ContentModerationService:
             case "dismiss":
                 if not open_reports:
                     raise ConflictError("no open reports on this content", code="no_open_reports")
-                if previous == "hidden" and target.removed_by is None:  # auto-hidden
+                if previous == "hidden" and target.removed_by is None:
                     await self._set_status(target_type, target, "visible", None, None)
                     await notify_user(self.s, target.author_user_id, "content.restored", ref)
                 outcome = "dismissed"
@@ -709,16 +646,12 @@ class ContentModerationService:
         await self.s.flush()
         return DecisionResult(target_type, target, action, previous, len(open_reports), reason_code)
 
-    # ---------- helpers ----------
-
     @staticmethod
     def _staff(user: User) -> None:
         if not is_staff(user):
             raise ForbiddenError("moderators only")
 
     async def _author_deleted(self, ref: dict[str, str]) -> bool:
-        """The author had deleted it before a moderator's removal took it over: restoring
-        would publish what the author deleted."""
         return bool(
             await self.s.scalar(
                 select(AuditLog.id)
@@ -734,7 +667,7 @@ class ContentModerationService:
 
     @staticmethod
     def _ref(target_type: str, target: Any) -> dict[str, str]:
-        if target_type in ("pcomment", "product"):  # the Marché: the product, not a post
+        if target_type in ("pcomment", "product"):
             product_id = target.product_id if target_type == "pcomment" else target.id
             return {
                 "target_type": target_type,
@@ -755,11 +688,8 @@ class ContentModerationService:
         by: uuid.UUID | None,
         reason: str | None,
     ) -> None:
-        """Status change through the core's own function, which keeps the counters of
-        visible content right (community post_count, post comment_count...). Same
-        status (e.g. a moderator hides auto-hidden content): only who/why/when change."""
-        if target_type == "pcomment":  # a product's comment: its own counters (CAT-8)
-            from app.services.catalogue.comments import set_comment_status  # (import cycle)
+        if target_type == "pcomment":
+            from app.services.catalogue.comments import set_comment_status
 
             await set_comment_status(self.s, target, status)
             return

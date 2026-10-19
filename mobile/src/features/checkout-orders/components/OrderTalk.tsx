@@ -17,15 +17,6 @@ interface Thread {
   items: ThreadItem[];
 }
 
-/**
- * The thread inside the order page (drawing orders-desktop, "Messages avec ..."; the website's
- * `OrderTalk`): the newest messages and the order's steps between them, then the message box
- * (`OrderMessageBox` of Messages: the same conversation and guards). A store's message asking to be
- * paid first carries its warning for the buyer. The first message opens the conversation; once
- * there is one, it is read again every 15 s while the screen is in front, and "Ouvrir dans
- * Messages" leads to it. An order typed in the order book for a buyer without an account has no
- * conversation: one line says so.
- */
 export function OrderTalk({
   orderId,
   them,
@@ -37,10 +28,8 @@ export function OrderTalk({
   orderId: string;
   them: string;
   store: boolean;
-  /** The order already has a message (else the first one opens the conversation). */
   hasMessages: boolean;
   canTalk: boolean;
-  /** The box's field ("Écrire un message" elsewhere on the page focuses it). */
   inputRef?: Ref<TextInput>;
 }) {
   const t = useTranslations("orders.talk");
@@ -73,7 +62,6 @@ export function OrderTalk({
     void load(c.signal);
     return () => c.abort();
   }, [hasMessages, load]);
-  // the other side's answers while the screen is in front, once there is a conversation
   useFocusEffect(
     useCallback(() => {
       if (!convId) return;
@@ -84,7 +72,6 @@ export function OrderTalk({
     }, [convId, load]),
   );
 
-  // drawing orders-desktop: "30/09 · 10:14" on a message, "mar. 29/09 21:40" on a step
   const when = (at: string, weekday?: boolean) => {
     const d = new Date(at);
     const day = format.dateTime(d, {
@@ -126,7 +113,6 @@ export function OrderTalk({
                 testID="order-message"
                 style={{ flexDirection: "row", gap: 10, paddingTop: 12, paddingBottom: 2 }}
               >
-                {/* the store's square avatar, the buyer's round one (drawing orders-desktop) */}
                 <View
                   style={{
                     width: 34,

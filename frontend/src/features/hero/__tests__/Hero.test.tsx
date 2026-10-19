@@ -8,15 +8,12 @@ import { HeroTitle } from "../components/HeroTitle";
 import { LIVE_ROTATE_MS } from "../data";
 import { renderHero } from "./render";
 
-// Router links carry `data-router-link`, so a test can tell them from a plain `<a>`.
 vi.mock("next/link", async (importOriginal) =>
   (await import("@/test/router-link")).markRouterLinks(
     await importOriginal<{ default: unknown }>(),
   ),
 );
 
-// next-intl's Link reads the current path from Next; outside the app router we pretend the
-// visitor is on the French landing page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return {
@@ -41,7 +38,6 @@ describe("Hero", () => {
     expect(heading.querySelector("br")).not.toBeNull();
     const words = container.querySelectorAll('[data-slot="underline"]');
     expect(Array.from(words, (w) => w.textContent)).toEqual(["payer", "expédier"]);
-    // The phone drawing has a plain title: the underline only exists from md.
     words.forEach((word) => expect(word).toHaveClass("max-md:after:hidden"));
   });
 
@@ -61,7 +57,6 @@ describe("Hero", () => {
     expect(
       Array.from(heading.querySelectorAll('[data-slot="underline"]'), (w) => w.textContent),
     ).toEqual(["pay", "ship"]);
-    // The full stop stays with its word in every language (messages parity: keys.test.ts).
     expect(
       Array.from(heading.querySelectorAll('[data-slot="nobreak"]'), (g) => g.textContent),
     ).toEqual(["pay.", "ship."]);
@@ -70,7 +65,6 @@ describe("Hero", () => {
   it("shows the Derja stamp and its transliteration", () => {
     renderHero(<Hero onScan={vi.fn()} />, { provider: false });
     expect(screen.getAllByText("ثبّت قبل ما تحصل").length).toBeGreaterThan(0);
-    // Latin run isolated left-to-right: its full stop stays at the end on the Arabic page.
     const latin = screen.getByText("Thabet 9bal ma tohsel.");
     expect(latin).toHaveAttribute("dir", "ltr");
     expect(latin).toHaveAttribute("lang", "aeb-Latn");
@@ -100,8 +94,6 @@ describe("Hero", () => {
 
   it("leaves 'Pourquoi ?' to the browser: a plain anchor, not the router's link", () => {
     renderHero(<Hero onScan={vi.fn()} />, { provider: false });
-    // Native fragment navigation moves the keyboard's starting point to the section; the
-    // router scrolls but leaves focus on the link, now off screen.
     expect(screen.getByRole("link", { name: "Pourquoi ?" })).not.toHaveAttribute(
       ROUTER_LINK_ATTRIBUTE,
     );

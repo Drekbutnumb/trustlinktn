@@ -1,4 +1,3 @@
-' The diagrams' shared look (the reference's UML: black on white, thin lines, a sans serif face).
 skinparam dpi 300
 skinparam shadowing false
 skinparam monochrome false
@@ -79,8 +78,6 @@ skinparam database {
   BorderColor #000000
   BackgroundColor #FFFFFF
 }
-' class diagrams keep the "C" marker, as in the reference
-' sequence diagrams: wrapped labels, no repeated participants at the bottom (as in the reference), compact
 skinparam maxMessageSize 150
 skinparam SequenceMessageAlignment left
 hide footbox

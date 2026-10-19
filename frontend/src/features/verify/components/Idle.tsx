@@ -8,7 +8,6 @@ import { HOW } from "../data";
 import styles from "../verify.module.css";
 import { MyChecks } from "./MyChecks";
 
-/** Before any check (drawing "idle"): how it works, the reader's own checks, what is never shown. */
 export function Idle({ onOpen }: { onOpen: (link: string) => void }) {
   const t = useTranslations("verify.idle");
   return (

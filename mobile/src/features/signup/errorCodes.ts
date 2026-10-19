@@ -1,9 +1,3 @@
-/**
- * The `signup.errors.<code>` codes the profile pages and the endings name: the website's list
- * (frontend/src/features/signup/components/profile/errors.ts, not shareable as is: it reads
- * next-intl). Any other code falls back to `unknown`, so a new backend code never prints a raw key.
- * Pure (no React): the hooks that turn a code into words are in errors.ts.
- */
 export const PROFILE_ERROR_CODES = [
   "full_name_invalid",
   "nickname_invalid",
@@ -29,7 +23,6 @@ export const PROFILE_ERROR_CODES = [
   "email_unavailable",
   "email_already_verified",
   "no_email",
-  // The screenshot import and its hand-over to the moderators (uploads, api map 2.4 and 6.1).
   "invalid_file_type",
   "file_too_large",
   "upload_missing",

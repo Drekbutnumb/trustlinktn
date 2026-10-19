@@ -1,25 +1,3 @@
-"""The demo's market tab, watch and stock (build map DSH-6, DSH-7, DSH-8, section 9b): what Chic
-Store's tabs "Marché" ("Les prix", "La demande", "Veille", "Hashtags") and "Produits" ("Stock",
-"Sorties") show.
-
-- **Close products.** Three products of other open stores whose names look like Chic's: Mode Sfax's
-  linen dress (cheaper than Chic's, and it just went down from 95 DT: the alert "a close product
-  went under mine" waits for the worker), Mode Sfax's linen shirt (dearer), Promo Nabeul's leather
-  bag (dearer than Chic's promotion price). Chic's dress is above the median, the shirt below.
-- **Searches.** What buyers looked for during 30 days, week by week so the hashtags' trend shows
-  (`robe` and `lin` go up), with three searches that find nothing ("robe lin grande taille",
-  "chemise lin noire", "ensemble lin deux pieces"). Words only: no account, no device.
-- **A waiting list.** Four readers wait for the beige XL of Chic's linen dress (sold out): Chic
-  sees "4", never who, and tells them all with one reception.
-- **The watch.** Chic follows Mode Sfax and Promo Nabeul; their products' events of the last days
-  (put online, a price that went down, a size back in stock) are what "Veille" lists.
-- **A release.** One scheduled product of Chic (in three days) for "Sorties"; the products put
-  online in the last days come from the Marché scene.
-
-Data first: `CLOSE_PRODUCTS`, `SEARCHES`, `WAITING` and `EVENTS` are plain rows. Invented stores,
-products and people only.
-"""
-
 import random
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -35,10 +13,9 @@ from app.services.catalogue.alerts import AlertService
 from app.services.store_market.close_alert import notify_close_cheaper, queue_close_cheaper
 
 SEED = 35
-ROBE = "Robe lin beige, coupe droite"  # Chic Store's dress (app/demo/market.py)
+ROBE = "Robe lin beige, coupe droite"
 GOVERNORATES = ["tunis", "tunis", "ariana", "sfax", "sousse", "nabeul", "bizerte"]
 
-# Products of other open stores, close to Chic's. `drop`: (old price, new price, days ago).
 CLOSE_PRODUCTS = [
     DemoProduct(
         "robe_mode",
@@ -85,7 +62,6 @@ CLOSE_PRODUCTS = [
     ),
 ]
 
-# Chic Store's product put online in three days (the "Sorties" calendar).
 SCHEDULED = DemoProduct(
     "robe_bleue",
     "chic_owner",
@@ -103,8 +79,6 @@ SCHEDULED = DemoProduct(
 )
 SCHEDULED_IN_DAYS = 3
 
-# (words, products found, category, how many times: this week, the week before, the 16 days
-# before). Words are what the Marché logs: normalised, without prices or sizes.
 SEARCHES = [
     ("robe lin", 7, "fashion", (16, 9, 12)),
     ("chemise lin", 5, "fashion", (7, 5, 7)),
@@ -114,19 +88,14 @@ SEARCHES = [
     ("telephone samsung", 3, "electronics", (8, 7, 9)),
     ("ecouteurs", 2, "electronics", (3, 2, 2)),
     ("panier osier", 1, "home", (3, 2, 1)),
-    # Searches that find nothing: "cherché, mais introuvable".
     ("robe lin grande taille", 0, "fashion", (8, 4, 2)),
     ("chemise lin noire", 0, "fashion", (5, 3, 1)),
     ("ensemble lin deux pieces", 0, "fashion", (4, 2, 1)),
 ]
 
-# Readers who wait for the beige XL of Chic's dress (sold out).
 WAITING = ["amira", "salma", "ines", "mehdi"]
 WAITING_FOR = {"size_clothes": "xl"}
 
-# Events of the followed stores' products (product name, kind, data, days ago): put online, a price
-# that went down, a size back in stock. The price drop of Mode Sfax's dress is already written by
-# its product (`drop`).
 EVENTS = [
     ("Chemise lin blanc, col classique", "back_in_stock", {"options": {"size_clothes": "l"}}, 2),
     ("Veste en jean, coupe large", "back_in_stock", {"options": {"size_clothes": "xl"}}, 2.5),
@@ -136,7 +105,6 @@ EVENTS = [
 
 
 def _moment(rng: random.Random, first: float, last: float, now: datetime) -> datetime:
-    """A moment between `first` and `last` days ago, more often in the evening."""
     days = rng.uniform(first, last)
     moment = now - timedelta(days=days)
     hour = rng.choices(range(24), weights=[1] * 8 + [3] * 8 + [6] * 4 + [8] * 4)[0]
@@ -145,9 +113,6 @@ def _moment(rng: random.Random, first: float, last: float, now: datetime) -> dat
 
 
 async def build_store_market(seeder, stores: dict[str, str]) -> None:
-    """Writes the demo's close products, searches, waiting list, follows and events, then the
-    alert (see the module docstring). Runs after the Marché, the saved page's alerts and the
-    delivery scenes: it needs Chic's, Mode Sfax's and Promo Nabeul's products."""
     s = seeder.s
     now = datetime.now(UTC)
     mode = await seeder.profile(stores["mode"])
@@ -161,7 +126,6 @@ async def build_store_market(seeder, stores: dict[str, str]) -> None:
     scheduled = await _product(seeder, SCHEDULED, {"chic_owner": chic.id})
     scheduled.release_at = now + timedelta(days=SCHEDULED_IN_DAYS)
 
-    # The history of the followed stores' products.
     by_name = {
         p.name: p
         for p in await s.scalars(select(Product).where(Product.profile_id.in_([mode.id, promo.id])))
@@ -176,12 +140,10 @@ async def build_store_market(seeder, stores: dict[str, str]) -> None:
             )
         )
 
-    # Chic follows Mode Sfax and Promo Nabeul: "Veille".
     owner = seeder.users["chic_owner"]
     for profile in (mode, promo):
         s.add(StoreFollow(user_id=owner.id, profile_id=profile.id))
 
-    # What buyers searched, week by week (a fixed random seed: the same numbers every run).
     rng = random.Random(SEED)
     searches = 0
     for words, found, category, (week, before, older) in SEARCHES:
@@ -198,15 +160,10 @@ async def build_store_market(seeder, stores: dict[str, str]) -> None:
                 )
                 searches += 1
 
-    # Four readers wait for the beige XL of Chic's dress (its stock is 0): a count, never who.
     robe = await s.scalar(select(Product).where(Product.name == ROBE))
     for name in WAITING:
         await AlertService(s).put(seeder.who(name), robe.id, WAITING_FOR)
     await s.flush()
-    # The price of Mode Sfax's dress just went down under Chic's: the alert is told once for the
-    # pair and the day. The check's row is the memory and is marked as sent (the seed truncates
-    # the outbox at the end; nothing runs in the background), and Chic's bell gets the notice now.
-    # (The history lines written above do not write the check: it is asked for here.)
     queued = await queue_close_cheaper(s, made["robe_mode"].id, Decimal("95.000"))
     await s.flush()
     rows = await s.scalars(

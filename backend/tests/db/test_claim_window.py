@@ -1,7 +1,3 @@
-"""The claim window (build map section 5, part A): CLM-1 an open dispute is said, never blocked;
-CLM-2 drafts on the account (encrypted at rest, never published); CLM-4 what is missing, per
-field, as codes (rules, so also with the AI off)."""
-
 import json
 import uuid
 from datetime import date, timedelta
@@ -33,19 +29,13 @@ async def file(api, headers, target, **extra):
 
 
 async def one_open_per_identifier(session) -> bool:
-    """Today's unique index still allows one open claim per reporter and target identifier (the
-    CLM-1 migration has not relaxed it): the same-identifier tests wait for it."""
     definition = await session.scalar(
         text("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_claims_active_pair'")
     )
     return definition is not None and "incident_date" not in definition
 
 
-# ---------- CLM-1: an open dispute is said, never blocked ----------
-
-
 async def test_another_incident_on_the_same_target_is_said_not_blocked(api, signup):
-    """The wallet and the phone number are two identifiers of one target (same cluster)."""
     headers, _ = await signup(BUYER)
     first = await file(api, headers, PHONE, incident_date=EARLIER)
     assert first.status_code == 201 and first.json()["open_dispute"] is None
@@ -66,7 +56,6 @@ async def test_the_same_day_and_order_is_a_real_double(api, signup):
     assert (await file(api, headers, PHONE, incident_date=DAY)).status_code == 201
     r = await file(api, headers, WALLET, incident_date=DAY)
     assert r.status_code == 409 and r.json()["error"]["code"] == "duplicate_claim"
-    # the same number again, same day: the same refusal
     r = await file(api, headers, PHONE, incident_date=DAY)
     assert r.status_code == 409 and r.json()["error"]["code"] == "duplicate_claim"
 
@@ -80,12 +69,11 @@ async def test_a_closed_claim_is_not_an_open_dispute(api, signup, session):
         .values(status="closed_by_moderation", visibility="private")
     )
     await session.commit()
-    r = await file(api, headers, PHONE, incident_date=DAY)  # the same day, but the first one ended
+    r = await file(api, headers, PHONE, incident_date=DAY)
     assert r.status_code == 201 and r.json()["open_dispute"] is None
 
 
 async def test_another_incident_on_the_same_identifier(api, signup, session):
-    """The same number, another day: allowed and said (needs the relaxed unique index)."""
     if await one_open_per_identifier(session):
         pytest.skip(
             "uq_claims_active_pair still allows one open claim per target (CLM-1 migration)"
@@ -138,7 +126,7 @@ async def test_open_check_before_sending(api, signup):
             f"{API}/claims/open-check", json={"target": target, **extra}, headers=headers
         )
 
-    r = await check(WALLET)  # the same target through another identifier
+    r = await check(WALLET)
     assert r.status_code == 200
     assert r.json() == {
         "open_dispute": {
@@ -149,10 +137,8 @@ async def test_open_check_before_sending(api, signup):
         },
         "duplicate": False,
     }
-    # with the day: another day is not a double, the same day is
     assert (await check(PHONE, incident_date=DAY)).json()["duplicate"] is False
     assert (await check(PHONE, incident_date=EARLIER)).json()["duplicate"] is True
-    # unknown target, a company, another reporter: nothing to say
     assert (await check({"type": "phone", "value": "55123123"})).json()["open_dispute"] is None
     assert (await check({"type": "carrier", "value": "intigo"})).json()["open_dispute"] is None
     other, _ = await signup(OTHER)
@@ -167,13 +153,10 @@ def test_same_incident_is_the_day_and_the_order():
     order = uuid.uuid4()
     earlier = Claim(incident_date=TODAY, order_id=order)
     assert is_same_incident(earlier, TODAY, order)
-    assert not is_same_incident(earlier, TODAY - timedelta(days=1), order)  # another day
-    assert not is_same_incident(earlier, TODAY, uuid.uuid4())  # another order
-    assert not is_same_incident(earlier, TODAY, None)  # one with an order, one without
+    assert not is_same_incident(earlier, TODAY - timedelta(days=1), order)
+    assert not is_same_incident(earlier, TODAY, uuid.uuid4())
+    assert not is_same_incident(earlier, TODAY, None)
     assert is_same_incident(Claim(incident_date=TODAY, order_id=None), TODAY, None)
-
-
-# ---------- CLM-2: drafts on the account ----------
 
 
 def draft_url(draft_id) -> str:
@@ -193,7 +176,7 @@ async def test_a_draft_is_saved_replaced_listed_and_deleted(api, signup):
     assert r.json()["id"] == str(draft_id) and r.json()["data"] == fields
     assert r.json()["evidence_ids"] == [] and r.json()["evidence"] == []
 
-    fields["step"] = 3  # autosave: the new state replaces the old one
+    fields["step"] = 3
     r = await api.put(draft_url(draft_id), json={"data": fields}, headers=headers)
     assert r.json()["data"]["step"] == 3
 
@@ -202,9 +185,7 @@ async def test_a_draft_is_saved_replaced_listed_and_deleted(api, signup):
 
     assert (await api.delete(draft_url(draft_id), headers=headers)).status_code == 204
     assert (await api.get(f"{API}/me/claim-drafts", headers=headers)).json() == []
-    assert (
-        await api.delete(draft_url(draft_id), headers=headers)
-    ).status_code == 204  # twice: fine
+    assert (await api.delete(draft_url(draft_id), headers=headers)).status_code == 204
 
 
 async def test_a_draft_is_encrypted_at_rest_and_private(api, signup, session):
@@ -215,7 +196,6 @@ async def test_a_draft_is_encrypted_at_rest_and_private(api, signup, session):
     row = await session.get(ClaimDraft, draft_id)
     stored = json.dumps(row.data, ensure_ascii=False)
     assert set(row.data) == {"v", "enc"} and "765" not in stored and "répond" not in stored
-    # another account neither sees it, nor writes to it, nor deletes it
     other, _ = await signup(OTHER)
     assert (await api.get(f"{API}/me/claim-drafts", headers=other)).json() == []
     r = await api.put(draft_url(draft_id), json={"data": {"x": 1}}, headers=other)
@@ -270,11 +250,9 @@ async def test_drafts_are_limited_by_settings(api, signup, session):
         ).status_code == 200
     r = await api.put(draft_url(uuid.uuid4()), json={"data": {"a": 1}}, headers=headers)
     assert r.status_code == 422 and r.json()["error"]["code"] == "too_many_drafts"
-    # replacing a draft you already have is never "one more"
     assert (
         await api.put(draft_url(first), json={"data": {"a": 2}}, headers=headers)
     ).status_code == 200
-    # a deleted draft frees a place
     await api.delete(draft_url(second), headers=headers)
     assert (
         await api.put(draft_url(uuid.uuid4()), json={"data": {"a": 1}}, headers=headers)
@@ -296,8 +274,7 @@ async def test_filing_a_claim_from_a_draft_deletes_it(api, signup, session):
     assert r.status_code == 201, r.text
     assert (await api.get(f"{API}/me/claim-drafts", headers=headers)).json() == []
     row = await session.get(ClaimDraft, draft_id)
-    assert row.removed_at is not None  # soft delete: the history stays
-    # an autosave arriving after the claim was sent must not bring the draft back
+    assert row.removed_at is not None
     r = await api.put(draft_url(draft_id), json={"data": {"t": 2}}, headers=headers)
     assert r.status_code == 409 and r.json()["error"]["code"] == "draft_closed"
 
@@ -307,7 +284,6 @@ async def test_a_wrong_draft_id_never_stops_a_claim(api, signup):
     other, _ = await signup(OTHER)
     foreign = uuid.uuid4()
     await api.put(draft_url(foreign), json={"data": {"mine": False}}, headers=other)
-    # an unknown id, and someone else's: the claim is filed, the other account's draft stays
     for draft_id, target in (
         (uuid.uuid4(), PHONE),
         (foreign, {"type": "phone", "value": "55123123"}),
@@ -317,8 +293,6 @@ async def test_a_wrong_draft_id_never_stops_a_claim(api, signup):
         assert (await api.post(f"{API}/claims", json=body, headers=headers)).status_code == 201
     assert len((await api.get(f"{API}/me/claim-drafts", headers=other)).json()) == 1
 
-
-# ---------- CLM-4: what is missing, per field, as codes ----------
 
 STORY = "J'ai commandé une paire de chaussures sur Instagram. Rien n'est arrivé."
 
@@ -332,8 +306,7 @@ def test_missing_facts_follow_the_story_and_the_fields():
     found = codes(rules_missing(STORY, "paid_not_received", "buyer_to_seller", nothing))
     assert ("incident_date", "date") in found and ("amount", "amount") in found
     assert ("story", "payment_method") in found
-    assert ("platform", "platform") not in found  # "Instagram" is in the story
-    # the evidence is not judged while the window says nothing about it
+    assert ("platform", "platform") not in found
     assert not any(field == "evidence" for field, _ in found)
 
     filled = ClaimKnown(incident_date=TODAY, amount=85)
@@ -342,7 +315,7 @@ def test_missing_facts_follow_the_story_and_the_fields():
     dated = rules_missing(
         "Commandé le 12/09, 85 DT par D17.", "paid_not_received", "buyer_to_seller", nothing
     )
-    assert codes(dated) == {("story", "other_side_answer")}  # only what the story lacks
+    assert codes(dated) == {("story", "other_side_answer")}
 
 
 def test_missing_evidence_and_photo_rules():
@@ -356,8 +329,8 @@ def test_missing_evidence_and_photo_rules():
             required_evidence=[["payment_receipt"], ["chat_screenshot"]],
         )
     )
-    assert ("evidence", "photo_required") in found  # no photo or screenshot yet
-    assert ("evidence", "required_evidence") in found  # the chat is still missing
+    assert ("evidence", "photo_required") in found
+    assert ("evidence", "required_evidence") in found
     assert ("evidence", "chat_confirmation") in found
     enough = ClaimKnown(evidence_kinds=["payment_receipt", "chat_screenshot"], photos=2)
     found = codes(
@@ -383,10 +356,9 @@ async def test_the_helper_answers_missing_without_ai(api, signup):
     r = await api.post(f"{API}/ai/claim-helper", json={"story": STORY}, headers=headers)
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["engine"] in ("rules", "internal")  # never "external": no AI provider in tests
+    assert body["engine"] in ("rules", "internal")
     assert {"field": "incident_date", "code": "date"} in body["missing"]
     assert all(set(m) == {"field", "code"} for m in body["missing"])
-    # the fields the window already holds are not asked for again
     r = await api.post(
         f"{API}/ai/claim-helper",
         json={

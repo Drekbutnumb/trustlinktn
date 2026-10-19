@@ -13,13 +13,11 @@ import { useLoad, useNow } from "../kit/hooks";
 import { findCode, secondsLeft, splitRanges } from "../kit/logic";
 import { CopyId, ErrorLine, FullDate } from "../kit/parts";
 
-/** A snapshot with the moment its short-lived screenshot link was received. */
 export interface HeldSnapshot {
   snap: Snapshot;
   at: number;
 }
 
-/** Loads a snapshot by id (the link to its screenshot expires: "Nouveau lien" asks again). */
 export function SnapshotById({ id, code }: { id: string; code?: string }) {
   const errorText = useErrorText();
   const held = useLoad(id, async (signal) => ({
@@ -31,10 +29,6 @@ export function SnapshotById({ id, code }: { id: string; code?: string }) {
   return <SnapshotCard held={held.data} code={code} onReload={held.reload} />;
 }
 
-/**
- * What the automation saw when it opened a store page: the result, the final address, the page's
- * title and description (the verification code highlighted when it is there), the screenshot.
- */
 export function SnapshotCard({
   held: { snap, at },
   code,
@@ -118,7 +112,6 @@ export function SnapshotCard({
   );
 }
 
-/** A text with the code's places marked (a fact: the code is there, as the backend looks for it). */
 function Marked({ text, code }: { text: string; code?: string }) {
   const parts = code
     ? splitRanges(text, findCode(code, text))

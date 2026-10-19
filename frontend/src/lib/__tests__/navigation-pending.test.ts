@@ -1,7 +1,3 @@
-/**
- * The store behind the pending-navigation scan line (src/lib/navigation-pending.ts). Module
- * state is global: every test loads a fresh copy.
- */
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -82,8 +78,8 @@ describe("useNavigationPending", () => {
     act(() => store.reportLinkPending("a", true));
     expect(result.current).toBe(true);
     act(() => {
-      store.reportLinkPending("a", true); // already pending: no change
-      store.reportLinkPending("b", false); // never pending: no change
+      store.reportLinkPending("a", true);
+      store.reportLinkPending("b", false);
     });
     expect(renders).toBe(initial + 1);
 

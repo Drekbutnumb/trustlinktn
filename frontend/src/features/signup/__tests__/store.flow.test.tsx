@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The store part of the sign-up with the real flow (useSignupFlow) and the API calls mocked at
- * the API layer: a store born here (its name, no link, the e-mail as its verification), a store
- * with a page (its link, `store_kind: "page"`), the server's refusals of the name, "J'ai ouvert
- * le lien" reading `GET /me`, and the screenshot import (a real upload, "Retirer", "Continuer").
- */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,7 +61,6 @@ vi.mock("../api", () => storeApi);
 const flowRef: { current: SignupFlow | null } = { current: null };
 const flow = () => flowRef.current!;
 
-/** Shows step 3 or the ending, like the step stack does. */
 function Harness() {
   const value = useSignupFlow();
   useEffect(() => {
@@ -94,7 +87,6 @@ const input = (label: string) => screen.getByLabelText(label) as HTMLInputElemen
 const type = (label: string, value: string) =>
   fireEvent.change(input(label), { target: { value } });
 
-/** The part of the form every account has. */
 async function fillCommon() {
   type("Nom complet", "Amira Ben Salah");
   type("Pseudo", "amira.tn");
@@ -177,7 +169,6 @@ describe("a store born here, with the real flow", () => {
       email: "amira@exemple.tn",
     });
     expect(body).not.toHaveProperty("store_url");
-    // the ending can show a render before the flow's result settles (slow machine): wait for it
     await waitFor(() =>
       expect(flow().state.result).toMatchObject({
         storeKind: "here",
@@ -247,7 +238,6 @@ describe("a store born here, with the real flow", () => {
     );
     await waitFor(() => expect(document.activeElement).toBe(input("Nom de votre boutique")));
     expect(flow().state.step).toBe("profile");
-    // Typing again clears the refusal and brings the live hint back.
     type("Nom de votre boutique", "Chic Store Tunis");
     expect(screen.getByText(/Bon nom pour l'instant./)).toBeVisible();
   });
@@ -275,7 +265,6 @@ describe("a store born here, with the real flow", () => {
     await fillCommon();
     createAccount();
     await screen.findByText(text);
-    // the words can show a render before the field error settles (slow machine): wait for it
     await waitFor(() => expect(flow().state.fieldErrors.storeName).toBe(code));
   });
 
@@ -356,7 +345,6 @@ describe('"J\'ai ouvert le lien" of a store born here', () => {
     await openNativeEnding();
     api.getMe.mockRejectedValue(apiError(0, "network_error"));
     fireEvent.click(screen.getByRole("button", { name: "J'ai ouvert le lien" }));
-    // the role="alert" may appear before its words on a loaded machine: wait for both
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Connexion impossible"),
     );
@@ -398,7 +386,6 @@ describe("the screenshot import of a store with a page", () => {
   }
 
   beforeEach(() => {
-    // jsdom has no object URLs: the thumbnail's URL is a fake one we can follow.
     Object.defineProperty(URL, "createObjectURL", {
       value: vi.fn(() => "blob:shot-1"),
       configurable: true,
@@ -438,7 +425,6 @@ describe("the screenshot import of a store with a page", () => {
     expect(
       (shotRow().querySelector('[data-slot="shot-thumb"]') as HTMLElement).style.backgroundImage,
     ).toContain("blob:shot-1");
-    // Not handed to anyone yet, and not "Continuer"-able while it goes up.
     expect(screen.getByRole("button", { name: "Continuer" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -534,7 +520,6 @@ describe("the screenshot import of a store with a page", () => {
     await waitFor(() => expect(storeApi.submitStoreScreenshot).toHaveBeenCalledWith("c1", "ev1"));
     await waitFor(() => expect(shotRow()).toHaveAttribute("data-state", "sending"));
     expect(shotRow()).toHaveTextContent("348 Ko · envoi au modérateur…");
-    // Too late to take it back, and no second hand-over.
     expect(screen.getByRole("button", { name: "Retirer" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
     expect(storeApi.submitStoreScreenshot).toHaveBeenCalledOnce();

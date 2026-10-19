@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * Signed in (drawing: the "done" screen): the green check drawing itself, "Bon retour,
- * @pseudo." from the loaded profile (`useAuth().user`), a chip with the unread notifications
- * when there are some, how the visitor got in, and a red bar filling for 2.4 s before the page
- * goes back to the `?next=` path (app paths only) or to the home page.
- */
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 
@@ -18,14 +12,11 @@ import { cn } from "@/lib/utils";
 import type { SigninVia } from "./logic";
 import styles from "../../signin.module.css";
 
-/** Drawing `.tl-bar`: the time the welcome stays before the redirect. */
 export const REDIRECT_MS = 2400;
 
 export interface SuccessViewProps {
   via: SigninVia;
-  /** The `?next=` path; `null` = the home page. */
   next: string | null;
-  /** This sign-in cancelled a pending account deletion (ACC-7): one more line, more time to read. */
   restored?: boolean;
 }
 

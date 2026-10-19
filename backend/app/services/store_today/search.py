@@ -1,11 +1,3 @@
-"""`GET /me/store/search?q=`: the search bar of "Ma boutique" (build map DSH-2).
-
-Two short lists of the store's own things: its orders by reference (or part of it) and its products
-by name or hashtag. A query that looks like a phone number searches nothing (an empty answer, not an
-error): numbers are checked in Vérifier, never found through an order. The buyer's nickname, phone
-and address are not searched and not shown.
-"""
-
 import uuid
 from collections import defaultdict
 
@@ -31,8 +23,6 @@ SEPARATORS = " +-.()/"
 
 
 def looks_like_phone(query: str) -> bool:
-    """A number the platform would recognise, or a long run of digits with no letter (a short
-    run can still be the end of an order reference)."""
     if find_phone_numbers(query):
         return True
     bare = "".join(ch for ch in query if ch not in SEPARATORS)
@@ -48,7 +38,6 @@ class StoreSearchService:
         self.s = session
 
     async def search(self, user: User, q: str) -> StoreSearchOut:
-        """`404 no_store`, `403 store_not_verified`, `422 query_too_short`."""
         ref = await require_my_verified_store(self.s, user)
         pid = ref.profile.id
         query = " ".join(q.split())
@@ -89,7 +78,7 @@ class StoreSearchService:
         for o in orders:
             if o.source == "market":
                 name = first.get(o.id)
-            else:  # an order-book order keeps its lines as typed
+            else:
                 name = str(o.items[0].get("name", "")) if o.items else None
             out.append(
                 StoreSearchOrderOut(

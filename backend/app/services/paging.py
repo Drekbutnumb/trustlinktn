@@ -1,10 +1,3 @@
-"""Keyset paging for growing lists shown newest first (notifications, store ratings).
-
-The cursor is opaque to the app: the (created_at, id) of the last item of a page.
-Pass `next_cursor` back as `?cursor=`; null = no more items. A damaged cursor is a
-422 `invalid_cursor`. Stable when new items arrive (no skipped or repeated items).
-"""
-
 import base64
 import binascii
 import uuid
@@ -29,7 +22,6 @@ def encode_cursor(created_at: datetime, row_id: uuid.UUID) -> str:
 
 
 def decode_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
-    """(created_at, id) of the last item already shown; None without a cursor."""
     if not cursor:
         return None
     try:
@@ -46,12 +38,10 @@ def decode_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
 def older_than(
     created_col: Any, id_col: Any, cursor: tuple[datetime, uuid.UUID]
 ) -> ColumnElement[bool]:
-    """Rows after the cursor in (created_at desc, id desc) order."""
     return tuple_(created_col, id_col) < tuple_(*cursor)
 
 
 def cut[T: _Row](rows: Sequence[T], limit: int) -> tuple[list[T], str | None]:
-    """rows were fetched with limit + 1: the page and the cursor of the next one."""
     page = list(rows[:limit])
     if len(rows) <= limit or not page:
         return page, None

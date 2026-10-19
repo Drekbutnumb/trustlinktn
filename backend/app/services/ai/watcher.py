@@ -1,21 +1,3 @@
-"""Platform watcher: an hourly look at what an admin should know (cron in jobs.py).
-
-Findings (staff only, never public; ids and masked hints, never phone numbers):
-- claim_spike      claims on one target (identity cluster) or delivery company in the
-                   last 24 h far above its daily average of the baseline days
-- vote_ring        >= N accounts whose counted upvotes / helpful votes concentrate on one
-                   author or store: their votes on that author's content stop counting
-                   (reactions.counted = false, counters + ranking recomputed)
-- sybil_filing     >= N accounts younger than N days filing on the same target within
-                   the window
-- outbox_failing / outbox_stuck   background jobs failing / not dispatched
-- claims_backlog / final_review_backlog / content_backlog   waiting too long
-Alerts are deduplicated by dedup_key while open, not raised again within the cooldown
-after being resolved, and condition alerts (outbox, backlogs) resolve themselves once
-the condition is gone. Severity: info | attention. Thresholds are settings.
-Briefing: a short summary for the admin (external provider when available, else rules).
-"""
-
 import json
 import uuid
 from collections import Counter, defaultdict
@@ -49,7 +31,6 @@ KINDS = (
     "final_review_backlog",
     "content_backlog",
 )
-# Conditions that clear by themselves: their open alert resolves when they're gone.
 SELF_RESOLVING = {
     "outbox_failing",
     "outbox_stuck",
@@ -58,19 +39,17 @@ SELF_RESOLVING = {
     "content_backlog",
 }
 RING_KINDS = ("upvote", "helpful")
-# outbox_stuck's hint (hint_code "worker_not_running"): how the worker is started.
 WORKER_COMMAND = "uv run arq app.workers.main.WorkerSettings"
-# Detail keys that are words for the screens, not numbers (left out of the briefing's data).
 HINT_KEYS = ("hint", "hint_code", "hint_params")
 
 
 @dataclass
 class Finding:
     kind: str
-    severity: str  # info | attention
+    severity: str
     dedup_key: str
     detail: dict[str, Any]
-    subject_type: str | None = None  # cluster | carrier | user | store
+    subject_type: str | None = None
     subject_id: uuid.UUID | None = None
 
 
@@ -79,7 +58,7 @@ class RunSummary:
     raised: int = 0
     updated: int = 0
     resolved: int = 0
-    findings: list[str] = field(default_factory=list)  # dedup keys seen this run
+    findings: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -92,9 +71,6 @@ class RunSummary:
 
 def _now() -> datetime:
     return datetime.now(UTC)
-
-
-# ---------- detectors ----------
 
 
 async def _displays(session: AsyncSession, identifier_ids: set[uuid.UUID]) -> dict:
@@ -116,7 +92,6 @@ async def detect_spikes(session: AsyncSession, now: datetime) -> list[Finding]:
     baseline = (Claim.created_at >= base_from) & (Claim.created_at < day_ago)
     out: list[Finding] = []
 
-    # Per target (identity cluster at filing), delivery-company reports excluded.
     rows = (
         await session.execute(
             select(
@@ -149,7 +124,6 @@ async def detect_spikes(session: AsyncSession, now: datetime) -> list[Finding]:
                     cluster_id,
                 )
             )
-    # Per delivery company (companies are public entities).
     rows = (
         await session.execute(
             select(Claim.carrier_code, func.count().filter(recent), func.count().filter(baseline))
@@ -179,8 +153,6 @@ async def detect_spikes(session: AsyncSession, now: datetime) -> list[Finding]:
 
 
 async def detect_vote_rings(session: AsyncSession, now: datetime) -> list[Finding]:
-    """Accounts whose counted votes go (almost) only to one author or store. Their
-    votes on that author's content stop counting; counters and ranking are recomputed."""
     since = now - timedelta(days=int(await get_setting(session, "ai_watch_ring_days")))
     min_accounts = int(await get_setting(session, "ai_watch_ring_min_accounts"))
     min_votes = int(await get_setting(session, "ai_watch_ring_min_votes"))
@@ -267,7 +239,6 @@ async def _uncount(
 
 
 async def detect_sybil(session: AsyncSession, now: datetime) -> list[Finding]:
-    """New accounts filing on the same target in a short window."""
     young = int(await get_setting(session, "ai_watch_sybil_account_days"))
     hours = int(await get_setting(session, "ai_watch_sybil_window_hours"))
     min_accounts = int(await get_setting(session, "ai_watch_sybil_min_accounts"))
@@ -348,8 +319,8 @@ async def detect_outbox(session: AsyncSession, now: datetime) -> list[Finding]:
                 {
                     "jobs": stuck[0],
                     "oldest_minutes": int((now - stuck[1]).total_seconds() // 60),
-                    "hint": f"is the worker running? ({WORKER_COMMAND})",  # English
-                    "hint_code": "worker_not_running",  # the screens word it
+                    "hint": f"is the worker running? ({WORKER_COMMAND})",
+                    "hint_code": "worker_not_running",
                     "hint_params": {"command": WORKER_COMMAND},
                 },
             )
@@ -413,11 +384,7 @@ async def detect_backlogs(session: AsyncSession, now: datetime) -> list[Finding]
 DETECTORS = (detect_spikes, detect_vote_rings, detect_sybil, detect_outbox, detect_backlogs)
 
 
-# ---------- run ----------
-
-
 async def run(session: AsyncSession) -> dict[str, Any]:
-    """Run every detector and sync the alerts table. The caller commits."""
     now = _now()
     findings = [f for detector in DETECTORS for f in await detector(session, now)]
     cooldown = now - timedelta(hours=int(await get_setting(session, "ai_watch_cooldown_hours")))
@@ -442,7 +409,7 @@ async def run(session: AsyncSession) -> dict[str, Any]:
         alert = open_alerts.get(f.dedup_key)
         if alert is not None:
             detail = dict(f.detail)
-            if f.kind == "vote_ring":  # keep every account seen in this ring
+            if f.kind == "vote_ring":
                 detail["accounts"] = sorted(
                     set(alert.detail.get("accounts", [])) | set(detail["accounts"])
                 )
@@ -468,9 +435,6 @@ async def run(session: AsyncSession) -> dict[str, Any]:
             summary.resolved += 1
     await session.flush()
     return summary.as_dict()
-
-
-# ---------- admin ----------
 
 
 async def list_alerts(
@@ -512,21 +476,19 @@ async def resolve(
     return alert
 
 
-# ---------- briefing ----------
-
-BRIEFING_PROMPT = "watcher_briefing"  # registered in prompts.py
-BRIEFING_ALERTS = 20  # open alerts given to the model, attention first
+BRIEFING_PROMPT = "watcher_briefing"
+BRIEFING_ALERTS = 20
 
 
 @dataclass
 class Briefing:
     text: str
-    engine: str  # external | rules
+    engine: str
     generated_at: datetime
     stats: dict[str, Any]
-    lines: list[str]  # the rules version, line by line (always present)
-    first_alert_ids: list[uuid.UUID] = field(default_factory=list)  # look at these first
-    items: list[dict[str, Any]] = field(default_factory=list)  # `lines` as codes + values
+    lines: list[str]
+    first_alert_ids: list[uuid.UUID] = field(default_factory=list)
+    items: list[dict[str, Any]] = field(default_factory=list)
 
 
 async def briefing_stats(session: AsyncSession) -> dict[str, Any]:
@@ -582,9 +544,6 @@ async def briefing_stats(session: AsyncSession) -> dict[str, Any]:
     }
 
 
-# The briefing's facts as codes + values (the screens word them; rules_lines is the English):
-# alerts_attention {n, kinds} | claims_waiting {n, oldest_hours} | final_review_waiting {n} |
-# content_reports {n, ai} | calm {} | last_24h {claims, fast_tracked, posts, comments}
 BRIEF_CODES = (
     "alerts_attention",
     "claims_waiting",
@@ -596,7 +555,6 @@ BRIEF_CODES = (
 
 
 def rules_items(stats: dict[str, Any]) -> list[dict[str, Any]]:
-    """What needs attention first, then the last 24 h in numbers ("calm" when nothing does)."""
     items: list[dict[str, Any]] = []
 
     def add(code: str, **params: Any) -> None:
@@ -645,12 +603,10 @@ def _english(item: dict[str, Any]) -> str:
 
 
 def rules_lines(stats: dict[str, Any]) -> list[str]:
-    """The briefing's facts in English (rules_items, worded)."""
     return [_english(item) for item in rules_items(stats)]
 
 
 def _alert_summary(a: WatcherAlert) -> dict[str, Any]:
-    """Numbers and ids only; long lists are cut to their length."""
     detail = {
         k: (len(v) if isinstance(v, list) else v)
         for k, v in a.detail.items()
@@ -668,8 +624,6 @@ def _alert_summary(a: WatcherAlert) -> dict[str, Any]:
 async def briefing(
     session: AsyncSession, redis: Redis | None = None, language: str = "en"
 ) -> Briefing:
-    """`language` (ar | fr | en): the language the external AI writes in; the rules facts
-    come as codes + values (`items`) for the screen to word, and in English (`lines`)."""
     from app.services.ai.helpers import LANGUAGE_NAMES
 
     stats = await briefing_stats(session)
@@ -695,7 +649,7 @@ async def briefing(
     text = str(answer.get("briefing") or "").strip()
     known = {str(a.id): a.id for a in alerts}
     first = [known[i] for i in answer.get("first") or [] if isinstance(i, str) and i in known]
-    if not text:  # rules: attention alerts first
+    if not text:
         first = [a.id for a in alerts if a.severity == "attention"][:3]
     return Briefing(
         text=text or "\n".join(lines),

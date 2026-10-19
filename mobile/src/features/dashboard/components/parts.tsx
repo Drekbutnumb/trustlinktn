@@ -1,8 +1,3 @@
-/**
- * Small pieces the "Ma boutique" screens share on the phone: a row of pills, a checkbox with a big
- * tap area, a progress bar, a loading / error block, a spinner. The product photo, the price tag,
- * the pills and the section labels come from the kit and the brand pieces.
- */
 import { type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
@@ -10,17 +5,10 @@ import { Button, Icon, Skeleton, Text } from "@/components/ui";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
-/** A row of pills that scrolls sideways on a narrow phone (filters). */
 export function PillRow({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{children}</View>;
 }
 
-/* ---------------------------------------------------------------- CheckBox */
-
-/**
- * A square checkbox with a 44 px tap area (pick an order, tick a packed parcel). Ticked: the text
- * colour (a pick); `done` in green (a packed parcel: green only for what is finished).
- */
 export function CheckBox({
   on,
   onChange,
@@ -62,9 +50,6 @@ export function CheckBox({
   );
 }
 
-/* ---------------------------------------------------------------- Bar */
-
-/** A thin progress bar (the sheet's completeness, packed parcels). */
 export function Bar({ ratio, tone = "red" }: { ratio: number; tone?: keyof ThemeColors }) {
   const t = useTheme();
   const pct = Math.max(0, Math.min(1, ratio)) * 100;
@@ -82,9 +67,6 @@ export function Bar({ ratio, tone = "red" }: { ratio: number; tone?: keyof Theme
   );
 }
 
-/* ---------------------------------------------------------------- loading and errors */
-
-/** While a part loads: a few skeleton lines; on an error: its words and "Réessayer". */
 export function LoadBlock({
   loading,
   error,
@@ -122,7 +104,6 @@ export function LoadBlock({
   );
 }
 
-/** A small spinner in the text colour (a photo on its way). */
 export function Spinner() {
   const t = useTheme();
   return <ActivityIndicator size="small" color={t.colors.muted} />;

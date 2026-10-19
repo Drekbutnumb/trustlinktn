@@ -8,18 +8,10 @@ import { fontFamily } from "@/theme/fonts";
 
 export interface SealProps {
   size: number;
-  /** The words turning on the rim, e.g. "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·". */
   text: string;
-  /** Its colour token (green by default). */
   tone?: keyof ThemeColors;
 }
 
-/**
- * The round seal of the drawings (store set-up, buyer profile, store record; the website's
- * components/brand/Seal.tsx): a dotted rim, the words turning slowly on a circle, a disc with the
- * tick, stamped in. Decorative: the title next to it says the same thing. Still when the reader
- * asked for less motion.
- */
 export function Seal({ size, text, tone = "green" }: SealProps) {
   const t = useTheme();
   const { rtl } = useAppLocale();

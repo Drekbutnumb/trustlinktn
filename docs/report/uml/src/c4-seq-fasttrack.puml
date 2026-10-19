@@ -1,8 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 4: evidence reading, deterministic checks, the router and the fast-track
-' (services/evidence_processing.py, services/ai/checks.py, router.py, fasttrack.py,
-' services/moderation.py). Figure fig:c4-seq-fasttrack. Six lifelines.
 mainframe sd Evidence Reading, Checks and Fast-Track
 autonumber
 

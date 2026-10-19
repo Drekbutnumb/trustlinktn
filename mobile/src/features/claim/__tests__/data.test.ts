@@ -208,7 +208,6 @@ describe("the storyline", () => {
     expect(sanitizeTime("1430")).toBe("14:30");
     expect(sanitizeTime("14:30x")).toBe("14:30");
     expect(sanitizeTime("09:301")).toBe("09:30");
-    // an hour that cannot have two digits is read as one
     expect(sanitizeTime("9")).toBe("9");
     expect(sanitizeTime("93")).toBe("09:3");
     expect(sanitizeTime("930")).toBe("09:30");
@@ -263,7 +262,6 @@ describe("the address and the draft", () => {
     });
     expect(readStart(get({ direction: "to_delivery" })).about).toBe("company");
     expect(readStart(get({ order: "not-a-uuid" })).order).toBeNull();
-    // a purchase of "Mes preuves" whose files come in at once (an id only)
     expect(readStart(get({ about: "store", proofs: order })).proofs).toBe(order);
     expect(readStart(get({ proofs: "../x" })).proofs).toBeNull();
   });
@@ -288,7 +286,6 @@ describe("the address and the draft", () => {
       { k: "DATE", v: "15/10/2026" },
       { k: "TYPE", v: "Payé, rien reçu" },
     ]);
-    // only what was given
     expect(previewFacts({ amount: "", incidentDate: "2026-01-01", typeName: null }, words)).toEqual(
       [{ k: "DATE", v: "01/01/2026" }],
     );
@@ -416,7 +413,6 @@ describe("the date sheet", () => {
   });
 
   it("lays a month out in weeks from Monday", () => {
-    // October 2026 starts on a Thursday: three blanks, then 31 days, padded to whole weeks.
     const cells = monthGrid(2026, 9);
     expect(cells.slice(0, 4)).toEqual([null, null, null, "2026-10-01"]);
     expect(cells.length % 7).toBe(0);

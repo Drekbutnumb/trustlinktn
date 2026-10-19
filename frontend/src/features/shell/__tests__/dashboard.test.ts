@@ -15,7 +15,7 @@ describe("the Ma boutique frame", () => {
     const ids = visibleTabs().map((t) => t.id);
     expect(ids).toEqual(DASH_TABS.filter((t) => t.built).map((t) => t.id));
     expect(ids[0]).toBe("today");
-    expect(ids).toHaveLength(9); // every tab of the drawing is built (section 9b)
+    expect(ids).toHaveLength(9);
   });
 
   it("starts a separator where a colour group starts", () => {
@@ -34,7 +34,7 @@ describe("the Ma boutique frame", () => {
     expect(subOf("delivery", "cash")).toBe("cash");
     expect(subOf("delivery", "nope")).toBe(DASH_SUBS.delivery![0]);
     expect(subOf("delivery", null)).toBe("carriers");
-    expect(subOf("today", "cash")).toBeNull(); // a tab without sections
+    expect(subOf("today", "cash")).toBeNull();
   });
 
   it("gives the Messages tab its own page in Ma boutique", () => {

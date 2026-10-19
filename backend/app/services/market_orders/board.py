@@ -1,25 +1,3 @@
-"""The Commandes board of "Ma boutique" (section 9c, drawing `dashboard-desktop`, tab Commandes):
-the store's orders in five columns, the way a parcel moves.
-
-- `to_confirm`: Marché orders the store has not confirmed, and order-book orders waiting for the
-  buyer's WhatsApp confirmation (both are `pending_confirmation`);
-- `to_prepare`: confirmed, to pack and hand over;
-- `with_carrier`: shipped;
-- `awaiting_buyer`: delivered, the buyer has not said "reçu" yet;
-- `done`: finished (closed, or received by the buyer): the newest `orders_board_done_max` cards; the
-  count is every order finished in the last `orders_board_done_days`.
-
-The first four show at most `orders_board_column_max` cards, the oldest first (what waits longest is
-on top); `done` shows the newest first. A card is the store's order row (`hydrate`, with the last
-message and the unread count) plus what the card needs. Facts only; the buyer's record is never on
-the board (it is read inside one confirmed order, logged), and neither is the buyer's phone, except
-the last 3 digits of a number the store itself typed in its order book.
-
-Two filters, both optional: `source` (`market` or `book`) and `governorate`. The two facets count
-what the other filter leaves: `sources` follows the governorate filter, `governorates` follows the
-source filter (and counts the open orders only).
-"""
-
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -50,7 +28,6 @@ from app.services.store_page.common import code_name
 KEYS: tuple[BoardKey, ...] = ("to_confirm", "to_prepare", "with_carrier", "awaiting_buyer", "done")
 OPEN_KEYS = KEYS[:4]
 
-# What sits in each column, as SQL on `orders`.
 TO_CONFIRM = Order.status == "pending_confirmation"
 TO_PREPARE = Order.status == "confirmed"
 WITH_CARRIER = Order.status == "shipped"
@@ -65,7 +42,6 @@ PREDICATES: dict[str, ColumnElement[bool]] = {
     "with_carrier": WITH_CARRIER,
     "awaiting_buyer": AWAITING_BUYER,
 }
-# When a finished order finished: it ended without the parcel (`closed_at`), or it was received.
 FINISHED_AT = func.coalesce(Order.closed_at, Order.buyer_received_at)
 OPEN_NOW = or_(TO_CONFIRM, TO_PREPARE, WITH_CARRIER, AWAITING_BUYER)
 
@@ -78,7 +54,6 @@ class StoreBoardService:
     async def board(
         self, user: User, *, source: str | None = None, governorate: str | None = None
     ) -> StoreBoardOut:
-        """`404 no_store`, `403 store_not_verified`, `422 unknown_governorate`."""
         ref = await require_my_verified_store(self.s, user)
         pid = ref.profile.id
         gov = (governorate or "").strip().lower() or None
@@ -91,7 +66,6 @@ class StoreBoardService:
         done_days = int(await get_setting(self.s, "orders_board_done_days"))
         since = datetime.now(UTC) - timedelta(days=done_days)
 
-        # the universe of the board: the open orders, and the ones finished lately
         mine = and_(
             Order.store_profile_id == pid, or_(OPEN_NOW, and_(FINISHED, since <= FINISHED_AT))
         )
@@ -139,8 +113,6 @@ class StoreBoardService:
             governorates=await self._governorates(pid, by_source),
         )
 
-    # ---------- the facets ----------
-
     async def _sources(self, mine, by_place: list) -> StoreBoardSourcesOut:
         market, book = (
             await self.s.execute(
@@ -155,7 +127,6 @@ class StoreBoardService:
     async def _governorates(
         self, pid: uuid.UUID, by_source: list
     ) -> list[StoreBoardGovernorateOut]:
-        """The governorates of the open orders, the most orders first (then by code)."""
         n = func.count()
         found = (
             await self.s.execute(
@@ -171,11 +142,7 @@ class StoreBoardService:
             for g, count in found
         ]
 
-    # ---------- the cards ----------
-
     async def _rows(self, orders: list[Order]) -> dict[uuid.UUID, StoreBoardRowOut]:
-        """The cards of a set of orders: the order's row, and the card's own facts (a fixed number
-        of queries whatever the number of orders)."""
         if not orders:
             return {}
         base = {item.id: item for item in await self.orders.hydrate(orders)}
@@ -218,8 +185,6 @@ class StoreBoardService:
 
     @staticmethod
     def _went_well(order: Order, days: timedelta, disputed: bool) -> StoreBoardWentWellOut | None:
-        """A Marché order the buyer received: both answers (the buyer's only once both show) and the
-        day the missing side is filled in as "went well" (never for an order with a dispute)."""
         if order.source != "market" or order.buyer_received_at is None:
             return None
         shown = order.outcome_shown_at is not None

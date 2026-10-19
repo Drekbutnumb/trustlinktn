@@ -1,6 +1,3 @@
-"""What the conversation code shares: which side an account is, the order's finish and the closing
-time, who the store's account is, and the photo links."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -19,7 +16,6 @@ QUESTION, ORDER = "question", "order"
 
 
 def side_of(conv: Conversation, user_id: uuid.UUID) -> str | None:
-    """`buyer`, `store`, or None: nobody else is part of a conversation."""
     if conv.buyer_user_id == user_id:
         return BUYER
     if conv.store_user_id == user_id:
@@ -32,14 +28,10 @@ def other_side(side: str) -> str:
 
 
 def finished_at(order: Order) -> datetime | None:
-    """When the order was finished: it ended without the parcel (`closed_at`: cancelled, declined,
-    returned, refused, not picked up) or the buyer received it (herself, or by the timer)."""
     return order.closed_at or order.buyer_received_at
 
 
 async def closing_time(session: AsyncSession, order: Order) -> datetime | None:
-    """When the order's conversation closes (`conversation_close_days` after the order is finished),
-    None while the order is still going."""
     done = finished_at(order)
     if done is None:
         return None
@@ -47,7 +39,6 @@ async def closing_time(session: AsyncSession, order: Order) -> datetime | None:
 
 
 def effective_closes_at(conv: Conversation, order: Order | None, days: int) -> datetime | None:
-    """`closes_at` as stored, else what the order says (the timer has not run yet)."""
     if conv.closes_at is not None:
         return conv.closes_at
     done = finished_at(order) if order is not None else None
@@ -55,7 +46,6 @@ def effective_closes_at(conv: Conversation, order: Order | None, days: int) -> d
 
 
 def is_closed(conv: Conversation, closes_at: datetime | None, now: datetime | None = None) -> bool:
-    """Read-only: the timer closed it, or its closing time has passed."""
     if conv.closed_at is not None:
         return True
     return closes_at is not None and closes_at <= (now or datetime.now(UTC))
@@ -64,7 +54,6 @@ def is_closed(conv: Conversation, closes_at: datetime | None, now: datetime | No
 async def store_owner_user_id(
     session: AsyncSession, profile_id: uuid.UUID, fallback: uuid.UUID
 ) -> uuid.UUID:
-    """The account that owns the store now (the one that answers its conversations)."""
     owner = await session.scalar(
         select(OwnershipPeriod.user_id)
         .where(
@@ -79,14 +68,10 @@ async def store_owner_user_id(
 
 
 async def user_id_of_phone(session: AsyncSession, identifier_id: uuid.UUID) -> uuid.UUID | None:
-    """The account whose confirmed number is this identifier (the buyer of an order-book order)."""
     return await session.scalar(select(User.id).where(User.phone_identifier_id == identifier_id))
 
 
 class PhotoLinks:
-    """Short-lived links to a message's photo: given to the two sides and to staff only (the object
-    is private; there is no public route to it). Without storage (a job, a test) no link."""
-
     def __init__(self, session: AsyncSession, s3_public, bucket: str | None):
         self.s = session
         self.s3_public = s3_public

@@ -14,7 +14,6 @@ import styles from "../home.module.css";
 
 type Category = "all" | "dispute" | "orders" | "store";
 
-/** Where an item leads (the page where it is done). */
 function hrefOf(item: TodoItem): string {
   if (item.claim_id) return disputeHref(item.claim_id);
   if (item.order_id) return orderHref(item.order_id);
@@ -24,7 +23,6 @@ function hrefOf(item: TodoItem): string {
   return ROUTES.disputes;
 }
 
-/** "2 j 04 h" before a deadline, and how much of the time is left (0…1). */
 function clockOf(item: TodoItem, now: number): { d: number; h: number; rest: number } | null {
   if (!item.deadline) return null;
   const end = Date.parse(item.deadline);
@@ -35,11 +33,6 @@ function clockOf(item: TodoItem, now: number): { d: number; h: number; rest: num
   return { d: Math.floor(hours / 24), h: hours % 24, rest };
 }
 
-/**
- * "À vous" (drawing "À vous, version 2"): closed, one bar with the most urgent thing, its clock and a
- * dot per other thing; open, the urgent thing with what it answers to, the other things in one line
- * each, and "pour info". Signed-in readers only; nothing pending shows nothing.
- */
 export function AVous() {
   const t = useTranslations("home.avous");
   const format = useFormatter();
@@ -236,7 +229,6 @@ export function AVous() {
                       href={inf.claim_id ? disputeHref(inf.claim_id) : ROUTES.orders}
                       className="text-[13px] text-text no-underline hover:underline"
                     >
-                      {/* the case number tells two lines of the same kind apart */}
                       {inf.case_number ? (
                         <>
                           <bdi className="font-mono text-[12px] text-muted">{inf.case_number}</bdi>
@@ -266,23 +258,19 @@ export function AVous() {
   );
 }
 
-/** A to-do's words: who or what, from its kind and facts. */
 function ItemTitle({ item, short = false }: { item: TodoItem; short?: boolean }) {
   const t = useTranslations("home.avous.title");
   const values = {
-    // who the reader answers: the buyer when the quote is the claimant's, else the store
     who: item.quote?.side === "claimant" ? "buyer" : "store",
     store: item.store?.name ?? "",
     n: item.count ?? 0,
     reference: item.order_reference ?? "",
   };
-  // The store answers the buyer's claim; the buyer answers the store.
   const key =
     item.kind === "dispute_turn" && values.who === "buyer" ? "dispute_turn_buyer" : item.kind;
   return <>{short ? t(`short.${key}`, values) : t(`long.${key}`, values)}</>;
 }
 
-/** The ring that empties with the time left; the days in the middle. */
 function Ring({ rest, label }: { rest: number; label: string }) {
   const r = 17;
   const c = 2 * Math.PI * r;

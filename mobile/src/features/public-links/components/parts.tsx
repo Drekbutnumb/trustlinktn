@@ -1,10 +1,3 @@
-/**
- * The pieces of the pages behind the backend's links (the website's public-links `parts.tsx`), in
- * the theme's tokens: the page shell (mono eyebrow, display title, short lead), the notched
- * ticket of the store's facts record, a block under a mono label, count tiles, label / value
- * rows, a state notice, the loading and failure lines, the verified tag, the store's head and
- * the tier line. Kept in the feature: the kit has no notched ticket.
- */
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -108,11 +101,6 @@ const useStyles = makeStyles((t) => ({
   },
 }));
 
-/**
- * A screen reached from a link: the back arrow (to Accueil when the link opened the app), the
- * mono eyebrow with its icon, the display title, a short lead, then the page. `footer` holds the
- * page's main action; `onRefresh` reads the link again (pull to refresh).
- */
 export function LinkShell({
   eyebrow,
   icon = "shieldCheck",
@@ -166,7 +154,6 @@ export function LinkShell({
   );
 }
 
-/** The mono label of a block or a ticket (`.k`). */
 export function K({ children, style }: { children: string; style?: object }) {
   return (
     <Text caps size={10.5} weight={600} tone="muted" accessibilityRole="header" style={style}>
@@ -175,10 +162,6 @@ export function K({ children, style }: { children: string; style?: object }) {
   );
 }
 
-/**
- * A record kept by TrustLinkTN (the store's facts record): notched on both sides, a dashed head
- * strip with a mono label and its meta, the facts, an optional foot line.
- */
 export function Ticket({
   label,
   meta,
@@ -205,7 +188,6 @@ export function Ticket({
         ) : null}
       </View>
       <DashedLine tone="lineHi" weight={1.5} />
-      {/* the notches sit on the dashed line, whatever the head's height */}
       <View pointerEvents="none" style={{ height: 0, zIndex: 2 }}>
         <View style={[s.notch, { start: -9 }]} />
         <View style={[s.notch, { end: -9 }]} />
@@ -216,7 +198,6 @@ export function Ticket({
   );
 }
 
-/** One block of facts under a mono heading. */
 export function Block({
   k,
   children,
@@ -225,7 +206,6 @@ export function Block({
 }: {
   k: string;
   children: ReactNode;
-  /** A border colour token (the card check's red line). */
   accent?: keyof ThemeColors;
   testID?: string;
 }) {
@@ -240,7 +220,6 @@ export function Block({
   );
 }
 
-/** A number and what it counts. */
 export function Tile({ v, l, testID }: { v: string | number; l: string; testID?: string }) {
   const s = useStyles();
   return (
@@ -255,7 +234,6 @@ export function Tile({ v, l, testID }: { v: string | number; l: string; testID?:
   );
 }
 
-/** Count tiles two per row (the website's grid at phone width). */
 export function Tiles({
   tiles,
 }: {
@@ -280,7 +258,6 @@ export function Tiles({
   );
 }
 
-/** Label / value rows of a ticket, stacked at phone width (the website's narrow layout). */
 export function Rows({ rows }: { rows: { k: string; v: ReactNode; testID?: string }[] }) {
   const s = useStyles();
   return (
@@ -309,7 +286,6 @@ const NOTICE_TONE = {
 
 export type NoticeTone = keyof typeof NOTICE_TONE;
 
-/** A short state line (done, refused, waiting), its tone shown by the border and the icon. */
 export function Notice({
   tone,
   title,
@@ -352,7 +328,6 @@ export function Notice({
   );
 }
 
-/** "Chargement…" while a link is read. */
 export function Loading() {
   const t = useTranslations("publicLinks.common");
   const theme = useTheme();
@@ -370,10 +345,6 @@ export function Loading() {
   );
 }
 
-/**
- * A link that could not be read: `gone` says what the page names it and offers "Vérifier une
- * boutique" (or the page's own action); the others offer "Réessayer".
- */
 export function Failure({
   failure,
   error,
@@ -421,7 +392,6 @@ export function Failure({
   );
 }
 
-/** "Vérifiée" (a code on its page elsewhere) or "Vérifiée sur TrustLinkTN" (born here). */
 export function VerifiedTag({ kind }: { kind: "social" | "native" | null | undefined }) {
   const s = useStyles();
   const t = useTranslations("publicLinks.common");
@@ -436,7 +406,6 @@ export function VerifiedTag({ kind }: { kind: "social" | "native" | null | undef
   );
 }
 
-/** The store as a link shows it: its mark, `@handle` (or link), the platform, the tag. */
 export function StoreHead({
   store,
   kind,
@@ -474,7 +443,6 @@ export function StoreHead({
   );
 }
 
-/** The evidence state: the tier chip (lib/tiers) and one sentence of facts. */
 export function TierLine({ tier: raw }: { tier: string }) {
   const t = useTranslations("publicLinks.tierText");
   const tier = asTier(raw);
@@ -488,7 +456,6 @@ export function TierLine({ tier: raw }: { tier: string }) {
   );
 }
 
-/** A line under a part (a fact note, a hint). */
 export function Hint({ children, testID }: { children: string; testID?: string }) {
   return (
     <Text size={13} lineHeight={19} tone="muted" testID={testID}>

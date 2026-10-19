@@ -53,7 +53,6 @@ export type VerifyState =
   | { step: "signIn" }
   | { step: "error"; code: string };
 
-/** What the strip reads of the state (a number's report gives only its display). */
 function stripStep(state: VerifyState): StripStep {
   return state.step === "phone"
     ? { step: "phone", display: state.result.display }
@@ -62,16 +61,6 @@ function stripStep(state: VerifyState): StripStep {
       : state;
 }
 
-/**
- * "Vérifier" (docs/design/verify-desktop.dc.html; website frontend/src/features/verify): a store
- * link or a number in the big box, the scan in place, then the report as cards. A store's report is
- * public (its link may come in `q`, from home's box or a shared link, and may be shared; `receipt=1`
- * opens "Ajouter une preuve d'achat" over it once signed in); a number's report is private, signed
- * in, and never travels in a link: a number that arrives in `q` is taken out of the route at once.
- * While a check runs and once it answers, the search folds into one bar (what was checked,
- * "Nouveau scan") so the report starts near the top; "Nouveau scan" brings the box back, empty and
- * focused. The report's actions sit in the footer, on one row.
- */
 export function VerifyScreen() {
   const t = useTranslations("verify");
   const tApp = useTranslations("app.verify");
@@ -84,11 +73,9 @@ export function VerifyScreen() {
   const [state, setState] = useState<VerifyState>({ step: "idle" });
   const [input, setInput] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  // `receipt=1`: the proof-of-purchase sheet opens over the report of `q` (once, that store only).
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<"auto" | "open" | "closed">("auto");
   const box = useRef<TextInput>(null);
-  // the box takes the focus once it is back on screen ("Nouveau scan", "Coller l'adresse de la page")
   const focusBox = useRef(false);
   const lastRun = useRef("");
   const seq = useRef(0);
@@ -129,7 +116,7 @@ export function VerifyScreen() {
           : { step: "error", code: error instanceof ApiError ? error.code : "network_error" };
     }
     await wait;
-    if (id !== seq.current) return; // a newer check started meanwhile
+    if (id !== seq.current) return;
     setState(next);
     if (Platform.OS !== "web") {
       void Haptics.notificationAsync(
@@ -140,8 +127,6 @@ export function VerifyScreen() {
     }
   }, []);
 
-  // `q` (home's box, a shared link, "Ajoutez votre reçu") runs on arrival, then leaves the route:
-  // a number never stays in it, and the same link sent again runs again.
   useEffect(() => {
     if (!q) return;
     const withReceipt = receiptParam === "1";
@@ -155,8 +140,6 @@ export function VerifyScreen() {
     return () => clearTimeout(timer);
   }, [q, receiptParam, run]);
 
-  // back to the start: the reader's checks may have changed with the last report (the first load,
-  // on arrival and once signed in, is the hook's)
   const wasIdle = useRef(true);
   useEffect(() => {
     const idle = state.step === "idle";
@@ -164,7 +147,6 @@ export function VerifyScreen() {
     wasIdle.current = idle;
   }, [state.step, reloadChecks]);
 
-  // signed in from the gate: the number is checked again (kept in memory only, never in a link)
   useEffect(() => {
     if (isSignedIn && state.step === "signIn" && lastRun.current) void run(lastRun.current);
   }, [isSignedIn, state.step, run]);
@@ -174,7 +156,6 @@ export function VerifyScreen() {
     if (!value.trim() && state.step !== "scanning") setState({ step: "idle" });
   };
 
-  /** "Nouveau scan": the box empty and focused, the screen as it was before any check. */
   const newScan = () => {
     seq.current += 1;
     lastRun.current = "";
@@ -186,7 +167,6 @@ export function VerifyScreen() {
   };
 
   const folded = searchFolded(state.step);
-  // the whole search is back: the box takes the focus it was promised
   useEffect(() => {
     if (folded || !focusBox.current) return;
     focusBox.current = false;
@@ -204,7 +184,6 @@ export function VerifyScreen() {
     }
   };
 
-  /** The claim window, about `about` (through sign-in for a guest). */
   const fileClaim = (about: string, next: string = ROUTES.check) =>
     router.push(
       (isSignedIn
@@ -212,10 +191,8 @@ export function VerifyScreen() {
         : { pathname: ROUTES.signIn, params: { next } }) as Href,
     );
 
-  /** A delivery company's public page (`/delivery?company=<code>`). */
   const openCompany = (code: string) => router.push(deliveryCompanyHref(code) as Href);
 
-  /** "Coller l'adresse de la page": the clipboard in the box, ready to check. */
   const pastePage = async () => {
     const text = await Clipboard.getStringAsync().catch(() => "");
     seq.current += 1;
@@ -235,8 +212,6 @@ export function VerifyScreen() {
     (receipt === "open" ||
       (receipt === "auto" && receiptFor !== null && receiptFor === state.input.trim()));
 
-  // one row (the website's caption over these would take three lines here): the claim, and the
-  // proof of purchase as a square icon button named with the website's words
   const footer =
     state.step === "store" ? (
       <View style={{ flexDirection: "row", gap: 10 }}>
@@ -259,7 +234,6 @@ export function VerifyScreen() {
               ? setReceipt("open")
               : router.push({
                   pathname: ROUTES.signIn,
-                  // a pasted listing: the proof of purchase is the seller's own page's
                   params: { next: addReceiptHref(reportLink(state.result, state.input)) },
                 } as Href)
           }
@@ -284,7 +258,6 @@ export function VerifyScreen() {
     <Screen
       title={t("title")}
       testID="verify-screen"
-      // the website's title row: the assistant, then the bell (an account) or the preferences
       titleEnd={<TitleActions id="check" />}
       onRefresh={() => void refresh()}
       refreshing={refreshing}

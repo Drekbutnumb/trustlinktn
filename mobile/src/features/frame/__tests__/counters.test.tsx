@@ -1,8 +1,3 @@
-/**
- * The website's `useCounters` on a phone (src/lib/api/hooks.ts, synced): React Native's `window` is
- * the bare global object, without `addEventListener`, so the hook must not touch window events;
- * the counters are read again when the app comes back to the front (AppState "active").
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
@@ -25,7 +20,6 @@ let saved: WindowEvents;
 
 beforeEach(() => {
   saved = { addEventListener: win.addEventListener, removeEventListener: win.removeEventListener };
-  // a real phone: no window events at all
   win.addEventListener = undefined;
   win.removeEventListener = undefined;
   loadCounters.mockReset();
@@ -54,7 +48,6 @@ describe("useCounters on a phone", () => {
     await waitFor(() => expect(result.current.counters).toEqual(counters(1)));
     expect(loadCounters).toHaveBeenCalledTimes(1);
 
-    // the app's own AppState listener (not window "focus")
     const call = addListener.mock.calls.find(([event]) => event === "change");
     expect(call).toBeDefined();
     const onChange = call![1] as (state: string) => void;

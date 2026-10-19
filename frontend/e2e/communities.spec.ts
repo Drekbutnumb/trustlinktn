@@ -1,10 +1,3 @@
-/**
- * The communities (docs/design/home-desktop.dc.html "community", docs/design/post-desktop.dc.html),
- * against the real backend and the demo seed: the composer's modes (question, a verified store's
- * post, a shared dispute), the live rule check, the posting limits, the reader's menu on a post
- * (why, not interested), the author's edit and delete, the hub's links, "Mes propositions".
- * Words are the app's French messages.
- */
 import type { Page } from "@playwright/test";
 
 import {
@@ -85,7 +78,6 @@ test("a member posts, edits on the post page, then deletes it", async ({ page, r
     .getByLabel("Détails", { exact: true })
     .fill("Je fais 1 m 65, je ne sais pas entre M et L.");
   const ask = composer.getByRole("button", { name: "Poser la question" });
-  // the live rule check runs on the words first: the button waits for it
   await expect(ask).not.toHaveAttribute("aria-disabled", "true");
   await ask.click();
   const card = page.getByTestId("post-card").filter({ hasText: title });
@@ -118,8 +110,10 @@ test("the reader's menu: why I see it, not interested and undo", async ({ page, 
   await card.getByTestId("post-card-menu").click();
   await card.getByTestId("post-why").click();
   await expect(card.getByTestId("post-why-line")).toContainText("Pourquoi cette publication");
+  await expect(card.getByRole("menu")).toHaveCount(0);
 
   await card.getByTestId("post-card-menu").click();
+  await expect(card.getByTestId("post-not-interested")).toBeVisible();
   await card.getByTestId("post-not-interested").click();
   const gone = page.getByTestId("post-card-gone").first();
   await expect(gone).toContainText("ne s'affichera plus");
@@ -158,7 +152,7 @@ test("the 'Litige' mode lists her disputes; a private one can't be picked", asyn
   const list = composer.getByRole("listbox", { name: "Vos litiges" });
   await expect(list).toBeVisible();
   const shareable = list.locator('[role="option"][aria-disabled="false"]').first();
-  if ((await shareable.count()) === 0) return; // the persona has no public dispute in this seed
+  if ((await shareable.count()) === 0) return;
   await shareable.click();
   await expect(composer.getByTestId("compose-dispute-picked")).toBeVisible();
   await expect(composer.getByTestId("compose-dispute-note")).toContainText(
@@ -174,7 +168,7 @@ test("the hub's community result opens that community", async ({ page }) => {
   await box.fill("livraison");
   await box.press("Enter");
   const result = page.getByTestId("hub-community").first();
-  if ((await result.count()) === 0) return; // no community matched in this seed
+  if ((await result.count()) === 0) return;
   await result.click();
   await expect(page).toHaveURL(/feed=community&community=/);
   await expect(page.getByTestId("community-open")).toBeVisible();

@@ -1,17 +1,3 @@
-"""Password sign-in (phone or e-mail) and password reset by SMS code.
-
-- Sign-in: one neutral error for an unknown identifier and a wrong password
-  (`invalid_credentials`), so nobody learns which accounts exist; the password is checked even
-  when the account is missing (same timing). Accounts without a password (created before the
-  sign-up form, or by staff tools) get the same error and use the SMS code tab.
-- Too many failures for one identifier (setting `login_max_failures` within
-  `login_failure_window_seconds`) lock it for `login_lock_seconds`: `429 rate_limited` with
-  `retry_after_seconds` (the screen counts down). Per-IP attempts are limited too.
-- Reset: code by SMS (purpose "reset", same answer whether the number has an account), then a
-  single-use reset token (Redis), then the new password (same rules as sign-up). A reset signs
-  every other session of the account out and signs this device in.
-"""
-
 import hashlib
 import secrets
 import uuid
@@ -35,8 +21,6 @@ from app.services.passwords import (
 from app.services.settings import get_setting
 from app.services.signup import find_user_by_phone
 
-# A valid argon2 hash of a random string: verified when the account is missing, so a wrong
-# identifier costs the same time as a wrong password.
 _DUMMY_HASH: str | None = None
 LOGIN_ATTEMPTS_PER_IP_HOUR = 60
 
@@ -56,16 +40,13 @@ class LoginService:
         self.redis = auth.redis
         self.crypto = auth.crypto
 
-    # ---------- password sign-in ----------
-
     async def _find(self, identifier: str) -> tuple[User | None, str]:
-        """(user, a stable key for the failure counter). E-mail when it has an @, else phone."""
         raw = identifier.strip()
         if "@" in raw:
             digest = email_hmac(self.crypto, raw)
             user = await self.s.scalar(select(User).where(User.email_hmac == digest))
             return user, "e:" + digest.hex()[:32]
-        phone = normalize_phone(raw)  # 422 invalid_identifier when it is not a number
+        phone = normalize_phone(raw)
         user = await find_user_by_phone(self.s, self.crypto, phone)
         return user, "p:" + self.crypto.hmac("phone", phone).hex()[:32]
 
@@ -95,7 +76,6 @@ class LoginService:
         global _DUMMY_HASH
         if _DUMMY_HASH is None:
             _DUMMY_HASH = await hash_password_async(secrets.token_urlsafe(16))
-        # A deleted account (ACC-7) keeps no password and no e-mail: it is "wrong credentials".
         gone = user is None or user.status == "deleted"
         stored = user.password_hash if not gone else None
         ok = await verify_password_async(stored or _DUMMY_HASH, password)
@@ -123,8 +103,6 @@ class LoginService:
             await self.redis.set(f"login:lock:{key}", "1", ex=lock)
             await self.redis.delete(fail_key)
 
-    # ---------- password reset ----------
-
     async def reset_start(self, raw_phone: str, ip: str | None) -> int:
         _, ttl = await self.auth.send_phone_code(raw_phone, "reset", ip, tunisian_only=True)
         return ttl
@@ -132,7 +110,7 @@ class LoginService:
     async def reset_verify(self, raw_phone: str, code: str) -> tuple[str, int]:
         phone = await self.auth.check_phone_code(raw_phone, code, "reset")
         user = await find_user_by_phone(self.s, self.crypto, phone)
-        if user is None:  # only revealed after the code is proven
+        if user is None:
             raise NotFoundError("no account for this number", code="no_account")
         token = secrets.token_urlsafe(32)
         ttl = await get_setting(self.s, "signup_token_ttl_seconds")
@@ -167,7 +145,6 @@ class LoginService:
         )
         user.password_hash = await hash_password_async(new_password)
         user.password_changed_at = datetime.now(UTC)
-        # Every other device is signed out: whoever knew the old password loses access.
         await self.auth._revoke(
             select(Session).where(Session.user_id == user.id, Session.revoked_at.is_(None)),
             "password_reset",

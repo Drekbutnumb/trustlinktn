@@ -1,9 +1,3 @@
-/**
- * Signed in (the website's SuccessView): the green check popping in, "Bon retour, @pseudo." from
- * the loaded profile, a chip with the unread notifications when there are some, how the visitor
- * got in, and a red bar filling for 2.4 s before the screen goes back where the visitor came
- * from (or to `next`, or Accueil). The phone also gives a success buzz.
- */
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, View } from "react-native";
 
@@ -18,10 +12,8 @@ import { Dot } from "./parts";
 
 export interface SuccessViewProps {
   via: SigninVia;
-  /** Going back to a page (a `next` path or the screen before), else to Accueil. */
   goesBack: boolean;
   restored?: boolean;
-  /** Called once the bar is full. */
   onDone: () => void;
 }
 
@@ -40,7 +32,6 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
 
   useEffect(() => {
     haptic("success");
-    // the check grows in on the motion language's spring (settles, never bounces)
     if (!theme.reducedMotion) {
       Animated.spring(pop, {
         ...animatedSpring(SPRINGS.rise),
@@ -50,7 +41,6 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
     }
     const id = setTimeout(() => done.current(), countdown);
     return () => clearTimeout(id);
-    // once, when the welcome opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -121,7 +111,6 @@ export function SuccessView({ via, goesBack, restored = false, onDone }: Success
             overflow: "hidden",
           }}
         >
-          {/* the countdown fills from the start side (a transform), never resized */}
           <ProgressFill
             from={0}
             value={1}

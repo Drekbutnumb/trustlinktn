@@ -1,12 +1,3 @@
-/**
- * The calls of the Marché moderation pages, through the typed client only.
- *
- * Staff (moderator or admin): the report queue and one case (`/moderation/market`), its decision;
- * the products of a sensitive category waiting for a first look (`/admin/products/review`), their
- * decision and taking a product down. Read-only extras, public: the product as the Marché shows
- * it, the thread under it (a store's answer asking to be paid first carries `warning: "pay_first"`:
- * shown, never blocked), the catalogue's names, a store's short name and page (its tier).
- */
 import { api, unwrap, type components } from "@/lib/api";
 
 import { REPORTS_PAGE, REVIEW_LIMIT, THREAD_LIMIT, type ReportStatus, type Target } from "./data";
@@ -24,8 +15,6 @@ export type MarketProduct = S["MarketProductOut"];
 export type MarketComment = S["MarketCommentOut"];
 export type Media = S["MediaOut"];
 export type PhotoFacts = S["MediaFactsOut"];
-
-/* ---------- the report queue ---------- */
 
 export function listReports(
   q: { status: ReportStatus; target?: Target | null; cursor?: string | null; limit?: number },
@@ -68,8 +57,6 @@ export function decideReport(
   );
 }
 
-/* ---------- products to check ---------- */
-
 export function listToReview(signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/admin/products/review", {
@@ -100,9 +87,6 @@ export function removeProduct(id: string, reason: string) {
   );
 }
 
-/* ---------- read-only context (public) ---------- */
-
-/** The product as the Marché shows it (`404 product_not_found` once it is not public). */
 export function getMarketProduct(id: string, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/market/products/{product_id}", {
@@ -112,7 +96,6 @@ export function getMarketProduct(id: string, signal?: AbortSignal) {
   );
 }
 
-/** The thread under a product, newest first (a removed comment with replies is a placeholder). */
 export function getThread(productId: string, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/market/products/{product_id}/comments", {
@@ -125,14 +108,11 @@ export function getThread(productId: string, signal?: AbortSignal) {
   );
 }
 
-/** Names of the catalogue's codes (categories, conditions, statuses), the sensitive categories,
- * what the Marché forbids. */
 export function getCatalogue(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/reference/catalogue", { signal }));
 }
 export type Catalogue = Awaited<ReturnType<typeof getCatalogue>>;
 
-/** A store's short name by its profile id (`404` when it has no public page). */
 export function storeSlug(profileId: string, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/public/stores/by-profile/{profile_id}", {
@@ -142,7 +122,6 @@ export function storeSlug(profileId: string, signal?: AbortSignal) {
   );
 }
 
-/** A store's public page (its evidence tier is `facts.evidence_state`). */
 export function getStorePage(slug: string, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/public/stores/{slug}", {

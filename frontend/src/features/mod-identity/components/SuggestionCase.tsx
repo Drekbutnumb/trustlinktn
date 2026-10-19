@@ -26,11 +26,6 @@ import {
 import { EdgeStatusChip, MemberCard, ReasonChip } from "./parts";
 import { useCodeWords } from "./words";
 
-/**
- * One suggested link: both ends side by side (each with its group), why the system proposes it
- * (its reason in the database's words, where it was read: a claimant's file, a shared photo) and
- * the two decisions. A suggestion never merged anything: confirming it does, with a reason.
- */
 export function SuggestionCase({
   s,
   onDecide,

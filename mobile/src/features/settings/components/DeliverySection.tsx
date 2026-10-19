@@ -1,10 +1,3 @@
-/**
- * Livraison (buyer; website: DeliverySection): her addresses as parcel labels (the default one
- * stamped), each one changed with "Modifier" (only what changed is sent), a second number for the
- * delivery person, and the word added to every order ("Annuler" for five seconds). Phone touch:
- * "Ajouter une adresse" is the screen's main action at the bottom; a new or changed address opens
- * a sheet with the 24 governorates as pills.
- */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -155,7 +148,6 @@ export function DeliverySection({
               tick();
               void saveDeliveryNote(valueOf(c)).then(() => {
                 reload();
-                // "Annuler" puts the word from before back
                 offerUndo(() => saveDeliveryNote(note).then(reload));
               }, say);
             }}
@@ -163,7 +155,6 @@ export function DeliverySection({
         </Row>
       </Card>
 
-      {/* one sheet at a time: a new address, or the one being changed */}
       <Presence open={adding || !!editing}>
         {adding || editing ? (
           <AddressSheet
@@ -185,7 +176,6 @@ export function DeliverySection({
   );
 }
 
-/** A new address, or `initial` changed ("Modifier": only what changed is sent). */
 function AddressSheet({
   initial,
   onClose,
@@ -289,7 +279,6 @@ function AddressSheet({
                   tick();
                   set("governorate_code")(g.code);
                 }}
-                // 36 px high pills; the touch reaches 44 px
                 hitSlop={{ top: 4, bottom: 4 }}
                 style={{
                   minHeight: 36,

@@ -1,6 +1,3 @@
-"""TKT-2 (the author's side): my tickets newest first, one ticket with its thread, a follow-up while
-it is open, "read". Only the author sees a ticket; the files stay private (names only)."""
-
 import uuid
 
 import pytest
@@ -55,9 +52,6 @@ async def backdate(session, ticket_id: str, **delta) -> None:
     await session.commit()
 
 
-# ---------- the list ----------
-
-
 async def test_my_tickets_are_listed_newest_first_with_their_status(api, session, signup):
     headers, _ = await buyer(session, signup)
     assert await listing(api, headers) == {"items": [], "next_cursor": None}
@@ -100,9 +94,6 @@ async def test_the_list_is_mine_only_and_pages_with_a_cursor(api, session, signu
     assert (await api.get(TICKETS)).status_code == 401
 
 
-# ---------- one ticket ----------
-
-
 async def test_a_ticket_reads_with_its_proofs_by_name_and_its_history(api, session, signup, shop):
     headers, uid = await buyer(session, signup)
     proofs = [await upload_proof(api, headers), await upload_proof(api, headers, "item_photo")]
@@ -125,11 +116,11 @@ async def test_a_ticket_reads_with_its_proofs_by_name_and_its_history(api, sessi
         (proofs[0], "chat_screenshot", "chat_screenshot-1.jpg"),
         (proofs[1], "item_photo", "item_photo-2.jpg"),
     ]
-    assert all(set(p) == {"id", "kind", "name"} for p in t["proofs"])  # names only: no file link
+    assert all(set(p) == {"id", "kind", "name"} for p in t["proofs"])
     assert t["messages"] == []
     assert [h["status"] for h in t["history"]] == ["received"]
     assert t["history"][0]["at"] == t["created_at"]
-    assert str(uid) not in str(t) and "author" not in t  # nothing about who is behind it
+    assert str(uid) not in str(t) and "author" not in t
 
 
 async def test_a_ticket_is_the_authors_alone(api, session, signup):
@@ -137,7 +128,7 @@ async def test_a_ticket_is_the_authors_alone(api, session, signup):
     other, _ = await buyer(session, signup)
     mod, _ = await make_staff(signup, session)
     created = await send(api, headers)
-    for who in (other, mod):  # not even a moderator reads it through the author's route
+    for who in (other, mod):
         r = await api.get(f"{TICKETS}/{created['id']}", headers=who)
         assert r.status_code == 404 and code(r) == "not_found"
         r = await api.post(
@@ -147,9 +138,6 @@ async def test_a_ticket_is_the_authors_alone(api, session, signup):
         assert (await api.post(f"{TICKETS}/{created['id']}/read", headers=who)).status_code == 404
     assert (await api.get(f"{TICKETS}/{uuid.uuid4()}", headers=headers)).status_code == 404
     assert (await api.get(f"{TICKETS}/{created['id']}")).status_code == 401
-
-
-# ---------- the thread ----------
 
 
 async def test_the_author_writes_while_the_ticket_is_open(api, session, signup):
@@ -167,7 +155,6 @@ async def test_the_author_writes_while_the_ticket_is_open(api, session, signup):
     assert [(m["from_staff"], m["body"]) for m in detail["messages"]] == [
         (False, "J'ajoute que mon ancien numéro est coupé.")
     ]
-    # nobody is told about the author's own message, and the ticket stays "received"
     assert detail["status"] == "received" and await kinds_of(session, uid) == []
 
 
@@ -181,7 +168,7 @@ async def test_a_follow_up_has_the_same_text_rules(api, session, signup):
     assert r.status_code == 422 and code(r) == "accusation_not_allowed"
     assert r.json()["error"]["suggest"] == "file_claim"
     r = await api.post(url, json={"body": "Mon numéro est le 22 123 456."}, headers=headers)
-    assert r.status_code == 201, r.text  # a phone number is fine: only staff read it
+    assert r.status_code == 201, r.text
     assert (await api.post(url, json={"body": "ok"})).status_code == 401
 
 
@@ -209,15 +196,11 @@ async def test_a_handled_ticket_takes_no_more_words(api, session, signup):
     assert r.status_code == 409 and code(r) == "ticket_handled"
     detail = (await api.get(f"{TICKETS}/{created['id']}", headers=headers)).json()
     assert (detail["status"], detail["can_write"]) == ("handled", False)
-    # reopened by the platform: the author can write again
     await api.post(f"{STAFF}/{created['id']}/status", json={"status": "in_progress"}, headers=mod)
     r = await api.post(
         f"{TICKETS}/{created['id']}/messages", json={"body": "Merci de rouvrir"}, headers=headers
     )
     assert r.status_code == 201, r.text
-
-
-# ---------- answers and "read" ----------
 
 
 async def test_an_answer_is_unread_until_the_author_opens_the_ticket(api, session, signup):
@@ -235,10 +218,10 @@ async def test_an_answer_is_unread_until_the_author_opens_the_ticket(api, sessio
     assert rows[first["id"]]["unread_answer"] is True
     assert rows[first["id"]]["last_answer_at"] == r.json()["at"]
     assert rows[second["id"]]["unread_answer"] is False
-    assert rows[first["id"]]["status"] == "in_progress"  # the first answer opens it
+    assert rows[first["id"]]["status"] == "in_progress"
     detail = (await api.get(f"{TICKETS}/{first['id']}", headers=headers)).json()
     assert [(m["from_staff"], m["body"]) for m in detail["messages"]] == [(True, "Nous regardons.")]
-    assert detail["unread_answer"] is True  # reading does not mark it: "read" does
+    assert detail["unread_answer"] is True
     assert (await api.post(f"{TICKETS}/{first['id']}/read", headers=headers)).status_code == 204
     rows = {t["id"]: t for t in (await listing(api, headers))["items"]}
     assert rows[first["id"]]["unread_answer"] is False
@@ -246,7 +229,6 @@ async def test_an_answer_is_unread_until_the_author_opens_the_ticket(api, sessio
         select(Notification.id).where(Notification.user_id == uid, Notification.read_at.is_(None))
     )
     assert list(unread) == []
-    # a new answer is unread again
     await api.post(f"{STAFF}/{first['id']}/messages", json={"body": "Voici la suite."}, headers=mod)
     rows = {t["id"]: t for t in (await listing(api, headers))["items"]}
     assert rows[first["id"]]["unread_answer"] is True
@@ -283,7 +265,7 @@ async def test_the_history_follows_the_status(api, session, signup):
     await api.post(f"{STAFF}/{created['id']}/status", json={"status": "handled"}, headers=mod)
     t = (await api.get(f"{TICKETS}/{created['id']}", headers=headers)).json()
     assert [h["status"] for h in t["history"]] == ["received", "in_progress", "handled"]
-    assert "interne" not in str(t)  # the staff's note is not the author's to read
+    assert "interne" not in str(t)
     assert t["status_name"]["fr"] == "Traité"
 
 

@@ -1,18 +1,11 @@
 "use client";
 
-
 import { Icon, Kbd, Mono, toast, Tooltip } from "@/components/ui";
 import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { AGE_CLASS, ageLevel, shortId, type AgeThresholds } from "./logic";
 
-/**
- * Small pieces of the moderator queues, label-free like src/components/ui: every word comes from
- * the page that uses them.
- */
-
-/** A section head as on "Ma boutique": the section's dot, a small mono label, a hairline. */
 export function SectionHead({
   children,
   id,
@@ -37,7 +30,6 @@ export function SectionHead({
   );
 }
 
-/** How long ago, coloured once it waited too long (thresholds from the page's data). */
 export function AgeTag({
   at,
   now,
@@ -68,7 +60,6 @@ export function AgeTag({
   );
 }
 
-/** A date written in full (absolute), in mono. */
 export function FullDate({ at }: { at: string | null | undefined }) {
   const format = useFormatter();
   if (!at) return null;
@@ -79,7 +70,6 @@ export function FullDate({ at }: { at: string | null | undefined }) {
   );
 }
 
-/** A short id in mono with a copy button (the whole id goes to the clipboard). */
 export function CopyId({
   id,
   copyLabel,
@@ -90,7 +80,6 @@ export function CopyId({
   id: string;
   copyLabel: string;
   copiedLabel: string;
-  /** false: only the button (the value is already written beside it). */
   showId?: boolean;
   className?: string;
 }) {
@@ -130,7 +119,6 @@ export function CopyId({
   );
 }
 
-/** Filter chips with their counts (black when on, as on Messages and "Ma boutique"). */
 export function FilterChips<T extends string>({
   items,
   value,
@@ -168,7 +156,6 @@ export function FilterChips<T extends string>({
   );
 }
 
-/** The search inside a list (looks only in what the list already holds). */
 export function SearchField({
   value,
   onChange,
@@ -200,7 +187,6 @@ export function SearchField({
   );
 }
 
-/** The keys of the page, each with its <Kbd> (the list lives in the page's data). */
 export function ShortcutHints({
   items,
   className,
@@ -228,7 +214,6 @@ export function ShortcutHints({
   );
 }
 
-/** A one-line error or refusal, in the red text colour. */
 export function ErrorLine({ children }: { children: React.ReactNode }) {
   if (!children) return null;
   return (
@@ -243,7 +228,6 @@ export function ErrorLine({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A short notice inside a case (a fact the moderator must see before deciding). */
 export function Notice({
   tone = "warn",
   icon = "info",

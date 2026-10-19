@@ -15,12 +15,6 @@ import {
 import { checkTrustCard } from "../web/api";
 import { Block, Notice } from "./parts";
 
-/**
- * "Vérifier que c'est bien eux" (api map 3.3, the website's CardCheck): the number or link the
- * buyer is chatting with goes in the POST body (`POST /public/cards/{slug}/check`), never in a URL
- * or the phone's storage. The answer is match / no match / unreadable, never which number the
- * store has. On the phone: "Coller" takes it from the clipboard, the keyboard's key sends it.
- */
 export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }) {
   const t = useTranslations("publicLinks.card");
   const tApp = useTranslations("app.publicLinks");

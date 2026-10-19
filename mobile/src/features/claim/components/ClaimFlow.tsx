@@ -42,22 +42,11 @@ import { WhoStep } from "./WhoStep";
 
 type Params = Partial<Record<(typeof START_PARAMS)[number], string | string[]>>;
 
-/**
- * "Déposer une réclamation" on the phone (docs/design/claim-desktop.dc.html, the website's claim
- * window): one step per screen with a progress bar (who, what happened, the proofs, before sending),
- * the main action fixed at the bottom, the draft kept on the account while writing, the masking of a
- * screenshot in place of the form, the sent state. In the Réclamer tab and at `/disputes/new`
- * (`START_PARAMS`: `?about=`, `?direction=`, `?order=`, `?draft=`, `?related=`, `?proofs=`, as on
- * the website). Files shared to the app ("Partager vers TrustLinkTN": a screenshot, a receipt) wait
- * for the next flow that opens and go into its proofs (src/lib/share), after the sign-in when there
- * was none.
- */
 export function ClaimFlow({ inTab = false }: { inTab?: boolean }) {
   const t = useTranslations("claim");
   const tErr = useTranslations("errors.codes");
   const tShell = useTranslations("shell.guest");
   const { me, loading } = useMe();
-  // a fresh flow after sending or closing (the tab stays mounted); the address only counts once
   const [round, setRound] = useState(0);
 
   if (loading) {
@@ -106,7 +95,6 @@ function Flow({
 }: {
   me: Me;
   inTab: boolean;
-  /** Started again after a claim went or the flow was closed: the address is not read again. */
   fresh: boolean;
   onRestart: () => void;
 }) {
@@ -126,7 +114,6 @@ function Flow({
   const toast = useToast();
   const [index, setIndex] = useState(0);
 
-  // files shared to the app: into this flow's proofs, once (they upload while she fills step 1)
   const takeShared = useRef(() => {});
   useEffect(() => {
     takeShared.current = () => {
@@ -175,7 +162,6 @@ function Flow({
     else setClosing(true);
   }, [form.sent, form.worthKeeping, leave]);
 
-  // Android's back: the previous step first, then "Garder le brouillon ?" when there is something.
   const back = useRef({ index, askClose, masking, sent: form.sent, worth: form.worthKeeping });
   useEffect(() => {
     back.current = { index, askClose, masking, sent: form.sent, worth: form.worthKeeping };
@@ -184,7 +170,6 @@ function Flow({
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         const s = back.current;
-        // the masking screen saves and goes back by itself
         if (s.masking) return false;
         if (s.sent) return false;
         if (s.index > 0) {
@@ -204,7 +189,6 @@ function Flow({
   const go = (to: StepId) => setIndex(STEPS.indexOf(to));
 
   const next = async () => {
-    // A link or a number typed but not confirmed yet: confirm it on the way.
     const typed = form.about !== "company" || form.companyTarget === "agent";
     if (step === "who" && !form.target && typed && form.targetInput.trim()) {
       const ok = await form.confirmTarget();
@@ -274,9 +258,7 @@ function Flow({
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
       testID="claim-flow"
     >
-      {/* Android draws edge to edge (the window no longer resizes for the keyboard): pad there too. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        {/* the window's head: title, who it is about, the draft, close */}
         <View
           style={{
             paddingHorizontal: 16,
@@ -557,7 +539,6 @@ function FooterBar({ children }: { children: ReactNode }) {
   );
 }
 
-/** The sticky bottom: back / continue, then on the last screen the readiness and "Envoyer". */
 function Footer({
   form,
   step,

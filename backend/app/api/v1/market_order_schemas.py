@@ -1,11 +1,3 @@
-"""The buyer's side of the Marché orders (build map ORD-1, ORD-2, ORD-4, ORD-7): the basket, placing
-an order, "Mes commandes" and one order. The services and the routes import these classes.
-
-No money passes through the site: a total is the lines plus the delivery fee, what is given to the
-courier (paid at delivery, or at pickup). Facts only: states describe what happened, never a label
-on the store or the buyer.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -16,8 +8,6 @@ from pydantic import BaseModel, Field
 from app.api.v1.my_store_schemas import Labels
 from app.api.v1.public import ClaimDraftOut, OrderItemOut, StoreOut
 
-# ---------- the basket (ORD-1) ----------
-
 BasketBlocked = Literal[
     "first_order_pending",
     "not_delivered",
@@ -26,7 +16,6 @@ BasketBlocked = Literal[
     "store_paused",
     "store_closed",
 ]
-# What the reader chose of a product: an axis code (or `free`) -> the value's code (or its text).
 Options = Annotated[dict[str, str], Field(max_length=12)]
 
 
@@ -47,12 +36,12 @@ class BasketLinePatchIn(BaseModel):
 class BasketStoreOut(BaseModel):
     profile_id: uuid.UUID
     name: str
-    slug: str | None  # the store page: /stores/<slug>
+    slug: str | None
     verification_kind: Literal["social", "native"] | None
 
 
 class OrderPhotoOut(BaseModel):
-    url: str  # short-lived link
+    url: str
     thumb_url: str | None
 
 
@@ -61,7 +50,7 @@ class BasketProductOut(BaseModel):
     name: str
     photo: OrderPhotoOut | None
     category_code: str
-    sold_out: bool  # every cell is at 0
+    sold_out: bool
     available: bool = Field(description="false: the Marché no longer shows this product")
     unavailable_reason: Literal["store_closed", "not_shown"] | None = Field(
         default=None,
@@ -87,7 +76,7 @@ class BasketDeliveryOut(BaseModel):
     subtotal + the fee: the amount given to the delivery person."""
 
     governorate: str
-    delivered: bool  # false: the store does not deliver these products there
+    delivered: bool
     fee: Decimal | None
     total: Decimal | None
     delay_days: int | None
@@ -97,13 +86,13 @@ class BasketModeOut(BaseModel):
     """One way to get the order that the store offers (`carrier`, `own`, `pickup`)."""
 
     code: str
-    fee: Decimal | None  # null: not known without a governorate, or not delivered there
-    delivered: bool | None  # null: no governorate asked; pickup is always true
+    fee: Decimal | None
+    delivered: bool | None
     delay_days: int | None
 
 
 class BasketShipsFromOut(BaseModel):
-    code: str  # a governorate code
+    code: str
 
 
 class BasketGroupOut(BaseModel):
@@ -124,9 +113,6 @@ class BasketOut(BaseModel):
         description='the account\'s confirmed number, masked ("+216 •• ••• 418")'
     )
     groups: list[BasketGroupOut]
-
-
-# ---------- placing an order (ORD-2) ----------
 
 
 class MarketOrderLineIn(BaseModel):
@@ -169,18 +155,15 @@ class MarketOrderIn(BaseModel):
     )
 
 
-# ---------- Mes commandes (ORD-4, ORD-7) ----------
-
-
 class MyOrderStoreOut(StoreOut):
     profile_id: uuid.UUID
     name: str
-    slug: str | None  # the store page: /stores/<slug>
+    slug: str | None
 
 
 class OrderLinesSummaryOut(BaseModel):
     first_name: str | None
-    count: int  # lines of the order
+    count: int
     photo: OrderPhotoOut | None
 
 
@@ -212,8 +195,8 @@ class MyOrderOut(BaseModel):
     status: str
     status_name: Labels
     buyer_confirmed: bool
-    buyer_answer: str | None  # received | not_received | null
-    delivered: bool  # delivered, or you said received: you can rate the store
+    buyer_answer: str | None
+    delivered: bool
     rated: bool = Field(
         description="a review of this order exists (written by you, of either shape): GET "
         '/me/orders/{id}/review answers it; false: that route answers 404, offer "Noter la '
@@ -315,7 +298,7 @@ class OrderAnotherDayOut(BaseModel):
 
 
 class MyOrderDetailOut(MyOrderOut):
-    history: list[MyOrderEventOut]  # statuses and dates (the store's notes stay private)
+    history: list[MyOrderEventOut]
     another_day: OrderAnotherDayOut | None = Field(
         default=None,
         description="her newest proposal of another day that the store has not answered yet "
@@ -335,6 +318,8 @@ class MyOrderDetailOut(MyOrderOut):
 class MarketOrderOut(MyOrderDetailOut):
     """The buyer's view of a Marché order (the answer of every action on it)."""
 
+    pass
+
 
 class MyReceiptOut(BaseModel):
     """ "Mon reçu": the receipt the store issued for the order."""
@@ -349,7 +334,7 @@ class MyReceiptOut(BaseModel):
 
 class MyNotReceivedOut(BaseModel):
     order: MyOrderOut
-    claim_draft: ClaimDraftOut  # pre-filled claim about the store: add evidence, then POST
+    claim_draft: ClaimDraftOut
 
 
 class AsPicturedIn(BaseModel):
@@ -375,7 +360,7 @@ class MyOrdersSummaryOut(BaseModel):
     """The four facts above the list."""
 
     all: int
-    to_do: int  # waits for the buyer
+    to_do: int
     waiting: int = Field(
         description="the store's move: to confirm the order, or to prepare it (not shipped yet)"
     )

@@ -12,10 +12,6 @@ import { getThread, type DisputeThread } from "../api";
 import styles from "../home.module.css";
 import { Masked } from "./Masked";
 
-/**
- * "Voir plus" on a card: the thread in short (drawing "open: the thread in short"), every entry's
- * side, kind, date and first lines. The turns, the writing and the proof viewer stay on the page.
- */
 export function ThreadInShort({ caseNumber }: { caseNumber: string }) {
   const t = useTranslations("home.short");
   const format = useFormatter();

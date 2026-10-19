@@ -7,11 +7,6 @@ import { ICONS } from "@/components/ui/icons";
 
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-/**
- * Stroke paths the self-drawing icons animate (24 × 24 viewBox). `check` and `shield` are the
- * shared table's (`ICONS` in `@/components/ui/icons`, plain data); `shieldTick` exists only
- * here: the tick that draws itself inside the "Dossier IA reçu" shield.
- */
 export const ICON_PATHS = {
   check: ICONS.check,
   shield: ICONS.shield,
@@ -22,18 +17,11 @@ export type DrawTrigger = "mount" | "inView";
 
 export interface DrawPathProps extends Omit<SVGMotionProps<SVGPathElement>, "d"> {
   d: string;
-  /** Seconds before the stroke starts (drawing's `.tl-draw`: 0.6). */
   delay?: number;
-  /** Seconds the stroke takes (drawing: 1). */
   duration?: number;
-  /** Draw on mount (default) or the first time the icon scrolls into view. */
   trigger?: DrawTrigger;
 }
 
-/**
- * A `<path>` that draws itself (motion `pathLength` 0 → 1). Under reduced
- * motion it is simply drawn.
- */
 export function DrawPath({
   d,
   delay = 0.6,
@@ -69,16 +57,10 @@ export function DrawPath({
 }
 
 export interface DrawIconProps extends Omit<SVGProps<SVGSVGElement>, "width" | "height"> {
-  /** Square size in px. */
   size?: number;
   strokeWidth?: number;
 }
 
-/**
- * The 24 × 24 stroke-icon frame used everywhere in the drawing
- * (`fill="none"`, round caps and joins, `currentColor`). Put static
- * `<path>`s and {@link DrawPath}s inside.
- */
 export function DrawIcon({ size = 24, strokeWidth = 2, children, ...rest }: DrawIconProps) {
   return (
     <svg
@@ -104,7 +86,6 @@ export interface AnimatedCheckProps extends DrawIconProps {
   trigger?: DrawTrigger;
 }
 
-/** A tick that draws itself, in the green token by default (18 px, 2.8 stroke). */
 export function AnimatedCheck({
   size = 18,
   strokeWidth = 2.8,
@@ -122,19 +103,12 @@ export function AnimatedCheck({
 }
 
 export interface AnimatedShieldCheckProps extends DrawIconProps {
-  /** Delay before the tick draws (drawing: 0.6). */
   delay?: number;
-  /** Tick draw time (drawing: 1). */
   duration?: number;
   trigger?: DrawTrigger;
-  /** Also draw the shield outline (0.8 s, before the tick). Off in the drawing. */
   drawShield?: boolean;
 }
 
-/**
- * The "Dossier IA reçu" icon: a shield in the text colour (1.6 stroke) with
- * a green tick drawing itself inside (2.4 stroke, 1 s after 0.6 s).
- */
 export function AnimatedShieldCheck({
   size = 40,
   strokeWidth = 1.6,

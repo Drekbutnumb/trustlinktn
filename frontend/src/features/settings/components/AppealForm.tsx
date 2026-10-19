@@ -10,10 +10,6 @@ import { fileAppeal } from "../api";
 import { APPEAL_MAX_CHARS, APPEAL_MIN_CHARS } from "../data";
 import { useErrorText } from "./parts";
 
-/**
- * "Faire appel" (POST /appeals): why the decision is wrong, in her words (20 characters at least).
- * Once per decision; another moderator than the one who decided reads it.
- */
 export function AppealForm({
   target,
   id,

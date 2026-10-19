@@ -1,8 +1,3 @@
-/**
- * The notes of AI reports in words (`note_code` + `note_params`, backend community_ai.py
- * AI_NOTE_CODES), in fr, ar and en; a person's note, or a note without a known code, stays as
- * written.
- */
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 

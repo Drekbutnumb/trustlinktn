@@ -1,14 +1,3 @@
-"""Indexing images (worker side) and what happens when a match is found.
-
-- evidence: the uploaded file (already in our storage)
-- store_photo: downloaded from the public page (URL from a snapshot); a small copy is
-  kept in our storage because the store may delete it later
-- original: a store's registered photo (uploaded like evidence)
-After indexing a store photo: if it matches a photo *registered* by another store,
-that owner gets a notification and both stores are linked as a suggestion
-(edge "phash_match", never auto-merged: stock photos are shared by unrelated stores).
-"""
-
 import asyncio
 import hashlib
 import io
@@ -70,10 +59,7 @@ class ImageIndexService:
         self.crypto = crypto
         self.download = download
 
-    # ---------- queueing store photos from a snapshot ----------
-
     async def queue_snapshot_photos(self, snapshot: Snapshot) -> list[Image]:
-        """One pending image per new photo URL of this store (indexed by the worker)."""
         if not snapshot.image_urls or snapshot.target_type != "profile":
             return []
         limit = int(await get_setting(self.s, "store_photos_per_snapshot"))
@@ -99,8 +85,6 @@ class ImageIndexService:
         await self.s.flush()
         return created
 
-    # ---------- indexing ----------
-
     async def index(self, image_id: uuid.UUID) -> str:
         image = await self.s.get(Image, image_id, with_for_update=True)
         if image is None or image.status != "pending":
@@ -119,7 +103,7 @@ class ImageIndexService:
                         Image.id != image.id,
                     )
                 )
-                if duplicate:  # same file under another URL (CDN resize params...)
+                if duplicate:
                     await self.s.delete(image)
                     await self.s.flush()
                     return "duplicate"
@@ -152,14 +136,12 @@ class ImageIndexService:
         thumb = img.convert("RGB")
         thumb.thumbnail((THUMB_SIZE, THUMB_SIZE))
         buf = io.BytesIO()
-        thumb.save(buf, format="JPEG", quality=85)  # re-encode: no metadata kept
+        thumb.save(buf, format="JPEG", quality=85)
         key = f"{prefix}/{image_id}.jpg"
         self.s3.put_object(
             Bucket=self.bucket, Key=key, Body=buf.getvalue(), ContentType="image/jpeg"
         )
         return key
-
-    # ---------- matches ----------
 
     async def _react_to_matches(self, image: Image) -> None:
         if image.source not in ("store_photo", "original") or image.profile_id is None:

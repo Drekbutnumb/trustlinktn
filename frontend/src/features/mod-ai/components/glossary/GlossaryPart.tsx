@@ -25,12 +25,6 @@ import { TermRow } from "./TermRow";
 
 const NEW = "new";
 
-/**
- * "IA › Glossaire": the Derja / Arabizi words the AI reads ("3arboun" → avance), alphabetical,
- * searchable, by category; suggestions found by the external AI wait for a confirmation. Adding,
- * correcting, confirming or deactivating a word is one form (models use it from their next
- * training).
- */
 export function GlossaryPart({
   overview,
   round,
@@ -65,7 +59,6 @@ export function GlossaryPart({
   const g = overview?.glossary;
   const stateCount = { all: g?.terms, active: g?.active, suggested: g?.suggested } as const;
 
-  // the search follows what is typed, after a short pause (the address keeps it)
   useEffect(() => {
     if (typed === search) return;
     const timer = window.setTimeout(() => q.set({ q: typed.trim() || null, id: null }), 300);
@@ -82,7 +75,6 @@ export function GlossaryPart({
     onChanged();
     q.set({ id: next === undefined ? x.term : next });
   };
-  /** A suggestion confirmed in one click: applied as proposed; the next suggestion opens. */
   const confirm = async (x: AiTerm) => {
     setConfirming(x.term);
     try {
@@ -257,8 +249,6 @@ export function GlossaryPart({
             </PickHint>
           ) : (
             <TermForm
-              // a word opened by its link loads after the form: a new key when it arrives, so the form
-              // starts from the word (not from the empty new-word state); a new word keeps one key
               key={current ? `term:${current.term}` : id && id !== NEW ? `id:${id}` : NEW}
               term={current}
               categories={categoryChips(g?.by_category ?? {})}

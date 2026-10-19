@@ -1,10 +1,3 @@
-"""What the catalogue services share: the errors, the product of "my store", the events, the
-stock of a product, what publishing needs and how complete a product is, going live.
-
-A product always belongs to the verified store of the account asking (`my_store.py`). A draft
-may have no price yet (`products.price` is null); publishing needs one.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -22,15 +15,15 @@ from app.models.system import OutboxJob
 from app.services.claims import ConflictError
 from app.services.settings import get_setting
 
-CENT = Decimal("0.001")  # money has 3 decimals (the millime)
-PRICE_MIN = Decimal("0.100")  # the lowest real price (TND)
+CENT = Decimal("0.001")
+PRICE_MIN = Decimal("0.100")
 PRICE_MAX = Decimal("1000000.000")
-FREE_KEY = "free"  # the key of the free option's value in a cell's options
-NAME_COLUMN_MAX = 120  # products.name is a String(120)
-HASHTAGS_COLUMN_MAX = 20  # products.hashtags has a CHECK on its size
-NAME_MIN = 3  # a name that can be read, to publish
-LIVE_STATUSES = ("published", "scheduled", "review")  # what counts as "a product" (set-up step)
-EVENTS_SHOWN = 10  # events carried by ProductOut
+FREE_KEY = "free"
+NAME_COLUMN_MAX = 120
+HASHTAGS_COLUMN_MAX = 20
+NAME_MIN = 3
+LIVE_STATUSES = ("published", "scheduled", "review")
+EVENTS_SHOWN = 10
 
 
 class ProductNotFoundError(NotFoundError):
@@ -38,9 +31,6 @@ class ProductNotFoundError(NotFoundError):
 
 
 class ProductStateError(ConflictError):
-    """409: the product's status does not allow this (a removed product, publishing a published
-    one…). `status` is the current one."""
-
     code = "product_state_invalid"
 
     def __init__(self, message: str, status: str, code: str | None = None):
@@ -49,10 +39,6 @@ class ProductStateError(ConflictError):
 
 
 class DeliveryModeOffError(ConflictError):
-    """409 delivery_mode_off: a product cannot say yes to a delivery mode its store does not offer
-    (turn the mode on in the store's delivery first). `field` is the product field, `mode` the
-    delivery mode."""
-
     code = "delivery_mode_off"
 
     def __init__(self, field: str, mode: str):
@@ -61,17 +47,12 @@ class DeliveryModeOffError(ConflictError):
 
 
 class ProductFieldError(ValidationFailedError):
-    """422 {"error": {"code", "message", "field"}}: a value of one field is not acceptable
-    (`<field>_invalid` unless a more precise code exists)."""
-
     def __init__(self, code: str, message: str, field: str):
         super().__init__(message, code=code)
         self.extra = {"field": field}
 
 
 class ProductIncompleteError(ValidationFailedError):
-    """422 product_incomplete: what publishing still needs."""
-
     code = "product_incomplete"
 
     def __init__(self, missing: list[str]):
@@ -96,7 +77,6 @@ def money_str(value: Decimal) -> str:
 
 
 def priced(product: Product) -> bool:
-    """False for a draft that has no price yet."""
     return product.price is not None
 
 
@@ -105,17 +85,12 @@ def shown_price(product: Product) -> Decimal | None:
 
 
 def utc(value: datetime) -> datetime:
-    """A time as stored: a time without a zone is read as UTC."""
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
-
-
-# ---------- the product of my store ----------
 
 
 async def owned_product(
     session: AsyncSession, profile_id: uuid.UUID, product_id: uuid.UUID, *, lock: bool = False
 ) -> Product:
-    """The store's product (removed ones included), or `404 not_found`."""
     stmt = (
         select(Product)
         .where(Product.id == product_id, Product.profile_id == profile_id)
@@ -130,7 +105,6 @@ async def owned_product(
 
 
 def ensure_editable(product: Product) -> None:
-    """A removed product is closed for good."""
     if product.status == "removed":
         raise ProductStateError("this product was removed", product.status)
 
@@ -138,11 +112,6 @@ def ensure_editable(product: Product) -> None:
 def log_event(
     session: AsyncSession, product_id: uuid.UUID, kind: str, data: dict[str, Any] | None = None
 ) -> None:
-    """Appends to the product's history (never edited, never deleted). A price that changed or a
-    promotion that started also writes the outbox job `saved.price_check`: the readers who saved
-    the product with a price alert are told at once if it dropped (services/saved_alerts); and the
-    job `market.close_check` with the price it moved from: the owners of a close product that costs
-    more now are told (services/store_market/close_alert.py)."""
     data = data or {}
     session.add(ProductEvent(product_id=product_id, kind=kind, data=data))
     if kind in ("price_changed", "promo_started"):
@@ -158,11 +127,7 @@ def log_event(
         )
 
 
-# ---------- stock ----------
-
-
 async def live_variants(session: AsyncSession, product_id: uuid.UUID) -> list[ProductVariant]:
-    """The cells of the grid (not removed), in the order they were made."""
     return list(
         await session.scalars(
             select(ProductVariant)
@@ -174,7 +139,6 @@ async def live_variants(session: AsyncSession, product_id: uuid.UUID) -> list[Pr
 
 
 async def stock_of(session: AsyncSession, product_id: uuid.UUID) -> tuple[int, int]:
-    """(cells, total stock) of a product."""
     row = (
         await session.execute(
             select(func.count(), func.coalesce(func.sum(ProductVariant.stock), 0)).where(
@@ -202,15 +166,6 @@ def log_stock_crossing(
     new: int,
     total: int,
 ) -> bool:
-    """A cell that crosses 0 writes `sold_out` or `back_in_stock` ({options, total}); the latter
-    also adds the outbox job `product.back_in_stock` ({product_id, options}) that tells the
-    readers who waited. Only for a product that has been public (a draft's grid is not news).
-    Returns whether it was a return to stock. Whoever changes a cell's stock (the store's grid,
-    an order) calls this.
-
-    A drop that keeps some stock also writes `product.low_stock_check` ({product_id, options, old,
-    new}): its handler tells the owner when the cell crossed into the few-left band
-    (services/store_notices/low_stock.py, the band is a setting read there)."""
     if product.published_at is not None and 0 < new < old:
         session.add(
             OutboxJob(
@@ -234,17 +189,13 @@ def log_stock_crossing(
     return False
 
 
-# ---------- what publishing needs, and how complete a product is ----------
-
-
 @dataclass
 class Readiness:
-    missing: list[str]  # what publishing needs (codes)
-    completeness: int  # 0..100
+    missing: list[str]
+    completeness: int
 
 
 async def required_field_codes(session: AsyncSession, form: str) -> list[str]:
-    """The ready lines the form needs (Marque for electronics)."""
     return list(
         await session.scalars(
             select(ProductField.code)
@@ -257,9 +208,6 @@ async def required_field_codes(session: AsyncSession, form: str) -> list[str]:
 
 
 async def assess(session: AsyncSession, product: Product) -> Readiness:
-    """What publishing still needs, and a share of how much of the product is filled in. A
-    needed point weighs three, an optional one (description, hashtags, a few photos, the sheet)
-    one; the size axis of a fashion product is never needed."""
     category = await session.get(Category, product.category_code)
     cells, stock = await stock_of(session, product.id)
     photos = await photo_count(session, product.id)
@@ -289,18 +237,13 @@ async def assess(session: AsyncSession, product: Product) -> Readiness:
 
 
 async def refresh_completeness(session: AsyncSession, product: Product) -> Readiness:
-    """Writes the new completeness (after any change of the product, its grid or its photos)."""
     readiness = await assess(session, product)
     if product.completeness != readiness.completeness:
         product.completeness = readiness.completeness
     return readiness
 
 
-# ---------- going live ----------
-
-
 def log_promo_start(session: AsyncSession, product: Product) -> None:
-    """A promotion starts being seen: the price it falls from and the one it falls to."""
     assert product.promo_price is not None
     log_event(
         session,
@@ -315,14 +258,10 @@ def log_promo_start(session: AsyncSession, product: Product) -> None:
 
 
 def go_live(session: AsyncSession, product: Product, now: datetime) -> None:
-    """The first publication (a store's, a moderator's approval, or the scheduled day): the
-    product is `published`. A promotion that already ran out is dropped; one that runs starts
-    its history."""
     product.status = "published"
     product.release_at = None
     if product.published_at is None:
         product.published_at = now
-        # The first time online: the followers who asked to hear of new products (SPG-3, once).
         session.add(
             OutboxJob(
                 job_type="store.new_product",
@@ -337,7 +276,6 @@ def go_live(session: AsyncSession, product: Product, now: datetime) -> None:
 
 
 async def settings_limits(session: AsyncSession) -> dict[str, int]:
-    """The limits one product keeps (settings, within the columns' own caps)."""
     return {
         "photos_max": int(await get_setting(session, "product_photos_max")),
         "hashtags_max": min(

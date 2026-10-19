@@ -41,7 +41,6 @@ async def check_health(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> HealthReport:
     """Readiness: Postgres (+ pgvector), Redis and object storage. Anyone can call it.
-
     Returns each check's result; 503 with the same body when one of them fails."""
     report = await run_checks(checks, limit_s=settings.health_check_timeout_seconds)
     if report.status != "ok":

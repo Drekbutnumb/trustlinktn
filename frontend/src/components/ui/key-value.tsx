@@ -8,24 +8,6 @@ import { cn } from "@/lib/utils";
 import { CardIcon } from "./card";
 import { Slot } from "./slot";
 
-/**
- * Fact lists, in the drawing's language: rows separated by 1px `--line2` hairlines.
- * (Client module: the layout context below is created at module level, and the ui barrel is
- * evaluated by server components too.)
- *
- * `KeyValueList` + `KeyValue`: a `<dl>` of label / value pairs ("Vérifié depuis" /
- * "2026-08", "Réponses de la boutique" / "0/3"). Values can be mono (dates, ids,
- * numbers) and anything (a Chip, a link). Layouts: `row` (label start, value end),
- * `stacked` (label above value, for narrow columns) and `grid` (two columns of
- * `row` pairs on desktop).
- *
- * `DataRow`: the drawing's check / list row (28px icon box, 14.5px bold title,
- * 12.5px muted text, something at the end) and, with `variant="action"`, the
- * 46px `--panel2` action rows ("Vous avez commandé ici ? Ajoutez votre reçu →").
- * `asChild` makes a `Link` the row itself.
- *
- * Wording stays factual: labels name what is counted, never who someone is.
- */
 export const keyValueListVariants = cva("m-0 flex text-[14px] text-text", {
   variants: {
     layout: {
@@ -73,12 +55,9 @@ export function KeyValueList({ layout, density, className, ...props }: KeyValueL
 
 export interface KeyValueProps extends Omit<React.ComponentProps<"div">, "children"> {
   label: React.ReactNode;
-  /** The fact; `null` / `undefined` render `placeholder` (default an em dash) so the row keeps its place. */
   value?: React.ReactNode;
   placeholder?: React.ReactNode;
-  /** JetBrains Mono for dates, ids, amounts, counts. */
   mono?: boolean;
-  /** Small text under the value (a hint, "démo", a date). */
   hint?: React.ReactNode;
   labelClassName?: string;
   valueClassName?: string;
@@ -137,16 +116,10 @@ export function KeyValue({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* DataRow                                                             */
-/* ------------------------------------------------------------------ */
-
 export const dataRowVariants = cva("flex min-w-0 items-start gap-3 text-text", {
   variants: {
     variant: {
-      /** hairline-separated list row (the console's idle checks) */
       list: "border-b border-line2 py-2.5 last:border-b-0",
-      /** 46px panel2 action row with a rounded 10px box (the console's "Ajoutez votre reçu") */
       action: [
         "min-h-[46px] items-center rounded-md border border-transparent bg-panel2 px-4 py-2.5 font-bold",
         "transition-[transform,border-color,box-shadow] duration-[280ms] ease-out motion-reduce:transition-none",
@@ -162,15 +135,11 @@ export const dataRowVariants = cva("flex min-w-0 items-start gap-3 text-text", {
 
 export interface DataRowProps
   extends Omit<React.ComponentProps<"div">, "title">, VariantProps<typeof dataRowVariants> {
-  /** A 15px stroke icon; rendered in the 30px `CardIcon` box. */
   icon?: React.ReactNode;
   title: React.ReactNode;
   text?: React.ReactNode;
-  /** End slot: a Chip, a count, a date. */
   trailing?: React.ReactNode;
-  /** `action` rows: show the drawing's arrow at the end (flipped in RTL). */
   arrow?: boolean;
-  /** Render the child element as the row (a `Link`, a `button`). */
   asChild?: boolean;
 }
 
@@ -189,8 +158,6 @@ export function DataRow({
   const action = variant === "action";
   const child =
     asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children : null;
-  // With `asChild` the child element IS the row: only its own content goes under the text
-  // (rendering `children` there would put the link inside itself).
   const extra = child ? child.props.children : children;
   const content = (
     <>

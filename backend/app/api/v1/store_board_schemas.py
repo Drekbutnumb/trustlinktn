@@ -1,10 +1,3 @@
-"""Shapes of a store's delivery board and reputation (build map DLV-4 and DSH-9, section 9a; drawing
-`dashboard-desktop`, tabs Livraison and Réputation).
-
-Wording: facts only, never labels. Money is what the buyer paid at the door; no number here is the
-trust score, and a buyer's phone or address is never in these answers.
-"""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -15,8 +8,6 @@ from pydantic import BaseModel, Field
 from app.api.v1.commerce import CardOut
 from app.api.v1.review_schemas import ReviewCountsOut, ReviewShapeOut
 from app.api.v1.store_page_schemas import CodeNameOut, FactsRecordOut
-
-# ---------- Livraison ----------
 
 
 class BoardCarrierRefOut(BaseModel):
@@ -128,9 +119,6 @@ class CameBackOut(BaseModel):
     stock_back: bool = Field(
         description="the quantities of its lines are on sale again (a Marché order)"
     )
-
-
-# ---------- Réputation ----------
 
 
 class ReputationPublicOut(BaseModel):

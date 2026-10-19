@@ -1,12 +1,3 @@
-/**
- * Aide (website: OtherSections' HelpSection): the help topics in the app's language (rules-based:
- * they answer even when the AI is off), each opening its answer, "Comment on vérifie" (the app's
- * own page of the website's landing section), the fact pages "Règles des litiges" and
- * "Confidentialité" (the website's footer line: signed in, its "Aide" is this section), and
- * "Contacter un modérateur" (the ticket window). The answers show their text only, as on the
- * website (their action buttons name API routes). `HelpTopics` alone is also the public help page
- * `/help` (`@/features/info`), as the website's `/help` shows this section's topics.
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -21,7 +12,6 @@ import { helpLang } from "../logic";
 import { helpTopics, type HelpTopic } from "../web/api";
 import { useLoad } from "./parts";
 
-/** The fact pages under the topics (the footer line's other two links). */
 const FACT_PAGES = [
   { id: "rules", icon: "scale", href: ROUTES.rules },
   { id: "privacy", icon: "padlock", href: ROUTES.privacy },
@@ -72,10 +62,6 @@ export function HelpSection({ onContact }: { onContact: () => void }) {
   );
 }
 
-/**
- * The help topics in the app's language, each opening its answer ("Aucune réponse" when there are
- * none). Read again when the language changes.
- */
 export function HelpTopics() {
   const lang = helpLang(useLocale());
   return <TopicList key={lang} lang={lang} />;

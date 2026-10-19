@@ -1,17 +1,3 @@
-/*
- * Sign-up page (docs/design/signup-desktop.dc.html). Colours, radii and easing from
- * src/styles/tokens.css only; timings are the drawing's. The rules Tailwind cannot say: the
- * fold / unfold of the step accordion, the connector line, the code boxes and their states,
- * the translucent rings. Keyframes are local (a module renames animation names), and the
- * global reduced-motion switch of globals.css stops every one of them.
- *
- * Shared by the step stack (part A, first) and the profile / ending cards (part B, added at
- * the end of the file).
- */
-
-/* ---------- accordion ---------- */
-
-/* A finished step folds into its green strip (drawing .tl-fold). */
 .fold {
   transform-origin: top;
   animation: fold 0.5s var(--ease-out) both;
@@ -28,9 +14,6 @@
   }
 }
 
-/* The current step opens from a strip's height (drawing .tl-unfold). The clip keeps 1px of
-   margin so the gradient border (tl-gb, inset -1px) stays drawn; `backwards` so the height
-   limit is gone once open (a long profile card is never cut). */
 .unfold {
   overflow: hidden;
   overflow: clip;
@@ -49,7 +32,6 @@
   }
 }
 
-/* Folded strips: the border lights up on hover (drawing .tl-strip). */
 .strip {
   transition:
     background-color 0.3s ease,
@@ -62,7 +44,6 @@
   }
 }
 
-/* The line between two items: green once the step above is done, dashed grey before. */
 .connector {
   position: absolute;
   inset-inline-start: 44px;
@@ -76,7 +57,6 @@
   background: var(--green);
 }
 
-/* Number dot of the open card (red) and check dots (green: ending card, folded strips). */
 .dotActive {
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 16%, transparent);
 }
@@ -88,8 +68,6 @@
 .dotStrip {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 12%, transparent);
 }
-
-/* ---------- code step ---------- */
 
 .box {
   border: 1px solid var(--line);
@@ -121,7 +99,6 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 12%, transparent);
 }
 
-/* Wrong code: the six boxes shake (drawing .tl-shake). */
 .shake {
   animation: shake 0.45s ease both;
 }
@@ -145,9 +122,6 @@
   }
 }
 
-/* ---------- small parts ---------- */
-
-/* Status lines that pop in ("Numéro complet", "Code incorrect", "Numéro confirmé"). */
 .pop {
   animation: pop 0.45s 0.1s var(--ease-pop) both;
 }
@@ -166,7 +140,6 @@
   }
 }
 
-/* Round red badge behind the cross of an error line. */
 .badgeError {
   background: color-mix(in srgb, var(--red) 16%, transparent);
 }

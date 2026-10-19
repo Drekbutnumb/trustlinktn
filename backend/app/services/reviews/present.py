@@ -1,10 +1,3 @@
-"""What every list of ratings adds to a row (REV-1): its shape, the checked photos, "utile", and the
-reviewer's own view of a review.
-
-A photo of a review is in a public list only once a moderator checked its masking (`checked`) and
-did not hide it (`hidden`): the moderator's hide is final and its reason is written down. A reader
-who is signed in also learns whether she found the row useful."""
-
 import uuid
 from collections.abc import Sequence
 
@@ -35,7 +28,6 @@ async def _links(
     media_ids: Sequence[uuid.UUID],
     presenter: Presenter,
 ) -> dict[uuid.UUID, ReviewPhotoOut]:
-    """Short-lived links to ready pictures (the clean copy and its thumbnail)."""
     if not media_ids:
         return {}
     rows = list(
@@ -53,10 +45,6 @@ async def _links(
 async def product_refs(
     session: AsyncSession, ratings: Sequence[StoreRating]
 ) -> dict[uuid.UUID, ReviewProductOut]:
-    """For each rating with an order: the first line of the order, by the product's public name.
-    A product the Marché no longer shows (removed, paused, its store closed) has no entry, so a
-    name that is not public never shows here; an older rating without an order has none either.
-    Two queries at most for the whole list."""
     order_ids = list({r.order_id for r in ratings if r.order_id is not None})
     if not order_ids:
         return {}
@@ -92,9 +80,6 @@ async def shape_extras(
     viewer: User | None = None,
     presenter: Presenter | None = None,
 ) -> dict[uuid.UUID, ReviewShapeOut]:
-    """For each rating: its shape, as_described, the checked photos, "utile" (the count and whether
-    `viewer` voted), when the store answered, and the reviewed product. A few queries for the
-    whole list."""
     if not ratings:
         return {}
     if viewer is None and presenter is not None:
@@ -135,8 +120,6 @@ async def my_review(
     user: User,
     presenter: Presenter | None = None,
 ) -> MyReviewOut:
-    """A review as its writer sees it: every photo with where it stands (hers are not public
-    before a moderator checked them, but she sees them)."""
     reference = None
     if rating.order_id is not None:
         reference = await session.scalar(select(Order.reference).where(Order.id == rating.order_id))

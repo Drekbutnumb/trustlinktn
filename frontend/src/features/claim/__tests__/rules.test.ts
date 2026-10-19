@@ -183,7 +183,7 @@ describe("masking", () => {
 
   it("draws inside the image and keeps a moved zone in it", () => {
     expect(boxBetween(0.5, 0.5, 0.2, 0.3)).toEqual({ x: 0.2, y: 0.3, w: 0.3, h: 0.2 });
-    expect(boxBetween(0.5, 0.5, 0.501, 0.9)).toBeNull(); // too thin
+    expect(boxBetween(0.5, 0.5, 0.501, 0.9)).toBeNull();
     expect(boxBetween(-1, 0.2, 0.3, 2)).toEqual({ x: 0, y: 0.2, w: 0.3, h: 0.8 });
     expect(moveBox({ x: 0.8, y: 0.1, w: 0.3, h: 0.1 }, 0.5, -1)).toEqual({
       x: 0.7,

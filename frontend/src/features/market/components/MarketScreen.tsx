@@ -58,8 +58,6 @@ import { SearchPanel } from "./SearchPanel";
 import { OrderBox, StoreTodoBox } from "./SideBoxes";
 import { initialsOf } from "./StoreLine";
 
-// The examples under the search, in the reader's language (`market.samples.*`): searches the
-// Marché reads (a price, a size, a colour, Derja) and that find something in the demo.
 const SAMPLES = ["dress", "jacket", "linen", "perfume"] as const;
 const BUY_FACTS = ["cod", "trace", "level"] as const;
 const VIEWS = ["disputes", "communities", "market"] as const;
@@ -71,13 +69,6 @@ type Governorate = { code: string; name: { fr: string; ar: string; en: string } 
 type PhotoState =
   { state: "busy" } | { state: "failed" } | { state: "done"; n: number; best: Card | null };
 
-/**
- * The Marché (docs/design/home-desktop.dc.html, feed = market; build map section 6): neutral sorts,
- * the search that turns words into filters (with its answers while typing), "Arrivés récemment" by
- * date, feed or grid, "Voir plus" (never endless), the filter panel and its removable chips, the
- * reader's governorate for the totals (kept on the account too), "Comparer" (three products, facts
- * side by side), the photo search (a button, a paste or a drop). `?p=<id>` opens a product's window.
- */
 export function MarketScreen() {
   const t = useTranslations("market");
   const home = useTranslations("market.views");
@@ -87,7 +78,6 @@ export function MarketScreen() {
   const params = useSearchParams();
   const { me } = useMe();
   const signedIn = me !== null;
-  // the search last saved from here ("Enregistrer la recherche", "Me prévenir quand ça arrive")
   const [savedAsked, setSavedAsked] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const [ref, setRef] = useState<CatalogueReference | null>(null);
@@ -98,14 +88,12 @@ export function MarketScreen() {
   const [category, setCategory] = useState("");
   const [filters, setFilters] = useState<FilterState>(NO_FILTERS);
   const [layout, setLayout] = useState<"feed" | "grid">("feed");
-  // A hashtag clicked on a product page arrives as ?q=<hashtag>.
   const [q, setQ] = useState(() => params.get("q") ?? "");
   const [asked, setAsked] = useState(() => params.get("q") ?? "");
   const [focused, setFocused] = useState(false);
   const [chips, setChips] = useState<UnderstoodChip[]>([]);
   const [stores, setStores] = useState<SearchOut["stores"]>([]);
   const [cards, setCards] = useState<Card[]>([]);
-  // "Chercher avec une photo": the results replace the list until the next search or filter
   const [photo, setPhoto] = useState<PhotoState | null>(null);
   const [dropping, setDropping] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -128,20 +116,16 @@ export function MarketScreen() {
       (r) => {
         setGovernorates(r.governorates as Governorate[]);
         setStoreTypes(r.store_types as StoreType[]);
-        // The governorate chosen earlier on this device (the account keeps it too).
         try {
           const saved = window.localStorage.getItem(GOV_KEY);
           if (saved) setGov(saved);
-        } catch {
-          /* storage blocked: no totals until one is chosen */
-        }
+        } catch {}
       },
       () => undefined,
     );
     return () => c.abort();
   }, []);
 
-  // Signed in with nothing on this device: the governorate kept on the account.
   useEffect(() => {
     if (!signedIn) return;
     let local: string | null = null;
@@ -158,9 +142,7 @@ export function MarketScreen() {
         setGov(code);
         try {
           window.localStorage.setItem(GOV_KEY, code);
-        } catch {
-          /* private window: the choice lasts this visit */
-        }
+        } catch {}
       },
       () => undefined,
     );
@@ -253,11 +235,8 @@ export function MarketScreen() {
     try {
       if (code) window.localStorage.setItem(GOV_KEY, code);
       else window.localStorage.removeItem(GOV_KEY);
-    } catch {
-      /* private window: the choice lasts this visit */
-    }
+    } catch {}
     if (!signedIn) return;
-    // the empty choice: the account forgets it too
     await (code ? setGovernorate(code) : clearGovernorate()).catch(() => undefined);
   };
 
@@ -286,7 +265,6 @@ export function MarketScreen() {
     [now, t, format],
   );
 
-  /** "Chercher avec une photo": a file from the button, a paste or a drop. */
   const findByPhoto = useCallback(async (file: File) => {
     if (!IMAGE_TYPES.includes(file.type)) {
       setPhoto({ state: "failed" });
@@ -312,7 +290,6 @@ export function MarketScreen() {
     setChips([]);
   };
 
-  /** "Enregistrer la recherche" / "Me prévenir quand ça arrive": the words and the filters. */
   const saveThis = async () => {
     const stamp = key;
     await saveSearch({
@@ -337,7 +314,6 @@ export function MarketScreen() {
   const nFilters = activeChips(filters).length;
   const canSave = signedIn && (!!asked || !!category || nFilters > 0);
 
-  // Four categories in sight (drawing), the others behind "Toutes les catégories"; a chosen one stays.
   const allCategories = ref?.categories ?? [];
   const categories = allCats
     ? allCategories
@@ -442,7 +418,7 @@ export function MarketScreen() {
               const file = e.dataTransfer.files?.[0];
               setDropping(false);
               if (!file) return;
-              e.preventDefault(); // the browser would open the picture in place of the page
+              e.preventDefault();
               void findByPhoto(file);
             }}
           >
@@ -699,7 +675,6 @@ export function MarketScreen() {
                   </span>
                   <span className="block px-2 py-1.5 text-[12px]">
                     <strong className="block truncate">{r.store.name}</strong>
-                    {/* its own direction: a Latin name is cut at its end, not its start, on /ar */}
                     <span dir="auto" className="block truncate text-muted">
                       {r.name} · {formatDinars(r.promo_price ?? r.price, locale)} {t("dt")}
                     </span>
@@ -717,7 +692,6 @@ export function MarketScreen() {
               className="font-mono text-[12px] font-normal text-muted"
               data-testid="market-count"
             >
-              {/* a page is 24 cards: while "Voir plus" has more, the count says so */}
               {cursor ? t("countMore", { n: cards.length }) : t("count", { n: cards.length })}
             </span>
           </h2>
@@ -760,7 +734,6 @@ export function MarketScreen() {
               aria-pressed={category === c.code}
               onClick={() => {
                 setCategory(category === c.code ? "" : c.code);
-                // the rows of another category do not apply any more
                 setFilters((f) => ({ ...f, type: "", options: [], facts: [] }));
               }}
             >
@@ -927,57 +900,56 @@ export function MarketScreen() {
       ) : null}
       <Presence when={compareOpen && picked.length > 1}>
         {() => (
-        <CompareTable
-          cards={picked}
-          labels={labels}
-          onClose={() => setCompareOpen(false)}
-          onOpen={(id) => {
-            setCompareOpen(false);
-            openProduct(id);
-          }}
-        />
+          <CompareTable
+            cards={picked}
+            labels={labels}
+            onClose={() => setCompareOpen(false)}
+            onOpen={(id) => {
+              setCompareOpen(false);
+              openProduct(id);
+            }}
+          />
         )}
       </Presence>
       <Presence when={open || null}>
         {(id) => (
-        <ProductWindow
-          id={id}
-          governorate={gov || null}
-          labels={labels}
-          signedIn={signedIn}
-          focus={params.get("focus") === "thread" ? "thread" : null}
-          onClose={closeProduct}
-          onOpen={openProduct}
-          onBasket={() => setBasketRound((n) => n + 1)}
-          onHashtag={(tag) => {
-            closeProduct();
-            setQ(tag);
-            setAsked(tag);
-          }}
-          govName={govName}
-          list={shownIds}
-        />
+          <ProductWindow
+            id={id}
+            governorate={gov || null}
+            labels={labels}
+            signedIn={signedIn}
+            focus={params.get("focus") === "thread" ? "thread" : null}
+            onClose={closeProduct}
+            onOpen={openProduct}
+            onBasket={() => setBasketRound((n) => n + 1)}
+            onHashtag={(tag) => {
+              closeProduct();
+              setQ(tag);
+              setAsked(tag);
+            }}
+            govName={govName}
+            list={shownIds}
+          />
         )}
       </Presence>
       <Presence when={basketOpen}>
         {() => (
-        <BasketPanel
-          governorate={gov || null}
-          labels={labels}
-          onClose={() => setBasketOpen(false)}
-          onChange={setBasketCount}
-          onOpenProduct={(id) => {
-            setBasketOpen(false);
-            openProduct(id);
-          }}
-        />
+          <BasketPanel
+            governorate={gov || null}
+            labels={labels}
+            onClose={() => setBasketOpen(false)}
+            onChange={setBasketCount}
+            onOpenProduct={(id) => {
+              setBasketOpen(false);
+              openProduct(id);
+            }}
+          />
         )}
       </Presence>
     </AppPage>
   );
 }
 
-/** "Acheter ici, c'est": the three facts of the drawing's right column. */
 function BuyFacts() {
   const t = useTranslations("market.buy");
   return (
@@ -995,7 +967,6 @@ function BuyFacts() {
           </li>
         ))}
       </ul>
-      {/* every verified store that chose to be listed, both kinds side by side */}
       <Link
         href={ROUTES.stores}
         className="text-[13px] font-bold text-text no-underline hover:underline"
@@ -1007,8 +978,6 @@ function BuyFacts() {
   );
 }
 
-/** The drawing's right column, signed in: my questions to stores, what I opened lately, and the
- * ways to my saved things and saved searches. */
 function SideLists({ onOpen }: { onOpen: (id: string) => void }) {
   const t = useTranslations("market");
   const locale = useLocale();

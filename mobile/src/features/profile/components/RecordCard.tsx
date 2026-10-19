@@ -20,15 +20,8 @@ import type { Record_ } from "../web/api";
 import { WHYS, type Eye, type Tint } from "../web/data";
 
 const SEAL = 92;
-/** The dial's half circle (radius 34): its length, for the dash that fills it. */
 const ARC = Math.PI * 34;
 
-/**
- * "Fiche de fiabilité" (drawing profile-desktop), as record cards on the phone: the ticket's head
- * with its two notches, the round seal and the account's state, then four cells (orders, finished,
- * said "received" in, reports). Seen by her, and by a store only inside a confirmed order with her:
- * then watermarked with the store, the order and the time, and logged. Never public.
- */
 export function RecordCard({
   record,
   eye,
@@ -66,7 +59,6 @@ export function RecordCard({
         overflow: "hidden",
       }}
     >
-      {/* the ticket's head */}
       <View
         style={{
           flexDirection: "row",
@@ -103,7 +95,6 @@ export function RecordCard({
       <Notch side="start" />
       <Notch side="end" />
 
-      {/* the seal and the account's state */}
       <View
         style={{
           flexDirection: "row",
@@ -137,7 +128,6 @@ export function RecordCard({
         </View>
       </View>
 
-      {/* four cells, two by two */}
       <DashedLine />
       <View style={{ flexDirection: "row" }}>
         <Cell k={t("orders")} sub={t("ordersSub", { n: f.placed })}>
@@ -234,7 +224,6 @@ export function RecordCard({
         </Cell>
       </View>
 
-      {/* who sees it, and where the numbers come from */}
       <View
         style={{
           flexDirection: "row",
@@ -298,7 +287,6 @@ export function RecordCard({
   );
 }
 
-/** The ticket's two notches on the line under its head (half circles cut into the card). */
 function Notch({ side }: { side: "start" | "end" }) {
   const t = useTheme();
   return (
@@ -320,7 +308,6 @@ function Notch({ side }: { side: "start" | "end" }) {
   );
 }
 
-/** The seal's guilloche: rings around the seal, fading towards the text. */
 function Guilloche({ rtl }: { rtl: boolean }) {
   const t = useTheme();
   const cx = 14 + SEAL / 2;
@@ -355,7 +342,6 @@ function Guilloche({ rtl }: { rtl: boolean }) {
   );
 }
 
-/** "Chic Store · commande #CS-1048 · … · consultation enregistrée", across the record. */
 function Watermark({ text }: { text: string }) {
   return (
     <View
@@ -466,7 +452,6 @@ function Big({ n, unit }: { n: number; unit: string }) {
   );
 }
 
-/** The seal of a limited account: a warning disc instead of the tick (the website's `sealOff`). */
 function SealOff({ size }: { size: number }) {
   const t = useTheme();
   return (

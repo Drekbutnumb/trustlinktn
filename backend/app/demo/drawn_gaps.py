@@ -1,30 +1,3 @@
-"""The demo's drawn gaps (section 9c, Part G, "Step 38"): what the last drawings show and the first
-demo steps did not have, every row written the way the app writes it.
-
-- **G1 · FAQ proposals.** Three buyers (Ines, Salma, Karim) asked about Chic Store's striped dress,
-  in their own words, "existe en taille grand ?", over the last day; the store answered each one.
-  The same question three times is a proposal for the store's FAQ (`GET /me/store/faq-proposals`).
-  The questions are public product comments, so they go through the product comment service.
-- **G2 · "Pour vous".** Nothing is added: Amira follows Chic Store and ordered from it, and Chic has
-  two public disputes, so her "Pour vous" order puts them first while "Récents" starts with the
-  newest dispute (about another store). The step reads both orders and notes it in the seed's
-  mismatches if they ever come out the same.
-- **G3 · Shared products.** A big card by Chic Store in the Mode community (its new striped dress)
-  and a mini line by Amira in "Avant d'acheter" (the earphones she ordered at Tech Monastir and
-  received: "achat vérifié", computed from her finished order). A store shares one product a day
-  per community, so the bag Chic shared in Mode a few hours ago is moved to the day before.
-- **G4 · The orders board.** An order taken on Facebook, typed in the store's order book, waits for
-  the buyer's WhatsApp confirmation (channel `facebook`); and Amira's confirmed order of the bag has
-  its parcel photo (a private evidence of the store, the photo the store also sent in the
-  conversation).
-- **G5 · "Je ne serai pas là".** Amira's shipped order (the coffee table, Atelier Bois Sousse) has
-  her `another_day` event and the message in the order's conversation, through the same service as
-  the route; the store is told.
-
-Communities are found by what they are (the one tied to the fashion category, the help one), not by
-name. Every row is fixed: no random value is drawn here. Invented people and stores only.
-"""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -52,14 +25,10 @@ from app.services.orders import OrderService
 from app.services.public_disputes import PublicDisputes
 from app.services.store_analysis.views import Viewer
 
-# Posts this step adds (the seed's test counts the community posts with them) and the conversation
-# it opens (Amira's, about her shipped order).
 DRAWN_POSTS = 2
 DRAWN_CONVERSATIONS = 1
 
-# ---------- G1 · the question three buyers asked about Chic's striped dress ----------
 FAQ_PRODUCT = "robe_rayee"
-# (who, hours ago, the question): the dress was put online 30 hours ago
 FAQ_ASKS = [
     ("ines", 26, "La robe rayée existe en taille grand ?"),
     ("karim", 14, "Robe rayée taille grand, elle est dispo ?"),
@@ -67,16 +36,11 @@ FAQ_ASKS = [
 ]
 FAQ_ANSWER = "Oui, elle existe en L : il en reste 2. La taille est élastique, elle s'adapte bien."
 
-# ---------- G3 · products shared in communities ----------
-
 
 @dataclass(frozen=True)
 class Share:
-    """A shared product. `community`: ("category", a product category code) for a category
-    community, ("help", "") for the help one; `card`: big | mini."""
-
-    who: str  # a WHO name of the seed
-    product: str  # a key of DEMO_PRODUCTS
+    who: str
+    product: str
     card: str
     community: tuple[str, str]
     text: str
@@ -84,16 +48,14 @@ class Share:
 
 
 SHARES = [
-    # Chic Store's new dress as a big card (a store: its own product, a category community)
     Share(
         "chic",
         "robe_rayee",
         "big",
         ("category", "fashion"),
         "Nouvelle robe en lin rayé : manches courtes, taille élastique, en S, M et L.",
-        30,  # a store may share one product a day per community: the demo's live share stays free
+        30,
     ),
-    # Amira's earphones, a mini line with "achat vérifié" (her order at Tech Monastir arrived)
     Share(
         "amira",
         "ecouteurs",
@@ -105,15 +67,13 @@ SHARES = [
     ),
 ]
 
-# ---------- G4 · the board ----------
-BOOK_BUYER = "28 410 701"  # an invented number: the buyer of the order taken on Facebook
+BOOK_BUYER = "28 410 701"
 BOOK_ITEMS = [{"name": "Sac cuir camel, anses réglables", "qty": 1, "unit_price": "120.000"}]
 BOOK_PLACED_HOURS = 3
-PHOTO_ORDER = "demo-amira_confirmed"  # Amira's confirmed order of the bag at Chic Store
-PHOTO_TAKEN_HOURS = 1.5  # the store packed it and sent her the same photo (step 22)
+PHOTO_ORDER = "demo-amira_confirmed"
+PHOTO_TAKEN_HOURS = 1.5
 
-# ---------- G5 · "Je ne serai pas là" ----------
-ANOTHER_DAY_ORDER = "demo-amira_shipped"  # the coffee table at Atelier Bois Sousse, on its way
+ANOTHER_DAY_ORDER = "demo-amira_shipped"
 ANOTHER_DAY_IN_DAYS = 3
 ANOTHER_DAY_NOTE = "Je serai chez ma sœur à Sfax jusqu'à jeudi."
 
@@ -123,8 +83,6 @@ async def _product(session, by_name: dict[str, str], key: str) -> Product:
 
 
 async def _faq(seeder, product: Product, comments: ProductCommentService) -> str | None:
-    """G1: the three questions (public comments of kind question) and the store's three answers,
-    dated over the last day. Returns the question the proposal shows."""
     s, now = seeder.s, datetime.now(UTC)
     owner = seeder.users["chic_owner"]
     made = []
@@ -135,7 +93,7 @@ async def _faq(seeder, product: Product, comments: ProductCommentService) -> str
         answer.created_at = now - timedelta(hours=hours - 1)
         made += [(asked, hours), (answer, hours - 1)]
     await s.flush()
-    for comment, hours in made:  # the bell lines carry the comments' dates
+    for comment, hours in made:
         await s.execute(
             update(Notification)
             .where(Notification.payload["comment_id"].astext == str(comment.id))
@@ -155,15 +113,12 @@ async def _community(session, kind: str, value: str) -> Community:
 
 
 async def _shares(seeder, by_name: dict[str, str], chic_url: str) -> list[Post]:
-    """G3: the two posts, dated a few hours back (all older than the newest demo post, 3 hours)."""
     s, now = seeder.s, datetime.now(UTC)
     media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
     posts = PostService(s, None, media)
     weights = await load_weights(s)
     chic = await seeder.profile(chic_url)
 
-    # A store shares one product a day per community: the bag Chic shared in Mode this morning
-    # (step 20) moves to the day before, so a second post of today is allowed.
     earlier = await s.scalars(
         select(Post).where(
             Post.store_profile_id == chic.id,
@@ -192,20 +147,18 @@ async def _shares(seeder, by_name: dict[str, str], chic_url: str) -> list[Post]:
             ),
         )
         post.created_at = post.last_activity_at = now - timedelta(hours=share.hours_ago)
-        rescore_post(post, weights)  # the hot score depends on the age
+        rescore_post(post, weights)
         made.append(post)
     await s.flush()
     return made
 
 
 async def _board(seeder) -> tuple[Order, Order]:
-    """G4: the order taken on Facebook (typed by Chic, waiting for the buyer's WhatsApp
-    confirmation) and the parcel photo on Amira's confirmed order."""
     s, now = seeder.s, datetime.now(UTC)
     owner = seeder.users["chic_owner"]
 
     placed = now - timedelta(hours=BOOK_PLACED_HOURS)
-    with happening_at(placed):  # the order's first step carries its own date
+    with happening_at(placed):
         created = await OrderService(s, seeder.redis, seeder.crypto).create(
             owner,
             store_url=None,
@@ -237,7 +190,6 @@ async def _board(seeder) -> tuple[Order, Order]:
 
 
 async def _another_day(seeder) -> Order:
-    """G5: Amira says she will not be there, on her shipped order, through the route's service."""
     s = seeder.s
     amira = seeder.who("amira")
     order = await s.scalar(select(Order).where(Order.confirm_token == ANOTHER_DAY_ORDER))
@@ -254,14 +206,10 @@ async def _another_day(seeder) -> Order:
     return order
 
 
-# The products Amira opened lately (the Marché's right column, "Vus récemment"): the dress she
-# asked about, the bag in her basket and the earphones she ordered; hours ago, newest first.
 RECENTLY_OPENED = [("robe", 2.0), ("sac", 5.0), ("ecouteurs", 30.0)]
 
 
 async def _recently_opened(seeder, by_name: dict[str, str]) -> None:
-    """G6: a few opened products of Amira's, written as the app writes a view (no one is named:
-    the row holds a keyed hash)."""
     s, now = seeder.s, datetime.now(UTC)
     key = Viewer(seeder.who("amira"), None, "", "").key()
     for product_key, hours in RECENTLY_OPENED:
@@ -281,7 +229,6 @@ async def _recently_opened(seeder, by_name: dict[str, str]) -> None:
 
 
 async def _for_you(seeder) -> tuple[list[str], list[str]]:
-    """G2: the public disputes as Amira reads them, "Récents" then "Pour vous" (case numbers)."""
     disputes = PublicDisputes(seeder.s, seeder.crypto)
     amira = seeder.who("amira")
     newest = await disputes.feed(viewer=amira, limit=50)
@@ -290,14 +237,11 @@ async def _for_you(seeder) -> tuple[list[str], list[str]]:
 
 
 async def build_drawn_gaps(seeder, stores: dict[str, str]) -> None:
-    """Writes G1 to G5 (see the module docstring), then the report line and the cheat lines.
-    Runs after every scene it reads: the Marché, its orders and conversations, the public disputes,
-    the communities. `stores`: persona key -> page url of Chic Store."""
     s = seeder.s
     by_name = {spec.key: spec.name for spec in DEMO_PRODUCTS}
 
     media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
-    comments = ProductCommentService(s, None, media)  # no Redis: no posting limits while seeding
+    comments = ProductCommentService(s, None, media)
     dress = await _product(s, by_name, FAQ_PRODUCT)
     proposed = await _faq(seeder, dress, comments)
     if proposed is None:

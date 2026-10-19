@@ -1,8 +1,3 @@
-"""DSH-8, "Stock" and "Sorties": the cells of each product with the pace they sell at and the days
-the stock lasts, the reception of stock ("j'ai reçu du stock": several cells at once, the waiting
-list told as the restock alert does), and the releases calendar. Counts only: nobody who waits or
-looked is in an answer."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -82,9 +77,6 @@ async def stock_of(session, item, options) -> int:
     )
 
 
-# ---------- stock ----------
-
-
 async def test_an_empty_store_has_no_stock_to_show(api, chic):
     assert await get_stock(api, chic) == []
 
@@ -105,11 +97,11 @@ async def test_the_cells_with_their_stock_in_the_natural_order_of_sizes(api, ses
 
 async def test_the_pace_and_the_days_left(api, session, signup, chic, robe):
     _, reader = await buyer(session, signup)
-    await order(session, chic, reader, robe, M, 2)  # stock 30 -> 28, 2 sold in 14 days
-    await order(session, chic, reader, robe, M, 3, created_ago=timedelta(days=5))  # 28 -> 25
+    await order(session, chic, reader, robe, M, 2)
+    await order(session, chic, reader, robe, M, 3, created_ago=timedelta(days=5))
     (row,) = await get_stock(api, chic)
     m, large = cell(row, M), cell(row, L)
-    assert (m["stock"], m["sold_14d"], m["days_left"]) == (25, 5, 70.0)  # 25 * 14 / 5
+    assert (m["stock"], m["sold_14d"], m["days_left"]) == (25, 5, 70.0)
     assert (large["stock"], large["sold_14d"], large["days_left"]) == (3, 0, None)
     assert row["forecast_14d"] == 5 and row["total"] == 28
 
@@ -118,10 +110,10 @@ async def test_sales_older_than_14_days_and_closed_orders_are_not_the_pace(
     api, session, signup, chic, robe
 ):
     _, reader = await buyer(session, signup)
-    await order(session, chic, reader, robe, M, 4, created_ago=timedelta(days=20))  # too old
-    await order(session, chic, reader, robe, M, 6, steps=("cancelled",))  # not a sale
-    await order(session, chic, reader, robe, M, 2, steps=("declined",))  # not a sale
-    await order(session, chic, reader, robe, M, 1)  # a sale
+    await order(session, chic, reader, robe, M, 4, created_ago=timedelta(days=20))
+    await order(session, chic, reader, robe, M, 6, steps=("cancelled",))
+    await order(session, chic, reader, robe, M, 2, steps=("declined",))
+    await order(session, chic, reader, robe, M, 1)
     (row,) = await get_stock(api, chic)
     assert cell(row, M)["sold_14d"] == 1
 
@@ -133,7 +125,7 @@ async def test_the_window_is_a_setting(api, session, signup, chic, robe):
     await order(session, chic, reader, robe, M, 3, created_ago=timedelta(days=20))
     (row,) = await get_stock(api, chic)
     m = cell(row, M)
-    assert (m["sold_14d"], m["days_left"]) == (3, 270.0)  # 27 * 30 / 3
+    assert (m["sold_14d"], m["days_left"]) == (3, 270.0)
 
 
 async def test_the_readers_who_wait_are_counted_per_cell_never_listed(api, session, signup, chic):
@@ -145,7 +137,7 @@ async def test_the_readers_who_wait_are_counted_per_cell_never_listed(api, sessi
         session.add(ProductAlert(user_id=reader, product_id=item.id, options=options))
     await session.commit()
     (row,) = await get_stock(api, chic)
-    assert cell(row, M)["waiting"] == 3  # two for M, one for any
+    assert cell(row, M)["waiting"] == 3
     assert cell(row, L)["waiting"] == 1
     assert "user" not in str(row).lower()
 
@@ -176,9 +168,6 @@ async def test_a_store_reads_only_its_own_stock(api, session, signup, verified_s
     other = await open_store(session, signup, verified_stores, name="Maison Lina")
     await product(session, other, "Robe en lin")
     assert [r["name"] for r in await get_stock(api, chic)] == ["Robe lin beige"]
-
-
-# ---------- reception ----------
 
 
 async def test_a_reception_adds_the_quantities_of_several_cells(api, session, chic, robe):
@@ -237,12 +226,11 @@ async def test_a_cell_that_was_out_tells_the_readers_who_waited(api, session, en
     kinds = list(
         await session.scalars(select(ProductEvent.kind).where(ProductEvent.product_id == item.id))
     )
-    assert kinds.count("back_in_stock") == 1  # M came back; L was already in stock
+    assert kinds.count("back_in_stock") == 1
     assert "product_back_in_stock_job" in await drain(engine, session)
     (told,) = await notices(session, reader, "product.back_in_stock")
     assert told.payload["product_id"] == str(item.id)
     assert await notices(session, other, "product.back_in_stock") == []
-    # Nobody is told twice.
     assert await drain(engine, session) == []
     assert len(await notices(session, reader, "product.back_in_stock")) == 1
 
@@ -273,9 +261,9 @@ async def test_a_cell_that_is_not_in_the_grid_is_refused_and_nothing_changes(
     api, session, chic, robe
 ):
     bad = [
-        {"options": {"colour": "beige", "size_clothes": "xxl"}},  # not a cell of this product
-        {"options": {"colour": "beige"}},  # a value missing
-        {"options": {**M, "free": "x"}},  # one too many
+        {"options": {"colour": "beige", "size_clothes": "xxl"}},
+        {"options": {"colour": "beige"}},
+        {"options": {**M, "free": "x"}},
         {"options": {}},
     ]
     for cell_ in bad:
@@ -285,7 +273,7 @@ async def test_a_cell_that_is_not_in_the_grid_is_refused_and_nothing_changes(
             headers=chic.headers,
         )
         assert (r.status_code, code(r)) == (422, "invalid_options"), cell_
-    assert await stock_of(session, robe, M) == 30  # the good cell was not added either
+    assert await stock_of(session, robe, M) == 30
 
 
 async def test_a_quantity_is_a_positive_number_and_the_list_is_not_empty(api, chic, robe):
@@ -306,7 +294,7 @@ async def test_too_many_units_or_cells_are_refused(api, session, chic, robe):
     r = await api.post(
         reception(robe), json={"cells": [{"options": M, "quantity": 90}]}, headers=chic.headers
     )
-    assert (r.status_code, code(r)) == (422, "invalid_options")  # 30 + 90 > 100
+    assert (r.status_code, code(r)) == (422, "invalid_options")
     r = await api.post(
         reception(robe),
         json={"cells": [{"options": M, "quantity": 1}, {"options": L, "quantity": 1}]},
@@ -333,7 +321,7 @@ async def test_only_my_own_product_receives_stock(
     body = {"cells": [{"options": M, "quantity": 5}]}
     r = await api.post(reception(theirs), json=body, headers=chic.headers)
     assert (r.status_code, code(r)) == (404, "not_found")
-    assert await stock_of(session, theirs, M) == 5  # untouched
+    assert await stock_of(session, theirs, M) == 5
     assert (await api.post(reception(robe), json=body)).status_code == 401
     headers, _ = await buyer(session, signup)
     r = await api.post(reception(robe), json=body, headers=headers)
@@ -352,7 +340,6 @@ async def test_a_removed_product_does_not_receive(api, session, chic, robe):
 async def test_through_the_real_catalogue_routes_the_waiting_list_is_told(
     api, session, engine, signup, chic
 ):
-    """The store's grid, a reader who waits (the real alert route), the reception, the worker."""
     made = await ready_product(
         api,
         chic.headers,
@@ -378,9 +365,6 @@ async def test_through_the_real_catalogue_routes_the_waiting_list_is_told(
     assert cell(r.json(), M)["stock"] == 6 and cell(r.json(), M)["waiting"] == 1
     assert "product_back_in_stock_job" in await drain(engine, session)
     assert len(await notices(session, reader, "product.back_in_stock")) == 1
-
-
-# ---------- releases ----------
 
 
 async def test_nothing_scheduled_nothing_released(api, chic):
@@ -420,7 +404,7 @@ async def test_the_products_put_online_in_the_last_30_days_with_their_first_week
     _, reader = await buyer(session, signup)
     _, other = await buyer(session, signup)
     now = datetime.now(UTC)
-    for days in (0, 1, 2, 9):  # the last one is older than 7 days
+    for days in (0, 1, 2, 9):
         session.add(
             ProductView(
                 product_id=new.id,
@@ -437,7 +421,7 @@ async def test_the_products_put_online_in_the_last_30_days_with_their_first_week
     )
     await session.commit()
     await order(session, chic, reader, new, M, 1)
-    await order(session, chic, reader, new, M, 1, steps=("cancelled",))  # not an order
+    await order(session, chic, reader, new, M, 1, steps=("cancelled",))
     r = await api.get(RELEASES, headers=chic.headers)
     assert r.status_code == 200, r.text
     (recent,) = r.json()["recent"]

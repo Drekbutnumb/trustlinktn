@@ -1,6 +1,3 @@
-"""The author's side of tickets (the API of TKT-2): the list, one ticket with its thread, a
-follow-up, "read". Only the author sees a ticket here; nothing lists the tickets about someone."""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -52,12 +49,10 @@ class MyTickets:
         self.s = session
         self.redis = redis
 
-    # ---------- reading ----------
-
     async def _mine(self, user: User, ticket_id: uuid.UUID, *, lock: bool = False) -> Ticket:
         ticket = await get_ticket(self.s, ticket_id, lock=lock)
         if ticket.author_user_id != user.id:
-            raise TicketNotFoundError()  # not yours: the same answer as an unknown id
+            raise TicketNotFoundError()
         return ticket
 
     async def _rows(self, user: User, tickets: list[Ticket]) -> list[TicketRowOut]:
@@ -99,7 +94,6 @@ class MyTickets:
         return rows
 
     async def page(self, user: User, cursor: str | None, limit: int) -> TicketPage:
-        """Newest first."""
         limit = min(max(limit, 1), PAGE_MAX)
         stmt = select(Ticket).where(Ticket.author_user_id == user.id)
         after = decode_cursor(cursor)
@@ -139,10 +133,7 @@ class MyTickets:
             history=history,
         )
 
-    # ---------- writing ----------
-
     async def reply(self, user: User, ticket_id: uuid.UUID, text: str) -> TicketMessageOut:
-        """A follow-up in the thread. `409 ticket_handled` once the platform handled the ticket."""
         ticket = await self._mine(user, ticket_id, lock=True)
         if not (await status_rows(self.s))[ticket.status_code].open:
             raise TicketHandledError("this ticket is handled: send a new one")
@@ -165,7 +156,6 @@ class MyTickets:
         return TicketMessageOut(id=message.id, from_staff=False, body=body, at=message.created_at)
 
     async def mark_read(self, user: User, ticket_id: uuid.UUID) -> None:
-        """The author opened the ticket: its answer and status notices are read."""
         ticket = await self._mine(user, ticket_id)
         await self.s.execute(
             update(Notification)

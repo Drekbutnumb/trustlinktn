@@ -13,11 +13,6 @@ import { useKindTitle } from "../names";
 
 type Go = (part: AiPart, extra?: Record<string, string | null>) => void;
 
-/**
- * "Le point": the briefing's facts in the reader's language (the codes the API counted, else its
- * numbers), the text the AI provider wrote in that language when it answered (marked as written by
- * the AI), and the alerts to look at first.
- */
 export function Briefing({
   briefing,
   loading,

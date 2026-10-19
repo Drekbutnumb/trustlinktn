@@ -1,14 +1,3 @@
-"""Which store is "my store" (one account = one store), and the shared errors of /me/store.
-
-Every `/me/store/*` service starts here, so the set-up, the details and the delivery all speak of
-the same store (build map section 1):
-1. a store born here: the account's profile on the internal platform "trustlinktn";
-2. else the store the account owns now (an active ownership period: the page the store was set up
-   on when it has several verified pages, else the most recent);
-3. else the store of its latest verification attempt (any state: pending, refused, expired);
-4. else none (a buyer account, or a store account that never started).
-"""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
@@ -37,10 +26,8 @@ class StoreNotVerifiedError(AppError):
 @dataclass(frozen=True)
 class MyStoreRef:
     profile: Profile
-    kind: Literal["page", "here"]  # here = born on TrustLinkTN
-    # The account's active ownership of this profile (verified), if any.
+    kind: Literal["page", "here"]
     period: OwnershipPeriod | None
-    # The account's latest verification attempt on this profile, if any.
     challenge: OwnershipChallenge | None
 
     @property
@@ -71,8 +58,6 @@ async def _latest_challenge(
 
 
 async def resolve_my_store(session: AsyncSession, user: User) -> MyStoreRef | None:
-    """The account's store, by the rules of the module docstring, or None."""
-    # 1. born here
     native = await session.scalar(
         select(Profile)
         .where(
@@ -98,9 +83,6 @@ async def resolve_my_store(session: AsyncSession, user: User) -> MyStoreRef | No
             period=await _active_period(session, user, native.id),
             challenge=await _latest_challenge(session, user, native.id),
         )
-    # 2. the store owned now (the period and its profile in one query); with several verified
-    # pages, the one the store was set up on (its details, products, settings) stays the store:
-    # the others are its linked pages, verifying one more never empties Ma boutique
     has_details = (
         select(StoreDetails.profile_id)
         .where(StoreDetails.profile_id == Profile.id, StoreDetails.owner_user_id == user.id)
@@ -127,7 +109,6 @@ async def resolve_my_store(session: AsyncSession, user: User) -> MyStoreRef | No
             period=period,
             challenge=await _latest_challenge(session, user, profile.id),
         )
-    # 3. the latest attempt
     challenge = await _latest_challenge(session, user)
     if challenge is not None:
         profile = await session.get_one(Profile, challenge.profile_id)
@@ -136,7 +117,6 @@ async def resolve_my_store(session: AsyncSession, user: User) -> MyStoreRef | No
 
 
 async def require_my_store(session: AsyncSession, user: User) -> MyStoreRef:
-    """The account's store, or `404 no_store`."""
     ref = await resolve_my_store(session, user)
     if ref is None:
         raise NoStoreError("this account has no store")
@@ -144,7 +124,6 @@ async def require_my_store(session: AsyncSession, user: User) -> MyStoreRef:
 
 
 async def require_my_verified_store(session: AsyncSession, user: User) -> MyStoreRef:
-    """The account's verified store, or `404 no_store` / `403 store_not_verified`."""
     ref = await require_my_store(session, user)
     if not ref.verified:
         raise StoreNotVerifiedError("verify the store first")

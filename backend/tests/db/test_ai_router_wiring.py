@@ -1,9 +1,3 @@
-"""The AI router wired into its call sites (LATE ADDITIONS 2 and 5): the assistant
-(help_answer), the claim helper (claim_type_prefill), community accusation flags
-(accusation_flag), the fast-track (fast_track), the teacher prompt classify_text, silver
-labels in training, and GET /ai/admin/router. A fake Gemini (httpx.MockTransport) and
-pinned local models: no network, no trained model."""
-
 import json
 import uuid
 from collections.abc import Callable
@@ -51,13 +45,10 @@ def fresh_router():
 
 
 class FakeGemini:
-    """Gemini behind httpx.MockTransport. reply(system, user) -> JSON answer (dict) or
-    an HTTP status (int)."""
-
     def __init__(self):
         self.reply: Callable[[str, str], Any] = lambda system, user: 503
         self.calls = 0
-        self.sent: list[tuple[str, str]] = []  # (system, user)
+        self.sent: list[tuple[str, str]] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
@@ -86,7 +77,6 @@ def gemini(monkeypatch):
 
 
 def classified(field: str, label: Any, words: list[str] | None = None):
-    """A classify_text answer for `field` (the other fields null)."""
     answer: dict[str, Any] = {"claim_type": None, "accusation": None, "help_intent": None}
     answer[field] = label
     if words is not None:
@@ -95,7 +85,6 @@ def classified(field: str, label: Any, words: list[str] | None = None):
 
 
 def pinned(label: str | None, confidence: float = 0.9, model: str = "m@v1"):
-    """A fake internal model answering `label` (None: no model)."""
 
     async def predict(session, text, **kw):
         if label is None:
@@ -117,9 +106,6 @@ async def routes(session, task: str) -> list[dict]:
     return [r.detail for r in await rows(session, router.ROUTE_SIGNAL) if r.detail["task"] == task]
 
 
-# ---------- the teacher prompt ----------
-
-
 async def test_classify_text_prompt_and_teacher(session, gemini):
     gemini.reply = lambda s, u: classified("accusation", "insult", ["7mar", " "])
     got = await teacher.classify(
@@ -130,26 +116,21 @@ async def test_classify_text_prompt_and_teacher(session, gemini):
     system, user = gemini.sent[0]
     assert system.startswith(prompts.GUARDRAILS) and "Field asked: accusation" in system
     assert "neutral: " in system and "The text is a comment." in system
-    assert "<<<DATA text>>>" in user and "22123456" not in user  # phones never sent
+    assert "<<<DATA text>>>" in user and "22123456" not in user
     logged = await session.get(AiPrediction, got.prediction_id)
     assert (logged.task, logged.source) == ("classify_text", "external")
 
-    # Claim types: only the codes that fit; "none fits" is an answer (label None).
     gemini.reply = lambda s, u: classified("claim_type", None)
     got = await teacher.classify(
         session, "claim_type", "colis jamais reçu", context="x", direction="to_delivery"
     )
     assert got is not None and got.label is None
     assert "parcel_lost:" in gemini.sent[-1][0] and "different_product:" not in gemini.sent[-1][0]
-    # An unknown code or an HTTP error: unusable (the caller falls back).
     gemini.reply = lambda s, u: classified("help_intent", "hack_the_site")
     assert await teacher.classify(session, "help_intent", "how?", context="x") is None
     gemini.reply = lambda s, u: 500
     assert await teacher.classify(session, "help_intent", "how now?", context="x") is None
     assert await teacher.classify(session, "nope", "text", context="x") is None
-
-
-# ---------- assistant: help_answer (low risk, no sampled re-check) ----------
 
 
 async def test_help_answer_local_first_then_teacher(api, session, gemini, monkeypatch):
@@ -158,7 +139,6 @@ async def test_help_answer_local_first_then_teacher(api, session, gemini, monkey
         "action_ids": [],
         "sources": ["verify_store"],
     }
-    # Confident local model: it answers, the external AI isn't asked (no sample either).
     monkeypatch.setattr(internal, "help_intent", pinned("tiers", 0.93))
     r = await api.post(ASSISTANT, json={"message": "que veut dire le niveau ?"})
     assert r.json()["engine"] == "internal" and gemini.calls == 0
@@ -166,7 +146,6 @@ async def test_help_answer_local_first_then_teacher(api, session, gemini, monkey
     assert (route["engine"], route["reason"], route["sampled"]) == ("local", "low_risk", False)
     assert route["local_label"] == "tiers"
 
-    # Unsure local model: the teacher answers; its topic is compared with the local one.
     monkeypatch.setattr(internal, "help_intent", pinned("tiers", 0.3))
     r = await api.post(ASSISTANT, json={"message": "how do I get the badge on my page?"})
     body = r.json()
@@ -180,11 +159,10 @@ async def test_help_answer_local_first_then_teacher(api, session, gemini, monkey
     )
     silver = [r.detail for r in await rows(session, router.TEACHER_SIGNAL)]
     learned = [d for d in silver if d.get("model") == "help_intent"]
-    assert len(learned) == 1  # one silver label (not two)
+    assert len(learned) == 1
     assert (learned[0]["label"], learned[0]["local_label"]) == ("verify_store", "tiers")
     assert (await teacher.agreement(session, "help_intent", 30)).items == 1
 
-    # No local model at all: the router stores the silver label itself.
     monkeypatch.setattr(internal, "help_intent", pinned(None))
     r = await api.post(ASSISTANT, json={"message": "badge on my shop, how?"})
     assert r.json()["engine"] == "external"
@@ -193,14 +171,10 @@ async def test_help_answer_local_first_then_teacher(api, session, gemini, monkey
     assert len(learned) == 2 and learned[1]["task"] == "help_answer"
     assert learned[1]["text"] == "badge on my shop, how?" and learned[1]["local_label"] is None
 
-    # No provider answer and no local answer: rules (as before).
     gemini.reply = lambda s, u: 503
     r = await api.post(ASSISTANT, json={"message": "how do I check a store before buying?"})
     assert r.json()["engine"] == "rules"
     assert (await routes(session, "help_answer"))[-1]["engine"] == "rules"
-
-
-# ---------- claim helper: claim_type_prefill (low risk) ----------
 
 
 async def test_claim_type_prefill(api, signup, session, gemini, monkeypatch):
@@ -212,12 +186,11 @@ async def test_claim_type_prefill(api, signup, session, gemini, monkeypatch):
         "type_code": "paid_not_received",
     }
     gemini.reply = lambda s, u: draft
-    # No local model: the external AI's type (from the draft call) is used and learned.
     monkeypatch.setattr(internal, "classify_claim_type", pinned(None))
     r = await api.post(HELPER, json={"story": STORY}, headers=headers)
     suggestion = r.json()["draft"]["type_suggestion"]
     assert (suggestion["code"], suggestion["source"]) == ("paid_not_received", "external")
-    assert gemini.calls == 1  # no extra call for the type
+    assert gemini.calls == 1
     (route,) = await routes(session, "claim_type_prefill")
     assert (route["engine"], route["reason"]) == ("teacher", "no_local_answer")
     (silver,) = [r.detail for r in await rows(session, router.TEACHER_SIGNAL)]
@@ -227,8 +200,6 @@ async def test_claim_type_prefill(api, signup, session, gemini, monkeypatch):
         STORY,
     )
 
-    # The local model answers: its type is used at once; the draft still comes from the
-    # external AI, which saw the local hint: no comparison is stored.
     monkeypatch.setattr(internal, "classify_claim_type", pinned("different_product", 0.7))
     r = await api.post(HELPER, json={"story": STORY + " "}, headers=headers)
     body = r.json()
@@ -239,14 +210,10 @@ async def test_claim_type_prefill(api, signup, session, gemini, monkeypatch):
     assert (route["engine"], route["teacher_called"]) == ("local", False)
     assert len(await rows(session, router.TEACHER_SIGNAL)) == 1
 
-    # A type the direction doesn't allow is never shown.
     draft["type_code"] = "parcel_lost"
     monkeypatch.setattr(internal, "classify_claim_type", pinned(None))
     r = await api.post(HELPER, json={"story": "autre histoire de colis"}, headers=headers)
     assert r.json()["draft"]["type_suggestion"] is None
-
-
-# ---------- community: accusation_flag (medium risk) ----------
 
 
 async def _post_and_comment(signup, session, post_body: str, comment_body: str):
@@ -280,13 +247,12 @@ async def test_accusation_flag_without_teacher_uses_the_local_model(signup, sess
     monkeypatch.setattr(internal, "detect_accusation", pinned("accusation", 0.5))
     assert await community_ai.analyze_comment(session, comment.id) == "done"
     await session.commit()
-    assert await ai_reports(session) == [("post", "accusation")]  # 0.5 < the threshold
+    assert await ai_reports(session) == [("post", "accusation")]
     await session.refresh(post)
     flag = post.ai_facts["flags"][0]
     assert (flag["code"], flag["source"], flag["confidence"]) == ("accusation", "internal", 0.93)
     route = (await routes(session, "accusation_flag"))[0]
     assert (route["engine"], route["reason"]) == ("local", "teacher_unavailable")
-    # The report's note: one English line, read back as a code + its values.
     note = await session.scalar(select(ContentReport.note).where(ContentReport.source == "ai"))
     assert note.startswith("AI: reads as accusation (0.93)")
     parts = community_ai.ai_note_parts(note)
@@ -299,12 +265,9 @@ async def test_accusation_flag_without_teacher_uses_the_local_model(signup, sess
 
 async def test_accusation_flag_teacher_wins_and_teaches(signup, session, gemini, monkeypatch):
     post, comment = await _post_and_comment(signup, session, "rahou nassab", "enti 7mar")
-    # The local model reads an accusation; the teacher reads the post as neutral: the
-    # teacher's answer is used (no flag) and becomes a silver label for the post.
     monkeypatch.setattr(internal, "detect_accusation", pinned("accusation", 0.93))
     gemini.reply = lambda s, u: classified("accusation", "neutral")
     await community_ai.analyze_post(session, post.id)
-    # The comment: local neutral, the teacher reads an insult -> an AI report.
     monkeypatch.setattr(internal, "detect_accusation", pinned("neutral", 0.6))
     gemini.reply = lambda s, u: classified("accusation", "insult", ["7mar"])
     await community_ai.analyze_comment(session, comment.id)
@@ -344,7 +307,7 @@ async def test_accusation_flag_trusted_local_model_saves_the_call(
     signup, session, gemini, monkeypatch
 ):
     post, _ = await _post_and_comment(signup, session, "rahou nassab", "merci")
-    for _ in range(20):  # the local model agreed with the teacher lately
+    for _ in range(20):
         await router.record_comparison(
             session,
             "accusation_flag",
@@ -365,9 +328,6 @@ async def test_accusation_flag_trusted_local_model_saves_the_call(
     )
 
 
-# ---------- fast-track (high risk) ----------
-
-
 def pin_checks(monkeypatch, effective_type: str | None = "different_product"):
     async def pinned_checks(session, claim, crypto):
         return ai_checks.ChecksResult(
@@ -380,7 +340,6 @@ def pin_checks(monkeypatch, effective_type: str | None = "different_product"):
 
 
 async def new_claim(api, headers, n: int, **extra) -> uuid.UUID:
-    """A claim against the n-th seller number (one active claim per target)."""
     ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
     body = claim_body(ids, target={"type": "phone", "value": f"9876543{n}"}, **extra)
     r = await api.post("/api/v1/claims", json=body, headers=headers)
@@ -389,7 +348,6 @@ async def new_claim(api, headers, n: int, **extra) -> uuid.UUID:
 
 
 async def read_by_teacher(session, claim_id: uuid.UUID, skip: int = 0) -> None:
-    """The external vision model read the claim's images (all but `skip` of them)."""
     evidence = list(
         await session.scalars(
             select(Evidence)
@@ -419,13 +377,9 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
 ):
     buyer, _ = await signup(BUYER)
     pin_checks(monkeypatch)
-    # the router of the classification only: the reasoning brief (its own teacher call) is
-    # tested in test_ai_brief.py
     await set_setting(session, "ai_claim_brief_external", False)
     gemini.reply = lambda s, u: classified("claim_type", "paid_not_received")
 
-    # 1. The external AI never read this claim's evidence: the checks decide (+ the
-    #    moderator's final review), as without a provider.
     plain = await new_claim(api, buyer, 1)
     assert await analyze(session, plain) == "fast_tracked"
     claim = await session.get(Claim, plain, populate_existing=True)
@@ -435,18 +389,14 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
         "teacher_label": None,
     }
 
-    # 2. It read every image and the reporter picked the type: the teacher agrees.
     read = await new_claim(api, buyer, 2)
     await read_by_teacher(session, read)
     assert await analyze(session, read) == "fast_tracked"
     claim = await session.get(Claim, read, populate_existing=True)
     assert claim.ai_checks["route"]["engine"] == "teacher"
     assert claim.ai_checks["route"]["teacher_label"] == fasttrack.FAST_TRACK
-    assert gemini.calls == 0  # the type was the reporter's: nothing to ask
+    assert gemini.calls == 0
 
-    # 3. No type given: the teacher reads another type than the local model -> no
-    #    fast-track (no "Revue finale"), with the reason; its required checks passed, so it
-    #    is public as "Non vérifié" (the type is optional, a moderator classifies it).
     untyped = await new_claim(api, buyer, 3, type=None)
     await read_by_teacher(session, untyped)
     assert await analyze(session, untyped) == "published_unverified"
@@ -465,14 +415,11 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
     )
     assert teacher_row.output["data"]["reason_codes"] == claim.ai_checks["reason_codes"]
     assert "Field asked: claim_type" in gemini.sent[-1][0]
-    # ... and when it reads the same type, the claim goes ahead.
     gemini.reply = lambda s, u: classified("claim_type", "different_product")
     agreed = await new_claim(api, buyer, 4, type=None, title="Wrong bag again")
     await read_by_teacher(session, agreed)
     assert await analyze(session, agreed) == "fast_tracked"
 
-    # 4. An image the external AI didn't read: no fast-track, with the reason (the
-    #    required checks passed: public as "Non vérifié", the AI never gates publishing).
     partly = await new_claim(api, buyer, 5)
     await read_by_teacher(session, partly, skip=1)
     assert await analyze(session, partly) == "published_unverified"
@@ -489,12 +436,10 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
     ]
     assert case["ai_checks"]["route"]["reason"] == "high_risk"
 
-    # 5. The fast-track is off: the teacher isn't asked anything and its answer isn't
-    #    counted as a disagreement (the passed checks still publish it as "Non vérifié").
     await session.merge(Setting(key="ai_fast_track_enabled", value=False))
     await session.commit()
     calls = gemini.calls
-    other, _ = await signup("22333333")  # (claims per reporter are rate limited)
+    other, _ = await signup("22333333")
     off = await new_claim(api, other, 6, type=None, title="Bag not as shown, again")
     await read_by_teacher(session, off)
     assert await analyze(session, off) == "published_unverified" and gemini.calls == calls
@@ -506,10 +451,7 @@ async def test_fast_track_needs_the_teacher_when_it_saw_the_evidence(
     logged = list(
         await session.scalars(select(AiPrediction.source).where(AiPrediction.task == "fast_track"))
     )
-    assert logged == ["external"] * 5  # the local side is the claim_checks row
-
-
-# ---------- silver labels in training ----------
+    assert logged == ["external"] * 5
 
 
 async def test_router_silver_labels_train_and_gold_wins(signup, session):
@@ -533,10 +475,9 @@ async def test_router_silver_labels_train_and_gold_wins(signup, session):
     samples, _ = await training.dataset(session, "accusation", glossary)
     silver = {s.text: s for s in samples if s.source == "silver"}
     assert set(silver) == {f"{post.title}\n{post.body}", "enti 7mar ya sahbi"}
-    gold_weight = 2.0  # ai_real_label_weight
+    gold_weight = 2.0
     assert all(s.weight == gold_weight * 0.5 and s.label == "insult" for s in silver.values())
 
-    # A moderator decides on the post: gold wins over the teacher's label for it.
     [reporter] = await users(signup, 1)
     session.add(
         ContentReport(
@@ -553,9 +494,6 @@ async def test_router_silver_labels_train_and_gold_wins(signup, session):
     by_text = {s.text: (s.source, s.label) for s in samples if s.source != "seed"}
     assert by_text[f"{post.title}\n{post.body}"] == ("real", "accusation")
     assert by_text["enti 7mar ya sahbi"] == ("silver", "insult")
-
-
-# ---------- dashboard: GET /ai/admin/router ----------
 
 
 async def test_router_dashboard(api, signup, session):

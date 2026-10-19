@@ -28,12 +28,6 @@ import { labelEdge, prefillOf } from "../tools";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
-/**
- * "Ma boutique › Marché" (drawing dashboard-desktop, tab market; build map DSH-6, DSH-7): my prices
- * among close products of other stores (public prices only), what buyers search (and what finds
- * nothing), sold-out sizes with a waiting list, the watch on the stores I follow, hashtags. Nothing
- * here changes anyone's place on the Marché (sorting stays neutral).
- */
 export function MarketScreen() {
   return (
     <StoreGate>
@@ -67,7 +61,6 @@ function MarketTab() {
   );
 }
 
-/** A label on its mark: running inward from an end of the line, or centred (any direction). */
 const EDGE_CLASS = {
   start: "start-0",
   end: "end-0",
@@ -242,8 +235,6 @@ function Prices({ board }: { board: MarketBoard }) {
   );
 }
 
-/** "Vous et votre catégorie" (drawn under Les prix): three facts of mine against the category's
- * median, on a range from its low (10th percentile) to its high (90th); the red bar is me. */
 function BenchBox() {
   const t = useTranslations("dashboard.market.bench");
   const locale = useLocale();
@@ -337,8 +328,6 @@ function Demand({ board }: { board: MarketBoard }) {
   );
 }
 
-/** "Ce qui ne trouve rien" (drawn: "Cherché, mais introuvable"): each search with "Créer ce
- * produit", which opens the product window with the search's words as a draft. */
 function EmptySearches({ rows }: { rows: MarketBoard["demand"]["empty"] }) {
   const t = useTranslations("dashboard.market");
   return (
@@ -421,7 +410,6 @@ function WatchBox() {
   const t = useTranslations("dashboard.market");
   const format = useFormatter();
   const locale = useLocale();
-  // each event's age is counted from now, as on Aujourd'hui (not from the newest event)
   const [now] = useState(() => Date.now());
   const [w, setW] = useState<Watch | null>(null);
   const [round, setRound] = useState(0);
@@ -511,8 +499,6 @@ function WatchBox() {
   );
 }
 
-/** "Suivre une boutique": a verified store found by its name or link (the opt-in directory), then
- * followed; its products then show in the watch. Never a person, never ranked. */
 function FollowSearch({
   following,
   onFollowed,

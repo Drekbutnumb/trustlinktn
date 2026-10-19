@@ -1,19 +1,3 @@
-"""What a message may carry (MSG-3), in one place.
-
-- **Label words** ("scammer", "na9ab", "نصاب"... setting `label_words`) are refused: `422
-  accusation_not_allowed`, the community's `ContentBlockedError` envelope (`field` "body", the
-  `spans`, `suggest: "file_claim"`). A conversation describes facts; a wrong goes to a dispute.
-- **Phone numbers** are masked before the message is saved (`masked = true`): a conversation never
-  carries a phone number; the buyer's number and address stay on the order (ORD-6, logged).
-- **A store asking to be paid first** ("payez d'avance", "pay first"... setting
-  `pay_first_phrases`) is saved with `pay_first = true`, on the store's side only: the buyer reads
-  the message with a warning ("on paie au livreur"). Never blocked, never hidden.
-- **One photo**: a ready image the author uploaded (`POST /media/uploads`, then complete), attached
-  nowhere else (not a post, a comment, a product, the parcel photo of an order, another message). A
-  photo where the automatic check saw a phone number (or a face, by the setting) is refused until it
-  is masked, like a post's.
-"""
-
 import uuid
 
 from sqlalchemy import select
@@ -43,7 +27,6 @@ _LABEL_MESSAGE = (
 
 
 def mask_numbers(text: str) -> tuple[str, bool]:
-    """The text with every phone number replaced by a mask, and whether there was one."""
     spans = find_phone_numbers(text)
     for start, end in reversed(spans):
         text = text[:start] + PHONE_MASK + text[end:]
@@ -51,7 +34,6 @@ def mask_numbers(text: str) -> tuple[str, bool]:
 
 
 async def refuse_labels(session: AsyncSession, text: str, field: str = "body") -> None:
-    """`422 accusation_not_allowed` when the text holds a label word (setting `label_words`)."""
     words = [str(w) for w in await get_setting(session, "label_words")]
     found = find_label_words(text, words)
     if found:
@@ -68,10 +50,6 @@ async def refuse_labels(session: AsyncSession, text: str, field: str = "body") -
 
 
 async def guard_message(session: AsyncSession, text: str, side: str) -> tuple[str, bool, bool]:
-    """The text as it is saved, whether a number was masked, whether it asks to be paid first.
-
-    Raises `ContentBlockedError` (422 `accusation_not_allowed`) on a label word. `side` is `buyer`
-    or `store`: only the store's message is flagged for asking to be paid first."""
     await refuse_labels(session, text)
     saved, masked = mask_numbers(text)
     pay_first = False
@@ -82,8 +60,6 @@ async def guard_message(session: AsyncSession, text: str, side: str) -> tuple[st
 
 
 async def check_body(session: AsyncSession, body: str | None) -> str | None:
-    """The message text trimmed (None when there is none): `422 invalid_body` when it is longer
-    than `message_max_chars`."""
     text = (body or "").strip()
     if not text:
         return None
@@ -94,9 +70,6 @@ async def check_body(session: AsyncSession, body: str | None) -> str | None:
 
 
 async def check_photo(session: AsyncSession, user: User, media_id: uuid.UUID) -> Media:
-    """The author's own ready image, attached nowhere else. `422 media_invalid` (upload first, it
-    is not yours, it is used elsewhere or is not an image), `422 media_flagged` (a number or a face
-    is visible: mask it or send another one)."""
     media = await session.get(Media, media_id, with_for_update=True)
     used = False
     if media is not None:

@@ -1,6 +1,3 @@
-"""Section 9c, A5 and A6: the Marché's "Suivies" (the products of the stores I follow, newest first:
-a filter, never a rank) and the right column (my last product questions, the products I opened)."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -32,13 +29,9 @@ async def names(api, headers=None, **params) -> list[str]:
     return [c["name"] for c in r.json()["items"]]
 
 
-# ---------- A5: Suivies ----------
-
-
 async def test_followed_needs_a_signed_in_reader(api):
     r = await api.get(f"{API}/market/products", params={"sort": "followed"})
     assert r.status_code == 401 and code(r) == "unauthorized"
-    # the other sorts still need no account
     assert (await api.get(f"{API}/market/products", params={"sort": "newest"})).status_code == 200
 
 
@@ -65,7 +58,6 @@ async def test_followed_lists_the_products_of_the_stores_i_follow_newest_first(
     await session.commit()
     headers, _ = await buyer(session, signup)
 
-    # follows nobody: nothing
     assert await names(api, headers, sort="followed") == []
 
     await follow(api, headers, chic)
@@ -77,11 +69,9 @@ async def test_followed_lists_the_products_of_the_stores_i_follow_newest_first(
         "Chemise du milieu",
         "Robe ancienne",
     ]
-    # the neutral sorts do not move: every store, whoever I follow
     assert len(await names(api, headers)) == 5
     assert await names(api, headers, sort="newest") == await names(api, headers)
 
-    # the filters still apply, and the pages follow the same order
     assert await names(api, headers, sort="followed", price_max="10") == []
     first = await api.get(
         f"{API}/market/products", params={"sort": "followed", "limit": 3}, headers=headers
@@ -100,7 +90,6 @@ async def test_followed_lists_the_products_of_the_stores_i_follow_newest_first(
     assert [c["name"] for c in second.json()["items"]] == ["Robe ancienne"]
     assert second.json()["next_cursor"] is None
 
-    # unfollowing takes the store out
     r = await api.delete(f"{API}/stores/{mode.profile.id}/follow", headers=headers)
     assert r.status_code == 200
     assert await names(api, headers, sort="followed") == ["Robe récente", "Robe ancienne"]
@@ -131,9 +120,6 @@ async def test_the_search_takes_followed_too(api, session, signup, verified_stor
     assert [c["name"] for c in r.json()["products"]["items"]] == ["Robe lin suivie"]
     r = await api.get(f"{API}/market/search", params={"q": "robe", "sort": "followed"})
     assert r.status_code == 401
-
-
-# ---------- A6: the right column ----------
 
 
 async def ask(api, headers, product, text: str, **extra) -> dict:
@@ -170,7 +156,6 @@ async def test_the_side_lists_my_last_five_questions_and_whether_they_were_answe
     asked = []
     for i, product in enumerate(products[:6]):
         asked.append(await ask(api, amira, product, f"Question {i} sur cette robe ?"))
-    # the store answers the second one (as the store); a comment of a buyer is not an answer
     r = await api.post(
         f"{API}/market/products/{products[1].id}/comments",
         json={"body": "Oui, elle taille normalement.", "parent_id": asked[1]["id"]},
@@ -182,7 +167,6 @@ async def test_the_side_lists_my_last_five_questions_and_whether_they_were_answe
         json={"body": "Moi aussi je me le demande", "parent_id": asked[2]["id"]},
         headers=leila,
     )
-    # not mine, not a question: left out
     await ask(api, leila, products[6], "Une question de Leila")
     r = await api.post(
         f"{API}/market/products/{products[6].id}/comments",
@@ -190,7 +174,6 @@ async def test_the_side_lists_my_last_five_questions_and_whether_they_were_answe
         headers=amira,
     )
     assert r.status_code == 201
-    # the writing times go in order (the service stamps them close together)
     for i, question in enumerate(asked):
         await session.execute(
             update(ProductComment)
@@ -207,7 +190,6 @@ async def test_the_side_lists_my_last_five_questions_and_whether_they_were_answe
     assert first["product"]["store"] == {"name": "Chic Store", "slug": "chic-store"}
     assert first["product"]["id"] == str(products[5].id) and first["asked_at"]
     assert out["recent"] == []
-    # her words only: Leila sees her own question and nothing of Amira's
     other = (await api.get(f"{API}/me/market/side", headers=leila)).json()
     assert [q["product"]["name"] for q in other["questions"]] == ["Robe 6"]
 
@@ -221,7 +203,6 @@ async def test_a_question_under_a_product_the_marche_no_longer_shows_is_left_out
     amira, _ = await buyer(session, signup)
     removed = await ask(api, amira, robe, "Elle est doublée ?")
     await ask(api, amira, jupe, "Quelle longueur ?")
-    # a question she deleted is gone; so is a product taken off the Marché
     r = await api.delete(f"{API}/market/comments/{removed['id']}", headers=amira)
     assert r.status_code == 204
     out = (await api.get(f"{API}/me/market/side", headers=amira)).json()
@@ -261,19 +242,17 @@ async def test_the_side_lists_the_last_eight_distinct_products_i_opened(
     mine = Viewer(await session.get(User, amira_id), None, "", "").key()
     hers = Viewer(await session.get(User, leila_id), None, "", "").key()
 
-    # robe 0 is the oldest and robe 9 the newest; robe 3 is opened twice (the later time counts)
     for i, product in enumerate(products):
         await view(session, product, mine, opened=True, ago=timedelta(hours=20 - i))
     await view(session, products[3], mine, opened=True, ago=timedelta(minutes=5))
-    # only seen, never opened: not in the list; another reader's opening is not mine
-    await view(session, draft, mine, opened=True, ago=timedelta(minutes=1))  # not published
+    await view(session, draft, mine, opened=True, ago=timedelta(minutes=1))
     await view(session, products[0], hers, opened=True, ago=timedelta(minutes=2))
     await session.commit()
 
     out = (await api.get(f"{API}/me/market/side", headers=amira)).json()
     shown = [c["name"] for c in out["recent"]]
     assert shown == [
-        "Robe 3",  # opened again just now
+        "Robe 3",
         "Robe 9",
         "Robe 8",
         "Robe 7",
@@ -282,11 +261,9 @@ async def test_the_side_lists_the_last_eight_distinct_products_i_opened(
         "Robe 4",
         "Robe 2",
     ]
-    # they are full cards: the price, the store, the terms
     card = out["recent"][0]
     assert card["price"] == "89.000" and card["store"]["name"] == "Chic Store"
     assert card["terms"]["preparation"]["code"] == "h24" and "excerpt" in card
-    # Leila opened one product, once: hers alone
     other = (await api.get(f"{API}/me/market/side", headers=leila)).json()
     assert [c["name"] for c in other["recent"]] == ["Robe 0"]
 
@@ -298,7 +275,6 @@ async def test_a_view_that_was_only_seen_is_not_an_opening_and_the_recorder_feed
     robe = await make_product(session, chic.profile.id, chic.user_id, name="Robe lin")
     jupe = await make_product(session, chic.profile.id, chic.user_id, name="Jupe plissée")
     amira, _ = await buyer(session, signup)
-    # the feed showed both, she opened the robe (what the web app sends)
     r = await api.post(
         f"{API}/market/views",
         json={

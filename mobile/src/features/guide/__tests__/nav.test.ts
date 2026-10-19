@@ -1,7 +1,3 @@
-/**
- * Where the guide's steps are on the phone (the website's steps, read by the app), the screens it
- * never opens on by itself, and the spotlight's small helpers (the dim with its hole, waiting).
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 import { appPathOf, isAtPath, quietPage } from "../nav";
@@ -69,7 +65,6 @@ describe("the spotlight", () => {
     expect(dimPath(box, null, 12)).toBe("M0 0H375V812H0Z");
     const d = dimPath(box, { x: 8, y: 100, w: 359, h: 60 }, 12);
     expect(d.startsWith("M0 0H375V812H0ZM20 100H355A12 12 0 0 1 367 112")).toBe(true);
-    // a hole lower than two corners: the corners shrink to half its height
     expect(dimPath(box, { x: 0, y: 0, w: 100, h: 10 }, 12)).toContain("A5 5");
   });
 
@@ -85,9 +80,7 @@ describe("the spotlight", () => {
   });
 
   it("brings a part's top into view, never past it", () => {
-    // already in the upper half: nothing moves
     expect(revealDelta(120, 812)).toBeNull();
-    // low on the screen, or above it: its top under the screen's top
     expect(revealDelta(600, 812)).toBe(600 - REVEAL_TOP);
     expect(revealDelta(-300, 812)).toBe(-300 - REVEAL_TOP);
   });
@@ -120,7 +113,6 @@ describe("the spotlight", () => {
     });
     expect(low.side).toBe("dockTop");
     expect(low.y).toBe(PHONE_EDGE);
-    // never over the part
     expect(low.y + 230).toBeLessThan(600);
   });
 });

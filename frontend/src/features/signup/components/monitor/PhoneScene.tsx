@@ -11,13 +11,10 @@ import { SceneTitle, titleTags } from "./SceneTitle";
 import { scramble } from "./scramble";
 
 export interface PhoneSceneProps {
-  /** The digits typed so far (without +216). */
   phone: string;
-  /** The phone input has the focus: the "Vous tapez" box lights up. */
   focused: boolean;
 }
 
-/** Step 1 on the screen: the number as typed, then the (illustrative) scrambled value we keep. */
 export function PhoneScene({ phone, focused }: PhoneSceneProps) {
   const t = useTranslations("signup.monitor");
   return (

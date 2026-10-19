@@ -1,7 +1,3 @@
-"""Worker functions of the leaked-report tools (added to WorkerSettings): the nightly scan of
-buyer checks, through the outbox like the other jobs (the cron writes one row a day, its handler
-scans; a failure is retried and shows in the admin's jobs)."""
-
 from arq import cron
 from sqlalchemy import select
 
@@ -16,7 +12,6 @@ JOB_TYPE = "buyer_checks.scan"
 
 
 async def queue_daily_scan(session) -> bool:
-    """One outbox row per Tunis day (the cron may run twice: the second finds it)."""
     day = tunis_today().isoformat()
     exists = await session.scalar(
         select(OutboxJob.id).where(
@@ -32,7 +27,6 @@ async def queue_daily_scan(session) -> bool:
 
 @outbox.track_failures
 async def buyer_checks_scan_job(ctx: dict, day: str) -> int:
-    """The scan itself (services/buyer_reports/flags.py): returns the new flags."""
     from app.services.buyer_reports.flags import scan
 
     async with ctx["session_factory"]() as session:
@@ -45,7 +39,6 @@ FUNCTIONS.append(buyer_checks_scan_job)
 
 
 async def buyer_checks_nightly(ctx: dict) -> bool:
-    """Every night at 03:50: the day's scan goes to the outbox."""
     async with ctx["session_factory"]() as session:
         queued = await queue_daily_scan(session)
         await session.commit()

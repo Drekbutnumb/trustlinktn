@@ -7,7 +7,6 @@ import { Button, Icon, Mono, type IconName } from "@/components/ui";
 import { keyOf, type Account, type ShortcutAction } from "../data";
 import { AdminOnlyLine, KeyHint, RoleChip, SectionLabel } from "./parts";
 
-/** The rows of "Accès" (adding one = one item; its words in modUsers.access.<id>). */
 const ROWS = [
   { id: "role", icon: "moderator", action: "role", adminOnly: true },
   { id: "phone", icon: "phone", action: "reveal", adminOnly: true },
@@ -20,10 +19,6 @@ const ROWS = [
   adminOnly: boolean;
 }[];
 
-/**
- * "Accès": the role (admin), the number (admin, audited reveal), the sessions (admin), and the
- * number of a deleted account, which staff can free so it signs up again as a new account.
- */
 export function AccessPart({
   account,
   isAdmin,

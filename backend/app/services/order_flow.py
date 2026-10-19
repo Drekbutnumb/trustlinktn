@@ -1,12 +1,3 @@
-"""How an order moves (build map ORD-3), shared by the store's order book, the buyer's actions and
-the timers: one table of allowed moves, one `move()` that sets the state, its date, the append-only
-event, and gives a Marché order's stock back when the order ends without the parcel staying with the
-buyer (cancelled, declined, returned, not picked up, refused at the door).
-
-The states themselves are rows (`order_statuses`, with `open`); this file only says which move is
-allowed. Adding a state = a row + its moves here.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -21,12 +12,10 @@ from app.services.settings import get_setting
 
 TRANSITIONS: dict[str, set[str]] = {
     "pending_confirmation": {"confirmed", "cancelled", "declined"},
-    # a pickup or the store's own delivery goes straight to delivered; a pickup can also be left
     "confirmed": {"shipped", "cancelled", "delivered", "not_picked_up"},
     "shipped": {"delivered", "refused", "returned"},
     "delivered": {"returned"},
 }
-# The parcel did not stay with the buyer: a Marché order's stock goes back on sale.
 STOCK_BACK = {"cancelled", "declined", "returned", "not_picked_up", "refused"}
 CLOSED = {"refused", "returned", "cancelled", "declined", "not_picked_up"}
 
@@ -44,8 +33,6 @@ async def move(
     note: str | None = None,
     now: datetime | None = None,
 ) -> Order:
-    """Moves the order (`invalid_transition` when not allowed), stamps its date, writes the event,
-    gives the stock back when the parcel did not stay with the buyer. The caller commits."""
     if not can_move(order.status, to):
         raise AppError(f"can't go from {order.status} to {to}", code="invalid_transition")
     now = now or datetime.now(UTC)
@@ -57,7 +44,6 @@ async def move(
     elif to == "delivered":
         order.delivered_at = order.delivered_at or now
         if order.source == "market" and order.access_until is None:
-            # the store sees the buyer's contact until N days after delivery (ORD-6)
             days = int(await get_setting(session, "order_contact_access_days"))
             order.access_until = order.delivered_at + timedelta(days=days)
     elif to == "cancelled":
@@ -72,7 +58,6 @@ async def move(
 
 
 async def give_stock_back(session: AsyncSession, order: Order, now: datetime) -> None:
-    """Each line's quantity goes back to its variant once (`stock_returned_at`)."""
     lines = (
         await session.scalars(
             select(OrderLine).where(
@@ -96,9 +81,6 @@ async def give_stock_back(session: AsyncSession, order: Order, now: datetime) ->
 
 
 def maybe_reveal(order: Order, now: datetime | None = None) -> bool:
-    """How it went (REV-2): the buyer's "comme sur la photo ?" and the store's "tout s'est bien
-    passé ?" show together, never one before the other (no answer in revenge). The 7-day job fills
-    the missing side with "went well" (`went_well_auto`) and then reveals."""
     if (
         order.outcome_shown_at is None
         and order.as_pictured is not None

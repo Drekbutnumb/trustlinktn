@@ -1,16 +1,3 @@
-"""The saved page (SAV-1, SAV-2): what the member kept, the lists, notes, what changed since, and
-taking things off.
-
-Reading: `page` puts the member's saved things of every kind in one list, newest saved first, with
-the counts of the tabs and the lists (always over everything saved, whatever the filters), and for
-each item its card and what changed since the last look (build.py). Writing: `update` (list, note,
-price alert), `remove` (through the paths each kind already has), `remove_gone` (every saved
-product no longer for sale at once), `seen` ("Depuis votre dernière visite" goes back to zero).
-
-Private: only the member's own, never another's. Never a person. Sorting is neutral (the day it
-was saved), nothing is ranked or recommended.
-"""
-
 import base64
 import binascii
 import unicodedata
@@ -48,12 +35,11 @@ from app.services.saved.common import KINDS, Ref, as_uuid, parse_key
 from app.services.saved.lists import SavedListService
 from app.services.saved.refs import live_lists, load_refs
 
-UNSET: Any = object()  # "not sent", as opposed to null
+UNSET: Any = object()
 PAGE_DEFAULT = 20
 
 
 def _norm(text: str) -> str:
-    """Lowercase, no accents: "Robe" finds "rôbe"."""
     plain = unicodedata.normalize("NFKD", text or "")
     return "".join(c for c in plain if not unicodedata.combining(c)).casefold()
 
@@ -95,10 +81,7 @@ class SavedService:
         self.redis = redis
         self.crypto = crypto or get_crypto()
 
-    # ---------- the world of the member ----------
-
     async def _refs(self) -> tuple[list[Ref], list[SavedList]]:
-        """The saved things and the lists; a thing in a list that no longer exists is in none."""
         lists = await live_lists(self.s, self.user.id)
         refs = await load_refs(self.s, self.user.id)
         live = {row.id for row in lists}
@@ -131,14 +114,11 @@ class SavedService:
         return self._lists_out(refs, lists)
 
     async def _find(self, type_: str, ident: str) -> Ref:
-        """One of the member's saved things, else `404 not_saved` (also for what is not theirs)."""
         wanted = ident.strip().casefold()
         for ref in (await self._refs())[0]:
             if ref.type == type_ and ref.ident.casefold() == wanted:
                 return ref
         raise NotFoundError("this is not in your saved things", code="not_saved")
-
-    # ---------- reading ----------
 
     async def page(
         self,
@@ -181,8 +161,6 @@ class SavedService:
 
     @staticmethod
     def _list_filter(raw: str | None, lists: list[SavedList]) -> Callable[[Ref], bool] | None:
-        """`all` (or nothing): no filter; `none`: in no list; a list id: that list (`404
-        list_not_found` when it is not one of the member's lists)."""
         if raw is None or raw in ("", "all"):
             return None
         if raw == "none":
@@ -193,7 +171,6 @@ class SavedService:
         return lambda r: r.list_id == wanted
 
     async def _matching(self, refs: list[Ref], q: str) -> list[Ref]:
-        """The things whose name (or note) has every word of `q`, accents and case ignored."""
         words = [_norm(w) for w in q.split() if w]
         labels = await self._labels(refs)
         return [
@@ -203,9 +180,6 @@ class SavedService:
         ]
 
     async def _labels(self, refs: list[Ref]) -> dict[str, str]:
-        """What a search inside the page reads: a product's name and hashtags, a post's title, a
-        store's name, a dispute's case number, store and (masked, public) title, a search's words.
-        Never a text the public card hides."""
         out: dict[str, str] = {}
         ids = {t: [r.target_id for r in refs if r.type == t] for t in KINDS}
         by_id = {(r.type, r.target_id): r.key for r in refs}
@@ -238,12 +212,9 @@ class SavedService:
         return out
 
     async def one(self, type_: str, ident: str) -> SavedItemAnyOut:
-        """One saved thing as an item (`404 not_saved`)."""
         ref = await self._find(type_, ident)
         news = await unseen.compute(self.s, self.user.id)
         return (await self._builder(news).build([ref]))[0]
-
-    # ---------- writing ----------
 
     async def update(
         self,
@@ -254,8 +225,6 @@ class SavedService:
         list_id: uuid.UUID | None = UNSET,
         alert_price: bool | None = None,
     ) -> SavedItemAnyOut:
-        """Its list, a private note, the alert on the price: only what is passed (`UNSET` = leave
-        it). `404 not_saved` (not yours), `404 list_not_found`, `422 alert_price_only_products`."""
         ref = await self._find(type_, ident)
         if alert_price is not None and ref.type != "product":
             raise ValidationFailedError(
@@ -270,7 +239,7 @@ class SavedService:
             row.list_id = list_id
         if alert_price is not None:
             row.alert_price = alert_price
-            if alert_price and row.price_at_save is None:  # a baseline for the alert
+            if alert_price and row.price_at_save is None:
                 product = await self.s.get(Product, ref.target_id)
                 if product is not None:
                     row.price_at_save = money(
@@ -280,9 +249,6 @@ class SavedService:
         return await self.one(type_, ident)
 
     async def remove(self, type_: str, ident: str) -> str:
-        """Takes it off, through what each kind already does: a product or post save is removed (a
-        post's counters follow), a dispute is unfollowed (also when it is no longer public), a
-        store is unfollowed. The note and the list go with it. `404 not_saved`. Returns its key."""
         ref = await self._find(type_, ident)
         if type_ == "product":
             await self._unsave(ref.target_id, "product")
@@ -291,11 +257,10 @@ class SavedService:
             if post is not None and post.status == "visible":
                 await ReactionService(self.s, None).unreact(self.user, "post", post.id, "save")
             else:
-                await self._unsave(ref.target_id, "post")  # hidden: nothing is counted any more
+                await self._unsave(ref.target_id, "post")
         elif type_ == "dispute":
             await DisputeFollowService(self.s, self.crypto).unfollow(self.user, ref.ident)
         elif type_ == "store":
-            # as the unfollow route, without its hourly cap: taking something off is never refused
             await self.s.execute(
                 delete(StoreFollow).where(
                     StoreFollow.user_id == self.user.id, StoreFollow.profile_id == ref.target_id
@@ -312,9 +277,6 @@ class SavedService:
         return ref.key
 
     async def remove_gone(self) -> int:
-        """Takes off every saved product the Marché no longer shows (the rule of `off_sale`: not
-        public). The save is removed like `remove` does it, its list and note with it; a sold-out
-        product stays (it can come back). Returns how many."""
         products = [r for r in (await self._refs())[0] if r.type == "product"]
         if not products:
             return 0
@@ -353,10 +315,6 @@ class SavedService:
         )
 
     async def seen(self, keys: list[str] | None) -> tuple[datetime, int, int]:
-        """The member looked: `seen_at` moves to now for these things (all when `keys` is empty),
-        so "since your last visit" starts again. A saved search also takes its results as counted
-        now. Keys that are not saved things are ignored; a key that is not "<type>:<id>" is `422
-        invalid_key`. Returns (when, how many were marked, how many are still unseen)."""
         refs, _ = await self._refs()
         if keys:
             wanted = {(t, i.casefold()) for t, i in (parse_key(k) for k in keys)}

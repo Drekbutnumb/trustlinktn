@@ -1,5 +1,3 @@
-// Renders every page of a PDF to PNG with pdf.js inside headless Chromium (Playwright).
-// Usage: node render.cjs <pdf> <outdir> [scale]
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("D:/trustlinktn/frontend/node_modules/@playwright/test");
@@ -43,7 +41,6 @@ fs.mkdirSync(outDir, { recursive: true });
       Buffer.from(url.split(",")[1], "base64"),
     );
   }
-  // the text of every page too (structure, headings, captions)
   const texts = await page.evaluate(async () => {
     const out = [];
     for (let n = 1; n <= window.__doc.numPages; n += 1) {

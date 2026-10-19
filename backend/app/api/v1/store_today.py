@@ -1,11 +1,3 @@
-"""A store's "Aujourd'hui", its search bar and its automatic rules (build map DSH-1, DSH-2, ACC-8;
-drawing `dashboard-desktop`). Shapes: `store_today_schemas.py`. Logic: `app/services/store_today/`.
-
-Every route is the verified store owner's (`404 no_store`, `403 store_not_verified`): a store
-account that is not verified yet has a buyer's rights only. Nothing here carries a buyer's phone or
-address (they stay inside one order, logged), and nothing edits the store's facts record.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
@@ -43,7 +35,6 @@ async def get_my_store_today(user: CurrentUser, session: DbSession) -> TodayOut:
     goes automatic), `low_stock`. Each task carries the one object it is about (`order`, `claim`,
     `question`, `review`, `product`); a task's `key` is stable. `tiles` count everything, even what
     the lists cut (`store_today_tasks_per_kind`). A buyer's phone and address are never here.
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await TodayService(session).get(user)
 
@@ -57,7 +48,6 @@ async def search_my_store(
     """The verified store owner. Its orders by reference (or part of it) and its products by name
     or hashtag, 5 of each at most (`store_search_results`). A query that looks like a phone number
     searches nothing (empty lists): numbers are checked in Vérifier.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 query_too_short`."""
     return await StoreSearchService(session).search(user, q)
 
@@ -70,7 +60,6 @@ async def get_my_store_rules(user: CurrentUser, session: DbSession) -> StoreRule
     writes "Votre colis est parti" in its conversation; `call_before`: governorates whose confirmed
     orders show a "call before" task; `photo_before_ship`: the packing list asks for a photo of each
     parcel (`photo_asked`).
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await StoreRulesService(session).get(user)
 
@@ -82,7 +71,6 @@ async def put_my_store_rules(
     """The verified store owner. Saves the rules sent (a field left out stays as it is; a full body
     replaces them all; `call_before` is the whole list of governorate codes). Each change is
     logged (`store_detail_changes`). Returns the rules.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_governorate` (a code that is not
     one of the 24 governorates, listed in `unknown`)."""
     out = await StoreRulesService(session).update(user, body)
@@ -100,7 +88,6 @@ async def get_my_store_glance(user: CurrentUser, session: DbSession) -> TodayGla
     since yesterday at this hour (orders, questions, reviews, parcels delivered), orders today
     against yesterday at the same hour, parcels to ship, the cash the carriers still hold, the reply
     time its public page shows, the last seven days of orders and the seven before. Numbers only.
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await GlanceService(session).glance(user)
 
@@ -113,7 +100,6 @@ async def get_my_store_glance(user: CurrentUser, session: DbSession) -> TodayGla
 async def get_my_store_tab_counts(user: CurrentUser, session: DbSession) -> StoreTabCountsOut:
     """The verified store owner. The tasks waiting today, the orders to act on (to confirm + to
     ship), the conversations with something unread, the disputes and reviews to answer.
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await GlanceService(session).tab_counts(user)
 
@@ -132,7 +118,6 @@ async def snooze_my_store_task(
     tomorrow morning (`store_task_snooze_hour`, Tunis time), then comes back by itself. Only the
     kinds without a hard deadline (`store_task_snooze_kinds`: a question, a review, low stock); the
     tiles still count it. Nothing public changes. Put off again: the same answer.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 task_not_snoozable`, `404
     task_not_found` (not in the queue now)."""
     out = await TaskSnoozeService(session).snooze(user, task_key)
@@ -148,7 +133,6 @@ async def snooze_my_store_task(
 async def restore_my_store_tasks(user: CurrentUser, session: DbSession) -> TaskSnoozesClearedOut:
     """The verified store owner. "Les remettre": every task put off comes back in the queue now
     (the rows stay, with `cleared_at`).
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     restored = await TaskSnoozeService(session).restore_all(user)
     await session.commit()
@@ -166,6 +150,5 @@ async def preview_my_weekly_summary(
     """The verified store owner. "Ce que vous recevrez lundi à 9 h": the Monday summary with the
     numbers of the last whole week (Monday to Sunday, Tunis days), when the next one goes out,
     whether the switch is on and whether there would be anything to send. Numbers, ids and names.
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await weekly_preview(session, user)

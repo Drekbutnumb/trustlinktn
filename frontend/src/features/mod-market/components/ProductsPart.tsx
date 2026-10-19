@@ -34,11 +34,6 @@ import { ReviewRow } from "./Rows";
 import { useCatalogue } from "./useCatalogue";
 import { useQueueKeys } from "./useQueueKeys";
 
-/**
- * "Produits à vérifier": products of a sensitive category the store sent for a first look (or
- * again after a refusal), oldest first, with their photos and sheet. Approve, refuse with a written
- * reason (the store can edit and send it again), or take it down for good.
- */
 export function ProductsPart({
   page,
   error,
@@ -65,7 +60,6 @@ export function ProductsPart({
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DecisionDef | null>(null);
-  // decided here: out of the list at once, before the queue answers again
   const [decidedOn, setDecidedOn] = useState<{ page: ReviewPage | null; ids: string[] }>({
     page: null,
     ids: [],

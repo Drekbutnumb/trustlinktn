@@ -13,7 +13,6 @@ import styles from "./Store.module.css";
 
 const TAGLINE_MAX = 160;
 
-/** The owner's three ways to look at her page (drawing store-desktop, `sp-seg` in the top bar). */
 export function OwnerModes({ mode, onMode }: { mode: OwnerMode; onMode: (m: OwnerMode) => void }) {
   const t = useTranslations("store.owner");
   return (
@@ -43,7 +42,6 @@ export function OwnerModes({ mode, onMode }: { mode: OwnerMode; onMode: (m: Owne
   );
 }
 
-/** "Vous voyez votre page comme un acheteur" with "Revenir à ma vue" (drawing `sp-float`). */
 export function PreviewPill({ onBack }: { onBack: () => void }) {
   const t = useTranslations("store.owner");
   return (
@@ -62,7 +60,6 @@ export function PreviewPill({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** What went wrong with a picture, in words (a visible number, not a picture, anything else). */
 function pictureError(e: unknown): "flagged" | "notPicture" | "failed" {
   if (!(e instanceof ApiError)) return "failed";
   if (e.code === "media_flagged") return "flagged";
@@ -70,11 +67,6 @@ function pictureError(e: unknown): "flagged" | "notPicture" | "failed" {
   return "failed";
 }
 
-/**
- * The cover in "Modifier" (drawing store-desktop, `.sp-ctools`): "Changer l'image" with a real
- * file picker, checked like a product photo (a visible phone number is refused until masked: the
- * page shows the business number only), and "Retirer". Video covers wait for the video decision.
- */
 export function CoverTools({ hasCover, onSaved }: { hasCover: boolean; onSaved: () => void }) {
   const t = useTranslations("store.edit");
   const input = useRef<HTMLInputElement>(null);
@@ -137,7 +129,6 @@ export function CoverTools({ hasCover, onSaved }: { hasCover: boolean; onSaved: 
   );
 }
 
-/** "Changer" on the logo in "Modifier": the same picker and the same check as the cover. */
 export function LogoChange({ onSaved }: { onSaved: () => void }) {
   const t = useTranslations("store.edit");
   const input = useRef<HTMLInputElement>(null);
@@ -180,7 +171,6 @@ export function LogoChange({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-/** The one line under the name, edited in place (160 characters, no number, no label word). */
 export function BioEdit({ value, onSaved }: { value: string; onSaved: () => void }) {
   const t = useTranslations("store.edit");
   const [text, setText] = useState(value);

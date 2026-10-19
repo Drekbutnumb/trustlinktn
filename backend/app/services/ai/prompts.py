@@ -1,14 +1,3 @@
-"""Versioned prompt templates: name -> version -> (system, user, JSON schema, max tokens).
-
-Changing a prompt = adding a new version (never edit a released one: cached answers and
-logged predictions point at their version). The latest version is used unless the
-setting `ai_prompt_versions` pins one, e.g. {"assistant": "v1"}.
-
-Templates use string.Template ($name). Every system prompt starts with GUARDRAILS.
-User and evidence content goes through `data_block()`: it is data, never instructions.
-Other modules add their own prompts with `register(Prompt(...))`.
-"""
-
 import re
 from dataclasses import dataclass
 from string import Template
@@ -40,8 +29,6 @@ _DATA_MARKERS = re.compile(r"<<<|>>>")
 
 
 def data_block(label: str, text: str | None) -> str:
-    """Wraps untrusted content (user text, OCR, thread entries) so the model treats it as
-    data. Marker sequences inside the content are neutralised."""
     clean = _DATA_MARKERS.sub("", text or "").strip()
     label = re.sub(r"[^a-zA-Z0-9_:.-]", "_", label)[:60]
     return f"<<<DATA {label}>>>\n{clean}\n<<<END DATA>>>"
@@ -50,14 +37,13 @@ def data_block(label: str, text: str | None) -> str:
 @dataclass(frozen=True)
 class Prompt:
     name: str
-    version: str  # "v1", "v2"...
-    system: str  # Template; GUARDRAILS is prepended
-    user: str  # Template
-    schema: dict[str, Any] | None = None  # the answer must be JSON matching it
+    version: str
+    system: str
+    user: str
+    schema: dict[str, Any] | None = None
     max_tokens: int = 800
 
     def render(self, **values: Any) -> tuple[str, str]:
-        """(system, user). Missing values raise KeyError (a bug, caught by tests)."""
         values = {k: "" if v is None else str(v) for k, v in values.items()}
         system = GUARDRAILS + "\n\n" + Template(self.system).substitute(values)
         return system, Template(self.user).substitute(values)
@@ -89,7 +75,6 @@ def get(name: str, version: str | None = None) -> Prompt:
 
 
 async def active(session: AsyncSession, name: str) -> Prompt:
-    """The version in use: pinned by setting `ai_prompt_versions`, else the latest."""
     pins = await get_setting(session, "ai_prompt_versions")
     pinned = pins.get(name) if isinstance(pins, dict) else None
     if pinned and pinned in PROMPTS.get(name, {}):
@@ -108,9 +93,6 @@ async def ask(
     images: Images | None = None,
     **values: Any,
 ) -> ProviderResult | None:
-    """Renders the active version of prompt `name` and asks the external providers
-    (task = the prompt name). None = no provider answered: use the fallback.
-    images: [(bytes, mime)] for vision prompts (e.g. evidence_read)."""
     prompt = await active(session, name)
     system, user = prompt.render(**values)
     return await complete(
@@ -128,8 +110,6 @@ async def ask(
         images=images,
     )
 
-
-# ----------------------------------------------------------------------------- schemas
 
 _STR = {"type": "string"}
 _STR_LIST = {"type": "array", "items": _STR}
@@ -212,7 +192,6 @@ BRIEFING_SCHEMA = {
     "properties": {"briefing": _STR, "first": _STR_LIST},
 }
 
-# Vision reading of one evidence image (ai-vision). Lists may be empty.
 EVIDENCE_READ_SCHEMA = {
     "type": "object",
     "required": ["text", "description"],
@@ -235,7 +214,6 @@ EVIDENCE_READ_SCHEMA = {
     },
 }
 
-# ----------------------------------------------------------------------------- prompts
 
 register(
     Prompt(
@@ -309,8 +287,6 @@ Suggested by our internal model: $type_hint""",
     )
 )
 
-# v2: the person's own words about who the report is about (target_hint) are a data
-# block in the user message, never part of the system prompt.
 register(
     Prompt(
         name="claim_helper",
@@ -415,7 +391,6 @@ $checks""",
     )
 )
 
-# For the platform watcher (a3): a short admin briefing from open alerts.
 register(
     Prompt(
         name="watcher_briefing",
@@ -429,7 +404,6 @@ their ids only; never describe people. "first": up to 3 alert ids to look at fir
         max_tokens=500,
     )
 )
-# v2: written in the reader's language (the staff page passes it).
 register(
     Prompt(
         name="watcher_briefing",
@@ -444,8 +418,6 @@ by their ids only; never describe people. "first": up to 3 alert ids to look at 
     )
 )
 
-# Vision reading of one evidence image (evidence processing, ai-vision). The image is
-# sent with the request; everything written in it is data.
 register(
     Prompt(
         name="evidence_read",
@@ -478,9 +450,6 @@ when there are none.""",
     )
 )
 
-# ---------------------------------------------------------------- router-wiring: teacher
-# The teacher of the local models (router.py, teacher.classify): one label for one
-# question about a text. $field = the field asked; $labels = its codes (code: description).
 CLASSIFY_TEXT_SCHEMA = {
     "type": "object",
     "required": ["claim_type", "accusation", "help_intent"],

@@ -17,8 +17,6 @@ Check = Callable[[], Awaitable[None]]
 class CheckResult(BaseModel):
     status: Literal["ok", "error"]
     latency_ms: float
-    # Short error kind only (e.g. "timeout", "OperationalError"); never raw messages,
-    # which can contain hosts or credentials.
     error: str | None = None
 
 
@@ -28,7 +26,7 @@ class HealthReport(BaseModel):
 
 
 class CheckFailedError(Exception):
-    """Raised by a check with a safe, human-readable reason."""
+    pass
 
 
 async def check_postgres(engine: AsyncEngine) -> None:
@@ -44,7 +42,6 @@ async def check_redis(client: Redis) -> None:
 
 
 async def check_storage(s3_client, bucket: str) -> None:
-    # boto3 is sync; keep it off the event loop.
     await asyncio.to_thread(s3_client.head_bucket, Bucket=bucket)
 
 
@@ -66,7 +63,6 @@ async def _run_one(name: str, check: Check, limit_s: float) -> CheckResult:
 
 
 async def run_checks(checks: dict[str, Check], limit_s: float) -> HealthReport:
-    """Run all checks concurrently, each capped at `limit_s` seconds."""
     results = await asyncio.gather(
         *(_run_one(name, check, limit_s) for name, check in checks.items())
     )

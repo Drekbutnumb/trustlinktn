@@ -41,7 +41,6 @@ describe("movesFor", () => {
       "received",
       "not_received",
     ]);
-    // delivered by the store but never confirmed: "Je l'ai reçue" confirms too
     expect(movesFor(order({ status: "delivered" }))).toEqual(["received", "not_received"]);
     expect(movesFor(order({ status: "shipped" }))).toEqual(["confirm", "received", "not_received"]);
   });

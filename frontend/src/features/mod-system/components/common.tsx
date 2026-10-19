@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 
 import { sectionError, shortId, type LinkTarget } from "../data";
 
-/** The small mono uppercase label of every card (as in "Ma boutique"). */
 export function Label({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p
@@ -25,7 +24,6 @@ export function Label({ children, className }: { children: ReactNode; className?
   );
 }
 
-/** A card of the section: the glass panel of every built page. */
 export function Panel({
   label,
   children,
@@ -52,7 +50,6 @@ export function Panel({
   );
 }
 
-/** An id in mono (its first 8 characters) with a copy button that copies all of it. */
 export function CopyId({ id, className }: { id: string; className?: string }) {
   const t = useTranslations("modSystem.common");
   return (
@@ -81,7 +78,6 @@ export function CopyId({ id, className }: { id: string; className?: string }) {
   );
 }
 
-/** "il y a 3 min", with the full date on hover. */
 export function Ago({ at, now, className }: { at: string; now?: number; className?: string }) {
   const format = useFormatter();
   const [fallback] = useState(() => Date.now());
@@ -97,7 +93,6 @@ export function Ago({ at, now, className }: { at: string; now?: number; classNam
   );
 }
 
-/** A full date and time in mono (what the API says, to the minute). */
 export function When({ at }: { at: string | null | undefined }) {
   const format = useFormatter();
   if (!at) return <span className="text-muted">—</span>;
@@ -108,7 +103,6 @@ export function When({ at }: { at: string | null | undefined }) {
   );
 }
 
-/** The words of an API error: the app's own when the code has them, else this section's. */
 export function useErrorText() {
   const codes = useTranslations("errors.codes");
   const t = useTranslations("modSystem.errors");
@@ -120,7 +114,6 @@ export function useErrorText() {
   };
 }
 
-/** An API error in place: the words, then the code and the API's detail in mono (for staff). */
 export function ErrorLine({ error, className }: { error: unknown; className?: string }) {
   const text = useErrorText();
   const err = error instanceof ApiError ? error : toApiError(error);
@@ -142,7 +135,6 @@ export function ErrorLine({ error, className }: { error: unknown; className?: st
   );
 }
 
-/** An on / off switch (the drawn one of "Ma boutique › Réglages"). */
 export function Switch({
   checked,
   onChange,
@@ -180,7 +172,6 @@ export function Switch({
   );
 }
 
-/** A filter pill with its count (the filters of every list of the app). */
 export function FilterChip({
   active,
   onClick,
@@ -214,7 +205,6 @@ export function FilterChip({
         <span
           className={cn(
             "font-mono text-[11px] font-medium",
-            // red for what fails; any other count in the chip's own colour (no amber)
             !active && tone === "red" && count > 0 ? "text-red-text" : "opacity-75",
           )}
         >
@@ -225,7 +215,6 @@ export function FilterChip({
   );
 }
 
-/** Rows that stand for a list while it loads. */
 export function ListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-2 p-3" aria-hidden>
@@ -236,7 +225,6 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
-/** Where an id opens (another moderator section or a public page). */
 export function linkHref(to: LinkTarget, id: string): string {
   switch (to) {
     case "product":
@@ -250,7 +238,6 @@ export function linkHref(to: LinkTarget, id: string): string {
   }
 }
 
-/** A link to another page with an id: its kind, the short id, an arrow. */
 export function IdLink({ to, id, label }: { to: LinkTarget; id: string; label?: ReactNode }) {
   const t = useTranslations("modSystem.links");
   return (

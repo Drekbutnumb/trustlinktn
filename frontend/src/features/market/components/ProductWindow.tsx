@@ -36,7 +36,6 @@ import { ReportPicker } from "./Report";
 import { LevelDot, StoreName, useLevelName, VerifiedTick } from "./StoreLine";
 import { Thread } from "./Thread";
 
-/** How many of the store's public disputes the window lists (the store page has them all). */
 const DISPUTES_SHOWN = 3;
 const BAR_BUTTON =
   "grid size-8 shrink-0 place-items-center rounded-md border border-line bg-transparent text-text disabled:opacity-40";
@@ -47,16 +46,6 @@ const MENU_ITEM =
 
 const PROMISES = ["cod", "kept", "returns"] as const;
 
-/**
- * A product's window (drawing home-desktop, the product window): photos on black with their
- * thumbnails, then the store, the price on its tag and its history, options that know the stock,
- * the delivery to the reader's governorate and the total for the delivery person, the description,
- * hashtags (a click searches), the sheet, the size guide, the thread, the store's other products.
- * As a window over the Marché (`?p=<id>`, Esc closes, ← → the previous / next product of the shown
- * list, decision "Marché v2") or as a page (`/products/<id>`). The top bar also shares (a community,
- * the link) and reports the product; the gallery has "Les acheteurs": what was announced next to
- * what buyers received (their checked photos).
- */
 export function ProductWindow({
   id,
   governorate,
@@ -81,9 +70,7 @@ export function ProductWindow({
   onHashtag?: (tag: string) => void;
   govName: (code: string) => string;
   page?: boolean;
-  /** The basket changed (the Marché refreshes its count). */
   onBasket?: () => void;
-  /** The ids of the products shown behind the window, in their order (previous / next). */
   list?: readonly string[];
 }) {
   const t = useTranslations("market.window");
@@ -95,16 +82,12 @@ export function ProductWindow({
   const [saved, setSaved] = useState(false);
   const [alert, setAlertOn] = useState(false);
   const [copied, setCopied] = useState(false);
-  // The options chosen here go to the basket; what is left empty is chosen on the ordering page.
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [inBasket, setInBasket] = useState(false);
   const [basketError, setBasketError] = useState<string | null>(null);
-  // a paused or closed store: its products stay visible, nobody can order (ACC-8)
   const orderable = (product as { orderable?: boolean } | null)?.orderable !== false;
   const router = useRouter();
   const errorWords = useTranslations("errors.codes");
-  /** A value can be chosen when a cell with it, and with what is already chosen on the other
-   * axes, is in stock (a colour in stock in M only leaves M). */
   const available = (axis: string, code: string): boolean => {
     const cells = (product?.variants ?? []) as {
       options: Record<string, string>;
@@ -120,7 +103,6 @@ export function ProductWindow({
   };
   const threadRef = useRef<HTMLDivElement | null>(null);
   const loadedFor = useRef<string | null>(null);
-  // the gallery: the store's photos, or what buyers received ("Les acheteurs")
   const [gallery, setGallery] = useState<"shop" | "buyers">("shop");
   const [shareOpen, setShareOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -133,8 +115,6 @@ export function ProductWindow({
   useDismiss(reportOpen, closeReport, reportRef);
   const shareMenu = usePresence(shareOpen);
   const reportMenu = usePresence(reportOpen);
-  // the store behind it: whether I follow it, its pages elsewhere ("Son rapport complet"), its
-  // public disputes (public reads of its page)
   const [follows, setFollows] = useState<boolean | null>(null);
   const [reportUrl, setReportUrl] = useState<string | null>(null);
   const [disputes, setDisputes] = useState<StoreDispute[] | null>(null);
@@ -197,12 +177,10 @@ export function ProductWindow({
         e.target instanceof HTMLElement &&
         (e.target.closest("input, textarea, select") || e.target.isContentEditable);
       if (typing) return;
-      // ← → walk the products of the list behind (the photos have their own buttons)
       if (e.key === "ArrowRight" && near.next) onOpen(near.next);
       if (e.key === "ArrowLeft" && near.prev) onOpen(near.prev);
     };
     window.addEventListener("keydown", onKey);
-    // The page behind stays still while the window is open.
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -217,8 +195,6 @@ export function ProductWindow({
   const stepPhoto = (by: number) => setPhoto((i) => (i + by + nShown) % nShown);
   const guide = sizeGuideOf(product?.size_guide);
   const shoes = (product?.axes ?? []).some((a) => a.code === "size_shoes");
-  /** The photo's own fact (where else it was seen, a fact, never a verdict), or the store's
-   * registered originals. */
   const photoFact = (facts: Product["photos"][number]["facts"] | undefined, originals: boolean) => {
     const name = (m: { handle?: string | null; url: string }) =>
       m.handle ? `@${m.handle}` : m.url;
@@ -229,7 +205,6 @@ export function ProductWindow({
     return originals ? t("gallery.factShop") : "";
   };
 
-  // The price history, oldest first; a drop is said in green (drawing "↓ 99 → 89 DT").
   const history = [...(product?.price_history ?? [])].sort(
     (x, y) => Date.parse(x.at) - Date.parse(y.at),
   );
@@ -825,7 +800,6 @@ export function ProductWindow({
                   <h3 className="m-0 mt-4 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
                     {t("description")}
                   </h3>
-                  {/* the store's own words keep their direction (French on the Arabic page) */}
                   <p
                     dir="auto"
                     className="mt-1.5 mb-0 text-[14px] leading-[1.6] whitespace-pre-line"
@@ -982,8 +956,6 @@ export function ProductWindow({
                   : t("basketFailed")}
               </p>
             ) : null}
-            {/* Two rows: the total and the questions, then the order buttons at full width (one
-                row overflowed the side column: "Commander" fell outside the window). */}
             <div className="flex flex-col gap-2.5 border-t border-line px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className="shrink-0 text-[12px] text-muted">
@@ -1059,8 +1031,6 @@ export function ProductWindow({
                     data-testid="order-now"
                     onClick={async () => {
                       setBasketError(null);
-                      // The tab opens with the click itself (a tab opened after a wait is blocked),
-                      // then goes to the ordering page once the basket has the product.
                       const tab = window.open("", "_blank");
                       try {
                         await putBasketLine(product.id, chosen, 1);

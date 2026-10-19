@@ -1,13 +1,3 @@
-"""Orders on the Marché, the buyer's side (build map ORD-1, ORD-2, ORD-4, REV-2 buyer part): the
-basket, placing an order, and the moves only the buyer makes (cancel, "comme sur la photo ?",
-contest). The lists and the reading of one order stay with the other `/me/orders` routes
-(commerce.py). Logic lives in app.services.market_orders.{basket, checkout, buyer}; these routes
-only translate.
-
-No money passes through the site: a total is the lines plus the delivery fee, given to the courier
-(paid at delivery, or at pickup). One store = one order.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -76,9 +66,6 @@ Basket = Annotated[BasketService, Depends(get_basket)]
 Checkout = Annotated[CheckoutService, Depends(get_checkout)]
 
 
-# ---------- the basket (ORD-1) ----------
-
-
 @router.get("/me/basket", response_model=BasketOut, summary="My basket, grouped by store")
 async def get_my_basket(
     user: CurrentUser, svc: Basket, governorate: GovernorateQ = None
@@ -94,7 +81,6 @@ async def get_my_basket(
     `options_missing`, `out_of_stock`, `store_paused` (the store takes no new order for now),
     `store_closed`. `phone_masked` is the account's confirmed number, the one that goes with the
     order.
-
     Errors: `422 unknown_governorate`."""
     return await svc.view(user, governorate)
 
@@ -110,7 +96,6 @@ async def add_to_basket(
     """Signed-in. Adds a product with the options chosen so far (they may be empty: chosen when
     ordering), or adds the quantity to the line that has the same product and options. Returns the
     basket. Nothing is reserved: stock is taken when the order is placed.
-
     Errors: `404 product_not_found` (not on the Marché now), `403 own_store`, `422
     invalid_options`, `409 out_of_stock` (nothing left for this choice), `409
     quantity_exceeds_stock`, `409 basket_full`, `409 store_paused` (the store takes no new order for
@@ -134,7 +119,6 @@ async def change_basket_line(
 ) -> BasketOut:
     """Signed-in. Changes the options and / or the quantity of one of your lines. Options that
     make it the same as another line merge the two (the quantities add up). Returns the basket.
-
     Errors: `404 not_found`, `404 product_not_found`, `422 invalid_options`, `409 out_of_stock` /
     `quantity_exceeds_stock`, `422 unknown_governorate`."""
     await svc.change(user, line_id, options=body.options, quantity=body.quantity)
@@ -154,15 +138,11 @@ async def remove_basket_line(
     governorate: GovernorateQ = None,
 ) -> BasketOut:
     """Signed-in. Takes the line out (kept in the history). Returns the basket.
-
     Errors: `404 not_found`, `422 unknown_governorate`."""
     await svc.remove(user, line_id)
     view = await svc.view(user, governorate)
     await session.commit()
     return view
-
-
-# ---------- placing an order (ORD-2) ----------
 
 
 @router.post(
@@ -186,7 +166,6 @@ async def place_market_order(
     delivery fee) is given to the courier. The stock is taken, the basket lines used
     (`basket_line_ids`) leave the basket, the store is told. The store has 24 hours to confirm.
     Returns the order as its buyer sees it.
-
     Errors: `422 consent_required`, `404 store_not_found`, `404 product_not_found`, `403
     own_store`, `422 one_store_per_order`, `422 invalid_options`, `422 options_missing`, `422
     unknown_mode`, `422 mode_not_offered`, `422 unknown_governorate`, `422 not_delivered`, `422
@@ -211,9 +190,6 @@ async def place_market_order(
     return out
 
 
-# ---------- what only the buyer does (ORD-4, REV-2) ----------
-
-
 @router.post(
     "/me/orders/{order_id}/cancel", response_model=MarketOrderOut, summary="Cancel my order"
 )
@@ -222,7 +198,6 @@ async def cancel_my_order(
 ) -> MarketOrderOut:
     """The buyer. Cancels a Marché order until the store confirms it (free: the stock goes back on
     sale and the store is told).
-
     Errors: `404 not_found`, `400 invalid_transition` (the store already confirmed it, or it is
     not a Marché order)."""
     order = await buyer.cancel(user, order_id)
@@ -244,7 +219,6 @@ async def answer_as_pictured(
     answer before it has answered too (or 7 days passed): then both show together. "No" returns a
     pre-filled claim about the store (add the photos, then `POST /claims`: the order's record is
     attached by the server); nothing is counted against anyone.
-
     Errors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409
     already_answered`, `422 media_invalid`."""
     order, draft = await buyer.answer_as_pictured(user, order_id, body.yes, body.media_id)
@@ -264,7 +238,6 @@ async def contest_my_order(
     """The buyer, on an order that came back (returned, refused, not picked up). Your reason is
     written on the order (the store reads it); a contested miss does not count for the "one open
     order at a time" rule.
-
     Errors: `404 not_found`, `400 invalid_transition` (not one of those states), `409
     already_contested`, `422 phone_number_not_allowed` / `accusation_not_allowed` (the usual
     guard)."""

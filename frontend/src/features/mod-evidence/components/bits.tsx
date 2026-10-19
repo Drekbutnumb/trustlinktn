@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 
 import { ageLevel, keyLabel, keyOf, shortId, type ShortcutAction } from "../data";
 
-/** The small mono uppercase title of a block (as on "Ma boutique"), with the section's tint dot. */
 export function Eyebrow({
   children,
   dot = true,
@@ -33,7 +32,6 @@ export function Eyebrow({
   );
 }
 
-/** An id short in mono, with a button that copies the whole id. */
 export function CopyId({ id, className }: { id: string; className?: string }) {
   const t = useTranslations("modEvidence.common");
   return (
@@ -61,10 +59,6 @@ export function CopyId({ id, className }: { id: string; className?: string }) {
   );
 }
 
-/**
- * "il y a 3 h" in muted mono, the date on hover; a wait past the "late" threshold of data.ts
- * (`aged`) adds the word "en retard", the only age in red.
- */
 export function Since({ at, aged = false }: { at: string | null | undefined; aged?: boolean }) {
   const format = useFormatter();
   const t = useTranslations("modEvidence.common");
@@ -93,7 +87,6 @@ export function Since({ at, aged = false }: { at: string | null | undefined; age
   );
 }
 
-/** The dot of a state: waiting (faint), needs a decision (amber), over (green, the only green). */
 const DOT = {
   idle: "bg-faint",
   todo: "bg-warn-text",
@@ -101,10 +94,6 @@ const DOT = {
 } as const;
 export type DotTone = keyof typeof DOT;
 
-/**
- * A state as a chip: a neutral outline, the words in the text colour, a 6 px dot. Never filled:
- * green and amber stay on the dot.
- */
 export function StatusChip({
   tone = "idle",
   children,
@@ -125,7 +114,6 @@ export function StatusChip({
   );
 }
 
-/** A file size in the reader's language ("15,8 ko", "15.8 kB", "1.2 MB"). */
 export function useSize() {
   const format = useFormatter();
   return (bytes: number) =>
@@ -142,12 +130,10 @@ export function useSize() {
         });
 }
 
-/** The key of an action, as the shortcuts list spells it. */
 export function KeyHint({ action, className }: { action: ShortcutAction; className?: string }) {
   return <Kbd className={cn("px-1 py-0 text-[10px]", className)}>{keyLabel(keyOf(action))}</Kbd>;
 }
 
-/** A link that leaves the site (a store page, a web result): new tab, no referrer. */
 export function Out({
   href,
   children,
@@ -169,7 +155,6 @@ export function Out({
   );
 }
 
-/** One line in place of a part the API refused (403 admin only, a conflict, nothing found). */
 export function Refused({ text }: { text: string }) {
   return (
     <p

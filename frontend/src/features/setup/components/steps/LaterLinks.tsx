@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * "PEUT ATTENDRE" (drawing `laters`): what the store can do after opening, as small links. A
- * store born here sees "Ajouter une page ailleurs" where a store with a page sees "Autres
- * comptes" (same place in the settings).
- */
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 

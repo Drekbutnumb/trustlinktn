@@ -10,24 +10,6 @@ import { cn, focusRing } from "@/lib/utils";
 
 import { Spinner } from "./spinner";
 
-/**
- * Toast — short, stacked notifications ("Copié", "Réclamation envoyée", an API
- * error). A module-level store (no provider needed) drives one `<Toaster>` mounted
- * in the layout; `useToast()` / `toast()` push from anywhere (components, hooks,
- * the API layer). Auto-dismiss (5 s, 8 s for errors, `duration: 0` = sticky),
- * paused while the pointer is over the stack, closable, optional action button.
- *
- * Accessibility: the list is a polite live region that exists before any toast
- * (so additions are announced); error toasts are `role="alert"`, the rest
- * `role="status"`. Text comes from the caller (messages); the X button's label
- * comes from `<Toaster closeLabel>`.
- *
- * Look: glass panel (`--panel`, `--line-hi` border, 12px radius, `--shadow-md`),
- * variant icon (green tick, red-text alert, warn triangle, muted info), 13.5px text.
- * Motion: the windows' timing (`--dur-win` / `--ease-emph` in, `--dur-win-out` / `--ease-exit`
- * out): a toast slides in from its edge and fades, slides back out; the others glide to their new
- * place. Nothing moves under reduced motion.
- */
 export type ToastVariant = "neutral" | "success" | "error" | "warn" | "info" | "loading";
 
 export interface ToastAction {
@@ -36,12 +18,10 @@ export interface ToastAction {
 }
 
 export interface ToastOptions {
-  /** Provide your own id to update / dismiss the same toast later. */
   id?: string;
   title: React.ReactNode;
   description?: React.ReactNode;
   variant?: ToastVariant;
-  /** Milliseconds before auto-dismiss; `0` (or `Infinity`) keeps it until closed. */
   duration?: number;
   action?: ToastAction;
   onDismiss?: () => void;
@@ -57,10 +37,6 @@ export interface ToastItem extends ToastOptions {
 export const TOAST_DURATION = 5000;
 export const TOAST_ERROR_DURATION = 8000;
 
-/* ------------------------------------------------------------------ */
-/* Store                                                               */
-/* ------------------------------------------------------------------ */
-
 interface TimerEntry {
   handle: ReturnType<typeof setTimeout> | null;
   remaining: number;
@@ -75,7 +51,6 @@ export interface ToastStore {
   update(id: string, patch: Partial<ToastOptions>): void;
   dismiss(id: string): void;
   clear(): void;
-  /** Stop the auto-dismiss timers (pointer over the stack). */
   pause(): void;
   resume(): void;
 }
@@ -191,7 +166,6 @@ export function createToastStore(): ToastStore {
   };
 }
 
-/** The app-wide store used by `toast()` and the default `<Toaster>`. */
 export const toastStore: ToastStore = createToastStore();
 
 export interface ToastPromiseMessages<T> {
@@ -218,7 +192,6 @@ function makeToast(store: ToastStore) {
     loading: variant("loading"),
     dismiss: (id?: string) => (id === undefined ? store.clear() : store.dismiss(id)),
     update: (id: string, patch: Partial<ToastOptions>) => store.update(id, patch),
-    /** One toast that follows a promise: loading -> success | error. */
     promise<T>(promise: Promise<T>, messages: ToastPromiseMessages<T>, id?: string): Promise<T> {
       const toastId = store.add({ ...messages.loading, id, variant: "loading" });
       promise.then(
@@ -239,16 +212,10 @@ function makeToast(store: ToastStore) {
 
 export type ToastFn = ReturnType<typeof makeToast>;
 
-/** Push from anywhere: `toast({ title })`, `toast.success(title)`, `toast.error(title, { description })`. */
 export const toast: ToastFn = makeToast(toastStore);
-
-/* ------------------------------------------------------------------ */
-/* Hook                                                                */
-/* ------------------------------------------------------------------ */
 
 const ToastStoreContext = React.createContext<ToastStore>(toastStore);
 
-/** Tests / stories: render a `<Toaster>` and callers against a private store. */
 export function ToastStoreProvider({
   store,
   children,
@@ -282,10 +249,6 @@ export function useToast(): UseToastResult {
     [toasts, fn, store],
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Viewport                                                            */
-/* ------------------------------------------------------------------ */
 
 export const toastClassName = cn(
   "pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-tile border border-line-hi bg-panel p-3.5 pe-2 text-[13.5px] leading-[1.45] text-text",
@@ -334,21 +297,16 @@ const positionClasses: Record<ToastPosition, string> = {
 
 const RISE: Transition = { duration: DUR_WIN, ease: EASE_EMPH };
 const FALL: Transition = { duration: DUR_WIN_OUT, ease: EASE_EXIT };
-/** How far a toast slides from its edge (px). */
 const SLIDE = 12;
 const INSTANT: Transition = { duration: 0 };
 
 export interface ToasterProps extends Omit<React.ComponentProps<"section">, "children"> {
-  /** Accessible name of every X button (`t("common.actions.close")`). */
   closeLabel: string;
-  /** Accessible name of the region (e.g. `t("header.notifications")`). */
   label?: string;
   position?: ToastPosition;
-  /** How many toasts are visible at once; older ones are dropped (default 4). */
   max?: number;
 }
 
-/** Mount once in the layout (inside the providers). */
 export function Toaster({
   closeLabel,
   label,
@@ -390,7 +348,11 @@ export function Toaster({
               layout={!reduced}
               initial={{ opacity: 0, y: top ? -SLIDE : SLIDE }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: top ? -SLIDE / 2 : SLIDE / 2, transition: reduced ? INSTANT : FALL }}
+              exit={{
+                opacity: 0,
+                y: top ? -SLIDE / 2 : SLIDE / 2,
+                transition: reduced ? INSTANT : FALL,
+              }}
               transition={reduced ? INSTANT : RISE}
               role={item.variant === "error" ? "alert" : "status"}
               data-slot="toast"

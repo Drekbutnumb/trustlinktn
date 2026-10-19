@@ -1,7 +1,3 @@
-"""Receipt PDF: French, Arabic and mixed names print in their own script (Noto Sans + Noto Naskh
-Arabic, shaped, right to left inside a line); without the fonts or the shaping package the receipt
-still renders with the standard font ("?" for Arabic), with a warning."""
-
 import json
 import logging
 import sys
@@ -17,8 +13,6 @@ from tests.pdf_text import MISSING, read_cells
 
 @pytest.fixture(autouse=True)
 def _receipt_warnings(caplog):
-    """The receipts logger's warnings reach caplog even when another test's logging set-up stops
-    them on the way to the root logger."""
     receipts.logger.addHandler(caplog.handler)
     yield
     receipts.logger.removeHandler(caplog.handler)
@@ -50,15 +44,8 @@ def _render(names: list[str], handle: str = "laila.store") -> bytes:
     return receipts.render_receipt(_order(names), store, "R-202610-ABC234", issued, None, True)
 
 
-# ---------- a small reader for the PDFs fpdf2 writes ----------
-
-
 def _visual(text: str) -> str:
-    """How an Arabic text is drawn: its letters right to left (no lam-alef in the test words)."""
     return text[::-1]
-
-
-# ---------- with the fonts ----------
 
 
 def test_receipt_prints_french_arabic_and_mixed_names_in_their_own_script():
@@ -67,14 +54,14 @@ def test_receipt_prints_french_arabic_and_mixed_names_in_their_own_script():
     cells, fonts = read_cells(pdf)
 
     assert {"NotoSans", "NotoSansBold", "NotoNaskhArabic", "NotoNaskhArabicBold"} <= fonts
-    assert pdf.count(b"/FontFile2") >= 2  # the fonts are embedded (subsets)
+    assert pdf.count(b"/FontFile2") >= 2
     assert b"/Helvetica" not in pdf
     text = [cell.replace(MISSING, "") for cell in cells]
-    assert f"{french} (M)" in text  # French, accents kept, left to right
-    assert _visual(arabic) in text  # Arabic: joined glyphs, drawn right to left
-    assert "Sac en cuir " + _visual("حقيبة جلد") in text  # one line, both directions
-    assert "Reçu R-202610-ABC234" in text and "Qté" in text  # French labels unchanged
-    assert not any("?" in cell or "\x00" in cell for cell in cells)  # no "?", no empty box
+    assert f"{french} (M)" in text
+    assert _visual(arabic) in text
+    assert "Sac en cuir " + _visual("حقيبة جلد") in text
+    assert "Reçu R-202610-ABC234" in text and "Qté" in text
+    assert not any("?" in cell or "\x00" in cell for cell in cells)
 
 
 def test_new_page_uses_the_font_list_with_shaping_and_the_arabic_fallback():
@@ -82,7 +69,7 @@ def test_new_page_uses_the_font_list_with_shaping_and_the_arabic_fallback():
     assert page.family == "NotoSans"
     assert page.pdf.text_shaping and page.pdf.text_shaping["use_shaping_engine"]
     assert {"notonaskharabic", "notonaskharabicB"} <= set(page.pdf._fallback_font_ids)
-    assert page.text("فستان") == "فستان"  # people's text is never made Latin-1
+    assert page.text("فستان") == "فستان"
 
 
 def test_fit_cuts_long_names_to_the_column_with_an_ellipsis():
@@ -132,14 +119,11 @@ def test_the_shipped_fonts_have_their_licence_and_readme():
         assert face.path.is_file()
 
 
-# ---------- without the fonts: today's behaviour, never an error ----------
-
-
 def _assert_standard_font(pdf: bytes, caplog, why: str) -> None:
     cells, fonts = read_cells(pdf)
     assert fonts <= {"Helvetica", "Helvetica-Bold"} and b"/FontFile2" not in pdf
-    assert "Robe en soie à fleurs (M)" in cells  # Latin-1 still prints
-    assert "????? ???? ????" in cells  # Arabic replaced, as before
+    assert "Robe en soie à fleurs (M)" in cells
+    assert "????? ???? ????" in cells
     assert any(why in r.getMessage() for r in caplog.records if r.levelno == logging.WARNING)
 
 
@@ -170,7 +154,7 @@ def test_a_broken_font_file_falls_back(tmp_path, monkeypatch, caplog):
 
 
 def test_without_the_shaping_package_the_receipt_uses_the_standard_font(monkeypatch, caplog):
-    monkeypatch.setitem(sys.modules, "uharfbuzz", None)  # import fails
+    monkeypatch.setitem(sys.modules, "uharfbuzz", None)
     with caplog.at_level(logging.WARNING, logger=receipts.__name__):
         pdf = _render(["Robe en soie à fleurs", "فستان سهرة أحمر"])
     _assert_standard_font(pdf, caplog, "uharfbuzz")
@@ -187,5 +171,4 @@ def test_fit_in_the_standard_font_uses_three_dots(tmp_path, monkeypatch):
 
 
 def test_the_standard_font_fallback_keeps_its_latin_helper():
-    # PdfPage.text uses it when the fonts do not load.
     assert receipts._latin("Reçu فستان") == "Reçu ?????"

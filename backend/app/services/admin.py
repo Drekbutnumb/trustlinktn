@@ -1,13 +1,3 @@
-"""Admin tools. Every change is written to the audit log.
-
-- users: find by phone, full profile, reveal the full number (audited), roles,
-  sign out everywhere
-- settings: every threshold, editable live (type-checked against its default,
-  with minimums where 0 would break the app)
-- configuration tables: claim types, outcomes, evidence kinds
-- dashboard stats + charts (per day), audit log, background jobs (retry)
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
@@ -52,7 +42,6 @@ from app.services.settings import DEFAULTS, default_of
 
 ROLES = ("user", "moderator", "admin")
 
-# Settings where a too-small value breaks the app (division by zero, no window at all).
 SETTING_MINIMUMS: dict[str, float] = {
     "score_saturation": 0.1,
     "score_half_life_days": 1,
@@ -64,7 +53,6 @@ SETTING_MINIMUMS: dict[str, float] = {
     "thread_max_rounds_per_side": 1,
     "thread_turn_window_days": 1,
     "claim_min_photos": 1,
-    # claim window: 0 drafts would turn the saving off, a 0 KB draft could hold nothing
     "claim_drafts_max": 1,
     "claim_draft_max_kb": 1,
     "reporter_masks_max_boxes": 1,
@@ -72,7 +60,7 @@ SETTING_MINIMUMS: dict[str, float] = {
     "home_info_days": 1,
     "home_info_max": 1,
     "home_quote_chars": 20,
-    "home_week_cache_seconds": 1,  # 0 would be refused by Redis (an expiry of 0)
+    "home_week_cache_seconds": 1,
     "home_news_max_items": 1,
     "home_following_max_stores": 1,
     "appeal_window_days": 1,
@@ -82,35 +70,28 @@ SETTING_MINIMUMS: dict[str, float] = {
     "evidence_max_image_mb": 1,
     "evidence_max_video_mb": 1,
     "evidence_max_pdf_mb": 1,
-    "video_keyframes": 1,  # a video keeps a still frame at least
+    "video_keyframes": 1,
     "video_keyframe_max_side": 64,
     "video_max_seconds_scanned": 1,
     "store_photos_per_snapshot": 1,
     "carrier_stats_min_orders": 1,
     "carrier_stats_min_stores": 1,
-    # catalogue: a product needs a photo, a name that can be read, a grid cell, a description
-    # line; 0 hashtags stays allowed (= none), 0 for the low-stock mark means "never"
     "product_photos_max": 1,
     "product_name_max": 10,
     "product_description_max": 50,
     "product_facts_max": 1,
     "product_variants_max": 1,
-    # Vérifier: 0 rows / 0 checks would empty the page; a share code needs enough characters
     "lookup_report_rows": 1,
     "my_checks_recent_max": 1,
     "my_checks_followed_max": 1,
     "check_share_per_ip_per_hour": 1,
     "check_share_code_length": 6,
-    # 0 would lock everyone out of sign-in / the trust card check
     "otp_per_phone_10min": 1,
     "otp_per_phone_day": 1,
     "otp_per_ip_hour": 1,
     "card_checks_per_ip_per_hour": 1,
-    # 0 would delete pictures while people are still writing their post
     "community_media_orphan_hours": 1,
     "community_media_unattached_days": 1,
-    # community proposals, animateurs, week and subjects (0 stays allowed where it means "off":
-    # proposals per week, pins, hides per day)
     "community_proposal_name_min_chars": 1,
     "community_proposal_description_min_chars": 1,
     "community_animateurs_max": 1,
@@ -120,13 +101,9 @@ SETTING_MINIMUMS: dict[str, float] = {
     "community_subjects_max_days": 1,
     "community_subjects_scan_max": 1,
     "community_for_you_max_items": 1,
-    # shared disputes, post follows, reply files (files per reply stays free to be 0 = no files)
     "community_dispute_store_replies_pinned": 1,
     "community_post_follows_per_hour": 1,
     "community_media_file_max_mb": 1,
-    # the Marché: a page, a strip, a comment that can hold a word, an alert that can be kept
-    # (0 stays allowed where it means off: product posts of a store per day, other products, the
-    # stores listed in a search, the price-drop mark)
     "market_page_size": 1,
     "market_recent_count": 1,
     "market_comments_page_size": 1,
@@ -134,8 +111,6 @@ SETTING_MINIMUMS: dict[str, float] = {
     "market_photo_search_max": 1,
     "product_comment_max": 1,
     "product_alerts_max": 1,
-    # orders on the Marché: a window of 0 would cancel every order at once or never close it; a
-    # basket holds a line, a line holds a unit (0 days of contact access stays allowed: none)
     "order_confirm_hours": 1,
     "order_auto_received_days": 1,
     "pickup_hold_days": 1,
@@ -143,20 +118,14 @@ SETTING_MINIMUMS: dict[str, float] = {
     "missed_deliveries_limit": 1,
     "basket_max_lines": 1,
     "basket_line_quantity_max": 1,
-    # the store's orders: one order in a go, one confirmed order on the packing list
     "store_orders_bulk_max": 1,
     "store_orders_packing_max": 1,
-    # the Commandes board: a column shows a card at least, "Terminées" counts a day at least
-    # (0 cards in "Terminées" stays allowed: none shown)
     "orders_board_column_max": 1,
     "orders_board_done_days": 1,
-    # the saved page: a member keeps at least one list (the lists exist)
     "saved_lists_max": 1,
-    # saved searches: 0 hours would alert a search at every run (0 searches stays allowed: none)
     "saved_search_alert_hours": 1,
     "saved_watch_history_max": 2,
 }
-# Settings that are fractions (0..1).
 SETTING_FRACTIONS = {
     "credibility_start",
     "credibility_min_established",
@@ -166,9 +135,7 @@ SETTING_FRACTIONS = {
     "image_similarity_public",
     "image_face_score_min",
     "image_face_nms_iou",
-    # communities
     "community_new_account_limit_factor",
-    # AI: confidences, shares and thresholds
     "ai_assistant_intent_threshold",
     "ai_holdout_fraction",
     "ai_activation_tolerance",
@@ -183,7 +150,6 @@ SETTING_FRACTIONS = {
     "ai_accusation_flag_threshold",
     "ai_watch_ring_concentration",
 }
-# Text settings with a fixed set of values (for an object: each of its values).
 SETTING_CHOICES: dict[str, tuple[str, ...]] = {
     "community_label_words_action": ("block", "warn"),
     "feed_top_default_period": ("day", "week", "month", "all"),
@@ -209,12 +175,6 @@ def _kind(v: Any) -> str:
 
 
 def shape_problem(value: Any, default: Any, where: str) -> str | None:
-    """Why `value` can't replace `default` (None: it can). Same kind at every level
-    (number, true/false, text, list, object); texts not blank; a number can't be
-    negative where the default isn't. List items are checked against the default's
-    first item. Object keys: a known key against its own default, a new key (e.g. a new
-    AI provider) against the default's first value; an empty default object takes plain
-    values (text, number, true/false)."""
     want, got = _kind(default), _kind(value)
     if want != got:
         return f"{where} expects {_KINDS.get(want, 'an object')}"
@@ -274,8 +234,6 @@ class AdminService:
         self.redis = redis
         self.crypto = crypto
         self.identity = IdentityService(session, crypto)
-
-    # ---------- users ----------
 
     async def find_user(self, phone: str) -> User:
         ident = await self.identity.find("phone", normalize_phone(phone))
@@ -355,7 +313,6 @@ class AdminService:
                 raise AppError("there must always be at least one admin", code="last_admin")
         old = user.role_code
         user.role_code = role
-        # New permissions take effect at next sign-in; revoke so it's immediate.
         await revoke_all_sessions(self.s, self.redis, user.id, "role_changed")
         audit(self.s, admin.id, "user.set_role", "user", user.id, {"from": old, "to": role})
         await self.s.flush()
@@ -368,8 +325,6 @@ class AdminService:
         audit(self.s, admin.id, "user.sign_out_everywhere", "user", user_id, {"sessions": n})
         await self.s.flush()
         return n
-
-    # ---------- settings ----------
 
     async def list_settings(self) -> list[dict[str, Any]]:
         rows = {r.key: r for r in await self.s.scalars(select(Setting))}
@@ -425,11 +380,7 @@ class AdminService:
         await self.s.delete(row)
         await self.s.flush()
 
-    # ---------- configuration tables ----------
-
     async def upsert_claim_type(self, admin: User, code: str, data: dict[str, Any]) -> ClaimType:
-        """`data`: the row's fields plus its words (`name`, `descriptions`, the older
-        `description` = English); a new type needs every word (lookup_words)."""
         given = _jsonable(data)
         data = dict(data)
         name, descriptions = words_input(data)
@@ -466,8 +417,6 @@ class AdminService:
         return ctype
 
     async def update_outcome(self, admin: User, code: str, data: dict[str, Any]) -> ClaimOutcome:
-        """`data`: weights, `active` and the words (`name`, `descriptions`, the older
-        `description` = English). Outcomes come with the code: none is created here."""
         outcome = await self.s.get(ClaimOutcome, code)
         if outcome is None:
             raise NotFoundError("outcome not found")
@@ -492,8 +441,6 @@ class AdminService:
         name: dict[str, str | None] | None = None,
         descriptions: dict[str, str | None] | None = None,
     ) -> EvidenceKind:
-        """A new kind needs its name and description in every language (lookup_words);
-        `description` is the English description (the older field)."""
         descriptions = merge_legacy_description(descriptions, description)
         await check_words(self.s, name, descriptions)
         kind = await self.s.get(EvidenceKind, code)
@@ -513,8 +460,6 @@ class AdminService:
         audit(self.s, admin.id, "evidence_kind.upsert", "evidence_kind", code, detail)
         await self.s.flush()
         return kind
-
-    # ---------- dashboard ----------
 
     async def stats(self) -> dict[str, Any]:
         now = datetime.now(UTC)
@@ -571,13 +516,11 @@ class AdminService:
                     .select_from(Evidence)
                     .where(Evidence.processing_status == "failed")
                 ),
-                # Jobs the worker will run (a handler exists).
                 "jobs_waiting": await count(
                     select(func.count())
                     .select_from(OutboxJob)
                     .where(OutboxJob.dispatched_at.is_(None), OutboxJob.job_type.in_(HANDLERS))
                 ),
-                # No handler registered for their type (yet): they wait, never lost.
                 "jobs_parked": await count(
                     select(func.count())
                     .select_from(OutboxJob)
@@ -604,8 +547,6 @@ class AdminService:
         }
 
     async def timeseries(self, days: int) -> dict[str, Any]:
-        """Charts: per (Tunisian) day over the last `days` days, plus totals for the
-        claims filed in that period. Counts only, never people."""
         tz = TUNIS
         first = datetime.now(tz).date() - timedelta(days=days - 1)
         since = datetime.combine(first, time.min, tz)
@@ -693,11 +634,7 @@ class AdminService:
             stmt = stmt.where(AuditLog.created_at < before)
         return list(await self.s.scalars(stmt))
 
-    # ---------- background jobs ----------
-
     async def jobs(self, state: str, limit: int) -> list[OutboxJob]:
-        """waiting: the worker will run them; parked: no handler registered for the type;
-        failing: the last enqueue or run failed (see last_error)."""
         stmt = select(OutboxJob).order_by(OutboxJob.created_at.desc()).limit(limit)
         undispatched = OutboxJob.dispatched_at.is_(None)
         if state == "waiting":
@@ -709,8 +646,6 @@ class AdminService:
         return list(await self.s.scalars(stmt))
 
     async def retry_job(self, admin: User, job_id: uuid.UUID) -> OutboxJob:
-        """Send a failing job again: one that never reached the queue (Redis was down)
-        or that failed in the worker (even after its automatic retries)."""
         job = await self.s.get(OutboxJob, job_id, with_for_update=True)
         if job is None:
             raise NotFoundError("job not found")
@@ -722,12 +657,10 @@ class AdminService:
         return job
 
     async def reprocess_evidence(self, admin: User, evidence_id: uuid.UUID) -> Evidence:
-        """Run metadata / fingerprint / face suggestions again (e.g. after a failure)."""
         ev = await self.s.get(Evidence, evidence_id, with_for_update=True)
         if ev is None or ev.status != "uploaded":
             raise NotFoundError("evidence not found")
         ev.processing_status = "pending"
-        # Undecided detector suggestions would be duplicated by the new run.
         await self.s.execute(
             delete(Redaction).where(
                 Redaction.evidence_id == ev.id,

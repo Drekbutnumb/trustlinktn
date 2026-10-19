@@ -28,11 +28,9 @@ import styles from "./Messages.module.css";
 
 type Conv = ConversationStream["conversation"];
 
-/** A section's mono key (drawing `.dp-k`) and a context card (drawing `.sp-box`). */
 const LABEL = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
 const CARD = "relative rounded-xl border border-line bg-bg px-[17px] py-[15px]";
 
-/** Which order state stands for each step of the rail (the dates of the slip). */
 const STEP_STATUS: Record<(typeof RAIL)[number], string> = {
   placed: "pending_confirmation",
   confirmed: "confirmed",
@@ -41,12 +39,6 @@ const STEP_STATUS: Record<(typeof RAIL)[number], string> = {
   received: "received",
 };
 
-/**
- * The context column (drawing: the order slip or the product, the other side's facts, who sees
- * what). A buyer sees the store's tag and facts; a store sees the buyer's record only inside a
- * confirmed order (logged), and the buyer's phone and address masked until "Afficher" (logged,
- * shown to the buyer). A question stays anonymous.
- */
 export function ContextColumn({
   conversation,
   isStore,
@@ -89,7 +81,6 @@ export function ContextColumn({
   );
 }
 
-/** A line of the slip. `ltr`: a number read left to right on /ar too (isolated, still at the end). */
 function Kv({ k, v, mono, ltr }: { k: string; v: string; mono?: boolean; ltr?: boolean }) {
   return (
     <div className="flex items-baseline gap-2.5 border-t border-line2 py-1.5 text-[13px]">
@@ -167,7 +158,6 @@ function OrderSlip({ conv }: { conv: Conv }) {
         <>
           <div className={styles.perf} aria-hidden />
           <p className={LABEL}>{t("ctx.contactK")}</p>
-          {/* "+216 23 510 102", grouped like the order page's, left to right on /ar */}
           <Kv
             k={t("ctx.phone")}
             v={

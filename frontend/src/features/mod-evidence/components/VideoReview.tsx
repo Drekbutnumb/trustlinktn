@@ -21,14 +21,8 @@ import { useErrorText } from "../hooks";
 import { Eyebrow, StatusChip } from "./bits";
 
 const FACE = BOX_COLOR.face;
-/** A face's decision as a dot: to decide (amber), masked (green: done), left visible (faint). */
 const STATUS_DOT = { suggested: "todo", confirmed: "done", rejected: "idle" } as const;
 
-/**
- * A video: the original to watch (staff access, logged), what was read from it (duration, size,
- * frames), and its still frames with the faces the detector suggests. A face decision records the
- * moderator's look: nothing is applied to the video; the video is published as it is.
- */
 export function VideoReview({
   review,
   update,
@@ -135,7 +129,6 @@ function Frame({
         dir="ltr"
         style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
       >
-        {/* A short-lived link to a still of the original (staff only). */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={frame.url}

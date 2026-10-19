@@ -90,7 +90,6 @@ describe("colours and links", () => {
 
   it("names an order's buyer on the store's list, an order-book one by the number's last digits", () => {
     expect(buyerTag({ buyer: { nickname: "amira" }, buyer_phone_tail: null })).toBe(" · @amira");
-    // typed in the order book: no account named here, the last 3 digits of the number typed
     expect(buyerTag({ buyer: null, buyer_phone_tail: "103" })).toBe(" · …103");
     expect(buyerTag({ buyer: null, buyer_phone_tail: null })).toBe("");
   });
@@ -209,14 +208,12 @@ describe("Commandes", () => {
       item({ id: "a", next_action: "confirm" }),
       item({ id: "b", next_action: "confirm", source: "book" }),
       item({ id: "c", status: "confirmed", next_action: "ship", actions: ["ship", "cancel"] }),
-      // the store's own delivery: the server allows "ship", the website hands it over instead
       item({
         id: "d",
         status: "confirmed",
         next_action: "hand_over",
         actions: ["ship", "delivered", "cancel"],
       }),
-      // a pickup: handed over at the shop
       item({
         id: "e",
         status: "confirmed",

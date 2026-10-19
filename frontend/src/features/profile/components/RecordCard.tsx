@@ -36,11 +36,6 @@ type Rec = {
   how_it_went?: { good?: number; problem?: number } | null;
 };
 
-/**
- * "Fiche de fiabilité" (drawing profile-desktop): the facts of her orders, kept by TrustLinkTN.
- * Seen by her, and by a store only inside a confirmed order with her — then watermarked with the
- * store, the order and the time, and logged. Never public.
- */
 export function RecordCard({
   record,
   eye,
@@ -119,7 +114,6 @@ export function RecordCard({
           )}
         >
           {ok ? (
-            // the round seal of the drawing: kept by TrustLinkTN, facts and not a mark
             <Seal size={106} text={t("sealText")} className="relative" />
           ) : (
             <span className={cn(styles.seal, styles.sealOff)} aria-hidden>

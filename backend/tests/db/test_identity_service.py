@@ -75,7 +75,6 @@ async def test_transitive_merge_of_two_clusters(svc, session):
     assert await ids_in_cluster(svc, a) == {a.id, b.id, c.id, d.id}
     active = await session.scalar(select(func.count()).where(Cluster.status == "active"))
     assert active == 1
-    # Old cluster ids still resolve to the surviving cluster.
     merged = await session.scalars(select(Cluster.id).where(Cluster.status == "merged"))
     for cid in merged:
         assert (await svc.cluster_view(cid)).id == await svc.cluster_id_of(a.id)
@@ -149,9 +148,6 @@ async def test_find_unknown_returns_none(svc):
     assert await svc.find("phone", "22999999") is None
 
 
-# ---------- audit fixes ----------
-
-
 async def _cluster_jobs(session):
     from app.models.system import OutboxJob
 
@@ -177,7 +173,7 @@ async def test_split_enqueues_cluster_changed_for_both_parts(svc, session):
     edge = await svc.add_edge(a.id, b.id, "same_claim")
     clusters = await svc.remove_edge(edge.id, reason="different people")
     jobs = await _cluster_jobs(session)
-    assert len(jobs) == 2  # merge, then split
+    assert len(jobs) == 2
     split = next(j for j in jobs if j.payload["dropped"] == [])
     assert sorted(split.payload["cluster_ids"]) == sorted(str(c) for c in clusters)
 
@@ -196,7 +192,7 @@ async def test_automatic_source_never_recreates_a_removed_link(svc, session):
     b, _ = await svc.add("phone", "22222222")
     edge = await svc.add_edge(a.id, b.id, "same_account")
     await svc.remove_edge(edge.id, reason="moderator: different people")
-    again = await svc.add_edge(a.id, b.id, "same_account")  # e.g. next snapshot
+    again = await svc.add_edge(a.id, b.id, "same_account")
     assert again.id == edge.id and again.status == "removed"
     assert await svc.cluster_id_of(a.id) != await svc.cluster_id_of(b.id)
 

@@ -25,18 +25,10 @@ import {
 } from "../logic";
 import { BarLine, Figures, go, LoadState, Pills, Quiet, useLoad, useWidth } from "./parts";
 
-/**
- * "Ma boutique › Analyse" (drawing dashboard-desktop, tab analysis; website AnalysisScreen): the
- * store's own figures as four answers (where money is lost, what sells, as pictured, the
- * carriers), orders per day against the period before and by hour; Audience: people, places,
- * governorates (under 5 people: "moins de 5"), hours, what people do. Numbers only, never who.
- */
 export function AnalysisTab({ sub }: { sub: string | null }) {
   const t = useTranslations("dashboard.analysis");
   const [days, setDays] = useState<number>(30);
-  // the drawn switch: the period before shows as a line over each day, only when asked
   const [compare, setCompare] = useState(false);
-  // the guide "Premiers pas" lights the tab's first section up
   const anchor = useGuideAnchor("analysis");
   return (
     <View {...anchor} style={{ gap: 14 }} testID="analysis-tab">
@@ -87,8 +79,6 @@ function AnswersBody({ a, compare }: { a: Analysis; compare: boolean }) {
   );
 }
 
-/* ---------------------------------------------------------------- per day */
-
 function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
   const t = useTranslations("dashboard.analysis");
   const format = useFormatter();
@@ -101,7 +91,6 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
   const barW = w ? Math.max(1, (w - gap * (n - 1)) / n) : 0;
   const H = 92;
   const { rtl } = useAppLocale();
-  // day by day from the start side to today (mirrored in Arabic, as the labels under it)
   const slot = (i: number) => (rtl ? w - barW - i * (barW + gap) : i * (barW + gap));
   const [picked, setPicked] = useState<number | null>(null);
   const pickedDay = picked != null ? a.per_day[picked] : undefined;
@@ -178,7 +167,6 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
               : null}
           </Svg>
         ) : null}
-        {/* one tap zone per day: its date and its orders below */}
         <View
           style={{
             position: "absolute",
@@ -243,7 +231,6 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
   );
 }
 
-/** The 24 hours as a strip of cells, the busier the more in the tab's colour. */
 function HourStrip({ values, most, label }: { values: number[]; most: number; label: string }) {
   const theme = useTheme();
   return (
@@ -281,8 +268,6 @@ function HourStrip({ values, most, label }: { values: number[]; most: number; la
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- the four questions */
 
 function QuestionTiles({
   a,
@@ -544,7 +529,6 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
   );
 }
 
-/** One dot per parcel sent (at most 120), the ones that came back in colour, last. */
 function Dots({ total, back, label }: { total: number; back: number; label: string }) {
   const t = useTranslations("dashboard.analysis");
   const theme = useTheme();
@@ -579,8 +563,6 @@ function Dots({ total, back, label }: { total: number; back: number; label: stri
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- Audience */
 
 function ReachBody({ a }: { a: Audience }) {
   const t = useTranslations("dashboard.analysis.reach");
@@ -736,7 +718,6 @@ function ReachBody({ a }: { a: Audience }) {
   );
 }
 
-/** "Quand on vous regarde": a bar per hour (react-native-svg, the tab's colour). */
 function HoursBars({ values, most, label }: { values: number[]; most: number; label: string }) {
   const theme = useTheme();
   const [w, onLayout] = useWidth();

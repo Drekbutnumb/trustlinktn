@@ -27,7 +27,6 @@ function fakeApi(first = server()) {
     get: vi.fn(async () => current),
     put: vi.fn(async (action, chapter, step) => {
       calls.push([action, chapter, step].filter(Boolean).join(":"));
-      // slower answers first: the queue still sends and applies them in order
       await new Promise((r) => setTimeout(r, action === "restart" ? 20 : 0));
       current = { ...current, status: action === "later" ? "later" : "active" };
       return current;

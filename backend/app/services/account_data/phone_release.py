@@ -1,14 +1,3 @@
-"""A moderator frees a deleted account's number (F3, OQ 52).
-
-The identity core keeps the number of a deleted account, so signing up with it answers `409
-phone_account_deleted` (services/signup.py). A moderator who gives a written reason can free it:
-the deleted account stops holding the number (it is moved to a placeholder that no lookup finds,
-the way a phone change moves a live account to another number), and the number can sign up again
-like any new one, with a new account. The old account stays deleted, with everything that stays
-after a deletion; what was reported about the number stays with the number (the identifier is
-untouched). One audit line names who freed it, why, and the two identifiers.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -39,9 +28,6 @@ async def free_phone(
     user_id: uuid.UUID,
     reason: str,
 ) -> Identifier:
-    """Frees the number of a deleted account (flush, no commit); returns the placeholder the
-    account holds from now on. Errors: `404 not_found`, `409 account_not_deleted`, `409
-    phone_already_free`, `422 reason_required`."""
     reason = " ".join(reason.split())
     if len(reason) < 5:
         raise ValidationFailedError("write why the number is freed", code="reason_required")
@@ -53,7 +39,7 @@ async def free_phone(
     old = await session.get_one(Identifier, user.phone_identifier_id)
     if old.first_source == FREED_SOURCE:
         raise PhoneAlreadyFreeError("this number is already free")
-    marker = f"freed:{user.id}"  # not a number: nothing looks it up, nothing can sign in with it
+    marker = f"freed:{user.id}"
     placeholder = Identifier(
         type_code=old.type_code,
         value_hmac=crypto.hmac(old.type_code, marker),

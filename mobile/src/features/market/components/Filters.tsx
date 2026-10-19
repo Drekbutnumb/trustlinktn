@@ -1,10 +1,3 @@
-/**
- * "Filtres" (the website's FilterPanel, drawing home-desktop) as a sheet: rows of pills, one value
- * per row. The rows come from the lists (`GET /reference/catalogue`, `GET /reference/stores`) and,
- * for a category, from what is on sale now (`GET /market/facets`: "Marque", "Stockage"…).
- * "Livraison en 48 h" and "livré chez moi" need the governorate of "Livré à". Under the categories,
- * what filters right now as removable chips, then "Tout effacer".
- */
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -235,7 +228,6 @@ export function FiltersSheet({
   );
 }
 
-/** What filters right now, each removable, then "Tout effacer" (drawing: under the categories). */
 export function ActiveFilters({
   value,
   onChange,
@@ -250,7 +242,6 @@ export function ActiveFilters({
   const { reference, labels, storeTypes, nameOf } = market;
   const chips = activeChips(value);
   if (chips.length === 0) return null;
-  /** One chip's words (the website's ActiveFilters labels). */
   const label = (c: ActiveChip): string => {
     switch (c.kind) {
       case "condition":

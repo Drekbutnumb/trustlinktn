@@ -13,8 +13,6 @@ import { COMPARE_MAX } from "../rules";
 import type { Labels } from "./labels";
 import { useLevelName } from "./StoreLine";
 
-/** The rows of the table, in the drawing's order: facts side by side, nothing ranked. Adding a row
- * is adding a code here, its words in `market.compare.rows` and its value below. */
 export const COMPARE_ROWS = [
   "price",
   "toCourier",
@@ -28,8 +26,6 @@ export const COMPARE_ROWS = [
 ] as const;
 export type CompareRow = (typeof COMPARE_ROWS)[number];
 
-/** The tray at the bottom while picking (up to three): thumbnails (a click takes one off),
- * "Vider", "Comparer". */
 export function CompareTray({
   cards,
   onRemove,
@@ -75,7 +71,6 @@ export function CompareTray({
   );
 }
 
-/** The table: one column per product, one row per fact (`COMPARE_ROWS`), "Voir le produit". */
 export function CompareTable({
   cards,
   labels,

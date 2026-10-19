@@ -11,11 +11,6 @@ import { cn } from "@/lib/utils";
 import type { Suggestion, Suggestions as List } from "../suggest";
 import styles from "../verify.module.css";
 
-/**
- * The list under the box (drawing "cmd-pal"): one group per kind of line, the line ↑ ↓ point at is
- * selected, Entrée runs it, Échap closes. Lines that only say something (PAS ICI, ASTUCE) are
- * disabled options: the arrows skip them. Facts only; a number is never kept in the list.
- */
 export function Suggestions({
   id,
   list,
@@ -26,9 +21,7 @@ export function Suggestions({
 }: {
   id: string;
   list: List;
-  /** Index in `list.choices` of the selected line. */
   active: number;
-  /** A verified store checks buyers: the number line says "rapport acheteur". */
   store: boolean;
   onChoose: (choice: Suggestion) => void;
   onHover: (index: number) => void;
@@ -80,7 +73,6 @@ export function Suggestions({
       role="listbox"
       aria-label={t("aria")}
       className={cn(styles.pal, "tl-popover tl-origin-top")}
-      // keep the focus in the box while a line is clicked
       onMouseDown={(e) => e.preventDefault()}
       data-testid="verify-suggestions"
     >

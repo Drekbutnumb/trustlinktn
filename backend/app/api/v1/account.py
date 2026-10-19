@@ -1,12 +1,3 @@
-"""The account and its security (build map 8b, ACC-3 and ACC-6): what the settings page changes
-about the account itself, and the devices signed in to it.
-
-Everything is the signed-in person's own. Her full name, e-mail and phone are private (herself and
-staff): they appear in her own settings only, never in another response. The e-mail and the phone
-change only once the new one is proved (a link or code, an SMS code); the password change signs the
-other devices out. Logic lives in `app.services.account`; these routes only translate.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -58,9 +49,6 @@ Auth = Annotated[AuthService, Depends(get_auth_service)]
 SessionId = Annotated[uuid.UUID, Path(description="a sign-in `id` of `GET /me/sessions`")]
 
 
-# ---------- the settings page ----------
-
-
 @router.get("/settings", response_model=MySettingsOut, summary="My account settings")
 async def get_account_settings(
     user: CurrentUserAllowSuspended, session: DbSession
@@ -82,7 +70,6 @@ async def update_account_settings(
 ) -> MySettingsOut:
     """Signed-in, active user. Send only what changes (`null` or a missing field: unchanged).
     Returns the settings as they are now.
-
     The nickname is the public name and follows the sign-up's rules; it changes once every
     `nickname_change_days` (30). Errors: `409 nickname_too_soon` (with `next_at`), `409
     nickname_taken`, `422 nickname_invalid`, `422 nickname_reserved`, `422 nickname_not_allowed`
@@ -92,9 +79,6 @@ async def update_account_settings(
     await svc.update(user, full_name=body.full_name, language=body.language, nickname=body.nickname)
     await session.commit()
     return await svc.view(user)
-
-
-# ---------- e-mail ----------
 
 
 @router.post("/email/change", response_model=EmailChangeStartOut, summary="Ask to change my e-mail")
@@ -109,7 +93,6 @@ async def start_email_change(
     """Signed-in, active user. Mails the NEW address a link and a 6-digit code; the account keeps
     its address until one of them is sent back to `POST /me/email/confirm`. Only the newest e-mail
     works; both last `email_token_ttl_hours`.
-
     Errors: `422 email_invalid`, `409 email_unchanged` (already hers), `409 email_taken` (another
     account has it), `429 rate_limited` (3 asks per hour), `503 email_unavailable` (the e-mail
     server did not accept it)."""
@@ -132,7 +115,6 @@ async def confirm_email_change(
     """Signed-in, active user (the same account that asked). Send the `token` of the e-mail's link
     or its 6-digit `code`: the new address becomes the account's and counts as confirmed (so a
     store born on TrustLinkTN waiting for its e-mail is verified, `native_store_verified`).
-
     Errors: `400 email_token_invalid` (token), `400 email_code_invalid` (code): wrong, used,
     expired, or replaced by a newer e-mail; `409 email_taken` (someone took it meanwhile); `429
     rate_limited` (5 tries per hour); `422 invalid_input` (send the token or the code, one of
@@ -142,9 +124,6 @@ async def confirm_email_change(
     )
     await session.commit()
     return EmailChangeConfirmOut(email=done.email, native_store_verified=done.native_store_verified)
-
-
-# ---------- phone ----------
 
 
 @router.post(
@@ -157,7 +136,6 @@ async def start_phone_change(
 ) -> PhoneChangeStartOut:
     """Signed-in, active user. Texts a 6-digit code to the NEW number (Tunisian only); the account
     keeps its number until `POST /me/phone/change/verify` gets the code back.
-
     Errors: `422 invalid_identifier` (not a phone number), `422 phone_not_tunisian`, `409
     phone_unchanged` (already hers), `409 phone_taken` (another account has it), `429
     rate_limited` (5 asks per day, and the sign-up's code limits)."""
@@ -179,16 +157,12 @@ async def verify_phone_change(
     """Signed-in, active user (the same account that asked). The code sent to the new number moves
     the account to it: it becomes the sign-in number, and the OLD number gets a notice SMS. The
     move is written to the audit log.
-
     Errors: `401 otp_invalid` (wrong code, expired, replaced by a newer one, or not this
     account's challenge), `401 otp_locked` (too many wrong codes), `409 phone_taken` (taken
     meanwhile)."""
     phone = await PhoneChangeService(auth).verify(user, body.challenge_id, body.code)
     await auth.s.commit()
     return PhoneChangeVerifyOut(phone=phone)
-
-
-# ---------- password ----------
 
 
 @router.post("/password", response_model=PasswordChangeOut, summary="Change my password")
@@ -203,7 +177,6 @@ async def change_my_password(
     """Signed-in user (a suspended account too). Sets a new password (argon2id, the sign-up's
     strength rules) and signs every other device out; this one stays signed in. `current` may be
     left out only while the account has no password yet.
-
     Errors: `400 wrong_password`, `422 password_too_short`, `422 password_too_long`, `422
     password_too_common`, `422 password_contains_personal` (nickname or phone digits), `422
     password_unchanged` (the same as now), `429 rate_limited` (10 tries per hour)."""
@@ -212,9 +185,6 @@ async def change_my_password(
     )
     await session.commit()
     return PasswordChangeOut(other_sessions_revoked=revoked)
-
-
-# ---------- the devices signed in ----------
 
 
 @router.get(
@@ -288,7 +258,6 @@ async def revoke_my_session(
 ) -> None:
     """Signed-in user (a suspended account too). Signs that device out (its access and refresh
     tokens stop working). No body.
-
     Errors: `409 current_session` (the device making this request: use the sign-out), `404
     session_not_found` (unknown, not hers, or already signed out)."""
     await SessionService(session, redis, settings).revoke(user, session_id, claims.session_id)

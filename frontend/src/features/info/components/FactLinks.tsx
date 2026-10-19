@@ -11,20 +11,12 @@ import { cn } from "@/lib/utils";
 import { FACT_LINKS, type FactLink } from "../data";
 
 export interface FactLinksProps {
-  /** Starts with "Comment on vérifie" (the landing's `#verif`). */
   withHow?: boolean;
-  /** Ends with the line "© 2026 TrustLinkTN · projet de fin d'études" (the drawings' footer). */
   withCopy?: boolean;
-  /** `p` for a footer block of its own (a right column), `span` inside another line. */
   as?: "p" | "span";
   className?: string;
 }
 
-/**
- * The footer line of the drawings (home, orders, post): "Comment on vérifie · Règles des litiges ·
- * Confidentialité · Aide". "Aide" opens Paramètres › Aide when signed in, the public help page
- * otherwise.
- */
 export function FactLinks({ withHow, withCopy, as = "span", className }: FactLinksProps) {
   const t = useTranslations("info.links");
   const signedIn = useAuth().isSignedIn;

@@ -1,9 +1,5 @@
 "use client";
 
-/**
- * The code as a ticket (drawing `ob-tkt`): a stub with "CODE" written up the side, the code in
- * big mono, "Copier", and the 48 h ring with the time left ("47 h 58 valable").
- */
 import { useTranslations } from "next-intl";
 
 import { Mono } from "@/components/ui";
@@ -13,7 +9,6 @@ import { useNow } from "./useNow";
 import { codeTime } from "./view";
 import styles from "./window.module.css";
 
-/** Ring of the drawing: r = 21 in a 52 × 52 box, 5 px stroke. */
 const RING_R = 21;
 const RING_LENGTH = 2 * Math.PI * RING_R;
 
@@ -69,7 +64,6 @@ export function CodeTicket({ code, expiresAt, copied, onCopy }: CodeTicketProps)
           {copied ? t("copied") : t("copy")}
         </button>
       </div>
-      {/* on a phone the ring goes under the code */}
       {time ? (
         <div className="flex items-center gap-[9px] ps-1 pe-4 max-sm:col-start-2 max-sm:ps-4 max-sm:pb-3">
           <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true" data-slot="ring">
@@ -94,7 +88,6 @@ export function CodeTicket({ code, expiresAt, copied, onCopy }: CodeTicketProps)
             />
           </svg>
           <span className="text-[11.5px] leading-[1.3] text-muted">
-            {/* not a Mono isolate: the duration carries the language's units ("47 س 58 د") */}
             <strong data-slot="ttl" className="block font-mono text-[14px] font-bold text-text">
               {t("ttl", { hours: String(time.hours), minutes: time.minutes })}
             </strong>

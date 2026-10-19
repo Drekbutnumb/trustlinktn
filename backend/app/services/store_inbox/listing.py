@@ -1,23 +1,3 @@
-"""J1, the list: the three sources of the inbox as one SQL union of small rows, so that the filters,
-the counts, the order and the paging are one query each, whatever the source.
-
-A row is `(key, kind, at, w)`: the thread's key, its kind, its last activity and whether it waits
-for the store (`w` is 1 or 0, so it sorts). The sources:
-
-- **conversations** of the store's account that hold a message: an order's, or a private question
-  about a product. Waiting: the last message (a removed one counts for nothing) is the buyer's and
-  the conversation is still open;
-- **comments**: the top-level questions and comments under the store's products that are visible,
-  not the store's own, not from an account the store hides. Waiting: the store has not replied, or
-  the person who wrote it wrote again after the store's last reply, and the Marché still shows the
-  product (a reply needs it). Other readers' replies never reopen a thread;
-- **reviews**: the published reviews of the stores the account owns. Waiting: no answer yet (a
-  review is answered once).
-
-Order: waiting first, then the newest activity first, then the key (a total order, so a page never
-repeats or skips a row). The cursor holds the last row's `(w, at, key)`.
-"""
-
 import base64
 import binascii
 import json
@@ -52,7 +32,7 @@ from app.services.catalogue.visibility import public_clause
 from app.services.conversations import queries
 from app.services.store_inbox import keys
 
-QUESTION_KINDS = ("question", "comment")  # the "Questions" filter holds both
+QUESTION_KINDS = ("question", "comment")
 
 
 @dataclass
@@ -70,7 +50,6 @@ def _key(source: keys.Source, id_column):
 
 
 def conversation_rows(user_id: uuid.UUID, only: uuid.UUID | None = None):
-    """The store account's conversations that hold a message."""
     open_ = and_(
         Conversation.closed_at.is_(None),
         or_(Conversation.closes_at.is_(None), Conversation.closes_at > func.now()),
@@ -85,7 +64,6 @@ def conversation_rows(user_id: uuid.UUID, only: uuid.UUID | None = None):
 
 
 def comment_rows(user: User, profile_ids: list[uuid.UUID], only: uuid.UUID | None = None):
-    """The questions and comments under the store's products."""
     reply = aliased(ProductComment)
     again = aliased(ProductComment)
     last_any = (
@@ -134,7 +112,6 @@ def comment_rows(user: User, profile_ids: list[uuid.UUID], only: uuid.UUID | Non
 
 
 def review_rows(profile_ids: list[uuid.UUID], only: uuid.UUID | None = None):
-    """The published reviews of the store."""
     stmt = select(
         _key("review", StoreRating.id).label("key"),
         literal("review", String).label("kind"),
@@ -147,14 +124,12 @@ def review_rows(profile_ids: list[uuid.UUID], only: uuid.UUID | None = None):
 
 
 def union(user: User, profile_ids: list[uuid.UUID]):
-    """The whole inbox as one subquery with the columns `key`, `kind`, `at`, `w`."""
     return union_all(
         conversation_rows(user.id), comment_rows(user, profile_ids), review_rows(profile_ids)
     ).subquery("inbox")
 
 
 def condition(rows, name: str):
-    """SQL for one filter (None: all)."""
     if name == "todo":
         return rows.c.w == 1
     if name == "order":
@@ -211,7 +186,6 @@ class InboxListing:
     async def page(
         self, rows, *, filter_name: str, cursor: str | None, limit: int
     ) -> tuple[list[Row], str | None]:
-        """One page of the rows, and the cursor of the next (null on the last page)."""
         stmt = select(rows.c.key, rows.c.kind, rows.c.at, rows.c.w)
         wanted = condition(rows, filter_name)
         if wanted is not None:
@@ -237,6 +211,5 @@ class InboxListing:
         return page, encode(page[-1]) if len(found) > limit and page else None
 
     async def one(self, stmt) -> Row | None:
-        """The row of one source's select (made with `only`), or None."""
         found = (await self.s.execute(stmt)).first()
         return _as_row(found) if found else None

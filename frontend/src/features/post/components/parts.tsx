@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 import type { Comment, Post, Sort } from "../api";
 import { agoOf } from "../rules";
 
-/** What every comment of the page needs to know. */
 export type PostCtx = {
   post: Post;
   animateurs: string[];
@@ -18,13 +17,11 @@ export type PostCtx = {
   signedIn: boolean;
   now: number;
   sort: Sort;
-  /** Names the "@" button may cite (already on the page; never a suggestion of anyone else). */
   citable: string[];
   onPosted: (c: Comment) => void;
   onAccept: (commentId: string | null) => Promise<void>;
 };
 
-/** "il y a 35 min", "il y a 3 h", then a date. */
 export function useAgo() {
   const t = useTranslations("post.ago");
   const format = useFormatter();
@@ -87,18 +84,15 @@ export function Picture({
   );
 }
 
-/** A reply's file (a PDF), not a picture. */
 export function isFile(media: { mime: string }): boolean {
   return !media.mime.startsWith("image/");
 }
 
-/** A file of a reply (a PDF): its name and kind, opened in a new tab. */
 export function FileChip({
   media,
   onRemove,
 }: {
   media: { id: string; mime: string; url?: string | null };
-  /** In the composer: "Retirer". */
   onRemove?: () => void;
 }) {
   const t = useTranslations("post.composer");
@@ -134,7 +128,6 @@ export function FileChip({
   );
 }
 
-/** The small "×" on an attachment in a composer (drawing "Retirer"). */
 export function RemoveButton({ onClick }: { onClick: () => void }) {
   const t = useTranslations("post.composer");
   return (
@@ -150,7 +143,6 @@ export function RemoveButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** A member reads as "@nickname"; a store keeps its name. */
 export function nameOf(author: { kind: string; display_name: string }): string {
   return author.kind === "user" && !author.display_name.startsWith("@")
     ? `@${author.display_name}`

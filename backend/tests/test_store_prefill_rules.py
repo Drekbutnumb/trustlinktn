@@ -1,7 +1,3 @@
-"""STO-8 "Remplir depuis ma page": the cleaning rules of the proposal (pure functions, no DB).
-The page's own words only, then the one line without links, @names, hashtag runs, phone numbers
-or label words, cut to the field; hashtags by the shop rules; categories by the setting's words."""
-
 from app.services.settings import DEFAULTS
 from app.services.store_prefill import (
     TAGLINE_MAX,
@@ -17,7 +13,7 @@ NOISE = PageNoise.of(DEFAULTS["store_prefill_page_noise"])
 LABELS = list(DEFAULTS["label_words"])
 WORDS = DEFAULTS["store_prefill_category_words"]
 TOP = {"fashion", "beauty", "home", "electronics", "food_craft", "other"}
-RSQ = "\N{RIGHT SINGLE QUOTATION MARK}"  # how Facebook writes "J'aime"
+RSQ = "\N{RIGHT SINGLE QUOTATION MARK}"
 
 
 def line(raw: str, names: list[str] | None = None):
@@ -97,7 +93,6 @@ def test_a_long_bio_is_cut_at_a_word_with_an_ellipsis():
 def test_hashtags_follow_the_shop_rules():
     raw = page_hashtags("#Lin #lin #FaitMain #arnaque #a #boutique22123456 #robe #tunis #été #x2")
     tags, left_out = proposed_hashtags(raw, label_words=LABELS, max_tags=5)
-    # duplicates merged; a label word, a single letter, a phone number refused; over 5 left out
     assert tags == ["lin", "faitmain", "robe", "tunis", "été"]
     assert left_out == 4
 
@@ -113,6 +108,5 @@ def test_categories_from_the_settings_words_in_the_order_the_page_names_them():
 def test_categories_ignore_a_code_that_is_not_offered_and_unknown_words():
     assert match_categories("Coussins brodés", WORDS, {"fashion"}) == ([], [])
     assert match_categories("Nous réparons des vélos", WORDS, TOP) == ([], [])
-    # a plural, an article joined in Arabic; not a longer word that starts the same
     assert match_categories("الملابس التونسية", WORDS, TOP)[0] == ["fashion"]
     assert match_categories("Nos modèles", WORDS, TOP) == ([], [])

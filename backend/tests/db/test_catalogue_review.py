@@ -1,6 +1,3 @@
-"""CAT-10: sensitive categories wait for a moderator before they go online; the moderator
-approves, refuses (with words) or removes; the store is told; everything is in the history."""
-
 import uuid
 
 import pytest
@@ -30,7 +27,6 @@ MOD = "22400001"
 
 @pytest.fixture
 def store(signup, verified_stores):
-    """A verified store account: (headers, user id, profile)."""
 
     async def _store():
         headers, user_id = await signup(next(PHONES))
@@ -54,7 +50,6 @@ def moderator(signup, session):
 
 
 async def sent_for_review(api, headers, name: str = "Sérum vitamine C", seed: int = 1, **fields):
-    """A beauty product (a sensitive category) sent for review."""
     p = await ready_product(
         api,
         headers,
@@ -84,7 +79,6 @@ async def test_a_sensitive_category_is_sent_to_review_not_published(api, store):
     p = await sent_for_review(api, headers)
     assert p["status"] == "review" and p["published_at"] is None
     assert event_kinds(p) == ["added", "submitted"]
-    # food and crafts are the other sensitive category; fashion is not
     food = await ready_product(api, headers, category="food_craft", name="Huile d'olive", seed=2)
     assert (await publish(api, headers, food["id"])).json()["status"] == "review"
     plain = await ready_product(api, headers, name="Robe", seed=3)
@@ -112,13 +106,13 @@ async def test_the_queue_shows_the_sheet_and_the_photos_oldest_first(api, store,
     mod = await moderator()
     assert (await api.get(REVIEW, headers=mod)).json() == {"items": [], "total": 0}
     older = await sent_for_review(api, headers, name="Sérum", seed=1)
-    await ready_product(api, headers, name="Robe (en ligne)", seed=2)  # not sensitive: not here
+    await ready_product(api, headers, name="Robe (en ligne)", seed=2)
     newer = await sent_for_review(
         api, headers, name="Crème de jour", seed=3, description="Hydratante, sans parfum."
     )
     page = (await api.get(REVIEW, headers=mod)).json()
     assert page["total"] == 2
-    assert [i["id"] for i in page["items"]] == [older["id"], newer["id"]]  # oldest first
+    assert [i["id"] for i in page["items"]] == [older["id"], newer["id"]]
     item = page["items"][1]
     assert item["name"] == "Crème de jour" and item["description"] == "Hydratante, sans parfum."
     assert item["category_code"] == "beauty" and item["price"] == "89.000"
@@ -151,11 +145,9 @@ async def test_approving_puts_the_product_online_and_tells_the_store(
     audit = await session.scalar(select(AuditLog).where(AuditLog.action == "product.approved"))
     assert audit.target_type == "product" and audit.target_id == p["id"]
     assert (await api.get(REVIEW, headers=mod)).json()["total"] == 0
-    # approved once: pausing and resuming does not send it back to review
     assert (await api.post(f"{PRODUCTS}/{p['id']}/pause", headers=headers)).status_code == 200
     r = await api.post(f"{PRODUCTS}/{p['id']}/resume", headers=headers)
     assert r.json()["status"] == "published"
-    # nothing to decide any more
     r = await api.post(f"{ADMIN}/{p['id']}/decision", json={"decision": "approve"}, headers=mod)
     assert r.status_code == 409 and err(r)["code"] == "product_state_invalid"
 
@@ -171,7 +163,7 @@ async def test_an_approved_product_with_a_day_chosen_is_scheduled(api, store, mo
         facts=[{"field": "origin", "value": "Tunisie"}],
     )
     r = await publish(api, headers, p["id"], release_at=in_days(3))
-    assert r.json()["status"] == "review" and r.json()["release_at"]  # the day waits for the check
+    assert r.json()["status"] == "review" and r.json()["release_at"]
     r = await api.post(
         f"{ADMIN}/{p['id']}/decision",
         json={"decision": "approve", "reason": "Étiquette vue, conforme"},
@@ -180,7 +172,7 @@ async def test_an_approved_product_with_a_day_chosen_is_scheduled(api, store, mo
     assert r.json()["status"] == "scheduled" and r.json()["published_at"] is None
     mine = await get_product(api, headers, p["id"])
     assert mine["status"] == "scheduled" and mine["review_note"] == "Étiquette vue, conforme"
-    assert mine["events"][0]["kind"] == "approved"  # no `published` yet: it waits for its day
+    assert mine["events"][0]["kind"] == "approved"
     assert mine["events"][0]["data"] == {"reason": "Étiquette vue, conforme"}
 
 
@@ -195,7 +187,7 @@ async def test_refusing_needs_words_and_the_store_can_send_it_again(api, store, 
             headers=mod,
         )
         assert r.status_code == 422 and err(r)["code"] == "reason_required", reason
-    assert (await get_product(api, headers, p["id"]))["status"] == "review"  # still waiting
+    assert (await get_product(api, headers, p["id"]))["status"] == "review"
     assert (
         await api.post(f"{ADMIN}/{p['id']}/decision", json={"decision": "maybe"}, headers=mod)
     ).status_code == 422
@@ -212,7 +204,6 @@ async def test_refusing_needs_words_and_the_store_can_send_it_again(api, store, 
     assert notice.payload == {"product_id": p["id"]}
     assert (await api.get(REVIEW, headers=mod)).json()["total"] == 0
 
-    # the store edits it and sends it again: back in the queue, with the last words shown
     assert (
         await patch(api, headers, p["id"], description="Ingrédients : huile, cire.")
     ).status_code == 200
@@ -246,14 +237,12 @@ async def test_a_moderator_can_take_any_product_down(api, store, moderator, sess
     assert notice.payload == {"product_id": p["id"]}
     audit = await session.scalar(select(AuditLog).where(AuditLog.action == "product.removed"))
     assert audit.target_id == p["id"] and audit.detail["reason"] == reason
-    # nothing more to remove; the store cannot bring it back
     r = await api.post(f"{ADMIN}/{p['id']}/remove", json={"reason": reason}, headers=mod)
     assert r.status_code == 409 and err(r)["code"] == "product_state_invalid"
     assert (await patch(api, headers, p["id"], name="Encore")).status_code == 409
     assert (await api.get(f"{PRODUCTS}?status=removed", headers=headers)).json()["counts"][
         "all"
     ] == 0
-    # a product in review can be removed too, and leaves the queue
     q = await sent_for_review(api, headers, name="Sérum", seed=4)
     assert (
         await api.post(f"{ADMIN}/{q['id']}/remove", json={"reason": "Interdit"}, headers=mod)
@@ -268,7 +257,7 @@ async def test_unknown_products_and_a_product_that_is_not_in_review(api, store, 
     assert r.status_code == 404 and err(r)["code"] == "not_found"
     r = await api.post(f"{ADMIN}/{new_id()}/remove", json={"reason": "Interdit"}, headers=mod)
     assert r.status_code == 404
-    p = await ready_product(api, headers)  # a draft is not waiting for anything
+    p = await ready_product(api, headers)
     r = await api.post(f"{ADMIN}/{p['id']}/decision", json={"decision": "approve"}, headers=mod)
     assert r.status_code == 409 and err(r)["code"] == "product_state_invalid"
     assert err(r)["status"] == "draft"
@@ -276,7 +265,7 @@ async def test_unknown_products_and_a_product_that_is_not_in_review(api, store, 
     r = await api.post(
         f"{ADMIN}/{p['id']}/decision", json={"decision": "refuse", "reason": "Non"}, headers=mod
     )
-    assert r.status_code == 409  # a published product is taken down with `remove`
+    assert r.status_code == 409
 
 
 async def test_changing_a_published_product_to_a_sensitive_category_goes_back_through_review(
@@ -288,5 +277,5 @@ async def test_changing_a_published_product_to_a_sensitive_category_goes_back_th
     await api.post(f"{PRODUCTS}/{p['id']}/pause", headers=headers)
     assert (await patch(api, headers, p["id"], category_code="beauty")).status_code == 200
     r = await api.post(f"{PRODUCTS}/{p['id']}/resume", headers=headers)
-    assert r.json()["status"] == "review"  # a new category, a new check
-    assert (await add_photo(api, headers, p["id"], seed=8)).status_code == 201  # still editable
+    assert r.json()["status"] == "review"
+    assert (await add_photo(api, headers, p["id"], seed=8)).status_code == 201

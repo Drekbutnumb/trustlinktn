@@ -1,4 +1,3 @@
-/** The phone's kit: the website's components (frontend/src/components/ui), adapted to touch. */
 export {
   CodeBoxes,
   ErrorBadge,

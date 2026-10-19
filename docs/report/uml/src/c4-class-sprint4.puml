@@ -1,7 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 4: the AI module's classes (backend/app/models/ai.py, with the AI fields of claims.py).
-' Figure fig:c4-class-s4. Dashed: a logical reference (polymorphic target, "name@vN").
 skinparam linetype polyline
 hide methods
 

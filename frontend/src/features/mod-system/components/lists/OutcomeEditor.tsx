@@ -41,11 +41,6 @@ function toDraft(o: Outcome): OutcomeDraft {
   };
 }
 
-/**
- * A claim outcome (a fact, never "won / lost"): its words, its weight in the score, what the
- * claimant loses when a claim ends this way, active. Its category, who sets it and the claims it
- * fits come with the code (shown, not changed).
- */
 export function OutcomeEditor({
   outcome,
   onSaved,

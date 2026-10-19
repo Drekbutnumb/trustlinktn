@@ -192,7 +192,6 @@ describe("phone screens", () => {
 
   it("edits the formatted number like the website (a deleted space drops a digit)", () => {
     expect(editedPhone("22123", "22 12", null, cleanPhone, formatPhone)).toBe("2212");
-    // "22 1" with its space deleted ("221", caret after "22"): the digit before the caret goes.
     expect(editedPhone("221", "221", 2, cleanPhone, formatPhone)).toBe("21");
     expect(editedPhone("", "22", null, cleanPhone, formatPhone)).toBe("22");
   });

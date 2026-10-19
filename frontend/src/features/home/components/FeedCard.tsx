@@ -18,23 +18,14 @@ import type { FeedCard as Card } from "../types";
 import { Masked } from "./Masked";
 import { ThreadInShort } from "./ThreadInShort";
 
-/** What the reader can do on a card; a null action is not offered (signed out, not built yet). */
 export interface CardActions {
   follow: ((profileId: string, follow: boolean) => Promise<void>) | null;
   notInterested: ((caseNumber: string, on: boolean) => Promise<void>) | null;
   why: ((caseNumber: string) => Promise<string>) | null;
-  /** "Dans une communauté": the page where the community composer opens with this dispute. */
   shareTo?: ((caseNumber: string) => string) | null;
-  /** "Signaler": the ticket window, with this dispute as what is reported. */
   report?: ((card: Card) => void) | null;
 }
 
-/**
- * One public dispute in the feed (drawing "public disputes" card): its case strip, the reported store,
- * its state, the claim (masked), the store's voice, where it stands, then share / see more / open.
- * `current`: the card in the viewfinder (J / K); `expanded` / `onExpand`: "Voir plus" held by the
- * feed (O opens it), else by the card.
- */
 export function FeedCard({
   card,
   now,
@@ -117,7 +108,6 @@ export function FeedCard({
         } as CSSProperties
       }
     >
-      {/* the case strip: its number, when, what kind, how much */}
       <div className={styles.strip}>
         <span className="font-mono text-[11.5px] font-semibold tracking-[0.12em] text-muted">
           {t("case", { case: card.caseNumber })}
@@ -133,7 +123,6 @@ export function FeedCard({
       </div>
 
       <div className="px-5 pb-1 max-[640px]:px-3.5">
-        {/* the reported store / company */}
         <header className="relative flex items-center gap-3 border-b border-line2 py-3.5">
           <span aria-hidden="true" className={styles.mark}>
             {card.target.kind === "company" ? (
@@ -220,7 +209,6 @@ export function FeedCard({
                   label={followed ? t("menu.unfollow") : t("menu.follow")}
                   onClick={() => {
                     setMenuOpen(false);
-                    // the home's list of follows changes at once, and comes back on a failure
                     void actions.follow!(card.target.profileId!, !followed).catch(() => undefined);
                   }}
                 />
@@ -277,7 +265,6 @@ export function FeedCard({
           </p>
         ) : null}
 
-        {/* the claim */}
         <div className="mt-3.5 flex items-center gap-2 text-[13px]">
           <span
             aria-hidden="true"
@@ -296,7 +283,6 @@ export function FeedCard({
                 })}
           </span>
         </div>
-        {/* the buyer's words in their own direction (an Arabic story in the French feed, and back) */}
         <h3
           className="m-0 mt-1.5 font-display text-[19px] leading-[1.3] font-bold tracking-[-0.01em]"
           dir="auto"
@@ -321,7 +307,6 @@ export function FeedCard({
               >
                 <span className={styles.thumbArt}>
                   {p.src ? (
-                    // A masked copy served by the API: next/image can't optimise it.
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.src} alt="" className="size-full object-cover" />
                   ) : (
@@ -345,7 +330,6 @@ export function FeedCard({
           </div>
         ) : null}
 
-        {/* the other voice */}
         {card.reply ? (
           <div className={styles.voice}>
             <span aria-hidden="true" className={cn(styles.mark, "size-8 rounded-sm text-[11px]")}>
@@ -377,7 +361,6 @@ export function FeedCard({
           </div>
         ) : null}
 
-        {/* where it stands, or how it ended */}
         {card.ending ? (
           <div
             className={styles.ending}
@@ -429,7 +412,6 @@ export function FeedCard({
 
         {open ? <ThreadInShort caseNumber={card.caseNumber} /> : null}
 
-        {/* share / see more / open */}
         <footer className="mt-3.5 flex flex-wrap items-center gap-1 border-t border-line2 py-2.5">
           <button
             type="button"
@@ -481,7 +463,6 @@ function MenuItem({
 }: {
   icon: "info" | "check" | "plus" | "eyeOff" | "share" | "flag" | "users";
   label: string;
-  /** A second line under the label (drawing: "Dans une communauté" says under which name). */
   sub?: string;
   onClick: () => void;
   asLink?: string;
@@ -511,7 +492,6 @@ function MenuItem({
   );
 }
 
-/** An ending as a fact: "Résolu : remboursement", "Issue du modérateur : …". */
 function Outcome({ code, by }: { code: string; by: "both_parties" | "moderator" | "system" }) {
   const t = useTranslations("home.card.ending");
   const words = useTranslations("outcomes");

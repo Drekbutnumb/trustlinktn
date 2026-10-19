@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Six lifelines: the API route and its services are one controller (CheckoutService, order_flow).
 mainframe sd Place an order paid at delivery and its confirmation
 autonumber
 

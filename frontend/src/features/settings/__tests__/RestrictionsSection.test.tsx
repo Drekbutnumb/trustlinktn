@@ -67,7 +67,6 @@ describe("Restrictions et recours", () => {
     const card = screen.getByTestId("sanction");
     expect(card).toHaveTextContent("Trois réclamations sans preuve de commande.");
     expect(card).toHaveTextContent("Décision de l'équipe de modération");
-    // never a label, never who decided
     expect(card.textContent).not.toMatch(/fraud|arnaque|coupable/i);
 
     fireEvent.click(within(card).getByTestId("sanction-appeal-open"));
@@ -79,7 +78,7 @@ describe("Restrictions et recours", () => {
     expect(send).not.toBeDisabled();
     fireEvent.click(send);
     await waitFor(() => expect(fileAppeal).toHaveBeenCalledWith("sanction", "s1", text));
-    await waitFor(() => expect(mySanctions).toHaveBeenCalledTimes(2)); // read again after
+    await waitFor(() => expect(mySanctions).toHaveBeenCalledTimes(2));
   });
 
   it("lists her appeals with the moderator's answer and a way to the decision", async () => {

@@ -53,7 +53,6 @@ const apiError = (code: string, status = 400, retryAfterSeconds: number | null =
   new ApiError({ status, code, message: code, retryAfterSeconds });
 
 interface SetupOptions {
-  /** What `refresh()` answers, one store per call (then the last one again). */
   after?: StoreSetup[];
   details?: DetailsDraft;
   locale?: TestLocale;
@@ -195,7 +194,6 @@ describe("a store with a page elsewhere", () => {
     expect(refresh).toHaveBeenCalledTimes(2);
     expect(heading()).toHaveTextContent("Le code n'a pas été trouvé.");
     expect(live()).toHaveTextContent("Le code n'a pas été trouvé.");
-    // no more asking once the reading is over
     await act(async () => {
       await vi.advanceTimersByTimeAsync(9000);
     });
@@ -353,7 +351,6 @@ describe("a store with a page elsewhere", () => {
     ).toBeInTheDocument();
     expect(document.querySelectorAll('[data-slot="seal"]')).toHaveLength(2);
     expect(document.querySelector('[data-slot="badge-tag"]')).toHaveTextContent("Vérifiée");
-    // the code stays on the page copy, found
     expect(document.querySelector('[data-slot="code-chip"]')).toHaveTextContent(`${CODE} ✓`);
     const unlocks = [...document.querySelectorAll("[data-unlock]")].map((li) => li.textContent);
     expect(unlocks).toEqual([

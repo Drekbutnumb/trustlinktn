@@ -16,21 +16,11 @@ interface Page {
   next: string | null;
 }
 
-/**
- * The public disputes of one tab and platform, page by page (the website's `DisputesFeed` load):
- * another query is "loading" until it lands; `refresh()` reloads the first page in place (pull to
- * refresh keeps the cards on screen); `loadMore()` appends the next page (infinite scroll).
- *
- * While `watch` is on (the screen is shown) and the app is in front, the first page is read again
- * every minute (`NEW_POLL_MS`, as on the website) to count the disputes not on screen that moved
- * after the newest card shown: `newCount`, the "N nouveaux litiges" button.
- */
 export function useFeed(tab: FeedTab, platform: PlatformFilter, watch = false) {
   const [attempt, setAttempt] = useState(0);
   const key = `${tab}|${platform}|${attempt}`;
   const [page, setPage] = useState<Page | null>(null);
   const [more, setMore] = useState(false);
-  // newer disputes counted for the query on screen
   const [fresh, setFresh] = useState<{ key: string; n: number } | null>(null);
 
   useEffect(() => {
@@ -48,7 +38,6 @@ export function useFeed(tab: FeedTab, platform: PlatformFilter, watch = false) {
   const items = useMemo(() => (page?.key === key ? page.items : []), [page, key]);
   const next = page?.key === key ? page.next : null;
 
-  // "N nouveaux litiges": the first page read again now and then, while the feed is shown
   useEffect(() => {
     if (!watch || status !== "ready") return;
     const shown = {
@@ -77,9 +66,7 @@ export function useFeed(tab: FeedTab, platform: PlatformFilter, watch = false) {
       const p = await getFeed(tab, platform, null);
       setPage({ key, status: "ready", items: p.items, next: p.next });
       setFresh(null);
-    } catch {
-      // keeps the cards already on screen
-    }
+    } catch {}
   }, [key, tab, platform]);
 
   const loadMore = useCallback(async () => {
@@ -100,7 +87,6 @@ export function useFeed(tab: FeedTab, platform: PlatformFilter, watch = false) {
           : prev,
       );
     } catch {
-      // the next scroll to the end tries again
     } finally {
       setMore(false);
     }

@@ -1,13 +1,3 @@
-/**
- * The sign-in screen (the website's SigninPage, docs/design/signin-desktop.dc.html) on a phone:
- * its own top row (Retour, the wordmark, language, light / dark), the card (password or SMS
- * code, "Mot de passe oublié", the welcome), "Pas encore de compte ?" and the storage line under
- * it, the big faint crescent behind, the dev-only demo help at the end. The step's main button
- * sits in the footer, above the keyboard.
- *
- * Where it goes after: the `next` path when one was given (a guarded screen sends it), else the
- * screen the visitor came from, else Accueil. Already signed in when it opens: straight there.
- */
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, KeyboardAvoidingView, Pressable, View } from "react-native";
@@ -59,8 +49,6 @@ export function SigninScreen() {
     else router.replace(target.href as Href);
   }, [next]);
 
-  // Already signed in when the screen opens: nothing to do here. Only the first known status
-  // counts: a sign-in made on this screen shows the welcome first.
   const arrived = useRef(false);
   useEffect(() => {
     if (arrived.current || status === "unknown") return;
@@ -105,7 +93,6 @@ export function SigninScreen() {
           edges={["top", "bottom"]}
           footer={footer && screen !== "done" ? <FooterButton action={footer} /> : undefined}
         >
-          {/* The big faint crescent behind the card (the drawing's backdrop). */}
           <View
             pointerEvents="none"
             style={{ position: "absolute", bottom: -150, end: -170, opacity: 0.5 }}
@@ -133,7 +120,6 @@ export function SigninScreen() {
               transform: [{ translateX: offset }],
             }}
           >
-            {/* The green wash once signed in, the top sheen, the pale crescent in the corner. */}
             {done ? (
               <View
                 pointerEvents="none"

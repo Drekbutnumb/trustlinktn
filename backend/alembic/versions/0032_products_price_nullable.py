@@ -1,13 +1,3 @@
-"""A draft product may have no price: `products.price` becomes nullable (the 0.001 placeholder that
-stood for "no price yet" becomes null). Publishing still needs a price (service rule).
-
-Downgrade: a product without a price gets the 0.001 placeholder back, then the column is NOT NULL.
-
-Revision ID: 0032
-Revises: 0031
-Create Date: 2026-10-05 12:45:00
-
-"""
 
 from collections.abc import Sequence
 

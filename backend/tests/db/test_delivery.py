@@ -54,9 +54,6 @@ async def approve(session, claim_id):
     await session.commit()
 
 
-# ---------- filing ----------
-
-
 async def test_buyer_reports_agent_with_storyline(api, signup):
     buyer, _ = await signup(BUYER)
     ids = await evidence_ids(api, buyer, "call_log")
@@ -80,7 +77,7 @@ async def test_buyer_reports_agent_with_storyline(api, signup):
     assert [e["event"] for e in claim["timeline"]] == [
         "Appel du livreur",
         "Le livreur demande 10 DT",
-    ]  # sorted by time
+    ]
 
 
 @pytest.mark.parametrize(
@@ -90,7 +87,7 @@ async def test_buyer_reports_agent_with_storyline(api, signup):
         ({"carrier_code": "nope"}, "invalid_carrier"),
         ({"target": {"type": "profile", "value": "instagram.com/x"}}, "invalid_target"),
         ({"target": {"type": "carrier", "value": "aramex"}}, "invalid_target"),
-        ({"type": "cod_not_remitted"}, "invalid_reporter"),  # stores only
+        ({"type": "cod_not_remitted"}, "invalid_reporter"),
         ({"as_store": True}, "store_required"),
     ],
 )
@@ -106,13 +103,12 @@ async def test_delivery_report_rules(api, signup, changes, code):
 async def test_store_can_open_several_reports_against_a_company(api, signup, verified_stores):
     store, store_id = await signup(STORE)
     await verified_stores.add(store_id)
-    for _ in range(2):  # two unpaid parcels
+    for _ in range(2):
         ids = await evidence_ids(api, store, "remittance_statement", "tracking_screenshot")
         body = report(ids, type_="cod_not_remitted", as_store=True, amount="120.000")
         r = await api.post("/api/v1/claims", json=body, headers=store)
         assert r.status_code == 201, r.text
         assert r.json()["reporter_role"] == "store"
-    # Buyers-only type as a store: refused.
     ids = await evidence_ids(api, store, "call_log", "tracking_screenshot")
     r = await api.post(
         "/api/v1/claims",
@@ -120,7 +116,6 @@ async def test_store_can_open_several_reports_against_a_company(api, signup, ver
         headers=store,
     )
     assert r.json()["error"]["code"] == "invalid_reporter"
-    # Against the same agent: only one open claim.
     for expected in (201, 409):
         ids = await evidence_ids(api, store, "chat_screenshot")
         body = report(
@@ -137,9 +132,6 @@ async def test_bad_timeline_refused(api, signup):
     ids = await evidence_ids(api, buyer, "chat_screenshot")
     bad = report(ids, timeline=[{"at": "not a date", "event": "x"}])
     assert (await api.post("/api/v1/claims", json=bad, headers=buyer)).status_code == 422
-
-
-# ---------- lookups ----------
 
 
 async def test_company_lookup_is_public_with_facts_and_stats(api, signup, session, verified_stores):
@@ -175,7 +167,7 @@ async def test_company_lookup_is_public_with_facts_and_stats(api, signup, sessio
             "refused": ["shipped", "refused"],
             "returned": ["shipped", "delivered", "returned"],
         }[status]
-        if buyer_confirms:  # only orders the buyer confirmed (OTP account) count
+        if buyer_confirms:
             token = created["whatsapp_message"].rsplit("/o/", 1)[1].split()[0]
             r = await api.post(f"/api/v1/public/orders/{token}/confirm", headers=buyer)
             assert r.status_code == 200, r.text
@@ -185,14 +177,12 @@ async def test_company_lookup_is_public_with_facts_and_stats(api, signup, sessio
             r = await api.post(f"/api/v1/orders/{oid}/status", json={"status": s}, headers=headers)
             assert r.status_code == 200, r.text
 
-    # Order book: 6 buyer-confirmed orders handed to Intigo by one store...
     for status in ["delivered"] * 3 + ["refused", "returned"]:
         await hand_to_intigo(store, status)
-    await hand_to_intigo(store, "delivered", buyer_confirms=False)  # not counted
+    await hand_to_intigo(store, "delivered", buyer_confirms=False)
     stats = (await api.post("/api/v1/lookup/carrier", json={"carrier": "intigo"})).json()[
         "delivery_stats"
     ]
-    # ...one store alone can't make up a carrier's numbers.
     assert stats["enough_data"] is False
 
     other, other_id = await signup(OTHER_STORE)
@@ -229,14 +219,11 @@ async def test_agent_reports_never_public(api, signup, session, verified_stores)
     rep = seen["delivery_agent_report"]
     assert rep["reported"] is True and rep["items"][0]["type"] == "fake_delivery_attempt"
 
-    agent, _ = await signup(AGENT)  # the agent sees it and can answer
+    agent, _ = await signup(AGENT)
     seen = (await api.post("/api/v1/lookup/phone", json={"phone": AGENT}, headers=agent)).json()
     assert seen["is_self"] and seen["claims_as_delivery"]["reviewed_total"] == 1
     against = (await api.get("/api/v1/me/claims-against", headers=agent)).json()
     assert [c["id"] for c in against] == [claim["id"]]
-
-
-# ---------- interlinks ----------
 
 
 async def test_buyer_blamed_for_refusal_links_report_against_agent(
@@ -409,13 +396,11 @@ async def test_representatives_find_and_hear_about_company_claims(
         reps.append((await signup(phone))[0])
     rep_a, rep_b = reps
 
-    # Self-check lists the company's claims; /me says which company they answer for.
     against = (await api.get("/api/v1/me/claims-against", headers=rep_a)).json()
     assert [c["id"] for c in against] == [claim["id"]]
     me = (await api.get("/api/v1/me", headers=rep_a)).json()
     assert me["represented_carriers"] == ["intigo"] and me["verified_store"] is False
 
-    # The approval message reaches every representative.
     sms.sent.clear()
     channel = await notify_claim_approved(
         session, Notifier(sms, None), get_crypto(), uuid.UUID(claim["id"])
@@ -423,7 +408,6 @@ async def test_representatives_find_and_hear_about_company_claims(
     assert channel == "sms"
     assert sorted(p for p, _ in sms.sent) == ["+21622777665", "+21622777666"]
 
-    # Two representatives are one side: B can't accept A's proposal.
     proposal = (
         await api.post(
             f"/api/v1/claims/{claim['id']}/resolutions",
@@ -435,7 +419,6 @@ async def test_representatives_find_and_hear_about_company_claims(
         f"/api/v1/claims/{claim['id']}/resolutions/{proposal['id']}/accept", headers=rep_b
     )
     assert r.status_code == 403 and r.json()["error"]["code"] == "own_proposal"
-    # B may replace their side's proposal; only the store can accept.
     r = await api.post(
         f"/api/v1/claims/{claim['id']}/resolutions",
         json={"outcome": "cash_remitted", "note": "Transfer 12/09"},

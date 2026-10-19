@@ -1,10 +1,3 @@
-/**
- * Messages and tickets (docs/design/messages-desktop, settings-desktop ticket window; build map
- * section 7b), against the real backend and the demo seed: conversations only around an order or a
- * product, numbers masked, label words held back, a store asking to be paid first flagged for the
- * buyer, "Signaler" → a ticket, "Contacter un modérateur" from the account menu. Words are the
- * app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -20,7 +13,6 @@ test("a buyer reads an order's conversation and writes; a number is masked, a la
   await signInAs(page, demo.personas.buyer);
   await page.goto("/messages");
   await expect(page.getByTestId("messages")).toBeVisible();
-  // an order conversation: the head has the order's rail, the stream its events
   await page.getByRole("button", { name: "Commandes" }).click();
   await page.getByTestId("conversation-row").first().click();
   const conv = page.getByTestId("conversation");
@@ -71,12 +63,10 @@ test("'Signaler' on a message files a ticket; the account menu opens the same wi
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
   await page.goto("/messages");
-  // a conversation with a message of the other side (her own messages have no "Signaler")
   const rows = page.getByTestId("conversation-row");
   await expect(rows.first()).toBeVisible();
   for (let i = 0; i < (await rows.count()); i++) {
     await rows.nth(i).click();
-    // isVisible() does not wait: give the conversation its time to load
     const found = await page
       .getByTestId("message-report")
       .first()
@@ -88,7 +78,6 @@ test("'Signaler' on a message files a ticket; the account menu opens the same wi
   await page.getByTestId("message-report").first().click();
   const win = page.getByTestId("ticket-window");
   await expect(win).toBeVisible();
-  // the message is already chosen: the window opens on the reason
   await win.getByTestId("ticket-reason").first().click();
   await win
     .getByTestId("ticket-text")
@@ -98,7 +87,6 @@ test("'Signaler' on a message files a ticket; the account menu opens the same wi
   await win.getByTestId("ticket-next").click();
   await expect(win).toBeHidden();
 
-  // "Contacter un modérateur": a bug or an idea skips "which one"
   await page
     .getByRole("button", { name: /Menu du compte/ })
     .first()
@@ -140,13 +128,11 @@ test("every ready reply is offered, with 'Gérer'; older conversations come with
   await expect(page.getByTestId("composer")).toBeVisible();
   const ready = page.getByTestId("ready-replies");
   if (await ready.count()) {
-    // all of the store's ready replies (no cut at three), and the way to change them
     await expect(page.getByTestId("ready-replies-manage")).toHaveAttribute(
       "href",
       /\/dashboard\/settings\?sub=replies$/,
     );
   }
-  // a long list ends with "Voir plus": the next rows come under the first ones, none twice
   const more = page.getByTestId("conversations-more");
   if (await more.count()) {
     const before = await page.getByTestId("conversation-row").count();

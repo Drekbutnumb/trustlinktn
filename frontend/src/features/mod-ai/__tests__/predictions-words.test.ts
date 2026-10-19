@@ -1,8 +1,3 @@
-/**
- * The predictions log in words: the brief's codes of a `claim_brief` row (BRIEF_LOG_CODES), the
- * reasons the external AI gives on a `fast_track` row (TEACHER_REASONS, backend fasttrack.py) and
- * the fast_track answers, in fr, ar and en; anything logged before the codes keeps the API's text.
- */
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 

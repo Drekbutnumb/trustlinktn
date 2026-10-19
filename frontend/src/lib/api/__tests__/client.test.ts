@@ -91,7 +91,6 @@ describe("unwrap", () => {
   });
 
   it("maps the Next rewrite's answer for a backend that is down to network_error", async () => {
-    // Exactly what the proxy sends when nothing listens on API_ORIGIN: no envelope, no type.
     const net = routedFetch({
       "/api/v1/lookup/store": () => new Response("Internal Server Error", { status: 500 }),
     });
@@ -140,12 +139,10 @@ describe("401 -> refresh once -> retry once", () => {
       REFRESH_PATH,
       "/api/v1/lookup/phone",
     ]);
-    // The refresh call: POST, no body, web client type, cookie mode.
     const refresh = net.callsTo(REFRESH_PATH)[0];
     expect(refresh.method).toBe("POST");
     expect(refresh.headers.get("x-client-type")).toBe("web");
     expect(refresh.credentials).toBe("include");
-    // The retry carries the same JSON body and the new token.
     const [first, retry] = net.callsTo("/api/v1/lookup/phone");
     expect(retry.method).toBe("POST");
     expect(retry.headers.get("authorization")).toBe("Bearer new");
@@ -166,7 +163,6 @@ describe("401 -> refresh once -> retry once", () => {
     expect(net.calls.map((r) => new URL(r.url).pathname)).toEqual(["/api/v1/me", REFRESH_PATH]);
     expect(store.getSnapshot()).toEqual({ status: "signed_out", accessToken: null, user: null });
 
-    // Known signed out: a later 401 auth_required is not refreshed (visitor flow).
     net.calls.length = 0;
     await expect(unwrap(api.GET("/api/v1/me"))).rejects.toMatchObject({ code: "token_expired" });
     expect(net.calls).toHaveLength(1);
@@ -226,7 +222,6 @@ describe("401 -> refresh once -> retry once", () => {
     const api = createApiClient({ baseUrl: BASE, fetch: net.fetch, store });
 
     const both = Promise.all([unwrap(api.GET("/api/v1/me")), unwrap(api.GET("/api/v1/reference"))]);
-    // Let both first attempts fail and both reach the refresh gate.
     await vi.waitFor(() => expect(net.callsTo(REFRESH_PATH)).toHaveLength(1));
     release();
     const [me, reference] = await both;
@@ -266,7 +261,6 @@ describe("401 -> refresh once -> retry once", () => {
     const api = createApiClient({ baseUrl: BASE, fetch: net.fetch, store });
 
     await expect(unwrap(api.GET("/api/v1/me"))).rejects.toMatchObject({ code: "token_expired" });
-    // Not known to be gone: the session stays as it was.
     expect(store.getSnapshot().status).toBe("signed_in");
   });
 });
@@ -337,7 +331,6 @@ describe("withProxyRetry", () => {
 
 describe("the session restore", () => {
   it("a request sent while this browser restores its session waits, then carries the token", async () => {
-    // a browser that holds a session marker (hint.ts): the restore is under way
     vi.stubGlobal("window", { localStorage: { getItem: () => "1" } });
     const net = routedFetch({ "/api/v1/me": () => json(200, ME) });
     const store = createAuthStore({ channel: false });

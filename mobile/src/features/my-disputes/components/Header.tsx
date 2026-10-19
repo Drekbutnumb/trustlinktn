@@ -1,4 +1,3 @@
-/** The head of "Mes litiges": the four numbers, what moved, the tabs (the back bar and the search are the kit's). */
 import { Pressable, View } from "react-native";
 
 import { Segmented, Text } from "@/components/ui";
@@ -8,10 +7,6 @@ import { useTheme } from "@/theme";
 import { TABS, TILES, tileCount, tileSub, type Filter, type Tab } from "../data";
 import type { ClaimCounts, ClaimDraft } from "../web/api";
 
-/**
- * The four numbers (the website's tiles); each is a button that shows only that part of the list
- * (as drawn), a second tap shows everything again. A 0 says there is nothing ("rien à répondre").
- */
 export function Tiles({
   counts,
   drafts,
@@ -79,10 +74,6 @@ export function Tiles({
   );
 }
 
-/**
- * What moved since the last visit, on one line ("1 litige a bougé depuis votre visite"), and "Vu"
- * (44 px; read as the website's "Tout marquer comme vu").
- */
 export function MovedBanner({ n, onSeeAll }: { n: number; onSeeAll: () => void }) {
   const t = useTranslations("myDisputes.moved");
   const tApp = useTranslations("app.myDisputes");
@@ -136,7 +127,6 @@ export function MovedBanner({ n, onSeeAll }: { n: number; onSeeAll: () => void }
   );
 }
 
-/** The tabs with their counts (the website's tablist, the phone's Segmented). */
 export function TabSwitch({
   tab,
   counts,
@@ -145,7 +135,6 @@ export function TabSwitch({
 }: {
   tab: Tab;
   counts: Record<Tab, number | null>;
-  /** A verified store: "Sur moi" reads "Sur ma boutique" (drawing). */
   store: boolean;
   onChange: (tab: Tab) => void;
 }) {

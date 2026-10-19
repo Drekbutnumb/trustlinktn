@@ -44,7 +44,6 @@ describe("Tabs", () => {
     render(<Console />);
     const [facts, replies] = screen.getAllByRole("tab");
     expect(facts).toHaveAttribute("data-state", "active");
-    // one red bar under the active tab, gliding from tab to tab (TabInk)
     const ink = screen.getByRole("tablist").querySelector('[data-slot="tab-ink"]');
     expect(ink).toHaveClass("bg-red");
     expect(facts).toHaveAttribute("tabindex", "0");

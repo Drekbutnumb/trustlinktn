@@ -1,16 +1,3 @@
-/**
- * WCAG 2.1 contrast check of the design tokens, both themes.
- *
- * Reads src/styles/tokens.css (the real file, no copied values), composites
- * translucent surfaces over --bg and asserts:
- *   - text, muted, faint, red-text on bg / panel / panel2 / input / console
- *     >= 4.5:1 (normal text, AA)
- *   - the status colours on their own surfaces >= 4.5:1
- *   - white on the flag red (CTA buttons) and on the WhatsApp share button
- *     surface >= 4.5:1
- *   - the tier chips (`TIER_LOOK` in src/lib/tiers.ts): the chip's text colour
- *     on its `--tier-*` fill >= 4.5:1, "Aucun signalement" included
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -23,13 +10,11 @@ type Vars = Record<string, string>;
 
 const AA_NORMAL = 4.5;
 
-// Vitest runs from the frontend root (vitest.config.ts).
 const tokensCss = readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), "utf8").replace(
   /\/\*[\s\S]*?\*\//g,
   "",
 );
 
-/** Collect `--name: value;` of every block whose selector list matches. */
 function readBlock(matches: (selector: string) => boolean): Vars {
   const vars: Vars = {};
   const blockRe = /([^{}]+)\{([^{}]*)\}/g;
@@ -77,7 +62,6 @@ function parseColor(raw: string | undefined, vars: Vars, depth = 0): Rgb {
   throw new Error(`Unsupported colour: ${raw}`);
 }
 
-/** Flatten a translucent colour over an opaque backdrop. */
 function over(top: Rgb, backdrop: Rgb): Rgb {
   const a = top.a;
   return {
@@ -103,19 +87,26 @@ export function contrast(fg: Rgb, bg: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Opaque colour of a surface token as painted on the page. */
 function surface(name: string, vars: Vars): Rgb {
   const page = parseColor(vars["--bg"], vars);
   return over(parseColor(vars[name], vars), page);
 }
 
-/** Text colour flattened over a surface (text tokens are opaque anyway). */
 function ink(name: string, vars: Vars, on: Rgb): Rgb {
   return over(parseColor(vars[name], vars), on);
 }
 
 const TEXT = ["--text", "--muted", "--faint", "--red-text"];
-const SURFACES = ["--bg", "--panel", "--panel2", "--input", "--console", "--paper", "--strip", "--frame"];
+const SURFACES = [
+  "--bg",
+  "--panel",
+  "--panel2",
+  "--input",
+  "--console",
+  "--paper",
+  "--strip",
+  "--frame",
+];
 
 describe.each([
   ["dark", dark],
@@ -139,8 +130,6 @@ describe.each([
   });
 
   it("status colours read on their own surfaces", () => {
-    // [text, chip background, surface the chip sits on]; translucent chips
-    // are flattened over that surface (itself flattened over --bg).
     const pairs: Array<[string, string, string]> = [
       ["--green", "--panel2", "--bg"],
       ["--green", "--input", "--bg"],
@@ -166,7 +155,6 @@ describe.each([
 
   it("green text on a 16% WhatsApp tint (bg-whatsapp/16) >= 4.5:1", () => {
     const whatsapp = { ...parseColor(vars["--whatsapp"], vars), a: 0.16 };
-    // the "confirmé WhatsApp" chip sits on --input in the drawing
     for (const on of ["--input"]) {
       const bg = over(whatsapp, surface(on, vars));
       const ratio = contrast(ink("--green", vars, bg), bg);
@@ -178,7 +166,6 @@ describe.each([
   });
 
   it("a store tint as text (`--tint-*-ink`) reads on the page's surfaces", () => {
-    // the hashtags and the facts record's label of the store page, the profile's labels
     for (const code of ["sable", "terracotta", "olive", "ocean", "prune", "ardoise"]) {
       for (const on of ["--bg", "--panel", "--panel2"]) {
         const bg = surface(on, vars);
@@ -197,9 +184,6 @@ describe.each([
   });
 
   it("tier chips: the chip text on its tier colour >= 4.5:1", () => {
-    // The level chips of the scan console and the "Aucun signalement pour l'instant" chip
-    // are 12-13px bold: normal text. Black on the light hues, white on the flag red; the
-    // drawing's white on --faint for "no reports" was 3.15:1 in dark mode (decisions.md).
     const inks: Record<"black" | "white", Rgb> = {
       black: { r: 0, g: 0, b: 0, a: 1 },
       white: { r: 255, g: 255, b: 255, a: 1 },
@@ -213,15 +197,12 @@ describe.each([
         `${code}: ${look.ink} on ${look.color}: ${ratio.toFixed(2)}`,
       ).toBeGreaterThanOrEqual(AA_NORMAL);
     }
-    // The pair this rule was written for: black on the grey of "no reports" (white fails).
     const none = parseColor(vars["--tier-none"], vars);
     expect(contrast(inks.black, none)).toBeGreaterThanOrEqual(AA_NORMAL);
     expect(contrast(inks.white, none)).toBeLessThan(AA_NORMAL);
   });
 
   it("white on the WhatsApp share button (--whatsapp-surface) >= 4.5:1", () => {
-    // `Partager` is 14px bold: normal text, so the filled button needs the
-    // darker surface token (plain --whatsapp #1fa855 gives 3.09:1).
     const surfaceColor = parseColor(vars["--whatsapp-surface"], vars);
     const ratio = contrast(parseColor(vars["--on-red"], vars), surfaceColor);
     expect(ratio, `on-red on whatsapp-surface: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(
@@ -236,7 +217,6 @@ describe("contrast()", () => {
     const white = { r: 255, g: 255, b: 255, a: 1 };
     expect(contrast(black, white)).toBeCloseTo(21, 5);
     expect(contrast(white, white)).toBeCloseTo(1, 5);
-    // #767676 on white is the classic 4.54:1 boundary
     expect(contrast({ r: 118, g: 118, b: 118, a: 1 }, white)).toBeCloseTo(4.54, 2);
   });
 });

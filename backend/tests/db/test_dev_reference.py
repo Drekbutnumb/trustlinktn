@@ -1,5 +1,3 @@
-"""GET /reference (public form data), CORS, and the dev-only demo tools."""
-
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select, update
@@ -17,9 +15,6 @@ def bearer(token):
     return {"Authorization": f"Bearer {token}"}
 
 
-# ---------- reference ----------
-
-
 async def test_reference_lists_form_data_without_sign_in(api, session):
     await session.execute(
         update(ClaimType).where(ClaimType.code == "fake_listing").values(active=False)
@@ -27,7 +22,7 @@ async def test_reference_lists_form_data_without_sign_in(api, session):
     await session.commit()
     try:
         r = await api.get("/api/v1/reference")
-    finally:  # the lookup rows outlive the test: the next tests of this worker need the type
+    finally:
         await session.execute(
             update(ClaimType).where(ClaimType.code == "fake_listing").values(active=True)
         )
@@ -35,7 +30,7 @@ async def test_reference_lists_form_data_without_sign_in(api, session):
     assert r.status_code == 200, r.text
     body = r.json()
     types = {t["code"]: t for t in body["claim_types"]}
-    assert "fake_listing" not in types  # inactive types are hidden
+    assert "fake_listing" not in types
     paid = types["paid_not_received"]
     assert paid["direction"] == "buyer_to_seller"
     assert paid["required_evidence"] and all(paid["required_evidence"])
@@ -64,15 +59,12 @@ async def test_cors_preflight_from_web_app(api):
     assert r.headers["access-control-allow-credentials"] == "true"
 
 
-# ---------- dev tools ----------
-
-
 async def test_personas_and_login_as(api, session):
     r = await api.get("/api/v1/dev/personas")
     assert r.status_code == 200
     personas = {p["key"]: p for p in r.json()}
     assert list(personas) == [p.key for p in PERSONAS]
-    assert personas["moderator"]["account"] is None  # not seeded in this test
+    assert personas["moderator"]["account"] is None
     assert personas["colisexpress_agent"]["can_sign_in"] is False
 
     r = await api.post("/api/v1/dev/login-as", json={"key": "moderator"})
@@ -82,7 +74,6 @@ async def test_personas_and_login_as(api, session):
     me = await api.get("/api/v1/me", headers=bearer(body["access_token"]))
     assert me.status_code == 200
 
-    # Same account the second time; the list now shows it.
     again = (await api.post("/api/v1/dev/login-as", json={"key": "moderator"})).json()
     assert again["user_id"] == body["user_id"] and again["is_new"] is False
     personas = {p["key"]: p for p in (await api.get("/api/v1/dev/personas")).json()}
@@ -140,7 +131,6 @@ async def test_inbox_shows_sent_messages_newest_first(api, redis):
 
 
 async def test_dev_sms_sender_records_to_inbox(monkeypatch, redis):
-    """The console sender (dev) copies every SMS to the demo inbox."""
     from app.services import sms as sms_mod
 
     async def _push(channel, to, text):
@@ -181,7 +171,6 @@ async def test_expire_deadline_closes_as_unanswered(api, session):
     assert claim.outcome_code == "unanswered"
     jobs = await session.scalars(select(OutboxJob.job_type))
     assert "claim.closed" in list(jobs)
-    # Only claims awaiting a response.
     r = await api.post(f"/api/v1/dev/claims/{claim.id}/expire-deadline")
     assert r.status_code == 409 and r.json()["error"]["code"] == "not_awaiting_response"
 
@@ -191,6 +180,6 @@ async def test_expire_deadline_soon_keeps_claim_open(api, session):
     r = await api.post(f"/api/v1/dev/claims/{claim.id}/expire-deadline", json={"when": "soon"})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "awaiting_response"
-    assert r.json()["reminders_sent"] == 0  # the other side has no account here
+    assert r.json()["reminders_sent"] == 0
     deadline = datetime.fromisoformat(r.json()["response_deadline"])
     assert timedelta(hours=23) < deadline - datetime.now(UTC) <= timedelta(days=1)

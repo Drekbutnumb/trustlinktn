@@ -1,11 +1,3 @@
-/**
- * Moderation › Avis (/moderation/reviews), against the real backend and the demo seed, as the
- * moderator persona: the review photos waiting for a check (a grid, the opened photo with its
- * zones, the large view, the hide confirmation that needs a written reason), the ratings proved by
- * a receipt photo (the receipt opened as staff, what was read in it, near-identical files, the
- * publish confirmation), the keys, a link that opens the same case, and a buyer kept out.
- * Nothing is decided here: every confirmation is cancelled, so the seed stays as it is.
- */
 import {
   demo,
   expect,
@@ -44,13 +36,11 @@ test("review photos: the queue, the opened photo, the hide confirmation", async 
   await expect(page.getByTestId("photo-check-state")).toBeVisible();
   await expect(page.getByTestId("decide-show")).toBeVisible();
 
-  // H opens the confirmation; it needs a written reason before it can go
   await page.keyboard.press("h");
   const dialog = page.getByTestId("decision-dialog");
   await expect(dialog).toHaveAttribute("data-decision", "hide");
   await expect(page.getByTestId("decision-facts")).toBeVisible();
   await expect(page.getByTestId("decision-confirm")).toBeDisabled();
-  // two letters are not a reason: still blocked
   await page.getByTestId("decision-reason").fill("ab");
   await expect(page.getByTestId("decision-confirm")).toBeDisabled();
   await page.getByTestId("ready-reason").first().click();
@@ -59,7 +49,6 @@ test("review photos: the queue, the opened photo, the hide confirmation", async 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
-  // "Afficher": the reason is optional, the box asks for a careful look when zones were found
   await page.getByTestId("decide-show").click();
   await expect(dialog).toHaveAttribute("data-decision", "show");
   const care = page.getByTestId("decision-care");
@@ -73,7 +62,6 @@ test("review photos: the queue, the opened photo, the hide confirmation", async 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
-  // F: the large view
   await page.getByTestId("photo-large").click();
   await expect(page.getByTestId("photo-viewer")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -93,7 +81,6 @@ test("a link to a photo opens the same case", async ({ page, request }) => {
   await page.goto(url);
   await expect(page.getByTestId("photos-split")).toHaveAttribute("data-has-selection", "true");
   await expect(page.getByTestId("photo-main")).toBeVisible();
-  // an id that no longer waits says so instead of breaking
   await page.goto("/moderation/reviews?part=photos&id=00000000-0000-0000-0000-000000000000.x");
   await expect(page.getByTestId("case-gone")).toBeVisible();
 });
@@ -116,7 +103,6 @@ test("ratings with a receipt: the receipt opened as staff, the publish confirmat
   await expect(page.getByTestId("rating-review")).toBeVisible();
   await expect(page.getByTestId("rating-store-url")).toHaveAttribute("href", /^https?:\/\//);
 
-  // publishing before the receipt is opened asks for an extra tick
   await page.getByTestId("decide-publish").click();
   await expect(page.getByTestId("decision-dialog")).toHaveAttribute("data-decision", "publish");
   await expect(page.getByTestId("decision-care")).toBeVisible();
@@ -138,7 +124,6 @@ test("ratings with a receipt: the receipt opened as staff, the publish confirmat
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("decision-dialog")).toBeHidden();
 
-  // X: reject, a written reason first
   await page.keyboard.press("x");
   await expect(page.getByTestId("decision-dialog")).toHaveAttribute("data-decision", "reject");
   await expect(page.getByTestId("decision-confirm")).toBeDisabled();
@@ -147,7 +132,6 @@ test("ratings with a receipt: the receipt opened as staff, the publish confirmat
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("decision-dialog")).toBeHidden();
 
-  // the opened rating has its own link
   await expect(page).toHaveURL(/part=ratings&id=/);
   await page.goto(page.url());
   await expect(page.getByTestId("rating-review")).toBeVisible();

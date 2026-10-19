@@ -9,7 +9,6 @@ import { useClaimsNav } from "../context";
 import { LIST_SHORTCUTS } from "../data";
 import { Panel } from "./bits";
 
-/** The right side before a case is open (desktop): how to move, and the oldest one in one click. */
 export function NoCase() {
   const t = useTranslations("modClaims");
   const nav = useClaimsNav();

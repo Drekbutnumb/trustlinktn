@@ -5,13 +5,8 @@ import { Icon } from "@/components/ui";
 import { STATIONS, type Stage } from "../data";
 import styles from "../setup.module.css";
 
-/** Where the red marker stands on the line, per stage (the middle of each third). */
 const TRAIN_AT = ["16.66%", "50%", "83.34%"] as const;
 
-/**
- * The line with three stations (drawing `ob-line`): Vérifier, Préparer, Ouvrir. The part already
- * travelled is solid; the red marker sits on the current station with its icon.
- */
 export function Stations({ stage, native }: { stage: Stage; native: boolean }) {
   const t = useTranslations("setup.stations");
   const current = STATIONS[stage - 1];

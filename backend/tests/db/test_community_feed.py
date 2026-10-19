@@ -1,6 +1,3 @@
-"""Community discovery: feed tabs, filters, cursors, "for you", not interested, explain,
-suggestions, verified-store directory, store pages, follows, search."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -25,9 +22,6 @@ from app.services.identity.service import IdentityService
 
 ALICE, BOB, CAROL, DAN = "22100001", "22100002", "22100003", "22100004"
 NOW = datetime.now(UTC)
-
-
-# ---------- data helpers ----------
 
 
 async def community(session, slug: str, name: str | None = None, **extra) -> Community:
@@ -75,7 +69,6 @@ async def store_profile(session, url: str) -> Profile:
 
 
 async def list_card(session, profile: Profile, owner_id) -> None:
-    """The owner opts in: an active trust card = listed in the directory."""
     session.add(
         TrustCard(
             slug=uuid.uuid4().hex[:10], profile_id=profile.id, owner_user_id=uuid.UUID(owner_id)
@@ -113,9 +106,6 @@ async def people(signup):
     return out
 
 
-# ---------- pure helpers ----------
-
-
 def test_search_terms_and_hints():
     assert terms("Nike  AIR, max!!") == ["nike", "air", "max"]
     assert tsquery_text(["nike", "air"]) == "nike:* & air:*"
@@ -135,9 +125,6 @@ def test_saturate():
     assert MIN_AFFINITY <= saturate(-1000, 8, 2) < 0
 
 
-# ---------- feed tabs ----------
-
-
 async def test_latest_and_hot_pages_are_complete_and_ordered(api, session, people):
     _, alice = people["alice"]
     c = await community(session, "fashion")
@@ -153,7 +140,6 @@ async def test_latest_and_hot_pages_are_complete_and_ordered(api, session, peopl
     assert titles(hot) == sorted(hot_scores, key=lambda t: -hot_scores[t])
     assert titles(hot)[0] == "p3"
 
-    # Signed out: "for you" is plain hot, and says so.
     r = await api.get("/api/v1/feed")
     body = r.json()
     assert body["tab"] == "hot" and body["personalized"] is False
@@ -174,7 +160,6 @@ async def test_only_visible_posts_of_live_communities(api, session, people):
     await session.commit()
     items = await all_pages(api, "/api/v1/feed", tab="latest")
     assert titles(items) == ["shown"]
-    # An archived community stays readable: its own list still shows its posts.
     items = await all_pages(api, "/api/v1/feed", tab="latest", community="old")
     assert titles(items) == ["archived"]
     r = await api.get("/api/v1/feed", params={"community": "gone"})
@@ -194,7 +179,7 @@ async def test_top_and_most_discussed_use_the_period(api, session, people):
     everything = await all_pages(api, "/api/v1/feed", tab="top", period="all", limit=1)
     assert titles(everything) == ["old-big", "new-mid", "new-small"]
     discussed = await all_pages(api, "/api/v1/feed", tab="most_discussed", limit=1)
-    assert titles(discussed) == ["new-small", "new-mid"]  # default period: week
+    assert titles(discussed) == ["new-small", "new-mid"]
     day = await all_pages(api, "/api/v1/feed", tab="top", period="day")
     assert titles(day) == ["new-small"]
 
@@ -216,7 +201,6 @@ async def test_unanswered_questions_order(api, session, people):
     await session.commit()
 
     items = await all_pages(api, "/api/v1/feed", tab="unanswered", limit=2)
-    # Last 7 days: oldest first (waited longest); older: newest first.
     assert titles(items) == ["q5", "removed-answer", "q2", "q1", "q10", "q20"]
 
 
@@ -245,7 +229,7 @@ async def test_following_tab(api, session, people, verified_stores):
 async def test_filters(api, session, people, verified_stores):
     (_, alice), (_, bob) = people["alice"], people["bob"]
     c = await community(session, "market")
-    store = await verified_stores.add(bob)  # instagram
+    store = await verified_stores.add(bob)
     tiktok = await store_profile(session, "https://www.tiktok.com/@tt.shop")
     await post(
         session,
@@ -302,8 +286,8 @@ async def test_cursors_are_bound_to_their_list(api, session, people):
     cursor = r.json()["next_cursor"]
     assert cursor
     for params in (
-        {"tab": "hot", "cursor": cursor},  # another tab
-        {"tab": "latest", "cursor": cursor, "kind": "question"},  # other filters
+        {"tab": "hot", "cursor": cursor},
+        {"tab": "latest", "cursor": cursor, "kind": "question"},
         {"tab": "latest", "cursor": "not-a-cursor"},
         {"tab": "latest", "cursor": cursor[:-4]},
     ):
@@ -312,9 +296,6 @@ async def test_cursors_are_bound_to_their_list(api, session, people):
         assert r.json()["error"]["code"] in ("invalid_cursor", "invalid_input")
     r = await api.get("/api/v1/feed", params={"tab": "nope"})
     assert r.status_code == 422
-
-
-# ---------- for you: learns, not interested, explain ----------
 
 
 async def test_for_you_learns_and_explains(api, session, people, redis):
@@ -329,7 +310,7 @@ async def test_for_you_learns_and_explains(api, session, people, redis):
     assert hot == ["tech-post", "fashion-post"]
     body = (await api.get("/api/v1/feed", headers=alice_h)).json()
     assert body["tab"] == "for_you" and body["personalized"] is True
-    assert titles(body["items"]) == hot  # no signals yet
+    assert titles(body["items"]) == hot
 
     session.add(CommunityFollow(user_id=uuid.UUID(alice), community_id=fashion.id))
     session.add(PostView(post_id=b.id, user_id=uuid.UUID(alice)))
@@ -344,7 +325,7 @@ async def test_for_you_learns_and_explains(api, session, people, redis):
     assert "new_in_community" in codes
     follow = next(x for x in r.json()["reasons"] if x["code"] == "follow_community")
     assert follow["params"]["community"] == "Fashion" and "Fashion" in follow["message"]
-    r = await api.get(f"/api/v1/feed/explain/{a.id}")  # signed out: facts about the post only
+    r = await api.get(f"/api/v1/feed/explain/{a.id}")
     assert r.status_code == 200 and r.json()["personalized"] is False
     assert {x["code"] for x in r.json()["reasons"]} <= {
         "popular_in_community",
@@ -352,14 +333,13 @@ async def test_for_you_learns_and_explains(api, session, people, redis):
         "trending",
     }
 
-    # Not interested: gone from every feed tab, pushes its community down; undo restores.
     r = await api.post("/api/v1/feed/not-interested", json={"post_id": str(a.id)}, headers=alice_h)
     assert r.status_code == 200 and r.json() == {"post_id": str(a.id), "hidden": True}
     r = await api.post("/api/v1/feed/not-interested", json={"post_id": str(a.id)}, headers=alice_h)
-    assert r.json()["hidden"] is True  # idempotent
+    assert r.json()["hidden"] is True
     for tab in ("for_you", "hot", "latest"):
         assert "tech-post" not in titles(await all_pages(api, "/api/v1/feed", alice_h, tab=tab))
-    assert "tech-post" in titles(await all_pages(api, "/api/v1/feed", tab="latest"))  # others
+    assert "tech-post" in titles(await all_pages(api, "/api/v1/feed", tab="latest"))
     user = await session.get(User, uuid.UUID(alice))
     aff = await compute_affinity(session, user)
     assert aff.communities[tech.id] < 0 < aff.communities[fashion.id]
@@ -369,7 +349,6 @@ async def test_for_you_learns_and_explains(api, session, people, redis):
     assert r.json()["hidden"] is False
     assert "tech-post" in titles(await all_pages(api, "/api/v1/feed", alice_h, tab="latest"))
 
-    # Personalization off: plain hot.
     await session.execute(
         update(User)
         .where(User.id == uuid.UUID(alice))
@@ -393,15 +372,12 @@ async def test_for_you_learns_and_explains(api, session, people, redis):
 async def test_for_you_pages_stay_stable_while_you_browse(api, session, people):
     (alice_h, alice), (_, bob) = people["alice"], people["bob"]
     cs = [await community(session, f"c{i}") for i in range(4)]
-    # hot (same age): p3 3.0 > p2 1.0 > p1 0.58 > p0 0
     for i, (c, score) in enumerate(zip(cs, (0, 0.5, 1, 7), strict=True)):
         await post(session, c, bob, f"p{i}", score=score)
     await session.commit()
     r = await api.get("/api/v1/feed", params={"limit": 2}, headers=alice_h)
     first = r.json()
     assert titles(first["items"]) == ["p3", "p2"]
-    # Following c0 now would lift p0 above p2 (1.26 > 1.0) and page 2 would skip it:
-    # the next pages keep the affinity snapshot of page 1 instead.
     session.add(CommunityFollow(user_id=uuid.UUID(alice), community_id=cs[0].id))
     await session.commit()
     rest = await all_pages(api, "/api/v1/feed", alice_h, cursor=first["next_cursor"], limit=2)
@@ -428,9 +404,6 @@ async def test_affinity_service(session, people):
     assert page.personalized and {x.title for x in page.posts} == {"x", "mine"}
 
 
-# ---------- directory, store pages, follows, suggestions ----------
-
-
 async def test_directory_store_page_and_follows(api, session, people, verified_stores):
     (alice_h, _), (bob_h, bob), (_, carol), (dan_h, _) = (
         people["alice"],
@@ -441,7 +414,7 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
     fashion = await community(session, "fashion", "Fashion")
     listed = await verified_stores.add(bob)
     await list_card(session, listed, bob)
-    unlisted = await verified_stores.add(carol)  # verified, no trust card: not in the directory
+    unlisted = await verified_stores.add(carol)
     reported = await store_profile(session, "https://www.instagram.com/some.random.shop/")
     await post(session, fashion, bob, "new arrivals", kind="store_post", store_profile_id=listed.id)
     await session.commit()
@@ -463,7 +436,6 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
     for sort in ("followers", "active"):
         assert len(await all_pages(api, "/api/v1/directory/stores", sort=sort)) == 1
 
-    # Store page (public), and 404 for stores not public on the site.
     r = await api.get(f"/api/v1/stores/{listed.id}/page")
     assert r.status_code == 200, r.text
     page = r.json()
@@ -476,9 +448,8 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
         r = await api.get(f"/api/v1/stores/{pid}/page")
         assert r.status_code == 404 and r.json()["error"]["code"] == "store_page_not_found"
     r = await api.get(f"/api/v1/stores/{unlisted.id}/page", headers=people["carol"][0])
-    assert r.status_code == 200  # its owner still sees it
+    assert r.status_code == 200
 
-    # Follow / unfollow (idempotent), own store refused.
     r = await api.get(f"/api/v1/stores/{listed.id}/page", headers=alice_h)
     assert r.json()["can_follow"] is True
     for _ in range(2):
@@ -493,7 +464,6 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
     assert r.json()["followers"] == 2
     r = await api.put(f"/api/v1/stores/{listed.id}/follow", headers=bob_h)
     assert r.status_code == 422 and r.json()["error"]["code"] == "own_store"
-    # A store whose owner is not verified cannot be followed (a page here is not needed).
     r = await api.put(f"/api/v1/stores/{reported.id}/follow", headers=alice_h)
     assert r.status_code == 422 and r.json()["error"]["code"] == "store_not_verified"
     r = await api.put(f"/api/v1/stores/{listed.id}/follow")
@@ -512,7 +482,6 @@ async def test_directory_store_page_and_follows(api, session, people, verified_s
     }
     assert await all_pages(api, "/api/v1/me/following/stores", alice_h) == []
 
-    # Revoking the trust card unlists the store (its posts keep the page reachable).
     await session.execute(update(TrustCard).values(revoked_at=NOW))
     await session.commit()
     assert await all_pages(api, "/api/v1/directory/stores") == []
@@ -545,21 +514,21 @@ async def test_suggestions(api, session, people, verified_stores):
     await post(session, tech, bob, "tech talk")
     await session.commit()
 
-    r = await api.get("/api/v1/suggestions/communities")  # signed out: popularity
+    r = await api.get("/api/v1/suggestions/communities")
     assert r.status_code == 200
     assert r.json()[0]["community"]["slug"] == "tech"
     assert r.json()[0]["reason"]["code"] == "popular_community"
 
     r = await api.get("/api/v1/suggestions/communities", headers=alice_h)
     got = {s["community"]["slug"]: s["reason"]["code"] for s in r.json()}
-    assert "fashion" not in got  # already followed
+    assert "fashion" not in got
     assert got["shoes"] == "followed_by_similar"
     assert all(s["community"]["viewer"]["following"] is False for s in r.json())
 
     r = await api.get("/api/v1/suggestions/stores", headers=alice_h)
     stores = r.json()
     assert r.status_code == 200 and len(stores) == 3
-    assert stores[0]["store"]["profile_id"] == str(store_c.id)  # posts where alice is into
+    assert stores[0]["store"]["profile_id"] == str(store_c.id)
     assert stores[0]["reason"]["code"] == "posts_in_community"
     assert stores[0]["reason"]["params"]["community"] == "Fashion"
 
@@ -567,12 +536,9 @@ async def test_suggestions(api, session, people, verified_stores):
     r = await api.get("/api/v1/suggestions/stores", headers=alice_h)
     assert str(store_c.id) not in {s["store"]["profile_id"] for s in r.json()}
     r = await api.get("/api/v1/suggestions/stores", headers=people["bob"][0])
-    assert str(store_b.id) not in {s["store"]["profile_id"] for s in r.json()}  # own store
+    assert str(store_b.id) not in {s["store"]["profile_id"] for s in r.json()}
     r = await api.get("/api/v1/suggestions/stores")
     assert len(r.json()) == 3
-
-
-# ---------- search ----------
 
 
 async def test_search(api, session, people, verified_stores):

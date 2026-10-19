@@ -41,44 +41,23 @@ import { refreshDashboardCounts, useDashHead, type DashHead } from "./head";
 import { StoreSearch } from "./StoreSearch";
 
 export interface DashboardFrameProps {
-  /** The tab shown (its colour group, its job line). */
   tab: DashTabId;
-  /** The section shown (tabs with sections only; see `useDashSub`). */
   sub?: string | null;
   onSub?: (sub: string) => void;
-  /** The tab's own content: mounted only for a signed-in verified store. */
   children?: ReactNode;
-  /** Pull to refresh: the frame asks its numbers again and waits for this. */
   onRefresh?: () => unknown;
-  /** Fixed at the bottom (the screen's main action, a bulk bar). */
   footer?: ReactNode;
-  /** `false` when the content brings its own list (FlatList): the frame then stays on top. */
   scroll?: boolean;
   testID?: string;
 }
 
-/** The tabs whose number asks for action now (red), as drawn. */
 const HOT = new Set<DashTabId>(["today", "reputation"]);
 
-/** "Ma boutique" is pushed above the tabs: only the top is kept clear; the footer keeps the bottom. */
 const EDGES: ("top" | "bottom")[] = ["top"];
 
-/** A section switch is drawn 36 px high; its touch area is 44. */
 const SUB_HEIGHT = 36;
 const SUB_SLOP = hitSlopFor(SUB_HEIGHT);
 
-/**
- * The frame of every "Ma boutique" tab on the phone (drawing dashboard-desktop, the website's
- * DashboardFrame), short on a phone: the title with the store and what the public sees under it,
- * three icons (the search; "⋯" = "Voir comme un acheteur", "Visite guidée"; "+" = a new product, an
- * order taken off the Marché, both in a sheet), the nine tabs in their four colour groups with
- * their numbers (a strip that scrolls sideways and stays on top), the tab's job line and its
- * sections. "Visite guidée" starts the guide "Premiers pas" (the store's essentials, then its chapter
- * "Ma boutique"). "Ma boutique" is for a verified store only
- * (`has_verified_store`): anyone else sees why, and the way to "Mise en route".
- *
- *   <DashboardFrame tab="delivery" sub={sub} onSub={setSub} onRefresh={reload}>…</DashboardFrame>
- */
 export function DashboardFrame(props: DashboardFrameProps) {
   const t = useTranslations("dashboard");
   const tApp = useTranslations("app.dashboard");
@@ -157,8 +136,6 @@ function Frame({
     }
   }, [onRefresh]);
 
-  // the phone's header: the title, its store line under it, and three icons (search, "⋯", "+");
-  // the website's links and "+" buttons wait in two short sheets
   const top = (
     <Header
       back
@@ -257,12 +234,8 @@ function Frame({
   );
 }
 
-/* ---------------------------------------------------------------- pieces */
-
-/** The title's start, past the back arrow (44 px and the row's gap): the store line lines up. */
 const TITLE_START = 54;
 
-/** Under the title: "Chic Store ✓ · Résolu à l'amiable" (the store and what the public sees). */
 function StoreLine({ head }: { head: DashHead | null }) {
   const t = useTranslations("shell.dashboard");
   const tiers = useTranslations("tiers");
@@ -299,7 +272,6 @@ function StoreLine({ head }: { head: DashHead | null }) {
   );
 }
 
-/** One row of a header sheet: an icon, the words, the chevron (52 px high). */
 interface MenuItem {
   key: string;
   icon: IconName;
@@ -308,10 +280,6 @@ interface MenuItem {
   go: () => void;
 }
 
-/**
- * The header's two sheets: "⋯" ("Voir comme un acheteur", "Visite guidée") and "+" ("Nouveau
- * produit", "Commande hors Marché"), the website's links and buttons of the header, one tap away.
- */
 function FrameMenus({
   tab,
   open,
@@ -362,7 +330,6 @@ function FrameMenus({
       icon: "orders",
       label: tBoard("new.title"),
       testID: "dashboard-new-order",
-      // on Commandes already: the same page opens its sheet
       go: () =>
         tab === "orders"
           ? router.setParams({ new: "1" })
@@ -397,7 +364,6 @@ function FrameMenus({
   );
 }
 
-/** The nine tabs in their colour groups (a thin line between groups), each with its number. */
 function TabStrip({ tab, head }: { tab: DashTabId; head: DashHead | null }) {
   const theme = useTheme();
   const t = useTranslations("shell.dashboard");
@@ -501,7 +467,6 @@ function TabStrip({ tab, head }: { tab: DashTabId; head: DashHead | null }) {
   );
 }
 
-/** "● Aujourd'hui. Tout ce qui vous attend…" and the tab's sections (a switch in the tab's colour). */
 function JobLine({
   tab,
   tint,

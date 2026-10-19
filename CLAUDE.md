@@ -53,6 +53,13 @@ Evidence-backed scam and abuse reporting platform for Tunisian online commerce (
 - Versioned algorithms (score, prompts) and versioned API (`/api/v1`).
 - Business logic in `services/`, thin API routes; tests on every service.
 - Keys support rotation (key id stored with ciphertext, HMAC key version per row).
+- **No comments in code** (the user's choice, 2026-10-19): no explanatory comments or docstrings in any code,
+  website, app, scripts, LaTeX or PlantUML. Explanations go in `docs/`. Tool directives stay (`noqa`, `type: ignore`,
+  `eslint-disable`, `@ts-expect-error`, `@vitest-environment`...). One exception: in `backend/app/api/`, the
+  docstrings of route functions and schema classes stay, because they are the API's public documentation (OpenAPI,
+  `/docs`) and tests require every route to say who may call it and which errors it returns. `scripts/strip-comments/strip.py` removes any that
+  slip in; it only changes a file when the program stays identical (Python AST, compiled TypeScript). The commented
+  version is the git tag `with-comments-2026-10-19`.
 
 ## Stack
 Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, Redis + arq, SeaweedFS (S3 API via boto3; MinIO images discontinued), asyncpg, Next.js (pnpm), Docker Compose.

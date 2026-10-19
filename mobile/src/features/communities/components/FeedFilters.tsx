@@ -1,8 +1,3 @@
-/**
- * The feed's filters on the phone: the website shows the communities as chips and "SUJETS DE LA
- * SEMAINE" in its right column; here they wait in one "Filtrer" sheet so the posts come first.
- * What is on shows under the feed's title as chips that take it off again.
- */
 import { Pressable, View } from "react-native";
 
 import { Button, Icon, Label, Pill, Sheet, Text } from "@/components/ui";
@@ -12,7 +7,6 @@ import { useTheme } from "@/theme";
 import type { Community, Subject } from "../api";
 import { SubjectsChips } from "./SideParts";
 
-/** "Filtrer": the communities (one at a time, "Toutes" for all) and the week's subjects. */
 export function FilterSheet({
   open,
   onClose,
@@ -80,7 +74,6 @@ export function FilterSheet({
   );
 }
 
-/** What is on (a community, a subject), each with its ✕; nothing when the feed is unfiltered. */
 export function ActiveFilters({
   items,
   onRemove,

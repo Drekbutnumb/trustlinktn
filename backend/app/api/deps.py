@@ -80,8 +80,6 @@ async def get_optional_claims(
     settings: AppSettings,
     redis: RedisDep,
 ) -> AccessClaims | None:
-    """Public routes: no token = signed out. A bad or expired token still answers 401
-    (the app refreshes it) instead of silently showing the signed-out view."""
     if creds is None:
         return None
     return await _check_token(creds.credentials, settings, redis)
@@ -91,8 +89,6 @@ OptionalClaims = Annotated[AccessClaims | None, Depends(get_optional_claims)]
 
 
 async def get_optional_user(claims: OptionalClaims, session: DbSession) -> User | None:
-    """Public routes that adapt to the reader (community pages, feed, assistant): the
-    signed-in user or None. Suspended accounts can still read and ask for help."""
     if claims is None:
         return None
     user = await session.get(User, claims.user_id)
@@ -117,8 +113,6 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 async def get_current_user_allow_suspended(claims: Claims, session: DbSession) -> User:
-    """For the few routes a suspended account keeps: its profile, claims about it, the
-    right of reply and appeals. Every other route uses CurrentUser."""
     user = await session.get(User, claims.user_id)
     if user is None:
         raise AuthError("not signed in")
@@ -131,7 +125,6 @@ CurrentUserAllowSuspended = Annotated[User, Depends(get_current_user_allow_suspe
 
 
 def require_demo_tools(settings: AppSettings) -> None:
-    """Dev-only routes (/api/v1/dev): 404 unless APP_ENV=dev and DEMO_TOOLS is on."""
     if not settings.demo_tools_enabled:
         raise NotFoundError("not found")
 

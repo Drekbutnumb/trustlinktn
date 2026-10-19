@@ -1,8 +1,3 @@
-"""The lists a product form is built from (CAT-1: `GET /reference/catalogue`): categories with
-their form, the kinds of product of each, conditions, parcel sizes, statuses, the axes of the
-stock grid with their values, the ready lines of the sheet, and the limits. Every list is a lookup
-table (a new colour, size or field is a row, never code): active rows, in their order."""
-
 from typing import Any
 
 from sqlalchemy import select
@@ -61,7 +56,6 @@ async def catalogue_reference(session: AsyncSession) -> ProductReferenceOut:
             ProductOptionValueRef(code=v.code, name=labels_of(v), hex=v.hex)
         )
     types = await _active(session, ProductType)
-    # a category that is off or forbidden offers nothing (neither does its types)
     live = {c.code for c in categories if c.active and not c.forbidden}
     limits: dict[str, Any] = {**await settings_limits(session), "price_min": float(PRICE_MIN)}
     return ProductReferenceOut(
@@ -69,7 +63,7 @@ async def catalogue_reference(session: AsyncSession) -> ProductReferenceOut:
             ProductCategoryRef(
                 code=c.code,
                 name=labels_of(c),
-                form=c.form,  # a CHECK keeps it to the four forms
+                form=c.form,
                 sensitive=c.sensitive,
                 default_parcel_size=c.default_parcel_size_code,
                 default_warranty_months=c.default_warranty_months,

@@ -1,9 +1,3 @@
-/**
- * Small pieces the home's parts share (the website's `home.module.css` classes, on the phone):
- * a section with its mono label and rule, masked text, a dot, the countdown ring, a flat button,
- * the shared "load once" hook and a card's entrance. The pills, the outlined chips and the taps
- * come from the kit.
- */
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, View, type ViewStyle } from "react-native";
 import Svg, { Circle } from "react-native-svg";
@@ -13,12 +7,6 @@ import type { Segment } from "@/lib/masked-text";
 import { useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
-/* ---------------------------------------------------------------- data */
-
-/**
- * Load once when `enabled` (signed-in parts wait for the session), again when `refreshKey`
- * changes (pull to refresh). Signed out, the value is forgotten.
- */
 export function useLoad<T>(
   load: (signal: AbortSignal) => Promise<T>,
   enabled = true,
@@ -34,9 +22,6 @@ export function useLoad<T>(
   return enabled ? value : null;
 }
 
-/* ---------------------------------------------------------------- section */
-
-/** A side part of the website, as a section of the phone's column: its label, a rule, an action. */
 export function Section({
   title,
   action,
@@ -61,9 +46,6 @@ export function Section({
   );
 }
 
-/* ---------------------------------------------------------------- masked text */
-
-/** Text with masked parts: a bar the public never sees through ("Numéro masqué"). */
 export function Masked({ segments, ...props }: { segments: Segment[] } & TextProps) {
   const t = useTheme();
   const tr = useTranslations("home.mask");
@@ -86,9 +68,6 @@ export function Masked({ segments, ...props }: { segments: Segment[] } & TextPro
   );
 }
 
-/* ---------------------------------------------------------------- dot */
-
-/** A small round dot in a colour token (a status, the unread mark). */
 export function Dot({ tone, size = 7 }: { tone: keyof ThemeColors; size?: number }) {
   const t = useTheme();
   return (
@@ -98,9 +77,6 @@ export function Dot({ tone, size = 7 }: { tone: keyof ThemeColors; size?: number
   );
 }
 
-/* ---------------------------------------------------------------- flat button */
-
-/** The website's `.flat` button: no border, muted, a tap target of 44 px. */
 export function Flat({
   label,
   icon,
@@ -114,7 +90,6 @@ export function Flat({
   label: string;
   icon?: IconName;
   iconEnd?: IconName;
-  /** Turn the end icon upside down (a chevron that says "close"). */
   flip?: boolean;
   onPress: () => void;
   strong?: boolean;
@@ -152,9 +127,6 @@ export function Flat({
   );
 }
 
-/* ---------------------------------------------------------------- ring */
-
-/** The ring that empties with the time left; the days in the middle (À vous). */
 export function Ring({ rest, label, size = 44 }: { rest: number; label: string; size?: number }) {
   const t = useTheme();
   const r = size / 2 - 5;
@@ -190,9 +162,6 @@ export function Ring({ rest, label, size = 44 }: { rest: number; label: string; 
   );
 }
 
-/* ---------------------------------------------------------------- entrance */
-
-/** A card's entrance (the website's `card-in`): a short rise, none with reduced motion. */
 export function Rise({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const t = useTheme();
   const [v] = useState(() => new Animated.Value(t.reducedMotion ? 1 : 0));

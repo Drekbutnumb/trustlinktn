@@ -1,12 +1,3 @@
-"""A store's own settings (ACC-8, section 8b-2, drawing `settings-desktop`): the switches, pick-up
-and own delivery as delivery modes, pause / resume, close with an SMS code sent to the owner's own
-number, reopen within the window, and the lock (a buyer, a store not verified yet).
-
-Hard rules under test: every route is the verified store owner's; the code of a closing goes to the
-owner's own number (never the business number) and a typo in the name does not burn it; a closed
-store keeps its facts, reviews and disputes public; every change is logged; the business number
-shown in the settings is the store's own, never the owner's phone."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -52,9 +43,6 @@ async def chic(session, signup, verified_stores):
     return await open_store(session, signup, verified_stores, name="Chic Store")
 
 
-# ---------- what the page shows ----------
-
-
 async def test_an_open_store_shows_its_state_and_the_default_switches(api, chic):
     out = await get_settings_of(api, chic.headers)
     assert out["profile_id"] == str(chic.profile.id) and out["slug"] == "chic-store"
@@ -85,7 +73,7 @@ async def test_what_a_store_sells_is_the_categories_of_its_published_products(ap
         **kw,
     )
     sells = (await get_settings_of(api, chic.headers))["sells"]
-    assert [s["code"] for s in sells] == ["fashion", "sport"]  # drafts do not count
+    assert [s["code"] for s in sells] == ["fashion", "sport"]
     assert sells[0]["name"] == {"fr": "Fashion", "ar": "الموضة", "en": "Fashion"}
 
 
@@ -118,15 +106,12 @@ async def test_a_verified_store_without_details_still_has_settings_and_the_first
     out = await get_settings_of(api, headers)
     assert out["status"] == "in_preparation" and out["slug"] is None
     assert out["public_questions"] is True and out["daily_summary"] is True
-    assert out["name"]  # its handle
+    assert out["name"]
     assert await session.get(StoreDetails, profile.id) is None
     r = await patch_settings(api, headers, public_questions=False)
     assert r.status_code == 200 and r.json()["public_questions"] is False
     details = await session.get_one(StoreDetails, profile.id, populate_existing=True)
     assert details.status == "in_preparation" and details.public_questions is False
-
-
-# ---------- the switches ----------
 
 
 async def test_the_switches_are_saved_and_logged(api, session, chic):
@@ -158,11 +143,8 @@ async def test_a_switch_left_out_stays_and_the_same_value_logs_nothing(api, sess
     before = len(await changes(session, chic.profile.id))
     r = await patch_settings(api, chic.headers, public_questions=False, daily_summary=False)
     assert r.status_code == 200
-    assert (await patch_settings(api, chic.headers)).status_code == 200  # nothing sent
+    assert (await patch_settings(api, chic.headers)).status_code == 200
     assert len(await changes(session, chic.profile.id)) == before
-
-
-# ---------- pick-up and own delivery ----------
 
 
 async def test_pickup_and_own_delivery_are_delivery_modes(api, session, chic):
@@ -172,7 +154,7 @@ async def test_pickup_and_own_delivery_are_delivery_modes(api, session, chic):
     r = await patch_settings(api, chic.headers, own_delivery=True)
     assert r.json()["pickup"] is True and r.json()["own_delivery"] is True
     delivery = (await api.get(f"{STORE}/delivery", headers=chic.headers)).json()
-    assert delivery["modes"] == ["carrier", "pickup", "own"]  # the carrier stays, the fees too
+    assert delivery["modes"] == ["carrier", "pickup", "own"]
     assert delivery["fee_plan"] == "flat" and delivery["flat_fee"] == "7.000"
 
     r = await patch_settings(api, chic.headers, pickup=False)
@@ -198,13 +180,10 @@ async def test_a_delivery_mode_needs_the_delivery_set_up_first(
     ):
         r = await patch_settings(api, shop.headers, **body)
         assert r.status_code == 409 and code(r) == "delivery_not_set", body
-    out = await get_settings_of(api, shop.headers)  # nothing of the refused request was saved
+    out = await get_settings_of(api, shop.headers)
     assert out["daily_summary"] is True and out["pickup"] is False
     assert await changes(session, shop.profile.id) == []
     assert (await patch_settings(api, shop.headers, daily_summary=False)).status_code == 200
-
-
-# ---------- pause and resume ----------
 
 
 async def test_a_store_pauses_and_resumes(api, session, chic):
@@ -246,9 +225,6 @@ async def test_the_opening_route_does_not_reopen_a_closed_or_paused_store(api, s
     assert (await get_settings_of(api, chic.headers))["status"] == "closed"
 
 
-# ---------- closing ----------
-
-
 async def test_closing_takes_the_name_and_the_code_texted_to_the_owners_own_number(
     api, session, sms, chic
 ):
@@ -256,7 +232,7 @@ async def test_closing_takes_the_name_and_the_code_texted_to_the_owners_own_numb
     r = await start_close(api, chic.headers)
     assert r.status_code == 200, r.text
     started = r.json()
-    assert sms.sent[-1][0] == await owner_phone(session, chic.user_id)  # her own number
+    assert sms.sent[-1][0] == await owner_phone(session, chic.user_id)
 
     sent = len(sms.sent)
     wrong = await api.post(
@@ -267,7 +243,6 @@ async def test_closing_takes_the_name_and_the_code_texted_to_the_owners_own_numb
     assert wrong.status_code == 422 and code(wrong) == "name_mismatch"
     assert (await get_settings_of(api, chic.headers))["status"] == "open"
 
-    # the typo did not burn the code; case and spaces do not matter in the name
     r = await api.post(
         f"{STORE}/close",
         json={
@@ -278,7 +253,7 @@ async def test_closing_takes_the_name_and_the_code_texted_to_the_owners_own_numb
         headers=chic.headers,
     )
     assert r.status_code == 200, r.text
-    assert len(sms.sent) == sent  # no second text
+    assert len(sms.sent) == sent
     out = r.json()
     assert out["status"] == "closed" and out["closed_at"] is not None
     closed_at = datetime.fromisoformat(out["closed_at"])
@@ -288,7 +263,6 @@ async def test_closing_takes_the_name_and_the_code_texted_to_the_owners_own_numb
     assert [(c.old_value, c.new_value) for c in log] == [("open", "closed")]
     audit = list(await session.scalars(select(AuditLog).where(AuditLog.action == "store.closed")))
     assert [(a.actor_id, a.target_id) for a in audit] == [(chic.user_id, str(chic.profile.id))]
-    # the settings it had stay as they were
     assert out["own_delivery"] is True
 
 
@@ -332,14 +306,12 @@ async def test_a_code_only_closes_for_its_own_challenge(
     mine = (await start_close(api, chic.headers)).json()
     code_of_chic = sms.last_code()
     theirs = (await start_close(api, other.headers)).json()
-    # her challenge in another owner's hands: refused as a stranger's
     r = await api.post(
         f"{STORE}/close",
         json={"challenge_id": mine["challenge_id"], "code": code_of_chic, "name": "Autre Store"},
         headers=other.headers,
     )
     assert r.status_code == 401 and code(r) == "otp_invalid"
-    # a challenge that never existed
     r = await api.post(
         f"{STORE}/close",
         json={
@@ -350,7 +322,6 @@ async def test_a_code_only_closes_for_its_own_challenge(
         headers=chic.headers,
     )
     assert r.status_code == 401 and code(r) == "otp_invalid"
-    # a newer code replaces the older one: only the newest challenge works
     newer = (await start_close(api, chic.headers)).json()
     r = await api.post(
         f"{STORE}/close",
@@ -378,7 +349,7 @@ async def test_a_store_that_is_not_open_or_paused_cannot_ask_to_close(
     sent = len(sms.sent)
     r = await start_close(api, chic.headers)
     assert r.status_code == 409 and code(r) == expected
-    assert len(sms.sent) == sent  # nothing texted for nothing
+    assert len(sms.sent) == sent
     r = await api.post(
         f"{STORE}/close",
         json={
@@ -420,10 +391,9 @@ async def test_closing_takes_its_products_off_the_marche_and_leaves_them_in_the_
     listed = (await api.get(f"{API}/market/products")).json()["items"]
     assert [c["name"] for c in listed] == ["Bougie"]
     lines = list(await session.scalars(select(BasketLine).where(BasketLine.user_id == user_id)))
-    assert all(line.removed_at is None for line in lines)  # F4: both lines stay
+    assert all(line.removed_at is None for line in lines)
     product = await session.get_one(Product, robe.id, populate_existing=True)
-    assert product.status == "published"  # nothing of the product itself changed
-    # the closed store's product shows as "plus en vente": it cannot be ordered, she can remove it
+    assert product.status == "published"
     basket = (await api.get(f"{API}/me/basket", headers=headers)).json()
     by_name = {g["store"]["name"]: g for g in basket["groups"]}
     assert set(by_name) == {"Chic Store", "Dar Jasmin"}
@@ -440,9 +410,6 @@ async def test_closing_takes_its_products_off_the_marche_and_leaves_them_in_the_
     assert [g["store"]["name"] for g in r.json()["groups"]] == ["Dar Jasmin"]
 
 
-# ---------- reopening ----------
-
-
 async def test_a_closed_store_reopens_within_the_window(api, session, sms, chic):
     robe = await make_product(session, chic.profile.id, chic.user_id, name="Robe lin beige")
     await close_store(api, sms, chic.headers)
@@ -451,7 +418,6 @@ async def test_a_closed_store_reopens_within_the_window(api, session, sms, chic)
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["status"] == "open" and out["closed_at"] is None and out["reopen_until"] is None
-    # its products are back as they were
     assert (await api.get(f"{API}/market/products/{robe.id}")).status_code == 200
     log = await changes(session, chic.profile.id, "status")
     assert [(c.old_value, c.new_value) for c in log] == [("open", "closed"), ("closed", "open")]
@@ -482,8 +448,6 @@ async def test_only_a_closed_store_reopens(api, chic):
     r = await api.post(f"{STORE}/reopen", headers=chic.headers)
     assert r.status_code == 409 and code(r) == "store_not_closed"
 
-
-# ---------- the lock ----------
 
 ROUTES = [
     ("get", "/settings", None),

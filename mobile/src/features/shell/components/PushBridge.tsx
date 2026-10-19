@@ -1,19 +1,3 @@
-/**
- * Push notifications in the app frame (mounted once, app/_layout.tsx; the phone's side is
- * src/lib/push). On a build that can get them (a development build or the APK, with its EAS
- * project id; never Expo Go on Android, never the browser preview):
- *
- * - the phone registers for the account signed in (again when another account signs in on it, when
- *   its token changes, when the app comes back to the front after the permission was given in the
- *   phone's settings), and stops just before a sign-out leaves;
- * - her settings are respected: the backend sends per group and waits for the end of her quiet
- *   hours; the phone asks its permission only when one of her groups has push on, once, and once
- *   more when she switches push on in Paramètres › Notifications;
- * - one that comes while the app is open is quiet: in the list, no banner, no sound, a toast with
- *   its sentence, the bell's number again;
- * - a tap opens its page (`data.url`, a path of the website, which the app routes the same way),
- *   also when the tap started the app.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 
@@ -49,7 +33,6 @@ const BLOCKED: Record<Exclude<PushBlocker, "web">, string> = {
     "no EAS project id (app.json extra.eas.projectId or EXPO_PUBLIC_EAS_PROJECT_ID): push notifications are off",
 };
 
-/** Whether one of her groups has push on (unknown counts as yes: on by default). */
 async function wantsPush(): Promise<boolean> {
   try {
     const settings = await unwrap(api.GET(SETTINGS_PATH));
@@ -67,7 +50,6 @@ export function PushBridge() {
   const userId = status === "signed_in" ? (user?.id ?? null) : null;
   const [N, setN] = useState<NotificationsModule | null>(null);
 
-  // the module, once (a build that gets no pushes never loads it)
   useEffect(() => {
     const blocker = pushBlockerNow();
     if (blocker) {
@@ -92,7 +74,6 @@ export function PushBridge() {
   const channelRef = useRef(channel);
   useEffect(() => {
     channelRef.current = channel;
-    // the channel's name follows the reader's language
     if (N) ensureChannel(N, channel).catch(() => undefined);
   }, [N, channel]);
 
@@ -115,12 +96,10 @@ export function PushBridge() {
     syncRef.current = sync;
   });
 
-  // the account signed in now (another account on this phone: registered again, the token moves)
   useEffect(() => {
     sync();
   }, [sync]);
 
-  // back to the front: a permission given in the phone's settings meanwhile
   useEffect(() => {
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") syncRef.current();
@@ -128,7 +107,6 @@ export function PushBridge() {
     return () => sub.remove();
   }, []);
 
-  // push switched on in Paramètres › Notifications: the permission may be asked once more
   useEffect(
     () =>
       onCallDone((call) => {
@@ -139,21 +117,17 @@ export function PushBridge() {
     [],
   );
 
-  // the sign-out: this phone stops first, with the session still valid
   useEffect(() => beforeSignOut(() => unregisterThisPhone()), []);
-  // signed out without a sign-out call (a refresh refused, an account closed): forgotten here
   useEffect(() => {
     if (status === "signed_out") forgetRegistration();
   }, [status]);
 
-  // a new token from Google / Apple: registered again
   useEffect(() => {
     if (!N) return;
     const sub = N.addPushTokenListener(() => syncRef.current());
     return () => sub.remove();
   }, [N]);
 
-  // while the app is open: quiet (the handler), a toast with its sentence, the bell's number
   useEffect(() => {
     if (!N) return;
     const sub = N.addNotificationReceivedListener((notification) => {
@@ -167,7 +141,6 @@ export function PushBridge() {
     return () => sub.remove();
   }, [N, toast, store]);
 
-  // a tap: its page (also the tap that started the app)
   useEffect(() => {
     if (!N) return;
     const open = (response: ReturnType<NotificationsModule["getLastNotificationResponse"]>) => {

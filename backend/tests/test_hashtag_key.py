@@ -1,5 +1,3 @@
-"""One key per hashtag, whatever the spelling (CAT-4)."""
-
 from app.services.catalogue.hashtags import hashtag_key
 
 

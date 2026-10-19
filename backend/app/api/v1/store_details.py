@@ -1,10 +1,3 @@
-"""A store owner's details and delivery, the public delivery quote, the store reference lists
-(build map section 1: STO-5, DLV-1, DLV-2; drawings `start-desktop`, `settings-desktop`,
-`store-desktop`). Shapes: `my_store_schemas.py`. Which store: `app/services/my_store.py`.
-Logic: `services/store_details.py` (details, store lists), `services/store_delivery.py`,
-`services/store_prefill.py` (STO-8 "Remplir depuis ma page": a proposal from the page's reading).
-"""
-
 import uuid
 from typing import Annotated
 
@@ -29,7 +22,7 @@ from app.services.store_prefill import StorePrefillService
 
 router = APIRouter(prefix="/api/v1", tags=["my store"])
 
-Pres = Annotated[Presenter, Depends(get_presenter)]  # the community's short-lived picture URLs
+Pres = Annotated[Presenter, Depends(get_presenter)]
 
 
 @router.get("/me/store/details", response_model=StoreDetailsOut, summary="My store's details")
@@ -38,7 +31,6 @@ async def get_my_store_details(
 ) -> StoreDetailsOut:
     """The store owner (verified or not: the set-up can start before verification). Empty
     fields until saved.
-
     Errors: `404 no_store`."""
     return await StoreDetailsService(session, presenter).get(user)
 
@@ -50,7 +42,6 @@ async def update_my_store_details(
     body: StoreDetailsIn, user: CurrentUser, session: DbSession, presenter: Pres
 ) -> StoreDetailsOut:
     """The store owner. Saves the fields sent (every change is logged).
-
     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
     `422 unknown_code` (with `field`), `422 too_many_hashtags`, `422 hashtag_invalid`,
     `422 phone_number_not_allowed`, `422 accusation_not_allowed` (with `field`, and `index`
@@ -83,11 +74,10 @@ async def get_my_store_prefill(user: CurrentUser, svc: Prefill) -> StorePrefillO
     and saves with `PATCH /me/store/details`. A reading older than `store_prefill_max_age_days`
     (or none) asks for a new one in the background (`refreshing`); `state: reading` = none yet,
     ask again in a minute.
-
     Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere` (a store born on
     TrustLinkTN)."""
     out = await svc.proposal(user)
-    await svc.s.commit()  # a new reading of the page may have been asked (outbox)
+    await svc.s.commit()
     return out
 
 
@@ -98,7 +88,6 @@ async def take_my_page_picture(user: CurrentUser, svc: Prefill, presenter: Pres)
     """The owner of a verified store with a page elsewhere. The page's picture (the one
     `GET /me/store/prefill` proposes) becomes a picture of mine, ready like a finished upload;
     save its id as `logo_media_id` to keep it. Taking it twice gives the same picture.
-
     Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere`,
     `404 page_picture_not_found` (no reading of the page has a picture we keep)."""
     media = await svc.take_logo(user)
@@ -120,7 +109,6 @@ async def set_my_store_delivery(
     body: StoreDeliveryIn, user: CurrentUser, session: DbSession
 ) -> StoreDeliveryOut:
     """The store owner. Replaces the whole delivery set-up (zones included).
-
     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
     `422 unknown_code` (with `field`), `422 fee_required` (the plan needs its fee: `flat` the
     flat fee, `flat_south` both fees, `per_governorate` a zone and a fee for each served
@@ -148,7 +136,6 @@ async def get_delivery_quote(
 ) -> DeliveryQuoteOut:
     """Anyone. The store's delivery to that governorate (served, fee, delay, modes). With
     `parcel_size`, the fee includes the supplement the store set for that size.
-
     Errors: `404 not_found` (no such store or no delivery set), `422 unknown_code` (with
     `field`: governorate or parcel_size)."""
     return await StoreDeliveryService(session).quote(profile_id, governorate, parcel_size)

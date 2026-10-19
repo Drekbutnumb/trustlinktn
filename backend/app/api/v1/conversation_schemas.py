@@ -1,12 +1,3 @@
-"""Shapes of the conversations (build map MSG-1…6): the list, one conversation with its stream, the
-ready replies. Routes: `conversations.py`. Logic: `app/services/conversations/`.
-
-A conversation exists only around a product (a question) or an order; its sides are the buyer and
-the store. Facts only: nothing here labels anyone. A question stays anonymous for the store (no
-nickname) until an order exists; a conversation never carries a phone number or an address (those
-stay on the order, logged).
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -23,11 +14,8 @@ Filter = Literal["all", "orders", "questions", "unread", "todo"]
 
 
 class PhotoOut(BaseModel):
-    url: str  # short-lived link, given to the two sides (and to staff) only
+    url: str
     thumb_url: str | None
-
-
-# ---------- the list ----------
 
 
 class OtherOut(BaseModel):
@@ -101,9 +89,6 @@ class ConversationPageOut(BaseModel):
     items: list[ConversationRowOut]
     next_cursor: str | None
     counts: ConversationCountsOut
-
-
-# ---------- one conversation ----------
 
 
 class StepOut(BaseModel):
@@ -222,9 +207,6 @@ class ConversationStreamOut(BaseModel):
     next_before: str | None = Field(description="pass it as `before` for the older page")
 
 
-# ---------- writing ----------
-
-
 class ConversationOpenIn(BaseModel):
     product_id: uuid.UUID | None = Field(default=None, description="a question about a product")
     order_id: uuid.UUID | None = Field(default=None, description="the conversation of an order")
@@ -238,9 +220,6 @@ class MessageIn(BaseModel):
         default=None,
         description="a ready image you uploaded (POST /media/uploads, then complete), used nowhere",
     )
-
-
-# ---------- ready replies ----------
 
 
 class ReadyReplyIn(BaseModel):

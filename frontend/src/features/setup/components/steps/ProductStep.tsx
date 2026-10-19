@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * Step 4, "Un premier produit" (drawing `sp.is4`): "Créer mon premier produit" opens the product
- * window of "Ma boutique" (build map slice 6), or "Passer pour l'instant": the store may open after
- * the first three steps (user decision 2026-10-02). The step is done once a product is published
- * (or waits for a moderator); once skipped it says "passé" and the skip button goes.
- */
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 

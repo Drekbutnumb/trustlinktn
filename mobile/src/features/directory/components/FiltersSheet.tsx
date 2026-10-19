@@ -22,11 +22,6 @@ function Row({ label, testID, children }: { label: string; testID: string; child
   );
 }
 
-/**
- * The website's two selects ("Toutes les plateformes", "Toutes les communautés") as a sheet of
- * pills: a tap filters the list at once. The communities row shows only when the communities
- * module answers. "Effacer les filtres" keeps the order, as on the website.
- */
 export function FiltersSheet({
   open,
   onClose,

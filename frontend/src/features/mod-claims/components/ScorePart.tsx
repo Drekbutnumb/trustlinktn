@@ -14,14 +14,12 @@ import { shortId } from "../data";
 import { useErrorText, useLoad } from "../hooks";
 import { Code, CopyId, DateText, ErrorLine, Label, Panel, Section } from "./bits";
 
-/** The numbers of the breakdown shown as tiles (keys of `ScoreOut.breakdown`). */
 const BREAKDOWN_TILES = [
   "independent_groups",
   "reviewed",
   "under_review",
   "under_final_review",
 ] as const;
-/** The parameters of the score version (keys of `breakdown.params`). */
 const PARAMS = ["enter", "stay", "min_reporters", "saturation", "half_life_days"] as const;
 
 function TierChip({ tier }: { tier: string }) {
@@ -43,7 +41,6 @@ function num(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-/** The weighted claims of the score (each opens its own case). */
 function weightsOf(score: TargetScore): { claim_id: string; weight: number }[] {
   const list = (score.breakdown as { claims?: unknown }).claims;
   if (!Array.isArray(list)) return [];
@@ -53,18 +50,12 @@ function weightsOf(score: TargetScore): { claim_id: string; weight: number }[] {
     .map((x) => ({ claim_id: x.claim_id as string, weight: x.weight as number }));
 }
 
-/**
- * The target's internal score (staff only: no public page ever shows the number), recomputed by
- * the API: the tier, a proposed top tier to confirm, the breakdown and its parameters, and the
- * claims that weigh in it (each opens its case).
- */
 export function ScorePart({
   claimId,
   round,
   onConfirmTier,
 }: {
   claimId: string;
-  /** A new number = load again (after confirming a tier). */
   round: number;
   onConfirmTier: (score: TargetScore) => void;
 }) {

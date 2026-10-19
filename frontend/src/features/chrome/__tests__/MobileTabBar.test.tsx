@@ -15,14 +15,12 @@ vi.mock("next/navigation", async (importOriginal) => {
   };
 });
 
-// The communities probe (`GET /community/reference`) answers from the test (see helpers).
 vi.mock("@/lib/api/reference", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/reference")>()),
   getCommunityReference: vi.fn(),
 }));
 
 beforeEach(async () => {
-  // The module is on and already detected; modules.test.tsx covers the other answers.
   await settleCommunities("on");
   nav.pathname = "/";
 });
@@ -46,7 +44,6 @@ describe("MobileTabBar", () => {
     expect(links[1]).toHaveAttribute("href", "/communities");
     expect(links[2]).toHaveAttribute("href", "/delivery");
     expect(links[2]).not.toHaveAttribute("aria-current");
-    // Every tab has its icon (decorative).
     for (const link of links) {
       const icon = link.querySelector("svg");
       expect(icon).not.toBeNull();

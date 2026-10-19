@@ -1,9 +1,3 @@
-/**
- * The order slip of a store's conversation on the phone (the website's context-slip tests): the
- * buyer's phone, once shown, is grouped like the order page's ("+216 23 510 102", isolated left to
- * right in Arabic too), never the raw E.164; "Voir la commande" opens the store's side of the order
- * through the one route helper.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -51,7 +45,6 @@ function wrap(children: ReactNode) {
   );
 }
 
-/** A store's side of an order conversation, as `GET /me/conversations/{id}` gives it. */
 const CONVERSATION = {
   id: "conv-1",
   side: "store",
@@ -98,13 +91,10 @@ beforeEach(() => {
 describe("the order slip of a store's conversation", () => {
   it("shows the buyer's phone like the order page: grouped, isolated left to right", async () => {
     await slip();
-    // masked until "Afficher"
-    expect(screen.getByTestId("conversation-phone").props.children).toBe(
-      "⁦+216 •• ••• •••⁩",
-    );
+    expect(screen.getByTestId("conversation-phone").props.children).toBe("⁦+216 •• ••• •••⁩");
     await fireEvent.press(screen.getByTestId("conversation-contact"));
     expect(await screen.findByText("⁦+216 23 510 102⁩")).toBeTruthy();
-    expect(screen.queryByText(/\+21623510102/)).toBeNull(); // never the raw E.164
+    expect(screen.queryByText(/\+21623510102/)).toBeNull();
     expect(showContact).toHaveBeenCalledWith("order-1", "phone");
     expect(screen.getByText("Route de Tunis km 4, Sfax")).toBeTruthy();
   });

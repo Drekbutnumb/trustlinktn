@@ -1,14 +1,3 @@
-"""Passwords: argon2id hashing and the sign-up strength rules.
-
-Rules (codes the client translates): at least `password_min_length` characters
-(`password_too_short`), not one of the very common passwords (`password_too_common`,
-list in data/common_passwords.txt), and not built on the user's own nickname or phone
-digits (`password_contains_personal`). No composition rules (upper/digit/symbol):
-length and "not guessable" matter more.
-
-Hashing is CPU work (~50 ms): async callers run it in a thread (`hash_password_async`).
-"""
-
 import asyncio
 from functools import cache
 from pathlib import Path
@@ -18,10 +7,8 @@ from argon2.exceptions import InvalidHashError, VerificationError
 
 from app.core.errors import ValidationFailedError
 
-MAX_LENGTH = 128  # argon2 takes anything; this only stops absurd inputs
+MAX_LENGTH = 128
 _COMMON_FILE = Path(__file__).parent / "data" / "common_passwords.txt"
-# argon2id with the library defaults (RFC 9106 low-memory profile). Changing the
-# parameters later is safe: old hashes still verify and `needs_rehash` says so.
 _hasher = PasswordHasher()
 
 
@@ -42,7 +29,6 @@ async def hash_password_async(password: str) -> str:
 
 
 def verify_password(password_hash: str | None, password: str) -> bool:
-    """True if the password matches. A missing or malformed hash never matches."""
     if not password_hash:
         return False
     try:
@@ -70,7 +56,6 @@ def check_password(
     nickname: str | None = None,
     phone_e164: str | None = None,
 ) -> None:
-    """Raise a ValidationFailedError with the rule's code, or return."""
     if len(password) < min_length:
         raise ValidationFailedError(
             f"use at least {min_length} characters", code="password_too_short"

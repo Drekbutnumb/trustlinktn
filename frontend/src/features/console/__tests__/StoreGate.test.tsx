@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The store gate (store mode + a number) reads the session: a signed-in store is never told
- * to create an account. `GET /me` (`verified_store`) says which step is left.
- */
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,13 +10,11 @@ import { LABEL_WORDS } from "./fixtures";
 import fr from "../../../../messages/fr.json";
 import { StoreGate } from "../components/ConsoleGates";
 
-// The gate links with next-intl's Link: pretend we are on the French landing page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/", useParams: () => ({ locale: "fr" }) };
 });
 
-// No network: `GET /me` (loaded by `useMe()` for a token without a profile) is answered per test.
 const getMe = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/auth")>();
@@ -37,7 +31,6 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** A signed-in demo account as `GET /me` returns it (phone already masked). */
 const ACCOUNT: AuthUser = {
   id: "5d1c0c0e-0000-4000-8000-000000000002",
   phone: "+216 •• ••• 204",
@@ -74,7 +67,6 @@ function renderGate(store: AuthStore = createAuthStore({ channel: false })) {
 const lock = () => document.querySelector("[data-viewer]") as HTMLElement;
 const linkNames = () => screen.getAllByRole("link").map((link) => link.textContent);
 
-/** The number is typed on the page it links to: it never travels in a URL (api map 2.7). */
 function expectNumberNotInLinks() {
   for (const link of screen.getAllByRole("link")) {
     const href = link.getAttribute("href") ?? "";
@@ -161,7 +153,6 @@ describe("StoreGate", () => {
     expect(linkNames()).toEqual(["Créer un compte", "Se connecter"]);
   });
 
-  /** A token without a profile (a refresh answered, `GET /me` has not): `useMe()` loads it. */
   function renderLoadingProfile() {
     const pending = deferred<AuthUser>();
     getMe.mockReturnValue(pending.promise);
@@ -177,11 +168,9 @@ describe("StoreGate", () => {
     expect(lock()).toHaveAttribute("data-viewer", "checking");
     expect(screen.queryAllByRole("link")).toEqual([]);
     expect(lock().querySelector("[aria-busy='true'] [data-slot='skeleton']")).not.toBeNull();
-    // The general two-step sentence stays: nothing is said about this account yet.
     expect(screen.getByText(/s'ouvre en deux étapes/)).toBeInTheDocument();
 
     await act(async () => {
-      // What the real `getMe()` does with the answer.
       store.setUser(VERIFIED_STORE);
       pending.resolve(VERIFIED_STORE);
       await pending.promise;

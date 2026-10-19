@@ -15,25 +15,18 @@ import { refusalOf, type Box, type ProofState, type Refusal } from "../rules";
 
 type Evidence = components["schemas"]["EvidenceOut"];
 
-/** One proof of the window: uploading, then ready (with its proposed zones and saved masks). */
 export interface Proof extends ProofState {
-  /** Local key (the evidence id changes when the kind is changed: the file is sent again). */
   key: string;
   name: string;
   mime: string;
   status: "uploading" | "ready";
-  /** The file, kept in memory to send it again with another kind. */
   file: Blob | null;
-  /** A local link to the picture while the file is in memory (revoked when it goes). */
   preview: string | null;
-  /** Zones the automatic check proposes (faces, lines with a number). */
   suggestions: SuggestedMask[];
-  /** The zones the reporter keeps hidden (saved on the evidence). */
   boxes: Box[];
   processing: string;
 }
 
-/** A file that was not added, and why ("x n'a pas été ajoutée : format / taille"). */
 export interface RefusedFile {
   key: string;
   name: string;
@@ -44,11 +37,6 @@ const POLLS = 8;
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-/**
- * The proofs of the claim window: uploads (each with its kind), removal, a new kind (the file is
- * sent again with it, its masks carried over), the proposed zones once the image is read, and the
- * reporter's masks. A refused file is named with its reason.
- */
 export function useProofs(limits: ReferenceLimits | null) {
   const [proofs, setProofs] = useState<Proof[]>([]);
   const [refused, setRefused] = useState<RefusedFile[]>([]);
@@ -70,7 +58,6 @@ export function useProofs(limits: ReferenceLimits | null) {
     setProofs((prev) => prev.map((p) => (p.key === key ? { ...p, ...change } : p)));
   }, []);
 
-  /** Asks for the proposed zones until the image is read (a few seconds after the upload). */
   const watch = useCallback(async (key: string, id: string) => {
     for (let i = 0; i < POLLS && alive.current; i++) {
       await wait(i === 0 ? 1200 : 2000);
@@ -102,7 +89,6 @@ export function useProofs(limits: ReferenceLimits | null) {
     ]);
   }, []);
 
-  /** Adds files, each sent with the kind `kindFor` picks for its type. */
   const add = useCallback(
     async (files: readonly File[], kindFor: (mime: string) => string) => {
       for (const file of files) {
@@ -160,10 +146,6 @@ export function useProofs(limits: ReferenceLimits | null) {
     });
   }, []);
 
-  /**
-   * Another kind for a proof: the file goes again with that kind (an evidence keeps the kind it
-   * was sent with), the masks drawn on it follow. Resolves false when it could not be sent.
-   */
   const changeKind = useCallback(
     async (key: string, kind: string): Promise<boolean> => {
       const p = current.current.find((x) => x.key === key);
@@ -172,7 +154,6 @@ export function useProofs(limits: ReferenceLimits | null) {
       try {
         let source = p.file;
         if (!source) {
-          // A proof resumed from a draft: its file comes back from storage first.
           const view = await viewEvidence(p.id);
           const response = await fetch(view.url);
           if (!response.ok) throw new Error(`file not readable (${response.status})`);
@@ -197,7 +178,6 @@ export function useProofs(limits: ReferenceLimits | null) {
     [patch, watch],
   );
 
-  /** "Terminé": the zones kept hidden on this proof (a moderator still checks them). */
   const saveMasks = useCallback(
     async (key: string, boxes: Box[]) => {
       const p = current.current.find((x) => x.key === key);
@@ -208,7 +188,6 @@ export function useProofs(limits: ReferenceLimits | null) {
     [patch],
   );
 
-  /** A draft's proofs, back in the list (their names and the masking already done). */
   const restore = useCallback(
     (evidence: readonly Evidence[], names: Record<string, string>, reviewed: readonly string[]) => {
       setProofs(
@@ -234,10 +213,6 @@ export function useProofs(limits: ReferenceLimits | null) {
     [watch],
   );
 
-  /**
-   * Files kept in "Mes preuves" join the proofs as they are (the same evidence, no re-upload);
-   * one already in the list is not added twice.
-   */
   const addKept = useCallback(
     (evidence: readonly Evidence[], names: Record<string, string> = {}) => {
       const known = new Set(current.current.map((p) => p.id));

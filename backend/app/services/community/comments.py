@@ -1,21 +1,3 @@
-"""Comments and replies (nested up to depth 8), the comment tree, accepted answers.
-
-- Create: on a visible post of a non-archived community; a reply's parent must be a
-  visible comment of the same post. Optional pictures (and one PDF: COM-6) and posting as
-  your verified store (like posts). Text goes through filters; safety limits apply.
-- Mentions (COM-6): store links and @handles of verified stores (like posts), and @nicknames
-  of active members, kept on the comment; a mentioned member is told (community.mention).
-- Followers of the post are told of a new reply (community.followed_reply, follows.py).
-- Counters: post.comment_count = visible comments, comment.reply_count = visible direct
-  replies; both kept by apply_comment_status (moderation uses it too). The post's score
-  and last activity move with each comment.
-- Notifications: a comment on your post, a reply to your comment, your answer accepted.
-- Tree: top-level comments paginated (the reported store's own replies under a shared
-  dispute first, then the animateur's pin, then the accepted answer), their replies
-  loaded in one recursive query. Removed comments with replies stay as placeholders.
-- Outbox: community.comment_created {comment_id}.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -44,7 +26,7 @@ from app.services.settings import get_setting
 
 KIND_MENTION = "community.mention"
 
-MAX_DEPTH = 8  # also a DB check constraint
+MAX_DEPTH = 8
 Sort = Literal["best", "new", "old"]
 
 
@@ -71,8 +53,6 @@ async def apply_comment_status(
     reason: str | None = None,
     weights: Weights | None = None,
 ) -> bool:
-    """visible | hidden | removed, keeping post.comment_count, the parent's reply_count,
-    both scores and the accepted answer right. Returns False when nothing changed."""
     if status not in ("visible", "hidden", "removed"):
         raise ValueError(f"unknown status: {status}")
     before = comment.status
@@ -116,11 +96,7 @@ class CommentService:
             self._weights = await load_weights(self.s)
         return self._weights
 
-    # ---------- read ----------
-
     async def get(self, comment_id: uuid.UUID, viewer: User | None) -> Comment:
-        """A comment of a post the viewer may see (non-visible comments come back as
-        placeholders from the presenter)."""
         comment = await self.s.get(Comment, comment_id)
         if comment is None:
             raise NotFoundError("comment not found", code="comment_not_found")
@@ -141,21 +117,15 @@ class CommentService:
         cursor: str | None = None,
         limit: int = 20,
     ) -> tuple[list[Comment], list[Comment], str | None]:
-        """(top-level comments of this page, all their replies, next cursor). The
-        accepted answer comes first on the first page (best sort)."""
         roots_q: Select = select(Comment).where(
             Comment.post_id == post.id, Comment.parent_id.is_(None), self._shown(viewer)
         )
         pinned: list[Comment] = []
-        # Under a post that shares a dispute, the reported store's own replies come first, whatever
-        # the sort (COM-3).
         store_replies = await self.store_replies(post, viewer)
         if store_replies:
             roots_q = roots_q.where(Comment.id.not_in([c.id for c in store_replies]))
             if cursor is None:
                 pinned.extend(store_replies)
-        # Then the reply the community's animateur pinned (one per post), whatever the sort;
-        # then the accepted answer (best sort).
         pin = await self.s.scalar(
             select(Comment).where(
                 Comment.post_id == post.id,
@@ -164,7 +134,7 @@ class CommentService:
                 Comment.status == "visible",
             )
         )
-        hidden = await hidden_user_ids(self.s, viewer)  # accounts she hides (ACC-7)
+        hidden = await hidden_user_ids(self.s, viewer)
         if pin is not None:
             roots_q = roots_q.where(Comment.id != pin.id)
             if cursor is None and pin not in store_replies and pin.author_user_id not in hidden:
@@ -196,10 +166,6 @@ class CommentService:
         return roots, await self.descendants([c.id for c in roots], viewer, sort), next_cursor
 
     async def store_replies(self, post: Post, viewer: User | None = None) -> list[Comment]:
-        """Under a post that shares a dispute: the top-level replies the reported store wrote
-        as the store (a delivery company: its official representatives), oldest first, at most
-        community_dispute_store_replies_pinned (leaving out an account the viewer hides, ACC-7).
-        None for any other post."""
         sides = (await sides_of(self.s, [post])).get(post.id)
         if sides is None:
             return []
@@ -231,8 +197,6 @@ class CommentService:
     async def descendants(
         self, root_ids: list[uuid.UUID], viewer: User | None, sort: Sort = "best"
     ) -> list[Comment]:
-        """Every reply under these comments (one recursive query), shallow levels first,
-        each level in display order; capped by community_tree_max_replies."""
         if not root_ids:
             return []
         cap = int(await get_setting(self.s, "community_tree_max_replies"))
@@ -250,9 +214,6 @@ class CommentService:
 
     @staticmethod
     def _shown(viewer: User | None):
-        """Visible comments, own ones, and non-visible ones that still have replies
-        (placeholders), leaving out what an account the viewer hides wrote (ACC-7: the replies
-        under it are not loaded either). Staff see everything."""
         if active_staff(viewer):
             return Comment.id.is_not(None)
         conds = [Comment.status == "visible", Comment.reply_count > 0]
@@ -264,8 +225,6 @@ class CommentService:
                 )
             )
         return and_(or_(*conds), not_hidden(Comment.author_user_id, viewer))
-
-    # ---------- write ----------
 
     async def _open_post(self, post_id: uuid.UUID) -> Post:
         post = await self.s.get(Post, post_id, with_for_update=True, populate_existing=True)
@@ -338,7 +297,7 @@ class CommentService:
             rescore_comment(parent, weights)
 
         payload = {"post_id": str(post.id), "comment_id": str(comment.id)}
-        told: set[uuid.UUID] = {user.id}  # one notification per person for one comment
+        told: set[uuid.UUID] = {user.id}
         if parent is not None and parent.author_user_id != user.id:
             await notify_user(
                 self.s, parent.author_user_id, "community.reply", payload, actor_id=user.id
@@ -360,9 +319,6 @@ class CommentService:
         return comment
 
     async def _checked_mentions(self, body: str) -> list[dict[str, Any]]:
-        """The text rules (no number, no label word), then who the reply names: verified stores
-        (links, @handles) like a post, and active members (@nickname). A handle that is a
-        verified store is never also read as a member."""
         check = await filters.ensure_allowed(self.s, body=body)
         stores = check.mentions
         handles = [str(m["handle"]) for m in stores if m.get("handle")]
@@ -376,8 +332,6 @@ class CommentService:
         skip: set[uuid.UUID],
         actor_id: uuid.UUID,
     ) -> set[uuid.UUID]:
-        """Tells the members a reply names (once each, never the writer or anyone already told
-        for this comment); who was told (a member who hides the writer is not told, ACC-7)."""
         told: set[uuid.UUID] = set()
         for m in mentions:
             if m.get("kind") != "member":
@@ -404,8 +358,6 @@ class CommentService:
             comment.body = body
             comment.mentions = mentions or None
             comment.edited_at = datetime.now(UTC)
-            # Members named for the first time by the edit are told (the writer, and the ones
-            # the first text already named, are not).
             await self._tell_mentioned(
                 [m for m in mentions if str(m.get("user_id")) not in before],
                 {"post_id": str(comment.post_id), "comment_id": str(comment.id)},
@@ -421,7 +373,6 @@ class CommentService:
         return comment
 
     async def delete(self, user: User, comment_id: uuid.UUID) -> Comment:
-        """Soft delete by the author (replies stay; it becomes a placeholder)."""
         comment = await self.s.get(
             Comment, comment_id, with_for_update=True, populate_existing=True
         )
@@ -438,11 +389,7 @@ class CommentService:
             )
         return comment
 
-    # ---------- accepted answer (question posts) ----------
-
     async def accept(self, user: User, post_id: uuid.UUID, comment_id: uuid.UUID | None) -> Post:
-        """The post's author marks the best answer (None = unmark). The commenter is
-        notified."""
         post = await self.s.get(Post, post_id, with_for_update=True, populate_existing=True)
         if post is None or post.status != "visible":
             raise NotFoundError("post not found", code="post_not_found")
@@ -474,12 +421,9 @@ class CommentService:
         await self.s.flush()
         return post
 
-    # ---------- lists ----------
-
     async def mine(
         self, user: User, cursor: str | None, limit: int
     ) -> tuple[list[Comment], str | None]:
-        """Your comments, newest first (the ones you deleted are left out)."""
         stmt: Select = select(Comment).where(
             Comment.author_user_id == user.id,
             not_(and_(Comment.status == "removed", Comment.removed_by == user.id)),

@@ -12,13 +12,8 @@ import { Empty, More, num, obj, str, type Any } from "./parts";
 import { storePosts } from "../../api";
 import { usePages, type ListPage } from "../../hooks";
 
-/** Where the store writes a post: the community composer in its store mode. */
 export const COMPOSE_STORE_HREF = `${ROUTES.home}?feed=community&compose=store`;
 
-/**
- * "Publications": the store's posts, newest first, a page at a time. Its owner (her own view)
- * sees "Écrire" (the composer as the store) and her raw numbers under each post.
- */
 export function PostsTab({ profileId, owner }: { profileId: string; owner: boolean }) {
   const t = useTranslations("store.posts");
   const format = useFormatter();

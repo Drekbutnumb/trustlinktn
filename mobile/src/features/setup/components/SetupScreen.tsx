@@ -1,15 +1,3 @@
-/**
- * The new-store page on the phone (`/setup`; website frontend/src/features/setup, drawing
- * start-desktop, api map 6.1). Three stages on one line:
- * 1. verify: the locked hero, the closed shop front, the locked tiles, what a buyer can already
- *    do, and the verification sheet (a code on the page elsewhere, or the e-mail code of a store
- *    born here);
- * 2. prepare: "Mise en route" (the four steps, one open at a time), the shutter rising with each
- *    step done, the live copy of the page, and "Lever le rideau" as the sticky main action;
- * 3. open: the seal, the link and its QR code to share, how a first order goes.
- * The data is the website's hook (`useStoreSetup`, synced): drafts saved by themselves a moment
- * after each change, the same rules. Pull to refresh reads where the store stands again.
- */
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
@@ -55,17 +43,14 @@ import { SetupCard } from "./steps/SetupCard";
 import { Unlocks } from "./window/screens";
 import { VerifySheet } from "./window/VerifySheet";
 
-/** While the store's page is being read and the sheet is closed, how often the page asks again. */
 const CHECK_POLL_MS = 3000;
 
-/** The page for a signed-in account only (a visitor is asked to sign in). */
 export function SetupScreen() {
   const { isSignedIn, loading } = useMe();
   if (isSignedIn) return <SetupPage />;
   return <SignedOut loading={loading} />;
 }
 
-/** The title row: back, the store's logo and name, its state chip under them. */
 function TopBar({ title, lead, end }: { title: string; lead?: ReactNode; end?: ReactNode }) {
   const ta = useTranslations("app.setup");
   return (
@@ -128,7 +113,6 @@ function SetupPage() {
   const { load, details, delivery, refresh, openStore, retry } = setup;
   const state = load.status === "ready" ? load.store.verification.state : null;
 
-  // Verified, however it happened (the sheet, a moderator, the e-mail link): the frame follows.
   const meVerified = me.me?.verified_store === true;
   const reloadMe = me.reload;
   const reloadCounters = counters.reload;
@@ -138,7 +122,6 @@ function SetupPage() {
     void reloadCounters().catch(() => undefined);
   }, [state, meVerified, reloadMe, reloadCounters]);
 
-  // The page is being read and the sheet is closed: the screen follows the check by itself.
   useEffect(() => {
     if (state !== "checking" || sheetOpen) return;
     const id = setInterval(() => void refresh().catch(() => undefined), CHECK_POLL_MS);
@@ -154,7 +137,6 @@ function SetupPage() {
     try {
       await refresh();
     } catch {
-      // the last state stays on screen
     } finally {
       setRefreshing(false);
     }
@@ -317,8 +299,6 @@ function SetupPage() {
           {stage === 3 ? <OpenView store={store} name={name} /> : null}
         </ScrollView>
 
-        {/* Mounted whatever the stage: once verified it shows its seal, and "Passer à la mise en
-            route" closes it on the set-up. */}
         <VerifySheet
           store={store}
           details={details}
@@ -332,8 +312,6 @@ function SetupPage() {
     </TintProvider>
   );
 }
-
-/* ---------------------------------------------------------------- the sticky main action */
 
 function Footer({
   stage,

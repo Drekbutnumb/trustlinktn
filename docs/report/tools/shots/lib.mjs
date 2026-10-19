@@ -1,6 +1,3 @@
-// Shared helpers for the report's screenshots: the website (light and dark) and the phone app (light and dark),
-// captured from the running e2e copy with Playwright's Chromium from the frontend.
-// Website http://127.0.0.1:3100 (production build), app http://localhost:8081 (Expo web), API http://127.0.0.1:8001.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,7 +13,6 @@ export const API = process.env.API_ORIGIN ?? "http://127.0.0.1:8001";
 export const OUT = join(here, "../../figures/screens");
 mkdirSync(OUT, { recursive: true });
 
-/** The file a shot is saved to: `<name>.png`, `<name>-dark.png`, `<name>-app.png`, `<name>-app-dark.png`. */
 export function outFile(name, { theme = "light", device = "web" } = {}) {
   const parts = [name];
   if (device === "app") parts.push("app");
@@ -33,10 +29,6 @@ async function loginAs(request, key, client) {
   return res.json();
 }
 
-/**
- * A website page at 1440 x 900 (2x pixels), French, in `theme`, signed in as `persona` (or signed out).
- * The theme is written before any script runs, so the page never flashes the other one.
- */
 export async function webPage(browser, { theme = "light", persona = null, width = 1440, height = 900 } = {}) {
   const context = await browser.newContext({
     baseURL: WEB,
@@ -51,7 +43,6 @@ export async function webPage(browser, { theme = "light", persona = null, width 
       window.localStorage.setItem("tl-theme", t);
     } catch {}
   }, theme);
-  // Link prefetches of pages that redirect can loop under automation: a capture never needs them.
   await context.route("**/*", (route) => {
     const h = route.request().headers();
     if (h["next-router-prefetch"] === "1") return route.abort();
@@ -73,10 +64,6 @@ export async function webPage(browser, { theme = "light", persona = null, width 
   return { context, page };
 }
 
-/**
- * A phone app page at 375 x 812 (2x pixels, touch), in `theme` and `locale`, signed in as `persona` (or signed out),
- * its guide closed. The dev-only "Comptes de démo" box never shows (hideDevPanels).
- */
 export async function appPage(browser, { theme = "light", persona = null, locale = "fr" } = {}) {
   const context = await browser.newContext({
     baseURL: APP,
@@ -113,12 +100,10 @@ export async function appPage(browser, { theme = "light", persona = null, locale
   return { context, page };
 }
 
-/** A token for API reads (ids that change with each seed: orders, cases, posts). */
 export async function token(request, persona, client = "web") {
   return (await loginAs(request, persona, client)).access_token;
 }
 
-/** Waits for the fonts, the images and a quiet network, then lets motion end. */
 export async function settle(page, ms = 700) {
   await page.waitForLoadState("domcontentloaded");
   try {
@@ -131,20 +116,17 @@ export async function settle(page, ms = 700) {
   await page.waitForTimeout(ms);
 }
 
-/** Hides dev-only helpers that must never appear in the report (the app's demo accounts box). */
 export async function hideDevPanels(page, selectors = []) {
   const css = selectors.map((s) => `${s}{display:none!important}`).join("\n");
   if (css) await page.addStyleTag({ content: css });
 }
 
-/** Saves a shot: the whole viewport, a clip `{x, y, width, height}` in CSS pixels, or one element. */
 export async function shot(page, file, { clip = null, locator = null } = {}) {
   if (locator) await locator.screenshot({ path: file, animations: "disabled" });
   else await page.screenshot({ path: file, clip: clip ?? undefined, animations: "disabled" });
   return file;
 }
 
-/** Runs `fn(theme)` for the light then the dark theme, each in its own fresh context. */
 export async function bothThemes(fn) {
   const done = [];
   for (const theme of ["light", "dark"]) done.push(await fn(theme));

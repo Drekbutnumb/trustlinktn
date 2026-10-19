@@ -1,12 +1,3 @@
-"""Response and request models of the Marché API (market.py, market_comments.py, market_alerts.py).
-
-The product card is in market_card_schemas.py (shared with community posts). Names start with
-`Market` so they never clash with the store-side `Product…` models.
-
-Wording: facts only (stock, price, delivery, evidence tier), never labels. No money passes through
-the site: a total is what is given to the delivery person.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -25,10 +16,8 @@ from app.api.v1.market_card_schemas import (
     MarketTermsOut,
 )
 
-__all__ = ["MarketAsPicturedOut"]  # defined with the card (the card carries it too)
+__all__ = ["MarketAsPicturedOut"]
 from app.api.v1.my_store_schemas import Labels
-
-# ---------- list, recent, search ----------
 
 
 class MarketPageOut(BaseModel):
@@ -46,7 +35,7 @@ class MarketRecentOut(BaseModel):
 
 class MarketSideStoreOut(BaseModel):
     name: str
-    slug: str | None  # the store page: /stores/<slug>
+    slug: str | None
 
 
 class MarketSideProductOut(BaseModel):
@@ -60,14 +49,14 @@ class MarketSideQuestionOut(BaseModel):
 
     product: MarketSideProductOut
     asked_at: datetime
-    answered: bool  # the store answered it (the answer is in the product's thread)
+    answered: bool
 
 
 class MarketSideOut(BaseModel):
     """The Marché's right column, for me alone: my last questions and the products I opened."""
 
-    questions: list[MarketSideQuestionOut]  # my last product questions, newest first
-    recent: list[MarketCardOut]  # the last distinct products I opened, newest first
+    questions: list[MarketSideQuestionOut]
+    recent: list[MarketCardOut]
 
 
 class MarketGovernorateIn(BaseModel):
@@ -83,15 +72,13 @@ class MarketGovernorateOut(BaseModel):
 class MarketUnderstoodOut(BaseModel):
     """What the search understood in the words (facts about the query, shown as removable chips)."""
 
-    price_max: Decimal | None = None  # "moins de 100", "< 100", "taht 100"
-    price_min: Decimal | None = None  # "plus de 50", "à partir de 50"
-    size: str | None = None  # a size code: "taille M", "xl", "pointure 42"
-    colour: str | None = None  # a colour code: "rouge", "a7mar", "أحمر"
-    category: str | None = None  # a category code: "beauté", "fashion"
-    # The hashtag keys among the words that some product (or store) carries: "kattan" and "كتان"
-    # both give "lin". Spellings of one hashtag meet in one key.
+    price_max: Decimal | None = None
+    price_min: Decimal | None = None
+    size: str | None = None
+    colour: str | None = None
+    category: str | None = None
     hashtags: list[str] = Field(default_factory=list)
-    words: list[str] = Field(default_factory=list)  # the other words, as typed (lowercase)
+    words: list[str] = Field(default_factory=list)
 
 
 class MarketSearchStoreOut(BaseModel):
@@ -148,7 +135,6 @@ class MarketPhotoSearchIn(BaseModel):
 
 
 class MarketPhotoMatchOut(BaseModel):
-    # identical (the same file) | same_photo (the same photo, resized or recompressed)
     match: str
     product: MarketCardOut
 
@@ -160,20 +146,16 @@ class MarketPhotoSearchOut(BaseModel):
     items: list[MarketPhotoMatchOut]
 
 
-# ---------- the product page ----------
-
-
 class MarketProductPhotoOut(MarketPhotoOut):
-    # Where else this exact photo was seen (store photos): a fact, never a verdict.
     facts: MediaFactsOut | None = None
 
 
 class MarketAxisValueOut(BaseModel):
     code: str
     name: Labels
-    hex: str | None  # colours only
+    hex: str | None
     in_stock: bool
-    low_stock: bool  # "plus que 2": in stock, with `product_low_stock` or less left
+    low_stock: bool
 
 
 class MarketAxisOut(BaseModel):
@@ -181,7 +163,7 @@ class MarketAxisOut(BaseModel):
 
     code: str
     name: Labels
-    kind: str  # colour | size | list
+    kind: str
     values: list[MarketAxisValueOut]
 
 
@@ -199,7 +181,7 @@ class MarketVariantOut(BaseModel):
     options: dict[str, str]
     in_stock: bool
     low_stock: bool
-    price: Decimal | None  # a price of its own, rare
+    price: Decimal | None
 
 
 class MarketFactOut(BaseModel):
@@ -226,11 +208,11 @@ class MarketBuyerPhotoOut(BaseModel):
     """ "Les acheteurs": a photo a buyer took of what she received (a photo of her review, shown
     only once a moderator checked its masking), next to what was announced."""
 
-    url: str  # short-lived link
+    url: str
     thumb_url: str | None
-    author: str | None  # the reviewer's public nickname
-    received_on: date | None  # the Tunis day she received the order
-    as_described: bool | None  # her "comme annoncé ?"; null for the older shape
+    author: str | None
+    received_on: date | None
+    as_described: bool | None
 
 
 class MarketStoreNumbersOut(BaseModel):
@@ -260,35 +242,28 @@ class MarketProductOut(BaseModel):
     type_code: str | None
     condition_code: str
     warranty_months: int | None
-    warranty_by: str | None  # store | maker
+    warranty_by: str | None
     parcel_size_code: str
     photos: list[MarketProductPhotoOut]
     axes: list[MarketAxisOut]
     free_option: MarketFreeOptionOut | None
     variants: list[MarketVariantOut]
     sold_out: bool
-    # false while the store is paused (or closed): the window shows the product, no basket, no order
     orderable: bool
-    # false when the store turned public questions off: the window offers a private question (the
-    # conversation around a product); a question under the product answers `403
-    # public_questions_off`
     public_questions: bool
     facts: list[MarketFactOut]
     extra_lines: list[MarketExtraLineOut]
     size_guide: dict[str, Any] | None
-    hashtags: list[str]  # search keys: a click on one searches the Marché
+    hashtags: list[str]
     price_history: list[MarketPriceHistoryOut]
     delivery: MarketDeliveryOut | None
-    terms: MarketTermsOut  # preparation, free delivery, exchange, the store's own modes
+    terms: MarketTermsOut
     store: MarketProductStoreOut
     as_pictured: MarketAsPicturedOut
-    # "Les acheteurs": checked photos of buyers who received it, newest first (at most
-    # `market_buyer_photos_max`)
     buyer_photos: list[MarketBuyerPhotoOut] = Field(default_factory=list)
-    # every photo is an original the store registered (the same rule as the card's `originals`)
     originals: bool = False
     comments: int
-    others: list[MarketCardOut]  # other products of the same store (at most 6)
+    others: list[MarketCardOut]
     viewer: MarketCardViewerOut
     published_at: datetime | None
 
@@ -298,20 +273,15 @@ class MarketSaveOut(BaseModel):
     saved: bool
 
 
-# ---------- the thread under a product ----------
-
-
 class MarketCommentAuthorOut(BaseModel):
     """Who wrote it: a member's public nickname, or the store (it answers as the store, in its
     colour). Never a phone number."""
 
     kind: Literal["user", "store"]
     display_name: str
-    user_id: uuid.UUID | None = None  # kind=user
-    # kind=user: the public nickname when it is the name shown (her profile: /profile/<nickname>);
-    # null when the name shown is a pseudonym
+    user_id: uuid.UUID | None = None
     nickname: str | None = None
-    store_profile_id: uuid.UUID | None = None  # kind=store
+    store_profile_id: uuid.UUID | None = None
     store_slug: str | None = None
 
 
@@ -319,7 +289,7 @@ class MarketOrderedOut(BaseModel):
     """ "A commandé · reçue le 21/09": a fact next to the comment of someone who ordered this
     product and received it (a finished order); null on everyone else's."""
 
-    received_at: date | None = None  # the Tunis day of her latest received order of it
+    received_at: date | None = None
 
 
 class MarketCommentCountsOut(BaseModel):
@@ -334,7 +304,7 @@ class MarketCommentViewerOut(BaseModel):
 
 
 class MarketCommentFlagsOut(BaseModel):
-    pay_first: bool = False  # a store's message that asks to be paid before delivery
+    pay_first: bool = False
 
 
 class MarketCommentOut(BaseModel):
@@ -349,13 +319,11 @@ class MarketCommentOut(BaseModel):
     author: MarketCommentAuthorOut | None
     media: list[MediaOut] = Field(default_factory=list)
     flags: MarketCommentFlagsOut = Field(default_factory=MarketCommentFlagsOut)
-    # "pay_first": the message asks to be paid before delivery: the app shows a warning under it.
-    # The message stays (it is never blocked).
     warning: Literal["pay_first"] | None = None
     ordered: MarketOrderedOut | None = None
     counts: MarketCommentCountsOut
     viewer: MarketCommentViewerOut
-    status: str  # visible | hidden | removed
+    status: str
     created_at: datetime
     edited_at: datetime | None
     replies: list["MarketCommentOut"] = Field(default_factory=list)
@@ -364,7 +332,7 @@ class MarketCommentOut(BaseModel):
 class MarketCommentTabsOut(BaseModel):
     all: int
     questions: int
-    buyers: int  # top-level comments of people who ordered it and received it
+    buyers: int
 
 
 class MarketCommentsOut(BaseModel):
@@ -391,11 +359,7 @@ class MarketCommentReactionOut(BaseModel):
     comment_id: uuid.UUID
     counts: MarketCommentCountsOut
     viewer: MarketCommentViewerOut
-    # this vote counts (not your own comment, not a brand-new account, not a repeat device)
     counted: bool
-
-
-# ---------- "me prévenir quand il revient" ----------
 
 
 class MarketAlertIn(BaseModel):

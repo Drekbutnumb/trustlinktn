@@ -1,16 +1,3 @@
-"""Who may post, comment and react right now, and how often.
-
-- Suspended accounts can't do anything here.
-- Posting pause: content removed by moderators `community_removals_to_pause` times
-  within `community_removal_window_days` pauses posting and commenting for
-  `community_pause_days` after the last removal (reactions stay allowed). Computed from
-  the content itself: nothing to store, lifts itself, restoring content lifts it too.
-- Rate limits per hour and per day for each action (settings), stricter for accounts
-  younger than `community_new_account_days`. Staff have no rate limits.
-
-Counters live in Redis (fixed windows); a refused attempt is not counted.
-"""
-
 import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -32,7 +19,6 @@ Action = Literal["post", "comment", "reaction"]
 ACTIONS: tuple[Action, ...] = ("post", "comment", "reaction")
 _PLURAL = {"post": "posts", "comment": "comments", "reaction": "reactions"}
 _WINDOWS = {"hour": 3600, "day": 86_400}
-# Actions a posting pause stops (reacting stays allowed).
 PAUSED_ACTIONS = {"post", "comment"}
 
 
@@ -68,11 +54,11 @@ class CommunityRateLimitedError(RateLimitedError):
 @dataclass
 class ActionLimits:
     action: str
-    per_hour: int | None  # None = no limit (staff)
+    per_hour: int | None
     per_day: int | None
     used_hour: int = 0
     used_day: int = 0
-    retry_after_seconds: int | None = None  # set when a limit is reached
+    retry_after_seconds: int | None = None
 
     @property
     def allowed(self) -> bool:
@@ -84,7 +70,6 @@ class PostingStatus:
     can_post: bool
     can_comment: bool
     can_react: bool
-    # Why posting is refused: account_suspended | posting_paused | rate_limited
     reason: str | None
     paused_until: datetime | None
     new_account: bool
@@ -101,7 +86,6 @@ async def _suspended(session: AsyncSession, user: User) -> bool:
 
 
 async def paused_until(session: AsyncSession, user: User) -> datetime | None:
-    """End of the current posting pause, or None."""
     needed = int(await get_setting(session, "community_removals_to_pause"))
     if needed <= 0:
         return None
@@ -113,7 +97,7 @@ async def paused_until(session: AsyncSession, user: User) -> datetime | None:
             model.author_user_id == user.id,
             model.status == "removed",
             model.removed_by.is_not(None),
-            model.removed_by != model.author_user_id,  # not deleted by the author
+            model.removed_by != model.author_user_id,
             model.removed_at >= since,
         )
 
@@ -134,7 +118,6 @@ async def _new_account_until(session: AsyncSession, user: User) -> datetime | No
 
 
 async def _limits(session: AsyncSession, user: User, action: str) -> tuple[int, int] | None:
-    """(per hour, per day) for this user, None for staff."""
     if is_staff(user):
         return None
     hour = int(await get_setting(session, f"community_{_PLURAL[action]}_per_hour"))
@@ -146,8 +129,6 @@ async def _limits(session: AsyncSession, user: User, action: str) -> tuple[int, 
 
 
 async def check_posting(session: AsyncSession, redis: Redis, user: User, action: Action) -> None:
-    """Raises AccountSuspendedError, PostingPausedError or CommunityRateLimitedError
-    (429 with retry_after_seconds); otherwise counts the action."""
     if action not in ACTIONS:
         raise ValueError(f"unknown action: {action}")
     if await _suspended(session, user):
@@ -166,7 +147,7 @@ async def check_posting(session: AsyncSession, redis: Redis, user: User, action:
     counts = results[0::2]
     for key, window, count, limit in zip(keys, _WINDOWS, counts, limits, strict=True):
         if count > limit:
-            async with redis.pipeline(transaction=True) as pipe:  # refused: not counted
+            async with redis.pipeline(transaction=True) as pipe:
                 for k in keys:
                     pipe.decr(k)
                 await pipe.execute()
@@ -175,8 +156,6 @@ async def check_posting(session: AsyncSession, redis: Redis, user: User, action:
 
 
 async def posting_status(session: AsyncSession, redis: Redis, user: User) -> PostingStatus:
-    """What the composer shows: can I post now, until when paused, limits left.
-    Read-only (counts nothing)."""
     suspended = await _suspended(session, user)
     paused = None if suspended else await paused_until(session, user)
     new_until = await _new_account_until(session, user)

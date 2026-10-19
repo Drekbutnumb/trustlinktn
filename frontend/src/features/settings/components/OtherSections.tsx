@@ -17,12 +17,6 @@ import { WhoLooked } from "./WhoLooked";
 
 type Switches = { show_finished_orders?: boolean; show_governorate?: boolean };
 
-/**
- * Confidentialité. A buyer: what the public may see of her (her two profile switches, off at
- * first), who looked at her record (her profile). A store: its number without a click, public
- * questions, what never hides. Both: the accounts she no longer wants to see, "Mes données", and
- * the sensitive zone (delete the account / close the store).
- */
 export function PrivacySection({ isStore }: { isStore: boolean }) {
   return isStore ? <StorePrivacy /> : <BuyerPrivacy />;
 }
@@ -113,10 +107,6 @@ function BuyerPrivacy() {
   );
 }
 
-/**
- * Aide: the help topics (rules-based: they answer even when the AI is off). A topic opens its
- * answer, with the pages it points to when the website has them.
- */
 export function HelpSection() {
   const t = useTranslations("settings.help");
   const th = useTranslations("settings.help2");

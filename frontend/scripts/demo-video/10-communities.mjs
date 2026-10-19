@@ -1,6 +1,3 @@
-// Scene 10: communities: a post read signed out, and an accusation blocked with "file a claim" instead
-// (demo-script steps 12, 13 and 24). Personas: signed out, then buyer_karim.
-// Read at run time: GET /feed -> the question with an accepted answer about Chic Store.
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {

@@ -1,19 +1,3 @@
-"""Who is a party to a claim.
-
-- claimant: filed it
-- respondent: owns the exact target:
-  - the user's own verified phone, or a phone-based wallet (D17, Flouci...) of that
-    phone (deterministic payment_handle_phone link);
-  - a store profile: the owner of the ownership period the claim was filed in. A sold
-    store's earlier claims stay with the previous owner; claims filed before any
-    verification go to the first owner. The current owner needs a valid period;
-    a previous owner keeps their claims after a transfer (ended_reason new_owner);
-  - a delivery company the user officially represents (every active representative
-    is on the same side).
-Only the exact target counts, never the whole cluster: a wrong graph link must not
-give someone access to another person's claims.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -30,7 +14,6 @@ WALLET_EDGE = "payment_handle_phone"
 
 
 def owned_profile_identifiers(user_id: uuid.UUID):
-    """Identifier ids of store profiles the user currently owns (subquery)."""
     return (
         select(Profile.identifier_id)
         .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
@@ -45,8 +28,6 @@ def owned_profile_identifiers(user_id: uuid.UUID):
 def _responsible_period(
     periods: list[OwnershipPeriod], filed_at: datetime
 ) -> OwnershipPeriod | None:
-    """The period a claim belongs to: the last one started before it was filed,
-    else (filed before any verification) the first one."""
     if not periods:
         return None
     before = [p for p in periods if p.started_at <= filed_at]
@@ -72,7 +53,6 @@ async def _store_respondent(session: AsyncSession, claim: Claim) -> uuid.UUID | 
 
 
 async def respondent_user_ids(session: AsyncSession, claim: Claim) -> list[uuid.UUID]:
-    """Every user who answers for the claim's target (usually one)."""
     target_type = await session.scalar(
         select(Identifier.type_code).where(Identifier.id == claim.target_identifier_id)
     )
@@ -82,7 +62,7 @@ async def respondent_user_ids(session: AsyncSession, claim: Claim) -> list[uuid.
                 select(User.id).where(User.phone_identifier_id == claim.target_identifier_id)
             )
         )
-    if target_type == "payment_handle":  # a wallet on a phone number: that number's owner
+    if target_type == "payment_handle":
         t = claim.target_identifier_id
         return list(
             await session.scalars(
@@ -108,7 +88,7 @@ async def respondent_user_ids(session: AsyncSession, claim: Claim) -> list[uuid.
     if target_type == "profile":
         owner = await _store_respondent(session, claim)
         return [owner] if owner else []
-    if target_type == "carrier" and claim.carrier_code:  # official representatives
+    if target_type == "carrier" and claim.carrier_code:
         return list(
             await session.scalars(
                 select(CarrierRepresentative.user_id).where(
@@ -123,9 +103,6 @@ async def respondent_user_ids(session: AsyncSession, claim: Claim) -> list[uuid.
 async def respondent_user_ids_many(
     session: AsyncSession, claims: list[Claim]
 ) -> dict[uuid.UUID, list[uuid.UUID]]:
-    """`respondent_user_ids` for many claims at once (the same answer for each, by claim id): one
-    query for the targets' types, then one per kind of target present (a wallet, rare, is asked
-    one at a time). A list of claims no longer costs two or three queries a claim."""
     out: dict[uuid.UUID, list[uuid.UUID]] = {}
     if not claims:
         return out
@@ -141,7 +118,7 @@ async def respondent_user_ids_many(
         kind: {t for t in targets if types.get(t) == kind}
         for kind in ("phone", "profile", "carrier")
     }
-    owners: dict[uuid.UUID, list[uuid.UUID]] = {}  # phone identifier -> the accounts using it
+    owners: dict[uuid.UUID, list[uuid.UUID]] = {}
     if of_type["phone"]:
         for phone_id, user_id in (
             await session.execute(
@@ -151,7 +128,7 @@ async def respondent_user_ids_many(
             )
         ).all():
             owners.setdefault(phone_id, []).append(user_id)
-    periods: dict[uuid.UUID, list[OwnershipPeriod]] = {}  # store identifier -> its periods
+    periods: dict[uuid.UUID, list[OwnershipPeriod]] = {}
     if of_type["profile"]:
         for identifier_id, period in (
             await session.execute(
@@ -193,7 +170,7 @@ async def respondent_user_ids_many(
                 out[claim.id] = []
         elif kind == "carrier" and claim.carrier_code:
             out[claim.id] = list(representatives.get(claim.carrier_code, []))
-        else:  # a wallet (the owner of its phone number), or nothing: the one-claim way
+        else:
             out[claim.id] = await respondent_user_ids(session, claim)
     return out
 
@@ -204,8 +181,6 @@ async def party_roles(
     claims: list[Claim],
     answering: dict[uuid.UUID, list[uuid.UUID]] | None = None,
 ) -> dict[uuid.UUID, str | None]:
-    """`party_role` for many claims at once: "claimant", "respondent" or None, by claim id.
-    `answering`: the claims' respondents when the caller has them already (by claim id)."""
     roles: dict[uuid.UUID, str | None] = {}
     asking = []
     for claim in claims:
@@ -233,7 +208,6 @@ async def party_role(session: AsyncSession, user: User, claim: Claim) -> str | N
 
 
 async def party_user_ids(session: AsyncSession, claim: Claim) -> dict[str, list[uuid.UUID]]:
-    """Both sides of a claim, for notifications."""
     return {
         "claimant": [claim.claimant_user_id],
         "respondent": await respondent_user_ids(session, claim),
@@ -241,7 +215,6 @@ async def party_user_ids(session: AsyncSession, claim: Claim) -> dict[str, list[
 
 
 async def represented_carriers(session: AsyncSession, user_id: uuid.UUID) -> list[str]:
-    """Delivery companies the user officially represents (answers claims for)."""
     return list(
         await session.scalars(
             select(CarrierRepresentative.carrier_code)
@@ -255,8 +228,6 @@ async def represented_carriers(session: AsyncSession, user_id: uuid.UUID) -> lis
 
 
 def candidate_target_ids(user: User):
-    """Identifier ids the user might answer for (phone, its wallets, stores they ever
-    owned, companies they represent). Callers confirm with party_role."""
     wallets_a = select(IdentifierEdge.identifier_a_id).where(
         IdentifierEdge.identifier_b_id == user.phone_identifier_id,
         IdentifierEdge.reason_code == WALLET_EDGE,

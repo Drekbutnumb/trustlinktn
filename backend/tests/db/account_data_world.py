@@ -1,7 +1,3 @@
-"""A little world for the tests of hidden accounts, "Mes données" and the account deletion (ACC-7):
-members of a community with their nicknames, a post and a reply, and the calls the settings page
-makes. People and stores are invented."""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -47,7 +43,6 @@ def code(r) -> str:
 
 
 async def make_person(session, signup, phone: str | None = None, *, age_days: int = 30) -> Person:
-    """A member (old enough for the community limits)."""
     phone = phone or next_phone()
     headers, user_id = await signup(phone)
     await session.execute(
@@ -80,7 +75,6 @@ async def reply(api, who: Person, post_id, text="Chez moi, à Tunis.", **extra):
 
 
 async def titles(api, who: Person, tab="latest") -> list[str]:
-    """The titles of the posts her feed shows."""
     r = await api.get(f"{BASE}/feed", params={"tab": tab}, headers=who.headers)
     assert r.status_code == 200, r.text
     return [p["title"] for p in r.json()["items"]]

@@ -1,8 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 3: a verified store checks a buyer's full number (api/v1 POST /lookup/phone and
-' services/lookup.py LookupService.phone, services/permissions.py can_check_buyers).
-' Figure fig:c4-seq-buyer. Six lifelines: the route and its service are one controller.
 mainframe sd Check a Buyer before Shipping
 autonumber
 

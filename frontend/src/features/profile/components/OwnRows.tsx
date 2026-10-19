@@ -16,11 +16,6 @@ type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Row) : {});
 
-/**
- * "Mes publications": one of her posts as the public list shows it, with the stamp of what a
- * moderator did (hidden, removed) and the moderator's reason, which the post page gives its
- * author only. Nobody else ever sees this list.
- */
 export function MyPostRow({ r }: { r: Row }) {
   const mod = moderationOf(str(r.status));
   return <PostRow r={r} extra={mod ? <Moderation kind={mod} postId={str(r.id)} /> : null} />;
@@ -48,7 +43,6 @@ function Moderation({ kind, postId }: { kind: "hidden" | "removed"; postId?: str
   );
 }
 
-/** "Mes commentaires": one of her comments, its post, and what a moderator did to it. */
 export function MyCommentRow({ r }: { r: Row }) {
   const t = useTranslations("profile.own");
   const format = useFormatter();

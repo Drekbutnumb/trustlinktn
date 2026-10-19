@@ -1,6 +1,6 @@
 """Buyer profile: the logic that follows the shared shell inside renderVals."""
 
-CONSTRUCTOR = r'''  constructor(props) {
+CONSTRUCTOR = r"""  constructor(props) {
     super(props);
     this.state = { theme: null, bell: false, readAll: false, eye: props.eye === "public" || props.eye === "store" ? props.eye : "me", edit: props.edit === "on", tab: props.tab || "posts", copied: false, menu: false, why: false, liked: {},
       bio: null, nick: null, tint: "", showDone: props.share === "on", showGov: false };
@@ -19,9 +19,9 @@ CONSTRUCTOR = r'''  constructor(props) {
     document.removeEventListener("mousedown", this.onDocDown);
     document.removeEventListener("keydown", this.onDocKey);
   }
-'''
+"""
 
-LOGIC = r'''
+LOGIC = r"""
     // ---------- the buyer's profile ----------
     const PX = { eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", store: "M4 10V20h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z", thumb: "M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17 19H7",
       shirt: "M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z", phones: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zM20 14h-3v6h2a1 1 0 0 0 1-1v-5z", shoe: "M3 16l1-5 4 1 3 3 6 1a3 3 0 0 1 3 3H3v-3z", bag: "M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2", drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z", chip: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" };
@@ -86,4 +86,4 @@ LOGIC = r'''
       shorts: [["Mes commandes", I.orders, "2 en cours", "orders-desktop-list.html", "var(--warn-text)"], ["Mes litiges", I.claims, "1 réponse attendue", "disputes-desktop.html", "var(--warn-text)"], ["Enregistrés", I.bookmark, "12", "#", "var(--muted)"], ["Mon panier", PX.bag, "2 produits", "home-desktop-market.html", "var(--muted)"]].map((x) => ({ k: x[0], icon: x[1], v: x[2], href: x[3], color: x[4] })),
       ord: { name: "Chemise en lin blanc", id: "#CS-1048", state: "en route", icon: PX.shirt, thumb: { width: "44px", height: "44px", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,.85)", background: bg(["#ECE9E1", "#ACA79A"]) } },
     };
-'''
+"""

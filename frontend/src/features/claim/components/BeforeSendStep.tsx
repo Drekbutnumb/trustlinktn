@@ -10,10 +10,6 @@ import { Rule, Step } from "./parts";
 
 type Lines = (key: string, values: Record<string, string | number>) => string;
 
-/**
- * Part 4 · "Avant d'envoyer": who will see what, what happens next (both follow who the claim is
- * about), and "J'ai compris qui verra quoi", which sending waits for.
- */
 export function BeforeSendStep({
   isPrivate,
   privateSet,
@@ -24,15 +20,12 @@ export function BeforeSendStep({
 }: {
   isPrivate: boolean;
   privateSet: PrivateSet;
-  /** "store" | "company": how the public lines name the other side. */
   party: "store" | "company";
-  /** The other side's days to answer. */
   days: number;
   consent: boolean;
   onConsent: (on: boolean) => void;
 }) {
   const t = useTranslations("claim");
-  // the lines come from data arrays (data.ts): their keys are checked by __tests__/start.test.ts
   const tx = t as unknown as Lines;
   const set = isPrivate ? "private" : "public";
   const values = { party: t(`party.${party}`), who: privateSet, days };

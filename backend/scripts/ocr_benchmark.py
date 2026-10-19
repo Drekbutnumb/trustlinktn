@@ -1,40 +1,4 @@
-# Arabic letters are data here (shaping table, invented screenshots).
 # ruff: noqa: RUF001
-"""OCR benchmark: RapidOCR (today's engine) against PaddleOCR on a folder of screenshots.
-
-Run from backend/:
-
-    uv run python scripts/ocr_benchmark.py draw          # (re)draw the demo set
-    uv run python scripts/ocr_benchmark.py run           # both engines on benchmarks/ocr/
-    uv run python scripts/ocr_benchmark.py run --markdown out.md --json out.json
-
-`draw` renders screenshots with the demo seed's drawing functions (app/demo/art.py: chat,
-receipt, tracking and profile screenshots) into benchmarks/ocr/drawn/, with the exact text
-drawn saved next to each image (same name, .txt). The texts are invented and mix what
-Tunisian screenshots mix: Derja in Arabizi, Derja and Arabic in Arabic script, French, and
-phone numbers written in many ways; a few images are "reposted" (smaller, recompressed).
-Arabic is shaped and ordered right to left here (`visual`), because the demo's Pillow has
-no text-layout engine (raqm).
-
-`run` reads every image under the folder (subfolders too: put real screenshots in
-benchmarks/ocr/real/, with a .txt of their text next to them when you know it) with each
-engine and reports, per image and in total: time, characters found, Arabic / Latin /
-digits found, phone numbers found (the project's rules, ocr.phones_in_text) and, when an
-expected .txt sits next to the image, how much of it was read right:
-
-- acc: 1 - (edit distance / length) between the expected text and what was read, both in
-  reading order (top to bottom, left to right), spaces ignored, lowercase, Arabic
-  presentation forms and Arabic-Indic digits folded (NFKC, 0-9).
-- ar / lat / dig: the same on the Arabic letters only, the Latin letters only, the digits
-  only (did the engine read that script at all).
-- words: share of the expected words found as words (spaces matter here).
-- phones: expected numbers found / expected, and numbers read that are not in the image.
-
-Engines: "rapid", "paddle" (settings OCR_PADDLE_DET_MODEL / OCR_PADDLE_REC_MODEL), or
-"paddle:<rec model>[:<det model>]" for another PaddleOCR model. An engine that isn't
-installed is skipped with the reason. Nothing is stored: results go to the console and to
-the --markdown / --json files you name.
-"""
 
 import argparse
 import contextlib
@@ -61,10 +25,7 @@ FOLDER = BACKEND / "benchmarks" / "ocr"
 DRAWN = FOLDER / "drawn"
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
-# ---------- Arabic for Pillow without raqm: shaping + right-to-left order ----------
 
-# Letter -> presentation forms (isolated, final, initial, medial); two forms = joins only
-# to the letter before it.
 _FORMS: dict[str, tuple[int, ...]] = {
     "ء": (0xFE80,),
     "آ": (0xFE81, 0xFE82),
@@ -117,7 +78,6 @@ def _joins_next(ch: str) -> bool:
 
 
 def _shape(text: str) -> str:
-    """Logical Arabic -> contextual presentation forms (still in logical order)."""
     out, i = [], 0
     while i < len(text):
         ch = text[i]
@@ -133,25 +93,22 @@ def _shape(text: str) -> str:
             out.append(chr(forms[0]))
         else:
             after = _joins_next(ch) and i + 1 < len(text) and text[i + 1] in _FORMS
-            # isolated 0, final 1 (joined before), initial 2 (joined after), medial 3 (both)
             out.append(chr(forms[(1 if before else 0) + (2 if after else 0)]))
         i += 1
     return "".join(out)
 
 
 def _is_arabic(ch: str) -> bool:
-    """Arabic block or Arabic presentation forms (A and B)."""
     return 0x0600 <= ord(ch) <= 0x06FF or 0xFB50 <= ord(ch) <= 0xFEFC
 
 
 def _bidi_class(ch: str) -> str:
-    """Unicode bidi class, for the characters of the drawn set."""
     code = ord(ch)
     if "0" <= ch <= "9" or 0x06F0 <= code <= 0x06F9:
         return "EN"
     if 0x0660 <= code <= 0x0669:
         return "AN"
-    if code == 0x060C:  # Arabic comma
+    if code == 0x060C:
         return "CS"
     if _is_arabic(ch):
         return "AL"
@@ -167,28 +124,23 @@ def _bidi_class(ch: str) -> str:
 
 
 def visual(text: str) -> str:
-    """One line of logical text -> the characters a phone draws, left to right: Arabic
-    shaped (joined letters) and ordered by the Unicode bidi algorithm (UAX #9, rules P2-P3,
-    W2-W7, N1-N2, I1-I2, L1-L2, L4; one paragraph, no explicit embeddings). As on a phone,
-    space-separated digit groups after Arabic words come out in reversed group order
-    ("على 22 123 456" is drawn "456 123 22 ىلع"): a reader reads them right to left."""
     shaped = _shape(text)
     n = len(shaped)
     types = [_bidi_class(c) for c in shaped]
     level = 1 if next((t for t in types if t in ("L", "AL")), "L") == "AL" else 0
-    edge = "R" if level else "L"  # sos / eos
+    edge = "R" if level else "L"
     last = edge
-    for i, t in enumerate(types):  # W2: a number after Arabic letters is an Arabic number
+    for i, t in enumerate(types):
         if t in ("L", "AL"):
             last = t
         elif t == "EN" and last == "AL":
             types[i] = "AN"
-    types = ["R" if t == "AL" else t for t in types]  # W3
-    for i in range(1, n - 1):  # W4: one separator inside a number
+    types = ["R" if t == "AL" else t for t in types]
+    for i in range(1, n - 1):
         a, t, b = types[i - 1], types[i], types[i + 1]
         if (t == "ES" and a == b == "EN") or (t == "CS" and a == b and a in ("EN", "AN")):
             types[i] = a
-    for _ in range(n):  # W5: terminators (%) next to a European number
+    for _ in range(n):
         touched = [
             i
             for i, t in enumerate(types)
@@ -198,15 +150,15 @@ def visual(text: str) -> str:
             break
         for i in touched:
             types[i] = "EN"
-    types = ["ON" if t in ("ES", "CS", "ET") else t for t in types]  # W6
+    types = ["ON" if t in ("ES", "CS", "ET") else t for t in types]
     last = edge
-    for i, t in enumerate(types):  # W7: a number after Latin letters is Latin
+    for i, t in enumerate(types):
         if t in ("L", "R"):
             last = t
         elif t == "EN" and last == "L":
             types[i] = "L"
     i = 0
-    while i < n:  # N1-N2: spaces and punctuation take the direction around them
+    while i < n:
         if types[i] not in ("WS", "ON"):
             i += 1
             continue
@@ -218,16 +170,16 @@ def visual(text: str) -> str:
         before, after = ("R" if t in ("EN", "AN") else t for t in (before, after))
         types[i:j] = [before if before == after else edge] * (j - i)
         i = j
-    if level:  # I1-I2
+    if level:
         levels = [1 if t == "R" else 2 for t in types]
     else:
         levels = [0 if t == "L" else 1 if t == "R" else 2 for t in types]
     k = n - 1
-    while k >= 0 and shaped[k].isspace():  # L1: trailing spaces at the paragraph level
+    while k >= 0 and shaped[k].isspace():
         levels[k] = level
         k -= 1
     order = list(range(n))
-    for lv in range(max(levels, default=0), 0, -1):  # L2
+    for lv in range(max(levels, default=0), 0, -1):
         i = 0
         while i < n:
             if levels[order[i]] < lv:
@@ -238,33 +190,28 @@ def visual(text: str) -> str:
                 j += 1
             order[i:j] = order[i:j][::-1]
             i = j
-    return "".join(  # L4: mirrored brackets in right-to-left runs
+    return "".join(
         shaped[k].translate(_MIRROR) if levels[k] % 2 else shaped[k] for k in order
     )
 
 
-# ---------- the drawn set ----------
 
 
 @dataclass
 class _Capture:
-    """What art.py draws: every ImageDraw.text call (position, text, font size)."""
 
     items: list[tuple[float, float, float, str]] = field(default_factory=list)
-    logical: dict[str, str] = field(default_factory=dict)  # visual Arabic -> logical
+    logical: dict[str, str] = field(default_factory=dict)
 
     def ar(self, text: str) -> str:
-        """Arabic (or mixed) text to hand to art.py: drawn right, read back as written."""
         shown = visual(text)
         self.logical[shown] = text
         return shown
 
     def unvisual(self, drawn: str) -> str:
-        """A drawn string back to what was written (an Arabic part inside it too)."""
         for shown, text in sorted(self.logical.items(), key=lambda kv: -len(kv[0])):
             drawn = drawn.replace(shown, text)
-        if any(0xFB50 <= ord(c) <= 0xFEFC for c in drawn):  # presentation forms left
-            # art.py wrapped an Arabic text over two lines: keep the expected text exact.
+        if any(0xFB50 <= ord(c) <= 0xFEFC for c in drawn):
             raise ValueError(f"Arabic text wrapped by art.py, make it shorter: {drawn!r}")
         return drawn
 
@@ -290,8 +237,6 @@ class _Capture:
 
 
 def _drawn_set(c: _Capture) -> list[tuple[str, Callable[[], bytes]]]:
-    """(file stem, drawing) for every image. Invented stores, people and numbers;
-    ColisExpress is the demo's fictional delivery company."""
     chat = art.chat_screenshot
     return [
         (
@@ -499,12 +444,10 @@ def _drawn_set(c: _Capture) -> list[tuple[str, Callable[[], bytes]]]:
     ]
 
 
-# Re-uploaded copies (smaller, recompressed): what a screenshot looks like after a few shares.
 _REPOSTED = ("chat-arabizi-01", "chat-arabic-01", "chat-mixed-01", "receipt-01", "profile-02")
 
 
 def draw(folder: Path = DRAWN) -> list[Path]:
-    """Draw the set into `folder` (image + expected .txt). Same output every run."""
     folder.mkdir(parents=True, exist_ok=True)
     written = []
     capture = _Capture()
@@ -523,7 +466,6 @@ def draw(folder: Path = DRAWN) -> list[Path]:
     return written
 
 
-# ---------- reading order and measures ----------
 
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "0123456789" * 2)
 
@@ -531,8 +473,6 @@ _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "0123456789"
 def reading_order(
     items: list[tuple[float, float, float, str]],
 ) -> list[tuple[float, float, float, str]]:
-    """(x, y, height, text) top to bottom; items whose tops are within half a line of the
-    row's first item make one row, read left to right."""
     rows: list[list[tuple[float, float, float, str]]] = []
     for item in sorted(items, key=lambda i: (i[1], i[0])):
         if rows and item[1] - rows[-1][0][1] <= max(8.0, 0.5 * rows[-1][0][2]):
@@ -548,7 +488,6 @@ def words_text(words: list[OcrWord]) -> str:
 
 
 def normalize(text: str) -> str:
-    """Compared form: NFKC (Arabic presentation forms -> letters), 0-9 digits, lowercase."""
     return unicodedata.normalize("NFKC", text).translate(_DIGITS).casefold()
 
 
@@ -563,7 +502,6 @@ def script_of(ch: str) -> str | None:
 
 
 def counts(text: str) -> dict[str, int]:
-    """Characters read (no spaces) and how many are Arabic letters, Latin letters, digits."""
     clean = normalize(text)
     found = {"chars": sum(1 for c in clean if not c.isspace()), "arabic": 0, "latin": 0}
     found["digits"] = 0
@@ -574,7 +512,6 @@ def counts(text: str) -> dict[str, int]:
 
 
 def distance(a: str, b: str) -> int:
-    """Levenshtein edit distance (insert, delete, replace = 1)."""
     if len(a) < len(b):
         a, b = b, a
     previous = list(range(len(b) + 1))
@@ -587,7 +524,6 @@ def distance(a: str, b: str) -> int:
 
 
 def projections(text: str) -> dict[str, str]:
-    """The text compared four ways: everything but spaces, Arabic only, Latin only, digits."""
     clean = normalize(text)
     out = {"all": "".join(c for c in clean if not c.isspace())}
     for kind in ("arabic", "latin", "digits"):
@@ -596,7 +532,6 @@ def projections(text: str) -> dict[str, str]:
 
 
 def word_hits(expected: str, found: str) -> tuple[int, int]:
-    """(expected words found as words, expected words): spaces matter."""
     pool: dict[str, int] = defaultdict(int)
     for w in re.findall(r"\w+", normalize(found)):
         pool[w] += 1
@@ -611,8 +546,6 @@ def word_hits(expected: str, found: str) -> tuple[int, int]:
 
 @dataclass
 class Score:
-    """One engine on one image. Edit distances and lengths are kept so totals are the sum
-    over all characters, not a mean of per-image ratios."""
 
     image: str
     engine: str
@@ -620,8 +553,8 @@ class Score:
     found: dict[str, int]
     phones_found: list[str]
     phones_expected: list[str] | None = None
-    errors: dict[str, int] = field(default_factory=dict)  # projection -> edit distance
-    lengths: dict[str, int] = field(default_factory=dict)  # projection -> expected length
+    errors: dict[str, int] = field(default_factory=dict)
+    lengths: dict[str, int] = field(default_factory=dict)
     words: tuple[int, int] = (0, 0)
 
     def accuracy(self, kind: str) -> float | None:
@@ -651,11 +584,9 @@ def score(image: str, engine: str, seconds: float, read: str, expected: str | No
     return s
 
 
-# ---------- engines ----------
 
 
 def make_engine(spec: str) -> tuple[object | None, str]:
-    """(engine, why it is skipped)."""
     if spec == "rapid":
         try:
             import rapidocr_onnxruntime  # noqa: F401
@@ -686,7 +617,6 @@ def images_in(folder: Path) -> list[Path]:
 
 
 def open_image(path: Path) -> Image.Image:
-    """As the evidence pipeline sees a file: EXIF orientation applied, RGB."""
     with Image.open(path) as img:
         return ImageOps.exif_transpose(img).convert("RGB")
 
@@ -704,9 +634,9 @@ def run(folder: Path, specs: list[str], repeat: int = 1) -> tuple[list[Score], d
             print(f"{spec}: skipped ({why})", file=sys.stderr)
             continue
         start = time.perf_counter()
-        engine.read(Image.new("RGB", (64, 32), "white"))  # import + model load
+        engine.read(Image.new("RGB", (64, 32), "white"))
         load = time.perf_counter() - start
-        engine.read(open_image(paths[0]))  # first real run (buffers, oneDNN kernels)
+        engine.read(open_image(paths[0]))
         info[spec] = {"engine": engine.name, "load_seconds": round(load, 2)}
         if spec.startswith("paddle"):
             info[spec]["models"] = [engine.det_model, engine.rec_model]
@@ -723,7 +653,6 @@ def run(folder: Path, specs: list[str], repeat: int = 1) -> tuple[list[Score], d
     return scores, info
 
 
-# ---------- report ----------
 
 _KINDS = ("all", "arabic", "latin", "digits")
 
@@ -733,7 +662,7 @@ def _pct(value: float | None) -> str:
 
 
 def _total(scores: list[Score]) -> dict:
-    known = [s for s in scores if s.phones_expected is not None]  # images with a .txt
+    known = [s for s in scores if s.phones_expected is not None]
     t = {
         "images": len(scores),
         "with_expected": len(known),
@@ -753,7 +682,6 @@ def _total(scores: list[Score]) -> dict:
 
 
 def group_of(image: str) -> str:
-    """drawn/chat-arabic-01-reposted.jpg -> chat-arabic; real/x.png (any other folder) -> real."""
     folder, _, name = image.rpartition("/")
     if folder and folder != "drawn":
         return folder.split("/")[0]
@@ -889,7 +817,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--json", type=Path, help="write every number here")
     args = parser.parse_args(argv)
     with contextlib.suppress(AttributeError, ValueError):
-        sys.stdout.reconfigure(encoding="utf-8")  # Arabic on a Windows console
+        sys.stdout.reconfigure(encoding="utf-8")
 
     if args.command == "draw":
         written = draw(args.out)

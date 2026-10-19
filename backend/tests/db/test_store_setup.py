@@ -1,6 +1,3 @@
-"""GET /me/store, skip the first product, open the store (build map STO-4, STO-6 set-up part),
-and the lock: a store account that is not verified yet is refused every store action."""
-
 import itertools
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -53,11 +50,7 @@ async def my_store(api, headers) -> dict:
     return r.json()
 
 
-# ---------- building the states ----------
-
-
 async def page_store(signup, phone: str = OWNER) -> tuple[dict, uuid.UUID]:
-    """A store with a page elsewhere, right after sign-up: its code is waiting (pending)."""
     headers, user_id = await signup(phone, account_type="store", store_url=PAGE_URL)
     return headers, uuid.UUID(user_id)
 
@@ -71,7 +64,6 @@ async def challenge_of(session, user_id: uuid.UUID) -> OwnershipChallenge:
 
 
 async def grant(session, challenge: OwnershipChallenge, days_ago: int = 0) -> OwnershipPeriod:
-    """The page store's own challenge succeeds (code found): a 90-day social period."""
     now = datetime.now(UTC)
     challenge.status, challenge.method = "verified", "bio_code"
     challenge.attempts, challenge.last_check_result = 1, "code_found"
@@ -90,9 +82,6 @@ async def grant(session, challenge: OwnershipChallenge, days_ago: int = 0) -> Ow
 async def native_store(
     session, user_id: uuid.UUID, *, verified: bool, days_ago: int = 0
 ) -> tuple[Profile, OwnershipChallenge]:
-    """A store born here (built with the models: its sign-up is another agent's part): profile on
-    the internal platform, an `email` challenge, and once the e-mail is confirmed a native period
-    that never expires."""
     crypto = get_crypto()
     slug = next(SLUGS)
     url = f"https://trustlink.tn/stores/{slug}"
@@ -146,14 +135,12 @@ async def here_store(signup, session, phone: str = OWNER, **kw):
 
 
 async def verified_store(signup, verified_stores, phone: str = OWNER):
-    """(headers, user id, store) of a store verified 30 days ago (conftest's verified_stores)."""
     headers, user_id = await signup(phone)
     store = await verified_stores.add(uuid.UUID(user_id))
     return headers, uuid.UUID(user_id), store
 
 
 async def ready_details(session, profile_id: uuid.UUID, user_id: uuid.UUID) -> StoreDetails:
-    """Identity, delivery and returns done (the first product is left to skip)."""
     details = StoreDetails(
         profile_id=profile_id,
         owner_user_id=user_id,
@@ -171,9 +158,6 @@ async def ready_details(session, profile_id: uuid.UUID, user_id: uuid.UUID) -> S
     )
     await session.commit()
     return details
-
-
-# ---------- GET /me/store ----------
 
 
 async def test_buyer_account_has_no_store(api, signup):
@@ -204,7 +188,7 @@ async def test_page_store_pending_with_its_code(api, signup, session):
         "platform": "instagram",
         "handle": profile.current_handle,
         "url": profile.url,
-        "name": profile.current_handle,  # no details yet: the handle
+        "name": profile.current_handle,
     }
     v = body["verification"]
     assert v["state"] == "pending" and v["kind"] == "social"
@@ -212,13 +196,11 @@ async def test_page_store_pending_with_its_code(api, signup, session):
     assert datetime.fromisoformat(v["expires_at"]) == challenge.expires_at
     assert v["attempts"] == 0 and v["email_hint"] is None
     assert v["verified_at"] is None and v["valid_until"] is None
-    # Before verification a store is a buyer: what verification unlocks, what it can do now.
     assert body["locked_actions"] == LOCKED == list(LOCKED_UNTIL_VERIFIED)
     assert body["available_actions"] == AVAILABLE == list(AVAILABLE_ACTIONS)
     assert steps_of(body) == {k: (False, False) for k in STEP_KEYS}
     assert body["ready_to_open"] is False and body["status"] == "in_preparation"
 
-    # A check that did not find the code: still pending, the attempts and the result kept.
     challenge.status, challenge.method = "failed", "bio_code"
     challenge.attempts, challenge.last_check_result = 2, "code_not_found"
     await session.commit()
@@ -255,7 +237,7 @@ async def test_page_store_challenge_states(api, signup, session, status, method,
 async def test_page_store_code_past_48h_shows_expired(api, signup, session):
     headers, user_id = await page_store(signup)
     challenge = await challenge_of(session, user_id)
-    challenge.expires_at = datetime.now(UTC) - timedelta(minutes=1)  # still "pending" in the row
+    challenge.expires_at = datetime.now(UTC) - timedelta(minutes=1)
     await session.commit()
     assert (await my_store(api, headers))["verification"]["state"] == "expired"
 
@@ -269,11 +251,10 @@ async def test_page_store_verified_then_lapsed(api, signup, session):
     assert v["state"] == "verified" and v["kind"] == "social" and v["method"] == "bio_code"
     assert v["challenge_id"] == str(challenge.id) and v["code"] is None
     assert datetime.fromisoformat(v["verified_at"]) == period.started_at
-    assert datetime.fromisoformat(v["valid_until"]) == period.valid_until  # the 90-day end
+    assert datetime.fromisoformat(v["valid_until"]) == period.valid_until
     assert body["locked_actions"] == [] and body["available_actions"] == AVAILABLE
     assert body["profile"]["profile_id"] == str(challenge.profile_id)
 
-    # The 90 days ran out: verify again (the store is locked again).
     period.valid_until = datetime.now(UTC) - timedelta(minutes=1)
     await session.commit()
     body = await my_store(api, headers)
@@ -290,7 +271,7 @@ async def test_store_born_here_pending_shows_where_the_email_went(api, signup, s
     v = body["verification"]
     assert v["state"] == "pending" and v["kind"] == "native" and v["method"] == "email"
     assert v["challenge_id"] == str(challenge.id)
-    assert v["code"] is None and v["expires_at"] is None  # the code went by e-mail
+    assert v["code"] is None and v["expires_at"] is None
     assert v["email_hint"] == f"{nickname_for(OWNER)[0]}•••@example.test"
     assert body["locked_actions"] == LOCKED
 
@@ -303,7 +284,7 @@ async def test_store_born_here_verified_never_expires(api, signup, session):
     v = body["verification"]
     assert v["state"] == "verified" and v["kind"] == "native" and v["method"] == "email"
     assert datetime.fromisoformat(v["verified_at"]) == period.started_at
-    assert v["valid_until"] is None  # never re-verified
+    assert v["valid_until"] is None
     assert body["locked_actions"] == [] and body["available_actions"] == AVAILABLE
 
 
@@ -325,9 +306,6 @@ async def test_suspended_account_can_read_but_not_change(api, signup, session, v
         assert r.status_code == 403 and r.json()["error"]["code"] == "account_inactive"
 
 
-# ---------- the four steps ----------
-
-
 async def test_identity_step(api, signup, session, verified_stores):
     headers, user_id, store = await verified_store(signup, verified_stores)
     details = StoreDetails(profile_id=store.id, owner_user_id=user_id, tagline="Robes")
@@ -337,21 +315,21 @@ async def test_identity_step(api, signup, session, verified_stores):
     async def identity() -> bool:
         return steps_of(await my_store(api, headers))["identity"][0]
 
-    assert not await identity()  # line too short, no type, no category
+    assert not await identity()
     details.tagline = "Robes en lin cousues à Sfax"
     await session.commit()
-    assert not await identity()  # no type, no category
+    assert not await identity()
     details.store_type_code = "make"
     await session.commit()
-    assert not await identity()  # no category
+    assert not await identity()
     details.category_codes = ["fashion"]
     await session.commit()
     assert await identity()
-    details.tagline = "  Robes      "  # spaces do not count
+    details.tagline = "  Robes      "
     await session.commit()
     assert not await identity()
     details.tagline = "Robes en lin cousues à Sfax"
-    session.add(Setting(key="store_tagline_min_length", value=40))  # the length is a setting
+    session.add(Setting(key="store_tagline_min_length", value=40))
     await session.commit()
     assert not await identity()
 
@@ -359,8 +337,8 @@ async def test_identity_step(api, signup, session, verified_stores):
 @pytest.mark.parametrize(
     ("delivery", "zones", "done"),
     [
-        ({"mode_codes": [], "fee_plan_code": "flat", "flat_fee": 7}, [], False),  # no mode
-        ({"mode_codes": ["carrier"]}, [], False),  # no fee plan
+        ({"mode_codes": [], "fee_plan_code": "flat", "flat_fee": 7}, [], False),
+        ({"mode_codes": ["carrier"]}, [], False),
         ({"mode_codes": ["carrier"], "fee_plan_code": "flat"}, [], False),
         ({"mode_codes": ["carrier"], "fee_plan_code": "flat", "flat_fee": 0}, [], True),
         ({"mode_codes": ["own"], "fee_plan_code": "flat_south", "flat_fee": 7}, [], False),
@@ -372,12 +350,12 @@ async def test_identity_step(api, signup, session, verified_stores):
         ({"mode_codes": ["pickup"], "fee_plan_code": "per_governorate"}, [], False),
         (
             {"mode_codes": ["carrier"], "fee_plan_code": "per_governorate"},
-            [("tunis", True, None)],  # served, no fee
+            [("tunis", True, None)],
             False,
         ),
         (
             {"mode_codes": ["carrier"], "fee_plan_code": "per_governorate"},
-            [("tataouine", False, Decimal("12"))],  # a fee but not served
+            [("tataouine", False, Decimal("12"))],
             False,
         ),
         (
@@ -389,7 +367,7 @@ async def test_identity_step(api, signup, session, verified_stores):
 )
 async def test_delivery_step(api, signup, session, verified_stores, delivery, zones, done):
     headers, _, store = await verified_store(signup, verified_stores)
-    assert steps_of(await my_store(api, headers))["delivery"] == (False, False)  # no row
+    assert steps_of(await my_store(api, headers))["delivery"] == (False, False)
     session.add(StoreDelivery(profile_id=store.id, **delivery))
     for governorate, served, fee in zones:
         session.add(
@@ -411,18 +389,15 @@ async def test_returns_step(api, signup, session, verified_stores):
         return steps_of(await my_store(api, headers))["returns"][0]
 
     assert not await returns()
-    details.return_policy_code = "exchange_7d"  # a ready rule
+    details.return_policy_code = "exchange_7d"
     await session.commit()
     assert await returns()
     details.return_policy_code, details.return_policy_text = None, "Échange possible."
     await session.commit()
-    assert not await returns()  # its own words, too short
+    assert not await returns()
     details.return_policy_text = "Échange sous 3 jours, article non porté, frais à ma charge."
     await session.commit()
     assert await returns()
-
-
-# ---------- skip the first product ----------
 
 
 async def test_skip_first_product(api, signup, session, verified_stores):
@@ -431,11 +406,10 @@ async def test_skip_first_product(api, signup, session, verified_stores):
     assert r.status_code == 200, r.text
     assert steps_of(r.json())["first_product"] == (True, True)
     details = await session.get(StoreDetails, store.id, populate_existing=True)
-    assert details.owner_user_id == user_id  # the row is made by the skip
+    assert details.owner_user_id == user_id
     assert details.first_product_skipped_at is not None
     assert details.status == "in_preparation"
 
-    # Twice is the same (one change row).
     r = await api.post(f"{API}/me/store/skip-first-product", headers=headers)
     assert r.status_code == 200 and steps_of(r.json())["first_product"] == (True, True)
     changes = (
@@ -467,10 +441,7 @@ async def test_skip_needs_a_verified_store(api, signup, session):
     r = await api.post(f"{API}/me/store/skip-first-product", headers=headers)
     assert r.status_code == 403 and r.json()["error"]["code"] == "store_not_verified"
     profile_id = (await challenge_of(session, user_id)).profile_id
-    assert await session.get(StoreDetails, profile_id) is None  # nothing written
-
-
-# ---------- open ----------
+    assert await session.get(StoreDetails, profile_id) is None
 
 
 async def test_open_errors(api, signup, session):
@@ -484,14 +455,14 @@ async def test_open_errors(api, signup, session):
 
     challenge = await challenge_of(session, user_id)
     await grant(session, challenge)
-    r = await api.post(f"{API}/me/store/open", headers=headers)  # nothing set up yet
+    r = await api.post(f"{API}/me/store/open", headers=headers)
     assert r.status_code == 409
     err = r.json()["error"]
     assert err["code"] == "setup_incomplete" and err["missing"] == list(STEP_KEYS)
     assert all(step in err["message"] for step in STEP_KEYS)
 
     await ready_details(session, challenge.profile_id, user_id)
-    r = await api.post(f"{API}/me/store/open", headers=headers)  # the product step is missing
+    r = await api.post(f"{API}/me/store/open", headers=headers)
     err = r.json()["error"]
     assert r.status_code == 409 and err["code"] == "setup_incomplete"
     assert err["missing"] == ["first_product"] and "first_product" in err["message"]
@@ -506,7 +477,7 @@ async def test_open_a_page_store(api, signup, session):
     await grant(session, challenge)
     await ready_details(session, challenge.profile_id, user_id)
     body = await my_store(api, headers)
-    assert body["ready_to_open"] is False  # the product: not done, not skipped
+    assert body["ready_to_open"] is False
     r = await api.post(f"{API}/me/store/skip-first-product", headers=headers)
     assert r.json()["ready_to_open"] is True and r.json()["page_url"] is None
 
@@ -516,8 +487,8 @@ async def test_open_a_page_store(api, signup, session):
     body = r.json()
     assert body["status"] == "open"
     assert before <= datetime.fromisoformat(body["opened_at"]) <= datetime.now(UTC)
-    assert body["page_url"] == f"{base_url()}/stores/atelier-lina"  # its short name, from its name
-    assert await my_store(api, headers) == body  # GET says the same
+    assert body["page_url"] == f"{base_url()}/stores/atelier-lina"
+    assert await my_store(api, headers) == body
 
     changes = (
         await session.scalars(
@@ -537,7 +508,7 @@ async def test_open_a_page_store(api, signup, session):
     r = await api.post(f"{API}/me/store/open", headers=headers)
     assert r.status_code == 409 and r.json()["error"]["code"] == "already_open"
     count = len((await session.scalars(select(StoreDetailChange))).all())
-    assert count == 3  # the refusal wrote nothing
+    assert count == 3
 
 
 async def test_open_a_store_born_here(api, signup, session):
@@ -552,7 +523,6 @@ async def test_open_a_store_born_here(api, signup, session):
 
 
 async def test_share_qr_once_open(api, signup, session):
-    """The open screen's QR code: the store's public page, only once the store is open."""
     buyer, _ = await signup(BUYER)
     r = await api.get(f"{API}/me/store/qr.png", headers=buyer)
     assert r.status_code == 404 and r.json()["error"]["code"] == "no_store"
@@ -584,16 +554,12 @@ async def test_lapsed_store_cannot_open(api, signup, session):
     period.valid_until = datetime.now(UTC) - timedelta(minutes=1)
     await session.commit()
     body = await my_store(api, headers)
-    assert body["ready_to_open"] is False  # all four done, but not verified any more
+    assert body["ready_to_open"] is False
     r = await api.post(f"{API}/me/store/open", headers=headers)
     assert r.status_code == 403 and r.json()["error"]["code"] == "store_not_verified"
 
 
-# ---------- the lock (STO-4): guarantee tests on the existing store actions ----------
-
-
 async def unverified_store(kind: str, signup, session):
-    """(headers, user id, store profile) of a store account that is not verified yet."""
     if kind == "page":
         headers, user_id = await page_store(signup)
         profile = await session.get(Profile, (await challenge_of(session, user_id)).profile_id)
@@ -607,7 +573,7 @@ def claim_body(**extra) -> dict:
         "title": "Parcel refused at the door",
         "incident_date": date.today().isoformat(),
         "text": "The buyer ordered a dress and refused the parcel at delivery without a reason.",
-        "evidence_ids": [str(uuid.uuid4())],  # never reached: the lock answers first
+        "evidence_ids": [str(uuid.uuid4())],
         **extra,
     }
 
@@ -623,7 +589,6 @@ async def test_a_store_not_verified_yet_is_refused_every_store_action(api, signu
         assert r.status_code == 403, r.text
         assert r.json()["error"]["code"] == code
 
-    # receive_orders: the order book.
     r = await api.post(
         f"{API}/orders",
         json={"buyer_phone": "22 111 111", "items": [{"name": "Robe lin", "unit_price": "45"}]},
@@ -631,7 +596,6 @@ async def test_a_store_not_verified_yet_is_refused_every_store_action(api, signu
     )
     refused(r, "store_required")
 
-    # report_buyer: a claim against a buyer.
     r = await api.post(
         f"{API}/claims",
         json=claim_body(direction="seller_to_buyer", target={"type": "phone", "value": OTHER}),
@@ -639,7 +603,6 @@ async def test_a_store_not_verified_yet_is_refused_every_store_action(api, signu
     )
     refused(r, "store_required")
 
-    # claim_as_store: a delivery report filed as the store.
     r = await api.post(
         f"{API}/claims",
         json=claim_body(
@@ -651,7 +614,6 @@ async def test_a_store_not_verified_yet_is_refused_every_store_action(api, signu
     )
     refused(r, "store_required")
 
-    # publish_as_store: a store post in the communities.
     session.add(Community(slug="mode", name="Mode"))
     await session.commit()
     post = {"community": "mode", "kind": "store_post", "title": "Nouvelles robes en lin"}
@@ -663,7 +625,6 @@ async def test_a_store_not_verified_yet_is_refused_every_store_action(api, signu
     )
     refused(await api.post(f"{API}/posts", json=post, headers=headers), "store_required")
 
-    # The store's business number.
     r = await api.post(
         f"{API}/stores/{profile.id}/business-phone/start",
         json={"phone": "+216 22 123 456"},
@@ -671,8 +632,6 @@ async def test_a_store_not_verified_yet_is_refused_every_store_action(api, signu
     )
     refused(r, "not_store_owner")
 
-    # check_buyer: the phone lookup is NOT refused (any account may look a number up), but a
-    # store not verified yet gets the buyer's view only: no buyer report, logged as a seller check.
     r = await api.post(f"{API}/lookup/phone", json={"phone": OTHER}, headers=headers)
     assert r.status_code == 200, r.text
     body = r.json()
@@ -684,8 +643,6 @@ async def test_a_store_not_verified_yet_is_refused_every_store_action(api, signu
 
 @pytest.mark.parametrize("kind", ["page", "here"])
 async def test_verification_unlocks_the_buyer_check(api, signup, session, kind):
-    """The other side of the lock: once verified (and past the minimum ownership time) the same
-    lookup carries the private buyer report."""
     if kind == "page":
         headers, user_id = await page_store(signup)
         await grant(session, await challenge_of(session, user_id), days_ago=30)
@@ -698,8 +655,6 @@ async def test_verification_unlocks_the_buyer_check(api, signup, session, kind):
 
 
 async def test_short_names_never_clash(api, signup, session):
-    """A store gets its page's short name when it opens and keeps it; two stores never share
-    one, and a store born later never takes a name a store already uses."""
     from app.core.crypto import get_crypto
     from app.services.native_store import NativeStoreService
 
@@ -711,7 +666,6 @@ async def test_short_names_never_clash(api, signup, session):
     r = await api.post(f"{API}/me/store/open", headers=first)
     assert r.json()["page_url"].endswith("/stores/atelier-lina")
 
-    # a second store with the same name gets "-2"
     second, raw_id = await signup(
         OTHER, account_type="store", store_url="https://www.instagram.com/atelier.two.demo/"
     )
@@ -723,7 +677,5 @@ async def test_short_names_never_clash(api, signup, session):
     r = await api.post(f"{API}/me/store/open", headers=second)
     assert r.json()["page_url"].endswith("/stores/atelier-lina-2")
 
-    # a store born here whose name gives the same short name skips the ones in use (its name
-    # itself would be refused as too close; the short names are guarded on their own)
     profile = await NativeStoreService(session, get_crypto())._new_profile("Atelier Lina")
     assert profile.current_handle == "atelier-lina-3"

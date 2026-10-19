@@ -47,15 +47,8 @@ import { TrustCardBlock } from "./TrustCard";
 
 const TINT = "green" as const;
 
-/**
- * "Ma boutique › Réputation" (drawing dashboard-desktop, tab reputation; website ReputationScreen):
- * what the public sees (the evidence-state tier, never a score), the last six months as facts, the
- * disputes about the store, the reviews and their answers, the trust cards. Nothing here can hide a
- * fact.
- */
 export function ReputationTab({ sub }: { sub: string | null }) {
   const rep = useLoad((signal) => getReputation(signal));
-  // the guide "Premiers pas" lights the tab's first section up
   const anchor = useGuideAnchor("reputation");
   if (rep.data === null) return <LoadState failed={rep.failed} onRetry={() => void rep.reload()} />;
   return (
@@ -72,8 +65,6 @@ export function ReputationTab({ sub }: { sub: string | null }) {
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- Vue publique */
 
 function PublicView({ rep }: { rep: Reputation }) {
   const t = useTranslations("dashboard.reputation");
@@ -286,7 +277,6 @@ function PublicView({ rep }: { rep: Reputation }) {
   );
 }
 
-/** The round stamp of the tier, as drawn (tilted, a double ring in the tier's colour). */
 function Stamp({ label, color }: { label: string; color: keyof ThemeColors }) {
   const theme = useTheme();
   const c = theme.colors[color];
@@ -338,8 +328,6 @@ function Stamp({ label, color }: { label: string; color: keyof ThemeColors }) {
   );
 }
 
-/* ---------------------------------------------------------------- Litiges */
-
 function Disputes({ rep }: { rep: Reputation }) {
   const t = useTranslations("dashboard.reputation");
   const format = useFormatter();
@@ -389,8 +377,6 @@ function Disputes({ rep }: { rep: Reputation }) {
   );
 }
 
-/* ---------------------------------------------------------------- Avis */
-
 type ReviewFilter = (typeof REVIEW_FILTERS)[number];
 type ReviewSort = (typeof REVIEW_SORTS)[number];
 
@@ -401,7 +387,6 @@ function Reviews({ rep, onDone }: { rep: Reputation; onDone: () => Promise<void>
   const [sort, setSort] = useState<ReviewSort>("newest");
   const pageKey = `${filter}|${sort}|${rep.reviews.length}`;
   const page = useLoad((signal) => reputationReviews({ filter, sort }, signal), pageKey);
-  // "Voir plus": the next pages of the same filter and sort, under the first one
   const [more, setMore] = useState<{
     key: string;
     items: Reputation["reviews"];
@@ -519,7 +504,6 @@ function ReviewRow({
       {r.photos.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {r.photos.map((ph) => {
-            // checked by a moderator before it shows (presigned storage URL)
             const uri = absoluteUrl(ph.thumb_url ?? ph.url, apiOrigin());
             return uri ? (
               <Image

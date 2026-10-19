@@ -48,12 +48,6 @@ import { AppealCase } from "./AppealCase";
 import { EmptyCase, OUTLINE_CHIP } from "./parts";
 import { useErrorText } from "./words";
 
-/**
- * "Modération › Recours" (no drawing: built like the other moderator queues): the open appeals
- * this moderator may decide (never against their own decision), oldest first; the opened appeal
- * shows the decision and the appeal side by side; keep or change it with a written reason. The
- * opened appeal lives in the URL (`?id=`).
- */
 export function ModAppealsScreen() {
   const t = useTranslations("modAppeals");
   const queue = useLoad("appeals", (signal) => listAppeals(signal));
@@ -251,7 +245,6 @@ function Appeals({ queue }: { queue: Loaded<Appeal[]> }) {
   );
 }
 
-/** One appeal in the list: its kind, what it is about, an excerpt, how long it waits. */
 function Row({
   appeal: a,
   open,

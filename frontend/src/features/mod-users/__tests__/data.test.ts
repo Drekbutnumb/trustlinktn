@@ -296,7 +296,6 @@ describe("list, keys and ids", () => {
     expect(new Set(SHORTCUTS.map((s) => s.key)).size).toBe(SHORTCUTS.length);
     expect(actionOf("S")).toBe("sanction");
     expect(actionOf("Enter")).toBe("open");
-    // R and ? belong to the toolbar of every moderator page
     expect(actionOf("?")).toBeNull();
     expect(actionOf("r")).toBeNull();
     expect(keyOf("role")).toBe("m");

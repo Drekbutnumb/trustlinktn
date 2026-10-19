@@ -36,7 +36,6 @@ type Shared = components["schemas"]["SharedProductOut"];
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const obj = (v: unknown): Row => (v && typeof v === "object" ? (v as Row) : {});
 
-/** One page of a tab's list (`next_cursor`: "Voir plus"). */
 function loadTab(tab: AnyTab, nickname: string, cursor: string | null, signal: AbortSignal) {
   const load =
     tab === "posts"
@@ -51,12 +50,6 @@ function loadTab(tab: AnyTab, nickname: string, cursor: string | null, signal: A
   return load as Promise<unknown> as Promise<Page<Row>>;
 }
 
-/**
- * Publications · Avis · Communautés (public: what she wrote, her reviews of verified purchases)
- * and, on her own profile through her own eyes, "Mes publications" and "Mes commentaires" with
- * what a moderator did to them, as on the website: a tab bar with the counts, then the list, a
- * page at a time ("Voir plus"). `reloadKey` reloads it (pull to refresh).
- */
 export function ProfileTabs({
   nickname,
   counts,
@@ -269,7 +262,6 @@ function PostRow({ r, tint, extra }: { r: Row; tint: Tint; extra?: ReactNode }) 
   const open = () => {
     if (p.id) router.push(postHref(p.id) as Href);
   };
-  // the post opens from its head and its text (the shared product opens itself: no button in a button)
   return (
     <Card testID="profile-post" style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
       <Pressable
@@ -353,11 +345,6 @@ function PostRow({ r, tint, extra }: { r: Row; tint: Tint; extra?: ReactNode }) 
   );
 }
 
-/**
- * "Mes publications": one of her posts as the public list shows it, with the stamp of what a
- * moderator did (hidden, removed) and the moderator's reason, which the post page gives its
- * author only. Nobody else ever sees this list.
- */
 function MyPostRow({ r, tint }: { r: Row; tint: Tint }) {
   const mod = moderationOf(str(r.status));
   return (
@@ -365,7 +352,6 @@ function MyPostRow({ r, tint }: { r: Row; tint: Tint }) {
   );
 }
 
-/** What a moderator did to one of hers, and why (a post's reason, read from the post). */
 function Moderation({ kind, postId }: { kind: "hidden" | "removed"; postId?: string }) {
   const t = useTranslations("profile.own");
   const theme = useTheme();
@@ -407,7 +393,6 @@ function Moderation({ kind, postId }: { kind: "hidden" | "removed"; postId?: str
   );
 }
 
-/** "Mes commentaires": one of her comments, its post, and what a moderator did to it. */
 function MyCommentRow({ r }: { r: Row }) {
   const t = useTranslations("profile.own");
   const format = useFormatter();
@@ -601,7 +586,6 @@ function CommunityRow({ r }: { r: Row }) {
   );
 }
 
-/** "ACHAT VÉRIFIÉ", "MASQUÉ": the mono stamp of the website, in green or in the warning colour. */
 function Stamp({ label, tone = "green" }: { label: string; tone?: "green" | "warnText" }) {
   const theme = useTheme();
   return (
@@ -653,7 +637,6 @@ function Tool({ children, onPress }: { children: ReactNode; onPress?: () => void
   );
 }
 
-/** The website's "utile" thumb (lucide ThumbsUp), drawn here: the icon table has no thumb. */
 function ThumbsUp() {
   const theme = useTheme();
   return (

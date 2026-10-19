@@ -9,11 +9,6 @@ import { Icon, WindowBackdrop } from "@/components/ui";
 
 import { RecorderPanel } from "./Recorder";
 
-/**
- * "Filmer l'emballage" in "Ma boutique › Commandes", pack mode (beside "Photo avant l'envoi"). The
- * pack mode covers the page, so the recorder opens in a layer above it (not a window under it).
- * The video stays private with the order, ready for a dispute.
- */
 export function PackRecorder({ orderId, reference }: { orderId: string; reference: string }) {
   const t = useTranslations("proofs.pack");
   const [open, setOpen] = useState(false);

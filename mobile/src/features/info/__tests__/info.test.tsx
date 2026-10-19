@@ -1,9 +1,3 @@
-/**
- * The fact pages on the phone (the website's RulesScreen, PrivacyScreen, HelpScreen and FactLinks
- * tests): the numbers come from `GET /reference` and a rule is said without one until it answers,
- * the outcomes grouped by who sets them, who sees what, who to ask (guest or signed in), and "Aide"
- * following `helpHref`.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -51,7 +45,6 @@ jest.mock("@/lib/api", () => {
   };
 });
 
-// the ticket window is the settings feature's (its own tests): here only that it opens
 jest.mock("@/features/settings", () => {
   const { Text: RNText } = jest.requireActual<typeof import("react-native")>("react-native");
   return {
@@ -165,7 +158,6 @@ describe("Règles des litiges", () => {
     expect(screen.getByText(/faire appel pendant 7 jours/)).toBeTruthy();
     expect(screen.getByText(/au moins 90 %/)).toBeTruthy();
     expect(screen.getByText(/À partir de 2 personnes indépendantes/)).toBeTruthy();
-    // three groups; an outcome with an unknown setter is left out
     expect(screen.getByTestId("rules-outcomes-both_parties")).toBeTruthy();
     expect(screen.getByTestId("rules-outcomes-system")).toBeTruthy();
     expect(screen.getByTestId("rules-outcomes-moderator")).toBeTruthy();
@@ -188,7 +180,6 @@ describe("Confidentialité", () => {
   it("shows who sees each thing, and where to export or delete one's data", async () => {
     await render(app(createElement(PrivacyScreen)));
     for (const row of WHO_SEES) expect(screen.getByTestId(`privacy-row-${row.key}`)).toBeTruthy();
-    // the internal score: nobody
     expect(screen.getByText("Personne")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("privacy-data-link"));
     expect(router.push).toHaveBeenCalledWith("/settings/privacy");

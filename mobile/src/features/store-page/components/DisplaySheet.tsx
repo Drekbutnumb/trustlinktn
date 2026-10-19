@@ -31,12 +31,6 @@ import { layoutOf, moveBlock, togglePin } from "../store/rules";
 import { Gradient } from "./bits";
 import { ProductCard } from "./ProductCard";
 
-/**
- * "Affichage de la page" (drawing store-desktop, the owner's display panel) as a sheet: the layout
- * (Vitrine, Journal, Catalogue: the shop front and the first tab), the tint, the showcase's blocks
- * in order (up / hide), "À la une" (5 products at most), and "Voir comme un acheteur". The facts
- * record is not here: the store can never touch it. Every change saves at once.
- */
 export function DisplaySheet({
   page,
   open,
@@ -48,7 +42,6 @@ export function DisplaySheet({
   open: boolean;
   onClose: () => void;
   onSaved: () => void;
-  /** "Voir comme un acheteur": the page without her tools. */
   onPreview: () => void;
 }) {
   const t = useTranslations("store.display");
@@ -125,7 +118,6 @@ export function DisplaySheet({
         {t("note")}
       </Text>
 
-      {/* the layout: the shop front and the first tab */}
       <View style={{ gap: 8 }}>
         <Label>{t("layout")}</Label>
         <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("layout")}>
@@ -171,7 +163,6 @@ export function DisplaySheet({
         </View>
       </View>
 
-      {/* the tint */}
       <View style={{ gap: 8 }}>
         <Label>{t("tint")}</Label>
         <View
@@ -210,7 +201,6 @@ export function DisplaySheet({
         </View>
       </View>
 
-      {/* the blocks of the showcase */}
       <View style={{ gap: 4 }}>
         <Label>{t("blocks")}</Label>
         {order.map((b, i) => {
@@ -274,7 +264,6 @@ export function DisplaySheet({
         </Text>
       </View>
 
-      {/* À la une */}
       <View style={{ gap: 8 }}>
         <Label>{t("pins", { n: pins.length, max: PINS_MAX })}</Label>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
@@ -298,7 +287,6 @@ export function DisplaySheet({
   );
 }
 
-/** A layout's small drawing (drawing `WIRE`): the cover and a round logo in the store's tint. */
 function Wire({ layout, tint }: { layout: Layout; tint: keyof ThemeColors }) {
   const theme = useTheme();
   return (

@@ -1,20 +1,3 @@
-"""Executable guarantees: integration tests that prove TrustLinkTN's hard rules across the
-whole API.
-
-Each test is named after one rule; its docstring is the one-line statement the technical
-report quotes. The tests seed a small but complete world (claims in every direction, a
-verified store with an order, a receipt, a rating and a trust card, community posts and
-answers) and then walk the OpenAPI document to call every route, instead of trusting a
-hand-picked list: a route added tomorrow is checked by the same tests.
-
-Scanners (checked by `test_leak_detectors_are_not_blind`):
-- phone numbers: every number used in the world, in any format (E.164, 00216, spaced,
-  dotted, dashed), any +216 / 216 number, and any number the product's own detector finds
-  in free text. Masked hints ("+216 •••••432") are allowed.
-- label words: the admin list (setting `label_words`), matched like the community filter
-  (every script, Arabizi digits, diacritics, plurals).
-"""
-
 import itertools
 import json
 import re
@@ -49,15 +32,14 @@ from tests.signup_flow import signup_flow
 API = "/api/v1"
 TODAY = date.today().isoformat()
 
-# Every number ends with different digits, so masked hints never collide.
-OWNER = "98765432"  # owner of the verified store S
-BUYER = "22111111"  # established buyer: reports S and a seller number, rates S
-BUYER_B = "22444222"  # second reporter: an unverified store and a delivery agent
-SELLER = "97000333"  # reported seller number (never signed up in the world)
-REPORTED_BUYER = "23000444"  # buyer reported by store S
-AGENT = "55999555"  # delivery agent reported by BUYER_B
-OTHER_STORE = "55123666"  # verified store, party to nothing
-STRANGER = "23456777"  # regular member, party to nothing
+OWNER = "98765432"
+BUYER = "22111111"
+BUYER_B = "22444222"
+SELLER = "97000333"
+REPORTED_BUYER = "23000444"
+AGENT = "55999555"
+OTHER_STORE = "55123666"
+STRANGER = "23456777"
 MOD = "22000888"
 ADMIN = "22000999"
 WORLD_PHONES = [
@@ -72,44 +54,33 @@ WORLD_PHONES = [
     MOD,
     ADMIN,
 ]
-REPORTED_STORE = "https://www.facebook.com/reported.shop.tn"  # reported, never verified
+REPORTED_STORE = "https://www.facebook.com/reported.shop.tn"
 
-# Demo tools: every route 404s unless APP_ENV=dev + DEMO_TOOLS (never in a deployment).
 DEMO_TOOLS = "/api/v1/dev/"
 STAFF_PREFIXES = ("/api/v1/moderation/", "/api/v1/admin/", "/api/v1/ai/admin/")
 INTERNAL_PREFIX = "/api/v1/internal/"
 
 
-# ---------------------------------------------------------------- scanners
-
-
-_SEP = rf"[\s.\-{chr(0xA0)}]?"  # optional separator (incl. a no-break space)
+_SEP = rf"[\s.\-{chr(0xA0)}]?"
 
 
 def phone_pattern(phones: list[str]) -> re.Pattern:
-    """These national numbers in any written form, with or without +216 / 00216 / 216."""
     alternatives = "|".join(_SEP.join(p) for p in phones)
     prefix = rf"(?:(?:\+|00)?216{_SEP})?"
     return re.compile(rf"(?<!\d){prefix}(?:{alternatives})(?!\d)")
 
 
 KNOWN_PHONES = phone_pattern(WORLD_PHONES)
-# Any Tunisian number written in full: +216 / 00216 (spaced or not) or 216 glued.
 ANY_TN_NUMBER = re.compile(
     rf"(?<!\d)(?:(?:\+|00)216{_SEP}|216)[2-9]\d{_SEP}\d{{3}}{_SEP}\d{{3}}(?!\d)"
 )
 
 LABEL_WORDS = list(DEFAULTS["label_words"])
-# Configuration echoed on purpose: the claim form's hint list (GET /reference) and the
-# words found in the caller's own text (so they can reword it).
 LABEL_SKIP_KEYS = {"label_words", "label_words_found"}
-# Machine codes (never displayed): content-report reason about an ad, never a person.
-# Its display label is "Suspicious offer".
 ALLOWED_CODES = {"scam_ad"}
 
 
 def strings(obj: Any, path: str = "$", key: str | None = None):
-    """(json path, nearest key, value) of every string in a JSON document."""
     if isinstance(obj, dict):
         for k, v in obj.items():
             yield from strings(v, f"{path}.{k}", k)
@@ -121,7 +92,6 @@ def strings(obj: Any, path: str = "$", key: str | None = None):
 
 
 def phone_leaks(raw: str, data: Any = None, known: re.Pattern = KNOWN_PHONES) -> list[str]:
-    """Full phone numbers in a response (raw text + free text read like a post)."""
     found = [m.group(0) for m in known.finditer(raw)]
     found += [m.group(0) for m in ANY_TN_NUMBER.finditer(raw)]
     for _, _, s in strings(data):
@@ -131,8 +101,6 @@ def phone_leaks(raw: str, data: Any = None, known: re.Pattern = KNOWN_PHONES) ->
 
 
 def label_hits(data: Any, echo: tuple[str, ...] = ()) -> list[tuple[str, str, list[str]]]:
-    """Label words in a JSON response (skipping config lists, codes and the caller's
-    own words echoed back)."""
     hits = []
     for path, key, s in strings(data):
         if key in LABEL_SKIP_KEYS or s in ALLOWED_CODES or s in echo:
@@ -142,16 +110,13 @@ def label_hits(data: Any, echo: tuple[str, ...] = ()) -> list[tuple[str, str, li
     return hits
 
 
-# ---------------------------------------------------------------- API walking
-
-
 @dataclass
 class Seen:
-    route: str  # "GET /api/v1/posts/{post_id}"
+    route: str
     url: str
     status: int
     content_type: str
-    text: str  # "" for binary bodies (PNG, PDF)
+    text: str
 
     @property
     def data(self) -> Any:
@@ -170,7 +135,6 @@ def seen_of(route: str, r: httpx.Response) -> Seen:
 
 
 async def operations(api) -> list[tuple[str, str, dict]]:
-    """(METHOD, path template, operation) of every documented route."""
     spec = (await api.get("/openapi.json")).json()
     return [
         (method.upper(), path, op)
@@ -194,9 +158,6 @@ async def call_every_get(
     skip: tuple[str, ...] = (),
     per_route: int = 6,
 ) -> list[Seen]:
-    """GET every documented API route (except demo tools; /health carries no data) as
-    this viewer, path parameters filled with the world's ids (up to `per_route`
-    combinations each)."""
     seen = []
     for method, path, op in await operations(api):
         if method != "GET" or not path.startswith(f"{API}/") or path.startswith(DEMO_TOOLS):
@@ -226,9 +187,6 @@ def crashes(seen: list[Seen]) -> list[tuple[str, int]]:
     return [(s.url, s.status) for s in seen if s.status >= 500]
 
 
-# ---------------------------------------------------------------- fixtures
-
-
 RELAXED_LIMITS = {
     "otp_per_ip_hour": 10_000,
     "otp_per_phone_10min": 50,
@@ -249,7 +207,6 @@ RELAXED_LIMITS = {
 
 @pytest.fixture(autouse=True)
 async def relaxed_limits(session):
-    """Rate limits out of the way: the guarantees must hold for any traffic."""
     for key, value in RELAXED_LIMITS.items():
         session.add(Setting(key=key, value=value))
     await session.commit()
@@ -257,8 +214,6 @@ async def relaxed_limits(session):
 
 @pytest.fixture(autouse=True)
 def offline_ai(monkeypatch):
-    """No external AI provider (no network) and no internal models: AI answers come from
-    the rules; tests that need a model output pin it themselves."""
     from app.services.ai import internal, provider
 
     no_keys = get_settings().model_copy(
@@ -280,9 +235,6 @@ def offline_ai(monkeypatch):
     provider.use_transport(None)
 
 
-# ---------------------------------------------------------------- world
-
-
 @dataclass
 class Persona:
     headers: dict[str, str]
@@ -292,9 +244,9 @@ class Persona:
 @dataclass
 class World:
     p: dict[str, Persona]
-    store: Any  # Profile of the verified store S
-    claims: dict[str, str]  # store | seller | reported_store | agent | buyer -> claim id
-    ids: dict[str, list[str]] = field(default_factory=dict)  # route parameter values
+    store: Any
+    claims: dict[str, str]
+    ids: dict[str, list[str]] = field(default_factory=dict)
 
     def h(self, name: str) -> dict[str, str]:
         return self.p[name].headers
@@ -304,7 +256,7 @@ async def with_role(signup, session, phone: str, role: str) -> tuple[dict[str, s
     _, user_id = await signup(phone)
     await session.execute(update(User).where(User.id == uuid.UUID(user_id)).values(role_code=role))
     await session.commit()
-    return await signup(phone)  # a fresh token with the role
+    return await signup(phone)
 
 
 async def age(session, *user_ids: str, days: int = 30) -> None:
@@ -323,7 +275,6 @@ async def file_claim(api, headers, body: dict) -> str:
 
 
 async def publish(session, claim_ids, mod_id: str) -> None:
-    """A moderator reviewed these claims: public, open for replies."""
     now = datetime.now(UTC)
     await session.execute(
         update(Claim)
@@ -388,8 +339,6 @@ async def new_comment(api, headers, post_id: str, body: str, **extra) -> dict:
 
 
 async def build_world(api, signup, session, verified_stores) -> World:
-    """Claims in every direction (published), a verified store with a post, an answer, an
-    order, a receipt, a rating and a trust card, a question with answers."""
     p = {
         name: Persona(*await signup(phone))
         for name, phone in (
@@ -407,8 +356,6 @@ async def build_world(api, signup, session, verified_stores) -> World:
     await verified_stores.add(uuid.UUID(p["other_store"].id))
     w = World(p, store, {})
 
-    # Claims: buyer -> store S, buyer -> a seller number, buyer_b -> an unverified store,
-    # buyer_b -> a delivery agent, store S -> a buyer. All reviewed by a moderator.
     store_evidence = await evidence_ids(api, w.h("buyer"), *DIFFERENT_PRODUCT)
     w.claims["store"] = await file_claim(
         api,
@@ -439,7 +386,6 @@ async def build_world(api, signup, session, verified_stores) -> World:
     assert r.status_code == 201, r.text
     response_evidence = [e["id"] for e in r.json()["entries"][-1]["evidence"]]
 
-    # Community: a question answered by the store, a store post with a buyer's remark.
     await make_community(api, p["admin"].headers)
     question = await new_post(
         api,
@@ -468,7 +414,6 @@ async def build_world(api, signup, session, verified_stores) -> World:
         api, w.h("buyer"), store_post["id"], "Received mine, same as the photos."
     )
 
-    # Commerce: order -> buyer confirms -> receipt -> delivered -> rating + reply; card.
     r = await api.post(f"{API}/orders", json=order_body(buyer_phone=BUYER), headers=w.h("owner"))
     assert r.status_code == 201, r.text
     order_id, token = r.json()["order"]["id"], token_of(r.json())
@@ -529,18 +474,13 @@ async def build_world(api, signup, session, verified_stores) -> World:
         "side": ["seller"],
         "key": ["label_words"],
         "name": ["claim_type"],
-        "url": [store.url],  # required query parameter (public ratings)
-        "q": ["sneakers"],  # required query parameter (search)
+        "url": [store.url],
+        "q": ["sneakers"],
     }
     return w
 
 
-# ================================================================ guarantees
-
-
 def test_leak_detectors_are_not_blind():
-    """The scanners find full numbers in every format and label words in every script,
-    and let masked hints, codes and configuration through."""
     for written in (
         "22111111",
         "+21622111111",
@@ -551,7 +491,7 @@ def test_leak_detectors_are_not_blind():
         "wa.me/21622111111",
     ):
         assert phone_leaks(f'{{"x": "{written}"}}'), written
-    assert phone_leaks("", {"body": "call +216 20 123 456 today"})  # any number, free text
+    assert phone_leaks("", {"body": "call +216 20 123 456 today"})
     assert phone_leaks("", {"body": "write to 29 876 543 please"})
     for masked in ("+216 •••••111", "+216 •••••432"):
         assert phone_leaks(json.dumps({"display": masked}), {"display": masked}) == []
@@ -564,9 +504,6 @@ def test_leak_detectors_are_not_blind():
 async def test_no_public_response_contains_a_full_phone_number(
     api, signup, session, verified_stores
 ):
-    """No anonymous response (every public GET route, the public lookups and the
-    trust-card check) ever contains a full phone number; only masked hints such as
-    "+216 •••••432"; and nobody can publish one in the community."""
     w = await build_world(api, signup, session, verified_stores)
     seen = await call_every_get(api, None, w.ids)
     for route, body in (
@@ -576,7 +513,7 @@ async def test_no_public_response_contains_a_full_phone_number(
     ):
         seen.append(seen_of(route, await api.post(route.split(" ")[1], json=body)))
     slug = w.ids["card_slug"][0]
-    for value in (w.store.url, OWNER, SELLER):  # answers match / no match only
+    for value in (w.store.url, OWNER, SELLER):
         r = await api.post(f"{API}/public/cards/{slug}/check", json={"value": value})
         assert r.status_code == 200, r.text
         seen.append(seen_of("POST /api/v1/public/cards/{slug}/check", r))
@@ -584,7 +521,6 @@ async def test_no_public_response_contains_a_full_phone_number(
     leaks = [(s.url, found) for s in seen if (found := phone_leaks(s.text, s.data))]
     assert leaks == []
     assert crashes(seen) == []
-    # The walk really read the public pages (a broken route can't pass silently).
     assert {
         "GET /api/v1/communities",
         "GET /api/v1/posts/{post_id}",
@@ -600,12 +536,9 @@ async def test_no_public_response_contains_a_full_phone_number(
         "POST /api/v1/lookup/carrier",
     } <= ok_routes(seen)
     card = next(s for s in seen if s.route == "GET /api/v1/public/cards/{slug}" and s.status == 200)
-    # The owner's own phone is never shown, not even masked (a store publishes a
-    # separate business number; none here).
     assert "owner_phone" not in card.data and card.data["business_phone"] is None
     assert mask_phone(normalize_phone(OWNER)) not in card.text
 
-    # Members can't put a number in public text either.
     post_id = w.ids["post_id"][0]
     for url, body in (
         (f"{API}/posts", {"community": "fashion", "title": "Call me", "body": "22 111 111"}),
@@ -619,15 +552,10 @@ async def test_no_public_response_contains_a_full_phone_number(
 async def test_no_response_contains_label_words_generated_by_the_system(
     api, signup, session, verified_stores
 ):
-    """No API response, for any viewer (anonymous, member, party, store, moderator),
-    contains a label word ("scammer", "fraud", "arnaqueur", "نصاب"...) generated by the
-    system: statuses, tiers, outcomes, reports, help and AI answers state facts only."""
     w = await build_world(api, signup, session, verified_stores)
-    # (User-typed text in this world is factual, so any label word would be the system's.)
     seen: list[Seen] = []
     for name in (None, "stranger", "buyer", "owner", "other_store"):
         seen += await call_every_get(api, w.h(name) if name else None, w.ids)
-    # Staff views too (not the AI admin pages: they train models on first use).
     seen += await call_every_get(api, w.h("mod"), w.ids, skip=("/similar", "/admin/"))
 
     async def post(route: str, body: dict, headers=None):
@@ -673,9 +601,6 @@ async def test_no_response_contains_label_words_generated_by_the_system(
 async def test_label_words_typed_by_users_are_refused_with_a_claim_suggestion(
     api, signup, session, verified_stores
 ):
-    """Posts, comments and edits that label someone (English, French, Derja, Arabic) are
-    refused with 422 accusation_not_allowed and suggest=file_claim; a rating comment
-    with a label word is hidden from the public (its scores stay)."""
     admin, _ = await with_role(signup, session, ADMIN, "admin")
     member, member_id = await signup(STRANGER)
     await age(session, member_id)
@@ -697,13 +622,11 @@ async def test_label_words_typed_by_users_are_refused_with_a_claim_suggestion(
         assert r.status_code == 422, (url, body, r.text)
         err = r.json()["error"]
         assert (err["code"], err["suggest"]) == ("accusation_not_allowed", "file_claim"), err
-    # Nothing was stored or changed.
     assert await session.scalar(select(func.count()).select_from(Post)) == 1
     assert await session.scalar(select(func.count()).select_from(Comment)) == 1
     seen = (await api.get(f"{API}/posts/{post['id']}")).json()
     assert seen["body"] == "Size was right." and not label_hits(seen)
 
-    # Ratings: the label word never reaches the public page.
     owner, owner_id = await signup(OWNER)
     store = await verified_stores.add(uuid.UUID(owner_id))
     r = await api.post(f"{API}/orders", json=order_body(buyer_phone=BUYER), headers=owner)
@@ -724,24 +647,17 @@ async def test_label_words_typed_by_users_are_refused_with_a_claim_suggestion(
 
 
 async def test_lookup_only_no_route_lists_reported_people(api, signup, session, verified_stores):
-    """No route lists or browses reported people, buyers or delivery agents: staff lists
-    refuse everyone else, no GET route takes a phone number, no other response carries a
-    reported person's identity, and a number can only be checked in full."""
     w = await build_world(api, signup, session, verified_stores)
     ops = await operations(api)
 
-    # 1. The contract: people are only looked up with a POST body, never listed by URL.
     person_params = {"phone", "buyer_phone", "msisdn", "agent", "target", "identifier"}
     for method, path, op in ops:
         if method == "GET":
             names = {p["name"] for p in op.get("parameters", [])}
             assert not names & person_params, (path, names)
     lookup_gets = {path for method, path, _ in ops if method == "GET" and "/lookup" in path}
-    # Companies, and the scan box's one line for a store link (a number answers 400 not_a_store,
-    # see test_home.py): no GET route answers about a person.
     assert lookup_gets == {"/api/v1/lookup/carriers", "/api/v1/lookup/store/brief"}
 
-    # 2. Staff and internal lists refuse members and stores (and anonymous callers).
     for method, path, op in ops:
         if method != "GET" or not path.startswith((*STAFF_PREFIXES, INTERNAL_PREFIX)):
             continue
@@ -755,7 +671,6 @@ async def test_lookup_only_no_route_lists_reported_people(api, signup, session, 
     )
     assert r.status_code in (401, 403, 404, 422)
 
-    # 3. Every other response, for anyone who isn't staff, is free of reported identities.
     reported_phones = [SELLER, REPORTED_BUYER, AGENT]
     targets = (
         await session.execute(
@@ -773,11 +688,10 @@ async def test_lookup_only_no_route_lists_reported_people(api, signup, session, 
     def exposed(s: Seen) -> list[str]:
         data = s.data
         if isinstance(data, dict):
-            data = {k: v for k, v in data.items() if k != "query"}  # the caller's own query
+            data = {k: v for k, v in data.items() if k != "query"}
         raw = json.dumps(data, ensure_ascii=False) if data is not None else s.text
         return [m for m in markers if m in raw] + [m.group(0) for m in known.finditer(raw)]
 
-    # (Reported clusters aren't passed as route parameters: an echo isn't a listing.)
     walk_ids = {k: v for k, v in w.ids.items() if k != "cluster_id"}
     seen: list[Seen] = []
     for headers in (None, w.h("stranger"), w.h("other_store")):
@@ -792,9 +706,8 @@ async def test_lookup_only_no_route_lists_reported_people(api, signup, session, 
     assert leaks == []
     assert crashes(seen) == []
     r = await api.get(f"{API}/search", params={"q": SELLER}, headers=w.h("stranger"))
-    assert r.status_code == 200 and r.json()["hint"] == "lookup_phone"  # never searched
+    assert r.status_code == 200 and r.json()["hint"] == "lookup_phone"
 
-    # 4. A store checking a buyer needs the full number: no prefixes, wildcards or parts.
     for partial in ("2300044", "230004", "23000*", "+216 2300", "23 000 44", "%23000%"):
         r = await api.post(
             f"{API}/lookup/phone", json={"phone": partial}, headers=w.h("other_store")
@@ -803,12 +716,10 @@ async def test_lookup_only_no_route_lists_reported_people(api, signup, session, 
     r = await api.post(
         f"{API}/lookup/phone", json={"phone": REPORTED_BUYER}, headers=w.h("other_store")
     )
-    assert r.json()["buyer_report"]["reported"] is True  # the full number works
+    assert r.json()["buyer_report"]["reported"] is True
 
 
 async def test_evidence_is_private_to_the_parties_and_staff(api, signup, session, verified_stores):
-    """Evidence files open only for the reporter, the reported party once a moderator
-    approved the claim, and staff (audited); anyone else, even a verified store, gets 404."""
     buyer, _ = await signup(BUYER)
     seller, _ = await signup(SELLER)
     stranger, _ = await signup(STRANGER)
@@ -819,13 +730,12 @@ async def test_evidence_is_private_to_the_parties_and_staff(api, signup, session
     claim_id = await file_claim(
         api, buyer, claim_body(files, target={"type": "phone", "value": SELLER})
     )
-    [loose] = await evidence_ids(api, buyer, "chat_screenshot")  # attached to nothing
+    [loose] = await evidence_ids(api, buyer, "chat_screenshot")
 
     async def opens(headers, ev_id) -> int:
         r = await api.get(f"{API}/evidence/{ev_id}/view", headers=headers or {})
         return r.status_code
 
-    # Under review: the reporter and staff only.
     for ev in files:
         assert await opens(buyer, ev) == 200
         assert await opens(mod, ev) == 200
@@ -837,7 +747,6 @@ async def test_evidence_is_private_to_the_parties_and_staff(api, signup, session
     )
     assert audited == len(files)
 
-    # Approved: the reported party too, still nobody else.
     await moderator_approves(api, mod, session, claim_id)
     for ev in files:
         assert await opens(seller, ev) == 200
@@ -848,7 +757,6 @@ async def test_evidence_is_private_to_the_parties_and_staff(api, signup, session
     for outsider in (stranger, store):
         assert (await api.get(f"{API}/claims/{claim_id}", headers=outsider)).status_code == 404
 
-    # The reported party's evidence follows the same rule.
     r = await reply(api, seller, claim_id, "response")
     assert r.status_code == 201, r.text
     for ev in [e["id"] for e in r.json()["entries"][-1]["evidence"]]:
@@ -856,15 +764,12 @@ async def test_evidence_is_private_to_the_parties_and_staff(api, signup, session
         for outsider in (stranger, store):
             assert await opens(outsider, ev) == 404
 
-    # A file attached to no claim: its uploader only.
     assert await opens(buyer, loose) == 200
     for other in (seller, stranger, store):
         assert await opens(other, loose) == 404
 
 
 async def test_reactions_never_change_trust(api, signup, sms, session, verified_stores):
-    """A burst of upvotes, saves, shares and "helpful" votes on a store's posts and answers
-    leaves its public tier, facts, ratings and internal score exactly unchanged."""
     owner, owner_id = await signup(OWNER)
     buyer, buyer_id = await signup(BUYER)
     await age(session, owner_id, buyer_id)
@@ -910,10 +815,10 @@ async def test_reactions_never_change_trust(api, signup, sms, session, verified_
         )
 
     before = await trust()
-    assert before["lookup"]["claims_by_buyers"]["reviewed_total"] == 1  # something to change
+    assert before["lookup"]["claims_by_buyers"]["reviewed_total"] == 1
 
     voters = 12
-    for i in range(voters):  # established accounts, each on its own device
+    for i in range(voters):
         phone = f"2{6100000 + i:07d}"
         body = await signup_flow(api, sms, phone, device_key=f"guarantee-dev-{i:04d}")
         await age(session, body["user_id"])
@@ -925,21 +830,16 @@ async def test_reactions_never_change_trust(api, signup, sms, session, verified_
             r = await api.put(f"{API}/comments/{answer['id']}/reactions/{kind}", headers=headers)
             assert r.status_code == 200, r.text
 
-    # The votes really counted (the ranking moved)...
     counts = (await api.get(f"{API}/posts/{store_post['id']}")).json()["counts"]
     assert counts["upvotes"] == voters
     counts = (await api.get(f"{API}/comments/{answer['id']}")).json()["counts"]
     assert (counts["upvotes"], counts["helpful"]) == (voters, voters)
-    # ...and trust didn't.
     assert await trust() == before
 
 
 async def test_buyer_and_delivery_agent_reports_reach_only_verified_stores(
     api, signup, session, verified_stores
 ):
-    """Claims by stores about buyers and claims about delivery agents are invisible to
-    anonymous users, members and stores not verified (long enough); verified stores get the
-    private report, the person and staff the facts; agents never appear in public data."""
     owner, owner_id = await signup(OWNER)
     await verified_stores.add(uuid.UUID(owner_id))
     buyer, _ = await signup(BUYER_B)
@@ -952,7 +852,7 @@ async def test_buyer_and_delivery_agent_reports_reach_only_verified_stores(
 
     member, _ = await signup(STRANGER)
     fresh, fresh_id = await signup("55123001")
-    await verified_stores.add(uuid.UUID(fresh_id), days_ago=1)  # verified yesterday
+    await verified_stores.add(uuid.UUID(fresh_id), days_ago=1)
     lapsed, lapsed_id = await signup("55123002")
     await verified_stores.add(uuid.UUID(lapsed_id))
     await session.execute(
@@ -983,7 +883,6 @@ async def test_buyer_and_delivery_agent_reports_reach_only_verified_stores(
     report = (await lookup(checker, AGENT)).json()["delivery_agent_report"]
     assert report["reported"] is True and report["items"][0]["type"] == "fake_delivery_attempt"
 
-    # The people themselves (who can answer) and staff see the facts.
     for phone, side in ((REPORTED_BUYER, "claims_by_sellers"), (AGENT, "claims_as_delivery")):
         themselves, _ = await signup(phone)
         body = (await lookup(themselves, phone)).json()
@@ -991,7 +890,6 @@ async def test_buyer_and_delivery_agent_reports_reach_only_verified_stores(
         body = (await lookup(mod, phone)).json()
         assert body["is_self"] is False and body[side]["reviewed_total"] == 1
 
-    # Agents never appear in public data: every public route and the company lookups.
     ids = {"claim_id": [about_buyer, about_agent], "code": ["intigo"]}
     seen = await call_every_get(api, None, ids)
     r = await api.post(f"{API}/lookup/carrier", json={"carrier": "intigo"})
@@ -1010,8 +908,6 @@ async def test_buyer_and_delivery_agent_reports_reach_only_verified_stores(
 
 
 async def test_claim_entries_are_immutable_and_claims_cannot_be_deleted(api, signup, session):
-    """Claim entries can't be edited or deleted and claims can't be deleted: no API route
-    offers it and a database trigger refuses it (moderation may only change a status)."""
     for method, path, _ in await operations(api):
         if {"claims", "entries", "evidence"} & set(path.split("/")):
             assert method not in {"DELETE", "PATCH", "PUT"}, (method, path)
@@ -1041,7 +937,6 @@ async def test_claim_entries_are_immutable_and_claims_cannot_be_deleted(api, sig
     await expect_db_error(
         session, "UPDATE evidence SET entry_id = NULL WHERE id = :id", {"id": files[0]}
     )
-    # Only a moderation status change is allowed; the text is still the original.
     await session.execute(
         text("UPDATE claim_entries SET status = 'hidden_by_moderation' WHERE id = :id"),
         {"id": entry_id},
@@ -1053,9 +948,6 @@ async def test_claim_entries_are_immutable_and_claims_cannot_be_deleted(api, sig
 
 
 async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, monkeypatch):
-    """The AI only flags and fast-tracks: its flags on posts and comments become moderator
-    queue items (the content stays visible), and a fast-tracked claim keeps reviewed_by
-    empty and no outcome until a moderator confirms it."""
     from app.services.ai import checks as ai_checks
     from app.services.ai import community_ai, fasttrack, internal
 
@@ -1065,7 +957,6 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
     member, _ = await signup(STRANGER)
     mod, mod_id = await with_role(signup, session, MOD, "moderator")
 
-    # ---- claims: a strong one is fast-tracked, a weak one waits; neither gets an outcome.
     strong = await file_claim(
         api,
         buyer,
@@ -1083,7 +974,7 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
         ),
     )
 
-    async def pinned_checks(session, claim, crypto):  # the evidence checks, pinned
+    async def pinned_checks(session, claim, crypto):
         passed = str(claim.id) == strong
         return ai_checks.ChecksResult(
             checks=[
@@ -1103,7 +994,7 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
 
     fast = await session.get(Claim, uuid.UUID(strong), populate_existing=True)
     assert fast.fast_tracked_at is not None and fast.visibility == "public"
-    assert fast.status == "awaiting_response"  # open for replies, not decided
+    assert fast.status == "awaiting_response"
     assert (fast.reviewed_by, fast.outcome_code, fast.outcome_set_by) == (None, None, None)
     slow = await session.get(Claim, uuid.UUID(weak), populate_existing=True)
     assert (slow.status, slow.outcome_code, slow.fast_tracked_at) == ("submitted", None, None)
@@ -1123,7 +1014,6 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
     fast = await session.get(Claim, uuid.UUID(strong), populate_existing=True)
     assert str(fast.reviewed_by) == mod_id and fast.outcome_code is None
 
-    # ---- community: AI flags go to the queue, never hide or remove.
     admin, _ = await with_role(signup, session, ADMIN, "admin")
     await make_community(api, admin)
     post = await new_post(
@@ -1133,7 +1023,7 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
     session.add(Setting(key="community_reports_to_hide", value=1))
     await session.commit()
 
-    async def accusing(*args, **kwargs):  # the local accusation model, pinned (confident)
+    async def accusing(*args, **kwargs):
         return internal.Prediction(
             label="accusation",
             confidence=0.99,
@@ -1143,7 +1033,7 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
         )
 
     monkeypatch.setattr(internal, "detect_accusation", accusing, raising=False)
-    for _ in range(2):  # the job may run twice: still one open AI report per target
+    for _ in range(2):
         assert await community_ai.analyze_post(session, uuid.UUID(post["id"])) == "done"
         assert await community_ai.analyze_comment(session, uuid.UUID(comment["id"])) == "done"
         await session.commit()
@@ -1165,7 +1055,7 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
     ).status == "visible"
     seen = await api.get(f"{API}/posts/{post['id']}")
     assert seen.status_code == 200 and seen.json()["status"] == "visible"
-    assert "flags" not in json.dumps(seen.json().get("ai_facts"))  # moderators only
+    assert "flags" not in json.dumps(seen.json().get("ai_facts"))
     kinds = set(await session.scalars(select(Notification.kind)))
     assert "content.removed" not in kinds
     queue = await api.get(f"{API}/moderation/content", params={"source": "ai"}, headers=mod)
@@ -1174,8 +1064,6 @@ async def test_ai_never_sets_outcomes_or_removes_content(api, signup, session, m
 
 
 async def test_every_claim_entry_requires_evidence(api, signup, session):
-    """A claim or a thread reply without evidence is refused by the API (422) and,
-    underneath, by a database constraint checked at commit."""
     buyer, _ = await signup(BUYER)
     seller, _ = await signup(SELLER)
     target = {"type": "phone", "value": SELLER}
@@ -1211,13 +1099,10 @@ async def test_every_claim_entry_requires_evidence(api, signup, session):
     entries = await session.scalar(
         select(func.count()).where(ClaimEntry.claim_id == uuid.UUID(claim_id))
     )
-    assert entries == 1  # only the opening entry, with its evidence
+    assert entries == 1
 
 
 async def test_display_name_follows_the_community_text_rules(api, signup, session):
-    """The display name shows next to everything a member writes, signed out included:
-    a phone number (even split or glued to letters) or a label word is refused (422),
-    and a bad name already stored never reaches a public author (pseudonym instead)."""
     admin, _ = await with_role(signup, session, ADMIN, "admin")
     member, member_id = await signup(STRANGER)
     await age(session, member_id)
@@ -1234,12 +1119,10 @@ async def test_display_name_follows_the_community_text_rules(api, signup, sessio
         err = r.json()["error"]
         assert (err["code"], err["field"]) == (code, "display_name"), (name, err)
     user = await session.get(User, uuid.UUID(member_id), populate_existing=True)
-    assert user.display_name == user.nickname  # nothing stored (still the sign-up nickname)
+    assert user.display_name == user.nickname
     r = await api.patch(f"{API}/me", json={"display_name": "Amira 2024"}, headers=member)
     assert r.status_code == 200 and r.json()["display_name"] == "Amira 2024"
 
-    # A name saved before the rule (or a word added to label_words since), on an account
-    # from before the sign-up form (no nickname).
     await session.execute(
         update(User)
         .where(User.id == uuid.UUID(member_id))
@@ -1262,8 +1145,6 @@ async def test_display_name_follows_the_community_text_rules(api, signup, sessio
 
 
 async def test_suspended_moderator_loses_the_community_staff_view(api, signup, session):
-    """Hidden posts and hidden comments are staff-only: a suspended moderator reads the
-    community like any member (404 on a hidden post, no hidden comment in a tree)."""
     admin, _ = await with_role(signup, session, ADMIN, "admin")
     mod, mod_id = await with_role(signup, session, MOD, "moderator")
     member, member_id = await signup(STRANGER)

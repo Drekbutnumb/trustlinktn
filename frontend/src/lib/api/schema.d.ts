@@ -14,7 +14,6 @@ export interface paths {
         /**
          * Readiness check
          * @description Readiness: Postgres (+ pgvector), Redis and object storage. Anyone can call it.
-         *
          *     Returns each check's result; 503 with the same body when one of them fails.
          */
         get: operations["checkHealth"];
@@ -59,7 +58,6 @@ export interface paths {
          * Send a sign-in code by SMS
          * @description Anyone. Sends a 6-digit sign-in code to the number (same answer whether or not it
          *     has an account). Returns how long the code stays valid. New accounts use `/signup/*`.
-         *
          *     Errors: `422 invalid_identifier` (not a phone number), `429 rate_limited`.
          */
         post: operations["requestOtp"];
@@ -83,7 +81,6 @@ export interface paths {
          * @description Anyone with the code, for an existing account (sign-up never happens here).
          *     Returns the access token (and the refresh token: body for mobile, cookie for web). Signing in
          *     during the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-         *
          *     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
          *     codes), `401 account_deleted` (the account was deleted, or its deletion is due now),
          *     `404 no_account` (the number has no account: sign up; said only after the
@@ -109,7 +106,6 @@ export interface paths {
          * Get a new access token
          * @description Anyone holding a refresh token (body for mobile, cookie for web). Rotates it:
          *     returns a new access token and a new refresh token; the old one stops working.
-         *
          *     Errors: `401 unauthorized` (missing, unknown or revoked token; an old token coming
          *     back signs the whole session out), `401 refresh_superseded` (another tab refreshed
          *     at the same moment: retry with the token it got), `403 account_inactive`.
@@ -134,7 +130,6 @@ export interface paths {
          * Sign out
          * @description Signed-in user (a suspended account too). Ends this session (its access and
          *     refresh tokens) and clears the web refresh cookie. No body.
-         *
          *     Errors: `401 unauthorized`, `401 token_expired`.
          */
         post: operations["logout"];
@@ -157,7 +152,6 @@ export interface paths {
          * Sign-up step 1: text a code to the phone
          * @description Anyone. Sends a 6-digit code to a Tunisian number. Same answer whether or not the
          *     number has an account. Returns how long the code stays valid.
-         *
          *     Errors: `422 phone_not_tunisian`, `422 invalid_identifier`, `429 rate_limited`.
          */
         post: operations["signupStart"];
@@ -180,7 +174,6 @@ export interface paths {
          * Sign-up step 2: confirm the phone with the code
          * @description Anyone with the code. Returns a single-use sign-up token for the form (valid
          *     `expires_in` seconds).
-         *
          *     Errors: `401 otp_invalid`, `401 otp_locked`, `409 account_exists` (the number
          *     already has an account: sign in; said only after the code is proven), `409
          *     phone_account_deleted` (the account of this number was deleted: a moderator can free the
@@ -210,7 +203,6 @@ export interface paths {
          *     store born here (`store_kind` "here" + `store_name`) gets its page on TrustLinkTN
          *     (`native_store`), verified once the e-mail is confirmed (`POST /auth/email/verify` or
          *     `/auth/email/verify-code`). A confirmation email is sent; the account works before it.
-         *
          *     Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
          *     account_exists`, `409 phone_account_deleted`, `409 nickname_taken`, `409 email_taken`, `409
          *     store_already_verified`, `409 store_name_taken` (too close to a verified store's name
@@ -241,7 +233,6 @@ export interface paths {
         /**
          * Can I take this nickname?
          * @description Anyone (the sign-up form, while typing). `reason` says why not.
-         *
          *     Errors: `429 rate_limited`.
          */
         get: operations["nicknameAvailable"];
@@ -267,7 +258,6 @@ export interface paths {
          * @description Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
          *     password. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during
          *     the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-         *
          *     Errors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion
          *     is due now), `429 rate_limited` (too many failures for this
          *     identifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`.
@@ -291,7 +281,6 @@ export interface paths {
         /**
          * Forgot password: send a code by SMS
          * @description Anyone. Tunisian numbers only. Same answer whether the number has an account.
-         *
          *     Errors: `422 phone_not_tunisian` / `invalid_identifier`, `429 rate_limited`.
          */
         post: operations["resetStart"];
@@ -313,7 +302,6 @@ export interface paths {
         /**
          * Forgot password: check the code
          * @description Anyone with the code. Returns a single-use reset token (15 min).
-         *
          *     Errors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only
          *     after the code is proven).
          */
@@ -337,7 +325,6 @@ export interface paths {
          * Forgot password: set it
          * @description Anyone with a reset token. Sets the new password (sign-up rules), signs every other
          *     session out and signs this device in.
-         *
          *     Errors: `401 reset_token_invalid`, `422 password_too_short` / `password_too_long` /
          *     `password_too_common` / `password_contains_personal`, `403 account_inactive`.
          */
@@ -362,7 +349,6 @@ export interface paths {
          * @description Anyone with the link (no sign-in needed): the web page `/verify-email?token=...`
          *     posts the token. Opening a link again after the address is confirmed answers
          *     success too. `native_store_verified`: the account's store born here is verified.
-         *
          *     Errors: `400 email_token_invalid` (unknown, used, expired or replaced by a newer
          *     link, or the account's email changed since).
          */
@@ -387,7 +373,6 @@ export interface paths {
          * @description Signed in (suspended accounts too). The 6-digit code of the newest confirmation
          *     email (same lifetime as its link). Same result as the link: the address is confirmed
          *     and the account's store born here is verified (`native_store_verified`).
-         *
          *     Errors: `400 email_code_invalid` (wrong, used, expired or replaced by a newer email),
          *     `400 no_email`, `409 email_already_verified`, `429 rate_limited` (5 tries per account
          *     per hour).
@@ -412,7 +397,6 @@ export interface paths {
          * Send a new email confirmation link
          * @description Signed in (suspended accounts too). Emails a new link and code; older ones stop
          *     working.
-         *
          *     Errors: `400 no_email`, `409 email_already_verified`, `429 rate_limited` (setting
          *     `email_resend_per_user_hour`), `503 email_unavailable` (the email server did not
          *     accept it).
@@ -447,7 +431,6 @@ export interface paths {
          * Update my profile
          * @description Signed-in, active user. Changes the display name, language and/or preferences
          *     (merged: send only the ones to change); returns the updated account.
-         *
          *     The display name is shown publicly next to everything I write in communities, so it
          *     follows the community text rules: `422 phone_number_not_allowed` (a phone number,
          *     or 8+ digits) and `422 accusation_not_allowed` (a label word), with `field:
@@ -532,7 +515,6 @@ export interface paths {
          * I have seen this tour
          * @description Signed in. The account has seen this tour. Idempotent. A new tour is a new key: no
          *     server change. Returns the keys seen.
-         *
          *     Errors: `422 invalid_input` (a key is lowercase letters, digits, dots and dashes, 1 to 48).
          */
         put: operations["markMyTourSeen"];
@@ -541,7 +523,6 @@ export interface paths {
          * Replay this tour
          * @description Signed in. The tour counts as not seen again, so the app shows it next time ("replay
          *     the tour"). Idempotent. Returns the keys still seen.
-         *
          *     Errors: `422 invalid_input` (invalid key).
          */
         delete: operations["resetMyTour"];
@@ -576,7 +557,6 @@ export interface paths {
          *     once), `later` ("Plus tard": back at the next sign-in), `dismiss` ("Ne plus afficher"),
          *     `finish`, `restart` (from "essentials" again, the chapters done emptied; the "Plus tard"
          *     count kept). The first action creates the row.
-         *
          *     Errors: `422 invalid_input` (an unknown action; a chapter key that is not 1 to 32 lowercase
          *     letters, a step key not 1 to 48 letters; `step` without its chapter and step; `chapter_done`
          *     without its chapter).
@@ -615,7 +595,6 @@ export interface paths {
          * Change my name, language or nickname
          * @description Signed-in, active user. Send only what changes (`null` or a missing field: unchanged).
          *     Returns the settings as they are now.
-         *
          *     The nickname is the public name and follows the sign-up's rules; it changes once every
          *     `nickname_change_days` (30). Errors: `409 nickname_too_soon` (with `next_at`), `409
          *     nickname_taken`, `422 nickname_invalid`, `422 nickname_reserved`, `422 nickname_not_allowed`
@@ -639,7 +618,6 @@ export interface paths {
          * @description Signed-in, active user. Mails the NEW address a link and a 6-digit code; the account keeps
          *     its address until one of them is sent back to `POST /me/email/confirm`. Only the newest e-mail
          *     works; both last `email_token_ttl_hours`.
-         *
          *     Errors: `422 email_invalid`, `409 email_unchanged` (already hers), `409 email_taken` (another
          *     account has it), `429 rate_limited` (3 asks per hour), `503 email_unavailable` (the e-mail
          *     server did not accept it).
@@ -665,7 +643,6 @@ export interface paths {
          * @description Signed-in, active user (the same account that asked). Send the `token` of the e-mail's link
          *     or its 6-digit `code`: the new address becomes the account's and counts as confirmed (so a
          *     store born on TrustLinkTN waiting for its e-mail is verified, `native_store_verified`).
-         *
          *     Errors: `400 email_token_invalid` (token), `400 email_code_invalid` (code): wrong, used,
          *     expired, or replaced by a newer e-mail; `409 email_taken` (someone took it meanwhile); `429
          *     rate_limited` (5 tries per hour); `422 invalid_input` (send the token or the code, one of
@@ -691,7 +668,6 @@ export interface paths {
          * Ask to change my sign-in phone
          * @description Signed-in, active user. Texts a 6-digit code to the NEW number (Tunisian only); the account
          *     keeps its number until `POST /me/phone/change/verify` gets the code back.
-         *
          *     Errors: `422 invalid_identifier` (not a phone number), `422 phone_not_tunisian`, `409
          *     phone_unchanged` (already hers), `409 phone_taken` (another account has it), `429
          *     rate_limited` (5 asks per day, and the sign-up's code limits).
@@ -717,7 +693,6 @@ export interface paths {
          * @description Signed-in, active user (the same account that asked). The code sent to the new number moves
          *     the account to it: it becomes the sign-in number, and the OLD number gets a notice SMS. The
          *     move is written to the audit log.
-         *
          *     Errors: `401 otp_invalid` (wrong code, expired, replaced by a newer one, or not this
          *     account's challenge), `401 otp_locked` (too many wrong codes), `409 phone_taken` (taken
          *     meanwhile).
@@ -743,7 +718,6 @@ export interface paths {
          * @description Signed-in user (a suspended account too). Sets a new password (argon2id, the sign-up's
          *     strength rules) and signs every other device out; this one stays signed in. `current` may be
          *     left out only while the account has no password yet.
-         *
          *     Errors: `400 wrong_password`, `422 password_too_short`, `422 password_too_long`, `422
          *     password_too_common`, `422 password_contains_personal` (nickname or phone digits), `422
          *     password_unchanged` (the same as now), `429 rate_limited` (10 tries per hour).
@@ -813,7 +787,6 @@ export interface paths {
          * Sign one device out
          * @description Signed-in user (a suspended account too). Signs that device out (its access and refresh
          *     tokens stop working). No body.
-         *
          *     Errors: `409 current_session` (the device making this request: use the sign-out), `404
          *     session_not_found` (unknown, not hers, or already signed out).
          */
@@ -866,7 +839,6 @@ export interface paths {
          * Hide an account
          * @description Signed-in user (a suspended account too). Hides a member by nickname (with or without the
          *     "@"). Hiding twice is fine (the first date stays). It changes only what you read.
-         *
          *     Errors: `404 not_found` (no member with this nickname), `422 cannot_hide_self`, `409
          *     too_many_hidden` (over `hidden_accounts_max`, 200: show one again first).
          */
@@ -892,7 +864,6 @@ export interface paths {
          * @description Signed-in user (a suspended account too). Takes the hide off: the account shows to you
          *     again (the row stays, with the date it ended). Nothing happens when you were not hiding it.
          *     No body.
-         *
          *     Errors: `404 not_found` (no member with this nickname).
          */
         delete: operations["showAccountAgain"];
@@ -929,7 +900,6 @@ export interface paths {
          *     `data_export_files_max_mb`, 200, the zip holds the lists only and `manifest.json` says so). A
          *     job builds it; you are told in the bell (`account.data_export_ready`) and `GET /me/data-export`
          *     gives the link. One copy every `data_export_every_hours` (24).
-         *
          *     Errors: `409 export_too_soon` (with `next_at`).
          */
         post: operations["requestDataExport"];
@@ -959,7 +929,6 @@ export interface paths {
          *     devices and sessions are removed, your posts and comments are removed. Your disputes, their
          *     entries and evidence, your ratings and your orders stay, without your name. The number cannot
          *     sign up again (`409 phone_account_deleted`) until a moderator frees it.
-         *
          *     Errors: `422 nickname_mismatch`, `400 wrong_password`, `429 rate_limited` (tries at the
          *     password), `409 store_must_close_first` (you run a verified store that is not closed: close it
          *     first), `409 orders_in_progress` (an order of yours is still on its way).
@@ -986,7 +955,6 @@ export interface paths {
          *     file bytes to it with the given headers, then call `completeEvidenceUpload`.
          *     A suspended account can upload too: every reply needs evidence (right of reply);
          *     the routes that use evidence decide what it may do with it.
-         *
          *     Errors: `422 invalid_kind`, `422 invalid_file_type` (mime not accepted), `422
          *     file_too_large`, `429 rate_limited`.
          */
@@ -1011,7 +979,6 @@ export interface paths {
          * @description The uploader. Step 2: after the PUT, confirm. The server checks size and file
          *     type, fingerprints the file and queues its processing (OCR, blur suggestions...).
          *     Returns the evidence (`processing_status` pending until the worker is done).
-         *
          *     Errors: `404 not_found`, `400 upload_missing` (no PUT yet), `400 evidence_rejected`,
          *     `422 upload_mismatch` (size differs), `422 invalid_file_type` (content doesn't match
          *     the mime).
@@ -1037,7 +1004,6 @@ export interface paths {
          *     approved the claim (files of visible entries); staff (audited). Nobody else.
          *     No variant / `original`: the original file. `redacted`: the blurred copy, if a
          *     moderator made one (optional).
-         *
          *     Errors: `404 not_found` (unknown or not yours to see), `400 not_published` (no
          *     blurred copy).
          */
@@ -1063,7 +1029,6 @@ export interface paths {
          *     phone number) as shares of the image, and the zones you drew yourself (`boxes`). The reading
          *     takes a few seconds after the upload: `processing_status` pending = ask again. Only you see
          *     this; nothing is public.
-         *
          *     Errors: `404 not_found` (unknown or not yours), `422 not_an_image`.
          */
         get: operations["getMaskSuggestions"];
@@ -1090,7 +1055,6 @@ export interface paths {
          *     (replacing the earlier ones). They are a proposal for the masked copy of a public dispute:
          *     a moderator adopts or dismisses them, and confirms the masking before any copy is public.
          *     Your original is never touched; the other side and staff still see it.
-         *
          *     Errors: `404 not_found` (unknown or not yours), `409 evidence_attached` (already part of a
          *     claim), `422 not_an_image`, `422 too_many_boxes`, `422 invalid_box` (outside the image).
          */
@@ -1118,17 +1082,14 @@ export interface paths {
          *     "Revue finale"), otherwise a moderator does ("Vérifié par un modérateur"). A claim
          *     against a store or a delivery company then becomes a public thread, masked (preview
          *     the public text first: `POST /claims/public-preview`).
-         *
          *     A claim about a Marché order you bought (`order_id`) also gets the order's record, made by the
          *     server (a PDF: the lines, the prices, the fee, the steps with their dates, the tracking
          *     number), attached to its first entry as evidence of kind `order_record`; the claim still needs
          *     its own photo.
-         *
          *     Another claim of yours on the same target that is still open does not stop this one (it
          *     may be another order or another problem): the answer carries it as `open_dispute`. Only a
          *     real double (the same incident day and the same order) is refused. With `draft_id` the
          *     draft this claim was written from is deleted.
-         *
          *     Errors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you already
          *     have an open claim about this same incident: same day, same order), `422
          *     missing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting
@@ -1158,7 +1119,6 @@ export interface paths {
          * @description Signed in. The claim window's notice, before sending: your own open claim on this target
          *     (CLM-1: said, never blocked). Only your own claims are looked at; nothing is created, the
          *     target is never named in the answer.
-         *
          *     Errors: `422 invalid_identifier` (the number or the link can't be read).
          */
         post: operations["checkOpenClaim"];
@@ -1182,10 +1142,8 @@ export interface paths {
          *     proposal and what the viewer may do now (`allowed_entry_types`,
          *     `can_propose_resolution`). Before moderation the respondent sees that a claim exists,
          *     not its content (`content_hidden`).
-         *
          *     `moved` / `seen_at`: what changed since the viewer's last look (this call does not mark it
          *     seen: `POST /claims/{claim_id}/seen` does).
-         *
          *     Errors: `404 not_found` (unknown or not a party), `403 account_inactive`.
          */
         get: operations["getClaim"];
@@ -1258,7 +1216,6 @@ export interface paths {
          *     your saved drafts; `moved_since_visit` is what "Depuis votre dernière visite" shows.
          *     `filed_today` / `claims_per_user_per_day`: the daily filing limit (the claim window disables
          *     sending once it is reached; `POST /claims` answers `429 rate_limited` past it).
-         *
          *     Errors: `401 unauthorized`.
          */
         get: operations["myClaimCounts"];
@@ -1284,7 +1241,6 @@ export interface paths {
          * @description Signed-in user. "Tout marquer comme vu": every claim you filed or answer for, and every
          *     public dispute you follow, counts as seen now (`moved` goes back to false until something
          *     new happens). Nothing about the claims themselves changes.
-         *
          *     Errors: `401 unauthorized`.
          */
         post: operations["markAllClaimsSeen"];
@@ -1307,7 +1263,6 @@ export interface paths {
          * I looked at this claim
          * @description A party of the claim (a suspended account too). Marks the thread as seen now: opening a
          *     row of "Mes litiges" calls it. Only a party has a last look; staff do not.
-         *
          *     Errors: `404 not_found` (unknown or not a party).
          */
         post: operations["markClaimSeen"];
@@ -1333,7 +1288,6 @@ export interface paths {
          *     keep one more entry for that turn (the ajout, `correction`), even while it is the other
          *     side's turn. Each entry needs its own evidence; entries can't be edited. A suspended
          *     account keeps its right of reply (respondent side only). Returns the updated thread.
-         *
          *     Errors: `404 not_found`, `403 account_inactive`, `409 claim_not_open`, `409
          *     newer_claim_open`, `409 not_your_turn` (the other side writes now), `409 ajout_used`
          *     (you already added to this turn), `400 rounds_exhausted` (every turn used), `422
@@ -1357,7 +1311,6 @@ export interface paths {
          * My claim drafts
          * @description Signed in. The drafts kept on your account, last saved first (the "Brouillons" tab). A
          *     draft is private to you and never published.
-         *
          *     Errors: `401 unauthorized`.
          */
         get: operations["listClaimDrafts"];
@@ -1382,7 +1335,6 @@ export interface paths {
          * @description Signed in. Creates the draft with this id (the window makes a uuid when it opens) or
          *     replaces its content: the whole `data` and `evidence_ids` are the new state (autosave).
          *     An account keeps at most `claim_drafts_max` drafts.
-         *
          *     Errors: `404 draft_not_found` (the id is another account's), `409 draft_closed` (the draft
          *     was sent or deleted: start a new one with a new id), `422 too_many_drafts`,
          *     `422 draft_too_large`, `422 evidence_invalid` (a file is not yours, or already used),
@@ -1394,7 +1346,6 @@ export interface paths {
          * Delete a claim draft
          * @description Signed in. Deletes one of your drafts (the files you uploaded stay yours). Deleting a
          *     draft twice is fine.
-         *
          *     Errors: `404 draft_not_found`.
          */
         delete: operations["deleteClaimDraft"];
@@ -1427,10 +1378,8 @@ export interface paths {
          *     rows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a
          *     verdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share
          *     link we couldn't match: ask for the page address). Logged.
-         *
          *     Signed in (send the token): the check is kept as your last result for that store (private to
          *     you: `GET /me/checks`) and `since_last_check` says what changed since the one before.
-         *
          *     Errors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422
          *     invalid_identifier` (not a supported store link), `429 rate_limited`.
          */
@@ -1456,7 +1405,6 @@ export interface paths {
          *     shareable report: one code per store, the same every time. The page behind it is the
          *     neutral preview (`GET /public/checks/{code}`): no evidence, no person. Only stores can be
          *     shared.
-         *
          *     Errors: `400 not_a_store` (a phone number, a wallet or a WhatsApp link: a number can never
          *     be shared), `404 store_unknown` (unknown, or nothing public on this store yet), `422
          *     invalid_identifier`, `429 rate_limited`.
@@ -1485,7 +1433,6 @@ export interface paths {
          *     facts for the number's owner (`is_self`) and staff; verified stores get the private
          *     `buyer_report` / `delivery_agent_report` (reviewed claims only, watermarked, logged);
          *     everyone else: null. Unknown number = all zeros.
-         *
          *     Errors: `401 unauthorized`, `403 account_inactive`, `403 lookups_suspended`, `422
          *     invalid_identifier` (not a phone number), `429 rate_limited`.
          */
@@ -1510,7 +1457,6 @@ export interface paths {
          * @description Public, no sign-in (rate-limited per IP). Claims against a delivery company
          *     (`claims_as_delivery`) + its delivery stats from real orders (`delivery_stats`).
          *     Companies only: individual delivery agents are never public. Codes: `listCarriers`.
-         *
          *     Errors: `404 not_found` (unknown or inactive company), `429 rate_limited`.
          */
         post: operations["lookupCarrier"];
@@ -1532,7 +1478,6 @@ export interface paths {
          * @description Public, no sign-in. Every active delivery company with the facts on claims
          *     against it and its delivery stats. Companies only: individual delivery agents are
          *     never listed or public.
-         *
          *     Errors: none specific.
          */
         get: operations["listCarriers"];
@@ -1556,7 +1501,6 @@ export interface paths {
          * @description Private to you. `followed`: the stores you follow; `recent`: the other stores you checked
          *     (signed in), newest first. Each with today's tier and counts and `changes` since your last
          *     check. A phone number is never kept here.
-         *
          *     Errors: `401 unauthorized`.
          */
         get: operations["myChecks"];
@@ -1582,7 +1526,6 @@ export interface paths {
          * Forget a check
          * @description Forget one kept check: it leaves your list (the next check of that store starts again, with
          *     no "since your last check"). Only your own.
-         *
          *     Errors: `404 check_not_found`.
          */
         delete: operations["forgetCheck"];
@@ -1602,7 +1545,6 @@ export interface paths {
          * A shared store report
          * @description Public, no sign-in (rate-limited per IP). The preview behind a share link
          *     (`/check/s/<code>`).
-         *
          *     Errors: `404 not_found` (unknown code, or the store has nothing public any more), `429
          *     rate_limited`.
          */
@@ -1649,7 +1591,6 @@ export interface paths {
          * Propose a settlement
          * @description The claimant or the respondent. Propose how the claim was settled (e.g.
          *     refunded). It applies only once the other party accepts. Returns the proposal.
-         *
          *     Errors: `404 not_found`, `409 claim_not_open`, `400 resolution_pending` (answer the
          *     other party's proposal first), `422 invalid_outcome`.
          */
@@ -1673,7 +1614,6 @@ export interface paths {
          * Accept a settlement
          * @description The other party (not the one who proposed it). The claim closes with that
          *     outcome; returns the claim.
-         *
          *     Errors: `404 not_found` (no open proposal), `403 own_proposal`, `409
          *     claim_not_open`.
          */
@@ -1697,7 +1637,6 @@ export interface paths {
          * Decline or withdraw a settlement
          * @description The claimant or the respondent. Closes the open proposal without changing the
          *     claim. No body.
-         *
          *     Errors: `404 not_found` (no open proposal).
          */
         post: operations["declineResolution"];
@@ -1720,7 +1659,6 @@ export interface paths {
          * Record a moderator outcome
          * @description Moderator or admin. Contested / dismissed outcomes, with a written reason citing
          *     the evidence. Returns the claim. Later changes go through appeals.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest` (your own claim), `404
          *     not_found`, `409 claim_not_open` (outcome already recorded), `409 not_answered`
          *     (this outcome needs the other party's answer first), `422 invalid_outcome`.
@@ -1744,7 +1682,6 @@ export interface paths {
          * @description Moderator or admin. Evidence on open claims the other party can't see yet,
          *     oldest first. Reply evidence waits here until a moderator reviews its blur boxes and
          *     publishes.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listEvidenceToReview"];
@@ -1770,7 +1707,6 @@ export interface paths {
          *     boxes (suggested and decided), near-identical files elsewhere, and links to the
          *     original (access audited) and to the published copy. A video: `evidence.video` (duration,
          *     size) and `keyframes` (the still frames with their time and the faces suggested on them).
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
          */
         get: operations["getEvidenceReview"];
@@ -1794,7 +1730,6 @@ export interface paths {
         /**
          * Draw a blur box
          * @description Moderator or admin (not a party). Adds a confirmed box. Returns it.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     not_processed` (image size not known yet), `400 not_publishable`, `422 invalid_box`
          *     (outside the image).
@@ -1820,7 +1755,6 @@ export interface paths {
          * @description Moderator or admin (not a party). The reporter's own zones (CLM-3) are only a proposal:
          *     adopt them (confirmed boxes, the published copy is re-rendered if there is one) or dismiss
          *     them. Until you decide, the file cannot be published.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     no_reporter_masks` (nothing waiting), `400 not_processed` (image size not known yet).
          */
@@ -1843,7 +1777,6 @@ export interface paths {
         /**
          * Confirm or reject a blur box
          * @description Moderator or admin (not a party). Decides a suggested (or drawn) box. Returns it.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     not_publishable`.
          */
@@ -1869,7 +1802,6 @@ export interface paths {
          *     of a video (`keyframes[].faces[]` of the evidence review): confirmed = a face is there,
          *     rejected = it is not. A decision records your look: nothing is applied to the video and
          *     nothing is published by it. Returns the face.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no such video, frame
          *     or face).
          */
@@ -1894,7 +1826,6 @@ export interface paths {
          * @description Moderator or admin (not a party). Renders the redacted copy (solid boxes, no
          *     metadata); the other party can then see it. The original is untouched.
          *     PDF / video: published as-is (you looked at it). Returns the evidence.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     not_processed` (still processing), `400 unreviewed_redactions` (decide every
          *     suggested box first), `400 not_publishable`.
@@ -1920,7 +1851,6 @@ export interface paths {
          * @description Moderator or admin (not a party). Publishes every reviewed file of a claim at
          *     once (e.g. after reviewing a reply). Returns what was published and what still needs
          *     a review (undecided boxes, still processing, or failed).
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     not_publishable`.
          */
@@ -1944,7 +1874,6 @@ export interface paths {
          * Start a store ownership verification
          * @description Signed-in, active user. Returns a code to put in the store's bio (or reuses your
          *     open verification of that store) and the store as recognised from the link.
-         *
          *     Errors: `422 not_a_store` (not a store profile link, or a store page on TrustLinkTN:
          *     those are verified by the e-mail), `422 profile_link_needed`
          *     (a share or listing link: send the store's own profile link), `422
@@ -1969,7 +1898,6 @@ export interface paths {
          * Read my store verification
          * @description The user who started it. Poll it after `runStoreCheck`: `status`,
          *     `last_check_result` and a ready-to-show `last_check_message`.
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getStoreVerification"];
@@ -1994,7 +1922,6 @@ export interface paths {
          * Check the store bio for the code
          * @description The user who started the verification. Queues an automatic check of the public
          *     bio and returns the verification; poll `getStoreVerification` for the result.
-         *
          *     Errors: `404 not_found`, `400 challenge_closed` (already waiting for a moderator, or
          *     a store born on TrustLinkTN: confirm the e-mail instead), `400 too_many_checks`
          *     (upload a screenshot instead).
@@ -2019,7 +1946,6 @@ export interface paths {
          * Snapshot a store page now
          * @description Moderator or admin. Opens a store page now (10-30 s) and keeps a snapshot (HTML +
          *     screenshot). Returns the snapshot with a short-lived screenshot link.
-         *
          *     Errors: `403 forbidden`, `422 not_a_store`, `422 invalid_identifier`.
          */
         post: operations["snapshotProfile"];
@@ -2040,7 +1966,6 @@ export interface paths {
          * Read a snapshot
          * @description Moderator or admin. A saved page snapshot (e.g. the last automatic ownership
          *     check), with a short-lived screenshot link.
-         *
          *     Errors: `403 forbidden`, `404 not_found`.
          */
         get: operations["getSnapshot"];
@@ -2065,7 +1990,6 @@ export interface paths {
          * Send a bio screenshot for review
          * @description The user who started the verification. Fallback when the platform blocks
          *     automatic checks: a moderator reviews the screenshot (`status` pending_review).
-         *
          *     Errors: `404 not_found`, `400 challenge_closed`, `400 challenge_expired` (start
          *     again), `422 evidence_invalid` (not your completed profile_screenshot upload).
          */
@@ -2133,7 +2057,6 @@ export interface paths {
          * Store verifications to review
          * @description Moderator or admin. Screenshot verifications waiting for a moderator, oldest
          *     first.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listOwnershipReviews"];
@@ -2158,7 +2081,6 @@ export interface paths {
          * Approve or reject a store verification
          * @description Moderator or admin (never for their own store). Approving verifies the store for
          *     the requester. Returns the verification.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     challenge_closed` (nothing to review), `409 store_already_verified`.
          */
@@ -2183,7 +2105,6 @@ export interface paths {
          * @description The store's verified owner (valid ownership). Texts a 6-digit code to the number
          *     the store wants to show publicly. Your own account phone stays private: the
          *     business number is a separate, public one.
-         *
          *     Errors: `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
          *     invalid_identifier`, `429 rate_limited`.
          */
@@ -2208,7 +2129,6 @@ export interface paths {
          * @description The store's verified owner. Checks the code and makes the number the store's
          *     public one (store lookup, trust card), replacing the previous one (kept in history).
          *     The number is linked to the store in the identity graph.
-         *
          *     Errors: `401 otp_invalid` (wrong, expired or not requested), `401 otp_locked`,
          *     `403 not_store_owner`, `404 not_found`, `422 phone_not_tunisian`, `422
          *     invalid_identifier`.
@@ -2234,7 +2154,6 @@ export interface paths {
          * Remove the store's business number
          * @description The store's owner (also after the verification lapsed). The number stops showing
          *     publicly and is unlinked from the store (kept in history).
-         *
          *     Errors: `403 not_store_owner`, `404 not_found` (unknown store or no number).
          */
         delete: operations["removeBusinessPhone"];
@@ -2276,7 +2195,6 @@ export interface paths {
          * QR code of my open store's page
          * @description The store owner, once the store is open. PNG QR code to the store's public page (the
          *     open screen's "À partager"; print it, put it on parcels).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open`.
          */
         get: operations["getMyStoreQr"];
@@ -2300,7 +2218,6 @@ export interface paths {
         /**
          * Open without a product for now
          * @description The store owner. "Passer pour l'instant": the fourth step counts as done (skipped).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         post: operations["skipFirstProduct"];
@@ -2323,7 +2240,6 @@ export interface paths {
          * Open the store
          * @description The store owner. "Lever le rideau": the store goes from `in_preparation` to `open` and
          *     buyers can order.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 setup_incomplete` (with the missing
          *     steps in the message), `409 already_open` (also a paused store), `409 store_closed` (reopen it
          *     with `POST /me/store/reopen`).
@@ -2346,7 +2262,6 @@ export interface paths {
          * My store's details
          * @description The store owner (verified or not: the set-up can start before verification). Empty
          *     fields until saved.
-         *
          *     Errors: `404 no_store`.
          */
         get: operations["getMyStoreDetails"];
@@ -2358,7 +2273,6 @@ export interface paths {
         /**
          * Change my store's details
          * @description The store owner. Saves the fields sent (every change is logged).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
          *     `422 unknown_code` (with `field`), `422 too_many_hashtags`, `422 hashtag_invalid`,
          *     `422 phone_number_not_allowed`, `422 accusation_not_allowed` (with `field`, and `index`
@@ -2385,7 +2299,6 @@ export interface paths {
          *     and saves with `PATCH /me/store/details`. A reading older than `store_prefill_max_age_days`
          *     (or none) asks for a new one in the background (`refreshing`); `state: reading` = none yet,
          *     ask again in a minute.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere` (a store born on
          *     TrustLinkTN).
          */
@@ -2412,7 +2325,6 @@ export interface paths {
          * @description The owner of a verified store with a page elsewhere. The page's picture (the one
          *     `GET /me/store/prefill` proposes) becomes a picture of mine, ready like a finished upload;
          *     save its id as `logo_media_id` to keep it. Taking it twice gives the same picture.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 no_page_elsewhere`,
          *     `404 page_picture_not_found` (no reading of the page has a picture we keep).
          */
@@ -2438,7 +2350,6 @@ export interface paths {
         /**
          * Set my store's delivery
          * @description The store owner. Replaces the whole delivery set-up (zones included).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified` (the store is verified by someone else),
          *     `422 unknown_code` (with `field`), `422 fee_required` (the plan needs its fee: `flat` the
          *     flat fee, `flat_south` both fees, `per_governorate` a zone and a fee for each served
@@ -2465,7 +2376,6 @@ export interface paths {
          * What delivery to a governorate costs
          * @description Anyone. The store's delivery to that governorate (served, fee, delay, modes). With
          *     `parcel_size`, the fee includes the supplement the store set for that size.
-         *
          *     Errors: `404 not_found` (no such store or no delivery set), `422 unknown_code` (with
          *     `field`: governorate or parcel_size).
          */
@@ -2509,7 +2419,6 @@ export interface paths {
          * My store's products
          * @description The store's products, newest first, a page at a time (removed ones only with
          *     `status=removed`), with the counts of all its products (`counts`).
-         *
          *     Errors: `422 status_invalid`, `422 invalid_cursor`.
          */
         get: operations["listMyProducts"];
@@ -2518,7 +2427,6 @@ export interface paths {
          * Start a product (a draft)
          * @description A draft in a category, with the form's defaults (parcel size, warranty); any other field
          *     of PATCH can come with it. Not online until published.
-         *
          *     Errors: `422 category_invalid`, `422 category_forbidden` (medicine, weapons, alcohol, tobacco,
          *     counterfeits, live animals), and every field error of PATCH.
          */
@@ -2559,7 +2467,6 @@ export interface paths {
          *     event; a promotion is `promo_price` + `promo_ends_at`. The category can change only while the
          *     product is a draft, refused or paused. Changing the axes or the free option drops the cells
          *     that no longer fit (send the grid again with `PUT …/variants`).
-         *
          *     Errors: `409 product_state_invalid` (removed), `409 category_locked`, `422 <field>_invalid`
          *     (`category_invalid`, `type_invalid`, `name_invalid`, `description_invalid`, `price_invalid`,
          *     `promo_invalid`, `condition_invalid`, `parcel_size_invalid`, `option_axes_invalid`,
@@ -2586,7 +2493,6 @@ export interface paths {
          *     the product, plus `free` for its free option; `{}` for a product without options). Cells left
          *     out are removed. A cell that crosses 0 on a product that has been online writes `sold_out` or
          *     `back_in_stock`.
-         *
          *     Errors: `409 product_state_invalid` (removed), `422 variants_invalid` (a cell that does not use
          *     the product's axes, an unknown value, a combination twice, too many cells).
          */
@@ -2611,7 +2517,6 @@ export interface paths {
          * Publish a product
          * @description `published`; `scheduled` with a future `release_at` (a job puts it online on the day);
          *     `review` when the category is sensitive (Beauté, Alimentation: a moderator checks it first).
-         *
          *     Errors: `409 product_state_invalid` (only a draft, a refused or a scheduled product),
          *     `422 product_incomplete` (with `missing`: name, price, category, photo, stock, the form's
          *     needed lines such as brand), `422 category_forbidden`, `422 release_at_invalid`.
@@ -2635,7 +2540,6 @@ export interface paths {
         /**
          * Pause a product
          * @description Takes a published product off the Marché for now.
-         *
          *     Errors: `409 product_state_invalid` (only a published product).
          */
         post: operations["pauseMyProduct"];
@@ -2658,7 +2562,6 @@ export interface paths {
          * Put a product back online
          * @description A paused product goes back online (`review` if its category is sensitive and it was
          *     never approved).
-         *
          *     Errors: `409 product_state_invalid` (only a paused product), `422 product_incomplete`,
          *     `422 category_forbidden`.
          */
@@ -2683,7 +2586,6 @@ export interface paths {
          * @description Attaches a picture of mine (uploaded with `POST /media/uploads` and completed, not used
          *     anywhere yet) as the last photo. It joins the image index as the store's photo: when another
          *     store showed or registered it, the photo carries that fact (never a block).
-         *
          *     Errors: `422 media_invalid`, `422 media_flagged` (a phone number is visible: mask it first),
          *     `422 too_many_photos`, `409 product_state_invalid` (removed), `409 media_in_use` (the picture
          *     is on a review: a review's photo stays on the review).
@@ -2706,7 +2608,6 @@ export interface paths {
         /**
          * Put the photos in order
          * @description Every photo of the product, each once, in the new order (the first one is the cover).
-         *
          *     Errors: `422 photos_invalid`.
          */
         put: operations["orderMyProductPhotos"];
@@ -2730,7 +2631,6 @@ export interface paths {
         /**
          * Remove a photo
          * @description Detaches the photo. A product that is online, scheduled or in review keeps at least one.
-         *
          *     Errors: `404 media_not_found` (not a photo of this product), `422 product_incomplete`
          *     (the last photo of a product that is sent).
          */
@@ -2774,7 +2674,6 @@ export interface paths {
          * @description The order book and the Marché orders of the store, newest first, a page at a time. Tabs:
          *     `to_do` (something waits for the store), `on_the_way` (the courier or the buyer has the turn),
          *     `done`. `counts` and `to_collect` cover all the store's orders, whatever the tab or the search.
-         *
          *     Errors: `422 invalid_cursor`.
          */
         get: operations["listStoreOrders"];
@@ -2825,11 +2724,9 @@ export interface paths {
          *     whether the parcel photo is taken, "how it went" on a finished Marché order (the buyer's answer
          *     only once both show) and, for an order-book order only, the last 3 digits of the number the
          *     store typed. No buyer record on the board: it is read inside one confirmed order, and logged.
-         *
          *     `sources` (how many Marché and order-book orders, the governorate filter applied) and
          *     `governorates` (where the open orders go, most first, the source filter applied) feed the
          *     filter chips.
-         *
          *     Errors: `422 unknown_governorate`.
          */
         get: operations["getStoreOrdersBoard"];
@@ -2855,7 +2752,6 @@ export interface paths {
          * @description Placed Marché orders confirmed in one go. An order that cannot be confirmed is listed in
          *     `skipped` with its code (`not_found`, `not_a_market_order`, `invalid_transition`); the others go
          *     through. The buyers are told.
-         *
          *     Errors: `422 too_many_orders` (`store_orders_bulk_max`).
          */
         post: operations["confirmStoreOrders"];
@@ -2900,7 +2796,6 @@ export interface paths {
         /**
          * Confirm an order
          * @description A placed Marché order: the store takes it. The buyer is told (`order.confirmed`).
-         *
          *     Errors: `422 not_a_market_order`, `400 invalid_transition`.
          */
         post: operations["confirmStoreOrder"];
@@ -2923,7 +2818,6 @@ export interface paths {
          * Decline an order
          * @description A placed Marché order the store cannot serve: the stock goes back on sale and the buyer is
          *     told with the reason's code (`order.declined`).
-         *
          *     Errors: `422 not_a_market_order`, `422 reason_invalid`, `400 invalid_transition`.
          */
         post: operations["declineStoreOrder"];
@@ -2947,7 +2841,6 @@ export interface paths {
          * @description A confirmed order is handed to the courier (or on its way, for the store's own delivery). The
          *     tracking is typed here: a number and the company (no carrier connection). The buyer is told
          *     (`order.shipped`).
-         *
          *     Errors: `409 pickup_order`, `422 invalid_carrier`, `400 invalid_transition`.
          */
         post: operations["shipStoreOrder"];
@@ -2971,7 +2864,6 @@ export interface paths {
          * @description The parcel reached the buyer: the store's own delivery, a pickup handed over, or the courier
          *     said so. The buyer is told and asked "reçue ?" (`order.delivered`); the store's access to her
          *     contact runs `order_contact_access_days` from now.
-         *
          *     Errors: `400 invalid_transition` (also: a carrier order that was never handed over).
          */
         post: operations["deliverStoreOrder"];
@@ -2994,7 +2886,6 @@ export interface paths {
          * Parcel came back
          * @description The parcel came back to the store: the stock goes back on sale, the fact stays on the buyer's
          *     account (she may contest it) and she is told (`order.returned`).
-         *
          *     Errors: `400 invalid_transition`.
          */
         post: operations["returnStoreOrder"];
@@ -3018,7 +2909,6 @@ export interface paths {
          * @description A pickup order nobody came for, once `pickup_hold_days` have passed since its confirmation
          *     (the timer closes it too). The stock goes back on sale; the buyer is told
          *     (`order.not_picked_up`).
-         *
          *     Errors: `422 not_a_market_order`, `409 not_a_pickup_order`, `409 pickup_hold_not_over`, `400
          *     invalid_transition`.
          */
@@ -3065,7 +2955,6 @@ export interface paths {
          *     evidence) only you and the staff open the file. A new photo replaces the last one. The order's
          *     history gets a `parcel_photo` event (no file name, no link) that the buyer's history leaves
          *     out. Answers the order as `GET /me/store/orders/{id}` does, without the buyer's record.
-         *
          *     Errors: `409 order_state_invalid` (only a confirmed or shipped order), `404 evidence_not_found`
          *     (not an upload of yours), `409 evidence_not_uploaded`, `409 evidence_in_use` (already part of a
          *     claim), `422 evidence_not_an_image`.
@@ -3097,7 +2986,6 @@ export interface paths {
          *     `tracking_changed` event whose note holds the old and the new number (JSON). The same number
          *     again changes nothing. Answers the order as `GET /me/store/orders/{id}` does, without the
          *     buyer's record.
-         *
          *     Errors: `409 order_state_invalid` (only while the order is shipped), `422 tracking_invalid`
          *     (empty).
          */
@@ -3119,7 +3007,6 @@ export interface paths {
          *     answers show at the same time (`shown`). `yes: false` is not a mark: it comes with a
          *     seller-to-buyer claim draft (`claim_draft`, while the contact is open) the store completes with
          *     its proof.
-         *
          *     Errors: `422 not_a_market_order`, `409 not_received_yet`, `409 already_answered`.
          */
         post: operations["answerStoreOrderWentWell"];
@@ -3143,7 +3030,6 @@ export interface paths {
          * @description The buyer's confirmed number (`phone`, with the second number for the courier) or her address
          *     and the name on the parcel (`address`). Only the store of the order, once it is confirmed, until
          *     `access_until`. Each display is logged and the buyer sees it.
-         *
          *     Errors: `422 not_a_market_order`, `403 contact_closed`.
          */
         post: operations["displayStoreOrderContact"];
@@ -3168,7 +3054,6 @@ export interface paths {
          *     written on the order (an event with the day), said to the store as a message from her in the
          *     order's conversation (opened if there is none), and the store is told (`order.another_day`).
          *     The expected day of the order does not change: the store confirms a new one by its own move.
-         *
          *     Errors: `404 not_found`, `409 order_state_invalid`, `422 day_invalid` (before today),
          *     `422 day_too_far` (beyond `order_another_day_max_days`), `422 note_too_long`, `422
          *     accusation_not_allowed` (a label word in the note), `409 conversation_closed`, `429
@@ -3196,7 +3081,6 @@ export interface paths {
          *     setting `order_store_cancel_reasons`); the order becomes `cancelled`, the stock goes back on
          *     sale and the buyer is told with the code (`order.cancelled_by_store`). The fact "cancelled by
          *     the store" is kept on the order, apart from the buyer's own cancel.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`,
          *     `422 reason_invalid`.
          */
@@ -3222,7 +3106,6 @@ export interface paths {
          *     becomes `refused`, the stock goes back on sale as for a return, the fact stays on the buyer's
          *     account (she may contest it) and she is told (`order.refused`). The returns count it with the
          *     parcels that came back.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`.
          */
         post: operations["refuseStoreOrder"];
@@ -3253,7 +3136,6 @@ export interface paths {
          *     (`another_day` is null from then on) and the buyer is told (`order.expected_changed`). The same
          *     day again, with no proposal waiting, changes nothing. Answers with the order as the store sees
          *     it (the buyer's contact and record are not read here).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`, `409 order_state_invalid`
          *     (only a confirmed or shipped order), `422 day_invalid` (before today), `422 day_too_far`
          *     (beyond `order_expected_max_days`).
@@ -3298,7 +3180,6 @@ export interface paths {
          * Add a proposal to my FAQ
          * @description The store's verified owner. Adds the question (as proposed) with the answer written here
          *     to the store's FAQ: the same write, checks and change log as `PATCH /me/store/details`.
-         *
          *     Errors: `404 proposal_not_found` (unknown, or the FAQ already has it), `422 too_many_faq`
          *     (the FAQ is full), `422 phone_number_not_allowed`, `422 accusation_not_allowed` (with
          *     `field` `faq` and the `index` of the line).
@@ -3323,7 +3204,6 @@ export interface paths {
          * Hide a FAQ proposal
          * @description The store's verified owner. Hides the proposal for `faq_proposal_dismiss_days` days (a like
          *     question stays hidden too). Saying it twice changes nothing.
-         *
          *     Errors: `404 proposal_not_found`.
          */
         post: operations["dismissFaqProposal"];
@@ -3348,7 +3228,6 @@ export interface paths {
          *     its lines), the `last` message (at most 120 characters), `unread` (the other side's messages
          *     after my last read), `to_answer` (store side: the buyer wrote last), `closed` / `closes_at`.
          *     `counts` cover all my conversations, whatever the tab or the search.
-         *
          *     Errors: `422 invalid_cursor`.
          */
         get: operations["myConversations"];
@@ -3360,9 +3239,7 @@ export interface paths {
          *     order-book order needs a buyer with an account). `201` when it is new, `200` when it already
          *     existed. With a `body` and / or a `media_id` the first message is sent too (checked before
          *     anything is written).
-         *
          *     A question is anonymous for the store: it never sees the buyer's nickname until an order exists.
-         *
          *     Errors: `422 target_required` (neither or both), `404 product_not_found` (not on the Marché
          *     now), `403 own_product`, `404 not_found` (an order that is not yours), `403 store_not_verified`
          *     (the store side without its verified store), `409 buyer_without_account`, and the errors of
@@ -3393,7 +3270,6 @@ export interface paths {
          *     delivery is saved with `pay_first: true` (the buyer sees a warning). Your last read moves to
          *     now; the other side gets `message.new` only if it had nothing unread. Returns the new stream
          *     item.
-         *
          *     Errors: `404 not_found` (not your conversation), `403 store_not_verified`, `409
          *     conversation_closed`, `422 empty_message` / `invalid_body` / `accusation_not_allowed` (`field`
          *     `body`, the `spans`, `suggest: file_claim`) / `media_invalid` / `media_flagged`, `429
@@ -3420,7 +3296,6 @@ export interface paths {
          * @description A side of the conversation. Your last read moves to now (opening a conversation does not do
          *     it: call this once the messages are on screen). The bell's lines for this conversation are read
          *     too. Idempotent.
-         *
          *     Errors: `404 not_found`.
          */
         post: operations["readConversation"];
@@ -3447,7 +3322,6 @@ export interface paths {
          *     I `can_write`. `items` are the newest messages of the page with the order's own state changes
          *     merged in by time, oldest first; pass `next_before` as `before` for the older ones. Opening
          *     does not mark the conversation read (`POST …/read`).
-         *
          *     Errors: `404 not_found` (not your conversation), `422 invalid_cursor`.
          */
         get: operations["getConversation"];
@@ -3471,7 +3345,6 @@ export interface paths {
          * @description The store's replies, in its order. A store that never had one starts with the defaults (in
          *     the owner's language, kept as its own rows so each can be changed or removed). `{pseudo}`,
          *     `{commande}` and `{jour}` stay as written: the page fills them in.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["listReadyReplies"];
@@ -3480,7 +3353,6 @@ export interface paths {
          * Add a ready reply
          * @description A title (1 to 64 characters) and a text (1 to `message_max_chars`). A label word is refused
          *     here too (it could never be sent).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_ready_reply` /
          *     `accusation_not_allowed`, `409 ready_replies_full` (`ready_replies_max`).
          */
@@ -3504,7 +3376,6 @@ export interface paths {
         /**
          * Remove a ready reply
          * @description Soft: the reply leaves the list (kept in the history).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found`.
          */
         delete: operations["removeReadyReply"];
@@ -3577,7 +3448,6 @@ export interface paths {
          * @description `approve`: the product goes `published` (or `scheduled` if its store chose a day). `refuse`
          *     needs a written `reason`; the store can edit the product and send it again. The store is
          *     told (`product.approved`, `product.refused`) and the decision is audited.
-         *
          *     Errors: `404 not_found`, `409 product_state_invalid` (not in review), `422 reason_required`.
          */
         post: operations["decideProductReview"];
@@ -3600,7 +3470,6 @@ export interface paths {
          * Take a product down
          * @description Any product that is not removed already (status `removed`, history kept). A written
          *     `reason` is required; the store is told (`product.removed`) and it is audited.
-         *
          *     Errors: `404 not_found`, `409 product_state_invalid` (already removed),
          *     `422 reason_required`.
          */
@@ -3649,7 +3518,6 @@ export interface paths {
          *     order conversations; delivery companies of its orders; public disputes it filed or follows
          *     (`personal_info`, by case number). Empty for "account" and "idea". A pasted link stays
          *     possible (`target_url`): a public dispute's page names that dispute.
-         *
          *     Errors: `422 invalid_subject`.
          */
         get: operations["suggestTicketTargets"];
@@ -3672,7 +3540,6 @@ export interface paths {
          * My tickets
          * @description Signed in. Your tickets, newest first (`next_cursor` for the next page): number, subject,
          *     reason, status, what it is about, the platform's last answer and whether an answer is unread.
-         *
          *     Errors: `422 invalid_cursor`.
          */
         get: operations["listMyTickets"];
@@ -3686,7 +3553,6 @@ export interface paths {
          *     numbers are allowed in the text: only the moderators read a ticket. "Une info personnelle
          *     visible" (`personal_info`) names a public dispute by its id or by its public link
          *     (`target_url` = `.../disputes/TL-2026-0143`: no claim id is public).
-         *
          *     Errors: `422 invalid_subject`, `422 invalid_reason`, `422 reason_mismatch` (the reason is of
          *     another subject), `422 target_required` (which one? pick it or paste its link),
          *     `422 invalid_target` (it does not exist, is yours, this subject points at nothing, or the
@@ -3714,7 +3580,6 @@ export interface paths {
          * One of my tickets
          * @description The author only: what you wrote, the proof files by name, the thread with the platform
          *     (follow-ups, oldest first) and the status history.
-         *
          *     Errors: `404 not_found` (unknown, or not yours).
          */
         get: operations["getMyTicket"];
@@ -3738,7 +3603,6 @@ export interface paths {
         /**
          * Write in my ticket
          * @description The author only, while the ticket is not handled.
-         *
          *     Errors: `404 not_found`, `409 ticket_handled`, `422 body_too_short`, `422 body_too_long`,
          *     `422 accusation_not_allowed`, `429 rate_limited` (`ticket_messages_per_day`).
          */
@@ -3762,7 +3626,6 @@ export interface paths {
          * I read the answer
          * @description The author opened the ticket: its answer and status notices are read (`unread_answer`
          *     becomes false).
-         *
          *     Errors: `404 not_found`.
          */
         post: operations["markMyTicketRead"];
@@ -3784,7 +3647,6 @@ export interface paths {
          * @description Open tickets first, oldest first, then the handled ones. `due_at` = created +
          *     `ticket_answer_hours` (48); `overdue` = still open, no answer yet, past it. `counts` cover the
          *     whole queue, whatever the filters.
-         *
          *     Errors: `422 invalid_status`, `422 invalid_cursor`.
          */
         get: operations["listTicketsForStaff"];
@@ -3809,7 +3671,6 @@ export interface paths {
          *     short-lived links: each opening is audited), the community report filed with it, the thread
          *     and the status history. For a ticket about a message, that conversation's stream: the only way
          *     staff reads one (audited).
-         *
          *     Errors: `404 not_found`, `403 conflict_of_interest` (you wrote the ticket, or you are a side of
          *     that conversation).
          */
@@ -3835,7 +3696,6 @@ export interface paths {
          * Answer a ticket
          * @description Writes in the ticket's thread and tells the author (`ticket.answered {ticket_id}`). A first
          *     answer moves "received" to "in progress".
-         *
          *     Errors: `404 not_found`, `403 conflict_of_interest`, `422 body_invalid`.
          */
         post: operations["answerTicketAsStaff"];
@@ -3860,7 +3720,6 @@ export interface paths {
          *     (`ticket.status {ticket_id, status}`); a status that is not open sets `handled_at`, an open one
          *     clears it. The same status again changes nothing (`changed: false`, nobody is told). The
          *     optional `note` stays in the history staff see.
-         *
          *     Errors: `404 not_found`, `403 conflict_of_interest`, `422 invalid_status`.
          */
         post: operations["setTicketStatusAsStaff"];
@@ -3883,7 +3742,6 @@ export interface paths {
          * Take or hand over
          * @description No body (or `{}`): you take the ticket. `assignee_id`: another active moderator or admin.
          *     `release: true`: nobody has it any more.
-         *
          *     Errors: `404 not_found`, `403 conflict_of_interest`, `422 invalid_assignee`.
          */
         post: operations["assignTicketAsStaff"];
@@ -3907,7 +3765,6 @@ export interface paths {
          * @description Soft removal (the text stays for staff): both sides then read "retiré par un modérateur".
          *     Only through a ticket about that message; a written reason is required and goes to the audit
          *     log.
-         *
          *     Errors: `404 not_found` (unknown, or no ticket is about it), `403 conflict_of_interest` (you
          *     are a side of that conversation), `409 already_removed`, `422 reason_required`.
          */
@@ -3929,7 +3786,6 @@ export interface paths {
          * The staff members
          * @description Moderator or admin. The active moderators and admins, by public name (yourself included):
          *     the people a ticket can be given to (`POST /admin/tickets/{id}/assign`).
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listStaffMembers"];
@@ -3961,7 +3817,6 @@ export interface paths {
          *     `store_type`, `hashtag` (any spelling: "kattan" and "lin" are the same one), `option`
          *     (`storage:128`: in stock in it) and `fact` (`brand:Samsung`: a line of the sheet, any case;
          *     both from `GET /market/facets`). A page ends with `next_cursor` ("Voir plus"), never endless.
-         *
          *     With a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)
          *     each card carries what delivery there costs and the total given to the delivery person;
          *     without one, `delivery` is null. A product the store does not deliver there says so and is
@@ -3970,7 +3825,6 @@ export interface paths {
          *     also carries `as_pictured` ("reçu comme sur la photo", from `market_as_pictured_min_answers`
          *     shown answers), `originals` (its photos are originals the store registered) and
          *     `first_words` (the first comment of someone who ordered it and received it).
-         *
          *     Errors: `401` (`sort=followed` without signing in), `422 unknown_governorate`,
          *     `governorate_required` (`delivers` / `fast` without a governorate), `invalid_filter`,
          *     `unknown_option`, `unknown_field`, `invalid_cursor`.
@@ -3994,7 +3848,6 @@ export interface paths {
         /**
          * Arrivés récemment
          * @description Public. The newest products (`market_recent_count`), by date: never by rank.
-         *
          *     Errors: `422 unknown_governorate`.
          */
         get: operations["listMarketRecent"];
@@ -4048,13 +3901,11 @@ export interface paths {
          *     what was read (shown as removable chips). `stores`: the stores that carry the word as one of
          *     their own shop hashtags. The filters of the list (`category`, `colour`...) can be added; they
          *     win over what the words say. Newest first (or by price): nothing is ranked.
-         *
          *     A phone number is never searched: `422 phone_number_not_allowed` (a number is checked with
          *     Vérifier, signed in). At most `search_per_minute` searches a minute per reader. The first page
          *     of a search is logged for the stores' "La demande" (the words, how many products it found, the
          *     category and the governorate; never an account, a device or an address), except the answers
          *     while typing (`typeahead`).
-         *
          *     Errors: `422 unknown_governorate`, `governorate_required`, `invalid_filter`,
          *     `unknown_option`, `unknown_field`, `invalid_cursor`, `phone_number_not_allowed`;
          *     `429 rate_limited`.
@@ -4083,7 +3934,6 @@ export interface paths {
          *     (`createMediaUpload`, `completeMediaUpload`) in the image index: the same file (`identical`) or
          *     the same photo resized or recompressed (`same_photo`), best match first. Your picture is never
          *     added to the index or attached to anything. A fact about photos, not about the store.
-         *
          *     Errors: `404 media_not_found`, `422 not_a_picture`, `unknown_governorate`;
          *     `429 rate_limited`.
          */
@@ -4115,7 +3965,6 @@ export interface paths {
          *     `buyer_photos` ("Les acheteurs"): photos of buyers' reviews a moderator checked, with the
          *     reviewer's nickname, the day she received it and her "comme annoncé ?". Comments:
          *     `GET /market/products/{id}/comments`.
-         *
          *     Errors: `404 product_not_found` (a draft, a paused or removed product, a store that is not
          *     open), `422 unknown_governorate`.
          */
@@ -4139,7 +3988,6 @@ export interface paths {
         /**
          * Save a product
          * @description Signed-in, active member. Saves the product to your own list (nothing public). Idempotent.
-         *
          *     Errors: `404 product_not_found`, `429 rate_limited`.
          */
         put: operations["saveMarketProduct"];
@@ -4147,7 +3995,6 @@ export interface paths {
         /**
          * Unsave a product
          * @description Signed-in, active member. Takes the product off your list. Idempotent.
-         *
          *     Errors: `404 product_not_found`.
          */
         delete: operations["unsaveMarketProduct"];
@@ -4222,7 +4069,6 @@ export interface paths {
          *     (`options` null) or for one option of it (`{"size_clothes": "xl"}`). You are told once
          *     (`product.back_in_stock`, payload `product_id` and the `options` that came back). Only for
          *     what is sold out now. Idempotent. Returns your live alerts on this product.
-         *
          *     Errors: `404 product_not_found`, `409 in_stock` (it can be bought now), `409 own_product`,
          *     `409 too_many_alerts` (setting `product_alerts_max`), `422 options_invalid` (no such
          *     option).
@@ -4251,7 +4097,6 @@ export interface paths {
          * How many readers wait for this product
          * @description The product's own store. How many readers wait for each option to come back: counts only,
          *     never who (buyers are never listed or ranked).
-         *
          *     Errors: `404 product_not_found` (not your product).
          */
         get: operations["getMyProductAlerts"];
@@ -4278,7 +4123,6 @@ export interface paths {
          *     three tabs. A removed comment that still has replies is a placeholder. `ordered` is null until
          *     orders exist. A store's answer has `author.kind` "store"; `warning: "pay_first"` marks a
          *     store's message that asks to be paid before delivery (the message stays).
-         *
          *     Errors: `404 product_not_found`, `422 invalid_cursor`.
          */
         get: operations["listMarketComments"];
@@ -4293,7 +4137,6 @@ export interface paths {
          *     communities. A store's message that asks to be paid first is flagged (`flags.pay_first`,
          *     `warning`), never blocked. Tells the product's owner (`product.comment`) or the author of the
          *     comment answered (`product.reply`).
-         *
          *     Errors: `404 product_not_found`, `comment_not_found` (parent), `422
          *     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
          *     `invalid_body`, `invalid_kind` (a store does not ask), `too_many_media`, `media_invalid`,
@@ -4330,7 +4173,6 @@ export interface paths {
         /**
          * Edit my comment under a product
          * @description The author only. Edits the text (sets `edited_at`); same text rules as when writing.
-         *
          *     Errors: `404 comment_not_found`, `409 comment_not_editable` (hidden), `422
          *     phone_number_not_allowed` / `accusation_not_allowed`, `invalid_body`.
          */
@@ -4351,7 +4193,6 @@ export interface paths {
          *     counted (your own comment or your store's, an account younger than the setting, another
          *     account on the same device already counted). Sorts the thread only: it never touches a
          *     store's level, facts or ratings.
-         *
          *     Errors: `404 comment_not_found`, `429 rate_limited`.
          */
         put: operations["upvoteMarketComment"];
@@ -4379,7 +4220,6 @@ export interface paths {
          *     target, with the reasons, the report count and the author's account facts (never a phone
          *     number; reporters are never shown). open: oldest report first; actioned / dismissed: history,
          *     latest decision first. `can_decide` is false on your own content.
-         *
          *     Errors: `403 forbidden`, `422 invalid_cursor`.
          */
         get: operations["listMarketReports"];
@@ -4428,7 +4268,6 @@ export interface paths {
          *     `POST /admin/products/{id}/remove`. A comment its author deleted (`removed_by` author): remove
          *     takes the removal over, restore is refused. Closes the open reports, tells the author
          *     (`content.removed` / `content.hidden` / `content.restored`) and the reporters, audited.
-         *
          *     Errors: `403 forbidden`, `403 own_content`, `404 not_found`, `409 not_visible`,
          *     `not_restorable`, `no_open_reports`, `use_product_removal`; `422 reason_required`,
          *     `invalid_action`.
@@ -4460,7 +4299,6 @@ export interface paths {
          *     `options_missing`, `out_of_stock`, `store_paused` (the store takes no new order for now),
          *     `store_closed`. `phone_masked` is the account's confirmed number, the one that goes with the
          *     order.
-         *
          *     Errors: `422 unknown_governorate`.
          */
         get: operations["getMyBasket"];
@@ -4485,7 +4323,6 @@ export interface paths {
          * @description Signed-in. Adds a product with the options chosen so far (they may be empty: chosen when
          *     ordering), or adds the quantity to the line that has the same product and options. Returns the
          *     basket. Nothing is reserved: stock is taken when the order is placed.
-         *
          *     Errors: `404 product_not_found` (not on the Marché now), `403 own_store`, `422
          *     invalid_options`, `409 out_of_stock` (nothing left for this choice), `409
          *     quantity_exceeds_stock`, `409 basket_full`, `409 store_paused` (the store takes no new order for
@@ -4512,7 +4349,6 @@ export interface paths {
         /**
          * Take a line out of the basket
          * @description Signed-in. Takes the line out (kept in the history). Returns the basket.
-         *
          *     Errors: `404 not_found`, `422 unknown_governorate`.
          */
         delete: operations["removeBasketLine"];
@@ -4522,7 +4358,6 @@ export interface paths {
          * Change a basket line
          * @description Signed-in. Changes the options and / or the quantity of one of your lines. Options that
          *     make it the same as another line merge the two (the quantities add up). Returns the basket.
-         *
          *     Errors: `404 not_found`, `404 product_not_found`, `422 invalid_options`, `409 out_of_stock` /
          *     `quantity_exceeds_stock`, `422 unknown_governorate`.
          */
@@ -4548,7 +4383,6 @@ export interface paths {
          *     delivery fee) is given to the courier. The stock is taken, the basket lines used
          *     (`basket_line_ids`) leave the basket, the store is told. The store has 24 hours to confirm.
          *     Returns the order as its buyer sees it.
-         *
          *     Errors: `422 consent_required`, `404 store_not_found`, `404 product_not_found`, `403
          *     own_store`, `422 one_store_per_order`, `422 invalid_options`, `422 options_missing`, `422
          *     unknown_mode`, `422 mode_not_offered`, `422 unknown_governorate`, `422 not_delivered`, `422
@@ -4578,7 +4412,6 @@ export interface paths {
          * Cancel my order
          * @description The buyer. Cancels a Marché order until the store confirms it (free: the stock goes back on
          *     sale and the store is told).
-         *
          *     Errors: `404 not_found`, `400 invalid_transition` (the store already confirmed it, or it is
          *     not a Marché order).
          */
@@ -4605,7 +4438,6 @@ export interface paths {
          *     answer before it has answered too (or 7 days passed): then both show together. "No" returns a
          *     pre-filled claim about the store (add the photos, then `POST /claims`: the order's record is
          *     attached by the server); nothing is counted against anyone.
-         *
          *     Errors: `404 not_found`, `400 not_a_market_order`, `409 not_received_yet`, `409
          *     already_answered`, `422 media_invalid`.
          */
@@ -4630,7 +4462,6 @@ export interface paths {
          * @description The buyer, on an order that came back (returned, refused, not picked up). Your reason is
          *     written on the order (the store reads it); a contested miss does not count for the "one open
          *     order at a time" rule.
-         *
          *     Errors: `404 not_found`, `400 invalid_transition` (not one of those states), `409
          *     already_contested`, `422 phone_number_not_allowed` / `accusation_not_allowed` (the usual
          *     guard).
@@ -4653,7 +4484,6 @@ export interface paths {
          * A user, for staff
          * @description Moderator or admin. The user as reporter and reported party: claims filed and
          *     against, sanctions, stores, credibility (masked phone).
-         *
          *     Errors: `403 forbidden`, `404 not_found`.
          */
         get: operations["getModerationUser"];
@@ -4678,7 +4508,6 @@ export interface paths {
          * Sanction a user
          * @description Moderator (filing / lookup suspensions on regular users) or admin (all kinds,
          *     staff included). Returns the sanction; the user can appeal it.
-         *
          *     Errors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`.
          */
         post: operations["imposeSanction"];
@@ -4700,7 +4529,6 @@ export interface paths {
         /**
          * Lift a sanction
          * @description Moderator or admin (same rules as imposing it). Returns the lifted sanction.
-         *
          *     Errors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`,
          *     `400 already_lifted`.
          */
@@ -4726,7 +4554,6 @@ export interface paths {
          *     number answers `409 phone_account_deleted` at sign-up: after this the number can sign up
          *     again, as a new account (the old one stays deleted; what was reported about the number stays
          *     with the number).
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `409 account_not_deleted`, `409 phone_already_free`,
          *     `422 reason_required`.
          */
@@ -4750,7 +4577,6 @@ export interface paths {
          * Find a group of identifiers
          * @description Moderator or admin. Matches by an id, a full phone number (staff only), a store link or
          *     a @handle, a store's name, a nickname; each with its group. A search by number is logged.
-         *
          *     Errors: `403 forbidden`.
          */
         post: operations["searchIdentity"];
@@ -4772,7 +4598,6 @@ export interface paths {
          * @description Moderator or admin. Its identifiers (numbers in full), every link touching them (live and
          *     removed), the identifiers of other groups they point to, its history, the claims about it.
          *     A group merged into another answers that one. The view is logged.
-         *
          *     Errors: `403 forbidden`, `404 not_found`.
          */
         get: operations["getIdentityCluster"];
@@ -4795,7 +4620,6 @@ export interface paths {
          * Suggested links to decide
          * @description Moderator or admin. The suggested links (shared photos, numbers and store links read in
          *     a claimant's evidence...), newest first, with both ends (masked) and their groups.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listIdentitySuggestions"];
@@ -4820,7 +4644,6 @@ export interface paths {
          * Confirm a suggestion
          * @description Moderator or admin, with a written reason. The suggestion becomes a link: the two groups
          *     merge (their scores are computed again). Kept in the history and the audit log.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`.
          */
         post: operations["confirmIdentityEdge"];
@@ -4843,7 +4666,6 @@ export interface paths {
          * Refuse a suggestion
          * @description Moderator or admin, with a written reason. The suggestion is refused: kept as a removed
          *     link, never proposed again by the system. Kept in the history and the audit log.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_suggested`, `422 reason_required`.
          */
         post: operations["rejectIdentityEdge"];
@@ -4867,7 +4689,6 @@ export interface paths {
          * @description Moderator or admin, with a written reason. The live link is removed (kept in history,
          *     never re-created by an automatic source); the group splits when it falls apart
          *     (`cluster_ids` lists the parts). Kept in the history and the audit log.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `409 edge_not_active`, `422 reason_required`.
          */
         post: operations["removeIdentityEdge"];
@@ -4891,7 +4712,6 @@ export interface paths {
          * @description Moderator or admin, with a written reason. Each end is an identifier's id or a typed
          *     number / store link (added if new); a moderator's link merges their groups (it may re-create
          *     a link removed earlier: an explicit decision). Kept in the history and the audit log.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `409 already_linked`, `422 self_link`,
          *     `422 invalid_identifier`, `422 reason_required`.
          */
@@ -4917,7 +4737,6 @@ export interface paths {
          *     it, when, which number (masked; its group opens in Identités), how many checks the account
          *     made against its orders, and whether its buyer reports are revoked now. Every trace is in
          *     the audit log; an unknown code answers `found: false`.
-         *
          *     Errors: `403 forbidden`.
          */
         post: operations["traceCode"];
@@ -4938,7 +4757,6 @@ export interface paths {
          * Accounts whose checks exceed their orders
          * @description Moderator or admin. What the nightly scan found: accounts whose buyer checks of the last
          *     days far exceed their orders (the thresholds come with the list), newest first.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listBuyerCheckFlags"];
@@ -4963,7 +4781,6 @@ export interface paths {
          * Clear a flag
          * @description Moderator or admin, with a written reason (the checks were explained). The flag closes
          *     (kept); the scan does not raise it again for a while.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `409 flag_decided`, `422 reason_required`.
          */
         post: operations["clearBuyerCheckFlag"];
@@ -4987,7 +4804,6 @@ export interface paths {
          * @description Moderator (regular accounts) or admin, with a written reason shown to the store. Its
          *     checks of a number show the store side only, never a buyer report, until staff give them back
          *     or `days` run out; the store is told and can appeal. An open flag of the account closes.
-         *
          *     Errors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`,
          *     `409 already_revoked`, `409 flag_decided`, `422 reason_required`.
          */
@@ -5011,7 +4827,6 @@ export interface paths {
          * Give buyer reports back
          * @description Moderator or admin, with a written reason (audit log). Lifts the active revocation: the
          *     store's checks show buyer reports again. Returns the lifted revocation.
-         *
          *     Errors: `403 forbidden`, `403 admin_only`, `409 not_revoked`, `422 reason_required`.
          */
         post: operations["restoreBuyerReports"];
@@ -5034,7 +4849,6 @@ export interface paths {
          *     submitted: waiting for review; evidence_requested: waiting for the claimant's extra
          *     evidence; disputed: both sides answered (record an outcome); final_review: published
          *     by the AI fast-track, waiting for your final review (`finalReviewClaim`).
-         *
          *     Errors: `403 forbidden`, `422 invalid_input` (unknown stage).
          */
         get: operations["moderationQueue"];
@@ -5062,7 +4876,6 @@ export interface paths {
          *     questions you may ask; refreshed with the external AI when the checks run). Opening a
          *     claim waiting for review assigns it to you for a while (setting
          *     `moderation_assignment_minutes`).
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `409
          *     assigned_to_other` (another moderator is on it).
          */
@@ -5090,7 +4903,6 @@ export interface paths {
          *     response window starts, both sides are notified and the reported side can open the
          *     claim and its evidence. Needs `target_confirmed=true` (the reported number / store
          *     appears in the evidence; `CaseOut.suggested_target_confirmed` pre-fills it).
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     claim_not_open` (already reviewed), `409 assigned_to_other`, `422 confirm_target`,
          *     `422 invalid_type`, `422 invalid_direction`.
@@ -5116,7 +4928,6 @@ export interface paths {
          * @description Moderator or admin (not a party). Instead of dismissing: the note (shown to the
          *     claimant) says what is missing. The claim waits in the evidence_requested stage until
          *     they add a correction with evidence.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     claim_not_open` (already reviewed), `409 assigned_to_other`.
          */
@@ -5140,7 +4951,6 @@ export interface paths {
          * Set a claim's type
          * @description Moderator or admin (not a party). Sets the claim type (free-form claims are
          *     classified later; `classified_by` becomes moderator). Types: GET /reference.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `422
          *     invalid_type`, `422 invalid_direction` (the type doesn't fit who reported whom).
          */
@@ -5164,7 +4974,6 @@ export interface paths {
          * Add a staff note
          * @description Moderator or admin (not a party). Private note, visible to staff only (never to
          *     the parties). Returns its id.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
          */
         post: operations["addClaimNote"];
@@ -5190,7 +4999,6 @@ export interface paths {
          *     the trust score; public "under final review" becomes reviewed facts). pull_back:
          *     unpublished with a written reason, both sides told; not a dismissal (the reporter's
          *     credibility is untouched).
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     not_in_final_review` (not fast-tracked, or already reviewed), `400 claim_not_open`
          *     (pull_back on a closed claim: confirm it or record an outcome), `422
@@ -5219,7 +5027,6 @@ export interface paths {
          *     evidence, never a verdict; never fast-tracks (you are reviewing it). Also proposes the
          *     name boxes of new screenshots and refreshes the reasoning brief (the external AI when one
          *     answers): open the case again to read it. Audited.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     ai_disabled` (the AI module is turned off).
          */
@@ -5244,7 +5051,6 @@ export interface paths {
          * @description Moderator or admin (not a party). Hides an abusive reply with a reason: it stays
          *     stored, immutable and visible to staff. A disputed claim whose only answer is hidden
          *     waits for an answer again (at least 48 h).
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
          *     cannot_hide_opening` (dismiss the claim instead).
          */
@@ -5266,7 +5072,6 @@ export interface paths {
          * Dashboard counters
          * @description Admin. Users, claims by status, moderation queues, jobs, lookups of the last 24 h,
          *     active sanctions. Counts only.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["getAdminStats"];
@@ -5290,7 +5095,6 @@ export interface paths {
          * @description Admin. Charts: per day, claims filed / approved / closed (by outcome category)
          *     and lookups; totals by claim type, platform and direction; average hours to the
          *     first moderation decision.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["getAdminTimeseries"];
@@ -5315,7 +5119,6 @@ export interface paths {
          * Find a user by phone number
          * @description Admin. The account of this number, as in `getAdminUser` (the number goes in the
          *     body, never in a URL).
-         *
          *     Errors: `403 forbidden`, `404 not_found` (no account), `422 invalid_identifier`.
          */
         post: operations["findUserByPhone"];
@@ -5335,7 +5138,6 @@ export interface paths {
         /**
          * A user, for admins
          * @description Admin. Profile, claims filed and against, sanctions, stores, credibility.
-         *
          *     Errors: `403 forbidden`, `404 not_found`.
          */
         get: operations["getAdminUser"];
@@ -5359,7 +5161,6 @@ export interface paths {
         /**
          * Reveal a phone number
          * @description Admin. The full number, logged in the audit log.
-         *
          *     Errors: `403 forbidden`, `404 not_found`.
          */
         post: operations["revealUserPhone"];
@@ -5381,7 +5182,6 @@ export interface paths {
         /**
          * Change a user's role
          * @description Admin. Returns the updated user.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `400 last_admin` (the last admin can't be
          *     demoted), `422 invalid_role`.
          */
@@ -5404,7 +5204,6 @@ export interface paths {
         /**
          * Sign a user out everywhere
          * @description Admin. Revokes every session of the user; returns how many.
-         *
          *     Errors: `403 forbidden`, `404 not_found`.
          */
         post: operations["signOutUserEverywhere"];
@@ -5424,7 +5223,6 @@ export interface paths {
         /**
          * List settings
          * @description Admin. Every setting (thresholds, limits, words...) with its value and default.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listSettings"];
@@ -5448,7 +5246,6 @@ export interface paths {
          * Change a setting
          * @description Admin. Takes effect at once. Returns every setting. Lists and objects are checked
          *     item by item against the default (lists of words are trimmed, lowercased, deduplicated).
-         *
          *     Errors: `403 forbidden`, `404 not_found` (unknown key), `422 invalid_setting`
          *     (wrong type, blank text, negative or out of range; the message names the part, e.g.
          *     `ai_provider_limits.gemini.per_day`).
@@ -5459,7 +5256,6 @@ export interface paths {
          * Reset a setting
          * @description Admin. Back to the default value (nothing to do if it wasn't changed). Returns
          *     every setting.
-         *
          *     Errors: `403 forbidden`.
          */
         delete: operations["resetSetting"];
@@ -5478,7 +5274,6 @@ export interface paths {
         /**
          * List claim types
          * @description Admin. All claim types, inactive ones included.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listClaimTypes"];
@@ -5503,7 +5298,6 @@ export interface paths {
          * @description Admin. Create or update. Switching `active` off hides it from new claims.
          *     reporter_roles: send null or [] to let anyone file it. `name` / `descriptions`: the words
          *     in fr / ar / en (only the languages to change). Returns the type.
-         *
          *     Errors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description
          *     in fr / ar / en, direction and required_evidence; a blank word), `422
          *     invalid_required_evidence` (unknown evidence kind or empty group), `422
@@ -5529,7 +5323,6 @@ export interface paths {
          * List claim outcomes (with weights)
          * @description Admin. All outcomes, inactive ones included, with their score weight and the
          *     claimant's penalties.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listAdminClaimOutcomes"];
@@ -5558,7 +5351,6 @@ export interface paths {
          * Update a claim outcome
          * @description Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to
          *     change), weights or `active`. Returns the outcome.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word), `422
          *     accusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone
          *     number in a word; `field` names it).
@@ -5576,7 +5368,6 @@ export interface paths {
         /**
          * List evidence kinds
          * @description Admin. All evidence kinds, inactive ones included.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listEvidenceKinds"];
@@ -5600,7 +5391,6 @@ export interface paths {
          * Create or update an evidence kind
          * @description Admin. `name` / `descriptions`: the words in fr / ar / en (only the languages to change).
          *     Returns the kind.
-         *
          *     Errors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in
          *     fr / ar / en; a blank word), `422 accusation_not_allowed` / `422 phone_number_not_allowed`
          *     (a label on a person or a phone number in a word; `field` names it).
@@ -5623,7 +5413,6 @@ export interface paths {
         /**
          * Read the audit log
          * @description Admin. Newest first, filtered by actor, action prefix or target.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listAuditLog"];
@@ -5645,7 +5434,6 @@ export interface paths {
         /**
          * List background jobs
          * @description Admin. Outbox jobs (the background work queue).
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listJobs"];
@@ -5670,7 +5458,6 @@ export interface paths {
          * Retry a job
          * @description Admin. Sends a failing job again (never reached the queue, or failed in the
          *     worker even after its automatic retries). Returns the job.
-         *
          *     Errors: `403 forbidden`, `404 not_found`, `400 already_dispatched`.
          */
         post: operations["retryJob"];
@@ -5693,7 +5480,6 @@ export interface paths {
          * Process evidence again
          * @description Admin. Runs metadata, fingerprint and blur suggestions again (e.g. after a
          *     failure). Returns the new processing status (pending).
-         *
          *     Errors: `403 forbidden`, `404 not_found`.
          */
         post: operations["reprocessEvidence"];
@@ -5717,7 +5503,6 @@ export interface paths {
          * @description Admin. Send a WhatsApp template to a number (default: Meta's ready-made
          *     hello_world). In test mode the number must be one of the 5 registered recipients.
          *     Returns whether WhatsApp accepted it.
-         *
          *     Errors: `403 forbidden`, `400 not_configured` (WhatsApp keys missing in .env), `422
          *     invalid_identifier`.
          */
@@ -5738,7 +5523,6 @@ export interface paths {
         /**
          * List delivery companies
          * @description Admin. All delivery companies, inactive ones included.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listAdminCarriers"];
@@ -5761,7 +5545,6 @@ export interface paths {
         /**
          * Create or update a delivery company
          * @description Admin. The code is lowercased. Returns the company.
-         *
          *     Errors: `403 forbidden`, `400 invalid_input` (a new company needs a name).
          */
         put: operations["upsertCarrier"];
@@ -5785,7 +5568,6 @@ export interface paths {
          * Add a delivery company representative
          * @description Admin. The company's official account: it can answer claims against the company.
          *     Returns the link (the existing one if already granted).
-         *
          *     Errors: `403 forbidden`, `400 invalid_carrier`, `404 not_found` (no account with
          *     this number), `422 invalid_identifier`.
          */
@@ -5810,7 +5592,6 @@ export interface paths {
          * Remove a delivery company representative
          * @description Admin. Revokes the link (kept in history); nothing to do if there is none. No
          *     body.
-         *
          *     Errors: `403 forbidden`.
          */
         delete: operations["removeCarrierRepresentative"];
@@ -5830,7 +5611,6 @@ export interface paths {
          * A lookup list, for admins
          * @description Admin. Every row of the list with its words in fr / ar / en and, where the list has
          *     them, its descriptions and its on/off flag; what may change in it.
-         *
          *     Errors: `403 forbidden`, `422 invalid_input` (not one of the lists).
          */
         get: operations["getAdminLookupList"];
@@ -5860,7 +5640,6 @@ export interface paths {
          * @description Admin. Only the languages sent change; `active` only where the list is `switchable`.
          *     Logged in the audit log (`lookup.update`, target type: the list, target id: the code,
          *     detail: each column from / to). Returns the row.
-         *
          *     Errors: `403 forbidden`, `404 not_found` (no such code), `422 invalid_input` (a blank or too
          *     long word, a description in a list without one, `active` in a list that can't be switched),
          *     `422 kept_active` (switching off a code the app relies on), `422 accusation_not_allowed` /
@@ -5884,7 +5663,6 @@ export interface paths {
          * @description Signed-in user the decision is about (a suspended account can still appeal, its
          *     suspension included). Once per decision, within the appeal window. Returns the
          *     appeal; another moderator decides it.
-         *
          *     Errors: `404 not_found`, `409 already_appealed`, `400 not_appealable` (not a
          *     moderator decision, not a rejection, or no longer active), `400
          *     appeal_window_passed`.
@@ -5927,7 +5705,6 @@ export interface paths {
          * Appeals to decide
          * @description Moderator or admin. Open appeals you can decide (never your own decisions), with
          *     what was decided and whether that decision is still current.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listAppealQueue"];
@@ -5952,7 +5729,6 @@ export interface paths {
          * Decide an appeal
          * @description Moderator or admin who didn't take the appealed decision (account suspensions and
          *     staff sanctions: admin only). Returns the decided appeal.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `403 admin_only`, `404
          *     not_found`, `400 appeal_closed` (already decided), `409 appeal_moot` (the decision
          *     changed since: uphold to close it), `409 newer_claim_open` (the reporter has a newer
@@ -5976,7 +5752,6 @@ export interface paths {
          * Score of a claim's target
          * @description Moderator or admin. Recomputes and returns the internal score of this claim's
          *     target, with the breakdown. Staff only: no public route ever returns the number.
-         *
          *     Errors: `403 forbidden`, `404 not_found` (unknown claim).
          */
         get: operations["getClaimTargetScore"];
@@ -5999,7 +5774,6 @@ export interface paths {
          * Top tiers to confirm
          * @description Moderator or admin. Targets that reached "corroborated" and wait for a
          *     moderator's confirmation, highest score first.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listPendingTopTiers"];
@@ -6024,7 +5798,6 @@ export interface paths {
          * Confirm a top tier
          * @description Moderator or admin not involved in the target's claims. Confirms the top tier;
          *     returns the score.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no score for
          *     this target), `400 nothing_to_confirm`.
          */
@@ -6048,7 +5821,6 @@ export interface paths {
          * Recompute every score
          * @description Admin. Recomputes every target's score (e.g. after changing weights). Returns
          *     how many.
-         *
          *     Errors: `403 forbidden`.
          */
         post: operations["recomputeAllScores"];
@@ -6075,7 +5847,6 @@ export interface paths {
          * Register an original product photo
          * @description Verified store owner. Registers the photo as yours (dated), so copies used by
          *     other stores can be found. Returns it and how many other stores already showed it.
-         *
          *     Errors: `403 store_required`, `422 not_your_store`, `422 evidence_invalid` (not your
          *     completed original_photo upload), `400 not_processed` (still processing), `409
          *     already_registered`, `409 photo_already_registered` (another store registered it).
@@ -6098,11 +5869,9 @@ export interface paths {
          * My notifications
          * @description Signed-in user (a suspended account too). Newest first. `kind` says what
          *     happened (e.g. claim.proposal, order.not_received); `payload` holds the ids to open.
-         *
          *     With `limit` and/or `cursor` (what the app should send): a page
          *     `{items, next_cursor, unread_count}` (default 20 per page). Without both: the older
          *     shape, a plain list of the latest 100 (kept for compatibility).
-         *
          *     Errors: `422 invalid_cursor` (damaged cursor: reload from the first page).
          */
         get: operations["listMyNotifications"];
@@ -6146,7 +5915,6 @@ export interface paths {
         /**
          * Mark a notification as read
          * @description The notification's owner (a suspended account too). No body.
-         *
          *     Errors: `404 not_found`.
          */
         post: operations["markNotificationRead"];
@@ -6167,7 +5935,6 @@ export interface paths {
          * Images similar to an evidence file
          * @description Moderator or admin (not a party to the claim). Same or visually similar images
          *     anywhere: other claims' evidence, store photos, registered originals.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `400 not_processed` (not
          *     indexed yet: images only, processed by the worker).
          */
@@ -6192,7 +5959,6 @@ export interface paths {
          * @description Moderator or admin (not a party to the claim). Same as `findSimilarToEvidence`,
          *     from an image id (e.g. a match or a store photo). Public photos come with
          *     reverse-search links (`web_search`).
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
          */
         get: operations["findSimilarImages"];
@@ -6218,7 +5984,6 @@ export interface paths {
          * @description Moderator or admin. Automatic Google Lens search through SerpApi (free quota).
          *     Public photos only (store photos; evidence stays private). Returns up to 15 visual
          *     matches.
-         *
          *     Errors: `403 forbidden`, `400 not_configured` (SERPAPI_KEY missing), `400
          *     not_public`, `400 web_search_failed`.
          */
@@ -6247,7 +6012,6 @@ export interface paths {
          * @description Verified store owner. Record an order in the order book. The buyer check runs
          *     automatically (null when not available: daily limit or lookups suspended); you get
          *     a WhatsApp message with a confirmation link to send to the buyer.
-         *
          *     Errors: `403 store_required`, `422 not_your_store`, `422 own_number`, `422
          *     invalid_items`, `invalid_payment_method`, `invalid_carrier`, `unknown_channel`,
          *     `invalid_identifier`, `409 new_store_order_limit` (a store born here: `open_orders_max` open
@@ -6271,7 +6035,6 @@ export interface paths {
          * One order, with history
          * @description The store that recorded it. The order and every status change (with the store's
          *     notes).
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getOrder"];
@@ -6296,7 +6059,6 @@ export interface paths {
          * Change an order's status
          * @description The store that recorded it. Moves the order along (confirmed, shipped, delivered,
          *     refused, returned, cancelled). Returns the order.
-         *
          *     Errors: `404 not_found`, `400 invalid_transition`.
          */
         post: operations["setOrderStatus"];
@@ -6317,7 +6079,6 @@ export interface paths {
          * WhatsApp confirmation message
          * @description The store that recorded it. The message (with the confirmation link) to send to
          *     the buyer again.
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getOrderWhatsappMessage"];
@@ -6341,7 +6102,6 @@ export interface paths {
          * @description The store that recorded it. Problem with the delivery company (COD not paid
          *     back, lost parcel or return...): a pre-filled report (add the evidence, then POST
          *     /claims).
-         *
          *     Errors: `404 not_found`, `400 no_carrier` (no delivery company on the order).
          */
         get: operations["getDeliveryReportDraft"];
@@ -6364,7 +6124,6 @@ export interface paths {
          * Draft a claim about the buyer
          * @description The store that recorded it. Refused / returned parcel: a pre-filled claim about
          *     the buyer (add the evidence, then POST /claims).
-         *
          *     Errors: `404 not_found`, `400 not_claimable` (only refused or returned orders).
          */
         get: operations["getOrderClaimDraft"];
@@ -6389,7 +6148,6 @@ export interface paths {
          * Issue a receipt
          * @description The store that recorded it. Renders the PDF receipt (numbered, with a QR code to
          *     verify it) and returns a short-lived download link.
-         *
          *     Errors: `404 not_found`, `400 order_not_confirmed` (pending or cancelled order).
          */
         post: operations["issueReceipt"];
@@ -6417,7 +6175,6 @@ export interface paths {
          *     `POST /me/orders/{id}/confirm`), `cancel_possible` (the store has not confirmed yet), or null.
          *     `confirm_by` is when an unconfirmed Marché order cancels itself; `receipt_number` is set once
          *     the store issued the receipt.
-         *
          *     The groups (`tab`): `to_do` is what waits for you, `waiting` what waits for the store (to
          *     confirm or to prepare: not shipped yet), `on_the_way` the shipped ones, `done` is closed orders
          *     and delivered ones with nothing left to answer. `q` finds a product, a store's name or an
@@ -6469,7 +6226,6 @@ export interface paths {
          *     the store displayed your phone, address or record (`contact_views`), and how it went (your
          *     "comme sur la photo ?" and the store's answer: `theirs` stays null until both show). The status
          *     history shows dates only: the store's notes stay private.
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getMyOrder"];
@@ -6493,7 +6249,6 @@ export interface paths {
          * @description The buyer. "Mon reçu": the receipt the store issued for this order (its number, a
          *     short-lived link to the PDF, the public check of the number). `pdf_url` is null when the
          *     number exists without a rendered file.
-         *
          *     Errors: `404 not_found`, `404 no_receipt` (the store has not issued it).
          */
         get: operations["getMyOrderReceipt"];
@@ -6517,7 +6272,6 @@ export interface paths {
         /**
          * Confirm my order
          * @description The buyer. Confirms the order the store recorded (mutually confirmed order).
-         *
          *     Errors: `404 not_found`, `403 not_the_buyer`, `400 order_cancelled`.
          */
         post: operations["confirmMyOrder"];
@@ -6541,7 +6295,6 @@ export interface paths {
          * @description The buyer. "I received it": the order counts as delivered and you can rate the
          *     store. For a Marché order, the question "comme sur la photo ?" comes next
          *     (`POST /me/orders/{id}/as-pictured`).
-         *
          *     Errors: `404 not_found`, `403 not_the_buyer`, `400 invalid_transition`.
          */
         post: operations["markMyOrderReceived"];
@@ -6564,7 +6317,6 @@ export interface paths {
          * I didn't receive my order
          * @description The buyer. "I didn't receive it": the store sees your answer; you get a
          *     pre-filled claim about the store.
-         *
          *     Errors: `404 not_found`, `403 not_the_buyer`, `409 already_received`, `400
          *     invalid_transition`.
          */
@@ -6590,7 +6342,6 @@ export interface paths {
          *     once; receipt photo: `pending` until a moderator checks it. Once per order. This is the older
          *     four-criteria shape; a review as drawn (stars, comme annoncé, text, photos) is
          *     `POST /me/orders/{order_id}/review`.
-         *
          *     Errors: `422 proof_required`, `404 not_found` (order or store), `400
          *     order_not_confirmed`, `400 not_delivered`, `409 already_rated`, `403 own_store`,
          *     `422 store_required` (which store?), `evidence_invalid`, `receipt_reused`,
@@ -6614,7 +6365,6 @@ export interface paths {
          * Ratings of my stores
          * @description Verified store owner. Published ratings of my stores, to reply to them (once
          *     each).
-         *
          *     Errors: `403 store_required`, `422 not_your_store`.
          */
         get: operations["listMyStoreRatings"];
@@ -6639,7 +6389,6 @@ export interface paths {
          * Reply to a rating
          * @description Owner of the rated store (verified). One public reply per rating. Returns the
          *     rating.
-         *
          *     Errors: `404 not_found`, `409 already_replied`.
          */
         post: operations["replyToRating"];
@@ -6659,7 +6408,6 @@ export interface paths {
         /**
          * Ratings to check
          * @description Moderator or admin. Receipt-photo ratings waiting for a check, oldest first.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listPendingRatings"];
@@ -6683,7 +6431,6 @@ export interface paths {
         /**
          * Publish or reject a rating
          * @description Moderator or admin (not their own rating). Returns the decided rating.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (nothing to
          *     review).
          */
@@ -6711,7 +6458,6 @@ export interface paths {
          * Create a trust card
          * @description Verified store owner. A public, shareable page with live facts about the store
          *     (link and QR code). Returns the card.
-         *
          *     Errors: `403 store_required`, `422 not_your_store`.
          */
         post: operations["createTrustCard"];
@@ -6734,7 +6480,6 @@ export interface paths {
         /**
          * Revoke a trust card
          * @description The card's owner. The link stops working. No body.
-         *
          *     Errors: `404 not_found`.
          */
         delete: operations["revokeTrustCard"];
@@ -6767,7 +6512,6 @@ export interface paths {
          * @description Signed-in. Send only what changes: `groups` as `{group code: {channel: on or off}}` and/or
          *     `quiet_hours` as `{start, end}` (0-23; `null` removes them, leaving the key out keeps them).
          *     All or nothing. Returns the whole state, like the GET.
-         *
          *     Errors: `422 unknown_group` (not a group of my audience), `422 unknown_channel`,
          *     `422 locked_channel` (`disputes.app` cannot be switched off), `422 invalid_quiet_hours`
          *     (the start and the end must differ), `422 invalid_input` (hours outside 0-23).
@@ -6800,7 +6544,6 @@ export interface paths {
          * @description Signed-in. Address and recipient are required; the governorate is a code of the 24. The
          *     second number is normalized (Tunisian numbers by default). The first address becomes the
          *     default; `is_default: true` makes this one the default.
-         *
          *     Errors: `409 addresses_full` (at most `addresses_max`, 5), `422 invalid_governorate`,
          *     `422 invalid_phone`, `422 own_phone` (the second number is my own), `422 invalid_input`.
          */
@@ -6825,7 +6568,6 @@ export interface paths {
          * Delete a delivery address
          * @description Signed-in. The address is kept out of sight (soft delete). When it was the
          *     default, the oldest address left becomes the default.
-         *
          *     Errors: `404 address_not_found`.
          */
         delete: operations["deleteMyAddress"];
@@ -6835,7 +6577,6 @@ export interface paths {
          * Change a delivery address
          * @description Signed-in. Send only the fields to change (`label`, `city`, `phone2` and `note`
          *     accept null to clear). The default moves with `POST /me/addresses/{id}/default`.
-         *
          *     Errors: `404 address_not_found`, `422 invalid_governorate`, `422 invalid_phone`,
          *     `422 own_phone`, `422 address_required` (address, recipient or governorate sent as null),
          *     `422 invalid_input`.
@@ -6901,7 +6642,6 @@ export interface paths {
          *     same token again answers `200` with `created: false` (it refreshes `last_seen_at`); a new
          *     registration answers `201`. A token another sign-in had (the phone signed in to another
          *     account) moves here; a new token of this sign-in replaces its previous one.
-         *
          *     Errors: `422 invalid_push_token` (not `ExponentPushToken[...]` / `ExpoPushToken[...]`),
          *     `422 invalid_input`.
          */
@@ -6926,7 +6666,6 @@ export interface paths {
          * This phone stops getting push notifications
          * @description Signed-in user (a suspended account too). The phone stops getting pushes (its row is kept,
          *     stopped). Saying it again is fine. No body.
-         *
          *     Errors: `404 push_device_not_found` (no phone of hers with that token or id),
          *     `422 invalid_push_token`.
          */
@@ -6948,15 +6687,12 @@ export interface paths {
          * @description Anyone, no sign-in. The profile of a buyer: nickname, one line, a colour, member since, what
          *     is confirmed (never the number), counts, the "utile" received. Her orders, parcels and disputes
          *     are never here; `shown` holds the two numbers she chose to show (both off at the start).
-         *
          *     A store's nickname answers `{kind: "store", slug}` only: its profile is its page.
-         *
          *     With a verified store's token and `?order_id=`: when that store has a confirmed order with this
          *     buyer (confirmed, not declined or cancelled, inside the access window), the answer adds her
          *     record (`record`: the same numbers she reads at `GET /me/record`), the order and a watermark;
          *     the display is logged (she sees it in "Qui a regardé"). In every other case, for any reason,
          *     the answer is the public profile and says nothing about orders.
-         *
          *     Errors: `404 profile_not_found` (unknown, suspended or deleted), `422 invalid_input`.
          */
         get: operations["getPublicProfile"];
@@ -7055,7 +6791,6 @@ export interface paths {
          * @description Signed in, active. Send only what changes: `bio` (120 characters; null or empty clears it),
          *     `tint_code` (one of the six tints), `governorate_code`, and `switches` (`show_finished_orders`,
          *     `show_governorate`, both off at the start).
-         *
          *     The line is public next to my nickname, so it follows the community text rules: `422
          *     phone_number_not_allowed` and `422 accusation_not_allowed` (label words, always) with `field:
          *     "bio"` and the `spans`. Also `422 invalid_tint`, `422 invalid_governorate`, `422 invalid_input`
@@ -7122,7 +6857,6 @@ export interface paths {
          *     store's replies), never who rated. Items only show the month: page with
          *     `next_cursor`. Each item says its `shape`: a review as drawn (`stars`, `as_described`, the
          *     checked `photos`) or the older four marks (`scores`).
-         *
          *     Errors: `404 not_found` (unknown store), `422 not_a_store`, `422
          *     invalid_identifier`, `422 invalid_cursor` (damaged cursor: reload the first page).
          */
@@ -7146,7 +6880,6 @@ export interface paths {
          * Order from a link
          * @description Anyone with the link (/o/{token}), no sign-in. What the buyer sees when opening
          *     the link (never the buyer's own data).
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getPublicOrder"];
@@ -7170,7 +6903,6 @@ export interface paths {
         /**
          * Confirm an order (link)
          * @description Signed in with the order's phone number: the order becomes mutually confirmed.
-         *
          *     Errors: `404 not_found`, `403 not_the_buyer` (signed in with another number), `400
          *     order_cancelled`.
          */
@@ -7193,7 +6925,6 @@ export interface paths {
         /**
          * I received it (link)
          * @description Signed in with the order's number: "I received it" (then you can rate the store).
-         *
          *     Errors: `404 not_found`, `403 not_the_buyer`, `400 invalid_transition`.
          */
         post: operations["markPublicOrderReceived"];
@@ -7216,7 +6947,6 @@ export interface paths {
          * I didn't receive it (link)
          * @description Signed in with the order's number: "I didn't receive it" (the store sees it).
          *     Returns the order and a pre-filled claim about the store.
-         *
          *     Errors: `404 not_found`, `403 not_the_buyer`, `409 already_received`, `400
          *     invalid_transition`.
          */
@@ -7262,7 +6992,6 @@ export interface paths {
          *     verified since, its business number, other stores of the same owner, name changes,
          *     claims by buyers (evidence-state tier, no score), photos, delivered orders, ratings.
          *     Counts a view.
-         *
          *     Errors: `404 not_found` (unknown, revoked, or the store's verification lapsed).
          */
         get: operations["getTrustCard"];
@@ -7285,7 +7014,6 @@ export interface paths {
          * Trust card as a story image
          * @description Anyone, no sign-in. The card as an Instagram story (1080x1920 PNG): store, badge,
          *     facts, QR to the card.
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getTrustCardStory"];
@@ -7308,7 +7036,6 @@ export interface paths {
          * Trust card as a square post image
          * @description Anyone, no sign-in. The card as a square post (1080x1080 PNG) for the store's page: store,
          *     badge, facts, QR to the card. The same facts as the card and the story.
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getTrustCardPost"];
@@ -7334,7 +7061,6 @@ export interface paths {
          * @description Anyone, no sign-in. "Check it's really them": does this number or link belong to
          *     the card's store (its links, the other pages its owner verified, its business number;
          *     never the owner's own number)? Match / no match, never which number it is.
-         *
          *     Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP).
          */
         post: operations["checkTrustCard"];
@@ -7354,7 +7080,6 @@ export interface paths {
         /**
          * Trust card QR code
          * @description Anyone, no sign-in. PNG QR code to the card (for the bio or parcels).
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["getTrustCardQr"];
@@ -7379,7 +7104,6 @@ export interface paths {
          *     store report): where the store's page is. Same rule as the page. A page elsewhere that the
          *     store's owner verified and linked to her store (e.g. the Instagram of a store born here)
          *     answers with that store, `linked: true`.
-         *
          *     Errors: `404 store_not_found` (not verified, closed, not open yet, or no short name).
          */
         get: operations["getStoreSlug"];
@@ -7415,7 +7139,6 @@ export interface paths {
          *     `viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,
          *     who gets it as a preview (`viewer.preview: true`; nothing is recorded, nobody can follow or
          *     order).
-         *
          *     Errors: `404 store_not_found` (not verified, or not open yet and not yours), `422
          *     unknown_governorate`.
          */
@@ -7444,7 +7167,6 @@ export interface paths {
          *     `categories` counts the store's categories among what the search finds; `groups` (with
          *     `group=month`) is the timeline: how many products went online each month. The signed-in owner
          *     of a store still in preparation gets her own published products (the preview of the page).
-         *
          *     Errors: `404 store_not_found`, `422 invalid_cursor`, `unknown_governorate`, `invalid_sort`.
          */
         get: operations["listStoreProducts"];
@@ -7478,7 +7200,6 @@ export interface paths {
          *     shows it). Photos are the checked ones only; signed in, `viewer_useful` says whether the
          *     reader marked a review useful (`PUT /reviews/{id}/useful`). "Utile" only orders the list: it
          *     never touches a tier, a fact or a rating.
-         *
          *     Errors: `404 store_not_found`, `422 invalid_cursor`, `invalid_input` (an unknown filter or
          *     sort).
          */
@@ -7505,7 +7226,6 @@ export interface paths {
          *     and proofs are masked; people, buyers, delivery agents and seller-to-buyer claims are never
          *     here. A profile id in place of the short name is also accepted
          *     (`GET /public/stores/{profile_id}/disputes` of the public disputes).
-         *
          *     Errors: `404 store_not_found` (a short name), `404 not_found` (a profile id), `422
          *     invalid_cursor`.
          */
@@ -7534,7 +7254,6 @@ export interface paths {
          *     `"+216 22 123 456"`. Never a person's phone: a store with no business number has none to show.
          *     Every display is logged (the account when signed in, else a hash of the device) and one reader
          *     may ask `business_phone_views_per_hour` times an hour (10).
-         *
          *     Errors: `404 store_not_found` (no page), `404 no_business_phone` (the store has none to
          *     show), `429 rate_limited` (`retry_after_seconds`).
          */
@@ -7565,7 +7284,6 @@ export interface paths {
          *     products (the store's own published ones, in order), the blocks shown and their order (an empty
          *     list = the default order), the cover and the logo (finished uploads of the owner). The facts
          *     record, the reviews and the disputes are not the owner's to change.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 unknown_code` (`field`: layout_code,
          *     tint_code, showcase_blocks), `422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`,
          *     `422 duplicate_block`, `422 media_not_found`, `422 media_flagged` (a phone number is visible
@@ -7587,7 +7305,6 @@ export interface paths {
          * @description The store owner. The category communities of the store's categories (the rule of shared
          *     products: a store shares its products in category communities only, a few a day), each with how
          *     many it shared there today and how many it still may.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStorePostTargets"];
@@ -7613,7 +7330,6 @@ export interface paths {
          *     switches of its settings page (`show_phone_without_click`, `public_questions`,
          *     `daily_summary`), the delivery modes `pickup` and `own_delivery`, its own business number
          *     (E.164, never the owner's phone) and what the page needs to link to it (`profile_id`, `slug`).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreSettings"];
@@ -7629,7 +7345,6 @@ export interface paths {
          *     a product answers `403 public_questions_off`; a private question stays), `daily_summary` (the
          *     morning summary), `pickup` and `own_delivery` (the delivery modes of the same names). Every
          *     change is logged. Returns the settings.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 delivery_not_set` (a delivery mode
          *     while the store has not set its delivery).
          */
@@ -7650,7 +7365,6 @@ export interface paths {
          * @description The verified store owner. `open` -> `paused`: the store and its products stay on the Marché
          *     and its page, but nobody can add a product to a basket or place a new order
          *     (`409 store_paused`); the orders already placed go on. Returns the settings.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open`.
          */
         post: operations["pauseMyStore"];
@@ -7672,7 +7386,6 @@ export interface paths {
         /**
          * Resume my store
          * @description The verified store owner. `paused` -> `open`. Returns the settings.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_paused`.
          */
         post: operations["resumeMyStore"];
@@ -7695,7 +7408,6 @@ export interface paths {
          * Ask for the code to close my store
          * @description The verified store owner. Texts a 6-digit code to the owner's own number (the account's
          *     phone, never the store's business number). `POST /me/store/close` takes it back.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open` (only an open or
          *     paused store can close), `409 store_closed`, `429 rate_limited` (the sign-up's code limits).
          */
@@ -7722,7 +7434,6 @@ export interface paths {
          *     baskets, no new order (`409 store_closed`), the orders in progress go on to the end. Its page
          *     stays public with its facts, reviews and disputes (status `closed`). It can be reopened for
          *     `store_reopen_days` (30) days. Returns the settings.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open`, `409 store_closed`,
          *     `422 name_mismatch` (the code is not used), `401 otp_invalid` (wrong code, expired, replaced by
          *     a newer one, or not this account's), `401 otp_locked`.
@@ -7747,7 +7458,6 @@ export interface paths {
          * Reopen my store
          * @description The verified store owner. `closed` -> `open`, within `store_reopen_days` (30) days of the
          *     closing. Returns the settings.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_closed`, `409
          *     reopen_window_over`.
          */
@@ -7773,7 +7483,6 @@ export interface paths {
          *     new order, the orders already placed go on; it reopens by itself the day after. A range that
          *     holds today pauses an open store at once. A store the owner paused herself stays paused when
          *     the holidays end. Replaces the planned holidays; logged. Returns the settings.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `409 store_not_open` (in preparation or
          *     closed), `422 holidays_invalid` (the last day before the first or already over, more than
          *     `store_holiday_max_days` days, a first day in the past).
@@ -7784,7 +7493,6 @@ export interface paths {
          * Cancel my store's holidays
          * @description The verified store owner. No holidays any more; a store they paused reopens now. Returns
          *     the settings.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         delete: operations["cancelMyStoreHolidays"];
@@ -7811,7 +7519,6 @@ export interface paths {
          *     goes automatic), `low_stock`. Each task carries the one object it is about (`order`, `claim`,
          *     `question`, `review`, `product`); a task's `key` is stable. `tiles` count everything, even what
          *     the lists cut (`store_today_tasks_per_kind`). A buyer's phone and address are never here.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreToday"];
@@ -7835,7 +7542,6 @@ export interface paths {
          * @description The verified store owner. Its orders by reference (or part of it) and its products by name
          *     or hashtag, 5 of each at most (`store_search_results`). A query that looks like a phone number
          *     searches nothing (empty lists): numbers are checked in Vérifier.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 query_too_short`.
          */
         get: operations["searchMyStore"];
@@ -7862,7 +7568,6 @@ export interface paths {
          *     writes "Votre colis est parti" in its conversation; `call_before`: governorates whose confirmed
          *     orders show a "call before" task; `photo_before_ship`: the packing list asks for a photo of each
          *     parcel (`photo_asked`).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreRules"];
@@ -7871,7 +7576,6 @@ export interface paths {
          * @description The verified store owner. Saves the rules sent (a field left out stays as it is; a full body
          *     replaces them all; `call_before` is the whole list of governorate codes). Each change is
          *     logged (`store_detail_changes`). Returns the rules.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_governorate` (a code that is not
          *     one of the 24 governorates, listed in `unknown`).
          */
@@ -7896,7 +7600,6 @@ export interface paths {
          *     since yesterday at this hour (orders, questions, reviews, parcels delivered), orders today
          *     against yesterday at the same hour, parcels to ship, the cash the carriers still hold, the reply
          *     time its public page shows, the last seven days of orders and the seven before. Numbers only.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreGlance"];
@@ -7919,7 +7622,6 @@ export interface paths {
          * The numbers on my store's tabs
          * @description The verified store owner. The tasks waiting today, the orders to act on (to confirm + to
          *     ship), the conversations with something unread, the disputes and reviews to answer.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreTabCounts"];
@@ -7946,7 +7648,6 @@ export interface paths {
          *     tomorrow morning (`store_task_snooze_hour`, Tunis time), then comes back by itself. Only the
          *     kinds without a hard deadline (`store_task_snooze_kinds`: a question, a review, low stock); the
          *     tiles still count it. Nothing public changes. Put off again: the same answer.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 task_not_snoozable`, `404
          *     task_not_found` (not in the queue now).
          */
@@ -7971,7 +7672,6 @@ export interface paths {
          * Bring the put-off tasks back
          * @description The verified store owner. "Les remettre": every task put off comes back in the queue now
          *     (the rows stay, with `cleared_at`).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         delete: operations["restoreMyStoreTasks"];
@@ -7992,7 +7692,6 @@ export interface paths {
          * @description The verified store owner. "Ce que vous recevrez lundi à 9 h": the Monday summary with the
          *     numbers of the last whole week (Monday to Sunday, Tunis days), when the next one goes out,
          *     whether the switch is on and whether there would be anything to send. Numbers, ids and names.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["previewMyWeeklySummary"];
@@ -8021,7 +7720,6 @@ export interface paths {
          *     parcels waiting, oldest first, at most `cash_orders_max` (50), to tick one by one). Cash waiting
          *     is a parcel delivered, paid at delivery and carried by a company, not paid back yet. Nothing
          *     here shows a buyer's phone or address.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyDeliveryBoard"];
@@ -8047,7 +7745,6 @@ export interface paths {
          * @description The verified store owner. The carrier paid back the cash of this parcel: the date and the
          *     amount are kept (default: what the buyer paid at the door; never more). One tick per parcel.
          *     No money passes through TrustLinkTN: this only records what the store was paid.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not an order of this
          *     store), `409 not_remittable` (the order is not delivered, not paid at delivery, or not carried
          *     by a company), `409 already_remitted`, `422 invalid_amount` (more than the buyer paid).
@@ -8073,7 +7770,6 @@ export interface paths {
          * @description The verified store owner. A returned (or refused) parcel reached the shop again: the date
          *     is kept and the quantities of its lines go back on sale if they were not yet (a Marché order).
          *     Twice is fine: the first date stays.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not an order of this
          *     store), `409 not_returned` (the order is not a parcel on its way back).
          */
@@ -8102,7 +7798,6 @@ export interface paths {
          *     /me/store/reputation/reviews` for pages), `review_counts` (how many reviews each filter holds)
          *     and `cards` (its trust cards). The store can answer a dispute in its thread and a review under
          *     it, never edit or hide them. No field is the trust score.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_input` (an unknown filter or
          *     sort).
          */
@@ -8132,7 +7827,6 @@ export interface paths {
          *     holds, whatever filter is on. Each review names its `product` (the first line of its order,
          *     when the Marché still shows it). "Utile" only orders the list: it never touches a tier, a
          *     fact or a rating; the store can answer a review once, never edit or hide it.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`, `invalid_input` (an
          *     unknown filter or sort).
          */
@@ -8165,7 +7859,6 @@ export interface paths {
          *     numbers only (Audience, Analyse), with any cell under 5 people hidden. The same reader, product
          *     and place count once per 30 minutes; a store's own views are not counted; a product the Marché
          *     does not show is left out without a word. Always `204`.
-         *
          *     Errors: `422 invalid_place`, `422 too_many_products`, `422 nothing_to_record` (no id sent),
          *     `422 unknown_governorate`; `429 rate_limited`.
          */
@@ -8195,7 +7888,6 @@ export interface paths {
          *     the median days to deliver, per company), `per_day` (orders per Tunis day, with the same day
          *     of the period before) and `hours` (orders per hour of the day). Numbers only: no buyer is
          *     named, no phone, no address.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_period`.
          */
         get: operations["getMyStoreAnalysis"];
@@ -8224,7 +7916,6 @@ export interface paths {
          *     governorate), `hours` (views per hour of the day), `actions` and `posts` (its community posts
          *     of the period with their numbers). A place or a governorate with fewer than 5 people is
          *     `under_five`: no number ("moins de 5"). Never who looked.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_period`.
          */
         get: operations["getMyStoreAudience"];
@@ -8257,7 +7948,6 @@ export interface paths {
          *     products and the market's products that carry each, and the searches of the last 7 days
          *     against the 7 before. When a close product goes under one of mine the owner is told
          *     (`market.close_cheaper`, once per pair and day).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreMarket"];
@@ -8287,7 +7977,6 @@ export interface paths {
          *     `better`: faster, shorter or higher than the median. A row with data from fewer than 5 stores
          *     has no median, low or high (`under_five`); `mine` is still shown. Never another store's name or
          *     number: only these aggregates, kept 10 minutes per category.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreBench"];
@@ -8312,7 +8001,6 @@ export interface paths {
          *     page). `events`: what happened to their products that the Marché shows, last 30 days, newest
          *     first, at most 100: `added` (put online), `price_changed` (`from` and `to`), `back_in_stock`,
          *     `sold_out`; `close_to` lists my published products it is close to. Public facts only.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreWatch"];
@@ -8338,7 +8026,6 @@ export interface paths {
          *     days (orders that came back or were declined or cancelled are not sales), `days_left` at that
          *     pace (null when nothing sold), `waiting`: readers waiting for it to come back, a number) and
          *     `forecast_14d`: the units it sells in 14 days if the pace holds.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreStock"];
@@ -8365,7 +8052,6 @@ export interface paths {
          *     several cells at once; a cell named twice adds up). The history gets `stock_received`, and a
          *     cell that was at 0 on a product that has been online writes `back_in_stock` and tells the
          *     readers who waited for it, once each (the restock alert). Answers the product's stock row.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not a product of this
          *     store), `409 product_state_invalid` (removed), `422 invalid_options` (a cell that is not one of
          *     the product's grid, too many cells, too many units for a cell).
@@ -8389,7 +8075,6 @@ export interface paths {
          * @description The verified store owner. `upcoming`: scheduled products with their day (`publish_at`),
          *     soonest first. `recent`: products put online in the last 30 days, newest first, with their last
          *     7 days in numbers (`views_7d`, `orders_7d`, `saves_7d`; counts only).
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreReleases"];
@@ -8418,7 +8103,6 @@ export interface paths {
          *     `counts` give every filter whatever is on. `who` is a nickname, never a phone; a private
          *     question has none. `excerpt` is the last word, numbers masked. `limit`: `store_inbox_page_size`
          *     by default, `store_inbox_page_max` at most.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`.
          */
         get: operations["getMyStoreInbox"];
@@ -8446,7 +8130,6 @@ export interface paths {
          *     `blocked_code` say whether the store can answer now (`conversation_closed`, `already_replied`,
          *     `product_not_found`). Opening a thread does not mark a conversation read: use
          *     `POST /me/conversations/{id}/read` with `refs.conversation_id`.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found` (a key that is not one,
          *     or a thread that is not in this store's inbox).
          */
@@ -8474,7 +8157,6 @@ export interface paths {
          *     message in the conversation (private: only the store and the buyer), the store's reply under
          *     the comment or question (public), the store's one answer under the review (public). Returns
          *     the thread as it stands.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`, `409
          *     conversation_closed`, `409 already_replied` (a review is answered once), `404
          *     product_not_found` (the product is not on the Marché now), `422 empty_message` /
@@ -8505,7 +8187,6 @@ export interface paths {
          *     ("livraison", a governorate with "combien") a sentence from the store's zones and fees ("La
          *     livraison à Gabès coûte 8 DT et prend 2 jours. Vous payez au livreur."), or, when an AI provider
          *     answers, its text (`engine: external`). `text` is null when there is nothing to propose.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`.
          */
         post: operations["draftMyStoreInboxAnswer"];
@@ -8530,7 +8211,6 @@ export interface paths {
          *     "pas intéressé" (`POST /public/disputes/{case}/not-interested`), and may ask
          *     `sort=for_you` ("Pour vous": her own follows, orders and saves decide the order, never other
          *     people's, never a rank of a store, nothing paid).
-         *
          *     Errors: `422 invalid_cursor` (damaged cursor, or a cursor of the other `sort`: reload the
          *     first page).
          */
@@ -8555,7 +8235,6 @@ export interface paths {
          * @description Anyone, no sign-in. The public, masked thread: facts, the storyline, every entry, the
          *     proofs (P1, P2...: masked copies only) and the automatic checks that passed, with the
          *     reader's role (a party gets `claim_id` to switch to the originals).
-         *
          *     Errors: `404 not_found` (unknown, private, pulled back or dismissed).
          */
         get: operations["getPublicDispute"];
@@ -8580,7 +8259,6 @@ export interface paths {
          * Not interested in this dispute
          * @description Signed in. The feed leaves this dispute out for you from now on. Only your own feed
          *     changes: nothing about the dispute, the store or its level. Idempotent.
-         *
          *     Errors: `404 not_found` (unknown, private, pulled back or dismissed).
          */
         post: operations["markDisputeNotInterested"];
@@ -8588,7 +8266,6 @@ export interface paths {
          * Undo: not interested
          * @description Signed in. Undo the mark: the dispute can show in your feed again. Idempotent (the
          *     mark is kept with a removal date).
-         *
          *     Errors: `404 not_found`.
          */
         delete: operations["unmarkDisputeNotInterested"];
@@ -8609,7 +8286,6 @@ export interface paths {
          * @description Anyone, no sign-in (a signed-in reader may also get `followed_store`). Facts that
          *     explain why this dispute is listed: when it last moved, whether you follow the store,
          *     your platform filter, no answer yet, settled. Never a ranking, never "recommended".
-         *
          *     Errors: `404 not_found`.
          */
         get: operations["whyInFeed"];
@@ -8632,7 +8308,6 @@ export interface paths {
          * A masked proof
          * @description Anyone, no sign-in. The masked copy of a proof (JPEG re-encoded without metadata, the
          *     boxes a moderator confirmed). Originals are never served here.
-         *
          *     Errors: `404 not_found`, `404 not_public` (no confirmed masked copy yet, or not an image).
          */
         get: operations["getPublicDisputeProof"];
@@ -8655,7 +8330,6 @@ export interface paths {
          * A store's public disputes
          * @description Anyone, no sign-in. The public disputes against this store (also under its earlier
          *     names), newest activity first.
-         *
          *     Errors: `404 not_found` (unknown store), `422 invalid_cursor`.
          */
         get: operations["listStorePublicDisputes"];
@@ -8678,7 +8352,6 @@ export interface paths {
          * A delivery company's public disputes
          * @description Anyone, no sign-in. The public disputes against this delivery company (never its
          *     agents), newest activity first.
-         *
          *     Errors: `404 not_found` (unknown company), `422 invalid_cursor`.
          */
         get: operations["listCompanyPublicDisputes"];
@@ -8705,7 +8378,6 @@ export interface paths {
          *     addresses and names become "•••"; a text with a label word stays private (its words and
          *     where they are). For a new claim (your own names are hidden) or an entry in a claim you
          *     are a party to (`claim_id`: both sides' names hidden, the store's name kept).
-         *
          *     Errors: `404 not_found` (claim_id: unknown or not a party).
          */
         post: operations["previewPublicText"];
@@ -8728,7 +8400,6 @@ export interface paths {
          * @description Signed in, not a party. You will hear (a `dispute.moved` notification, at most one per
          *     dispute per day) when the dispute moves, and find it in `GET /me/followed-disputes`. Only
          *     public disputes against stores and delivery companies can be followed. Idempotent.
-         *
          *     Errors: `404 not_found` (unknown, private, pulled back or dismissed), `409
          *     party_cannot_follow` (you are a party: it is already in your disputes).
          */
@@ -8738,7 +8409,6 @@ export interface paths {
          * Stop following a public dispute
          * @description Signed in. Stops the notices; the dispute leaves your "Suivis". Idempotent (the follow is
          *     kept with a removal date). Works on a dispute that is no longer public too.
-         *
          *     Errors: `404 not_found` (no such case number).
          */
         delete: operations["unfollowDispute"];
@@ -8759,7 +8429,6 @@ export interface paths {
          * @description Signed in. The "Suivis" list: the public disputes you follow (those still public), newest
          *     activity first, as public cards (masked, the buyer anonymous) with `moved` since your last
          *     look and `followed_at`. Never a person, a number or a buyer.
-         *
          *     Errors: `401 unauthorized`, `422 invalid_cursor`.
          */
         get: operations["myFollowedDisputes"];
@@ -8784,7 +8453,6 @@ export interface paths {
          * I looked at a dispute I follow
          * @description Signed in. Marks one followed dispute as seen: `moved` goes back to false until it moves
          *     again. (Your own claims: `POST /claims/{claim_id}/seen`; everything: `POST /me/claims/seen`.)
-         *
          *     Errors: `404 not_found` (not a dispute you follow).
          */
         post: operations["followedDisputeSeen"];
@@ -8831,7 +8499,6 @@ export interface paths {
          *     one-time `nonce`: start the camera now, stop at `max_seconds` at the latest. `unboxing`: your
          *     parcel, for one of your orders (`order_id`) or a purchase of your locker (`purchase_id`);
          *     `packing`: an order of your verified store (`order_id`) while it is packed.
-         *
          *     Errors: `422 invalid_purpose`, `422 target_required`, `404 order_not_found`, `404
          *     purchase_not_found`, `404 no_store` / `403 store_not_verified` (packing), `409
          *     order_state_invalid`, `409 proof_files_full`, `429 rate_limited`.
@@ -8857,7 +8524,6 @@ export interface paths {
          * @description The recording stopped: the server's time now is its end (`stopped_at`). Returns the
          *     evidence record and a presigned URL: PUT the bytes to it with the given headers (no
          *     Authorization header), then call `completeRecording`. Once per session.
-         *
          *     Errors: `404 recording_not_found` (unknown, another account's, wrong nonce), `409
          *     recording_used`, `409 recording_too_late` (asked after max_seconds + grace_seconds), `409
          *     recording_expired`, `422 invalid_file_type`, `422 file_too_large`, `429 rate_limited`.
@@ -8884,7 +8550,6 @@ export interface paths {
          *     the file as filmed in the app (evidence level 2 at least while nothing makes it suspect) and
          *     keeps it in the locker: the order's purchase, or the purchase the recording was opened for.
          *     The file is private (a video is never public). Asked again once done: the same answer.
-         *
          *     Errors: `404 recording_not_found`, `409 recording_not_uploaded`, `409 recording_expired`,
          *     `400 upload_missing` (redo the PUT, then ask again), `422 upload_mismatch`, `422
          *     invalid_file_type`.
@@ -8931,7 +8596,6 @@ export interface paths {
          * @description Signed in. The purchase of your locker for this order (null when nothing is kept yet):
          *     `buyer` for an order of yours (Marché or order book), `store` for an order of your verified
          *     store (its packing videos). Only you see it.
-         *
          *     Errors: `404 order_not_found`, `404 no_store` / `403 store_not_verified` (side store).
          */
         get: operations["getOrderProofs"];
@@ -8954,7 +8618,6 @@ export interface paths {
          * Mes preuves
          * @description Signed in. Your purchases and their kept files, the newest first (`side=store`: your
          *     store's orders). Includes the proofs of purchase sent from Vérifier. Private to you.
-         *
          *     Errors: `422 invalid_cursor`.
          */
         get: operations["listProofPurchases"];
@@ -8964,7 +8627,6 @@ export interface paths {
          * @description Signed in. "Garder une preuve": an order of yours (`order_id`: the same purchase again
          *     when it exists), or a purchase outside the platform (`store_url` and / or `label`, the day:
          *     today by default). Files you already uploaded can be kept at once (`evidence_ids`).
-         *
          *     Errors: `404 order_not_found`, `422 order_required` (side store), `422
          *     store_or_label_required`, `422 not_a_store`, `422 invalid_date`, `422 evidence_invalid`, `422
          *     kind_not_kept`, `409 proof_files_full`.
@@ -9002,7 +8664,6 @@ export interface paths {
          * Change a purchase
          * @description Only the fields sent change (null clears one). The store and the day of an order's
          *     purchase come from the order.
-         *
          *     Errors: `404 purchase_not_found`, `422 fixed_by_order`, `422 store_or_label_required`, `422
          *     not_a_store`, `422 invalid_date`.
          */
@@ -9022,7 +8683,6 @@ export interface paths {
          * Keep files in a purchase
          * @description Your uploads (`POST /evidence/uploads`, then complete). A file kept in another purchase
          *     moves here.
-         *
          *     Errors: `404 purchase_not_found`, `422 evidence_invalid`, `422 kind_not_kept`, `409
          *     proof_files_full`.
          */
@@ -9071,7 +8731,6 @@ export interface paths {
          *     longer shown (a product off sale, a hidden post, a dispute that left the public list) stays
          *     with `available: false` and no card, so you can take it off. Pass `next_cursor` back as
          *     `?cursor=`.
-         *
          *     Errors: `404 list_not_found`, `422 invalid_cursor`.
          */
         get: operations["listSavedItems"];
@@ -9096,7 +8755,6 @@ export interface paths {
          * @description Signed-in, active member. Only for a thing you saved. `list_id` puts it in one of your lists
          *     (`null` takes it out), `note` is your private note (`""` clears it), `alert_price` turns on
          *     "tell me when the price drops" (products only). Send only what changes. Returns the item.
-         *
          *     Errors: `404 not_saved`, `list_not_found`; `422 alert_price_only_products`.
          */
         put: operations["putSavedItem"];
@@ -9106,7 +8764,6 @@ export interface paths {
          * @description Signed-in, active member. Takes it off the page through the path each kind already has (the
          *     save is removed, the dispute or the store is unfollowed); its list and note go with it. Works
          *     on a thing that is no longer shown too.
-         *
          *     Errors: `404 not_saved`.
          */
         delete: operations["removeSavedItem"];
@@ -9155,7 +8812,6 @@ export interface paths {
          *     (`"product:<id>"`; all of them when `keys` is empty or missing) stop counting as changed until
          *     something new happens. A saved search takes its results as counted now. Keys that are not
          *     saved things are ignored.
-         *
          *     Errors: `422 invalid_key`.
          */
         post: operations["markSavedSeen"];
@@ -9182,7 +8838,6 @@ export interface paths {
         /**
          * Make a saved list
          * @description Signed-in, active member. A new list, last in your order.
-         *
          *     Errors: `409 too_many_lists` (`saved_lists_max`), `list_name_taken` (same name, any case);
          *     `422 invalid_name`.
          */
@@ -9207,7 +8862,6 @@ export interface paths {
          * Delete a saved list
          * @description Signed-in, active member. Deletes the list (kept with a removal date); what was in it goes
          *     back to "no list": nothing you saved is lost.
-         *
          *     Errors: `404 list_not_found`.
          */
         delete: operations["deleteSavedList"];
@@ -9216,7 +8870,6 @@ export interface paths {
         /**
          * Rename or move a saved list
          * @description Signed-in, active member. Rename a list and / or change its place. Send only what changes.
-         *
          *     Errors: `404 list_not_found`; `409 list_name_taken`; `422 invalid_name`.
          */
         patch: operations["updateSavedList"];
@@ -9244,7 +8897,6 @@ export interface paths {
          *     `category`, `governorate`, `price_min`, `price_max`, `sort`; at least the words, a category or a
          *     price). I have just looked at it: nothing is new yet. With `alert_new` (the default) I am told,
          *     once a day at most, when it has new results (`saved.search_new`).
-         *
          *     Errors: `409 too_many_searches` (setting `saved_searches_max`), `409 search_already_saved`,
          *     `422 search_empty`, `phone_number_not_allowed`, `unknown_category`, `unknown_governorate`,
          *     `invalid_price_range`.
@@ -9270,7 +8922,6 @@ export interface paths {
          * Delete a saved search
          * @description Signed-in, active member. Takes a saved search off my list (kept, never shown again; it
          *     stops alerting).
-         *
          *     Errors: `404 search_not_found` (not mine, or already taken off).
          */
         delete: operations["deleteMySavedSearch"];
@@ -9281,7 +8932,6 @@ export interface paths {
          * @description Signed-in, active member. Renames one of my saved searches, switches its alert on or off
          *     (`alert_new`) or writes a private note; only what is sent changes (`name: null` takes the name
          *     from the words again, `note: null` clears it).
-         *
          *     Errors: `404 search_not_found` (not mine, or taken off my list).
          */
         patch: operations["updateMySavedSearch"];
@@ -9301,7 +8951,6 @@ export interface paths {
          *     comes with its `price_history` (oldest first: the first price, each change, the price now) and
          *     `nearest_own` (my own published product of the same category with the closest price, or null).
          *     A product no longer shown on the Marché drops out. Nothing is ranked or judged.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["listMySavedWatch"];
@@ -9325,7 +8974,6 @@ export interface paths {
          * @description Signed-in, active member with a verified store. How many times the store's own products were
          *     saved in the last 7 Tunis days (`week_start` is the first one): the total and a count per
          *     product, most saved first. Counts only, never who saved.
-         *
          *     Errors: `404 no_store`, `403 store_not_verified`.
          */
         get: operations["getMyStoreSavesWeek"];
@@ -9349,7 +8997,6 @@ export interface paths {
          * @description Signed in (a suspended account too: it can still answer its disputes). Everything the
          *     reader must do, across their disputes, orders and store, soonest deadline first, with
          *     `counts` per category for the filters and `info`: the last days' news that needs nothing.
-         *
          *     A dispute is one item at most: the other side's open settlement (`dispute_proposal`), else
          *     their turn (`dispute_turn`), a moderator's request for evidence (`dispute_evidence`) or a late
          *     answer still possible (`dispute_late`). `quote` is the other side's last entry, shortened:
@@ -9380,7 +9027,6 @@ export interface paths {
          *     (`order_received`) and "how it went" (`order_how_it_went`), plus the store's parcels to hand
          *     over today (`orders_to_hand_over`, a count). `mine`: the reader must act; otherwise they wait
          *     for the other side. Something already late shows today. `link` is the page where it is done.
-         *
          *     Errors: `422 invalid_input` (`days` not between 1 and 14).
          */
         get: operations["getMyDeadlines"];
@@ -9429,7 +9075,6 @@ export interface paths {
          *     shows), their Marché products (put online, a new price or a promotion, back in stock; public
          *     products only) and their finished orders (one line per store: the count it reached). Facts
          *     only: never a buyer, a number or a mark.
-         *
          *     Errors: `422 invalid_input` (`days` not between 1 and 60).
          */
         get: operations["getFollowedStoresNews"];
@@ -9454,7 +9099,6 @@ export interface paths {
          *     for a pasted store link: who it is, whether its owner is verified, its public tier and how
          *     many public disputes it has. An unknown store, or one with nothing public, answers `known:
          *     false` with zeros. The full facts are `POST /lookup/store`.
-         *
          *     Errors: `400 not_a_store` (a phone number, a wallet or a WhatsApp link: a number never answers
          *     in place), `422 invalid_identifier` (not a supported store link), `429 rate_limited`.
          */
@@ -9480,7 +9124,6 @@ export interface paths {
          * Add an identifier
          * @description Internal key holders. Normalizes and stores the identifier (or finds it) and
          *     returns it with its cluster.
-         *
          *     Errors: `401 unauthorized` (wrong X-Internal-Key), `404` (internal API disabled),
          *     `422 invalid_identifier`.
          */
@@ -9503,7 +9146,6 @@ export interface paths {
         /**
          * Find an identifier
          * @description Internal key holders. The identifier and its cluster, or `found: false`.
-         *
          *     Errors: `401 unauthorized`, `404` (internal API disabled), `422
          *     invalid_identifier`.
          */
@@ -9527,7 +9169,6 @@ export interface paths {
          * Link two identifiers
          * @description Internal key holders. Adds both identifiers if needed and links them (may
          *     re-create a link removed earlier). Returns the link and the merged cluster.
-         *
          *     Errors: `401 unauthorized`, `404` (internal API disabled), `422
          *     invalid_identifier`, `400 self_link`, `400 unknown_reason`.
          */
@@ -9551,7 +9192,6 @@ export interface paths {
          * Remove a link
          * @description Internal key holders. Removes the link (kept in history); the cluster may split.
          *     Returns the resulting clusters.
-         *
          *     Errors: `401 unauthorized`, `404 not_found` (or internal API disabled).
          */
         post: operations["removeEdge"];
@@ -9571,7 +9211,6 @@ export interface paths {
         /**
          * Read a cluster
          * @description Internal key holders. Members (masked) and links of a cluster.
-         *
          *     Errors: `401 unauthorized`, `404 not_found` (or internal API disabled).
          */
         get: operations["getCluster"];
@@ -9596,7 +9235,6 @@ export interface paths {
          * Parse a profile link
          * @description Internal key holders. How a link is read: platform, handle or id, listing, or a
          *     phone number (wa.me). Stores nothing.
-         *
          *     Errors: `401 unauthorized`, `404` (internal API disabled), `422
          *     invalid_identifier`.
          */
@@ -9620,7 +9258,6 @@ export interface paths {
          *     platforms, delivery companies, claim outcomes, payment methods, order channels (where an
          *     order of the order book was taken), label words, form limits and the evidence kinds a proof
          *     of purchase may be (`rating_proof_kinds`). Build forms from this, never from hardcoded lists.
-         *
          *     Claim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,
          *     `descriptions`; `description` is the English one); platforms and payment methods their name
          *     (`names` / `name`; the older `name` / `label` is the English one). `names` has the name of
@@ -9648,7 +9285,6 @@ export interface paths {
          * My review of an order
          * @description Signed-in buyer. The review she wrote of this order, with each of her photos and where it
          *     stands: `waiting` (only she sees it), `shown`, or `hidden` (with the moderator's reason).
-         *
          *     Errors: `404 not_found` (not her order, or no review yet).
          */
         get: operations["getMyReview"];
@@ -9662,7 +9298,6 @@ export interface paths {
          *     published at once (the store is told); each photo is `waiting` until a moderator checked its
          *     masking, and only she sees it before. One review per order. The store answers once and can
          *     never edit or hide it.
-         *
          *     Errors: `404 not_found`, `409 not_received_yet`, `409 review_window_closed`, `409
          *     already_reviewed`, `403 own_store`, `422 invalid_text`, `422 phone_number_not_allowed` /
          *     `accusation_not_allowed` (the text; with the spans), `422 too_many_media`, `422
@@ -9688,7 +9323,6 @@ export interface paths {
          * Mark a review useful
          * @description Signed-in reader, not the review's author, not the store's owner. One vote per reader
          *     (idempotent). It never touches a store's level, facts or ratings.
-         *
          *     Errors: `404 review_not_found`, `403 own_review`, `403 own_store`.
          */
         put: operations["markReviewUseful"];
@@ -9696,7 +9330,6 @@ export interface paths {
         /**
          * Take back a useful mark
          * @description Signed-in reader. Takes back her vote (idempotent).
-         *
          *     Errors: `404 review_not_found`, `403 own_review`, `403 own_store`.
          */
         delete: operations["unmarkReviewUseful"];
@@ -9717,7 +9350,6 @@ export interface paths {
          * @description Moderator or admin. The photos of reviews no moderator checked yet, the oldest review first,
          *     one row per photo, with the masking proposals of the automatic check (`check`: the phone numbers
          *     and faces it found, as boxes). Nothing a public list shows is unchecked.
-         *
          *     Errors: `403 forbidden`.
          */
         get: operations["listReviewPhotosToCheck"];
@@ -9743,7 +9375,6 @@ export interface paths {
          * @description Moderator or admin (not their own review). `show`: the masking is right, the photo is
          *     public from now on. `hide`: it never shows (a written `reason` is required) and the buyer is
          *     told. The decision is final and audited.
-         *
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 review_photo_not_found`, `409
          *     already_decided`, `422 reason_required`.
          */
@@ -9794,7 +9425,6 @@ export interface paths {
          * Create a community
          * @description Admin only. Creates a community (audited). `product_category_code` makes it a category
          *     community: stores may share their products there.
-         *
          *     Errors: `403 forbidden`, `409 slug_taken`, `422 invalid_slug`, `invalid_category`.
          */
         post: operations["createCommunity"];
@@ -9818,7 +9448,6 @@ export interface paths {
          *     lexicon, #hashtags, AI topics); a subject needs several posts, and a phone number, a
          *     label word, a store's name or a member's nickname is never one: subjects, never stores or
          *     people. Click one to filter the feed (the app filters on the subject's posts).
-         *
          *     Errors: `404 community_not_found`.
          */
         get: operations["listCommunitySubjects"];
@@ -9841,7 +9470,6 @@ export interface paths {
          * One community
          * @description Public, no sign-in. One community by its slug, archived ones too (read-only).
          *     Its posts: `listFeed` with ?community=slug.
-         *
          *     Errors: `404 community_not_found`.
          */
         get: operations["getCommunity"];
@@ -9854,7 +9482,6 @@ export interface paths {
          * Edit a community
          * @description Admin only. Edits name, description, category, icon and the product category it is tied to
          *     (audited; the slug never changes).
-         *
          *     Errors: `403 forbidden`, `404 community_not_found`, `422 invalid_name`,
          *     `invalid_category`.
          */
@@ -9873,7 +9500,6 @@ export interface paths {
          * Archive a community
          * @description Admin only. Archives it: read only (no new posts, comments or followers) and
          *     out of the feed tabs; audited. Idempotent.
-         *
          *     Errors: `403 forbidden`, `404 community_not_found`.
          */
         put: operations["archiveCommunity"];
@@ -9881,7 +9507,6 @@ export interface paths {
         /**
          * Unarchive a community
          * @description Admin only. Opens an archived community again (audited). Idempotent.
-         *
          *     Errors: `403 forbidden`, `404 community_not_found`.
          */
         delete: operations["unarchiveCommunity"];
@@ -9902,7 +9527,6 @@ export interface paths {
          * Follow a community
          * @description Signed-in, active member. Its posts show in your "following" tab and weigh
          *     more in "for you". Idempotent (member_count counts each member once).
-         *
          *     Errors: `404 community_not_found`, `409 community_archived`.
          */
         put: operations["followCommunity"];
@@ -9980,7 +9604,6 @@ export interface paths {
          *     them first (`createMediaUpload`, PUT, `completeMediaUpload`), then pass media_ids (a
          *     picture where a phone number is visible must be masked first: `maskMedia`). Text rules:
          *     no phone numbers, no labels on people (describe facts or file a claim).
-         *
          *     Kind `shared_dispute` (COM-3): shares a public dispute with `case_number` (and your own
          *     words in `body`; `title` may stay empty). Only a party to the dispute can share it (the
          *     buyer who filed it, or the reported store / company), always under your own nickname (never
@@ -9988,7 +9611,6 @@ export interface paths {
          *     live public card of the dispute (`shared_dispute`: masked, the buyer is "Acheteur") and
          *     nothing else. The other side is told (`community.dispute_shared`). A private claim (a
          *     person, a buyer, a number, a delivery agent), or one pulled back, can't be shared.
-         *
          *     Kind `shared_product` (COM-4): shares a published product of the Marché with `product_id` and
          *     the shape of its card, `product_card` `big` or `mini` (and your own words in `body`; `title`
          *     may stay empty: the product's name is used). Anyone may share one, under their own nickname;
@@ -9998,7 +9620,6 @@ export interface paths {
          *     product's store, the post is the store's ("publication de boutique", shown as the store), only
          *     in a category community (a community tied to a product category) and at most
          *     `store_product_posts_per_day` per store per community per day (never a paid boost).
-         *
          *     Errors: `404 community_not_found`, `dispute_not_found`, `product_not_found`, `409
          *     community_archived`, `not_a_category_community` (a store's product, a help community),
          *     `already_shared` (+ `post_id`), `media_in_use` (a picture that is on a review),
@@ -10035,7 +9656,6 @@ export interface paths {
          *     written, answered ones first ("a similar question was already answered"). Local AI,
          *     shown at once; hints only, the member decides. Empty lists when the text is short or
          *     the AI module is off.
-         *
          *     Errors: `429 rate_limited`.
          */
         post: operations["getComposerHints"];
@@ -10058,7 +9678,6 @@ export interface paths {
          *     store mentions and the accepted answer of a question. Counts one view per
          *     signed-in reader (not the author). Hidden / removed posts: only their author and
          *     staff (with `removal_reason`).
-         *
          *     Errors: `404 post_not_found`.
          */
         get: operations["getPost"];
@@ -10076,7 +9695,6 @@ export interface paths {
          * Edit a post
          * @description The author only. Edits title, text or price (store posts; `price: null` clears
          *     it). Sets edited_at; same text rules as `createPost`.
-         *
          *     Errors: `404 post_not_found`, `409 post_not_editable` (hidden by moderators), `422
          *     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`,
          *     `spans`), `invalid_title`, `body_too_long`, `price_not_allowed`.
@@ -10097,7 +9715,6 @@ export interface paths {
          *     first), each with its replies nested (up to depth 8). `more_replies` > 0: open
          *     `getComment` for the rest of that thread. Removed comments that still have replies
          *     stay as placeholders (no author, empty body).
-         *
          *     Errors: `404 post_not_found`, `422 invalid_cursor`.
          */
         get: operations["listPostComments"];
@@ -10109,7 +9726,6 @@ export interface paths {
          *     `createPost`. Notifies the post's author (`community.comment`) or the parent's
          *     author (`community.reply`), the members it names (`community.mention`) and the
          *     followers of the post (`community.followed_reply`), each person once.
-         *
          *     Attachments (COM-6): `media_ids` of pictures (at most `limits.media_per_comment`; a picture
          *     where a phone number is visible is refused until it is masked) and of one file (a PDF,
          *     `limits.files_per_comment`, 5 MB), all sent first with `createMediaUpload` and
@@ -10117,7 +9733,6 @@ export interface paths {
          *     Mentions: store links and `@handle` of a verified store, and `@nickname` of an active
          *     member, are kept on the comment (`mentions`, `member_mentions`); typed by the writer,
          *     never suggested.
-         *
          *     Errors: `404 post_not_found`, `comment_not_found` (parent), `409
          *     community_archived`, `media_in_use` (a picture that is on a review), `403 not_your_store`,
          *     `posting_paused`, `422
@@ -10145,7 +9760,6 @@ export interface paths {
          * Accept an answer
          * @description The author of a question post. Marks the best answer (pinned first; the
          *     commenter is notified: `community.answer_accepted`). Not your own comment.
-         *
          *     Errors: `404 post_not_found`, `comment_not_found`, `403 not_post_author`, `422
          *     not_a_question`, `own_answer`.
          */
@@ -10154,7 +9768,6 @@ export interface paths {
         /**
          * Remove the accepted answer
          * @description The author of the post. Removes the accepted-answer mark. Idempotent.
-         *
          *     Errors: `404 post_not_found`, `403 not_post_author`.
          */
         delete: operations["unacceptAnswer"];
@@ -10177,7 +9790,6 @@ export interface paths {
          *     (`community.followed_reply`: one unread notification per post, more replies wait behind
          *     it). Idempotent; `viewer.following` on the post says whether you follow it. Following
          *     changes nothing about ranking.
-         *
          *     Errors: `404 post_not_found`, `409 community_archived`, `429 rate_limited`.
          */
         put: operations["followPost"];
@@ -10204,7 +9816,6 @@ export interface paths {
          * A comment thread
          * @description Public, no sign-in. One comment with all its replies (the "continue this
          *     thread" view). A removed comment comes back as a placeholder.
-         *
          *     Errors: `404 comment_not_found`.
          */
         get: operations["getComment"];
@@ -10221,7 +9832,6 @@ export interface paths {
         /**
          * Edit a comment
          * @description The author only. Edits the text (sets edited_at); same text rules as posts.
-         *
          *     Errors: `404 comment_not_found`, `409 comment_not_editable` (hidden by moderators),
          *     `422 phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `spans`),
          *     `invalid_body`.
@@ -10244,7 +9854,6 @@ export interface paths {
          *     (your saves, your highlight) but not counted in the counters and ranking (own
          *     content or your store's, account younger than the setting, another account on the
          *     same device already counted). Reactions never touch tiers, facts or ratings.
-         *
          *     Errors: `404 post_not_found`, `422 invalid_reaction`, `429 rate_limited`.
          */
         put: operations["reactToPost"];
@@ -10252,7 +9861,6 @@ export interface paths {
         /**
          * Remove my reaction to a post
          * @description Signed-in, active member. Removes your reaction (e.g. unsave). Idempotent.
-         *
          *     Errors: `404 post_not_found`, `422 invalid_reaction`.
          */
         delete: operations["removePostReaction"];
@@ -10273,7 +9881,6 @@ export interface paths {
          * React to a comment
          * @description Signed-in, active member. Upvote / mark helpful a comment. Idempotent; same
          *     anti-abuse rules as `reactToPost` (`counted`).
-         *
          *     Errors: `404 comment_not_found`, `422 invalid_reaction`, `429 rate_limited`.
          */
         put: operations["reactToComment"];
@@ -10281,7 +9888,6 @@ export interface paths {
         /**
          * Remove my reaction to a comment
          * @description Signed-in, active member. Removes your reaction. Idempotent.
-         *
          *     Errors: `404 comment_not_found`, `422 invalid_reaction`.
          */
         delete: operations["removeCommentReaction"];
@@ -10305,7 +9911,6 @@ export interface paths {
          *     URL; PUT the exact bytes to it with exactly `headers` (no Authorization header),
          *     then call `completeMediaUpload`. Types and size: `getCommunityReference` limits (a PDF
          *     is only for a reply, 5 MB at most).
-         *
          *     Errors: `422 invalid_file_type`, `file_too_large`; `429 rate_limited` (uploads per
          *     day).
          */
@@ -10333,7 +9938,6 @@ export interface paths {
          *     the automatic check (`check`: a phone number visible on it = `state: flag`, with the boxes;
          *     faces are shown too). Then pass the id in `media_ids` of a post or comment (once).
          *     Idempotent once ready.
-         *
          *     Errors: `404 media_not_found`, `400 upload_missing` (PUT not done yet: retry),
          *     `media_rejected` (upload again), `422 upload_mismatch`, `invalid_file_type`,
          *     `invalid_image`.
@@ -10360,7 +9964,6 @@ export interface paths {
          *     automatic check found (`kinds`: the lines with a phone number, the faces; default both)
          *     and replaces the clean copy and its thumbnail (the unmasked copy is gone); `check.state`
          *     becomes `masked` once nothing blocking is left. Then the picture can join a post or reply.
-         *
          *     Errors: `404 media_not_found`, `409 media_attached`, `422 not_maskable` (a file, or the
          *     check did not run), `nothing_to_mask`.
          */
@@ -10403,7 +10006,6 @@ export interface paths {
          * My posts
          * @description Signed-in, active member. Your posts, newest first (with their status if a
          *     moderator hid or removed one; the ones you deleted are left out).
-         *
          *     Errors: `422 invalid_cursor`.
          */
         get: operations["listMyPosts"];
@@ -10451,7 +10053,6 @@ export interface paths {
          *     and (optionally) why. An admin decides, with a written reason, and you are told
          *     (`community.proposal_decided`). The texts follow the community rules (no phone number, no
          *     label word, no store named). At most `community_proposals_per_week` a week.
-         *
          *     Errors: `422 invalid_name`, `invalid_description`, `invalid_reason`,
          *     `phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
          *     `mention_not_allowed`; `409 community_exists` (+ `slug`), `proposal_exists`; `429
@@ -10496,7 +10097,6 @@ export interface paths {
          * Community proposals to decide
          * @description Admin only. Proposals with the member's nickname (never a phone number). Pending ones
          *     oldest first (the one waiting longest), decided ones and `all` newest first.
-         *
          *     Errors: `403 forbidden`, `422 invalid_cursor`.
          */
         get: operations["listCommunityProposals"];
@@ -10523,7 +10123,6 @@ export interface paths {
          *     same service as `createCommunity`; slug from the name unless given) and links it;
          *     `refuse` keeps the proposal. A written reason is required either way; the member is told
          *     (`community.proposal_decided`) and reads the reason in `listMyCommunityProposals`.
-         *
          *     Errors: `403 forbidden`, `403 own_proposal`, `404 proposal_not_found`, `409
          *     already_decided`, `slug_taken`; `422 reason_required`, `invalid_slug`, `slug_needed` (the
          *     name has no Latin letter: give a slug).
@@ -10545,7 +10144,6 @@ export interface paths {
         /**
          * A community's animateurs, with history
          * @description Admin only. Current animateurs first, then the ones who were taken off (history).
-         *
          *     Errors: `403 forbidden`, `404 community_not_found`.
          */
         get: operations["listCommunityAnimateurs"];
@@ -10555,7 +10153,6 @@ export interface paths {
          * @description Admin only. Names a member (by nickname) animateur of this community: they can pin
          *     posts and replies and hide content until a moderator decides, there only. They are told
          *     (`community.animateur_named`); audited. At most `community_animateurs_max` per community.
-         *
          *     Errors: `403 forbidden`, `404 community_not_found`, `user_not_found`; `409
          *     already_animateur`, `animateurs_full` (+ `limit`), `user_not_active`, `community_archived`.
          */
@@ -10580,7 +10177,6 @@ export interface paths {
          * Take an animateur off
          * @description Admin only. Takes the role back (the line stays in the history; what they pinned or
          *     hid stays as it is). They are told (`community.animateur_removed`); audited.
-         *
          *     Errors: `403 forbidden`, `404 community_not_found`, `animateur_not_found`.
          */
         delete: operations["removeCommunityAnimateur"];
@@ -10603,7 +10199,6 @@ export interface paths {
          * @description Signed-in animateur of the post's community. The post comes first in that community's
          *     feed (at most `community_pins_per_community`; pinned ones, the last pinned first).
          *     Idempotent. Audited. Pinning never touches tiers, facts or ratings.
-         *
          *     Errors: `403 not_animateur`, `404 post_not_found`, `409 not_visible`, `pin_limit` (+
          *     `limit`), `community_archived`.
          */
@@ -10611,7 +10206,6 @@ export interface paths {
         /**
          * Unpin a post
          * @description Signed-in animateur of the post's community. Idempotent.
-         *
          *     Errors: `403 not_animateur`, `404 post_not_found`, `409 community_archived`.
          */
         delete: operations["unpinPost"];
@@ -10634,7 +10228,6 @@ export interface paths {
          * @description Signed-in animateur of the community the comment's post belongs to. The reply comes
          *     first under its post; one per post (a new pin takes the place of the old one). A reply
          *     directly under the post only. Idempotent. Audited.
-         *
          *     Errors: `403 not_animateur`, `404 comment_not_found`, `409 not_visible`,
          *     `community_archived`; `422 not_top_level`.
          */
@@ -10642,7 +10235,6 @@ export interface paths {
         /**
          * Unpin a reply
          * @description Signed-in animateur of the community the comment's post belongs to. Idempotent.
-         *
          *     Errors: `403 not_animateur`, `404 comment_not_found`, `409 community_archived`.
          */
         delete: operations["unpinComment"];
@@ -10668,7 +10260,6 @@ export interface paths {
          *     moderators' queue; they restore, dismiss or remove it, with a written reason. The author is
          *     told (`content.hidden`). Take it back yourself with `animateurRestorePost` while no
          *     moderator has decided. Audited; at most `community_animateur_hides_per_day` a day.
-         *
          *     Errors: `403 not_animateur`, `own_content`; `404 post_not_found`; `409 not_visible`,
          *     `community_archived`; `422 invalid_reason`, `note_required`, `note_too_long`; `429
          *     rate_limited`.
@@ -10679,7 +10270,6 @@ export interface paths {
          * @description Signed-in animateur who hid the post, while no moderator has decided: the post is
          *     visible again, the report is closed (note `undone_by_animateur`) and the author is told
          *     (`content.restored`). Member reports that came in meanwhile still count.
-         *
          *     Errors: `403 not_animateur`, `404 post_not_found`, `409 not_hidden_by_you`,
          *     `community_archived`.
          */
@@ -10702,7 +10292,6 @@ export interface paths {
          * Hide a reply until a moderator decides
          * @description Signed-in animateur of the community the comment's post belongs to, not on your own
          *     reply. Same as `animateurHidePost`, for a comment or reply (a pin on it is dropped).
-         *
          *     Errors: `403 not_animateur`, `own_content`; `404 comment_not_found`; `409 not_visible`,
          *     `community_archived`; `422 invalid_reason`, `note_required`, `note_too_long`; `429
          *     rate_limited`.
@@ -10712,7 +10301,6 @@ export interface paths {
          * Take a reply hide back
          * @description Signed-in animateur who hid the reply, while no moderator has decided. Same as
          *     `animateurRestorePost`.
-         *
          *     Errors: `403 not_animateur`, `404 comment_not_found`, `409 not_hidden_by_you`,
          *     `community_archived`.
          */
@@ -10741,7 +10329,6 @@ export interface paths {
          *     interested" are left out. Pass next_cursor as ?cursor= with the same tab and
          *     filters for the next page. Authors are display names + badges or stores, never a
          *     phone number.
-         *
          *     Errors: `401 auth_required` (following, signed out), `404 community_not_found`,
          *     `422 invalid_cursor` (cursor of another tab / filter set, or damaged: reload),
          *     `invalid_period`.
@@ -10769,7 +10356,6 @@ export interface paths {
          * @description Signed-in, active member. The post leaves your feed tabs, and "for you" shows
          *     less from its community and store (it learns from you; nobody else is affected,
          *     the post's counters don't change). Idempotent. Undo: `undoNotInterested`.
-         *
          *     Errors: `404 post_not_found`.
          */
         post: operations["markNotInterested"];
@@ -10813,7 +10399,6 @@ export interface paths {
          *     Fashion", "You often read posts in TikTok shops", "Popular in Fashion", "A question
          *     still waiting for answers": facts about your own follows and activity and about
          *     the post, never about people. Translate `code`, fill it with `params`.
-         *
          *     Errors: `404 post_not_found`.
          */
         get: operations["explainFeedPost"];
@@ -10837,7 +10422,6 @@ export interface paths {
          * @description Public, no sign-in (a token adds `since_last_visit` for a member). The last 7 Tunis days
          *     of one community: posts, replies and new members, per day, and how its questions went.
          *     Facts about talk; nothing lists a person.
-         *
          *     Errors: `404 community_not_found`.
          */
         get: operations["getCommunityWeek"];
@@ -10863,7 +10447,6 @@ export interface paths {
          * @description Signed-in, active member. Call it when the community's feed is opened, after reading
          *     `getCommunityWeek` (which counts what is new since the previous visit): your last visit
          *     moves to now. Not a member: nothing is kept (`following` false).
-         *
          *     Errors: `404 community_not_found`.
          */
         post: operations["visitCommunity"];
@@ -10888,7 +10471,6 @@ export interface paths {
          *     No text, no author: only where, when, and who hid it (`reports` | `animateur`);
          *     `can_restore` is true for the animateur who hid it. Place a line with `created_at`. Once a
          *     moderator decides, the post is visible again (back in the feed) or gone (no line).
-         *
          *     Errors: `404 community_not_found`.
          */
         get: operations["listFeedHiddenPosts"];
@@ -10958,7 +10540,6 @@ export interface paths {
          *     the community they post in, platform (its own page, or a page there its owner proved:
          *     a store born here with a proved Instagram page is under Instagram too), or name. Never
          *     sorted by claims.
-         *
          *     Errors: `404 community_not_found`, `422 invalid_cursor`, `invalid_sort`.
          */
         get: operations["listStoreDirectory"];
@@ -10983,7 +10564,6 @@ export interface paths {
          *     a store); their followers and owner also reach it. Facts are the same as a store
          *     lookup (tier, counts, first seen, name history), never a verdict; the owner is
          *     never shown.
-         *
          *     Errors: `404 store_page_not_found` (not public here: use `POST /lookup/store` with
          *     the link).
          */
@@ -11008,7 +10588,6 @@ export interface paths {
          * @description Public. The store's visible posts, newest first (same access as the store page). The
          *     store's owner (signed in) also gets `owner_numbers` under each post: the raw numbers of
          *     readers, reactions and comments that only they see.
-         *
          *     Errors: `404 store_page_not_found`, `422 invalid_cursor`.
          */
         get: operations["listStorePosts"];
@@ -11035,7 +10614,6 @@ export interface paths {
          *     `{notify_products}` switches "me prévenir des nouveaux produits" on or off (a notice
          *     `store.new_product` when the store puts a product online, once per product); sending the
          *     request again without it leaves the choice as it is.
-         *
          *     Errors: `404 store_page_not_found`, `422 own_store`, `store_not_verified`, `429
          *     rate_limited`.
          */
@@ -11044,7 +10622,6 @@ export interface paths {
         /**
          * Unfollow a store
          * @description Signed-in, active member. Idempotent (also for stores no longer verified).
-         *
          *     Errors: `404 store_page_not_found` (unknown store), `429 rate_limited`.
          */
         delete: operations["unfollowStore"];
@@ -11088,7 +10665,6 @@ export interface paths {
          *     only; people are never searchable. Phone numbers are never searched (hint
          *     lookup_phone: send the user to the phone lookup); a store link returns the matching
          *     directory store and hint lookup_store.
-         *
          *     Errors: `404 community_not_found`, `422 query_too_short`, `invalid_cursor` (a
          *     cursor needs ?type=), `429 rate_limited`.
          */
@@ -11138,7 +10714,6 @@ export interface paths {
          *     hide it until a moderator decides (`content_hidden` true). `pcomment` (a comment under a
          *     product) works the same way; `product` (a published product of the Marché) is only queued
          *     for the moderators: a product is never hidden by reports.
-         *
          *     Errors: `404 not_found` (unknown or not visible), `403 own_content`, `409
          *     already_reported`, `422 invalid_reason`, `note_required` (reason "other"),
          *     `invalid_target`; `429 rate_limited`.
@@ -11167,7 +10742,6 @@ export interface paths {
          *     refused, with `suggest` = `file_claim` (accusations belong in a claim with
          *     evidence) or `remove_phone`, and `spans` to highlight. Store links / @handles
          *     become mentions. Always 200: the verdict is in `allowed`.
-         *
          *     Errors: `429 rate_limited`.
          */
         post: operations["checkContentText"];
@@ -11214,7 +10788,6 @@ export interface paths {
          *     actioned / dismissed: history, latest decision first. source=ai: AI flags only;
          *     source=animateur: content an animateur hid until a moderator decides.
          *     `can_decide` false on your own content.
-         *
          *     Errors: `403 forbidden`, `422 invalid_cursor`.
          */
         get: operations["listContentQueue"];
@@ -11283,7 +10856,6 @@ export interface paths {
          *     required) | restore | dismiss (the reports). Closes the open reports, notifies the
          *     author (`content.removed` / `content.hidden` / `content.restored`) and the
          *     reporters, audited.
-         *
          *     Errors: `403 forbidden`, `403 own_content`, `404 not_found`, `409 not_visible`,
          *     `not_restorable`, `no_open_reports`, `conflict`; `422 reason_required`,
          *     `invalid_action`.
@@ -11520,7 +11092,6 @@ export interface paths {
          * @description AI dashboard home: providers, internal models (active version, metrics, samples,
          *     agreement with the external AI, accuracy on human decisions), predictions in the last
          *     24 h per task, fast-track numbers, glossary, feedback.
-         *
          *     Staff (moderator, admin). Errors: unauthorized, forbidden.
          */
         get: operations["getAiOverview"];
@@ -11608,7 +11179,6 @@ export interface paths {
          * @description Train a new version now (seeds + gold + silver labels, a few seconds). It becomes
          *     active unless its macro-F1 drops below the active version's (setting
          *     ai_activation_tolerance); otherwise it is kept, inactive.
-         *
          *     Admin only, audited. Errors: model_not_found, not_enough_data.
          */
         post: operations["retrainAiModel"];
@@ -11631,7 +11201,6 @@ export interface paths {
          * Activate a model version
          * @description Make a version the active one (e.g. a kept-inactive version, or a rollback).
          *     Takes effect at the next prediction.
-         *
          *     Admin only, audited. Errors: model_not_found, model_version_not_found.
          */
         post: operations["activateAiModelVersion"];
@@ -11655,7 +11224,6 @@ export interface paths {
          * @description Playground: the model's answer for a text, with the words that drove it and the
          *     text as the model reads it. `version` tries a specific (e.g. inactive) version as a
          *     dry run; the active version's answer is logged (target_type "playground").
-         *
          *     Staff. Errors: model_not_found, model_version_not_found.
          */
         post: operations["tryAiModel"];
@@ -11683,7 +11251,6 @@ export interface paths {
          * Teach a model (add a labelled example)
          * @description Teach the model: a text and its right label (a class of this model). Used from
          *     the next training as a gold label.
-         *
          *     Staff, audited. Errors: model_not_found, invalid_label, invalid_text.
          */
         post: operations["addAiModelExample"];
@@ -11704,7 +11271,6 @@ export interface paths {
          * AI predictions log
          * @description Every AI output, newest first (internal models, external providers, rules), with
          *     label, confidence and explanation. Filter by task, source or target.
-         *
          *     Staff. Errors: invalid_cursor.
          */
         get: operations["listAiPredictions"];
@@ -11735,7 +11301,6 @@ export interface paths {
          * Add or update a Derja term
          * @description Add a Derja term, or confirm / correct / deactivate one (same `term`). Models use
          *     it from their next training.
-         *
          *     Staff, audited. Errors: invalid_term.
          */
         post: operations["upsertDerjaTerm"];
@@ -11759,7 +11324,6 @@ export interface paths {
          *     calls made and saved; the local model's agreement with the teacher; whether a
          *     medium-risk task is trusted to the local model right now. Plus totals and a daily
          *     series for charts. Per-model accuracy on human decisions: GET /ai/admin/models.
-         *
          *     Staff (moderator, admin). Errors: unauthorized, forbidden, validation_error.
          */
         get: operations["getAiRouterOverview"];
@@ -11890,7 +11454,6 @@ export interface paths {
          * @description Anyone, demo tools only. Sign in as a persona without OTP (creates the account
          *     the first time). Same response as /auth/otp/verify (web clients sending
          *     `X-Client-Type: web` get the refresh token as a cookie).
-         *
          *     Errors: `404 persona_not_found`, `422 no_account` (a number without an account),
          *     `403 account_inactive`.
          */
@@ -11912,7 +11475,6 @@ export interface paths {
          * Messages the app sent
          * @description Anyone, demo tools only. The last messages the app sent (OTP codes, claim
          *     notices), newest first.
-         *
          *     Errors: `404 persona_not_found`.
          */
         get: operations["readDevInbox"];
@@ -11938,7 +11500,6 @@ export interface paths {
          * @description Anyone, demo tools only. Skip the reply window of a claim awaiting a response,
          *     then run the scheduled jobs now (same code the worker runs; credibility and score
          *     follow via the outbox).
-         *
          *     Errors: `404 not_found`, `409 not_awaiting_response`.
          */
         post: operations["devExpireDeadline"];
@@ -17602,10 +17163,7 @@ export interface components {
             /** Type */
             type: string | null;
         };
-        /**
-         * ErrorOut
-         * @description The one error shape every error response uses (app/core/errors.py).
-         */
+        /** ErrorOut */
         ErrorOut: {
             error: components["schemas"]["ErrorBody"];
         };
@@ -21073,7 +20631,6 @@ export interface components {
          * MediaCheckOut
          * @description What the automatic check found in a picture the member sent (only the member who sent it
          *     sees this, until it is attached; never in a public list).
-         *
          *     state: `ok` (nothing to hide), `flag` (a phone number, or what the setting
          *     `community_media_check_blocks` lists, is visible: mask it with `POST /media/{id}/mask` or
          *     send another picture; a flagged picture can't join a post or a reply), `masked` (hidden
@@ -30701,7 +30258,6 @@ export interface components {
         /**
          * StorePrefillOut
          * @description What the store's page elsewhere says, as a proposal: nothing is saved.
-         *
          *     `state`: `ready` (a reading of the page exists: the values below, from `snapshot_at`),
          *     `reading` (no reading yet, one is on its way: ask again in a minute), `unavailable` (the page
          *     could not be read lately: `last_result`). A value the page does not give is `null`.

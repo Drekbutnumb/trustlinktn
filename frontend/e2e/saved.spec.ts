@@ -1,8 +1,3 @@
-/**
- * The saved page (docs/design/saved-desktop; build map section 8c), against the real backend and
- * the demo seed: her saved things with what changed since, the kinds as tabs, her lists, a price
- * alert, "tout marquer comme vu"; a store's "Prix à suivre". Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -18,7 +13,6 @@ test("her saved things, what changed, the kinds and her lists", async ({ page, r
   await expect(page.getByTestId("saved-card").first()).toBeVisible();
   await page.getByTestId("saved-tab-product").click();
   await expect(page.getByTestId("saved-card").first()).toContainText("Produit");
-  // the list itself (its "Gérer la liste « Cadeaux »" button comes next to it)
   await expect(page.getByRole("button", { name: /Cadeaux/ }).first()).toBeVisible();
 });
 

@@ -1,13 +1,5 @@
 "use client";
 
-/**
- * "Pas possible ? Importez une capture de votre page" (drawing: signup-desktop, ending of a
- * store with a page). A file is imported, never "sent" (decisions.md, "Upload wording"): the
- * whole row is a real file picker. Once a file is chosen the row shows it back (thumbnail, name,
- * size in plain words) with "Retirer" while it goes up; "Continuer" then hands it to the
- * moderators. Nothing here talks to the API: the flow's actions do (`chooseShot`, `removeShot`,
- * `submitShot`).
- */
 import { useLocale, useTranslations } from "next-intl";
 import type { ChangeEvent } from "react";
 
@@ -20,10 +12,8 @@ import type { StoreShot } from "../../types";
 
 export interface ShotImportProps {
   shot: StoreShot;
-  /** A file was picked in the file dialog. */
   onChoose: (file: File) => void;
   onRemove: () => void;
-  /** "Continuer": hand the imported screenshot to the moderators, then go on. */
   onContinue: () => void;
 }
 
@@ -34,7 +24,6 @@ export function ShotImport({ shot, onChoose, onRemove, onContinue }: ShotImportP
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    // The same file can be picked again after "Retirer".
     event.target.value = "";
     if (file) onChoose(file);
   }

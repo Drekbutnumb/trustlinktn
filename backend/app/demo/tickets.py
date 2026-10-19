@@ -1,13 +1,3 @@
-"""The demo's tickets (build map section 7b): the six tickets of the settings drawing, three for
-buyer_amira and three for chic_owner, each with the platform's answer of the drawing, written
-through the real services (the ticket is filed like the app files it, the moderator answers and
-sets the status like the staff screens do), then given the dates of the drawing ("hier",
-"il y a 3 jours", "en août").
-
-Data first: `DEMO_TICKETS` is plain rows, so one more ticket is one more row. Invented people and
-stores only: the reported accounts are demo accounts, the numbers in a screenshot are made up.
-"""
-
 import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -26,9 +16,6 @@ from app.services.community.moderation import ContentModerationService
 from app.services.tickets.filing import TicketFiling
 from app.services.tickets.staff import TicketStaff
 
-# The audit log cannot be changed once written (a database rule), so the status history of a demo
-# ticket is written with its past date from the start: while a staff move runs inside
-# `happening_at(when)`, the audit entries it inserts carry `when`. Only the demo seed imports this.
 _WHEN: ContextVar[datetime | None] = ContextVar("demo_ticket_audit_time", default=None)
 
 
@@ -50,11 +37,6 @@ def happening_at(when: datetime):
 
 @dataclass
 class DemoTicket:
-    """One demo ticket. `target`: ("store", persona key of the store) | ("user", persona key of the
-    buyer) | ("comment", "") | None. `proofs`: the kinds of the proof files, one per picture
-    `pictures(number)` draws. `days_ago`: when it was sent; the answer follows
-    `answered_after_hours` later; `handled`: the platform handled it."""
-
     number: str
     author: str
     subject: str
@@ -66,11 +48,10 @@ class DemoTicket:
     proofs: list[str] = field(default_factory=list)
     answered_after_hours: float = 5
     handled: bool = False
-    read: bool = False  # the author opened the answer (unread answers show in "Mes tickets")
+    read: bool = False
 
 
 DEMO_TICKETS = [
-    # ----- buyer_amira -----
     DemoTicket(
         "T-2041",
         "buyer_amira",
@@ -108,7 +89,6 @@ DEMO_TICKETS = [
         handled=True,
         read=True,
     ),
-    # ----- chic_owner -----
     DemoTicket(
         "T-2040",
         "chic_owner",
@@ -151,7 +131,6 @@ DEMO_TICKETS = [
 
 
 def pictures(number: str) -> list[bytes]:
-    """The made-up proof files of a ticket (screenshots drawn by app/demo/art.py)."""
     if number == "T-2038":
         return [
             art.chat_screenshot(
@@ -166,7 +145,7 @@ def pictures(number: str) -> list[bytes]:
         ]
     if number == "T-2040":
         return [
-            art.copied(art.real_photo("robe")),  # Chic Store's registered photo of its dress
+            art.copied(art.real_photo("robe")),
             art.profile_screenshot(
                 "mode.sfax.demo", "Mode Sfax", "Robes et accessoires. Livraison partout en Tunisie."
             ),
@@ -187,7 +166,6 @@ def pictures(number: str) -> list[bytes]:
 
 
 async def _post_to_comment_under(seeder, chic_profile) -> Post:
-    """A Chic Store post (the community scene's), or a small one made here when it is missing."""
     s = seeder.s
     post = await s.scalar(
         select(Post).where(Post.store_profile_id == chic_profile.id).order_by(Post.created_at)
@@ -214,8 +192,6 @@ async def _post_to_comment_under(seeder, chic_profile) -> Post:
 
 
 async def _comment_with_a_number(seeder, chic_profile) -> Comment:
-    """A comment that gives a made-up number to order elsewhere (it got past the text rule, which
-    is why a member reports it). A demo account wrote it; a moderator removes it with the ticket."""
     post = await _post_to_comment_under(seeder, chic_profile)
     comment = Comment(
         post_id=post.id,
@@ -231,9 +207,6 @@ async def _comment_with_a_number(seeder, chic_profile) -> Comment:
 async def _backdate(
     s, spec: DemoTicket, ticket: Ticket, sent: datetime, answered: datetime
 ) -> None:
-    """The dates of the drawing: sent `days_ago`, answered `answered_after_hours` later, handled
-    with the answer, and the author's notices read when it is a settled ticket. (The status history
-    is already dated: `happening_at`.)"""
     await s.execute(
         update(Ticket)
         .where(Ticket.id == ticket.id)
@@ -259,8 +232,6 @@ async def _backdate(
 
 
 async def build_tickets(seeder, stores: dict[str, str]) -> dict[str, uuid.UUID]:
-    """Writes the six tickets; returns their ids by number. `stores`: the urls of "chic" and
-    "mode" (the demo's verified stores)."""
     s = seeder.s
     chic = await seeder.profile(stores["chic"])
     mode = await seeder.profile(stores["mode"])
@@ -296,13 +267,13 @@ async def build_tickets(seeder, stores: dict[str, str]) -> dict[str, uuid.UUID]:
             ),
         )
         ticket = await s.get(Ticket, created.id)
-        ticket.number = spec.number  # the numbers of the drawing
+        ticket.number = spec.number
         await s.flush()
         sent = datetime.now(UTC) - timedelta(days=spec.days_ago)
         answered = sent + timedelta(hours=spec.answered_after_hours)
         with happening_at(answered):
             await staff.answer(moderator, ticket.id, spec.answer)
-            if spec.number == "T-2041":  # the moderator removes the comment through the queue
+            if spec.number == "T-2041":
                 await ContentModerationService(s).decide(
                     moderator,
                     "comment",

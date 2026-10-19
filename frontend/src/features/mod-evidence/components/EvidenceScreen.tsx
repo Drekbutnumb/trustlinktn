@@ -33,16 +33,8 @@ import { CaseView } from "./CaseView";
 import { QueueList } from "./QueueList";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 
-/** Wide screens show the queue and the opened file side by side. */
 const WIDE = "(min-width: 901px)";
 
-/**
- * Modération › Preuves à masquer (no drawing: built like "Ma boutique › Messages" and the
- * Messages page). The queue on the left (oldest first), the opened file on the right with its
- * masking tool; on a phone the queue, then the file. The opened file is in the address
- * (`/moderation/evidence/<id>`, written with the History API so the queue stays as it is) and the
- * chosen part in `?part=`, so a link opens the same file at the same place.
- */
 export function EvidenceScreen() {
   const t = useTranslations("modEvidence");
   const lookups = useLookupWords();
@@ -72,8 +64,6 @@ export function EvidenceScreen() {
   );
   const ids = useMemo(() => shown.map((i) => i.evidence.id), [shown]);
   const current = selected ?? (wide ? (ids[0] ?? null) : null);
-  // the opened file's row; a file opened by its link but not in this list (reviewed, filtered
-  // out) leaves every row unmarked until J / K, never the first row as if it were the one open
   const cursor =
     cursorId && ids.includes(cursorId)
       ? cursorId
@@ -93,7 +83,6 @@ export function EvidenceScreen() {
   const at = current ? ids.indexOf(current) : -1;
   const nextId = (at >= 0 ? ids[at + 1] : ids.find((id) => id !== current)) ?? null;
 
-  // While the opened file is still processing, the queue is asked again now and then.
   const reloadQueue = queue.reload;
   useEffect(() => {
     if (!pending || polls >= POLL.times) return;

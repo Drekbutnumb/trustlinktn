@@ -78,13 +78,6 @@ import {
 import { ReplySheet } from "./ReplySheet";
 import { SharedDispute } from "./SharedDispute";
 
-/**
- * One community post (website `PostScreen`, drawing post-desktop) on the phone: the post, its
- * answers (best or newest first, replies under each), then what counts, the community and its
- * rules, and the posts around it. "Répondre" stays at the bottom and opens the reply sheet; the "…"
- * of the post reports it (a reason, never free blame), copies or shares its link; its author edits
- * it (a sheet, also opened by `?edit=1` from the feed's "Modifier") or deletes it.
- */
 export function PostScreen({ id }: { id: string }) {
   const t = useTranslations("post");
   const tCommon = useTranslations("common.actions");
@@ -93,7 +86,6 @@ export function PostScreen({ id }: { id: string }) {
   const auth = useAuth();
   const ready = !auth.isRestoring;
   const who = auth.isSignedIn;
-  // "Modifier" in the feed's menu opens the page with `?edit=1` (only the author gets the sheet)
   const params = useLocalSearchParams<{ edit?: string }>();
   const [editing, setEditing] = useState(params.edit === "1");
   const [deleted, setDeleted] = useState(false);
@@ -219,7 +211,6 @@ export function PostScreen({ id }: { id: string }) {
   const animateurs = (community?.animateurs ?? []).map((a) => a.nickname.replace(/^@/, ""));
   const { pinned, rest } = splitPinned(comments);
   const people = peopleOf(post.author.display_name, namesOf(comments));
-  // the "@" of the reply sheet cites names already on the page, never a suggestion of anyone else
   const citable = citableOf(post, animateurs, me?.nickname ?? "");
 
   if (deleted) {
@@ -725,11 +716,6 @@ function PostHead({
   );
 }
 
-/**
- * The author edits her post (website `PostEdit`, a sheet on the phone): the title, the text, the
- * price of a store post; same rules as publishing, checked live. A post hidden by moderators can't
- * be edited (`post_not_editable`).
- */
 function PostEditSheet({
   open,
   post,
@@ -748,7 +734,6 @@ function PostEditSheet({
   const [price, setPrice] = useState(post.price ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // the sheet opens on the post as it is now
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);

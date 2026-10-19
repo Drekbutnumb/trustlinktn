@@ -24,7 +24,6 @@ import { useUndo } from "./undo";
 type Switch =
   "show_phone_without_click" | "public_questions" | "daily_summary" | "pickup" | "own_delivery";
 
-/** The store's own settings (ACC-8), loaded once per section, saved switch by switch. */
 export function useStoreSettings() {
   const [s, setS] = useState<StoreSettings | null>(null);
   const [tick, setTick] = useState(0);
@@ -52,11 +51,6 @@ export function useStoreSettings() {
   return { s, reload, flip };
 }
 
-/**
- * "Boutique" (drawing settings-desktop, store view): the business number (the only number shown on
- * its page, changed by an SMS code to the new one), the name (a new name needs a new verification),
- * what it sells, the pause, links to its page and to "Ma boutique".
- */
 export function ShopSection() {
   const t = useTranslations("settings.shop");
   const format = useFormatter();
@@ -156,7 +150,6 @@ export function ShopSection() {
   );
 }
 
-/** "Numéro professionnel": shown on its page; a new one is confirmed by an SMS code sent to it. */
 function BusinessNumberRow({ s, onChanged }: { s: StoreSettings | null; onChanged: () => void }) {
   const t = useTranslations("settings.shop.number");
   const errorText = useErrorText(t("failed"));
@@ -302,10 +295,6 @@ function BusinessNumberRow({ s, onChanged }: { s: StoreSettings | null; onChange
   );
 }
 
-/**
- * "Vente et livraison" (store): pick-up at the shop and its own delivery nearby (delivery modes);
- * the carrier, zones, delay and ready replies are set in "Ma boutique".
- */
 export function SellingSection() {
   const t = useTranslations("settings.selling");
   const { s, flip } = useStoreSettings();
@@ -331,7 +320,6 @@ export function SellingSection() {
   );
 }
 
-/** A store's privacy lines: its number without a click, public questions, what never hides. */
 export function StorePrivacyRows({
   s,
   onFlip,
@@ -343,7 +331,6 @@ export function StorePrivacyRows({
   return (
     <>
       {(["show_phone_without_click", "public_questions"] as const).map((k) => {
-        // the number without a click needs a business number first (it can always be turned off)
         const noNumber = k === "show_phone_without_click" && !!s && !s.business_phone && !s[k];
         return (
           <SettingRow
@@ -371,7 +358,6 @@ export function StorePrivacyRows({
   );
 }
 
-/** "Un résumé chaque matin" (store, Notifications): at 8 h, orders to confirm, questions, low stock. */
 export function DailySummaryRow() {
   const t = useTranslations("settings.notifications.daily");
   const { s, flip } = useStoreSettings();
@@ -387,7 +373,6 @@ export function DailySummaryRow() {
   );
 }
 
-/** A name given in the three languages: this locale's, else the French one. */
 function nameIn(name: unknown, locale: string): string {
   if (typeof name === "string") return name;
   const n = (name ?? {}) as Record<string, string | undefined>;

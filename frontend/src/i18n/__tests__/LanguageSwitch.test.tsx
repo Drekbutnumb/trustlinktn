@@ -6,8 +6,6 @@ import { LanguageSwitch } from "@/i18n/LanguageSwitch";
 
 import fr from "../../../messages/fr.json";
 
-// The switch reads the current path from Next; outside the app router we pretend the visitor
-// is on the French (unprefixed) "how we verify" page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return {
@@ -40,11 +38,18 @@ describe("LanguageSwitch", () => {
 
   it("keeps the current path and only changes the locale prefix", () => {
     renderSwitch();
-    // An explicit locale always carries its prefix, even the default one: the proxy then
-    // redirects /fr/... to /... while remembering the choice in the locale cookie.
-    expect(screen.getByRole("link", { name: "Français" })).toHaveAttribute("href", "/fr/how-we-verify");
-    expect(screen.getByRole("link", { name: "العربية" })).toHaveAttribute("href", "/ar/how-we-verify");
-    expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/en/how-we-verify");
+    expect(screen.getByRole("link", { name: "Français" })).toHaveAttribute(
+      "href",
+      "/fr/how-we-verify",
+    );
+    expect(screen.getByRole("link", { name: "العربية" })).toHaveAttribute(
+      "href",
+      "/ar/how-we-verify",
+    );
+    expect(screen.getByRole("link", { name: "English" })).toHaveAttribute(
+      "href",
+      "/en/how-we-verify",
+    );
   });
 
   it("marks the current locale as active", () => {

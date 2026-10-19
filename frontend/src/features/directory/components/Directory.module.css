@@ -1,9 +1,7 @@
-/* The store's mark: its tint, seeded by its id (the drawing's per-store gradient). */
 .logo {
   background: linear-gradient(135deg, var(--tl-a), var(--tl-b));
 }
 
-/* The whole card opens the store: the name's link covers it (one link, one tab stop). */
 .card {
   position: relative;
   transition:

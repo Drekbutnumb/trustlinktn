@@ -50,15 +50,6 @@ import { COMPOSE_STORE_HREF } from "./tabs/PostsTab";
 
 type Load = "loading" | "ready" | "missing" | "error";
 
-/**
- * A store's page on the phone (docs/design/store-desktop.dc.html; the website's
- * features/store): public, no sign-in. The shop front, the facts record kept by TrustLinkTN
- * (never the score), the tabs of its layout (sticky while scrolling; Journal opens on the posts,
- * Catalogue on the products), the side cards under them, and the main actions fixed at the
- * bottom: follow (and "me prévenir"), share. Its owner sees the same page with her three ways to
- * look at it ("Ma vue" with her tools, "Modifier": the cover, the logo and her words in place,
- * "Vue acheteur": what a buyer sees, with "Revenir à ma vue"), and "Affichage".
- */
 export function StorePageScreen({ slug }: { slug: string }) {
   const t = useTranslations("store");
   const tErr = useTranslations("errors");
@@ -72,7 +63,6 @@ export function StorePageScreen({ slug }: { slug: string }) {
   const [refreshing, setRefreshing] = useState(false);
   const shown = useRef(false);
 
-  // The page is read once the session is back (a signed-in reader sees "vous et cette boutique").
   useEffect(() => {
     if (!ready || !slug) return;
     const c = new AbortController();
@@ -86,7 +76,7 @@ export function StorePageScreen({ slug }: { slug: string }) {
       (e: unknown) => {
         if (c.signal.aborted) return;
         setRefreshing(false);
-        if (shown.current) return; // keep the page shown; the pull simply ends
+        if (shown.current) return;
         const status = toApiError(e).status;
         setLoad(status === 404 || status === 403 ? "missing" : "error");
       },
@@ -211,7 +201,6 @@ function Store({
   const [report, setReport] = useState(false);
   const [follows, setFollows] = useState(viewer.follows === true);
   const [notify, setNotify] = useState(viewer.notify_products === true);
-  // a reloaded page brings the server's answer back (derived during render, not in an effect)
   const served = `${viewer.follows === true}/${viewer.notify_products === true}`;
   const [seen, setSeen] = useState(served);
   if (seen !== served) {
@@ -220,15 +209,12 @@ function Store({
     setNotify(viewer.notify_products === true);
   }
 
-  // the tabs stay on top while scrolling; a tab change brings their start back into view
   const scrollRef = useRef<ScrollView>(null);
   const stripRef = useRef<ScrollView>(null);
   const searchRef = useRef<TextInput>(null);
   const tabsY = useRef(0);
   const scrollY = useRef(0);
   const tabX = useRef<Partial<Record<Tab, number>>>({});
-  // the guide "Premiers pas" lights the facts record up ("Les faits de votre boutique"); the page
-  // scrolls to it when the guide shows it
   const factsY = useRef(0);
   const facts = useGuideAnchor("facts-record", {
     reveal: () =>
@@ -244,7 +230,6 @@ function Store({
     },
     [],
   );
-  /** Open a sheet once the one closing has slid away (two sheets never stack). */
   const afterSheet = (fn: () => void) => {
     if (later.current) clearTimeout(later.current);
     later.current = setTimeout(fn, theme.reducedMotion ? 0 : theme.durations.slow);
@@ -290,7 +275,7 @@ function Store({
         { dialogTitle: t("share") },
       );
     } catch {
-      await copyLink(); // no share sheet here (the browser preview): the link is copied
+      await copyLink();
     }
   };
 
@@ -320,7 +305,6 @@ function Store({
     }
   };
 
-  // a ticket (not a dispute): the page, its words or its pictures; a guest signs in first
   const openReport = () => {
     setMore(false);
     if (!viewer.signed_in) {
@@ -348,7 +332,6 @@ function Store({
     />
   );
   const footer = ownTools ? (
-    // her own view: add a product, write as the store, the display panel, share
     <View style={{ flexDirection: "row", gap: 8 }}>
       <Button
         testID="store-owner-add"
@@ -380,7 +363,6 @@ function Store({
       {shareButton}
     </View>
   ) : isOwner ? (
-    // her page as a buyer sees it: the button is there, she cannot follow herself
     <View style={{ gap: 10 }}>
       <BuyerViewBar onBack={() => setMode("mine")} />
       <View style={{ flexDirection: "row", gap: 10 }}>
@@ -442,7 +424,6 @@ function Store({
           />
         }
       >
-        {/* 0: her three views, the shop front, the notices, the facts record */}
         <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
           {isOwner ? <OwnerModes mode={mode} onMode={onMode} /> : null}
           <Hero
@@ -455,7 +436,6 @@ function Store({
             onMore={() => setMore(true)}
           />
           {viewer.preview === true ? (
-            // the owner of a store in preparation sees its page before anyone else
             <View
               testID="store-preview"
               style={{
@@ -488,8 +468,6 @@ function Store({
             </View>
           ) : null}
           {p.status === "paused" || p.status === "closed" ? (
-            // a paused store keeps its products (nobody can order); a closed one keeps its facts,
-            // reviews and disputes, never its shop
             <View
               testID="store-state"
               style={{
@@ -519,7 +497,6 @@ function Store({
           </View>
         </View>
 
-        {/* 1: the tabs of its layout (sticky) */}
         <View
           onLayout={(e: LayoutChangeEvent) => {
             tabsY.current = e.nativeEvent.layout.y;
@@ -615,7 +592,6 @@ function Store({
           </Pressable>
         </View>
 
-        {/* 2: the tab, then the side cards */}
         <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 28, gap: 24 }}>
           {tab === "showcase" ? (
             <Showcase
@@ -642,7 +618,6 @@ function Store({
         </View>
       </ScrollView>
 
-      {/* "Plus": the website's menu, as a sheet */}
       <Sheet open={more} onClose={() => setMore(false)} title={name}>
         <Text face="mono" size={12.5} tone="muted">
           trustlinktn.tn/
@@ -730,5 +705,4 @@ function Store({
   );
 }
 
-/** "copier le lien" -> "Copier le lien" (a menu row starts with a capital; Arabic has none). */
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

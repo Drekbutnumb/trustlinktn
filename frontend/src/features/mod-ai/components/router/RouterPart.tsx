@@ -20,11 +20,6 @@ import { useLoad } from "../useLoad";
 import { DailyChart } from "./DailyChart";
 import { TasksTable } from "./TasksTable";
 
-/**
- * "IA › Routeur": for each AI task, who answered (the local model, the external AI as teacher, or
- * the rules), how many external calls were saved, and how often the local model agreed with the
- * teacher. Information on how the AI works, never a decision.
- */
 export function RouterPart({ round }: { round: number }) {
   const t = useTranslations("modAi.router");
   const format = useFormatter();

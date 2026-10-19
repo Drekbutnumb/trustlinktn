@@ -22,11 +22,6 @@ import {
 import { type QueueSlots, readySummaries, type Slot, useResource } from "../hooks";
 import { RedPill, useItemTitle } from "./parts";
 
-/**
- * The top of "Aujourd'hui": what waits on staff in one line (the same total as the band's
- * "À décider" and the "Aujourd'hui" sub-tab), the oldest thing and its queue, the last 24 hours
- * from the briefing (the last 7 days instead when nothing happened in 24 hours), then the band.
- */
 export function Hero({
   slots,
   mine,
@@ -65,7 +60,6 @@ export function Hero({
       }))
     : null;
   const quietDay = !!day && day.every((x) => x.n === 0);
-  // nothing in 24 hours: the last 7 days (the platform's days are for administrators)
   const week = useResource(getTimeseries, 7, round, quietDay && admin);
   const weekRows = week.state === "ready" ? lastWeek(week.data.series) : null;
 

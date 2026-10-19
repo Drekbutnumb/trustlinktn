@@ -27,7 +27,6 @@ const appWords = readJson(path.join(MOBILE, "src/features/journey/messages.json"
   Record<string, unknown>
 >;
 
-/** The string at `a.b.c`, or undefined. */
 function at(words: unknown, key: string): unknown {
   return key
     .split(".")

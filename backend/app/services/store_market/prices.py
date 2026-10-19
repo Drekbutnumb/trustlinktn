@@ -1,11 +1,3 @@
-"""DSH-6, "Les prix": each published product of the store against its close products (`close.py`).
-
-For each product: what it costs now, the close products (name, store, price), the median price of
-those, and the position of mine against it: `below`, `around` (within `store_market_around_percent`,
-5 %) or `above`; no close product, no median and no position. Facts about prices only: nothing here
-says a price is good or bad, and nothing changes the Marché's order.
-"""
-
 from decimal import Decimal
 from statistics import median
 
@@ -24,7 +16,6 @@ from app.services.store_market.common import int_setting, price_of
 async def my_published_products(
     session: AsyncSession, ref: MyStoreRef, limit: int | None = None
 ) -> list[Product]:
-    """The store's published products that have a price, by name."""
     stmt = (
         select(Product)
         .where(
@@ -41,12 +32,10 @@ async def my_published_products(
 
 
 def middle(prices: list[Decimal]) -> Decimal | None:
-    """The median of some prices (the mean of the two middle ones when even), or None."""
     return money(median(prices)) if prices else None
 
 
 def position_of(price: Decimal, mid: Decimal | None, around_percent: float):
-    """`below` / `around` / `above`: my price against the median of the close ones."""
     if mid is None or mid <= 0:
         return None
     gap = (price - mid) / mid * 100
@@ -75,7 +64,7 @@ async def price_rows(
     for p in products:
         found = close[p.id]
         price = price_of(p)
-        assert price is not None  # published products have a price
+        assert price is not None
         mid = middle([c.price for c in found])
         rows.append(
             MarketPriceOut(

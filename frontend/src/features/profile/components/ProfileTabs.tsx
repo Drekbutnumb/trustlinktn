@@ -21,7 +21,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Row) : {});
 
-/** One page of a tab's list (`next_cursor` back as `cursor`: "Voir plus"). */
 function loadTab(tab: AnyTab, nickname: string, cursor: string | null, signal: AbortSignal) {
   const load =
     tab === "posts"
@@ -36,12 +35,6 @@ function loadTab(tab: AnyTab, nickname: string, cursor: string | null, signal: A
   return load as Promise<unknown> as Promise<Page>;
 }
 
-/**
- * Publications · Avis · Communautés (public: what she wrote, her reviews of verified purchases)
- * and, on her own profile through her own eyes, "Mes publications" and "Mes commentaires" with
- * what a moderator did to them: the tab bar across the page, then the list with the profile's
- * side next to it (drawing "sp-tabs" + "sp-two"). Every list goes on with "Voir plus".
- */
 export function ProfileTabs({
   nickname,
   counts,
@@ -63,7 +56,6 @@ export function ProfileTabs({
     (cursor, signal) => loadTab(tab, nickname, cursor, signal),
     { key: `${nickname}:${tab}` },
   );
-  // nothing while the first page loads; a list that failed reads as empty, as before
   const rows = list.status === "ready" ? list.items : list.status === "error" ? [] : null;
 
   return (

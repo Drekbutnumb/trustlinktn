@@ -93,8 +93,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
-# ---------- OpenAPI metadata (the web app generates its typed client from /openapi.json) ----------
-
 API_DESCRIPTION = """
 Evidence-backed reporting for Tunisian online commerce. Buyers report sellers, sellers
 report buyers; a claim is a controlled dispute thread with evidence, never an accusation.
@@ -359,9 +357,6 @@ def _camel(text: str) -> str:
 
 
 def operation_id(route: APIRoute) -> str:
-    """The endpoint's function name in camelCase (file_claim -> fileClaim): the typed
-    client's function names, stable while the function keeps its name. Two endpoints
-    with the same function name: the later one gets its tag as a prefix."""
     key = f"{','.join(sorted(route.methods))} {route.path_format}"
     candidates = [_camel(route.name)]
     if route.tags:
@@ -369,7 +364,7 @@ def operation_id(route: APIRoute) -> str:
     for op in candidates:
         if _operation_ids.setdefault(op, key) == key:
             return op
-    return generate_unique_id(route)  # FastAPI's default: name + path + method
+    return generate_unique_id(route)
 
 
 class ErrorField(BaseModel):
@@ -379,7 +374,7 @@ class ErrorField(BaseModel):
 
 
 class ErrorBody(BaseModel):
-    model_config = ConfigDict(extra="allow")  # a few codes add ids (e.g. evidence_ids)
+    model_config = ConfigDict(extra="allow")
 
     code: str = Field(description="stable, machine-readable", examples=["not_found"])
     message: str = Field(description="English help for developers, not for display")
@@ -387,12 +382,9 @@ class ErrorBody(BaseModel):
 
 
 class ErrorOut(BaseModel):
-    """The one error shape every error response uses (app/core/errors.py)."""
-
     error: ErrorBody
 
 
-# Documentation only: tells the generated client the shape of every error.
 ERROR_RESPONSES: dict[int | str, dict] = {
     "4XX": {"model": ErrorOut, "description": "Error: see `error.code`"},
     "5XX": {"model": ErrorOut, "description": "internal_error"},
@@ -408,8 +400,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 install_error_handlers(app)
-# The web app (Next.js on :3000) calls the API from the browser. Credentials: the web
-# refresh token is an httpOnly cookie.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origin_list,
@@ -462,9 +452,6 @@ app.include_router(preferences.router)
 app.include_router(push_devices.router)
 app.include_router(profiles.router)
 app.include_router(public.router)
-# Before public_disputes: its /public/stores/{profile_id}/disputes is also answered by
-# /public/stores/{slug}/disputes (a profile id in place of the short name), and after public:
-# /public/stores/ratings must not be read as a short name.
 app.include_router(store_page.router)
 app.include_router(store_settings.router)
 app.include_router(store_today.router)
@@ -481,12 +468,10 @@ app.include_router(home.router)
 app.include_router(internal_identity.router)
 app.include_router(reference.router)
 app.include_router(reviews.router)
-# Modules (switchable in .env).
 if get_settings().community_enabled:
     app.include_router(community.router)
     app.include_router(community_feed.router)
     app.include_router(community_moderation.router)
 if get_settings().ai_enabled:
     app.include_router(ai.router)
-# Demo tools: every route 404s (and is hidden from the docs) unless APP_ENV=dev + DEMO_TOOLS.
 app.include_router(dev.router, include_in_schema=get_settings().demo_tools_enabled)

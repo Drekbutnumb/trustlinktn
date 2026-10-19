@@ -18,15 +18,8 @@ import { label } from "../store/rules";
 import { Box } from "./bits";
 import { FaqRow } from "./tabs/parts";
 
-/** The reader's governorate for delivery fees, per phone (the website's localStorage key). */
 const GOV_KEY = "tl_market_gov";
 
-/**
- * The side cards (drawing store-desktop), stacked under the tab on the phone: "Vous et cette
- * boutique" (your own orders and disputes with it: you only), the delivery to your governorate,
- * the business number, the shop with its hours and Maps, what people ask most, returns, when it
- * was last active.
- */
 export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void }) {
   const t = useTranslations("store.side");
   const tGov = useTranslations("store.side.delivery");
@@ -187,7 +180,7 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
                     aria-checked={gov === z.code}
                     onPress={() => {
                       setGov(z.code);
-                      setItem(GOV_KEY, z.code); // per-phone convenience only
+                      setItem(GOV_KEY, z.code);
                       setPicking(false);
                     }}
                     style={({ pressed }) => ({
@@ -212,7 +205,6 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
       ) : null}
 
       {businessPhone ? (
-        // shown only when the store chose "sans clic": its business number, never a person's
         <Box label={t("number.k")}>
           <Pressable
             testID="store-business-phone"
@@ -265,8 +257,6 @@ export function StoreSide({ page, onInfos }: { page: Any; onInfos: () => void })
                   accessibilityRole="button"
                   aria-selected={on}
                   accessibilityLabel={`${t(`days.${d}`)} ${h || t("shop.closedDay")}`}
-                  // seven days share the width (about 41 px each on a 375 px phone): the slop
-                  // reaches into the 5 px gaps without overlapping the next day
                   hitSlop={{ left: 2, right: 2 }}
                   onPress={() => setDay(d)}
                   style={{

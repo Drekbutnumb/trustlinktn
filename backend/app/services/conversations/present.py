@@ -1,12 +1,3 @@
-"""The shapes a conversation is shown in (MSG-2, MSG-4): the rows of the list, the context column
-(the order slip or the product), the stream items. Everything is built for a whole page at once (a
-fixed number of queries), never one query per row.
-
-Rules that bite here: a question stays anonymous for the store (no nickname until an order exists);
-a conversation never shows the buyer's phone or address (they stay on the order); a message a
-moderator removed shows no text and no photo; a photo link goes to the two sides and to staff only.
-"""
-
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
@@ -56,8 +47,6 @@ PREVIEW = 120
 
 
 def preview(text: str | None, limit: int = PREVIEW) -> str | None:
-    """The first 120 characters on one line (the list's "last message"); `limit` for a shorter
-    line (the order lists show 80)."""
     if text is None:
         return None
     line = " ".join(text.split())
@@ -65,8 +54,6 @@ def preview(text: str | None, limit: int = PREVIEW) -> str | None:
 
 
 def step_events(events: Sequence[OrderEvent]) -> list[OrderEvent]:
-    """The events that changed the order's state (one that repeats the state, like a note, is not a
-    step: it would only say the same thing twice in the stream)."""
     out: list[OrderEvent] = []
     previous = None
     for event in events:
@@ -78,15 +65,13 @@ def step_events(events: Sequence[OrderEvent]) -> list[OrderEvent]:
 
 @dataclass
 class Context:
-    """What the rows of one page need besides the conversations themselves."""
-
     products: dict[uuid.UUID, Product]
     orders: dict[uuid.UUID, Order]
     stores: dict[uuid.UUID, StoreLine]
     nicknames: dict[uuid.UUID, str | None]
     statuses: dict[str, Labels]
     lines: dict[uuid.UUID, list[OrderLine]]
-    media: dict[uuid.UUID, list[Media]]  # product id -> its first photo
+    media: dict[uuid.UUID, list[Media]]
     ttl: int
 
 
@@ -95,8 +80,6 @@ class Presenter:
         self.s = session
         self.links = PhotoLinks(session, s3_public, bucket)
         self.cards = MarketCards(session, None, s3_public=s3_public, bucket=bucket)
-
-    # ---------- small pieces ----------
 
     def photo(self, media: Media | None, ttl: int) -> PhotoOut | None:
         pair = self.links.pair(media, ttl) if media is not None else None
@@ -108,13 +91,9 @@ class Presenter:
             for s in await self.s.scalars(select(OrderStatus))
         }
 
-    # ---------- the context of a page ----------
-
     async def context(self, convs: Sequence[Conversation]) -> Context:
         product_ids = {c.product_id for c in convs if c.product_id}
         order_ids = {c.order_id for c in convs if c.order_id}
-        # a question has no order and an order's conversation no product: nothing is asked for an
-        # empty set (a query that finds nothing is still a round trip)
         products = (
             {
                 p.id: p
@@ -157,8 +136,6 @@ class Presenter:
         )
 
     def other(self, conv: Conversation, side: str, ctx: Context) -> OtherOut:
-        """The other side: the store's public line, or the buyer's nickname on an order (a question
-        stays anonymous for the store)."""
         if side == BUYER:
             store = ctx.stores.get(conv.store_profile_id)
             return OtherOut(
@@ -195,7 +172,7 @@ class Presenter:
                 count=len(lines),
                 photo=self.photo((ctx.media.get(lines[0].product_id) or [None])[0], ctx.ttl),
             )
-        else:  # typed in the order book
+        else:
             summary = AboutLinesOut(
                 first_name=(order.items[0].get("name") if order.items else None),
                 count=len(order.items or []),
@@ -209,10 +186,7 @@ class Presenter:
             lines_summary=summary,
         )
 
-    # ---------- the list ----------
-
     async def _unread(self, user_id: uuid.UUID, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
-        """The other side's messages after my last read, per conversation of the page."""
         rows = await self.s.execute(
             select(ConversationMessage.conversation_id, func.count())
             .join(Conversation, Conversation.id == ConversationMessage.conversation_id)
@@ -263,7 +237,6 @@ class Presenter:
     async def rows(
         self, user_id: uuid.UUID, convs: Sequence[Conversation]
     ) -> list[ConversationRowOut]:
-        """The rows of one page of "my conversations"."""
         if not convs:
             return []
         ids = [c.id for c in convs]
@@ -301,11 +274,7 @@ class Presenter:
             )
         return out
 
-    # ---------- the context column of one conversation ----------
-
     async def order_out(self, order: Order, ctx: Context | None = None) -> ConversationOrderOut:
-        """The order slip: lines, steps, totals and how it is delivered (never the buyer's phone or
-        address: those stay on the order, logged)."""
         events = list(
             await self.s.scalars(
                 select(OrderEvent)
@@ -331,7 +300,7 @@ class Presenter:
                 )
                 for line in lines
             ]
-        else:  # typed in the order book
+        else:
             slip = [
                 OrderLineOut(
                     name=str(item.get("name", "")),
@@ -379,8 +348,6 @@ class Presenter:
             published=published,
         )
 
-    # ---------- the stream ----------
-
     async def message_items(
         self,
         messages: Sequence[ConversationMessage],
@@ -388,8 +355,6 @@ class Presenter:
         my_side: str,
         other_read_at: datetime | None,
     ) -> list[MessageItemOut]:
-        """Messages as the stream shows them to `my_side` (the other side's read time says which
-        of mine are seen). A removed message keeps its place, with no text and no photo."""
         media_ids = [m.media_id for m in messages if m.media_id]
         media = {
             m.id: m for m in await self.s.scalars(select(Media).where(Media.id.in_(media_ids)))

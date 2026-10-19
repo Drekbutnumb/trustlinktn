@@ -1,8 +1,3 @@
-"""A store's delivery board and reputation to test against (section 9a, DLV-4 and DSH-9): an open
-verified store, and parcels written directly as a carrier leaves them (delivered, shipped,
-returned), with their cash. Carriers are the lookup rows the migrations give (`aramex`, `intigo`);
-no lookup row is changed. People and stores are invented."""
-
 import itertools
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -45,9 +40,6 @@ async def carrier_order(
     governorate: str | None = "tunis",
     **fields,
 ) -> Order:
-    """An order of the shop as a carrier leaves it, `ago` since its last move: `delivered`
-    (delivered_at), `shipped` (shipped_at), `returned` / `refused` (closed_at). `mode`: the delivery
-    mode (None = a book order's, which a carrier carries)."""
     now = datetime.now(UTC)
     when = now - ago
     ident = await session.scalar(select(User.phone_identifier_id).where(User.id == buyer_id))

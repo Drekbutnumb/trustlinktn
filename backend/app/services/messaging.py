@@ -1,12 +1,3 @@
-"""Reaching people outside the app: WhatsApp first (official Cloud API), SMS fallback.
-
-WhatsApp business-initiated messages must use a template approved by Meta. We don't
-"check" whether a number has WhatsApp: we send, and if Meta says it's undeliverable
-(or WhatsApp isn't configured) the same message goes by SMS.
-
-Demo setup (free test mode): see README "WhatsApp".
-"""
-
 import logging
 from dataclasses import dataclass
 from functools import lru_cache
@@ -19,13 +10,12 @@ from app.services.sms import SmsSender, get_sms_sender, record_dev_message
 
 logger = logging.getLogger(__name__)
 
-# Meta error codes worth recognizing (anything else: logged, fall back to SMS).
 UNDELIVERABLE = {131026: "not_on_whatsapp", 131030: "not_in_test_recipients"}
 
 
 @dataclass
 class Delivery:
-    channel: str  # whatsapp | sms
+    channel: str
     ok: bool
     detail: str | None = None
 
@@ -50,7 +40,6 @@ class WhatsAppSender:
         params: list[str] | None = None,
         button_param: str | None = None,
     ) -> Delivery:
-        """button_param: the value of an authentication template's copy-code (URL) button."""
         body: dict = {
             "messaging_product": "whatsapp",
             "to": to_e164.lstrip("+"),
@@ -104,10 +93,9 @@ class Notifier:
     def __init__(self, sms: SmsSender, whatsapp: WhatsAppSender | None, record: bool = False):
         self.sms = sms
         self.whatsapp = whatsapp
-        self.record = record  # copy WhatsApp messages to the demo inbox (dev only)
+        self.record = record
 
     async def claim_published(self, phone_e164: str, what: str, text: str) -> Delivery:
-        """`what` fills the WhatsApp template's {{1}}; `text` is the full SMS."""
         if self.whatsapp is not None:
             s = get_settings()
             sent = await self.whatsapp.send_template(
@@ -129,9 +117,6 @@ class Notifier:
         lang: str | None = None,
         sms_fallback: bool = True,
     ) -> Delivery:
-        """A short neutral notice (ACC-4): `sentence` fills the WhatsApp template's {{1}} (in the
-        account's language), `sms_text` is the full SMS. WhatsApp first; SMS when WhatsApp is off or
-        refuses, unless `sms_fallback` is off (then nothing is sent: `ok` False)."""
         detail = "whatsapp_off"
         if self.whatsapp is not None:
             s = get_settings()

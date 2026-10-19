@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/**
- * Step 3's body, the profile form (docs/design/signup-desktop.dc.html, "Votre profil"), fed a
- * flow value built like the real one (profile-helpers.tsx): what it shows for each state and
- * which action each gesture calls. The real flow + API end to end is profile.flow.test.tsx.
- */
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -132,7 +127,6 @@ describe("ProfileStep: fields", () => {
     const nick = input("Pseudo");
     fireEvent.focus(name);
     expect(flow.actions.setFocus).toHaveBeenLastCalledWith("fullName");
-    // Moving to another field: no null in between (the monitor does not flicker).
     fireEvent.blur(name, { relatedTarget: nick });
     fireEvent.focus(nick);
     expect(flow.actions.setFocus.mock.calls).toEqual([["fullName"], ["nickname"]]);
@@ -263,8 +257,6 @@ describe("ProfileStep: password", () => {
     expect(panel()).not.toBeNull();
     expect(within(panel()!).getByText("Solidité du mot de passe")).toBeVisible();
     expect(within(panel()!).getByText("—")).toBeVisible();
-    // The confirm field does not keep it open: folding it on the next click used to move the
-    // submit button under the pointer (the click was lost).
     update(makeFlow({ focus: "passwordConfirm" }));
     expect(panel()).toBeNull();
   });

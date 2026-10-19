@@ -1,9 +1,3 @@
-/**
- * "Ma boutique › Commandes" on the phone, as the website does it now: the private note's flag on a
- * card, the card's next move (`boardMove`: its button and its long-press sheet, then the board read
- * again), "Créer les expéditions" only for what a carrier takes, "Voir plus" in "Tout le carnet",
- * and the buyer report's rows in "Commande hors Marché" (facts only, watermarked).
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
@@ -65,7 +59,6 @@ jest.mock("../orders/api", () => ({
   wentWell: jest.fn(),
 }));
 
-// the frame (tabs, store chip, tour) has its own tests: here only what it holds
 jest.mock("../frame/DashboardFrame", () => {
   const { createElement: h } = jest.requireActual<typeof import("react")>("react");
   const { View: V } = jest.requireActual<typeof import("react-native")>("react-native");
@@ -179,7 +172,6 @@ const card = (o: BoardItem, column: string, extra: Record<string, unknown> = {})
     ...extra,
   });
 
-/** Every word on the screen, for the "never a label" check. */
 const allText = () => JSON.stringify(screen.toJSON());
 
 beforeEach(() => {
@@ -211,7 +203,6 @@ describe("a card of the board", () => {
     await fireEvent.press(screen.getByTestId("board-ship"));
     expect(api.storeAction).toHaveBeenLastCalledWith("o1", "ship");
 
-    // the store's own delivery: no shipment, handed over in person
     const own = item({
       status: "confirmed",
       next_action: "hand_over",

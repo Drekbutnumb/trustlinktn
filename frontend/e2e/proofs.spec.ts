@@ -1,10 +1,3 @@
-/**
- * "Mes preuves" and the in-app recorder (project-context 14; no drawing), against the real backend
- * and the demo seed: a buyer keeps the proofs of a purchase outside the platform, attaches them to
- * a claim in one tap (the same files), films an unboxing with the server's time (Chromium's fake
- * camera), and finds the entry points (Mes commandes, the claim window, Vérifier's proof of
- * purchase, the store's pack mode). Words are the app's French messages.
- */
 import { crc32, deflateSync } from "node:zlib";
 
 import {
@@ -17,7 +10,6 @@ import {
   test,
 } from "./fixtures";
 
-// Chromium films its own test pattern: no camera, no permission prompt.
 test.use({
   launchOptions: {
     args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
@@ -25,7 +17,6 @@ test.use({
   permissions: ["camera", "microphone"],
 });
 
-/** A tiny PNG whose pixel is random (each run keeps a new file). */
 function uniquePng(): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const head = Buffer.alloc(4);
@@ -64,14 +55,12 @@ test("a buyer keeps a purchase outside, then opens a dispute with the same files
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
 
-  // the entry point in "Mes commandes"
   await page.goto("/orders");
   await page.getByTestId("proofs-link").click();
   await page.waitForURL(/\/proofs$/);
   await expect(page.getByRole("heading", { level: 1, name: "Mes preuves" })).toBeVisible();
   await expect(page.getByTestId("proofs-private")).toBeVisible();
 
-  // "Ajouter un achat": the store link, a few words, the order confirmation
   await page.getByTestId("proofs-add").click();
   const keep = page.getByTestId("keep-window");
   await expect(keep).toBeVisible();
@@ -94,14 +83,12 @@ test("a buyer keeps a purchase outside, then opens a dispute with the same files
   await expect(card.getByTestId("proof-level")).toHaveText("Niveau 1");
   await expectNoLabels(page);
 
-  // one tap: the claim window opens with the same file in its proofs, the store link ready
   await card.getByTestId("proof-dispute").click();
   await page.waitForURL(/\/disputes\/new\?about=store&proofs=/);
   await expect(page.getByTestId("claim-proof")).toHaveCount(1);
   await expect(page.locator("#cl-target")).toHaveValue(/nouvelle\.boutique\.demo/);
   await expect(page.getByTestId("from-locker")).toBeVisible();
 
-  // tidy up: the purchase leaves the locker (its file stays the buyer's evidence)
   await page.goto("/proofs");
   await card.getByTestId("proof-remove").click();
   await card.getByTestId("proof-remove-yes").click();
@@ -150,25 +137,21 @@ test("the entry points: an order, the claim window, Vérifier, the pack mode", a
 }) => {
   await requireDevTools(request);
   await signInAs(page, demo.personas.buyer);
-  // the claim window: "Depuis mes preuves" beside the drop zone
   await page.goto("/disputes/new?about=store");
   await expect(page.getByTestId("from-locker")).toBeVisible();
   await page.getByTestId("from-locker").click();
   await expect(page.getByTestId("proof-picker")).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // Vérifier's proof of purchase takes a kept receipt too
   await page.goto(`/check?q=${encodeURIComponent(demo.stores.resolved)}&receipt=1`);
   await expect(page.getByTestId("receipt-window").getByTestId("from-locker")).toBeVisible();
 
-  // one of her orders: "Mes preuves" with "Garder une preuve" and "Filmer le déballage"
   await page.goto("/orders");
   await expect(page.getByTestId("orders-facts")).toBeVisible();
   const first = page.locator('a[href*="/orders/"]').first();
   if (await first.count()) {
     await first.click();
     await page.waitForURL(/\/orders\/[0-9a-f-]+/);
-    // the right column is drawn twice (wide: the column; narrow: under the order): the one shown
     const block = page.getByTestId("order-proofs").filter({ visible: true });
     await expect(block).toBeVisible();
     await expect(block.getByTestId("order-keep-proof")).toBeVisible();

@@ -1,15 +1,3 @@
-"""Reactions (upvote, helpful, save, share) on posts and comments.
-
-One per user, target and kind. A reaction is always kept (your saves, your upvote
-highlight) but only COUNTS in the counters and the ranking when:
-- it isn't on your own content (a store's owner on the store's posts included),
-- your account is at least `community_vote_min_account_days` old,
-- no other counted reaction of the same kind on the same target came from the same
-  device (the device of your current session).
-Counters, score and hot score change in the same transaction. Reactions only sort
-content: they never touch trust tiers, store facts or ratings.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -42,14 +30,13 @@ _COUNTERS = {"post": POST_COUNTERS, "comment": COMMENT_COUNTERS}
 @dataclass
 class ReactionResult:
     target: Post | Comment
-    active: bool  # the viewer now has this reaction
-    counted: bool  # it counts in the counters / ranking
+    active: bool
+    counted: bool
 
 
 async def device_hash_for_session(
     session: AsyncSession, session_id: uuid.UUID | None
 ) -> bytes | None:
-    """The device key hash of the signed-in session (None: unknown device)."""
     if session_id is None:
         return None
     return await session.scalar(
@@ -140,8 +127,6 @@ class ReactionService:
         kind: str,
         device_hash: bytes | None,
     ) -> bool:
-        """Whether this reaction counts (the rules above), for content that is not a post or a
-        reply: a product's comment (CAT-8) has the same author / store fields, its own counter."""
         return await self._counts(user, target_type, target, kind, device_hash)  # type: ignore
 
     async def react(
@@ -153,7 +138,6 @@ class ReactionService:
         *,
         session_id: uuid.UUID | None = None,
     ) -> ReactionResult:
-        """Add a reaction (idempotent: reacting twice changes nothing)."""
         await self._allowed_kind(target_type, kind)
         target = await self._target(target_type, target_id)
         existing = await self.s.scalar(
@@ -190,7 +174,6 @@ class ReactionService:
     async def unreact(
         self, user: User, target_type: TargetType, target_id: uuid.UUID, kind: str
     ) -> ReactionResult:
-        """Remove a reaction (idempotent)."""
         await self._allowed_kind(target_type, kind)
         target = await self._target(target_type, target_id)
         counted = await self.s.scalar(
@@ -214,8 +197,6 @@ class ReactionService:
 async def recount(
     session: AsyncSession, target_type: TargetType, target_ids: list[uuid.UUID]
 ) -> int:
-    """Recompute reaction counters + scores from the counted reactions (e.g. after the
-    watcher set counted=false on a vote ring). Returns how many targets changed."""
     if not target_ids:
         return 0
     counters = _COUNTERS[target_type]
@@ -240,7 +221,7 @@ async def recount(
         before = target.score
         for kind, column in counters.items():
             if kind in ("comment", "reply", "view"):
-                continue  # not reactions
+                continue
             setattr(target, column, counts.get(target.id, {}).get(kind, 0))
         _rescore(target, weights)
         changed += int(target.score != before)

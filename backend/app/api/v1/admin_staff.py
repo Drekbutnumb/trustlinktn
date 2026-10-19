@@ -1,10 +1,3 @@
-"""The platform's staff members (moderators and admins), for staff: who a ticket can be given to.
-
-- `GET /admin/staff`: the active moderators and admins (id, public name, role), never a phone.
-
-Logic: app/services/staff_members.py.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -32,7 +25,6 @@ class StaffMemberOut(BaseModel):
 async def list_staff_members(viewer: Staff, session: DbSession) -> list[StaffMemberOut]:
     """Moderator or admin. The active moderators and admins, by public name (yourself included):
     the people a ticket can be given to (`POST /admin/tickets/{id}/assign`).
-
     Errors: `403 forbidden`."""
     return [
         StaffMemberOut(id=u.id, nickname=member_name(u), role=u.role_code)

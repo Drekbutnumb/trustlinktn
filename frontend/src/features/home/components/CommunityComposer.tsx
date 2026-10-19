@@ -54,16 +54,8 @@ import { composeMissing, disputeChoices, priceOf, wordCount, type DisputeChoice 
 const TITLE_MIN = 8;
 const SIMILAR_DELAY_MS = 700;
 const IMAGE_MIMES = "image/png,image/jpeg,image/webp";
-/** The URL words that open the composer in a mode (cleared once the post is out). */
 const OPENERS = ["share", "compose", "share_dispute"] as const;
 
-/**
- * The composer (drawing "composer: community"): always open; a question, a discussion, a verified
- * store's post (`?compose=store`) or one of her public disputes (`?share_dispute=<case>`), and a
- * Marché product shared from "Ma boutique" (`?share=<product>`). The text is checked live with the
- * publishing rules, the posting limits are said before sending, similar questions show once the
- * title is written. Facts only: a post never names a person.
- */
 export function CommunityComposer({
   communities,
   initial,
@@ -102,8 +94,6 @@ export function CommunityComposer({
   const reference = useCommunityReference();
   const maxPhotos = reference?.limits.media_per_post ?? 4;
 
-  // "Partager dans une communauté" (dashboard-desktop, Catalogue): `?share=<product id>` opens the
-  // composer with the product, as a big card or a mini line (drawing home-desktop, "compCard").
   const shareId = params.get("share");
   const [shape, setShape] = useState<"big" | "mini">("big");
   const [product, setProduct] = useState<Awaited<ReturnType<typeof getSharedPreview>> | null>(null);
@@ -115,7 +105,6 @@ export function CommunityComposer({
   }, [shareId]);
   const sharing = Boolean(shareId);
 
-  // a verified store: who it posts as, and its category communities with what is left today
   const [store, setStore] = useState<{ profileId: string; name: string } | null>(null);
   const [targets, setTargets] = useState<PostTarget[]>([]);
   const [captionOff, setCaptionOff] = useState(false);
@@ -128,7 +117,6 @@ export function CommunityComposer({
     return () => c.abort();
   }, [canStore]);
 
-  // "Litige": her disputes (public ones can be shared), or the one the link names
   const [choices, setChoices] = useState<DisputeChoice[] | null>(null);
   const [caseNumber, setCase] = useState<string | null>(params.get("share_dispute"));
   const [pickOpen, setPickOpen] = useState(false);
@@ -148,7 +136,6 @@ export function CommunityComposer({
   }, [wantDisputes]);
   const choice = choices?.find((d) => d.caseNumber === caseNumber) ?? null;
 
-  // similar questions, once the title is written (left, or a pause in typing): hints only
   const [hints, setHints] = useState<ComposerHints | null>(null);
   const [hintsClosed, setHintsClosed] = useState(false);
   const askSimilar = mode === "question" || mode === "discussion";
@@ -166,7 +153,6 @@ export function CommunityComposer({
       window.clearTimeout(timer);
       c.abort();
     };
-    // the body is read when the title settles; typing in it does not ask again
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [similarTitle, isSignedIn]);
 
@@ -192,11 +178,9 @@ export function CommunityComposer({
     TITLE_MIN,
   );
   const refused = check !== null && !check.allowed;
-  // a dispute named by a link that is not hers: only its two parties may share it
   const notHers =
     mode === "dispute" && Boolean(caseNumber) && choices !== null && !choice?.shareable;
   const blocked =
-    // no community known yet (the list still loading): the button waits instead of doing nothing
     !chosen || Boolean(missing) || busy || uploading > 0 || refused || notHers || isBlocked(limit);
   const nickname = me?.nickname ? `@${me.nickname.replace(/^@/, "")}` : "";
   const toMask = photos.filter(
@@ -483,7 +467,7 @@ export function CommunityComposer({
               {...pick.props}
               role="listbox"
               aria-label={t("dispute.listAria")}
-              className="absolute start-0 top-10 z-30 flex w-[min(540px,100%)] tl-popover tl-origin-top-start flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
+              className="absolute start-0 top-10 z-30 flex w-[min(540px,100%)] tl-popover flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg tl-origin-top-start"
             >
               {choices === null ? (
                 <p className="m-0 px-2.5 py-2 text-[13px] text-muted">{t("dispute.loading")}</p>

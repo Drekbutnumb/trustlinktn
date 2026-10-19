@@ -41,7 +41,6 @@ describe("PageHeader", () => {
     expect(eyebrow).toHaveTextContent("Carnet de commandes");
     expect(eyebrow.className).toContain("uppercase");
     expect(eyebrow.className).toContain("text-muted");
-    // No dot unless asked.
     expect(eyebrow.querySelector("[aria-hidden]")).toBeNull();
     expect(slot(header, "page-header-description")).toHaveTextContent(
       "Les commandes confirmées par WhatsApp.",
@@ -54,7 +53,6 @@ describe("PageHeader", () => {
         screen.getByRole("button", { name: "Nouvelle commande" }),
       ),
     ).toBe(true);
-    // Children (tabs, filters) come after the title block.
     expect(header.lastElementChild).toBe(screen.getByRole("navigation", { name: "Filtres" }));
   });
 

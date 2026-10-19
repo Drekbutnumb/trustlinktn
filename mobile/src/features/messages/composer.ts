@@ -1,10 +1,3 @@
-/**
- * The composer's logic, one place for every box that writes in a conversation (the website's
- * `composer.ts`, on the phone: the conversation's composer and the order page's message box): the
- * draft, the photo, the label-word check a little after typing stops (`POST /content-check`), the
- * hints (the website's `guardsOf`), sending (the photo uploaded first), and what the server
- * answered (a label word held back, a closed conversation, any other refusal in words).
- */
 import { useEffect, useState } from "react";
 
 import { ApiError, type PickedAsset } from "@/lib/api";
@@ -26,7 +19,6 @@ export function useComposer({
   onSent,
 }: {
   side: "buyer" | "store";
-  /** Sends one message (the box may open the conversation first); resolves with its stream item. */
   deliver: (body: ComposerBody) => Promise<StreamItem>;
   onSent: (item: StreamItem) => void;
 }) {
@@ -39,7 +31,6 @@ export function useComposer({
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
 
-  // label words: the community's check, a little after typing stops (a hint; the server decides)
   useEffect(() => {
     const text = draft.trim();
     const c = new AbortController();
@@ -63,7 +54,6 @@ export function useComposer({
     if (!canSend) return;
     setSending(true);
     setError(null);
-    // what is typed while the message travels stays in the box
     const text = draft;
     const picked = photo;
     try {
@@ -75,7 +65,6 @@ export function useComposer({
     } catch (e) {
       if (e instanceof ApiError && isLabelRefusal(e.code)) setLabels(true);
       else {
-        // closed meanwhile (the order ended a while ago): nothing more can be sent here
         if (e instanceof ApiError && e.code === "conversation_closed") setClosed(true);
         setError(
           e instanceof ApiError && errors.has(e.code as never)

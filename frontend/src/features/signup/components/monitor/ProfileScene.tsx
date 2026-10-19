@@ -16,7 +16,6 @@ export interface ProfileSceneProps {
   accountType: AccountType;
   nicknameCheck: NicknameCheck;
   focus: FocusTarget;
-  /** 8 digits: shown masked only. */
   phone: string;
   passwordLevel: PasswordLevel;
 }
@@ -24,11 +23,6 @@ export interface ProfileSceneProps {
 const EMPTY_VALUE = "—";
 const PASSWORD_DOTS = "••••••••";
 
-/**
- * Step 3 on the screen: the public card others will see (initial, @nickname, account type) and
- * the private rows nobody else sees. The row of the focused field lights up with a red edge;
- * the nickname field lights the card; a taken nickname shakes it with a "déjà pris" badge.
- */
 export function ProfileScene({
   fields,
   accountType,

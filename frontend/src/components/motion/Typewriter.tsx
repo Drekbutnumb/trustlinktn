@@ -6,29 +6,21 @@ import { useEffect, useState, type HTMLAttributes } from "react";
 import styles from "./motion.module.css";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-/** Drawing: one tick every 70 ms; a finished sample holds for 18 ticks. */
 export const TYPEWRITER_TICK_MS = 70;
 export const TYPEWRITER_HOLD_MS = TYPEWRITER_TICK_MS * 18;
 
 export interface TypewriterOptions {
-  /** Milliseconds per typed character (default 70). */
   typeMs?: number;
-  /** Milliseconds per erased character (default 70). */
   deleteMs?: number;
-  /** Pause once a string is complete before erasing it (default 1260). */
   holdMs?: number;
-  /** Start again from the first string after the last one (default true). */
   loop?: boolean;
-  /** Freeze where it is. */
   paused?: boolean;
 }
 
 export type TypewriterPhase = "typing" | "holding" | "deleting" | "done";
 
 export interface TypewriterState {
-  /** What is typed right now. */
   text: string;
-  /** Index of the current string. */
   index: number;
   phase: TypewriterPhase;
 }
@@ -44,12 +36,6 @@ const SEPARATOR = "\u001f";
 
 const START: Omit<Cursor, "key"> = { index: 0, pos: 0, phase: "typing" };
 
-/**
- * Types each string character by character, holds it, erases it and moves
- * on (the placeholder of the paste box). Restarts from the first string when
- * the list changes. Under reduced motion it shows the first string, complete
- * and still.
- */
 export function useTypewriter(
   strings: readonly string[],
   options: TypewriterOptions = {},
@@ -67,7 +53,6 @@ export function useTypewriter(
   const [stored, setCursor] = useState<Cursor>({ key, ...START });
   let cursor = stored;
   if (stored.key !== key) {
-    // The list changed: restart (React's "adjust state on prop change" pattern).
     cursor = { key, ...START };
     setCursor(cursor);
   }
@@ -121,15 +106,9 @@ export function useTypewriter(
 
 export interface TypewriterProps extends TypewriterOptions, HTMLAttributes<HTMLSpanElement> {
   strings: readonly string[];
-  /** Show the blinking red caret after the text (default true). */
   caret?: boolean;
 }
 
-/**
- * Renders {@link useTypewriter} with the drawing's caret (2 × 20 px, red
- * text colour, blinking in steps every second). Decorative (`aria-hidden`):
- * the real input keeps its own label.
- */
 export function Typewriter({
   strings,
   typeMs,

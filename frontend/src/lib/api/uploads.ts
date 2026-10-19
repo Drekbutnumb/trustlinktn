@@ -1,27 +1,3 @@
-/**
- * Presigned evidence upload (api map 2.4), fully typed from schema.d.ts:
- *
- *   1. `POST /evidence/uploads {kind, mime, size_bytes}` -> `{evidence, upload_url,
- *      method, headers, expires_in}` (15 min);
- *   2. `PUT upload_url` with exactly `headers` and the exact bytes, straight to
- *      storage, **no Authorization header** (a raw XHR so the per-file progress bar
- *      is real; never the API client, whose middleware adds the Bearer token);
- *   3. `POST /evidence/{id}/complete` -> `EvidenceOut` (`status: "uploaded"`,
- *      `processing_status: "pending"` until the worker is done);
- *   4. the caller passes `evidence.id` to `POST /claims`, entries, ratings,
- *      originals, the ownership screenshot. Each file is usable once, by its uploader.
- *
- * Errors (`ApiError.code`): step 1 `invalid_kind`, `invalid_file_type`,
- * `file_too_large`, `rate_limited` (60 / day / user); step 2 `upload_missing` (storage
- * refused or the network dropped: redo the PUT); step 3 `not_found`, `upload_missing`
- * (PUT never landed: `uploadEvidence` redoes step 2 once), `upload_mismatch` (size
- * differs), `invalid_file_type` (content does not match the mime), `evidence_rejected`.
- * Translate them by code (`errors.codes.*`).
- *
- * `kind` values come from `GET /reference` `evidence_kinds` (never a hard-coded
- * list); size limits from `reference.limits` (`checkEvidenceFile` pre-checks so the
- * user learns before the upload starts, the backend re-checks anyway).
- */
 import { api, unwrap, type ApiClient } from "./client";
 import { ApiError, toApiError } from "./errors";
 import type { components } from "./schema";
@@ -31,10 +7,8 @@ type Schemas = components["schemas"];
 export type EvidenceUploadIn = Schemas["UploadIn"];
 export type EvidenceUploadTicket = Schemas["UploadOut"];
 export type Evidence = Schemas["EvidenceOut"];
-/** `GET /reference` -> `limits` (`evidence_max_image_mb`, `evidence_max_video_mb`, `evidence_max_pdf_mb`...). */
 export type ReferenceLimits = Schemas["ReferenceOut"]["limits"];
 
-/** Codes a screen with an upload must handle (api map 2.4). */
 export const UPLOAD_ERROR_CODES = [
   "invalid_kind",
   "invalid_file_type",
@@ -47,7 +21,6 @@ export const UPLOAD_ERROR_CODES = [
 ] as const;
 export type UploadErrorCode = (typeof UPLOAD_ERROR_CODES)[number];
 
-/** Mime types the backend accepts, and the `limits` key that caps each (api map 2.4). */
 export const EVIDENCE_MIME_LIMIT_KEY = {
   "image/jpeg": "evidence_max_image_mb",
   "image/png": "evidence_max_image_mb",
@@ -55,7 +28,6 @@ export const EVIDENCE_MIME_LIMIT_KEY = {
   "image/heic": "evidence_max_image_mb",
   "video/mp4": "evidence_max_video_mb",
   "video/quicktime": "evidence_max_video_mb",
-  // what a browser's camera recorder writes (the proof locker's recorder; Chrome, Firefox)
   "video/webm": "evidence_max_video_mb",
   "application/pdf": "evidence_max_pdf_mb",
 } as const satisfies Record<string, string>;
@@ -67,7 +39,6 @@ export function isEvidenceMime(mime: string): mime is EvidenceMime {
   return mime in EVIDENCE_MIME_LIMIT_KEY;
 }
 
-/** `accept` attribute for a file input. */
 export const EVIDENCE_ACCEPT = [...EVIDENCE_MIMES, ".heic", ".heif", ".mov"].join(",");
 
 const MIME_BY_EXTENSION: Record<string, EvidenceMime> = {
@@ -84,13 +55,8 @@ const MIME_BY_EXTENSION: Record<string, EvidenceMime> = {
   pdf: "application/pdf",
 };
 
-/** A `File` or a `Blob` with an optional name (what a file input gives). */
 export type UploadSource = Blob & { name?: string };
 
-/**
- * The mime to declare: the browser's `file.type`, else a guess from the extension
- * (phones often give an empty type for `.heic` / `.mov`). Lower-cased.
- */
 export function fileMime(file: UploadSource): string {
   const own = (file.type || "").toLowerCase().trim();
   if (own) return own === "image/heif" ? "image/heic" : own;
@@ -98,7 +64,6 @@ export function fileMime(file: UploadSource): string {
   return MIME_BY_EXTENSION[extension] ?? "";
 }
 
-/** Bytes allowed for a mime, from `reference.limits`; `null` when the mime is not accepted or the limit is unknown. */
 export function evidenceLimitBytes(
   mime: string,
   limits: ReferenceLimits | null | undefined,
@@ -108,11 +73,6 @@ export function evidenceLimitBytes(
   return typeof mb === "number" && mb > 0 ? Math.round(mb * 1024 * 1024) : null;
 }
 
-/**
- * Client-side pre-check before step 1 (the backend re-checks): returns an
- * `ApiError` with `invalid_file_type` (422) or `file_too_large` (422, `details`
- * hold `max_bytes` / `size_bytes` / `max_mb`), or `null` when the file may go.
- */
 export function checkEvidenceFile(
   file: UploadSource,
   limits: ReferenceLimits | null | undefined,
@@ -138,17 +98,11 @@ export function checkEvidenceFile(
   return null;
 }
 
-/* ------------------------------------------------------------------ */
-/* Steps                                                               */
-/* ------------------------------------------------------------------ */
-
 export interface UploadCallOptions {
   signal?: AbortSignal;
-  /** Tests / server: a client other than the app one. */
   client?: ApiClient;
 }
 
-/** Step 1 (`createEvidenceUpload`): the evidence record + the presigned PUT. */
 export function createEvidenceUpload(
   input: EvidenceUploadIn,
   options: UploadCallOptions = {},
@@ -157,7 +111,6 @@ export function createEvidenceUpload(
   return unwrap(client.POST("/api/v1/evidence/uploads", { body: input, signal: options.signal }));
 }
 
-/** Step 3 (`completeEvidenceUpload`): the server checks the bytes and queues processing. */
 export function completeEvidenceUpload(
   evidenceId: string,
   options: UploadCallOptions = {},
@@ -174,7 +127,6 @@ export function completeEvidenceUpload(
 export interface PutRequest {
   url: string;
   method: string;
-  /** Exactly the ticket's headers (Content-Type...). Never an Authorization header. */
   headers: Readonly<Record<string, string>>;
   body: Blob;
   signal?: AbortSignal;
@@ -186,10 +138,8 @@ export interface PutResult {
   ok: boolean;
 }
 
-/** How the bytes reach storage; `xhrPut` in the browser (progress events), `fetchPut` elsewhere. */
 export type PutTransport = (request: PutRequest) => Promise<PutResult>;
 
-/** XHR: the only browser API with upload progress. No credentials, no extra headers. */
 export const xhrPut: PutTransport = (request) =>
   new Promise<PutResult>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -217,7 +167,6 @@ export const xhrPut: PutTransport = (request) =>
     xhr.send(request.body);
   });
 
-/** `fetch` fallback (no progress events): server code, tests, exotic browsers. */
 export const fetchPut: PutTransport = async (request) => {
   const response = await fetch(request.url, {
     method: request.method,
@@ -237,7 +186,6 @@ export function defaultPutTransport(): PutTransport {
 function ticketHeaders(ticket: EvidenceUploadTicket): Record<string, string> {
   const headers: Record<string, string> = {};
   for (const [name, value] of Object.entries(ticket.headers ?? {})) {
-    // Storage signs the request itself; a Bearer token must never travel to it.
     if (name.toLowerCase() === "authorization") continue;
     headers[name] = value;
   }
@@ -250,11 +198,6 @@ export interface PutBytesOptions {
   put?: PutTransport;
 }
 
-/**
- * Step 2: the bytes to `upload_url`. Throws `ApiError` `upload_missing` (the same
- * remedy as the backend's code: redo the PUT) with `details.step = "put"` and the
- * storage status when it answered; `aborted` when the signal fired.
- */
 export async function putUploadBytes(
   ticket: EvidenceUploadTicket,
   file: UploadSource,
@@ -292,42 +235,22 @@ export async function putUploadBytes(
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* The whole flow                                                      */
-/* ------------------------------------------------------------------ */
-
 export type UploadPhase = "ticket" | "upload" | "complete" | "done";
 
 export interface UploadProgress {
   phase: UploadPhase;
-  /** Bytes sent to storage so far. */
   loaded: number;
-  /** File size in bytes. */
   total: number;
-  /** 0..1 over the whole flow (ticket 0, bytes up to 0.95, complete 0.95, done 1). */
   ratio: number;
 }
 
 export interface UploadEvidenceOptions extends UploadCallOptions, Pick<PutBytesOptions, "put"> {
-  /** An evidence kind code from `reference.evidence_kinds` (`chat_screenshot`, `delivery_slip`...). */
   kind: string;
-  /** Declared mime; default `fileMime(file)`. */
   mime?: string;
   onProgress?: (progress: UploadProgress) => void;
-  /** Extra PUT + complete rounds when the server says the PUT never landed (default 1). */
   retries?: number;
 }
 
-/**
- * Steps 1 -> 2 -> 3 for one file, with progress. Resolves with the `EvidenceOut`
- * whose `id` goes into the claim / entry / rating. Throws an `ApiError` (codes above).
- *
- *   const evidence = await uploadEvidence(file, {
- *     kind: "chat_screenshot",
- *     onProgress: (p) => setProgress(p.ratio),
- *     signal: controller.signal,
- *   });
- */
 export async function uploadEvidence(
   file: UploadSource,
   options: UploadEvidenceOptions,
@@ -355,7 +278,6 @@ export async function uploadEvidence(
       return evidence;
     } catch (error) {
       const apiError = toApiError(error);
-      // The bytes did not reach storage after all: the ticket is still valid, PUT again.
       if (apiError.is("upload_missing") && attempt < retries) continue;
       throw apiError;
     }
@@ -369,18 +291,12 @@ export interface UploadEntry {
 }
 
 export interface UploadManyOptions extends UploadCallOptions, Pick<PutBytesOptions, "put"> {
-  /** Files in flight at once (api map 2.4: "upload several files in parallel"; default 3). */
   concurrency?: number;
   onProgress?: (index: number, progress: UploadProgress) => void;
-  /** Called as each file finishes (fulfilled or rejected). */
   onSettled?: (index: number, result: PromiseSettledResult<Evidence>) => void;
   retries?: number;
 }
 
-/**
- * Several files with a small pool; one failure does not stop the others. Results
- * keep the input order (`PromiseSettledResult`, like `Promise.allSettled`).
- */
 export async function uploadEvidenceFiles(
   entries: readonly UploadEntry[],
   options: UploadManyOptions = {},
@@ -417,23 +333,14 @@ export async function uploadEvidenceFiles(
   return results;
 }
 
-/* ---- pictures (community posts and replies, store pictures, product photos) ---- */
-
 export type Media = components["schemas"]["MediaOut"];
 
-/**
- * A picture: `POST /media/uploads` (a ticket), the bytes PUT to storage, then
- * `POST /media/{id}/complete` (the automatic check runs: a visible number or face is proposed for
- * masking). The media id then goes where the picture belongs (a reply, a product, a logo).
- */
 export async function uploadMedia(file: File): Promise<Media> {
   const ticket = await unwrap(
     api.POST("/api/v1/media/uploads", {
       body: { mime: file.type || "image/jpeg", size_bytes: file.size },
     }),
   );
-  // The PUT helper takes an evidence ticket; a media ticket has the same parts (its `media`
-  // stands in for `evidence`, which the helper names in its "upload_missing" error).
   await putUploadBytes(
     {
       evidence: ticket.media,

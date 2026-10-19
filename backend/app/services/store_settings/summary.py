@@ -1,21 +1,3 @@
-"""The store's morning summary (`store.daily_summary`, build map ACC-8).
-
-Once a day, at `store_daily_summary_hour` (Tunis time), the owner of every open or paused store
-that kept `daily_summary` on gets one notification with four numbers, only when at least one is
-above 0:
-- `orders_to_confirm`: orders (placed on the Marché or recorded in the order book) not confirmed
-  or declined yet;
-- `parcels_to_hand_over`: confirmed orders, Marché or order book, not shipped yet;
-- `questions_unanswered`: visible questions under its products it has not answered;
-- `low_stock`: its published products with a variant that has only a few left
-  (`product_low_stock`, "plus que 2") but not none.
-Numbers and ids only (the app words it, facts only). The kind is in the store group `orders` of
-`preferences/data/notification_groups.json`, so the owner switches it where she switches the
-orders; outside the app it has its own sentence ("your morning summary: N orders to confirm, N
-parcels to hand over"), the two order numbers going with the message. One summary per store and
-per day: a second run the same day tells nobody again.
-"""
-
 import uuid
 from datetime import datetime
 
@@ -32,11 +14,10 @@ from app.services.inbox import notify_user
 from app.services.settings import get_setting
 
 KIND = "store.daily_summary"
-SUMMARISED = ("open", "paused")  # a closed store or one in preparation gets none
+SUMMARISED = ("open", "paused")
 
 
 async def _counts(session: AsyncSession, profile_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict]:
-    """The four numbers of each store (zeros included)."""
     out = {
         pid: {
             "orders_to_confirm": 0,
@@ -48,7 +29,6 @@ async def _counts(session: AsyncSession, profile_ids: list[uuid.UUID]) -> dict[u
     }
     if not profile_ids:
         return out
-    # Marché orders and order-book orders alike (an order the store recorded waits too).
     waiting = await session.execute(
         select(Order.store_profile_id, Order.status, func.count())
         .where(
@@ -103,8 +83,6 @@ async def _counts(session: AsyncSession, profile_ids: list[uuid.UUID]) -> dict[u
 async def run_daily_summary(
     session: AsyncSession, *, now: datetime | None = None, force: bool = False
 ) -> int:
-    """Tells the owners their summary (no commit). Only at `store_daily_summary_hour` Tunis time
-    unless `force`. Returns how many summaries were written."""
     local = (now or datetime.now(TUNIS)).astimezone(TUNIS)
     if not force and local.hour != int(await get_setting(session, "store_daily_summary_hour")):
         return 0
@@ -123,7 +101,7 @@ async def run_daily_summary(
         )
     ).all()
     stores: dict[uuid.UUID, uuid.UUID] = {}
-    for profile_id, user_id in owners:  # the newest period's owner, one per store
+    for profile_id, user_id in owners:
         stores.setdefault(profile_id, user_id)
     counts = await _counts(session, list(stores))
     told = 0

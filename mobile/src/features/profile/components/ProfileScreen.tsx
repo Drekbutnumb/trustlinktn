@@ -65,13 +65,6 @@ type Full = PublicProfile & {
   watermark?: string | null;
 };
 
-/**
- * A member's profile (docs/design/profile-desktop.dc.html; the website's ProfileScreen), reached by
- * its nickname only (people are never listed). Its owner sees her record and can borrow the
- * public's eyes or a store's; a visitor sees the public profile; a store sees the record only
- * inside a confirmed order with her (`?order=<id>`), watermarked and logged. A store's nickname
- * leads to its page. Pull to refresh reloads everything.
- */
 export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId: string | null }) {
   const t = useTranslations("profile");
   const theme = useTheme();
@@ -132,7 +125,6 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
     ]);
   }, []);
 
-  // Read once the session is back: a store's view inside an order needs its token.
   useEffect(() => {
     if (!ready) return;
     const c = new AbortController();
@@ -147,16 +139,13 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
     return () => c.abort();
   }, [isMe, loadMine]);
 
-  // "Qui a regardé" goes on, a page at a time (the whole list is hers)
   const moreViews = async () => {
     if (!viewsCursor) return;
     try {
       const v = await recordViews(undefined, viewsCursor);
       setViews((old) => [...old, ...v.items.filter((x) => !old.some((o) => o.id === x.id))]);
       setViewsCursor(v.next_cursor ?? null);
-    } catch {
-      // the link stays: one more tap tries again
-    }
+    } catch {}
   };
 
   const refresh = async () => {
@@ -273,7 +262,6 @@ function Profile({
     },
     [],
   );
-  /** Open a sheet once the one closing has slid away (two sheets never stack). */
   const afterSheet = (fn: () => void) => {
     if (later.current) clearTimeout(later.current);
     later.current = setTimeout(fn, theme.reducedMotion ? 0 : theme.durations.slow);
@@ -291,11 +279,9 @@ function Profile({
   const shownRecord = showsRecord(eye, isMe, !!record) ? record : null;
   const counts = p.counts as { posts?: number; reviews?: number; communities?: number };
   const inOrder = !!shownRecord && !isMe && !!storeOrder;
-  // her record seen by a store inside an order (watermarked, logged): no screenshot meanwhile
   useNoScreenCapture(inOrder);
   const bio = (source as { bio?: string | null }).bio;
 
-  // "Ne plus voir ses publications": it changes only what you read (Paramètres › Confidentialité)
   const hide = async () => {
     setMenu(false);
     try {
@@ -321,9 +307,7 @@ function Profile({
       try {
         await Share.share({ message: url, url });
         return;
-      } catch {
-        // falls back to copying the link
-      }
+      } catch {}
     }
     await Clipboard.setStringAsync(url);
     toast.show(t("copied"), "success");
@@ -549,7 +533,6 @@ function Profile({
 
       {!isMe && signedIn ? (
         <>
-          {/* another member's "⋯" (drawing profile-desktop, public view), as a sheet */}
           <Sheet
             open={menu}
             onClose={() => setMenu(false)}
@@ -596,7 +579,6 @@ function Profile({
               />
             </View>
           </Sheet>
-          {/* a ticket: a member, named by her profile's link; she never learns who wrote */}
           <TicketSheet
             open={report}
             onClose={() => setReport(false)}
@@ -608,7 +590,6 @@ function Profile({
   );
 }
 
-/** The screen's own bar: back, the nickname, share. */
 function TopBar({
   title,
   onShare,
@@ -616,7 +597,6 @@ function TopBar({
 }: {
   title: string;
   onShare?: () => void;
-  /** Another member's "⋯" (signed in only). */
   onMore?: () => void;
 }) {
   const t = useTranslations("profile");
@@ -658,10 +638,6 @@ function TopBar({
   );
 }
 
-/**
- * After "Ne plus voir ses publications": what changed, where to see her again, and "Annuler" (the
- * website's undo toast, kept on the screen: a phone's toast goes too fast to undo).
- */
 function HiddenNote({ nick, onUndo }: { nick: string; onUndo: () => void }) {
   const t = useTranslations("profile.menu");
   const theme = useTheme();
@@ -700,12 +676,7 @@ function HiddenNote({ nick, onUndo }: { nick: string; onUndo: () => void }) {
   );
 }
 
-/**
- * "Signaler ce profil": a ticket about a member (subject buyer, type user), named by her
- * profile's link as on the website (the public profile has no user id).
- */
 function memberTicket(nickname: string, nick: string): TicketPreset {
-  // `targetUrl` is the website's preset; the phone's ticket window takes it once it knows it
   return {
     subject: "buyer",
     targetType: "user",
@@ -714,7 +685,6 @@ function memberTicket(nickname: string, nick: string): TicketPreset {
   } as TicketPreset;
 }
 
-/** The band in her colour (light to deep), a soft light on top, and whose eyes read the page. */
 function Band({ tint, label, icon }: { tint: Tint; label: string; icon: IconName }) {
   const theme = useTheme();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -777,7 +747,6 @@ function Band({ tint, label, icon }: { tint: Tint; label: string; icon: IconName
   );
 }
 
-/** The round avatar over the band: her initial on her colour, ringed by the page. */
 function Avatar({ tint, letter }: { tint: Tint; letter: string }) {
   const theme = useTheme();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -824,7 +793,6 @@ function Avatar({ tint, letter }: { tint: Tint; letter: string }) {
   );
 }
 
-/** A round outlined fact ("Numéro confirmé", "E-mail confirmé"). */
 function Pill({
   icon,
   label,
@@ -857,7 +825,6 @@ function Pill({
   );
 }
 
-/** What the public sees instead of the record: the confirmed number, her reviews, "utile", maybe her finished orders. */
 function PublicStrip({ p }: { p: PublicProfile }) {
   const t = useTranslations("profile");
   const theme = useTheme();

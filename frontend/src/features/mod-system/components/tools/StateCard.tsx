@@ -9,7 +9,6 @@ import { getStats } from "../../api";
 import { ErrorLine, Panel } from "../common";
 import { useLoad } from "../hooks";
 
-/** The counters the platform's background work answers for (from `GET /admin/stats`). */
 const QUEUES = [
   { stat: "jobs_failing", state: "failing", tone: "red" },
   { stat: "jobs_waiting", state: "waiting", tone: "warn" },
@@ -17,7 +16,6 @@ const QUEUES = [
   { stat: "evidence_failed", state: null, tone: "red" },
 ] as const;
 
-/** "État des files": what waits in the background, each number opening its list. */
 export function StateCard({ onOpenJobs }: { onOpenJobs: (state: string) => void }) {
   const t = useTranslations("modSystem.tools.state");
   const stats = useLoad(getStats, "stats");

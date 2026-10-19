@@ -1,9 +1,3 @@
-"""The buyer's side of an order (ORD-4, ORD-7, REV-2 buyer part): the list and its groups, the four
-facts, one order with what the buyer gave, the steps, who looked at the data and how it went;
-cancelling until the store confirms, "comme sur la photo ?", contesting a miss. Hard rules: the
-answers about the order stay hidden from the store until both are in, nothing here ranks or labels
-a buyer, another account never sees an order."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -70,8 +64,7 @@ async def listing(api, headers, **params):
 
 async def test_the_list_has_the_cards_and_the_groups(api, session, signup, chic, robe):
     headers, user_id = await buyer(session, signup)
-    finished = await unlock(session, user_id, chic)  # a received order of the order book
-    # a book order, recorded by a store for this phone, shows next to the Marché ones
+    finished = await unlock(session, user_id, chic)
     book = Order(
         reference="ORD-BOOK01",
         store_profile_id=chic.profile.id,
@@ -107,7 +100,7 @@ async def test_the_list_has_the_cards_and_the_groups(api, session, signup, chic,
     )
     assert card["store"]["slug"] == "chic-store" and card["store"]["platform"] == "instagram"
     assert card["lines_summary"] == {"first_name": "Robe lin beige", "count": 1, "photo": None}
-    assert card["total"] == "185.000" and card["currency"] == "TND"  # 2 x 89 + 7 for the courier
+    assert card["total"] == "185.000" and card["currency"] == "TND"
     assert card["next_action"] == "cancel_possible" and card["tracking_number"] is None
     assert card["last_event"]["status"] == "pending_confirmation"
     assert card["expected_on"] is not None
@@ -118,18 +111,15 @@ async def test_the_list_has_the_cards_and_the_groups(api, session, signup, chic,
     assert old["lines_summary"] == {"first_name": "Sac cuir", "count": 1, "photo": None}
     assert old["tracking_number"] == "CX123" and old["expected_on"] is None
 
-    # the groups: what waits for the buyer, what is on its way, what is over
     assert {i["reference"] for i in await listing(api, headers, tab="to_do")} == {
         arrived["reference"]
     }
-    # not shipped yet: the store's move ("En attente"), never "En route"
     assert {i["reference"] for i in await listing(api, headers, tab="waiting")} == {
         waiting["reference"]
     }
     on_the_way = {i["reference"] for i in await listing(api, headers, tab="on_the_way")}
-    assert on_the_way == {"ORD-BOOK01"}  # shipped
+    assert on_the_way == {"ORD-BOOK01"}
     assert {i["reference"] for i in await listing(api, headers, tab="done")} == {finished.reference}
-    # search: a product, a store, a reference; nothing else
     assert len(await listing(api, headers, q="robe lin")) == 2
     assert [i["reference"] for i in await listing(api, headers, q="sac cuir")] == ["ORD-BOOK01"]
     assert len(await listing(api, headers, q="chic")) == 4
@@ -137,8 +127,7 @@ async def test_the_list_has_the_cards_and_the_groups(api, session, signup, chic,
         waiting["reference"]
     ]
     assert await listing(api, headers, q="zzz") == []
-    assert await listing(api, headers, q="%") == []  # a wildcard is just a character
-    # the list is the buyer's: another account sees nothing
+    assert await listing(api, headers, q="%") == []
     other, _ = await buyer(session, signup)
     assert await listing(api, other) == []
     assert (await api.get(f"{API}/me/orders/{waiting['id']}", headers=other)).status_code == 404
@@ -156,13 +145,9 @@ async def test_the_four_facts_above_the_list(api, session, signup, chic, robe):
     r = await api.get(f"{API}/me/orders/summary", headers=headers)
     assert r.status_code == 200, r.text
     summary = r.json()
-    # the unlock order (a received book order) is "done" too
     assert summary["all"] == 5 and summary["to_do"] == 1
-    # placed, not confirmed yet: "En attente"; shipped: "En route"
     assert summary["waiting"] == 1 and summary["on_the_way"] == 1 and summary["done"] == 2
-    # the cash to prepare: the confirmed and shipped orders only (178 + 7 = 185)
     assert summary["to_pay_on_delivery"] == "185.000"
-    # the nearest day of an order still open
     assert summary["next_expected_on"] == min(placed["expected_on"], on_road["expected_on"])
 
 
@@ -183,13 +168,11 @@ async def test_one_order_shows_the_data_the_steps_and_who_looked(api, session, s
     assert [v["field"] for v in detail["contact_views"]] == [
         "phone",
         "record",
-    ]  # what was displayed
+    ]
     assert detail["tracking_number"] == "CX99887" and detail["next_action"] is None
     assert detail["delivery"]["address"].startswith("12 rue des Jasmins")
     assert detail["can_cancel"] is False
-    # the status history shows dates only: the store's notes stay private
     assert all(h["note"] is None for h in detail["history"])
-    # how it went stays closed until both answered
     order.as_pictured, order.as_pictured_at = True, datetime.now(UTC)
     order.store_went_well = True
     await session.commit()
@@ -205,7 +188,6 @@ async def test_one_order_shows_the_data_the_steps_and_who_looked(api, session, s
         "theirs": True,
         "shown": True,
     }
-    # the buyer's phone is never in what the buyer reads about the order's contact log
     assert "+216" not in str(detail)
 
 
@@ -241,7 +223,6 @@ async def test_a_book_order_has_the_same_shape(api, session, signup, chic):
             "photo": None,
         }
     ]
-    # typed by the store for her number and not confirmed by her yet: it waits for her
     assert detail["can_cancel"] is False and detail["next_action"] == "confirm"
 
 
@@ -270,16 +251,14 @@ async def test_the_buyer_cancels_until_the_store_confirms(api, session, signup, 
         )
         .execution_options(populate_existing=True)
     )
-    assert stock == before + 3  # back on sale
+    assert stock == before + 3
     told = list(
         await session.scalars(select(Notification).where(Notification.kind == "order.cancelled"))
     )
     assert len(told) == 1 and told[0].user_id == chic.user_id
-    # cancelled once: a second cancel is not a move
     assert (
         await api.post(f"{API}/me/orders/{out['id']}/cancel", headers=headers)
     ).status_code == 400
-    # once the store confirmed, it is no longer free to cancel
     again = await put_order(api, headers, order_body(chic, robe))
     await advance(session, again["id"], "confirmed", actor=chic.user_id)
     r = await api.post(f"{API}/me/orders/{again['id']}/cancel", headers=headers)
@@ -292,7 +271,6 @@ async def test_received_then_as_pictured_and_both_answers_show_together(
     headers, _ = await free_buyer(session, signup, chic)
     out = await put_order(api, headers, order_body(chic, robe))
     url = f"{API}/me/orders/{out['id']}/as-pictured"
-    # not received yet: the question is not asked
     r = await api.post(url, json={"yes": True}, headers=headers)
     assert r.status_code == 409 and code(r) == "not_received_yet"
     await advance(session, out["id"], "confirmed", "shipped", "delivered", actor=chic.user_id)
@@ -304,16 +282,12 @@ async def test_received_then_as_pictured_and_both_answers_show_together(
     assert body["claim_draft"] is None
     assert body["order"]["how_it_went"] == {"mine": True, "theirs": None, "shown": False}
     assert body["order"]["next_action"] is None
-    # the store is told the parcel arrived, never what the buyer answered: it answers without
-    # knowing, so nobody answers in revenge
     kinds = set(
         await session.scalars(select(Notification.kind).where(Notification.user_id == chic.user_id))
     )
     assert kinds == {"order.placed", "order.received"}
-    # once only
     again = await api.post(url, json={"yes": False}, headers=headers)
     assert again.status_code == 409 and code(again) == "already_answered"
-    # the store answers: both show at the same time (the store side calls maybe_reveal)
     order = await session.get(Order, uuid.UUID(out["id"]))
     order.store_went_well = True
     assert maybe_reveal(order) is True
@@ -365,7 +339,7 @@ async def test_the_parcel_photo_must_be_a_ready_unattached_upload_of_the_buyer(
         session.add(m)
         return m
 
-    stranger = media(chic.user_id)  # someone else's upload
+    stranger = media(chic.user_id)
     pending = media(user_id)
     pending.status = "pending_upload"
     mine = media(user_id)
@@ -381,7 +355,7 @@ async def test_the_parcel_photo_must_be_a_ready_unattached_upload_of_the_buyer(
 
 async def test_as_pictured_is_for_marche_orders(api, session, signup, chic):
     headers, user_id = await buyer(session, signup)
-    book = await unlock(session, user_id, chic)  # a received order typed in a store's order book
+    book = await unlock(session, user_id, chic)
     r = await api.post(
         f"{API}/me/orders/{book.id}/as-pictured", json={"yes": True}, headers=headers
     )
@@ -396,7 +370,6 @@ async def test_received_moves_through_the_flow_and_opens_the_contact_window(
     headers, _ = await free_buyer(session, signup, chic)
     out = await put_order(api, headers, order_body(chic, robe))
     await advance(session, out["id"], "confirmed", actor=chic.user_id)
-    # the buyer says it arrived before the store marked it: the order is delivered by their word
     r = await api.post(f"{API}/me/orders/{out['id']}/received", headers=headers)
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "delivered" and r.json()["buyer_answer"] == "received"
@@ -434,13 +407,11 @@ async def test_a_miss_can_be_contested_once(api, session, signup, chic, robe):
     headers, _ = await free_buyer(session, signup, chic)
     out = await put_order(api, headers, order_body(chic, robe))
     url = f"{API}/me/orders/{out['id']}/contest"
-    # nothing to contest on an order that is not a miss
     r = await api.post(url, json={"reason": "le livreur n'a jamais appelé"}, headers=headers)
     assert r.status_code == 400 and code(r) == "invalid_transition"
     await advance(session, out["id"], "confirmed", "shipped", "returned", actor=chic.user_id)
     detail = await get_order(api, headers, out["id"])
     assert detail["can_contest"] is True and detail["status"] == "returned"
-    # the usual guard: no phone number, no label word
     r = await api.post(url, json={"reason": "appelez-moi au 98 765 432"}, headers=headers)
     assert r.status_code == 422
     r = await api.post(url, json={"reason": "c'est une arnaque de la boutique"}, headers=headers)
@@ -462,10 +433,8 @@ async def test_a_miss_can_be_contested_once(api, session, signup, chic, robe):
         await session.scalars(select(Notification).where(Notification.kind == "order.contested"))
     )
     assert len(told) == 1 and told[0].user_id == chic.user_id
-    # the contest is a note on the same state: still one "returned" step
     steps = [s["status"] for s in (await get_order(api, headers, out["id"]))["steps"]]
     assert steps == ["pending_confirmation", "confirmed", "shipped", "returned"]
-    # a parcel refused at the door can be contested as well
     refused = await put_order(api, headers, order_body(chic, robe))
     await advance(session, refused["id"], "confirmed", "shipped", "refused", actor=chic.user_id)
     r = await api.post(
@@ -479,7 +448,6 @@ async def test_a_miss_can_be_contested_once(api, session, signup, chic, robe):
 async def test_a_contested_miss_is_left_out_of_the_next_order_rule(
     api, session, signup, chic, robe
 ):
-    # two misses limit the account to one open order at a time
     headers, _ = await free_buyer(session, signup, chic)
     for _ in range(2):
         o = await put_order(api, headers, order_body(chic, robe))
@@ -487,13 +455,12 @@ async def test_a_contested_miss_is_left_out_of_the_next_order_rule(
     open_one = await api.post(
         f"{API}/me/orders/market", json=order_body(chic, robe), headers=headers
     )
-    assert open_one.status_code == 201  # nothing is open: the limit lets one through
+    assert open_one.status_code == 201
     blocked = await api.post(
         f"{API}/me/orders/market", json=order_body(chic, robe), headers=headers
     )
     assert blocked.status_code == 409 and blocked.json()["error"]["reason"] == "missed_deliveries"
 
-    # the same two misses, one of them contested: only one counts, the account is not limited
     headers, _ = await free_buyer(session, signup, chic)
     first = await put_order(api, headers, order_body(chic, robe))
     second = await put_order(api, headers, order_body(chic, robe))
@@ -505,7 +472,7 @@ async def test_a_contested_miss_is_left_out_of_the_next_order_rule(
         headers=headers,
     )
     assert r.status_code == 200
-    for _ in range(2):  # two open orders at once: no limit
+    for _ in range(2):
         r = await api.post(f"{API}/me/orders/market", json=order_body(chic, robe), headers=headers)
         assert r.status_code == 201, r.text
 

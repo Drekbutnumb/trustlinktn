@@ -11,21 +11,14 @@ import { helpHref, ROUTES } from "@/lib/routes";
 import { FACT_LINKS, type FactLink } from "../web/data";
 
 export interface FactLinksProps {
-  /** Starts with "Comment on vérifie" (the app's own page of the landing's `#verif`). */
   withHow?: boolean;
-  /** Ends with "© 2026 TrustLinkTN · projet de fin d'études" (the drawings' footer). */
   withCopy?: boolean;
 }
 
-/** Where a fact link goes: "Aide" opens Paramètres › Aide when signed in (`helpHref`). */
 export function factHref(id: FactLink, signedIn: boolean): string {
   return id === "help" ? helpHref(signedIn) : ROUTES[id];
 }
 
-/**
- * The footer line of the drawings (home, orders, post) on the phone: "Comment on vérifie · Règles
- * des litiges · Confidentialité · Aide", each a link 36 px high, the copyright line under it.
- */
 export function FactLinks({ withHow = false, withCopy = false }: FactLinksProps) {
   const t = useTranslations("info.links");
   const { isSignedIn } = useMe();

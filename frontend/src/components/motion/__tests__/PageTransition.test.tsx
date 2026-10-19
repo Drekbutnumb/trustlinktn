@@ -1,11 +1,3 @@
-/**
- * `PageTransition` and `SharedElement` (PageTransition.tsx) hand React's `<ViewTransition>` the
- * classes that globals.css animates ("Page transitions"), and "none" under reduced motion.
- *
- * The npm React that Vitest loads has no `ViewTransition` (only the canary React bundled by
- * Next's App Router has it), so this file adds a recording one to `react`. The fallback without
- * it is tested in viewTransitions.test.tsx.
- */
 import { cleanup, render, screen } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +6,6 @@ import { PageTransition, SharedElement } from "../PageTransition";
 import { MORPH_CLASS, PAGE_TRANSITION_CLASS, SHARED_ELEMENTS } from "../viewTransitions";
 import { stubReducedMotion } from "./helpers";
 
-/** The props (children aside) of the last render of each recorded `<ViewTransition>`. */
 const recorded = vi.hoisted(() => ({ props: [] as Record<string, unknown>[] }));
 
 vi.mock("react", async (importOriginal) => {

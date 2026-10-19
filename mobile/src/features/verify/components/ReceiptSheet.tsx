@@ -39,30 +39,16 @@ import {
 } from "../data";
 import { RECEIPT_ACCEPT } from "../web/data";
 
-/** A proof of purchase is a photo or a PDF, never a video (the website's `RECEIPT_ACCEPT`). */
 const RECEIPT_TYPES = documentTypes(RECEIPT_ACCEPT);
 
-/** The picked photo or PDF: what is uploaded, and what the sheet shows of it. */
 interface Picked {
   uri: string;
   name: string;
   size: number;
   source: UploadSource;
-  /** A PDF: shown by its name, never drawn. */
   document: boolean;
 }
 
-/**
- * "Ajouter une preuve d'achat" (website ReceiptWindow; no window is drawn): a store bought from
- * outside the Marché. The reader sends a photo of the receipt, the delivery slip or the parcel
- * label — taken now, picked from the gallery, a photo / PDF from the phone's files ("Choisir une
- * photo ou un PDF", the website's `RECEIPT_ACCEPT`) or one already kept in "Mes preuves" ("Depuis
- * mes preuves": the same file, no re-upload) — with the four marks of how it went (`POST /ratings`
- * with the receipt's `evidence_id`). It waits for a moderator, who checks that the store, the amount
- * and the date match; the photo stays private. One file backs one rating only. A store not on
- * record gets a notice and "Déposer une réclamation" instead. Mount it only while open: each
- * opening starts a fresh slip.
- */
 export function ReceiptSheet({
   open,
   onClose,
@@ -73,12 +59,9 @@ export function ReceiptSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** The store link of the report (`store_url`). */
   input: string;
   storeName: string;
-  /** The store is on record (`store.profile_id`): a rating needs it. */
   known: boolean;
-  /** "Déposer une réclamation" for a store not on record (the claim window, about a store). */
   onFileInstead: () => void;
 }) {
   const t = useTranslations("verify.receipt");
@@ -92,7 +75,6 @@ export function ReceiptSheet({
   const kinds = useMemo(() => receiptKinds(reference.data ?? null), [reference.data]);
   const [kind, setKind] = useState<string | null>(null);
   const [file, setFile] = useState<Picked | null>(null);
-  // or a receipt already kept in "Mes preuves" (the same file, no re-upload)
   const [kept, setKept] = useState<PickableFile | null>(null);
   const [marks, setMarks] = useState<ReceiptMarks>(NO_MARKS);
   const [comment, setComment] = useState("");
@@ -100,7 +82,6 @@ export function ReceiptSheet({
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Rating | null>(null);
-  // The uploaded file, kept for a retry with the same file and kind (each file is usable once).
   const uploaded = useRef<{ file: Picked; kind: string; evidence: Evidence } | null>(null);
 
   const picked = chosenKind(kind, kinds);
@@ -131,7 +112,6 @@ export function ReceiptSheet({
           ? await pickDocuments({ types: RECEIPT_TYPES })
           : await pickFiles({ camera: from === "camera" });
       if (!asset) return;
-      // a file from a drive may be anything: a photo or a PDF only
       if (from === "file" && !acceptsMime(RECEIPT_TYPES, asset.mimeType)) {
         setError(errorText("invalid_file_type"));
         return;
@@ -188,7 +168,6 @@ export function ReceiptSheet({
       setDone(rating);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "network_error";
-      // The same bytes already back a rating: this file can't be used again.
       if (dropsUpload(code)) {
         uploaded.current = null;
         setKept(null);
@@ -284,7 +263,6 @@ export function ReceiptSheet({
         </View>
       ) : (
         <>
-          {/* 1 · the proof */}
           <View style={{ gap: 10 }}>
             <Text caps tone="faint" weight={600} accessibilityRole="header">
               {t("proofK")}
@@ -448,7 +426,6 @@ export function ReceiptSheet({
             </Text>
           </View>
 
-          {/* 2 · how it went */}
           <View style={{ gap: 10 }}>
             <Text caps tone="faint" weight={600} accessibilityRole="header">
               {t("marksK")}

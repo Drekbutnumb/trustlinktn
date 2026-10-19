@@ -1,8 +1,6 @@
 @startuml
 !include ../style.iuml
 hide empty description
-' Labels with plain line ends: Graphviz ortho lines do not place edge labels well (as in chapters 3 and 4).
-' Top to bottom along the main path; the end states have no outgoing move (no shared final node, fewer crossings).
 skinparam linetype polyline
 skinparam nodesep 40
 skinparam ranksep 45

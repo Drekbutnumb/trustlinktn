@@ -20,11 +20,6 @@ import { nameIn, NOTE, STATUS_NOTES } from "../data";
 import { LABEL, useErrorText } from "./parts";
 import { ReasonField } from "./ReasonField";
 
-/**
- * Change the status, with a written note (kept in the staff history; the author is told the new
- * status, never the note). With `answer`, the answer is sent first ("Envoyer et marquer traité").
- * The dialog is the confirmation: it says what changes and who is told.
- */
 export function StatusDialog({
   ticket,
   statuses,

@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * One step of "Mise en route" (drawing `.ob-sh` + `.ob-body`): a heading whose button opens or
- * closes the step (`aria-expanded`), the step's icon in its colour (green once done), its title,
- * the line under it (the hint, or what was chosen once done), the chip "à faire" / "fait ✓" /
- * "passé" and the chevron. The body stays in the page while closed (`hidden`), so what was
- * typed in it is kept; it rises in when opened (`tl-up`, off under reduced motion).
- */
 import { useTranslations } from "next-intl";
 import { useId, type CSSProperties, type ReactNode } from "react";
 
@@ -26,7 +19,6 @@ const CHIP_TONE: Record<StepState, string> = {
 export interface StepItemProps {
   def: StepDef;
   state: StepState;
-  /** What was chosen, once the step is done; else the step's hint shows. */
   summary: string | null;
   open: boolean;
   onToggle: () => void;

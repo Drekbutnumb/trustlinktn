@@ -11,7 +11,6 @@ export type { NavigationPendingLineProps } from "./NavigationPendingLine";
 
 export { FramePart, PageTransition, SharedElement } from "./PageTransition";
 export type { FramePartProps, PageTransitionProps, SharedElementProps } from "./PageTransition";
-// From the plain module, not through the client components: server code reads the strings.
 export {
   FOOTER_TRANSITION_NAME,
   GLIDE_CLASS,
@@ -30,7 +29,6 @@ export type { MorphKind, SharedElementName, StillPartName } from "./viewTransiti
 
 export { Reveal } from "./Reveal";
 export type { RevealProps } from "./Reveal";
-// From the plain module, not through the client `Reveal`: server components read the numbers.
 export { REVEAL_Y, REVEAL_DURATION, REVEAL_STEP, REVEAL_EASE } from "./timing";
 
 export { DUR_WIN, DUR_WIN_OUT, EASE_EMPH, EASE_EXIT, EASE_OUT } from "./easing";

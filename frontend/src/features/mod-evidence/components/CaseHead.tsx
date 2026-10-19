@@ -11,12 +11,6 @@ import type { QueueItem, Review } from "../api";
 import { FAMILY_ICON, familyOf, PROCESSING_DOT, shortId } from "../data";
 import { CopyId, Since, StatusChip, useSize } from "./bits";
 
-/**
- * The head of an opened file: what it is, its id, where it stands in two outline chips (its
- * processing state, and whether the masked copy is published), then its facts in one line (type,
- * size, sent, who filed it, seen by the other party, seen elsewhere), the claim it belongs to with
- * the claim's status in words, and the other files of that claim still waiting.
- */
 export function CaseHead({
   review,
   item,

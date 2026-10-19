@@ -1,6 +1,3 @@
-// Scene 12: Messages: the pay-first warning, the rules in the box, a ready reply (demo-script steps 31 and 32).
-// Personas: buyer_youssef (Mode Sfax asked to be paid first), buyer_amira (her order's conversation with Chic Store),
-// chic_owner (a question waiting for its answer).
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {
@@ -32,7 +29,6 @@ export const scene = {
     await s.switchTo("buyer_amira");
     await s.goto("/messages", { settle: 2200 });
     await s.click(page.getByRole("button", { name: "Commandes" }), { after: 900 });
-    // the seeded order conversation (steps inside, the parcel's photo, a number masked)
     const chic = page.getByTestId("conversation-row").filter({ hasText: "Sac cuir" }).first();
     await s.click(
       (await chic.isVisible().catch(() => false))

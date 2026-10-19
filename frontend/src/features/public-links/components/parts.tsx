@@ -14,20 +14,12 @@ import { cn } from "@/lib/utils";
 import styles from "../public-links.module.css";
 import { initialsOf, retryMinutes, storeName, type LinkFailure } from "../rules";
 
-/** The small label of "Ma boutique" (`COMMANDES AUJOURD'HUI`): mono, spaced capitals, muted. */
 const KICKER = "m-0 font-mono text-[11px] tracking-[0.12em] text-muted uppercase";
 
-/** The red dot that opens a section's label ("Ma boutique": `● LA FILE DU JOUR`). */
 function RedDot() {
   return <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-red" />;
 }
 
-/**
- * A public page reached from a link (site chrome around it), one document column: the red-dot
- * eyebrow, the title (and what sits beside it, e.g. the "Vérifiée" tag) and a short lead, then the
- * page. No drawing exists (docs/HANDOFF.md 3c): the look of "Ma boutique" and the store's facts
- * record.
- */
 export function LinkShell({
   eyebrow,
   title,
@@ -69,10 +61,6 @@ export function LinkShell({
   );
 }
 
-/**
- * A record kept by TrustLinkTN (the store page's facts record): notched on both sides, a dashed
- * head strip with a mono label, the facts, an optional foot line.
- */
 export function Ticket({
   label,
   meta,
@@ -112,7 +100,6 @@ export function Ticket({
   );
 }
 
-/** A section's label: the red dot, the mono words, a hairline to the end of the column. */
 export function Eyebrow({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-2.5">
@@ -125,7 +112,6 @@ export function Eyebrow({ id, children }: { id?: string; children: ReactNode }) 
   );
 }
 
-/** One section of a link page: its eyebrow, then its facts (no box: the strips carry the lines). */
 export function Part({ k, children, testId }: { k: string; children: ReactNode; testId?: string }) {
   return (
     <section className="flex flex-col gap-3" data-testid={testId}>
@@ -135,7 +121,6 @@ export function Part({ k, children, testId }: { k: string; children: ReactNode; 
   );
 }
 
-/** One block of facts in a panel, under the red-dot label (the order's moves, the shared report). */
 export function Block({
   k,
   children,
@@ -161,11 +146,6 @@ const KPI_COLS = {
   4: "grid-cols-4 max-[760px]:grid-cols-2",
 } as const;
 
-/**
- * A strip of numbers as "Ma boutique › Aujourd'hui" draws them: tiles side by side, filling the
- * row (3 or 4, two by two on a phone; never a half-empty row). The tiles share their rows
- * (subgrid), so the values stay level when a label wraps.
- */
 export function KpiStrip({
   cols,
   children,
@@ -191,10 +171,6 @@ export function KpiStrip({
   );
 }
 
-/**
- * One tile: the mono label, the value in the display face (28 px), what it counts in a muted line.
- * `dot`: a 6 px dot before the label when the state matters (green only once settled).
- */
 export function Kpi({
   label,
   value,
@@ -234,7 +210,6 @@ export function Kpi({
   );
 }
 
-/** Label / value rows of a ticket. */
 export function Rows({ rows }: { rows: { k: string; v: ReactNode; testId?: string }[] }) {
   return (
     <dl className="m-0 grid grid-cols-[minmax(0,190px)_1fr] gap-x-4 gap-y-2.5 text-[14px] max-[520px]:grid-cols-1 max-[520px]:gap-y-0.5">
@@ -248,11 +223,6 @@ export function Rows({ rows }: { rows: { k: string; v: ReactNode; testId?: strin
   );
 }
 
-/**
- * The answer of a link page in one row (the receipt check): an icon, the answer in bold, the facts
- * under it, an action at the end. The icon carries the tone (red shield: in TrustLinkTN's register;
- * red alert: not found); the surface stays the panel's.
- */
 export function StatusRow({
   icon,
   title,
@@ -292,7 +262,6 @@ const NOTICE_TONE = {
   info: { box: "border-line bg-panel2", icon: "info" as IconName, ink: "text-muted" },
 } as const;
 
-/** A short state line (done, refused, waiting), its tone shown by the border and the icon. */
 export function Notice({
   tone,
   title,
@@ -325,7 +294,6 @@ export function Notice({
   );
 }
 
-/** "Chargement…" while a link is read. */
 export function Loading() {
   const t = useTranslations("publicLinks.common");
   return (
@@ -340,10 +308,6 @@ export function Loading() {
   );
 }
 
-/**
- * A link that could not be read: `gone` says what the page names it (`goneTitle` / `goneText`)
- * and offers "Vérifier une boutique"; the others offer "Réessayer".
- */
 export function Failure({
   failure,
   error,
@@ -380,11 +344,6 @@ export function Failure({
   );
 }
 
-/**
- * "Vérifiée" (a code on its page elsewhere) or "Vérifiée sur TrustLinkTN" (born here): the red
- * shield and the words, as beside the store's name in "Ma boutique". `title`: what the tag means
- * when hovered (since when).
- */
 export function VerifiedTag({
   kind,
   title,
@@ -406,7 +365,6 @@ export function VerifiedTag({
   );
 }
 
-/** The store as a link shows it: its mark, `@handle` (or link), the platform, the tag. */
 export function StoreHead({
   store,
   kind,
@@ -439,10 +397,6 @@ export function StoreHead({
   );
 }
 
-/**
- * The colour of a 6 px state dot: the tier's colour token; the theme-aware green only once
- * settled; the muted grey while nothing is reviewed yet; none with nothing on record.
- */
 export function tierDot(tier: Tier): string | null {
   if (tier === "no_reports") return null;
   if (tier === "resolved") return "var(--green)";
@@ -450,10 +404,6 @@ export function tierDot(tier: Tier): string | null {
   return `var(${tierLook(tier).color})`;
 }
 
-/**
- * The store dashboard's pill ("Chic Store ✓ · Résolu à l'amiable"): the panel surface, a 1 px
- * line, 13 px words, a 6 px dot when the state matters. Never a filled colour.
- */
 export function Pill({ dot, children }: { dot?: string | null; children: ReactNode }) {
   return (
     <span className="inline-flex min-h-7 max-w-full items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-[13px] leading-[1.35] text-muted">
@@ -465,7 +415,6 @@ export function Pill({ dot, children }: { dot?: string | null; children: ReactNo
   );
 }
 
-/** The evidence state (a shared report): the tier in the pill, then one sentence of facts. */
 export function TierLine({ tier: raw }: { tier: string }) {
   const tiers = useTranslations("tiers");
   const t = useTranslations("publicLinks.tierText");

@@ -33,7 +33,6 @@ describe("the recorder's container", () => {
     const safari = (m: string) => m === "video/mp4";
     expect(pickRecorderMime(["video/webm", "video/mp4"], safari)).toBe("video/mp4");
     expect(pickRecorderMime(["video/webm"], () => false)).toBeNull();
-    // a browser that throws on a type it does not know
     const throws = (m: string) => {
       if (m.includes("vp9")) throw new Error("unknown");
       return m.startsWith("video/webm");
@@ -107,7 +106,6 @@ describe("the recorder's steps", () => {
     const failed = run([{ type: "ask" }, { type: "fail", reason: "camera_denied" }]);
     expect(failed).toEqual({ phase: "error", reason: "camera_denied" });
     expect(recorderStep(failed, { type: "again" })).toEqual({ phase: "camera", reason: null });
-    // a kept video stays kept
     const done: RecorderState = { phase: "done", reason: null };
     expect(recorderStep(done, { type: "fail", reason: "x" })).toBe(done);
   });

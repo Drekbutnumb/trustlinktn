@@ -10,22 +10,16 @@ const SIZES = {
   md: { h: 32, pad: 8, end: 12, font: 17 },
 } as const;
 
-/** The pointed end of the tag (10 px, the website's clip-path). */
 const POINT = 10;
 
 export interface PriceTagProps {
-  /** The amount, already formatted for the reader ("89", "89,5"). */
   amount: string;
-  /** The unit after it ("DT", "د.ت"). */
   unit: string;
-  /** Said by a screen reader in place of the visible text ("Prix : 89 DT"). */
   label?: string;
   size?: keyof typeof SIZES;
-  /** Its placement (absolute on a photo, `alignSelf: "flex-end"` in a column). */
   style?: StyleProp<ViewStyle>;
 }
 
-/** A price on its tag: a label with a pointed end and a hole (the website's brand PriceTag). */
 export function PriceTag({ amount, unit, label, size = "md", style }: PriceTagProps) {
   const t = useTheme();
   const { rtl } = useAppLocale();

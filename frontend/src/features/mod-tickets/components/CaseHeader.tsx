@@ -13,11 +13,6 @@ import styles from "./tickets.module.css";
 
 export type CaseAction = "take" | "release" | "assign" | "status" | "handled" | "reply";
 
-/**
- * The ticket's head (the Messages page's ticket, with its notches): number, status, the answer
- * deadline, subject · reason, who wrote it and who has it; then the decisions bar, each button
- * with its key. It stays on top while the thread scrolls.
- */
 export function CaseHeader({
   ticket,
   open,
@@ -181,7 +176,6 @@ export function CaseHeader({
   );
 }
 
-/** What the ticket is about, in the head: its icon and label, a link when it still exists. */
 function TargetChip({ ticket }: { ticket: Ticket }) {
   const target = ticket.target!;
   const look = targetLook(target.type);

@@ -12,14 +12,8 @@ import { daysBetween, factOf, flatProofs, turnsOf } from "../rules";
 import type { ThreadView } from "../types";
 import { useOutcomeWords } from "./Thread";
 
-/** A finished dispute's colour: settled by both sides (green) or decided by a moderator (blue). */
 const END_TONE = { resolved: "var(--green)", decided: "var(--blue)" } as const;
 
-/**
- * The block that closes the thread (drawing "the ending"): a seal, how it ended as a fact
- * ("Résolu : remboursement", "Réponse avec des preuves contraires"), the moderator's written reason,
- * four facts, and for a party the appeal (once, another moderator decides).
- */
 export function EndingBlock({
   view,
   asPublic,
@@ -168,10 +162,6 @@ export function EndingBlock({
   );
 }
 
-/**
- * The thread card's footer (drawing): where the dispute stands, the one fact that matters now,
- * and the case number with which version is shown.
- */
 export function ThreadFooter({ view, asPublic }: { view: ThreadView; asPublic: boolean }) {
   const t = useTranslations("dispute");
   const words = useOutcomeWords();

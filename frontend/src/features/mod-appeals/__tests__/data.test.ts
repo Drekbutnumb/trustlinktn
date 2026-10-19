@@ -103,7 +103,6 @@ describe("filters and decisions", () => {
       "sanctionMatches",
     ]);
     expect(readyReasons("overturn", "ownership_rejection", true)).toEqual(["codeVisible"]);
-    // every kind has at least one ready reason for each decision
     for (const k of TARGET_TYPES)
       for (const d of DECISIONS) expect(readyReasons(d.id, k, true).length).toBeGreaterThan(0);
     expect(new Set(READY_REASONS.map((r) => r.id)).size).toBe(READY_REASONS.length);

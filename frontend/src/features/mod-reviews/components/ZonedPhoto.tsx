@@ -8,11 +8,6 @@ import { cn } from "@/lib/utils";
 
 import { boxStyle, ZONE_KINDS, type MediaCheck } from "../data";
 
-/**
- * A photo with the masking proposals of the automatic check drawn on it (boxes as fractions of
- * the picture: phone numbers in the warn colour, faces in red). The wrapper hugs the picture, so
- * the boxes stay on what they cover at any size.
- */
 export function ZonedPhoto({
   src,
   check,
@@ -24,13 +19,11 @@ export function ZonedPhoto({
   src: string | null | undefined;
   check?: MediaCheck | null;
   zones: boolean;
-  /** md: inside the case; lg: the large view */
   size?: "sm" | "md" | "lg";
   onOpen?: () => void;
   testId?: string;
 }) {
   const t = useTranslations("modReviews");
-  // the storage link is short-lived: a picture that does not load says so (the src is per case)
   const [failed, setFailed] = useState<string | null>(null);
   const maxH = size === "lg" ? "max-h-[78dvh]" : size === "sm" ? "max-h-[260px]" : "max-h-[38dvh]";
   if (!src || failed === src)
@@ -47,7 +40,6 @@ export function ZonedPhoto({
     );
   const picture = (
     <span className="relative inline-block max-w-full align-top">
-      {/* a short-lived storage link from the API (staff view) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}

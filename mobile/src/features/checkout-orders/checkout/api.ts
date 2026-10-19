@@ -1,10 +1,3 @@
-// SYNCED FROM frontend/src/features/checkout-orders/../checkout/api.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * The ordering page's calls (build map ORD-1, ORD-2; contract `docs/contracts/section-7a-orders.md`
- * part A): the basket (one group per store), changing a line, placing the order of one store. No
- * money passes through the site: the order says what to give the delivery person.
- */
 import { api, unwrap } from "@/lib/api";
 
 export function getBasket(governorate: string | null, signal?: AbortSignal) {
@@ -67,7 +60,6 @@ export function getProduct(id: string, signal?: AbortSignal) {
   );
 }
 
-/** "Ajouter un autre produit de <boutique>": the store's products on the Marché, newest first. */
 export async function getStoreProducts(storeProfileId: string, signal?: AbortSignal) {
   const page = await unwrap(
     api.GET("/api/v1/market/products", {
@@ -79,7 +71,6 @@ export async function getStoreProducts(storeProfileId: string, signal?: AbortSig
 }
 export type StoreProduct = Awaited<ReturnType<typeof getStoreProducts>>[number];
 
-/** Adds a product to the basket (its options are chosen on this page, in "Le produit"). */
 export function addToBasket(productId: string) {
   return unwrap(
     api.PUT("/api/v1/me/basket/lines", {
@@ -88,7 +79,6 @@ export function addToBasket(productId: string) {
   );
 }
 
-/** The store's public page: its shop (address, hours, map) for a pick-up. */
 export function getStorePage(slug: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/public/stores/{slug}", { params: { path: { slug } }, signal }));
 }

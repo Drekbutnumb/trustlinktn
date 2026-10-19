@@ -20,8 +20,6 @@ import { assistantModule } from "../api";
 import { CONVERSATION_STORAGE_KEY } from "../hooks/conversationStorage";
 import { AssistantBubble } from "../index";
 
-// The bubble lives outside the app router in tests: a fixed French path and a plain <a> Link
-// (object hrefs are written out the way next-intl would for the default locale).
 type TestHref = string | { pathname: string; query?: Record<string, string>; hash?: string };
 
 function formatHref(href: TestHref): string {
@@ -40,16 +38,12 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-// Which pages exist is pinned here, so these tests do not change each time a page lands: the
-// landing page and the claim form are built, every other route (the sign-in page...) is not.
-// The real list (`BUILT_ROUTES`) is checked against the page folders in actionRoutes.test.ts.
 vi.mock("@/lib/routes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/routes")>();
   const built = new Set<string>([actual.ROUTES.landing, actual.ROUTES.newClaim]);
   return { ...actual, isBuiltRoute: (pathname: string) => built.has(pathname) };
 });
 
-// No network: only the assistant calls (probe included) are replaced, the rest of @/lib/api is real.
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return {
@@ -99,7 +93,6 @@ function renderBubble() {
   );
 }
 
-/** The round button, which only appears once the session probe confirmed the module. */
 function launcher() {
   return screen.findByRole("button", { name: "Assistant" });
 }
@@ -118,7 +111,6 @@ function sendMessage(text: string) {
 
 beforeEach(() => {
   window.sessionStorage.clear();
-  // The probe is cached for the session: every test starts with the module on and unprobed.
   assistantModule.reset();
   probe.mockResolvedValue(TOPICS);
 });
@@ -138,7 +130,6 @@ describe("AssistantBubble", () => {
     );
     const { container } = renderBubble();
 
-    // One cheap GET, before anything is shown; no message is sent for it.
     await waitFor(() => expect(probe).toHaveBeenCalledTimes(1));
     expect(probe).toHaveBeenCalledWith(null, expect.anything());
     expect(container).toBeEmptyDOMElement();
@@ -260,9 +251,7 @@ describe("AssistantBubble", () => {
       ["Les niveaux expliqués", "/#verif"],
       ["Rédiger avec l'assistant", "/disputes/new?helper=1"],
     ]);
-    // A page that is not built yet would open the 404 page: no button.
     expect(screen.queryByRole("link", { name: "Se connecter" })).toBeNull();
-    // Not built in this test's list either (Paramètres > Aide, the moderator pages): no button.
     expect(screen.queryByRole("link", { name: "Centre d'aide" })).toBeNull();
     expect(screen.queryByRole("link", { name: "File de modération" })).toBeNull();
   });
@@ -298,11 +287,9 @@ describe("AssistantBubble", () => {
     fireEvent.click(chip);
     expect(ask).toHaveBeenCalledTimes(2);
 
-    // Busy: the chip is marked, not disabled, so the browser never drops the focus to <body>.
     expect(chip).toHaveAttribute("aria-disabled", "true");
     expect(chip).not.toBeDisabled();
     expect(chip).toHaveFocus();
-    // A second click while busy sends nothing.
     fireEvent.click(chip);
     expect(ask).toHaveBeenCalledTimes(2);
 
@@ -326,7 +313,6 @@ describe("AssistantBubble", () => {
       "/how-we-verify",
       expect.objectContaining({ conversationId: null, language: "fr" }),
     );
-    // The visitor's line appears at once, the field is cleared, the typing row shows.
     expect(screen.getByText("Comment signaler une boutique ?")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Posez votre question…" })).toHaveValue("");
     expect(screen.getByText("L'assistant écrit…")).toBeInTheDocument();
@@ -344,7 +330,6 @@ describe("AssistantBubble", () => {
     expect(screen.getByText(/Suggestion · modèle interne/)).toBeInTheDocument();
     expect(window.sessionStorage.getItem(CONVERSATION_STORAGE_KEY)).toBe("c1");
 
-    // Thumbs up.
     const up = screen.getByRole("button", { name: "Oui, utile" });
     expect(up).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(up);
@@ -355,7 +340,6 @@ describe("AssistantBubble", () => {
       "true",
     );
 
-    // A suggestion chip sends its text in the same thread.
     ask.mockResolvedValueOnce({
       ...ANSWER,
       message_id: "m2",
@@ -400,7 +384,6 @@ describe("AssistantBubble", () => {
     expect(ask).toHaveBeenCalledTimes(2);
     expect(ask).toHaveBeenLastCalledWith("Bonjour", "/how-we-verify", expect.anything());
     expect(await screen.findByText("Bonjour ! Comment puis-je aider ?")).toBeInTheDocument();
-    // The failed line was not duplicated.
     expect(screen.getAllByText("Bonjour")).toHaveLength(1);
   });
 

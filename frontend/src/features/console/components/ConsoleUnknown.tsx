@@ -2,7 +2,6 @@ import { useTranslations } from "next-intl";
 
 import type { ScanMode } from "../types";
 
-/** "Entrée non reconnue" (buyer) / "Entrez le numéro complet" (store). */
 export function ConsoleUnknown({ mode }: { mode: ScanMode }) {
   const t = useTranslations("console");
   return (

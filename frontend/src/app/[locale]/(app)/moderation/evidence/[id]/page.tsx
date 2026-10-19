@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * Modération › Preuves à masquer with one file open (a link to /moderation/evidence/<id> opens
- * it; the screen reads the id from the address, which it also changes while the moderator moves).
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);

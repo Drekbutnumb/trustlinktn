@@ -1,13 +1,3 @@
-"""Tickets, the author's side (build map section 7b, TKT-1, the API of TKT-2): the lists the ticket
-window is built from, "Lequel, exactement ?", sending a ticket, the author's list and thread, a
-follow-up, "read". Shapes: `ticket_schemas.py`. Logic: `app/services/tickets/`.
-
-A ticket is for the platform and the communities (anyone can report anyone or anything); a problem
-with an order is a dispute. The reported side never learns who wrote a ticket: no route lists the
-tickets about someone. A suspended account can still write to the moderators (to contest a
-decision). The staff side is in `admin_tickets.py`.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -76,7 +66,6 @@ async def suggest_ticket_targets(
     order conversations; delivery companies of its orders; public disputes it filed or follows
     (`personal_info`, by case number). Empty for "account" and "idea". A pasted link stays
     possible (`target_url`): a public dispute's page names that dispute.
-
     Errors: `422 invalid_subject`."""
     row = await session.get(TicketSubject, subject)
     if row is None or not row.active:
@@ -100,7 +89,6 @@ async def send_ticket(
     numbers are allowed in the text: only the moderators read a ticket. "Une info personnelle
     visible" (`personal_info`) names a public dispute by its id or by its public link
     (`target_url` = `.../disputes/TL-2026-0143`: no claim id is public).
-
     Errors: `422 invalid_subject`, `422 invalid_reason`, `422 reason_mismatch` (the reason is of
     another subject), `422 target_required` (which one? pick it or paste its link),
     `422 invalid_target` (it does not exist, is yours, this subject points at nothing, or the
@@ -123,7 +111,6 @@ async def list_my_tickets(
 ) -> TicketPage:
     """Signed in. Your tickets, newest first (`next_cursor` for the next page): number, subject,
     reason, status, what it is about, the platform's last answer and whether an answer is unread.
-
     Errors: `422 invalid_cursor`."""
     return await svc.page(user, cursor, limit)
 
@@ -134,7 +121,6 @@ async def get_my_ticket(
 ) -> TicketOut:
     """The author only: what you wrote, the proof files by name, the thread with the platform
     (follow-ups, oldest first) and the status history.
-
     Errors: `404 not_found` (unknown, or not yours)."""
     return await svc.get(user, ticket_id)
 
@@ -153,7 +139,6 @@ async def reply_to_my_ticket(
     session: DbSession,
 ) -> TicketMessageOut:
     """The author only, while the ticket is not handled.
-
     Errors: `404 not_found`, `409 ticket_handled`, `422 body_too_short`, `422 body_too_long`,
     `422 accusation_not_allowed`, `429 rate_limited` (`ticket_messages_per_day`)."""
     out = await svc.reply(user, ticket_id, body.body)
@@ -171,7 +156,6 @@ async def mark_my_ticket_read(
 ) -> Response:
     """The author opened the ticket: its answer and status notices are read (`unread_answer`
     becomes false).
-
     Errors: `404 not_found`."""
     await svc.mark_read(user, ticket_id)
     await session.commit()

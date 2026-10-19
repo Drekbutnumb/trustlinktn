@@ -1,9 +1,3 @@
-/**
- * The two radio groups of the profile (website profile/ChoiceCards.tsx and StoreKindTiles.tsx):
- * "Vous êtes" (Acheteur / Boutique) and, for a store, "Votre boutique a-t-elle déjà une page
- * ailleurs ?" (a page elsewhere / it starts here). On the phone: the kit's option rows in one
- * column (the website's neutral selected look, never red) with the icon in its tile.
- */
 import { View } from "react-native";
 
 import { OptionRow, Text } from "@/components/ui";

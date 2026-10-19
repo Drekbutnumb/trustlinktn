@@ -1,8 +1,3 @@
-/**
- * `@/lib/api`: the same names as the website's barrel (frontend/src/lib/api/index.ts), so feature
- * code reads the same on both. Most modules are synced from the website (scripts/sync-shared.mjs);
- * client.ts, refresh.ts and uploads.ts are the phone's own (tokens, files from the phone).
- */
 export * from "./auth";
 export * from "./client";
 export * from "./dev";

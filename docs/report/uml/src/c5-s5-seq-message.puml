@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Six lifelines: the API route and ConversationService are one controller.
 mainframe sd Write in a conversation (pay-first warning)
 autonumber
 

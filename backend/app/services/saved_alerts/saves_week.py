@@ -1,12 +1,3 @@
-"""Chez vous (SAV-4): how many times a verified store's own products were saved this week, and the
-week before (the band's change).
-
-Counts only, never who: the answer holds totals and a count per product, no account, no list of
-people (buyers are never listed or ranked). The week is the last 7 Tunis days, today included
-(`community/week.py`). A save of the store's own account is not counted. Only a verified store
-(`404 no_store`, `403 store_not_verified`).
-"""
-
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -42,8 +33,6 @@ async def saves_this_week(session: AsyncSession, user: User) -> StoreSavesWeekOu
         )
     ).all()
     cap = max(int(await get_setting(session, "saved_saves_week_products_max")), 0)
-    # The 7 Tunis days before this week, counted the same way: "+9" on the band is a difference
-    # of two counts, never who.
     before = start - timedelta(days=WEEK_DAYS)
     previous = await session.scalar(
         select(func.count(Reaction.id))

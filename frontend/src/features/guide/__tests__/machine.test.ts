@@ -31,7 +31,6 @@ function server(over: Partial<GuideServer> = {}): GuideServer {
 const loaded = (over: Partial<GuideServer> = {}): GuideState =>
   transition(INITIAL, { type: "loaded", server: server(over) })[0];
 
-/** Run events one after the other; the calls sent, in order. */
 function run(state: GuideState, ...events: GuideEvent[]) {
   const calls: unknown[] = [];
   for (const e of events) {
@@ -143,7 +142,6 @@ describe("the steps", () => {
   it("asks before quitting, and goes back to the step on 'Continuer'", () => {
     const quitting = run(touring(), { type: "quit" }).state;
     expect(quitting.view).toMatchObject({ kind: "tour", quitting: true });
-    // the steps wait while the question is asked
     expect(run(quitting, { type: "next" }).calls).toEqual([]);
     expect(run(quitting, { type: "stay" }).state.view).toMatchObject({ quitting: false });
     expect(run(quitting, { type: "later" })).toMatchObject({

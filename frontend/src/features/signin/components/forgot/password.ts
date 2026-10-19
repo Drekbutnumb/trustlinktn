@@ -1,13 +1,5 @@
-/**
- * Live rules of the new password (drawing "Un nouveau mot de passe"): the sign-up page's
- * rules, mirrored from the backend (backend/app/services/passwords.py). They only drive the
- * hints (red cross until met, strength bar); the server stays the judge and also checks the
- * nickname, which this screen does not know. Pure functions, no React.
- */
-
 export const PASSWORD_MIN = 8;
 
-/** The most common ones (the backend holds the full list and has the last word). */
 const COMMON_PASSWORDS = new Set([
   "12345678",
   "123456789",
@@ -49,11 +41,9 @@ export interface NewPasswordRule {
 export interface NewPasswordCheck {
   rules: NewPasswordRule[];
   allOk: boolean;
-  /** 0-100, the width of the strength bar (drawing npwScore). */
   score: number;
 }
 
-/** `phone`: the national digits of the account's number (typed in step 1). */
 export function checkNewPassword(password: string, phone: string): NewPasswordCheck {
   const lower = password.toLowerCase();
   const squash = lower.replace(/[^a-z0-9]/g, "");

@@ -36,7 +36,6 @@ export {
 } from "./sections";
 export type { ModHelp, ModKey, ModRefresh } from "./toolbar";
 
-/** One sub-tab of a section (its words come from the section's own feature). */
 export interface ModSub {
   id: string;
   label: string;
@@ -47,30 +46,17 @@ interface FrameProps {
   section: ModSection;
   children: React.ReactNode;
   titleExtra?: React.ReactNode;
-  /** The section's own parts: the row of sub-tabs under the job line (start side). */
   subs?: readonly ModSub[];
   sub?: string | null;
   onSub?: (id: string) => void;
-  /** The page's filter segment, first in the toolbar (40 px). */
   filter?: React.ReactNode;
-  /** "Actualiser" and its R key. */
   refresh?: ModRefresh;
-  /** The "?" popover: the page's keys and notes. */
   help?: ModHelp;
-  /** Other buttons of the toolbar (pages that draw their own; prefer filter / refresh / help). */
   actions?: React.ReactNode;
-  /** After the job line (e.g. "Lecture seule"). */
   intro?: React.ReactNode;
-  /** The page's own numbers for the tabs (the same meaning; nothing is asked twice). */
   counts?: ModCounts;
 }
 
-/**
- * The frame of every moderator page (no drawing yet: built like "Ma boutique" so it belongs): one
- * toolbar (the account lookup, the page's filter, "Actualiser" R, "?"), the sections as tabs in
- * four colour groups with what waits, the section's job line, its sub-tabs. Only staff get inside.
- * The content starts at the same height on every page.
- */
 export function ModerationFrame(props: FrameProps) {
   const t = useTranslations("shell.moderation");
   return (
@@ -137,7 +123,6 @@ function Inside({
   );
 }
 
-/** The sub-tabs on the start side; an empty row of the same height when the section has none. */
 function SubTabs({
   subs,
   sub,
@@ -179,7 +164,6 @@ function SubTabs({
   );
 }
 
-/** Which ends of a scrolling row hide something (physical sides, so RTL works). */
 function useEdges(ref: React.RefObject<HTMLElement | null>) {
   const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
@@ -209,10 +193,6 @@ function useEdges(ref: React.RefObject<HTMLElement | null>) {
 
 const FADE = "28px";
 
-/**
- * The sections as tabs (fit a 1440 px screen; narrower, the row scrolls and its hidden ends fade),
- * a red count where something waits for a moderator.
- */
 function Tabs({ section, counts }: { section: ModSection; counts: ModCounts }) {
   const t = useTranslations("shell.moderation");
   const nav = useRef<HTMLElement>(null);
@@ -285,10 +265,6 @@ function Tabs({ section, counts }: { section: ModSection; counts: ModCounts }) {
 
 type LookupState = "idle" | "busy" | "none" | "invalid" | "adminOnly" | "failed";
 
-/**
- * Open an account from the toolbar: by its id (everyone on staff), or by its phone number
- * (administrators; the number goes in the body, never in the address; the API logs the search).
- */
 function AccountLookup() {
   const t = useTranslations("shell.moderation");
   const router = useRouter();

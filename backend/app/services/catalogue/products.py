@@ -1,24 +1,3 @@
-"""The store's products (build map CAT-2, CAT-4, CAT-5; drawings `dashboard-desktop` Produits and
-the product window).
-
-A verified store keeps its catalogue here: a draft that autosaves field by field, a stock grid,
-photos (`photos.py`), then publishing. The category decides the form (`categories.form`), every
-list is a lookup table. Rules:
-- Only a verified store has products (`require_my_verified_store`); `404 not_found` for a product
-  of another store.
-- `PATCH` changes the fields sent and checks them all before it writes anything. The texts follow
-  the community rules (no phone number, no label word). Hashtags are kept as `hashtag_key` keys.
-- Status: draft -> published | scheduled | review (a sensitive category waits for a moderator,
-  `review.py`) -> published | refused; published <-> paused; any -> removed (soft). A refused
-  product can be edited and sent again.
-- Prices have three decimals. The price of a published product changes with a `price_changed`
-  event (the price history is real: nobody types an old price). A promotion is a lower price
-  until a date; a job ends it and one releases scheduled products (`maintenance.py`).
-- Stock lives on the cells of the grid; a cell that crosses 0 on a product that has been public
-  writes `sold_out` / `back_in_stock` (and the job `product.back_in_stock`).
-- Money never passes through the site: the price is what the buyer gives the delivery person.
-"""
-
 import json
 import re
 import uuid
@@ -104,35 +83,30 @@ from app.services.settings import get_setting
 from app.services.store_details import normalise_hashtag
 from app.services.store_today.rules import rules_of
 
-AXES_MAX = 3  # axes of one stock grid
+AXES_MAX = 3
 HASHTAG_MIN, HASHTAG_MAX = 2, 40
 FREE_VALUE_MAX = 40
 SIZE_GUIDE_CELL_MAX = 24
-NUMBER_DIGITS_MAX = 7  # a number line is never long enough to be a phone number
-RELEASE_MAX_DAYS = 365  # a scheduled release is at most a year away
+NUMBER_DIGITS_MAX = 7
+RELEASE_MAX_DAYS = 365
 PROMO_MAX_DAYS = 365
-CATEGORY_CHANGE_STATUSES = ("draft", "refused", "paused")  # the category is fixed once sent
+CATEGORY_CHANGE_STATUSES = ("draft", "refused", "paused")
 PUBLISHABLE_STATUSES = ("draft", "refused", "scheduled")
-SOLD_OUT = "sold_out"  # a filter of the list (and a count), not a status
+SOLD_OUT = "sold_out"
 PATCH_FIELDS = frozenset(ProductPatchIn.model_fields)
-DEFAULT_PREPARATION = "h24"  # a new product leaves within 24 hours
-# The delivery terms a product can say yes to, with the delivery mode each one needs.
+DEFAULT_PREPARATION = "h24"
 MODE_FIELDS = {"own_delivery": "own", "shop_pickup": "pickup"}
 
 
 def _clean(text: str | None) -> str:
-    """A text as stored: trimmed, without NUL characters (PostgreSQL refuses them in text)."""
     return (text or "").replace(chr(0), "").strip()
 
 
 def needs_review(product: Product, category: Category) -> bool:
-    """A sensitive category waits for a moderator before the first publication, and again after a
-    refusal; an approved product that is paused and resumed does not."""
     return category.sensitive and (product.reviewed_at is None or product.status == "refused")
 
 
 def expected_keys(product: Product) -> set[str]:
-    """The keys of a cell's options: the product's axes, plus `free` for its free option."""
     return set(product.option_axes) | ({FREE_KEY} if product.free_option else set())
 
 
@@ -146,10 +120,7 @@ class ProductService:
         self.presenter = presenter
 
     async def _store(self, user: User) -> MyStoreRef:
-        """The account's verified store (`404 no_store`, `403 store_not_verified`)."""
         return await require_my_verified_store(self.s, user)
-
-    # ---------- reading ----------
 
     async def list_products(
         self,
@@ -161,11 +132,10 @@ class ProductService:
         cursor: str | None,
         limit: int,
     ) -> ProductPage:
-        """The store's products, newest first (removed ones only when asked for by status)."""
         ref = await self._store(user)
         pid = ref.profile.id
         where = [Product.profile_id == pid]
-        if status == SOLD_OUT:  # not a status: every cell is at 0
+        if status == SOLD_OUT:
             where += [Product.status != "removed", Product.id.in_(self._sold_out(pid))]
         elif status:
             known = await self.s.get(ProductStatus, status)
@@ -223,7 +193,6 @@ class ProductService:
 
     @staticmethod
     def _sold_out(profile_id: uuid.UUID):
-        """The store's products that have cells and none with stock left (not removed ones)."""
         return (
             select(ProductVariant.product_id)
             .join(Product, Product.id == ProductVariant.product_id)
@@ -300,8 +269,7 @@ class ProductService:
         return await self.view(await owned_product(self.s, ref.profile.id, product_id))
 
     async def view(self, product: Product) -> ProductOut:
-        """A product as its store sees it: fields, grid, photos, what is missing, latest events."""
-        await self.s.refresh(product, ["created_at", "updated_at"])  # set by the database
+        await self.s.refresh(product, ["created_at", "updated_at"])
         readiness = await assess(self.s, product)
         low = int(await get_setting(self.s, "product_low_stock"))
         variants = await live_variants(self.s, product.id)
@@ -376,7 +344,6 @@ class ProductService:
     async def events(
         self, user: User, product_id: uuid.UUID, cursor: str | None, limit: int
     ) -> ProductEventPage:
-        """Everything that happened to the product, newest first (CAT-5)."""
         ref = await self._store(user)
         await owned_product(self.s, ref.profile.id, product_id)
         stmt = (
@@ -391,11 +358,7 @@ class ProductService:
         rows, next_cursor = cut(list(await self.s.scalars(stmt)), limit)
         return ProductEventPage(items=[event_out(e) for e in rows], next_cursor=next_cursor)
 
-    # ---------- writing ----------
-
     async def create(self, user: User, body: ProductCreateIn) -> ProductOut:
-        """A new draft in a category: the form's defaults (parcel size, warranty), then whatever
-        else was sent."""
         ref = await self._store(user)
         category = await self._category(body.category_code)
         product = Product(
@@ -434,7 +397,6 @@ class ProductService:
         return await self.view(product)
 
     async def update(self, user: User, product_id: uuid.UUID, body: ProductPatchIn) -> ProductOut:
-        """The fields sent, checked together, then written. Any status but removed."""
         ref = await self._store(user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -455,8 +417,6 @@ class ProductService:
         return await self.view(product)
 
     def _log_price_and_promo(self, product: Product, before: dict[str, Any]) -> None:
-        """The history of a product that has been public: the price it changed to, a promotion
-        that starts or stops."""
         if product.published_at is None:
             return
         now_price = money(product.price) if priced(product) else None
@@ -484,13 +444,9 @@ class ProductService:
         if new_promo is not None:
             log_promo_start(self.s, product)
 
-    # ---------- the stock grid ----------
-
     async def set_variants(
         self, user: User, product_id: uuid.UUID, cells: list[ProductVariantIn]
     ) -> ProductOut:
-        """Replaces the grid: a cell for each combination the store sells. Cells left out are
-        removed (kept in the history), the others change their stock."""
         ref = await self._store(user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -547,14 +503,12 @@ class ProductService:
         _, total = await stock_of(self.s, product.id)
         for options, old, new in crossings:
             log_stock_crossing(self.s, product, options, old, new, total)
-        product.updated_at = now  # the grid is part of the product
+        product.updated_at = now
         await refresh_completeness(self.s, product)
         await self.s.flush()
         return await self.view(product)
 
     async def _allowed_values(self, product: Product) -> dict[str, set[str]]:
-        """The values a cell may take for each key: the axis's active values, or the free
-        option's own."""
         allowed: dict[str, set[str]] = {}
         if product.option_axes:
             for axis, code in await self.s.execute(
@@ -569,8 +523,6 @@ class ProductService:
         return allowed
 
     async def _reconcile_variants(self, product: Product) -> None:
-        """The axes or the free option changed: cells that no longer fit the grid are removed
-        (the grid belongs to its axes; the store sends the new one with PUT …/variants)."""
         keys = expected_keys(product)
         allowed = await self._allowed_values(product)
         now = datetime.now(UTC)
@@ -581,13 +533,9 @@ class ProductService:
             if not fits:
                 v.removed_at = now
 
-    # ---------- status ----------
-
     async def publish(
         self, user: User, product_id: uuid.UUID, release_at: datetime | None
     ) -> ProductOut:
-        """Publishes: `published`, `scheduled` (a future `release_at`) or `review` (a sensitive
-        category waits for a moderator). `422 product_incomplete` lists what is missing."""
         ref = await self._store(user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -633,7 +581,6 @@ class ProductService:
         return category
 
     async def pause(self, user: User, product_id: uuid.UUID) -> ProductOut:
-        """Takes a published product off the Marché for now (its page and history stay)."""
         ref = await self._store(user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -645,7 +592,6 @@ class ProductService:
         return await self.view(product)
 
     async def resume(self, user: User, product_id: uuid.UUID) -> ProductOut:
-        """Puts a paused product back online (a sold-out one too: it shows as sold out)."""
         ref = await self._store(user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -665,7 +611,6 @@ class ProductService:
         return await self.view(product)
 
     async def delete(self, user: User, product_id: uuid.UUID) -> None:
-        """Soft delete: `removed_at`, status `removed`, an event. Nothing is erased."""
         ref = await self._store(user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         if product.status == "removed":
@@ -674,8 +619,6 @@ class ProductService:
         product.removed_at = datetime.now(UTC)
         log_event(self.s, product.id, "removed", {"by": "store"})
         await self.s.flush()
-
-    # ---------- the rules of each field ----------
 
     async def _category(self, code: str) -> Category:
         category = await self.s.get(Category, code)
@@ -708,20 +651,17 @@ class ProductService:
         return code
 
     async def _validated(self, product: Product, body: ProductPatchIn) -> dict[str, Any]:
-        """The new value of every column the body changes, normalised and checked, before any
-        of them is written (a refused field leaves the product as it was)."""
         sent = body.model_fields_set & PATCH_FIELDS
         limits = await settings_limits(self.s)
         now = datetime.now(UTC)
         values: dict[str, Any] = {}
-        texts: dict[str, str] = {}  # what the community rules read
-        where: dict[str, tuple[str, int | None]] = {}  # text key -> (field, index)
+        texts: dict[str, str] = {}
+        where: dict[str, tuple[str, int | None]] = {}
 
         def note(key: str, text: str | None, field: str, index: int | None = None) -> None:
             if text:
                 texts[key], where[key] = text, (field, index)
 
-        # category and kind
         if "category_code" in sent:
             if body.category_code is None:
                 raise ProductFieldError(
@@ -736,7 +676,7 @@ class ProductService:
                         code="category_locked",
                     )
                 values["category_code"] = category.code
-                values["reviewed_by"] = values["reviewed_at"] = None  # the check is the new one's
+                values["reviewed_by"] = values["reviewed_at"] = None
         category_code = values.get("category_code", product.category_code)
         if "type_code" in sent:
             values["type_code"] = await self._type(body.type_code, category_code)
@@ -745,7 +685,6 @@ class ProductService:
             if kind is None or kind.category_code != category_code:
                 values["type_code"] = None
 
-        # name and description
         if "name" in sent:
             name = _clean(body.name)
             if len(name) > limits["name_max"]:
@@ -769,7 +708,6 @@ class ProductService:
 
         self._money(product, body, sent, now, values)
 
-        # condition, warranty, parcel
         if "condition_code" in sent and body.condition_code != product.condition_code:
             values["condition_code"] = await self._code(
                 ProductCondition, body.condition_code, "condition_code", "condition_invalid"
@@ -787,7 +725,6 @@ class ProductService:
                 ParcelSize, body.parcel_size_code, "parcel_size_code", "parcel_size_invalid"
             )
 
-        # the grid's axes and the free option
         if "option_axes" in sent:
             axes = list(dict.fromkeys(body.option_axes or []))
             if len(axes) > AXES_MAX:
@@ -805,12 +742,11 @@ class ProductService:
                 for i, v in enumerate(free["values"]):
                     note(f"free_option.values[{i}]", v, "free_option", i)
 
-        # the sheet
         if "facts" in sent:
             values["facts"], kinds = await self._facts(body.facts or [])
             for i, item in enumerate(values["facts"]):
                 if item not in product.facts:
-                    if kinds[i] == "text":  # a number or a date is checked by its own form
+                    if kinds[i] == "text":
                         note(f"facts[{i}].value", item["value"], "facts", i)
                     if item["field"] is None:
                         note(f"facts[{i}].label", item["label"], "facts", i)
@@ -843,7 +779,6 @@ class ProductService:
 
         raw_tags = await self._hashtags(product, body, sent, values, limits)
 
-        # the community rules: one pass over every text that changed
         await self._guard(texts, where)
         if values.get("size_guide") and values["size_guide"] != product.size_guide:
             await self._guard_cells(values["size_guide"])
@@ -858,9 +793,6 @@ class ProductService:
     async def _terms(
         self, product: Product, body: ProductPatchIn, sent: set[str], values: dict[str, Any]
     ) -> None:
-        """The delivery terms: the preparation delay (a code of the lookup), free delivery and
-        exchange (`null` is off), and the store's own delivery and pick-up for this product (`null`
-        is as the store; `true` only while the store has that mode, `409 delivery_mode_off`)."""
         if "preparation_code" in sent:
             if body.preparation_code is None:
                 values["preparation_code"] = DEFAULT_PREPARATION
@@ -893,7 +825,6 @@ class ProductService:
         now: datetime,
         values: dict[str, Any],
     ) -> None:
-        """The price and the promotion (a lower price until a date)."""
         price = product.price
         if "price" in sent:
             if body.price is None:
@@ -914,7 +845,7 @@ class ProductService:
         promo_price, promo_ends = money(product.promo_price), product.promo_ends_at
         if "promo_price" in sent or "promo_ends_at" in sent:
             if "promo_price" in sent and body.promo_price is None:
-                promo_price = promo_ends = None  # the promotion is cleared
+                promo_price = promo_ends = None
             else:
                 if "promo_price" in sent:
                     promo_price = money(body.promo_price)
@@ -959,9 +890,6 @@ class ProductService:
         return {"name": name, "values": list(seen.values())}
 
     async def _facts(self, items: list[Any]) -> tuple[list[dict[str, Any]], list[str]]:
-        """The sheet: ready lines (label from the list, value checked by its kind) and the
-        store's own lines (label typed). Returns the lines and the kind of each (`text`, `number`,
-        `date`; an own line is text)."""
         fields = {
             f.code: f
             for f in await self.s.scalars(select(ProductField).where(ProductField.active.is_(True)))
@@ -1040,9 +968,6 @@ class ProductService:
         values: dict[str, Any],
         limits: dict[str, int],
     ) -> list[tuple[int, str]]:
-        """Hashtags as keys (`hashtag_key`: "#Lin", "kattan", "كتان" are one key). Returns the new
-        ones with the words they were typed as, for the community rules (a number glued to a word
-        is read before the key's letters change it)."""
         if "hashtags" not in sent:
             return []
         keys: list[str] = []
@@ -1072,7 +997,6 @@ class ProductService:
         return fresh
 
     async def _guard(self, texts: dict[str, str], where: dict[str, tuple[str, int | None]]) -> None:
-        """The community rules (no phone number, no label word) on the texts that changed."""
         if not texts:
             return
         try:
@@ -1085,7 +1009,6 @@ class ProductService:
             raise
 
     async def _guard_cells(self, guide: dict[str, Any]) -> None:
-        """A number glued in a size guide cell is a phone number too (cells are short words)."""
         words = [str(w) for w in await get_setting(self.s, "label_words")]
         for cell in [*guide["columns"], *(c for row in guide["rows"] for c in row)]:
             check = check_one_word(cell, words)
@@ -1093,14 +1016,10 @@ class ProductService:
                 raise ContentBlockedError(check, "size_guide")
 
 
-# ---------- shapes ----------
-
 _NUMBER = re.compile(r"^[+-]?\d+(?:[.,]\d+)?$")
 
 
 def _of_kind(kind: str, value: str) -> str:
-    """A ready line's value as stored: a number as a plain number (no more digits than a phone
-    number would hide), a date as ISO."""
     if kind == "number":
         if not _NUMBER.match(value) or sum(c.isdigit() for c in value) > NUMBER_DIGITS_MAX:
             raise ProductFieldError(
@@ -1134,12 +1053,7 @@ def event_out(e: ProductEvent) -> ProductEventOut:
     return ProductEventOut(id=e.id, kind=e.kind, data=dict(e.data), created_at=e.created_at)
 
 
-# ---------- the periodic jobs (`maintenance.py` runs them) ----------
-
-
 async def end_promotions(session: AsyncSession, now: datetime | None = None) -> int:
-    """A promotion whose end date came: the price goes back to the real one (`promo_ended` for a
-    product that had been public). Returns how many ended."""
     now = now or datetime.now(UTC)
     rows = list(
         await session.scalars(
@@ -1170,7 +1084,6 @@ async def end_promotions(session: AsyncSession, now: datetime | None = None) -> 
 
 
 async def release_scheduled(session: AsyncSession, now: datetime | None = None) -> int:
-    """A scheduled product whose day came goes online (`published`). Returns how many."""
     now = now or datetime.now(UTC)
     rows = list(
         await session.scalars(

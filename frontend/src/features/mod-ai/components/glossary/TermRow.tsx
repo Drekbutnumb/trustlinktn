@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import type { AiTerm } from "../../api";
 import { useCategoryName } from "../names";
 
-/** One word: as people write it → the canonical word, its meaning, category and state. */
 export function TermRow({
   x,
   open,

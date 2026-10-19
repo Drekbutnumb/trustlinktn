@@ -2,36 +2,14 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * PageHeader — the top of every inner screen (Mes réclamations, Carnet de commandes,
- * Modération…): an uppercase muted eyebrow with an optional red dot (the drawing's
- * live eyebrow / section eyebrows), a Space Grotesk title (30px desktop, 26px phone,
- * -0.03em), a muted description, and the actions on the end side (wrapping under
- * the title on a phone). `children` go below (tabs, filters, a search field).
- *
- *   <PageHeader
- *     eyebrow={t("eyebrow")} dot
- *     title={t("title")}
- *     description={t("description")}
- *     leading={<Button asChild variant="ghost" size="sm"><Link href="/">{t("common.actions.back")}</Link></Button>}
- *     actions={<Button>{t("newClaim")}</Button>}
- *   >
- *     <Tabs …/>
- *   </PageHeader>
- */
 export interface PageHeaderProps extends Omit<React.ComponentProps<"header">, "title"> {
   title: React.ReactNode;
   eyebrow?: React.ReactNode;
-  /** Red dot before the eyebrow (a live / current marker, like the drawing's "En direct"). */
   dot?: boolean;
   description?: React.ReactNode;
-  /** Something before the title block: a back link, an avatar, an icon box. */
   leading?: React.ReactNode;
-  /** Buttons on the end side. */
   actions?: React.ReactNode;
-  /** Heading level (default `h1`). */
   as?: "h1" | "h2" | "h3";
-  /** Tighter spacing for a section header inside a page. */
   size?: "md" | "sm";
 }
 

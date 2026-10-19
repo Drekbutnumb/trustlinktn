@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * "Modération › Identités": suggested links to decide and groups of identifiers (`?part=`
- * suggestions | groups, the opened suggestion in `?id=`, the opened group in `?cluster=`).
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

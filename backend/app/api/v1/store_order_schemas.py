@@ -1,8 +1,3 @@
-"""Shapes of the store's orders (build map ORD-5, ORD-6, ORD-7): the list, one order, the actions,
-the packing list, the logged display of the buyer's contact. Routes: `store_orders.py`. Logic:
-`app/services/market_orders/store.py`. The order book and the Marché orders come in one list; a book
-order has no buyer account, no lines (its `items` are shown as lines) and no photo."""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -20,7 +15,7 @@ Tab = Literal["all", "to_do", "on_the_way", "done"]
 
 
 class StoreOrderPhotoOut(BaseModel):
-    url: str  # short-lived
+    url: str
     thumb_url: str | None
 
 
@@ -31,12 +26,12 @@ class StoreOrderStatusNameOut(BaseModel):
 
 
 class StoreOrderBuyerOut(BaseModel):
-    nickname: str  # the buyer's public name; the phone stays closed (see POST …/contact)
+    nickname: str
 
 
 class StoreOrderLinesSummaryOut(BaseModel):
     first_name: str | None
-    count: int  # lines (products) in the order
+    count: int
     photo: StoreOrderPhotoOut | None
 
 
@@ -52,7 +47,7 @@ class StoreOrderItemOut(BaseModel):
     status: str
     status_name: StoreOrderStatusNameOut | None
     created_at: datetime
-    buyer: StoreOrderBuyerOut | None  # Marché orders only
+    buyer: StoreOrderBuyerOut | None
     buyer_phone_tail: str | None = Field(
         description="order book only: the last 3 digits of the number the store itself typed "
         "('client · …103'); never on a Marché order (its buyer is `buyer`)",
@@ -62,8 +57,6 @@ class StoreOrderItemOut(BaseModel):
     fee: Decimal | None
     expected_on: date | None
     next_action: NextAction | None
-    # Every move the store may make now: confirm, decline, ship, delivered, returned,
-    # not_picked_up, went_well.
     actions: list[str]
     confirm_by: datetime | None = Field(description="the order cancels itself after this")
     tracking_number: str | None
@@ -86,12 +79,12 @@ class StoreOrderCountsOut(BaseModel):
 class StoreOrderPageOut(BaseModel):
     items: list[StoreOrderItemOut]
     next_cursor: str | None
-    counts: StoreOrderCountsOut  # all the store's orders, whatever the tab or the search
+    counts: StoreOrderCountsOut
     to_collect: Decimal = Field(description="sum of the totals of the orders on the way (TND)")
 
 
 class StoreOrderLineOut(BaseModel):
-    id: uuid.UUID | None  # none for a book order's item
+    id: uuid.UUID | None
     product_id: uuid.UUID | None
     name: str
     options: dict[str, str]
@@ -104,10 +97,10 @@ class StoreOrderLineOut(BaseModel):
 class StoreOrderDeliveryOut(BaseModel):
     """What the delivery is; the buyer's address, name and numbers are not here (POST …/contact)."""
 
-    mode: str | None  # carrier | own | pickup
+    mode: str | None
     governorate: str | None
     city: str | None
-    note: str | None  # the buyer's word for the courier
+    note: str | None
     expected_on: date | None
 
 
@@ -115,7 +108,7 @@ class StoreOrderStepOut(BaseModel):
     status: str
     at: datetime
     note: str | None
-    auto: bool = False  # written by one of the store's automatic rules (auto-confirm)
+    auto: bool = False
 
 
 class StoreOrderTrackingOut(BaseModel):
@@ -131,17 +124,17 @@ class StoreOrderHowItWentOut(BaseModel):
     mine: bool | None
     theirs: bool | None
     shown: bool
-    auto: bool  # an unanswered side was filled in by the timer ("bien passé")
+    auto: bool
 
 
 class StoreOrderBuyerRecordOut(BaseModel):
     """Counts over the buyer's other orders, in every store: facts, never a mark or a rank."""
 
     orders_received: int
-    orders_returned: int  # returned, or refused at the door
+    orders_returned: int
     not_picked_up: int
-    went_well: int  # orders whose how-it-went answers are shown and the store's was "yes"
-    contested: int  # of the returned / refused / not picked up ones, those the buyer contested
+    went_well: int
+    contested: int
 
 
 class StoreOrderParcelPhotoOut(BaseModel):
@@ -150,13 +143,13 @@ class StoreOrderParcelPhotoOut(BaseModel):
     the order that a moderator approved makes it visible to her, like any evidence."""
 
     evidence_id: uuid.UUID
-    taken_at: datetime | None  # when the file was uploaded
+    taken_at: datetime | None
 
 
 class StoreOrderDetailOut(StoreOrderItemOut):
     lines: list[StoreOrderLineOut]
     delivery: StoreOrderDeliveryOut
-    steps: list[StoreOrderStepOut]  # every state change (and the store's own notes), oldest first
+    steps: list[StoreOrderStepOut]
     note: str | None = Field(description="the store's private note")
     receipt_number: str | None = Field(
         default=None,
@@ -172,14 +165,9 @@ class StoreOrderDetailOut(StoreOrderItemOut):
         description="the buyer's newest day of 'Je ne serai pas là' that the store has not "
         "answered yet: answer it with `PATCH .../expected` (null otherwise)",
     )
-    contact_open: bool  # the phone and the address may be displayed (each display is logged)
+    contact_open: bool
     contact_until: datetime | None
-    # Only once the order is confirmed and while the contact is open; each read is logged and the
-    # buyer sees it.
     buyer_record: StoreOrderBuyerRecordOut | None
-
-
-# ---------- actions ----------
 
 
 class StoreOrderDeclineIn(BaseModel):
@@ -219,7 +207,7 @@ class StoreOrderBulkIn(BaseModel):
 
 class StoreOrderSkippedOut(BaseModel):
     id: uuid.UUID
-    code: str  # not_found | invalid_transition | not_a_market_order
+    code: str
 
 
 class StoreOrderBulkOut(BaseModel):
@@ -233,9 +221,7 @@ class StoreOrderWentWellIn(BaseModel):
 
 class StoreOrderWentWellOut(BaseModel):
     order: StoreOrderItemOut
-    shown: bool  # both answers are in: they show now
-    # "No" only, while the contact is open: the seller-to-buyer claim pre-filled from the order
-    # (add the evidence, then POST /claims). The buyer's number in it is a logged display.
+    shown: bool
     claim_draft: ClaimDraftOut | None
 
 
@@ -245,12 +231,9 @@ class StoreOrderContactIn(BaseModel):
 
 class StoreOrderContactOut(BaseModel):
     field: Literal["phone", "address"]
-    value: str | None  # the confirmed number, or the address
-    recipient: str | None  # address: the name on the parcel
-    phone2: str | None  # phone: the second number for the courier
-
-
-# ---------- packing list ----------
+    value: str | None
+    recipient: str | None
+    phone2: str | None
 
 
 class StoreOrderPackingItemOut(BaseModel):
@@ -258,9 +241,9 @@ class StoreOrderPackingItemOut(BaseModel):
     name: str
     options: dict[str, str]
     quantity: int
-    orders: list[str]  # order references
+    orders: list[str]
     photo: StoreOrderPhotoOut | None
-    photo_asked: bool = False  # the store's rule `photo_before_ship`: a photo before it leaves
+    photo_asked: bool = False
 
 
 class StoreOrderPackingParcelOut(BaseModel):
@@ -278,11 +261,9 @@ class StoreOrderPackingOut(BaseModel):
     )
     orders_count: int
     units: int
-    truncated: bool  # more confirmed orders than `store_orders_packing_max`
-    photo_asked: bool = False  # the store's rule `photo_before_ship` is on
+    truncated: bool
+    photo_asked: bool = False
 
-
-# ---------- the Commandes board ----------
 
 BoardKey = Literal["to_confirm", "to_prepare", "with_carrier", "awaiting_buyer", "done"]
 BoardSource = Literal["market", "book"]
@@ -293,8 +274,8 @@ class StoreBoardWentWellOut(BaseModel):
     until both are in. `auto_on` is the day an unanswered side is filled in as "went well" by
     itself (null once both answers show)."""
 
-    buyer: bool | None  # "comme sur la photo ?": null until both answers show
-    store: bool | None  # the store's own answer
+    buyer: bool | None
+    store: bool | None
     auto_on: date | None
 
 
@@ -302,10 +283,10 @@ class StoreBoardRowOut(StoreOrderItemOut):
     """A card of the board: the order's row, plus what the card shows. No buyer record here (it is
     read only inside one confirmed order, and logged)."""
 
-    governorate: CodeNameOut | None  # null for a pickup or an order of the order book
+    governorate: CodeNameOut | None
     city: str | None
-    channel: CodeNameOut | None  # where an order of the order book was taken; null on the Marché
-    parcel_photo: bool  # the photo of the packed parcel is taken
+    channel: CodeNameOut | None
+    parcel_photo: bool
     has_note: bool = Field(
         default=False, description="the store wrote its private note on the order"
     )
@@ -316,9 +297,7 @@ class StoreBoardRowOut(StoreOrderItemOut):
 
 class StoreBoardColumnOut(BaseModel):
     key: BoardKey
-    count: (
-        int  # all the orders of the column (`done`: finished in the last days), not only the items
-    )
+    count: int
     items: list[StoreBoardRowOut]
 
 
@@ -331,10 +310,10 @@ class StoreBoardSourcesOut(BaseModel):
 class StoreBoardGovernorateOut(BaseModel):
     code: str
     name: Labels
-    n: int  # open orders to this governorate
+    n: int
 
 
 class StoreBoardOut(BaseModel):
-    columns: list[StoreBoardColumnOut]  # always the five, in this order
-    sources: StoreBoardSourcesOut  # the orders on the board, with the governorate filter applied
-    governorates: list[StoreBoardGovernorateOut]  # on the open orders (source filter applied)
+    columns: list[StoreBoardColumnOut]
+    sources: StoreBoardSourcesOut
+    governorates: list[StoreBoardGovernorateOut]

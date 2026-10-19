@@ -1,11 +1,3 @@
-/**
- * The "Code SMS" tab (the website's SmsTab): the "+216" box and the number typed as
- * `22 123 456`, "Recevoir le code" (`POST /auth/otp/request`), then "Code envoyé au +216 … ·
- * changer" and the six boxes, sent by themselves at the 6th digit (`POST /auth/otp/verify`). On
- * a phone the code fills itself from the SMS. A wrong code turns the boxes red with the attempts
- * left, too many tries ask for a new code, a number without an account is offered the sign-up.
- * The flow itself is the website's (`useCodeChallenge`, synced).
- */
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 
@@ -46,9 +38,7 @@ export function SmsTab({ onSignedIn, onDemoTarget }: SmsTabProps) {
       const tokens = await verifyOtp(phone, code);
       try {
         await getMe();
-      } catch {
-        // Signed in (the token is stored): the profile loads again with the next screen.
-      }
+      } catch {}
       signedIn.current(tokens?.deletion_cancelled === true);
     },
   });
@@ -117,7 +107,6 @@ function CodeStep({ challenge }: { challenge: CodeChallenge }) {
   const readOnly =
     s.codeState === "checking" || s.codeState === "ok" || s.codeState === "locked" || noAccount;
 
-  // The code is sent by itself: no button in the footer.
   useFooterAction(null);
 
   return (

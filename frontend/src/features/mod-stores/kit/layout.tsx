@@ -5,10 +5,6 @@ import { cn } from "@/lib/utils";
 
 import { ROW_ATTR } from "./hooks";
 
-/**
- * The queue's layout: on a desktop the list on the start side and the opened case beside it; on a
- * phone the list, then the case with a way back (`open` says which one shows).
- */
 export function SplitView({
   list,
   detail,
@@ -17,7 +13,6 @@ export function SplitView({
 }: {
   list: React.ReactNode;
   detail: React.ReactNode;
-  /** A case is opened by the URL (on a phone the list hides). */
   open: boolean;
   testId?: string;
 }) {
@@ -40,14 +35,12 @@ export function SplitView({
   );
 }
 
-/** The head of the list column: filters, search, what the list holds. */
 export function ListHead({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-2.5 border-b border-line2 px-3.5 pt-3.5 pb-3">{children}</div>
   );
 }
 
-/** The scrolling body of the list column. */
 export function ListBody({ children, label }: { children: React.ReactNode; label: string }) {
   return (
     <ul
@@ -60,7 +53,6 @@ export function ListBody({ children, label }: { children: React.ReactNode; label
   );
 }
 
-/** One row of a queue: a real button, focusable by J / K, marked when it is the open case. */
 export function QueueRow({
   id,
   open,
@@ -73,7 +65,6 @@ export function QueueRow({
   open: boolean;
   onOpen: (id: string) => void;
   children: React.ReactNode;
-  /** The colour of the start edge (a token var), e.g. the kind of the item. */
   edge?: string;
   muted?: boolean;
 }) {
@@ -108,7 +99,6 @@ export function QueueRow({
   );
 }
 
-/** Rows that wait while the list loads. */
 export function ListSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-3 p-3.5" aria-hidden>
@@ -125,7 +115,6 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-/** A case that waits for its answer. */
 export function CaseSkeleton() {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5" aria-hidden>
@@ -139,7 +128,6 @@ export function CaseSkeleton() {
   );
 }
 
-/** The case's card: the head (title, chips, ids) and the body. */
 export function CaseCard({
   head,
   children,
@@ -150,7 +138,6 @@ export function CaseCard({
 }: {
   head: React.ReactNode;
   children: React.ReactNode;
-  /** The `ActionBar` (sticky at the bottom of the card). */
   footer?: React.ReactNode;
   onBack?: () => void;
   backLabel: string;
@@ -181,10 +168,6 @@ export function CaseCard({
   );
 }
 
-/**
- * The decisions of a case, always in reach: sticks to the bottom of the screen while the case
- * scrolls (above the phone's tab bar).
- */
 export function ActionBar({
   children,
   hints,

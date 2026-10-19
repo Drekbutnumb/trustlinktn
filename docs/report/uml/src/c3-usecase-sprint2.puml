@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Ordering hints: hidden links keep the actors in reading order; secondary actor in the last column.
 left to right direction
 skinparam linetype polyline
 skinparam nodesep 26

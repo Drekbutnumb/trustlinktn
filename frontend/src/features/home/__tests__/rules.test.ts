@@ -5,12 +5,10 @@ import type { DisputeCard } from "../api";
 import { stepOf } from "../data";
 import { agoOf, dayKeyOf, groupByDay, subOf, tunisDay } from "../rules";
 
-// 2026-10-05 14:00 in Tunis (UTC+1).
 const NOW = new Date("2026-10-05T13:00:00Z");
 
 describe("days in Tunis", () => {
   it("counts the Tunisian calendar day, not UTC", () => {
-    // 23:30 UTC on the 4th is 00:30 on the 5th in Tunis.
     expect(tunisDay(new Date("2026-10-04T23:30:00Z"))).toBe("2026-10-05");
   });
 

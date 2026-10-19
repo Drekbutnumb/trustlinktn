@@ -11,10 +11,6 @@ import { badgesOf, isKnown, isLate, shortId, waitingSince, type BadgeTone } from
 import { useNow } from "../hooks";
 import { LateWord, useLabels, When } from "./bits";
 
-/**
- * A badge as an outline: the words stay in the text colour, the tone is only a dot or the icon's
- * colour (never a filled amber or green chip, never red).
- */
 const BADGE_ICON_TONE: Record<BadgeTone, string> = {
   neutral: "text-muted",
   strong: "text-text",
@@ -24,11 +20,6 @@ const BADGE_ICON_TONE: Record<BadgeTone, string> = {
   faint: "text-faint",
 };
 
-/**
- * One claim of a queue: its number, type and how long it waits (muted; only "en retard" in red),
- * its title, the facts of the filing, then the badges the API gives (fast-track, reused evidence,
- * label words found, failed checks...). Only the open row has the red edge.
- */
 export function QueueRow({
   item,
   stage,
@@ -73,7 +64,6 @@ export function QueueRow({
           <Mono className="shrink-0 text-[11px] leading-[16px] font-bold text-text">
             {c.case_number ?? shortId(c.id)}
           </Mono>
-          {/* the type wraps to a second line rather than being cut ("MAUVAISE TAILLE, CO…") */}
           <span className="min-w-0 flex-1 font-mono text-[10px] leading-[16px] tracking-[0.08em] [overflow-wrap:anywhere] text-faint uppercase">
             {type ?? t("list.unclassified")}
           </span>

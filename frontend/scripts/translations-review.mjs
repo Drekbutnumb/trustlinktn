@@ -1,9 +1,3 @@
-// Generates docs/translations-review.md from frontend/messages/{fr,ar,en}.json:
-// one table per namespace with FR | AR | EN and an "à vérifier" column for the Arabic lines to
-// check (hand-written notes in NOTES below + automatic flags). Run from frontend/:
-//   node scripts/translations-review.mjs [harmonize-log.json]
-// The optional log (key/before/after/reasons entries) lists Arabic lines that were rewritten for
-// consistency; they get a note too. Regenerate the document after every change of the catalogs.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +7,6 @@ const messagesDir = join(here, "..", "messages");
 const output = join(here, "..", "..", "docs", "translations-review.md");
 const locales = ["fr", "ar", "en"];
 
-/** Arabic lines the translator is less sure about: key -> what to check. */
 const NOTES = {
   "common.tagline": "ton : « تحقّق » (vérifie) ; alternative plus derja « ثبّت » comme le tampon",
   "common.meta.description": "noms des plateformes en arabe (فيسبوك، إنستغرام، تيك توك، تيّارة)",
@@ -51,7 +44,8 @@ const NOTES = {
   "console.report.replies.lateReply": "Contesté = « متنازَع عليه »",
   "console.report.replies.settled":
     "« réglé à l'amiable, par accord des deux parties » : accord de سُوّي avec le nombre (سُوّي / سُوّيا / سُوّيت)",
-  "console.report.replies.noReviewed": "« Aucun signalement examiné » = « لا تبليغات مُراجَعة بعد »",
+  "console.report.replies.noReviewed":
+    "« Aucun signalement examiné » = « لا تبليغات مُراجَعة بعد »",
   "console.report.replies.noReviewedText":
     "« Les réponses sont comptées sur les signalements examinés » = « تُحتسب الردود على … »",
   "console.report.settled":
@@ -123,7 +117,6 @@ for (const locale of locales) {
   flat[locale] = flatten(JSON.parse(readFileSync(join(messagesDir, `${locale}.json`), "utf8")));
 }
 const keys = [...new Set(locales.flatMap((l) => [...flat[l].keys()]))].sort((a, b) => {
-  // keep the fr.json order for the namespaces, alphabetical inside
   const na = a.split(".")[0];
   const nb = b.split(".")[0];
   if (na !== nb) return namespaceOrder(na) - namespaceOrder(nb);

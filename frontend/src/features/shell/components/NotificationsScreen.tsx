@@ -19,19 +19,10 @@ import { useFrame } from "./AppFrame";
 import { AppPage } from "./AppPage";
 import { NotificationRow } from "./NotificationRow";
 
-/** One page of the list (the API answers 1-100 per page, newest first). */
 const PAGE_SIZE = 30;
 
-/** The drawing's small label (".dp-k"): mono, spaced capitals. */
 const KICKER = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
 
-/**
- * Every notification ("Voir toutes les notifications" under the bell, the link of the e-mails and
- * of the phone's notices: build map 2.1, api map 5.2). No drawing of its own: the bell's rows
- * (home-desktop) on a page of the app frame, grouped by Tunisian day, newest first, "Charger plus"
- * for the older ones. A row opens what it is about and is marked read; "Tout marquer comme lu";
- * a link to Paramètres > Notifications, where she chooses what she receives. Only she sees it.
- */
 export function NotificationsScreen() {
   const t = useTranslations("shell.notificationsPage");
   return (
@@ -66,9 +57,7 @@ function Notifications() {
     try {
       await markNotificationRead(item.id);
       frame.reloadCounters();
-    } catch {
-      // It stays unread on the server: the next visit shows it so.
-    }
+    } catch {}
   };
 
   const readAll = async () => {

@@ -28,11 +28,6 @@ import { useKeys, useLoad, useNow, useQueryState } from "../hooks";
 import { ListRow, PickHint, SearchField, ShortcutBar, SplitView } from "../layout";
 import { JobDetail, JobStatusChip } from "./JobDetail";
 
-/**
- * Tâches de fond: the outbox (the background work queue). Filters with the counts of the
- * dashboard counters, the oldest waiting first with its age (amber, then red), a search by type;
- * the opened job (`?id=`) with its error and payload; retry with T (the next one opens).
- */
 export function JobsPart() {
   const t = useTranslations("modSystem.jobs");
   const q = useQueryState();

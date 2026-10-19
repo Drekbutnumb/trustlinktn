@@ -16,11 +16,6 @@ import {
 
 import { ErrorLine } from "./bits";
 
-/**
- * Before anything that changes what the platform does (activate a version, retrain, close an
- * alert): what will change, in words, then the button. The dialog stays open while the call runs
- * and shows the API's error in place.
- */
 export function ConfirmDialog({
   open,
   onOpenChange,

@@ -1,7 +1,3 @@
-"""A store's settings to test against (section 8b-2, ACC-8): an open verified store with its
-delivery, and helpers for the settings routes and the close flow (a code texted to the owner's own
-number). People and stores are invented."""
-
 import uuid
 
 from sqlalchemy import select
@@ -32,7 +28,6 @@ STORE = f"{API}/me/store"
 
 
 async def relax_sms_limits(session) -> None:
-    """The sign-up's SMS limits out of the way (tested with the sign-up)."""
     for key, value in {"otp_per_phone_10min": 50, "otp_per_phone_day": 100}.items():
         session.add(Setting(key=key, value=value))
     await session.commit()
@@ -49,7 +44,6 @@ async def patch_settings(api, headers, **body):
 
 
 async def owner_phone(session, user_id: uuid.UUID) -> str:
-    """The owner's own number (E.164): where the code of a closing goes."""
     user = await session.get_one(User, user_id)
     return await own_phone(session, get_crypto(), user)
 
@@ -59,7 +53,6 @@ async def start_close(api, headers):
 
 
 async def close_store(api, sms, headers, name: str = "Chic Store"):
-    """The whole closing: the code is asked for, read from the SMS and sent back with the name."""
     started = await start_close(api, headers)
     assert started.status_code == 200, started.text
     return await api.post(
@@ -74,7 +67,6 @@ async def close_store(api, sms, headers, name: str = "Chic Store"):
 
 
 async def changes(session, profile_id: uuid.UUID, *fields: str) -> list[StoreDetailChange]:
-    """The change log of a store (oldest first), only these fields when named."""
     stmt = select(StoreDetailChange).where(StoreDetailChange.profile_id == profile_id)
     if fields:
         stmt = stmt.where(StoreDetailChange.field.in_(fields))
@@ -82,7 +74,6 @@ async def changes(session, profile_id: uuid.UUID, *fields: str) -> list[StoreDet
 
 
 async def set_status(session, profile_id: uuid.UUID, status: str, **fields) -> None:
-    """Puts the store in a state directly (what a test is not about)."""
     details = await session.get_one(StoreDetails, profile_id, populate_existing=True)
     details.status = status
     for name, value in fields.items():

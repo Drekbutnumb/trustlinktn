@@ -76,7 +76,6 @@ const steps = (done: string[]): SetupStep[] =>
     skipped: false,
   }));
 
-/** An empty draft (the website hook's `draftOf(null)`), with changes. */
 function details(over: Partial<DetailsDraft> = {}): DetailsDraft {
   return {
     name: "",
@@ -98,7 +97,6 @@ function details(over: Partial<DetailsDraft> = {}): DetailsDraft {
   };
 }
 
-/** An empty delivery (the website hook's `deliveryDraftOf(null)`), with changes. */
 function delivery(over: Partial<DeliveryDraft> = {}): DeliveryDraft {
   return {
     ships_from: null,

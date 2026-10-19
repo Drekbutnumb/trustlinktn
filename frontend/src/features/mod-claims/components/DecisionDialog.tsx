@@ -50,7 +50,6 @@ import {
 } from "./DialogFields";
 import { ReasonField } from "./ReasonField";
 
-/** Every window of a decision (the bar's, plus hiding an entry and confirming a top tier). */
 export type DialogKind = Exclude<DecisionId, "note" | "ai_checks"> | "hide" | "confirm_tier";
 
 export interface DialogRequest {
@@ -60,7 +59,6 @@ export interface DialogRequest {
   score?: TargetScore;
 }
 
-/** The written text of each window (null = none): its limits are the API's. */
 const TEXT_OF: Record<DialogKind, TextKind | null> = {
   approve: "approve",
   final_confirm: "final_confirm",
@@ -73,7 +71,6 @@ const TEXT_OF: Record<DialogKind, TextKind | null> = {
   confirm_tier: null,
 };
 
-/** These cannot be undone from this page (a change goes through an appeal): the window says so. */
 const FINAL = new Set<DialogKind>([
   "approve",
   "final_confirm",
@@ -83,7 +80,6 @@ const FINAL = new Set<DialogKind>([
   "confirm_tier",
 ]);
 
-/** They take the claim out of the queue it was in: the next case opens after them. */
 const LEAVES = new Set<DialogKind>([
   "approve",
   "final_confirm",
@@ -92,12 +88,6 @@ const LEAVES = new Set<DialogKind>([
   "outcome",
 ]);
 
-/**
- * The window of one decision: what changes and who sees it, the fields the API needs (a written
- * reason picked from ready ones then edited, the outcome, the type, the target confirmation),
- * then one confirm button. Errors come from the API's envelope. The target confirmation is the
- * case's own (the decision bar's box): unticking it here unticks it there.
- */
 export function DecisionDialog({
   dialog,
   c,
@@ -108,7 +98,6 @@ export function DecisionDialog({
 }: {
   dialog: DialogRequest;
   c: ClaimCase;
-  /** The moderator confirms the reported number / store appears in the evidence. */
   targetOk: boolean;
   onTargetOk: (ok: boolean) => void;
   onClose: () => void;

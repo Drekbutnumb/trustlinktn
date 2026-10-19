@@ -18,18 +18,6 @@ export interface HeroProps
     Pick<ScanBoxProps, "onScan" | "idle" | "loading" | "inputId" | "autoFocus">,
     Pick<SignUpLineProps, "signUpHref" | "whyHref"> {}
 
-/**
- * The left column of the hero (drawing: live eyebrow, H1 with the self-drawing
- * underlines, Derja stamp, mode switch, paste box, helper, sign-up sentence).
- *
- * Renders inside the page's `<ScanModeProvider>` when there is one (so the scan
- * console can share the mode and the query), and provides its own otherwise.
- * The hero section itself (padding, watermark, the console beside it) belongs
- * to the landing page.
- *
- * The column is a size container (`@container`): the title scales with the
- * column's width so that it stays on two lines beside the console (HeroTitle).
- */
 export function Hero(props: HeroProps) {
   const shared = useOptionalScanMode();
   if (shared) return <HeroColumn {...props} />;

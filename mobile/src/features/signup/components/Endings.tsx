@@ -1,18 +1,3 @@
-/**
- * The ending of the sign-up (website profile/DoneStep.tsx and its three endings), from the
- * sign-up result:
- *
- * - a buyer: "Compte créé", what the account can do, the optional e-mail confirmation (masked
- *   address, "Renvoyer"), then back to where the reader came from (`?next=`) or "Mon espace";
- * - a store with a page elsewhere: "Vérifiez votre boutique", the TL code to paste in its bio
- *   (Copier, and the phone's "Ouvrir ma page"), "Vérifier maintenant" (our robot reads the public
- *   page), or a screenshot of the page from the phone's photos for a moderator;
- * - a store born here: "Confirmez votre e-mail", "J'ai ouvert le lien" reads the account again,
- *   then the store is verified on TrustLinkTN.
- *
- * "Plus tard" and "Continuer vers ma boutique" go to the set-up page, as on the website. The main
- * action of each ending sits in the screen's footer (`EndingFooter`).
- */
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -39,13 +24,11 @@ import { isolate, StatusBox, useForwardIcon } from "./parts";
 const go = (href: string) => router.replace(href as Href);
 const toSetup = () => go(ROUTES.setup);
 
-/** Which ending the result asks for. */
 function useEnding(): "buyer" | "store" | "native" | null {
   const { state } = useSignupFlow();
   const result = state.result;
   if (!result) return null;
   const kind = endingKind(result.accountType, result.storeKind);
-  // A store with a page whose challenge did not come back: the buyer's ending (website DoneStep).
   return kind === "store" && !result.storeChallenge ? "buyer" : kind;
 }
 
@@ -65,12 +48,9 @@ export function EndingFooter() {
   return null;
 }
 
-/** Two buttons side by side: the main one grows, the second keeps its size. */
 function Pair({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>{children}</View>;
 }
-
-/* ---------------------------------------------------------------- buyer */
 
 function BuyerEnding() {
   const t = useTranslations("signup.done.buyer");
@@ -93,7 +73,6 @@ function EmailBox({ email, emailSent }: { email: string; emailSent: boolean }) {
   const errorText = useErrorText();
   const { status, error, resend } = useEmailResend();
   const masked = maskEmail(email);
-  // A new link was just sent (or is on its way): no second one from this screen.
   const busy = status === "sending" || status === "sent";
   const mono = (chunks: ReactNode) => (
     <Text face="mono" size={13.5}>
@@ -179,8 +158,6 @@ function BuyerFooter() {
     </Pair>
   );
 }
-
-/* ---------------------------------------------------------------- store with a page */
 
 function StoreEnding() {
   const t = useTranslations("signup.done.store");
@@ -371,11 +348,6 @@ function StoreFooter() {
   );
 }
 
-/**
- * "Pas possible ? Importez une capture de votre page": a screenshot from the phone's photos. Once
- * picked, the row shows it back (thumbnail, name, size in plain words) with "Retirer" while it
- * goes up; "Continuer" then hands it to the moderators and goes on to the set-up page.
- */
 function ShotImport({ shot }: { shot: StoreShot }) {
   const t = useTranslations("signup.done.store.shot");
   const th = useTheme();
@@ -529,8 +501,6 @@ function ShotImport({ shot }: { shot: StoreShot }) {
   );
 }
 
-/* ---------------------------------------------------------------- store born here */
-
 function NativeStoreEnding() {
   const t = useTranslations("signup.done.native");
   const th = useTheme();
@@ -552,7 +522,6 @@ function NativeStoreEnding() {
       {chunks}
     </Text>
   );
-  // A new link was just sent (or is on its way): no second one from this screen.
   const resendBusy = resendStatus === "sending" || resendStatus === "sent";
 
   const notYet =
@@ -678,7 +647,6 @@ function NativeFooter() {
   );
 }
 
-/** The order cap from the server's settings (read once; no note until it answers). */
 function useNativeStoreLimits(): NativeStoreLimits | null {
   const [limits, setLimits] = useState<NativeStoreLimits | null>(null);
   useEffect(() => {
@@ -687,9 +655,7 @@ function useNativeStoreLimits(): NativeStoreLimits | null {
       .then((value) => {
         if (live) setLimits(value);
       })
-      .catch(() => {
-        /* the note is left out */
-      });
+      .catch(() => {});
     return () => {
       live = false;
     };

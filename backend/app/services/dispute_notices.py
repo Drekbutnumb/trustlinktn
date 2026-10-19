@@ -1,14 +1,3 @@
-"""Telling the followers of a public dispute that it moved (THR-5).
-
-Kept apart from the follow / unfollow service (dispute_follows.py) so the services where a dispute
-moves (thread entries, outcomes, the moderator's final review) can call it without importing the
-reading side. Written in the caller's transaction: no commit.
-
-At most one notice per dispute and follower in `dispute_moved_notice_hours` hours (setting); the
-payload has the case number and the kind of move (response | rebuttal | correction | outcome |
-verified), never a text: the follower reads the thread on the public page, masked.
-"""
-
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -20,9 +9,6 @@ from app.services.settings import get_setting
 
 
 async def notify_followers(session: AsyncSession, claim: Claim, move: str) -> int:
-    """A public dispute moved: tell its followers (`dispute.moved`), each at most once per
-    quiet period. Nothing for a dispute that is not public (private, pulled back, no case
-    number). Returns how many were told."""
     if (
         claim.case_number is None
         or claim.visibility != "public"

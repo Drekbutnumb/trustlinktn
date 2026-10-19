@@ -1,14 +1,3 @@
-"""Shared response models of the community API (posts, comments, media, authors), plus
-the shared request dependencies of the community routers (optional viewer, presenter).
-
-Used by community.py (core), community_feed.py (discovery) and community_moderation.py
-(safety). Build these models with app.services.community.present.Presenter (batch loads:
-authors, media URLs, viewer flags), never field by field in a route.
-
-Privacy: an author is a display name + badges, or a store (public entity). Never a phone
-number; a store's owner is never revealed.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -28,18 +17,12 @@ if TYPE_CHECKING:
     from app.services.community.present import Presenter
 
 
-# ---------- pages ----------
-
-
 class Page[T](BaseModel):
     """A page of a growing list. Pass next_cursor back as ?cursor= for the next page;
     null = no more items."""
 
     items: list[T]
     next_cursor: str | None = None
-
-
-# ---------- authors, stores, communities ----------
 
 
 class StoreRefOut(BaseModel):
@@ -49,8 +32,7 @@ class StoreRefOut(BaseModel):
     platform: str
     handle: str | None
     url: str
-    verified: bool  # ownership currently verified (badge "owner verified", never "trusted")
-    # How: "social" (a code on its page elsewhere) | "native" (born on TrustLinkTN, e-mail).
+    verified: bool
     verification_kind: Literal["social", "native"] | None = None
 
 
@@ -60,11 +42,8 @@ class AuthorOut(BaseModel):
 
     kind: Literal["user", "store"]
     display_name: str
-    user_id: uuid.UUID | None = None  # kind=user only; never set for a store
-    store: StoreRefOut | None = None  # kind=store only
-    # Facts about the account, e.g. "verified_store" (store authors), "verified_seller"
-    # (member who owns a verified store), "confirmed_buyer" (has a received order),
-    # "official_carrier" (official account of a delivery company).
+    user_id: uuid.UUID | None = None
+    store: StoreRefOut | None = None
     badges: list[str] = Field(default_factory=list)
 
 
@@ -97,7 +76,6 @@ class AnimateurOut(BaseModel):
 
 class CommunityViewerOut(BaseModel):
     following: bool = False
-    # The viewer animates this community: may pin / unpin and hide until a moderator decides.
     is_animateur: bool = False
 
 
@@ -107,28 +85,26 @@ class CommunityOut(BaseModel):
     name: str
     description: str
     category: str | None
-    icon: str | None  # icon name for the UI
+    icon: str | None
     member_count: int
     post_count: int
-    archived: bool  # read-only: no new posts
-    # A category community is tied to a product category: stores share their products here
-    # (COM-4). Null for the help communities.
+    archived: bool
     product_category_code: str | None = None
     created_at: datetime
     viewer: CommunityViewerOut
-    animateurs: list[AnimateurOut] = Field(default_factory=list)  # named by the team
+    animateurs: list[AnimateurOut] = Field(default_factory=list)
 
 
 class MentionOut(BaseModel):
     """A store named in the text (@handle or link), shown as a fact card (open it with
     the store lookup: POST /api/v1/lookup/store {"url": ...})."""
 
-    profile_id: uuid.UUID | None  # set for verified stores
+    profile_id: uuid.UUID | None
     platform: str
     handle: str | None
     url: str
     verified: bool
-    verification_kind: Literal["social", "native"] | None = None  # null: not verified
+    verification_kind: Literal["social", "native"] | None = None
 
 
 class MemberMentionOut(BaseModel):
@@ -139,17 +115,14 @@ class MemberMentionOut(BaseModel):
     nickname: str
 
 
-# ---------- media ----------
-
-
 class PhotoMatchOut(BaseModel):
     """Where else this exact photo was seen (store-post photos only)."""
 
     platform: str
     handle: str | None
     url: str
-    first_seen: date | None = None  # when we first saw / registered it there
-    match: str | None = None  # identical | same_photo | similar
+    first_seen: date | None = None
+    match: str | None = None
 
 
 class MediaFactsOut(BaseModel):
@@ -172,7 +145,6 @@ class MediaBoxOut(BaseModel):
 class MediaCheckOut(BaseModel):
     """What the automatic check found in a picture the member sent (only the member who sent it
     sees this, until it is attached; never in a public list).
-
     state: `ok` (nothing to hide), `flag` (a phone number, or what the setting
     `community_media_check_blocks` lists, is visible: mask it with `POST /media/{id}/mask` or
     send another picture; a flagged picture can't join a post or a reply), `masked` (hidden
@@ -186,14 +158,14 @@ class MediaCheckOut(BaseModel):
 
 class MediaOut(BaseModel):
     id: uuid.UUID
-    status: str  # pending_upload | ready | rejected
-    mime: str  # image/jpeg once ready (a clean copy), or application/pdf (a file in a reply)
-    url: str | None  # short-lived link (null until ready)
-    thumb_url: str | None  # max 480 px JPEG (null for a file)
+    status: str
+    mime: str
+    url: str | None
+    thumb_url: str | None
     width: int | None
     height: int | None
     facts: MediaFactsOut | None = None
-    check: MediaCheckOut | None = None  # the sender's own view while sending (see MediaCheckOut)
+    check: MediaCheckOut | None = None
 
 
 class MediaUploadOut(BaseModel):
@@ -205,9 +177,6 @@ class MediaUploadOut(BaseModel):
     method: str = "PUT"
     headers: dict[str, str]
     expires_in: int
-
-
-# ---------- posts ----------
 
 
 class PostCountsOut(BaseModel):
@@ -230,14 +199,14 @@ class PostViewerOut(BaseModel):
     saved: bool = False
     shared: bool = False
     is_author: bool = False
-    reported: bool = False  # already reported by the viewer: show "Reported", no button
-    following: bool = False  # the viewer follows this post: told about new replies (COM-6)
+    reported: bool = False
+    following: bool = False
 
 
 class PriceFactOut(BaseModel):
     """Store posts: price compared with similar store posts (only with enough of them)."""
 
-    below_similar_pct: int | None = None  # e.g. 60 = 60 % below the median
+    below_similar_pct: int | None = None
     similar_count: int | None = None
     median_price: Decimal | None = None
 
@@ -278,29 +247,27 @@ class PostCardOut(BaseModel):
 
     id: uuid.UUID
     community: CommunityRefOut
-    # discussion | question | store_post | shared_dispute | shared_product
-    # (GET /community/reference)
     kind: str
     title: str
     body_preview: str
     author: AuthorOut
-    media: list[MediaOut]  # first 4
+    media: list[MediaOut]
     media_count: int
-    price: Decimal | None = None  # store posts only
+    price: Decimal | None = None
     currency: str
     language: str | None
     mentions: list[MentionOut]
     counts: PostCountsOut
     viewer: PostViewerOut
     ai_facts: PostAiFactsOut | None = None
-    has_accepted_answer: bool  # question posts: the author marked an answer
-    shared_dispute: SharedDisputeOut | None = None  # kind shared_dispute only
-    shared_product: SharedProductOut | None = None  # kind shared_product only (COM-4)
-    pinned: bool = False  # pinned by the community's animateur: first in that community's feed
+    has_accepted_answer: bool
+    shared_dispute: SharedDisputeOut | None = None
+    shared_product: SharedProductOut | None = None
+    pinned: bool = False
     created_at: datetime
     edited_at: datetime | None
     last_activity_at: datetime
-    status: str  # visible | hidden | removed (non-visible only shown to the author/staff)
+    status: str
 
 
 class PostRefOut(BaseModel):
@@ -308,9 +275,6 @@ class PostRefOut(BaseModel):
     title: str
     kind: str
     community: CommunityRefOut
-
-
-# ---------- comments ----------
 
 
 class CommentCountsOut(BaseModel):
@@ -323,7 +287,7 @@ class CommentViewerOut(BaseModel):
     upvoted: bool = False
     helpful: bool = False
     is_author: bool = False
-    reported: bool = False  # already reported by the viewer
+    reported: bool = False
 
 
 class CommentOut(BaseModel):
@@ -333,25 +297,21 @@ class CommentOut(BaseModel):
     id: uuid.UUID
     post_id: uuid.UUID
     parent_id: uuid.UUID | None
-    depth: int  # 0 = top level; replies allowed up to depth 8
+    depth: int
     author: AuthorOut | None
     body: str
     media: list[MediaOut]
     counts: CommentCountsOut
     viewer: CommentViewerOut
     is_accepted: bool
-    mentions: list[MentionOut] = Field(default_factory=list)  # stores named (@handle or a link)
-    member_mentions: list[MemberMentionOut] = Field(default_factory=list)  # members named (@nick)
-    # Under a post that shares a dispute: `store` = the reported store's own reply (written as the
-    # store; a company: its official representatives'), pinned first; `reporter` = the post's author
-    # when they posted as the buyer. Null everywhere else.
+    mentions: list[MentionOut] = Field(default_factory=list)
+    member_mentions: list[MemberMentionOut] = Field(default_factory=list)
     dispute_side: Literal["reporter", "store"] | None = None
-    pinned: bool = False  # pinned under its post by the community's animateur (one per post)
+    pinned: bool = False
     created_at: datetime
     edited_at: datetime | None
     status: str
     replies: list["CommentOut"] = Field(default_factory=list)
-    # Visible direct replies not included here (open GET /comments/{id} to see them).
     more_replies: int = 0
 
 
@@ -366,18 +326,15 @@ class PostOut(PostCardOut):
 
     body: str
     accepted_comment_id: uuid.UUID | None
-    accepted_comment: CommentOut | None = None  # shown on top of question posts
-    removal_reason: str | None = None  # author/staff only, when removed or hidden
-
-
-# ---------- reactions ----------
+    accepted_comment: CommentOut | None = None
+    removal_reason: str | None = None
 
 
 class PostReactionsOut(BaseModel):
     post_id: uuid.UUID
     counts: PostCountsOut
     viewer: PostViewerOut
-    counted: bool  # this reaction counts in the ranking (see PostCountsOut)
+    counted: bool
 
 
 class CommentReactionsOut(BaseModel):
@@ -387,10 +344,6 @@ class CommentReactionsOut(BaseModel):
     counted: bool
 
 
-# ---------- shared dependencies (optional sign-in, presenter) ----------
-
-# Optional sign-in is shared by every public route that adapts to the reader
-# (app.api.deps); these names stay for the community routers.
 get_viewer = get_optional_user
 Viewer = OptionalUser
 
@@ -398,9 +351,7 @@ Viewer = OptionalUser
 def get_presenter(
     request: Request, session: DbSession, settings: AppSettings, viewer: Viewer
 ) -> "Presenter":
-    """Presenter for the current viewer. In a route:
-    `Pres = Annotated[Presenter, Depends(get_presenter)]`."""
-    from app.services.community.present import Presenter  # no import cycle
+    from app.services.community.present import Presenter
 
     return Presenter(
         session,

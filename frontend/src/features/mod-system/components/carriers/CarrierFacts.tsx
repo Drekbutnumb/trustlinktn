@@ -11,7 +11,6 @@ import type { PublicCarrier } from "../../api";
 import { Label } from "../common";
 import { useAppLabel } from "../lists/parts";
 
-/** The facts everyone sees about a delivery company: its state, the claims, the deliveries. */
 export function CarrierFacts({ facts }: { facts: PublicCarrier | null }) {
   const t = useTranslations("modSystem.carriers");
   const tiers = useTranslations("tiers");

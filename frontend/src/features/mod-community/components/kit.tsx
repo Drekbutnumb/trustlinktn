@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 
 import { AGE_CLASS, ageLevel, shortId, type DecisionDef } from "../data";
 
-/** The small heading of a block (as in "Ma boutique"): a tinted dot, mono capitals, a rule. */
 export function SectionLabel({
   children,
   trailing,
@@ -32,7 +31,6 @@ export function SectionLabel({
   );
 }
 
-/** Filter pills with their counts (as in the inbox and Messages). */
 export function FilterChips<T extends string>({
   items,
   value,
@@ -77,8 +75,6 @@ export function FilterChips<T extends string>({
   );
 }
 
-/** An id: short in mono, the whole id copied by the button. `labelled` says "Identifiant" before
- * it (a header; inside a facts list the row already names it). */
 export function CopyId({
   id,
   className,
@@ -115,7 +111,6 @@ export function CopyId({
   );
 }
 
-/** How long ago, coloured once it waits too long (thresholds in data.ts). */
 export function Age({
   since,
   now,
@@ -148,7 +143,6 @@ export function Age({
   );
 }
 
-/** A full date for the history lines. */
 export function useWhen() {
   const format = useFormatter();
   return (iso: string | null | undefined) =>
@@ -163,7 +157,6 @@ export function useWhen() {
       : "—";
 }
 
-/** The words of the codes this section's calls answer (the rest come from `errors.codes`). */
 export const SECTION_ERROR_CODES = [
   "own_content",
   "not_visible",
@@ -186,7 +179,6 @@ export const SECTION_ERROR_CODES = [
   "animateur_not_found",
 ] as const;
 
-/** An API error as one sentence: this section's words, else the app's, else a plain failure. */
 export function useErrorText() {
   const t = useTranslations("modCommunity.errors");
   const codes = useTranslations("errors.codes");
@@ -203,7 +195,6 @@ export function useErrorText() {
   };
 }
 
-/** An error in place of a list or a case: one line (403 = "réservé aux administrateurs"). */
 export function ErrorLine({
   error,
   adminOnly,
@@ -239,7 +230,6 @@ export function ErrorLine({
   );
 }
 
-/** The shortcuts under a list: each key in <Kbd>, then what it does. */
 export function ShortcutLegend({ items }: { items: { keys: readonly string[]; label: string }[] }) {
   const t = useTranslations("modCommunity.kit");
   return (
@@ -260,7 +250,6 @@ export function ShortcutLegend({ items }: { items: { keys: readonly string[]; la
   );
 }
 
-/** The search inside a loaded list ("/" focuses it). */
 export function ListSearch({
   value,
   onChange,
@@ -294,10 +283,6 @@ export function ListSearch({
   );
 }
 
-/**
- * The queue's two panes: the list on the start side, the open case on the other. On a phone,
- * the list, then the case alone (with its back link) once one is open.
- */
 export function SplitView({
   list,
   detail,
@@ -328,7 +313,6 @@ export function SplitView({
   );
 }
 
-/** The case pane with nothing chosen yet. */
 export function PickOne({ title, text }: { title: string; text: string }) {
   return (
     <EmptyState
@@ -343,7 +327,6 @@ export function PickOne({ title, text }: { title: string; text: string }) {
   );
 }
 
-/** The phone's way back from a case to its list. */
 export function BackToList({ onBack, label }: { onBack: () => void; label: string }) {
   return (
     <button
@@ -358,7 +341,6 @@ export function BackToList({ onBack, label }: { onBack: () => void; label: strin
   );
 }
 
-/** The sticky bar of a case: its decisions, each with its key (shown with <Kbd>). */
 export function ActionBar<Id extends string>({
   label,
   defs,
@@ -402,7 +384,6 @@ export function ActionBar<Id extends string>({
   );
 }
 
-/** A label / value cell of a facts strip (as in "Mes litiges"). */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 border-e border-line2 px-3 py-2 last:border-e-0">

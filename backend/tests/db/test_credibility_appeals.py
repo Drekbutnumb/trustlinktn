@@ -53,9 +53,6 @@ async def credibility(session, user_id):
     return round(row.score, 3), row.strikes
 
 
-# ---------- credibility ----------
-
-
 async def test_claim_that_held_up_raises_credibility(api, signup, mods, session, redis):
     (mod, _), _ = mods
     buyer, buyer_id = await signup(BUYER)
@@ -111,7 +108,7 @@ async def test_overturned_strike_lifts_the_automatic_suspension(api, signup, mod
     assert detail["appeal_until"] is not None and detail["appealed"] is False
     appeal_id = (await appeal(api, buyer, "claim_outcome", claim_id)).json()["id"]
     detail = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
-    assert detail["appealed"] is True and detail["target"] is None  # a phone number: never named
+    assert detail["appealed"] is True and detail["target"] is None
     r = await api.post(
         f"/api/v1/moderation/appeals/{appeal_id}/decision",
         json={"decision": "overturn", "reason": "Original file verified on the phone"},
@@ -149,9 +146,6 @@ async def test_low_credibility_reporter_not_established(api, signup, session):
     assert r.json()["visibility"] == "private"
 
 
-# ---------- appeals ----------
-
-
 async def appeal(api, headers, target_type, target_id):
     return await api.post(
         "/api/v1/appeals",
@@ -180,7 +174,6 @@ async def test_appeal_overturns_dismissal_and_reverses_penalty(api, signup, mods
         "already_appealed"
     )
 
-    # The moderator who decided can't review the appeal.
     assert (await api.get("/api/v1/moderation/appeals", headers=mod1)).json() == []
     r = await api.post(
         f"/api/v1/moderation/appeals/{appeal_id}/decision",
@@ -197,7 +190,7 @@ async def test_appeal_overturns_dismissal_and_reverses_penalty(api, signup, mods
     assert r.json()["status"] == "overturned"
     claim = await session.get(Claim, claim_id)
     await session.refresh(claim)
-    assert (claim.status, claim.outcome_code) == ("submitted", None)  # back to the queue
+    assert (claim.status, claim.outcome_code) == ("submitted", None)
     assert await credibility(session, buyer_id) == (0.5, 0)
     [mine] = (await api.get("/api/v1/me/appeals", headers=buyer)).json()
     assert mine["status"] == "overturned"
@@ -220,7 +213,6 @@ async def test_redecided_claim_counts_again_and_can_be_appealed_again(
     )
     assert await credibility(session, buyer_id) == (0.5, 0)
 
-    # Re-reviewed: the same outcome again costs credibility and a strike again.
     await dismiss(api, mod1, claim_id)
     assert await apply_claim_closed(session, redis, claim_id) == "applied"
     await session.commit()
@@ -231,7 +223,6 @@ async def test_redecided_claim_counts_again_and_can_be_appealed_again(
         "reversal:dismissed_manipulated",
         "dismissed_manipulated",
     ]
-    # ... and the new decision can be appealed again.
     r = await appeal(api, buyer, "claim_outcome", claim_id)
     assert r.status_code == 201, r.text
 
@@ -271,7 +262,7 @@ async def test_overturn_refused_when_the_reporter_refiled(api, signup, mods, ses
     buyer, _ = await signup(BUYER)
     old = await file(api, buyer, TARGETS[0])
     await dismiss(api, mod1, old, "dismissed_insufficient")
-    await file(api, buyer, TARGETS[0])  # allowed: the old one is closed
+    await file(api, buyer, TARGETS[0])
     appeal_id = (await appeal(api, buyer, "claim_outcome", old)).json()["id"]
     r = await api.post(
         f"/api/v1/moderation/appeals/{appeal_id}/decision",
@@ -289,7 +280,7 @@ async def test_appeal_rules(api, signup, mods, session):
     buyer, _ = await signup(BUYER)
     claim_id = await file(api, buyer, TARGETS[0])
     r = await appeal(api, buyer, "claim_outcome", claim_id)
-    assert r.json()["error"]["code"] == "not_appealable"  # no moderator decision yet
+    assert r.json()["error"]["code"] == "not_appealable"
 
     await dismiss(api, mod, claim_id, "dismissed_insufficient")
     stranger, _ = await signup(TARGETS[1])

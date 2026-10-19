@@ -9,7 +9,6 @@ import { str, type Any } from "./tabs/parts";
 import { PostsTab } from "./tabs/PostsTab";
 import { ProductsTab } from "./tabs/ProductsTab";
 
-/** The store's tabs after "Vitrine" (one file each under `tabs/`). */
 export function StoreTabs({
   tab,
   page,
@@ -23,13 +22,10 @@ export function StoreTabs({
   tab: Exclude<Tab, "showcase">;
   page: StorePage;
   q: string;
-  /** The store's owner, in her own view: "Ajouter un produit", "Écrire", her numbers, her tools. */
   owner?: boolean;
-  /** "Modifier": her words edited in place (À propos, retours). */
   editing?: boolean;
   layout?: Layout;
   onClearQ?: () => void;
-  /** The page changed (her words): read it again. */
   onSaved?: () => void;
 }) {
   const p = page as unknown as Any;

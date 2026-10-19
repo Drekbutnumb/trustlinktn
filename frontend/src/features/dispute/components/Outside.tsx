@@ -10,20 +10,13 @@ import { STATUS_TONE } from "../data";
 import styles from "../dispute.module.css";
 import type { StatusKey } from "../types";
 
-/** Another public dispute of the same store (`GET /public/stores/{slug}/disputes`). */
 export interface OtherDispute {
   href: string;
   title: string;
   status: StatusKey;
-  /** "sept. 2026 · réglé en 3 jours", already written by the page. */
   when: string;
 }
 
-/**
- * What a reader who is not a party sees under the thread (drawing "a reader who is not a party"):
- * no comments — a dispute is told with evidence — so the same problem is a claim of one's own; and
- * the store's other public disputes with its public level.
- */
 export function OutsideReader({
   fileHref,
   others,
@@ -33,10 +26,8 @@ export function OutsideReader({
 }: {
   fileHref: string;
   others: OtherDispute[];
-  /** The store's public level words ("Résolu à l'amiable"), or null when unknown. */
   level: string | null;
   reportHref: string | null;
-  /** The store's page here (`/stores/<slug>`), when it has one. */
   storeHref?: string | null;
 }) {
   const t = useTranslations("dispute");

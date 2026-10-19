@@ -1,8 +1,3 @@
-/**
- * The small pieces of the report (the website's `Block`, `Tile`, `BarRow`, `.count`, `.mark`,
- * `.link`, the watermark), in the theme's tokens. Kept in the feature: the kit has no "section card
- * with a mono label". The outlined chip (`.chip`) is the kit's.
- */
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -11,7 +6,6 @@ import { makeStyles, useTheme, type ThemeColors } from "@/theme";
 
 import { WATERMARK_REPEAT, ratio as shareOf } from "../data";
 
-/** "--tier-one" -> "tierOne" (the synced token names of `@/lib/tiers`). */
 export const tokenKey = (token: string) =>
   token
     .replace(/^--/, "")
@@ -60,7 +54,6 @@ const useStyles = makeStyles((t) => ({
   },
 }));
 
-/** A part of the report: a mono label, its Derja aside, a note or a link at the end, the content. */
 export function Block({
   k,
   sub,
@@ -69,9 +62,7 @@ export function Block({
   testID,
 }: {
   k: string;
-  /** The Derja question under the label (as drawn: "Chkoun 9al chnowa ?"). */
   sub?: string;
-  /** At the end of the label's row: a note ("comparées avec l'index") or a link ("Voir les avis ›"). */
   end?: ReactNode;
   children: ReactNode;
   testID?: string;
@@ -97,7 +88,6 @@ export function Block({
   );
 }
 
-/** A count and what it counts (and, for a private report, what the count means). */
 export function Tile({ v, l, m }: { v: string; l: string; m?: string }) {
   const s = useStyles();
   return (
@@ -117,7 +107,6 @@ export function Tile({ v, l, m }: { v: string; l: string; m?: string }) {
   );
 }
 
-/** Counts side by side, `columns` per row, every tile the same width. */
 export function TileGrid({
   tiles,
   columns = 2,
@@ -147,14 +136,12 @@ export function TileGrid({
   );
 }
 
-/** "{n} × {label}" chips (the website's `.count`): reports by type, by state, by outcome. */
 export function Counts({
   items,
   label,
   testID,
 }: {
   items: readonly { key: string; text: string }[];
-  /** What the chips count, for a screen reader. */
   label: string;
   testID?: string;
 }) {
@@ -177,7 +164,6 @@ export function Counts({
   );
 }
 
-/** A label, a bar for the share it stands for, the value (drawing: "RÉPONSES DE LA BOUTIQUE"). */
 export function BarRow({
   k,
   v,
@@ -218,7 +204,6 @@ export function BarRow({
   );
 }
 
-/** The square mark of a store (its initials) or of a number (an icon). */
 export function Mark({ text, icon, size = 54 }: { text?: string; icon?: IconName; size?: number }) {
   const s = useStyles();
   return (
@@ -238,7 +223,6 @@ export function Mark({ text, icon, size = 54 }: { text?: string; icon?: IconName
   );
 }
 
-/** An underlined text action ("Pourquoi ce niveau", "Revoir ›"), with a 44 px tap area. */
 export function TextAction({
   label,
   onPress,
@@ -268,10 +252,6 @@ export function TextAction({
   );
 }
 
-/**
- * "Propriétaire vérifié" in the store page's tag style (its "Vérifiée"): a neutral chip with the red
- * shield, so the same proof looks the same on both screens.
- */
 export function VerifiedTag({ label, testID }: { label: string; testID?: string }) {
   const t = useTheme();
   return (
@@ -299,7 +279,6 @@ export function VerifiedTag({ label, testID }: { label: string; testID?: string 
   );
 }
 
-/** One fact of the identity sheet: what, then its value. */
 export function Fact({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
   const s = useStyles();
   return (
@@ -314,7 +293,6 @@ export function Fact({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
   );
 }
 
-/** A dot-led line of "EN BREF". */
 export function Bullet({ children }: { children: string }) {
   const t = useTheme();
   return (
@@ -335,10 +313,6 @@ export function Bullet({ children }: { children: string }) {
   );
 }
 
-/**
- * The lookup's code and the reader's name, repeated over a private report (a leaked screenshot
- * traces back): faint, tilted, never in the way of a tap, never read aloud.
- */
 export function Watermark({ text }: { text: string }) {
   return (
     <View

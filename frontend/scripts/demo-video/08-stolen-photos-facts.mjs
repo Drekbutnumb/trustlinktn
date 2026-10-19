@@ -1,6 +1,3 @@
-// Scene 8: stolen photos and the store page's facts record (demo-script steps 6 and 34).
-// Personas: moderator, then chic_owner, then signed out. Read at run time: Chic's "photo used elsewhere" notification
-// (GET /me/notifications) -> the copied image -> the moderator's /images/{id}/similar -> the registered original's evidence id.
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {

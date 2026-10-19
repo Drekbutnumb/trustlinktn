@@ -1,9 +1,3 @@
-/**
- * The pieces of the assistant's chat (the website's AssistantMessages / AssistantComposer /
- * LogoMark), on the phone: bubbles, the answer with its action buttons, suggestion chips,
- * sources, the engine line with the thumbs, the typing row, the failed send, the help topics
- * and the composer. Tap targets are 44 px; a long press on an answer copies it.
- */
 import { useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -24,11 +18,6 @@ import {
 } from "../data";
 import type { AssistantReply, ChatError, HelpTopic, UserMessage } from "../types";
 
-/* ------------------------------------------------------------------ */
-/* The mark and the glyphs the kit has not got                          */
-/* ------------------------------------------------------------------ */
-
-/** The brand's two-links mark with the green "online" dot of the assistant's button. */
 export function LogoMark({ size = 22, online = false }: { size?: number; online?: boolean }) {
   const t = useTheme();
   return (
@@ -69,7 +58,6 @@ const GLYPHS = {
 
 export type GlyphName = keyof typeof GLYPHS;
 
-/** The website's lucide icons the kit's table has not got (thumbs, send, arrow up-right). */
 export function Glyph({
   name,
   size = 16,
@@ -100,10 +88,6 @@ export function Glyph({
     </View>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Bubbles                                                               */
-/* ------------------------------------------------------------------ */
 
 type BubbleLook = "assistant" | "user" | "note" | "error";
 
@@ -173,7 +157,6 @@ function BubbleText({ children, tone = "text" }: { children: ReactNode; tone?: "
   );
 }
 
-/** The greeting and the disclaimer under it ("Suggestion seulement : … ne juge personne"). */
 export function Greeting() {
   const t = useTranslations("assistant");
   return (
@@ -201,7 +184,6 @@ export function UserRow({ message }: { message: UserMessage }) {
   );
 }
 
-/** "L'assistant écrit…", "Reprise de la conversation…". */
 export function PendingRow({ text }: { text: string }) {
   const t = useTheme();
   return (
@@ -217,7 +199,6 @@ export function PendingRow({ text }: { text: string }) {
   );
 }
 
-/** The failed send and "Réessayer" (a 44 px target). */
 export function ErrorRow({ error, onRetry }: { error: ChatError; onRetry: () => void }) {
   const t = useTranslations("assistant");
   return (
@@ -243,7 +224,6 @@ export function ErrorRow({ error, onRetry }: { error: ChatError; onRetry: () => 
   );
 }
 
-/** "L'assistant n'est pas disponible pour le moment." */
 export function UnavailableRow() {
   const t = useTranslations("assistant");
   return (
@@ -253,13 +233,8 @@ export function UnavailableRow() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* One answer                                                            */
-/* ------------------------------------------------------------------ */
-
 export interface AnswerRowProps {
   message: AssistantReply;
-  /** A request runs: chips and thumbs ignore taps (they stay focusable, as on the website). */
   busy: boolean;
   context: ActionContext;
   onSuggestion: (text: string) => void;
@@ -268,11 +243,6 @@ export interface AnswerRowProps {
   onCopy: (text: string) => void;
 }
 
-/**
- * The text (a long press copies it), the action buttons (backend routes translated to the app's
- * screens or the website; a route without a page, or to a module that is off, shows none), the
- * suggestion chips, the sources and the engine line with the thumbs.
- */
 export function AnswerRow({
   message,
   busy,
@@ -400,7 +370,6 @@ export function AnswerRow({
   );
 }
 
-/** A question chip (a suggestion, a help topic): a tap sends it. */
 export function SuggestionChip({
   label,
   busy,
@@ -443,7 +412,6 @@ export function SuggestionChip({
   );
 }
 
-/** A thumb: 28 px as drawn, a 44 px touch zone. */
 function Thumb({
   glyph,
   label,
@@ -490,11 +458,6 @@ function Thumb({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Help topics (the empty chat)                                          */
-/* ------------------------------------------------------------------ */
-
-/** "Aide": the questions people ask most; a tap asks it. "Toutes les questions" opens the list. */
 export function TopicsBlock({
   topics,
   busy,
@@ -554,7 +517,6 @@ export function TopicsBlock({
   );
 }
 
-/** One topic of "Toutes les questions" (the title wraps; a tap asks it). */
 export function TopicRow({
   topic,
   busy,
@@ -595,14 +557,6 @@ export function TopicRow({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Composer                                                              */
-/* ------------------------------------------------------------------ */
-
-/**
- * One line + send, at the bottom of the screen above the keyboard: the keyboard's "send" sends,
- * the text is cleared at once and the field keeps the keyboard. Disabled while the module is off.
- */
 export function Composer({
   disabled,
   sending,

@@ -1,7 +1,3 @@
-"""The store's side of its orders (ORD-5, ORD-7): one list for the order book and the Marché orders,
-the tabs and counts, the moves of a store (confirm, decline, ship with a typed tracking, delivered,
-returned, not picked up), the private note, the bulk confirm and the packing list."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -37,9 +33,6 @@ async def world(session, signup, verified_stores) -> World:
     return await make_world(session, signup, verified_stores)
 
 
-# ---------- the gate ----------
-
-
 async def test_a_buyer_account_has_no_store_orders(api, signup):
     headers, _ = await signup("22900001")
     assert (await api.get(STORE, headers=headers)).status_code == 404
@@ -60,9 +53,6 @@ async def test_an_order_of_another_store_is_not_found(api, session, signup, veri
             path, headers=other.headers, **({"json": body} if body else {})
         )
         assert r.status_code == 404 and code(r) == "not_found", path
-
-
-# ---------- the list ----------
 
 
 async def test_the_list_sorts_orders_in_tabs_and_counts_them(api, session, world):
@@ -93,14 +83,13 @@ async def test_the_list_sorts_orders_in_tabs_and_counts_them(api, session, world
 
     page = await listing(api, w)
     assert page["counts"] == {"all": 8, "to_do": 4, "on_the_way": 2, "done": 2}
-    assert Decimal(page["to_collect"]) == Decimal("192.000")  # two parcels at 96.000
+    assert Decimal(page["to_collect"]) == Decimal("192.000")
     to_do = ids(await listing(api, w, tab="to_do"))
     way = ids(await listing(api, w, tab="on_the_way"))
     done = ids(await listing(api, w, tab="done"))
     assert to_do == {str(o.id) for o in (pending, confirmed, pickup, to_answer)}
     assert way == {str(o.id) for o in (shipped, waiting_buyer)}
     assert done == {str(o.id) for o in (cancelled, finished)}
-    # the tabs are exact: one tab per order, and the next action says why an order is "to do"
     by_id = {i["id"]: i for i in page["items"]}
     assert {i: by_id[i]["next_action"] for i in to_do} == {
         str(pending.id): "confirm",
@@ -109,7 +98,6 @@ async def test_the_list_sorts_orders_in_tabs_and_counts_them(api, session, world
         str(to_answer.id): "answer_how_it_went",
     }
     assert all(by_id[i]["next_action"] is None for i in way | done)
-    # the Python rules and the SQL tabs are the same rules
     for order in (
         await session.scalars(select(Order).execution_options(populate_existing=True))
     ).all():
@@ -129,7 +117,7 @@ async def test_a_list_item_says_what_the_store_needs(api, session, world):
     summary = item["lines_summary"]
     assert summary["first_name"] == "Robe lin beige" and summary["count"] == 2
     assert summary["photo"]["url"] and summary["photo"]["thumb_url"]
-    assert Decimal(item["total"]) == Decimal("274.000")  # 3 x 89 + 7 (the courier's fee)
+    assert Decimal(item["total"]) == Decimal("274.000")
     assert Decimal(item["fee"]) == Decimal("7.000")
     assert item["expected_on"] == order.expected_on.isoformat()
     assert item["next_action"] == "confirm" and item["actions"] == ["confirm", "decline"]
@@ -153,7 +141,7 @@ async def test_paging_and_search(api, session, world):
     assert len(second["items"]) == 1 and second["next_cursor"] is None
     seen = [i["id"] for i in first["items"] + second["items"]]
     assert len(set(seen)) == 3
-    assert first["counts"]["all"] == 3  # the counts do not depend on the page
+    assert first["counts"]["all"] == 3
     assert ids(await listing(api, w, q="chemise")) == {str(shirt.id)}
     assert ids(await listing(api, w, q="ORD-ROBE")) == {str(robe.id)}
     nick = (await session.get_one(User, w.buyer_id)).nickname
@@ -192,7 +180,7 @@ async def test_the_order_book_is_in_the_same_list(api, session, world):
     assert book["buyer"] is None and book["fee"] is None
     assert book["lines_summary"] == {"first_name": "Nike Air Max", "count": 1, "photo": None}
     assert Decimal(book["total"]) == Decimal("200.000")
-    assert book["next_action"] is None  # the buyer confirms it on WhatsApp
+    assert book["next_action"] is None
     found = await listing(api, w, q="air max")
     assert [i["source"] for i in found["items"]] == ["book"]
     detail = await api.get(f"{STORE}/{book['id']}", headers=w.shop.headers)
@@ -200,16 +188,12 @@ async def test_the_order_book_is_in_the_same_list(api, session, world):
     line = detail.json()["lines"][0]
     assert line["name"] == "Nike Air Max" and line["options"] == {"size": "42", "color": "noir"}
     assert line["quantity"] == 2 and Decimal(line["line_total"]) == Decimal("200.000")
-    # the same moves exist for it, but a Marché-only move answers clearly
     r = await api.post(f"{STORE}/{book['id']}/confirm", json={}, headers=w.shop.headers)
     assert r.status_code == 422 and code(r) == "not_a_market_order"
     r = await api.post(
         f"{STORE}/{book['id']}/ship", json={"tracking_number": "AR1"}, headers=w.shop.headers
     )
-    assert r.status_code == 400 and code(r) == "invalid_transition"  # not confirmed yet
-
-
-# ---------- the moves ----------
+    assert r.status_code == 400 and code(r) == "invalid_transition"
 
 
 async def test_confirm_tells_the_buyer_once(api, session, world):
@@ -241,7 +225,7 @@ async def test_decline_gives_the_stock_back_with_a_reason_code(api, session, wor
     assert (await listing(api, w, tab="done"))["counts"]["done"] == 1
     again = await act(api, w, order, "decline", {"reason": "out_of_stock"}, ok=False)
     assert code(again) == "invalid_transition"
-    assert await stock(session, w.product, M) == 30  # given back once
+    assert await stock(session, w.product, M) == 30
 
 
 async def test_ship_types_the_tracking(api, session, world):
@@ -267,7 +251,6 @@ async def test_ship_types_the_tracking(api, session, world):
         "carrier_code": "intigo",
         "carrier_name": "Intigo",
     }
-    # without a number is allowed: the store hands it over and types the number later or never
     other = await place(session, w, steps=("confirmed",))
     item = (await act(api, w, other, "ship")).json()
     assert item["status"] == "shipped" and item["tracking_number"] is None
@@ -296,7 +279,6 @@ async def test_delivered_opens_the_contact_window_and_asks_the_buyer(api, sessio
     assert row.delivered_at is not None
     assert abs(row.access_until - (row.delivered_at + timedelta(days=14))) < timedelta(seconds=5)
     assert await told(session, w.buyer_id, "order.delivered") == [{"order_id": str(shipped.id)}]
-    # a parcel not yet handed to the courier is not delivered; a pickup and an own delivery are
     carrier = await place(session, w, steps=("confirmed",))
     r = await act(api, w, carrier, "delivered", ok=False)
     assert r.status_code == 400 and code(r) == "invalid_transition"
@@ -321,7 +303,6 @@ async def test_returned_puts_the_stock_back_and_tells_the_buyer(api, session, wo
         select(OrderEvent).where(OrderEvent.order_id == order.id).order_by(OrderEvent.id.desc())
     )
     assert last.status == "returned" and last.note == "colis refusé, retour reçu"
-    # a delivered parcel can come back too
     delivered = await place(session, w, steps=("confirmed", "shipped", "delivered"))
     assert (await act(api, w, delivered, "returned")).json()["status"] == "returned"
     pending = await place(session, w)
@@ -362,7 +343,7 @@ async def test_the_private_note(api, session, world):
     assert detail["note"] == "rappeler jeudi"
     r = await api.put(f"{STORE}/{order.id}/note", json={"text": ""}, headers=w.shop.headers)
     assert (await api.get(f"{STORE}/{order.id}", headers=w.shop.headers)).json()["note"] is None
-    assert not await told(session, w.buyer_id, "order.confirmed")  # a note tells nobody
+    assert not await told(session, w.buyer_id, "order.confirmed")
 
 
 async def test_bulk_confirm_goes_through_and_names_the_skipped(
@@ -429,8 +410,8 @@ async def test_the_packing_list_groups_confirmed_orders(api, session, world):
         steps=("confirmed",),
         reference="ORD-PACK02",
     )
-    await place(session, w, (w.product, M, 5))  # pending: not to prepare yet
-    await place(session, w, (w.product, M, 5), steps=("confirmed", "shipped"))  # already gone
+    await place(session, w, (w.product, M, 5))
+    await place(session, w, (w.product, M, 5), steps=("confirmed", "shipped"))
     r = await api.get(f"{STORE}/packing", headers=w.shop.headers)
     assert r.status_code == 200, r.text
     packing = r.json()
@@ -482,4 +463,4 @@ async def test_the_search_takes_percent_and_underscore_literally(api, session, w
     await place(session, w, reference="ORD-ABXCD2")
     assert len(ids(await listing(api, w, q="%"))) == 0
     assert len(ids(await listing(api, w, q="AB_CD"))) == 1
-    assert len(ids(await listing(api, w, q="ab_cd"))) == 1  # the case does not matter
+    assert len(ids(await listing(api, w, q="ab_cd"))) == 1

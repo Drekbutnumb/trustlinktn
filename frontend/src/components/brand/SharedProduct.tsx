@@ -17,11 +17,6 @@ type Shared = components["schemas"]["SharedProductOut"];
 const productHref = (id: string, focus?: "thread") =>
   `${ROUTES.market}?p=${id}${focus ? `&focus=${focus}` : ""}`;
 
-/**
- * A product shared in a community post (drawing home-desktop, "pc-big" and "pc-mini"): a big card
- * with its photo, or a mini line. Today's price and stock (the card is read when the post is read);
- * "achat vérifié" when the writer bought it here; a product no longer for sale says so.
- */
 export function SharedProduct({ shared }: { shared: Shared }) {
   const t = useTranslations("common.product");
   const tiers = useTranslations("tiers");

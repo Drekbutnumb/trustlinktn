@@ -1,8 +1,5 @@
 @startuml
 !include ../style.iuml
-' Chapter 1, figure fig:c1-scrum-process: the Scrum cycle as it was followed in TrustLinkTN
-' (docs/build-plan.md sections 2 and 9, docs/HANDOFF.md section 13 "Done means", docs/project-context.md section 11).
-' Artifacts are drawn as artifacts, events as rectangles; one sprint is one turn of the cycle.
 skinparam defaultTextAlignment center
 skinparam artifact {
   BorderColor #000000

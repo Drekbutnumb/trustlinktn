@@ -14,7 +14,6 @@ import {
 
 import { DECISIONS, LIST_SHORTCUTS } from "../data";
 
-/** The keyboard of the page: the list's keys, then one key per decision (from data.ts). */
 export function HelpDialog({
   open,
   onOpenChange,

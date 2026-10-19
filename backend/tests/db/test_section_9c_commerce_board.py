@@ -1,8 +1,3 @@
-"""Section 9c, A7: the Commandes board (five columns: to confirm, to prepare, with the carrier,
-waiting for the buyer, done) and where an order of the order book was taken (the channel).
-Hard rules that bite: no buyer record on the board, a Marché buyer's phone never (the last 3 digits
-of a number the store itself typed, order book only), the other facts as the row says them."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -43,7 +38,6 @@ def refs(out: dict, key: str) -> list[str]:
 
 
 async def received(session, order: Order, ago: timedelta, **fields) -> Order:
-    """The buyer said "reçu" `ago` ago."""
     await session.execute(
         update(Order)
         .where(Order.id == order.id)
@@ -66,9 +60,6 @@ async def book_order(api, w: World, **extra) -> dict:
     return r.json()
 
 
-# ---------- the channel of an order of the order book ----------
-
-
 async def test_the_reference_lists_the_order_channels(api):
     r = await api.get(f"{API}/reference")
     assert r.status_code == 200
@@ -87,15 +78,13 @@ async def test_the_reference_lists_the_order_channels(api):
 
 async def test_an_order_of_the_book_says_where_it_was_taken(api, session, world):
     w = world
-    out = await book_order(api, w, channel_code="Instagram")  # any case, one code
+    out = await book_order(api, w, channel_code="Instagram")
     assert out["order"]["channel_code"] == "instagram"
     stored = await session.scalar(
         select(Order.channel_code).where(Order.reference == out["order"]["reference"])
     )
     assert stored == "instagram"
-    # it is optional
     assert (await book_order(api, w))["order"]["channel_code"] is None
-    # an unknown channel is refused, and nothing is recorded
     before = len((await session.scalars(select(Order.id))).all())
     r = await api.post(
         f"{API}/orders",
@@ -108,9 +97,6 @@ async def test_an_order_of_the_book_says_where_it_was_taken(api, session, world)
     )
     assert r.status_code == 422 and code(r) == "unknown_channel"
     assert len((await session.scalars(select(Order.id))).all()) == before
-
-
-# ---------- the board ----------
 
 
 async def test_the_board_sorts_the_orders_in_five_columns(api, session, world):
@@ -140,7 +126,6 @@ async def test_the_board_sorts_the_orders_in_five_columns(api, session, world):
     out = await board(api, w)
     assert [c["key"] for c in out["columns"]] == KEYS
     assert [column(out, k)["count"] for k in KEYS] == [3, 1, 1, 1, 3]
-    # what waits longest is on top; the book order came last
     assert refs(out, "to_confirm") == [
         pending_old.reference,
         pending_new.reference,
@@ -149,12 +134,10 @@ async def test_the_board_sorts_the_orders_in_five_columns(api, session, world):
     assert refs(out, "to_prepare") == [confirmed.reference]
     assert refs(out, "with_carrier") == [shipped.reference]
     assert refs(out, "awaiting_buyer") == [waiting.reference]
-    # finished: the newest first, the order that ended 40 days ago is not counted
     assert refs(out, "done") == [declined.reference, answered_b.reference, answered_a.reference]
     assert too_old.reference not in str(out)
     assert out["sources"] == {"all": 9, "market": 8, "book": 1}
 
-    # a card is the order's row plus what the card shows
     row = column(out, "to_prepare")["items"][0]
     assert row["governorate"]["code"] == "sfax" and row["governorate"]["name"]["fr"]
     assert row["city"] == "Ariana" and row["channel"] is None and row["parcel_photo"] is False
@@ -165,9 +148,8 @@ async def test_the_board_sorts_the_orders_in_five_columns(api, session, world):
     assert book_row["source"] == "book" and book_row["channel"]["code"] == "facebook"
     assert book_row["channel"]["name"]["fr"] == "Facebook" and book_row["governorate"] is None
     assert book_row["city"] == "Sfax" and book_row["buyer_phone_tail"] == "111"
-    assert book_row["buyer"] is None  # the buyer has no account
+    assert book_row["buyer"] is None
 
-    # how it went: the buyer's answer only once both show; the day it is said on its own
     done = {i["reference"]: i for i in column(out, "done")["items"]}
     auto = (answered_a.buyer_received_at + timedelta(days=7)).astimezone(TUNIS).date()
     assert done[answered_a.reference]["went_well"] == {
@@ -180,7 +162,7 @@ async def test_the_board_sorts_the_orders_in_five_columns(api, session, world):
         "store": True,
         "auto_on": None,
     }
-    assert done[declined.reference]["went_well"] is None  # nothing to answer: it never arrived
+    assert done[declined.reference]["went_well"] is None
 
 
 async def test_a_buyer_answer_stays_hidden_from_the_store_until_both_show(api, session, world):
@@ -190,7 +172,7 @@ async def test_a_buyer_answer_stays_hidden_from_the_store_until_both_show(api, s
         session,
         order,
         timedelta(days=1),
-        as_pictured=False,  # the buyer said "no": the store does not see it yet
+        as_pictured=False,
         store_went_well=True,
     )
     out = await board(api, w)
@@ -214,16 +196,13 @@ async def test_the_board_holds_no_buyer_record_and_no_marche_phone(api, session,
     text = str(out)
     for forbidden in ("buyer_record", "phone", "address", "recipient"):
         assert forbidden not in text.replace("buyer_phone_tail", ""), forbidden
-    assert (await session.scalars(select(OrderContactView))).all() == []  # nothing was read
+    assert (await session.scalars(select(OrderContactView))).all() == []
     market_rows = [i for c in out["columns"] for i in c["items"] if i["source"] == "market"]
     assert market_rows and all(r["buyer_phone_tail"] is None for r in market_rows)
-    # the buyer's nickname is the only name on a Marché card
     assert market_rows[0]["buyer"]["nickname"]
 
 
 async def test_the_tail_of_a_book_number_shows_on_the_order_and_the_list_too(api, session, world):
-    """The order page and the list name an order-book buyer like the board ("client · …111"):
-    the last 3 digits of the number the store typed; a Marché order never has them."""
     w = world
     market = await place(session, w, steps=("confirmed",))
     book = await book_order(api, w)
@@ -235,8 +214,6 @@ async def test_the_tail_of_a_book_number_shows_on_the_order_and_the_list_too(api
     rows = (await api.get(STORE, headers=w.shop.headers)).json()["items"]
     tails = {r["source"]: r["buyer_phone_tail"] for r in rows}
     assert tails == {"book": "111", "market": None}
-    # the tail is the number the store typed: the buyer's phone was never displayed (only the
-    # record of the Marché order's buyer was read, logged, when its page opened)
     views = (await session.scalars(select(OrderContactView))).all()
     assert [v.field for v in views] == ["record"]
 
@@ -265,15 +242,14 @@ async def test_the_parcel_photo_shows_as_a_flag_on_the_card(api, session, world)
 
 async def test_the_filters_and_the_facets(api, session, world):
     w = world
-    await place(session, w, created_ago=timedelta(hours=2))  # ariana
+    await place(session, w, created_ago=timedelta(hours=2))
     await place(session, w, steps=("confirmed",), governorate="sfax")
     await place(session, w, steps=("confirmed", "shipped"), governorate="sfax")
     await place(session, w, steps=("confirmed", "shipped"), governorate="tunis")
-    await place(session, w, steps=("declined",))  # finished: not in the governorates
+    await place(session, w, steps=("declined",))
     await book_order(api, w)
 
     out = await board(api, w)
-    # the open orders' governorates, the most orders first (then by code)
     assert [(g["code"], g["n"]) for g in out["governorates"]] == [
         ("sfax", 2),
         ("ariana", 1),
@@ -284,15 +260,15 @@ async def test_the_filters_and_the_facets(api, session, world):
 
     only_book = await board(api, w, source="book")
     assert [column(only_book, k)["count"] for k in KEYS] == [1, 0, 0, 0, 0]
-    assert only_book["sources"] == {"all": 6, "market": 5, "book": 1}  # the other filter only
-    assert only_book["governorates"] == []  # a book order has no governorate
+    assert only_book["sources"] == {"all": 6, "market": 5, "book": 1}
+    assert only_book["governorates"] == []
     only_market = await board(api, w, source="market")
     assert [column(only_market, k)["count"] for k in KEYS] == [1, 1, 2, 0, 1]
 
     sfax = await board(api, w, governorate="sfax")
     assert [column(sfax, k)["count"] for k in KEYS] == [0, 1, 1, 0, 0]
-    assert sfax["sources"] == {"all": 2, "market": 2, "book": 0}  # follows the governorate
-    assert len(sfax["governorates"]) == 3  # follows the source filter, not its own
+    assert sfax["sources"] == {"all": 2, "market": 2, "book": 0}
+    assert len(sfax["governorates"]) == 3
     both = await board(api, w, source="market", governorate="tunis")
     assert [column(both, k)["count"] for k in KEYS] == [0, 0, 1, 0, 0]
 
@@ -316,7 +292,6 @@ async def test_a_column_shows_at_most_its_setting_and_counts_them_all(api, sessi
     assert confirm["count"] == 4 and len(confirm["items"]) == 2
     done = column(out, "done")
     assert done["count"] == 4 and len(done["items"]) == 3
-    # the oldest are the ones shown first
     created = [i["created_at"] for i in confirm["items"]]
     assert created == sorted(created)
 
@@ -351,7 +326,6 @@ async def test_the_board_is_the_stores_own(api, session, signup, verified_stores
     assert r.status_code == 200
     assert [c["count"] for c in r.json()["columns"]] == [0, 0, 0, 0, 0]
     assert r.json()["sources"] == {"all": 0, "market": 0, "book": 0}
-    # a buyer has no store, a visitor no session
     headers, _ = await buyer(session, signup)
     r = await api.get(BOARD, headers=headers)
     assert r.status_code == 404 and code(r) == "no_store"

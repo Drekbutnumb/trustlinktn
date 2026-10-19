@@ -1,16 +1,3 @@
-"""Our own request budget per external AI provider, plus usage counters (Redis).
-
-The free quotas must never be exceeded (a provider that answers 429 in the middle of a
-demo is worse than one we skip on purpose): every request reserves one unit of the
-provider's per-minute and per-day budget first (settings `ai_provider_limits`). A
-provider that failed (429, 5xx, timeout, bad key) cools down for a while and is skipped.
-
-Counters (per UTC day, kept 8 days) feed the AI dashboard: calls, errors, budget skips
-per provider, cache hits and misses.
-
-Redis problems never break an AI request: the budget then allows the call (logged).
-"""
-
 import logging
 from datetime import UTC, datetime
 
@@ -27,13 +14,11 @@ _redis: Redis | None = None
 
 
 def use_redis(redis: Redis | None) -> None:
-    """Point the module at a given Redis (tests, worker). None = the default client."""
     global _redis
     _redis = redis
 
 
 def get_redis() -> Redis:
-    """The Redis client used when a caller doesn't pass one (created once, lazily)."""
     global _redis
     if _redis is None:
         _redis = create_redis()
@@ -65,7 +50,6 @@ def _stats_key(day: str) -> str:
 
 
 def as_limit(value: object) -> int | None:
-    """A budget number from the setting; anything else (missing, malformed) = no limit."""
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         return None
     try:
@@ -75,8 +59,6 @@ def as_limit(value: object) -> int | None:
 
 
 async def reserve(redis: Redis, provider: str, limits: dict | None) -> bool:
-    """Counts one request for `provider` if it stays within its per-minute and per-day
-    budget; otherwise counts nothing and returns False. No limits = allowed."""
     limits = limits if isinstance(limits, dict) else {}
     per_day, per_minute = as_limit(limits.get("per_day")), as_limit(limits.get("per_minute"))
     now = datetime.now(UTC)
@@ -91,7 +73,7 @@ async def reserve(redis: Redis, provider: str, limits: dict | None) -> bool:
         over = (per_day is not None and int(day_count) > per_day) or (
             per_minute is not None and int(minute_count) > per_minute
         )
-        if over:  # give the unit back: a refused request doesn't count
+        if over:
             async with redis.pipeline(transaction=True) as pipe:
                 pipe.decr(day_key)
                 pipe.decr(minute_key)
@@ -128,7 +110,6 @@ async def cooling_down(redis: Redis, provider: str) -> bool:
 
 
 async def record(redis: Redis, event: str, provider: str | None = None) -> None:
-    """Counts one usage event (see EVENTS) for today, per provider when given."""
     field = f"{event}:{provider}" if provider else event
     key = _stats_key(today())
     try:
@@ -141,7 +122,6 @@ async def record(redis: Redis, event: str, provider: str | None = None) -> None:
 
 
 async def usage(redis: Redis, day: str | None = None) -> dict[str, int]:
-    """Today's counters: {"call:gemini": 3, "error:groq": 1, "cache_hit": 5, ...}."""
     try:
         raw = await redis.hgetall(_stats_key(day or today()))
     except Exception:

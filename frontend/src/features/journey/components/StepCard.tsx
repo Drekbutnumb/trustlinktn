@@ -19,32 +19,14 @@ import { cn } from "@/lib/utils";
 import type { JourneyStep } from "../data";
 
 export interface StepCardProps extends Pick<JourneyStep, "id" | "accent"> {
-  /** Position in the list: sets the reveal delay (0.12 s per card, like tl-up2/3/4). */
   index: number;
-  /**
-   * The step's mini demo, rendered by `Journey` (a server component) and drawn at the top
-   * of the card. Plain props only (`id`, `accent`) come with it: the demo component itself
-   * is never a prop of this client component.
-   */
   children: React.ReactNode;
 }
 
 const strong = (chunks: React.ReactNode) => <b className="font-bold text-text">{chunks}</b>;
 
-/**
- * One step: a glass card (hover lift, cursor-following spotlight, gradient
- * border on the accent step) holding the mini demo, the title and the text.
- *
- * The card reveals itself when it scrolls into view (14 px rise, 0.5 s,
- * delayed by its index so a full row cascades like the drawing's
- * tl-up / tl-up2 / tl-up3 / tl-up4). On a phone, where the cards stack, each
- * one therefore plays when it appears instead of all at once. The `hidden` /
- * `show` variants propagate to the StaggerItem pieces of the demo, which start
- * together with their card (`delayChildren`).
- */
 export function StepCard({ id, accent, index, children }: StepCardProps) {
   const t = useTranslations("journey.steps");
-  // "Voie rapide ≥ {fastTrack} %": the setting of the moment (GET /reference)
   const thresholds = useThresholds();
   const reduced = usePrefersReducedMotion();
   const headingId = `journey-step-${id}`;

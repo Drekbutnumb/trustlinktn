@@ -27,30 +27,13 @@ import { CameraIcon } from "./parts";
 
 const COLUMNS = 3;
 
-/**
- * Step 3 · Les preuves (the website's part 3): what the picked type asks for (a tick per kind,
- * "Ajouter" sends a photo with that kind), the camera and the gallery for free files, "Choisir un
- * fichier" for a PDF (or a photo, a video) kept in the phone's files (the website's file input,
- * the same accepted types: `EVIDENCE_ACCEPT`), "Depuis mes preuves" (files kept in the proof
- * locker, the same evidence), the
- * thumbnails with their upload progress and masking state, the refused files with their reason. A
- * tap opens the proof: its zones, what it shows (its kind), "Masquer", "Retirer".
- */
-export function ProofsStep({
-  form,
-  onMask,
-}: {
-  form: ClaimForm;
-  /** Opens the masking screen of a proof (by its key). */
-  onMask: (key: string) => void;
-}) {
+export function ProofsStep({ form, onMask }: { form: ClaimForm; onMask: (key: string) => void }) {
   const t = useTranslations("claim");
   const tApp = useTranslations("app.claim");
   const tErr = useTranslations("errors");
   const theme = useTheme();
   const toast = useToast();
   const [openKey, setOpenKey] = useState<string | null>(null);
-  // "Ajouter" on a wanted row: where the photo comes from, sent with that row's kinds
   const [addFor, setAddFor] = useState<string[] | null>(null);
   const openIndex = form.proofs.findIndex((p) => p.key === openKey);
   const open = openIndex >= 0 ? form.proofs[openIndex] : null;
@@ -129,7 +112,6 @@ export function ProofsStep({
         hint={tApp("fileHint")}
         onPress={() => void add("file", null)}
       />
-      {/* "Depuis mes preuves": files kept in the proof locker, the same evidence (no re-upload) */}
       <FromLocker
         orderId={form.order?.id ?? null}
         exclude={form.proofs.map((p) => p.id).filter(Boolean)}
@@ -286,7 +268,6 @@ export function ProofsStep({
   );
 }
 
-/** One line of "CE QUI EST DEMANDÉ": the tick, the kinds, "requis" / "recommandé", "Ajouter". */
 function WantedLine({
   first,
   label,
@@ -351,7 +332,6 @@ function WantedLine({
   );
 }
 
-/** "capture.png n'a pas été ajoutée : format non accepté", dismissable. */
 function RefusedLine({
   file,
   limitsText,
@@ -395,7 +375,6 @@ function RefusedLine({
   );
 }
 
-/** A line with a red edge (the website's refused file). */
 function Notice2({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
@@ -454,7 +433,6 @@ function SourceButton({
   );
 }
 
-/** "Choisir un fichier": a slimmer line under the camera and the gallery (photos come first). */
 function FileButton({
   label,
   hint,
@@ -516,7 +494,6 @@ function ProofTile({
   proof: Proof;
   n: number;
   kindName: string;
-  /** Something personal is still to mask (never asked for a private report). */
   toMask: boolean;
   onOpen: () => void;
   onRemove: () => void;
@@ -525,13 +502,11 @@ function ProofTile({
   const tApp = useTranslations("app.claim");
   const theme = useTheme();
   const uploading = proof.status === "uploading";
-  // A draft's view link that no longer opens: the file's icon, as before it loaded.
   const [failed, setFailed] = useState<string | null>(null);
   const picture = proof.image && proof.uri !== failed ? proof.uri : null;
   const pct = Math.round(proof.ratio * 100);
   return (
     <View style={{ gap: 4 }}>
-      {/* the remove button sits beside the tile, never inside it (no button in a button) */}
       <View style={{ aspectRatio: 1 }}>
         <Pressable
           testID={`claim-proof-${n}`}
@@ -642,7 +617,6 @@ function ProofTile({
   );
 }
 
-/** The proof's line (the website's card): sending, masked, zones to mask, being read, nothing. */
 function StatusLine({ proof, toMask }: { proof: Proof; toMask: boolean }) {
   const t = useTranslations("claim.proofs");
   const s = proofStatus(proof);
@@ -655,10 +629,8 @@ function StatusLine({ proof, toMask }: { proof: Proof; toMask: boolean }) {
   );
 }
 
-/** The proof in full, with the zones proposed (dotted) or masked (filled). */
 function ProofView({ proof }: { proof: Proof }) {
   const theme = useTheme();
-  // A restored proof's size is known once its picture loaded: the zones need the true ratio.
   const [loaded, setLoaded] = useState<{ w: number; h: number } | null>(null);
   const ratio =
     proof.width && proof.height
@@ -695,7 +667,6 @@ function ProofView({ proof }: { proof: Proof }) {
           if (!proof.width || !proof.height) setLoaded({ w: e.source.width, h: e.source.height });
         }}
       />
-      {/* The zones are measured on the picture itself: physical left / top, also in Arabic. */}
       {zones.map((b, i) => (
         <View
           key={i}

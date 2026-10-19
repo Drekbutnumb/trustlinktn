@@ -1,12 +1,3 @@
-"""A verified store's products: the list, the product window's autosave, the stock grid, photos,
-publishing and the history (build map CAT-2…5). Shapes: `product_schemas.py`. Logic:
-`app/services/catalogue/` (products, photos). Which store: the account's own verified store
-(`app/services/my_store.py`), as every `/me/store/*` route.
-
-Errors every route can answer: `401`, `404 no_store`, `403 store_not_verified`, `404 not_found`
-(not a product of this store).
-"""
-
 import uuid
 from typing import Annotated
 
@@ -32,7 +23,7 @@ from app.services.community.present import Presenter
 
 router = APIRouter(prefix="/api/v1/me/store/products", tags=["my products"])
 
-Pres = Annotated[Presenter, Depends(get_presenter)]  # short-lived picture URLs
+Pres = Annotated[Presenter, Depends(get_presenter)]
 
 
 def get_products(session: DbSession, presenter: Pres) -> ProductService:
@@ -68,7 +59,6 @@ async def list_my_products(
 ) -> ProductPage:
     """The store's products, newest first, a page at a time (removed ones only with
     `status=removed`), with the counts of all its products (`counts`).
-
     Errors: `422 status_invalid`, `422 invalid_cursor`."""
     return await svc.list_products(
         user, status=status, category=category, q=q, cursor=cursor, limit=limit
@@ -81,7 +71,6 @@ async def create_my_product(
 ) -> ProductOut:
     """A draft in a category, with the form's defaults (parcel size, warranty); any other field
     of PATCH can come with it. Not online until published.
-
     Errors: `422 category_invalid`, `422 category_forbidden` (medicine, weapons, alcohol, tobacco,
     counterfeits, live animals), and every field error of PATCH."""
     out = await svc.create(user, body)
@@ -109,7 +98,6 @@ async def update_my_product(
     event; a promotion is `promo_price` + `promo_ends_at`. The category can change only while the
     product is a draft, refused or paused. Changing the axes or the free option drops the cells
     that no longer fit (send the grid again with `PUT …/variants`).
-
     Errors: `409 product_state_invalid` (removed), `409 category_locked`, `422 <field>_invalid`
     (`category_invalid`, `type_invalid`, `name_invalid`, `description_invalid`, `price_invalid`,
     `promo_invalid`, `condition_invalid`, `parcel_size_invalid`, `option_axes_invalid`,
@@ -146,7 +134,6 @@ async def set_my_product_variants(
     the product, plus `free` for its free option; `{}` for a product without options). Cells left
     out are removed. A cell that crosses 0 on a product that has been online writes `sold_out` or
     `back_in_stock`.
-
     Errors: `409 product_state_invalid` (removed), `422 variants_invalid` (a cell that does not use
     the product's axes, an unknown value, a combination twice, too many cells)."""
     out = await svc.set_variants(user, product_id, body.variants)
@@ -164,7 +151,6 @@ async def publish_my_product(
 ) -> ProductOut:
     """`published`; `scheduled` with a future `release_at` (a job puts it online on the day);
     `review` when the category is sensitive (Beauté, Alimentation: a moderator checks it first).
-
     Errors: `409 product_state_invalid` (only a draft, a refused or a scheduled product),
     `422 product_incomplete` (with `missing`: name, price, category, photo, stock, the form's
     needed lines such as brand), `422 category_forbidden`, `422 release_at_invalid`."""
@@ -178,7 +164,6 @@ async def pause_my_product(
     product_id: uuid.UUID, user: CurrentUser, svc: Products, session: DbSession
 ) -> ProductOut:
     """Takes a published product off the Marché for now.
-
     Errors: `409 product_state_invalid` (only a published product)."""
     out = await svc.pause(user, product_id)
     await session.commit()
@@ -191,7 +176,6 @@ async def resume_my_product(
 ) -> ProductOut:
     """A paused product goes back online (`review` if its category is sensitive and it was
     never approved).
-
     Errors: `409 product_state_invalid` (only a paused product), `422 product_incomplete`,
     `422 category_forbidden`."""
     out = await svc.resume(user, product_id)
@@ -213,7 +197,6 @@ async def add_my_product_photo(
     """Attaches a picture of mine (uploaded with `POST /media/uploads` and completed, not used
     anywhere yet) as the last photo. It joins the image index as the store's photo: when another
     store showed or registered it, the photo carries that fact (never a block).
-
     Errors: `422 media_invalid`, `422 media_flagged` (a phone number is visible: mask it first),
     `422 too_many_photos`, `409 product_state_invalid` (removed), `409 media_in_use` (the picture
     is on a review: a review's photo stays on the review)."""
@@ -235,7 +218,6 @@ async def order_my_product_photos(
     session: DbSession,
 ) -> ProductOut:
     """Every photo of the product, each once, in the new order (the first one is the cover).
-
     Errors: `422 photos_invalid`."""
     product = await photos.reorder(user, product_id, body.media_ids)
     out = await svc.view(product)
@@ -255,7 +237,6 @@ async def remove_my_product_photo(
     session: DbSession,
 ) -> ProductOut:
     """Detaches the photo. A product that is online, scheduled or in review keeps at least one.
-
     Errors: `404 media_not_found` (not a photo of this product), `422 product_incomplete`
     (the last photo of a product that is sent)."""
     product = await photos.remove(user, product_id, media_id)

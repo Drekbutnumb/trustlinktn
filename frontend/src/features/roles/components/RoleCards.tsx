@@ -9,15 +9,6 @@ import { RoleCard } from "./RoleCard";
 
 export type RoleCardsProps = ComponentProps<"section">;
 
-/**
- * The three role cards (Acheteurs, Boutiques, Livraison) of the landing page: the last
- * section of the drawing, before the footer.
- *
- * Desktop: the drawing's grid (3 columns, 20px gap, 64px side margins, top hairline, 56px above
- * and 44px below). Phone (the mobile drawing stops at the hero): one column with the 16px gutter.
- * Each card reveals on scroll, staggered by 0.12 s like the drawing's `tl-up` steps.
- * Pass `className` to change the margins when the page provides its own gutters.
- */
 export function RoleCards({ className, ...props }: RoleCardsProps) {
   const t = useTranslations("roles");
 

@@ -33,10 +33,8 @@ import { Stations } from "./Stations";
 import { SetupCard } from "./steps";
 import { VerificationWindow } from "./window";
 
-/** While the store's page is being read, how often the page asks again (api map 6.1: ~3 s). */
 const CHECK_POLL_MS = 3000;
 
-/** The page for a signed-in account only (a visitor goes to sign-in and comes back here). */
 export function SetupScreen() {
   const t = useTranslations("setup");
   return (
@@ -57,13 +55,6 @@ function Loading({ title }: { title: string }) {
   );
 }
 
-/**
- * The new-store page (`/setup`, drawing start-desktop, api map 6.1). Three stages on one line:
- * 1. verify: the locked hero, the locked tiles, the verification window;
- * 2. prepare: "Mise en route" (four steps) on the left, the live copy of the page on the right;
- * 3. open: the seal, the link to share, how a first order goes.
- * The page owns the data (`useStoreSetup`); the window and the set-up card are controlled parts.
- */
 export function SetupPage() {
   const t = useTranslations("setup");
   const setup = useStoreSetup();
@@ -77,13 +68,10 @@ export function SetupPage() {
   const { load, details, delivery, refresh, openStore } = setup;
   const state = load.status === "ready" ? load.store.verification.state : null;
 
-  /** After the window's last action: the account is now a verified store (menu, counters). */
   const afterVerified = useCallback(() => {
     setWindowOpen(false);
   }, []);
 
-  // Verified, however it happened (the window, a moderator, the e-mail in another tab): the
-  // frame's menu and badges follow (the account becomes a verified store).
   const meVerified = me.me?.verified_store === true;
   const reloadMe = me.reload;
   const reloadCounters = counters.reload;
@@ -93,8 +81,6 @@ export function SetupPage() {
     void reloadCounters().catch(() => undefined);
   }, [state, meVerified, reloadMe, reloadCounters]);
 
-  // The page is being read and the window is closed: the page follows the check by itself
-  // (the window polls on its own while it is open).
   useEffect(() => {
     if (state !== "checking" || windowOpen) return;
     const id = setInterval(() => void refresh().catch(() => undefined), CHECK_POLL_MS);
@@ -189,8 +175,6 @@ export function SetupPage() {
           {stage === 1 ? (
             <LockedView store={store} name={name} onVerify={() => setWindowOpen(true)} />
           ) : null}
-          {/* Mounted whatever the stage: once verified it shows its seal and the unlocked
-              actions, and "Passer à la mise en route" (onDone) closes it on the set-up. */}
           <VerificationWindow
             store={store}
             details={details}
@@ -258,7 +242,6 @@ export function SetupPage() {
   );
 }
 
-/** The open action's refusals the page words; anything else is a plain "try again". */
 function errorKey(code: string): "setupIncomplete" | "alreadyOpen" | "notVerified" | "generic" {
   if (code === "setup_incomplete") return "setupIncomplete";
   if (code === "already_open") return "alreadyOpen";

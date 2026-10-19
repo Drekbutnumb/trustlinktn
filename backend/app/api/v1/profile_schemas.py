@@ -1,12 +1,3 @@
-"""Response and request models of the buyer profile (build map ACC-1, ACC-2).
-
-A profile is reached by its nickname only: there is no list, no search and no suggestion of people.
-Public: a line about herself, a colour, since when, the confirmed facts (never the number), her
-posts, her reviews (always a verified purchase), her communities, the "utile" she received. No
-order, no parcel, no dispute. The record (facts over her orders) is private: she reads it, and a
-store reads it only inside an order confirmed with her, watermarked and logged.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -15,8 +6,6 @@ from pydantic import BaseModel, Field
 
 from app.api.v1.my_store_schemas import Labels
 from app.api.v1.review_schemas import ReviewShapeOut
-
-# ---------- the public profile ----------
 
 
 class ConfirmedOut(BaseModel):
@@ -73,9 +62,6 @@ class ViewedOrderOut(BaseModel):
     id: uuid.UUID
     reference: str
     status: str
-
-
-# ---------- the record (ACC-2) ----------
 
 
 class RecordAccountOut(BaseModel):
@@ -135,7 +121,6 @@ class RecordOut(BaseModel):
 class PublicProfileOut(ProfileCoreOut):
     kind: Literal["buyer"] = "buyer"
     viewer: ProfileViewerOut
-    # Only for a verified store with a confirmed order with this buyer (`?order_id=`), else null:
     record: RecordOut | None = None
     order: ViewedOrderOut | None = None
     watermark: str | None = Field(
@@ -155,8 +140,6 @@ class ProfileStoreAnswerOut(BaseModel):
 PublicProfileResponse = Annotated[
     PublicProfileOut | ProfileStoreAnswerOut, Field(discriminator="kind")
 ]
-
-# ---------- my profile ----------
 
 
 class SwitchesOut(BaseModel):
@@ -194,9 +177,6 @@ class MyProfileIn(BaseModel):
         default=None, max_length=32, description="a governorate code (GET /reference/stores)"
     )
     switches: SwitchesIn | None = None
-
-
-# ---------- the lists of a profile ----------
 
 
 class ReviewStoreOut(BaseModel):
@@ -238,9 +218,6 @@ class ProfileReviewOut(ReviewShapeOut):
 class ProfileReviewPageOut(BaseModel):
     items: list[ProfileReviewOut]
     next_cursor: str | None
-
-
-# ---------- who looked (ACC-2) ----------
 
 
 class RecordViewStoreOut(BaseModel):

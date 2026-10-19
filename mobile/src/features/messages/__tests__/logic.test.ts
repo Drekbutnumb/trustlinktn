@@ -63,7 +63,7 @@ describe("the website's rules, shared", () => {
   it("cuts the stream into Tunisian days", () => {
     const out = withDays([
       { type: "event", at: "2026-09-30T17:12:00Z" },
-      { type: "message", at: "2026-09-30T23:30:00Z" }, // already 1 October in Tunis
+      { type: "message", at: "2026-09-30T23:30:00Z" },
     ]);
     expect(out.map((x) => x.kind)).toEqual(["day", "item", "day", "item"]);
   });
@@ -110,7 +110,6 @@ describe("the composer", () => {
     const store = guardsOf("payez par D17 au 20 123 418", "store", true);
     expect(store.map((g) => g.key)).toEqual(["guardLabel", "guardNumberStore", "guardPayFirst"]);
     expect(store.map((g) => GUARD_TONE[g.tone])).toEqual(["redText", "warnText", "warnText"]);
-    // a buyer writing "D17" gets no pay-first hint: the warning is about a store asking
     expect(guardsOf("D17 ?", "buyer", false)).toEqual([]);
   });
 
@@ -125,7 +124,6 @@ describe("the composer", () => {
     expect(canSendDraft("", true, false, false)).toBe(true);
     expect(canSendDraft("bonjour", false, true, false)).toBe(false);
     expect(canSendDraft("bonjour", false, false, true)).toBe(false);
-    // a conversation the server said is closed takes nothing more
     expect(canSendDraft("bonjour", false, false, false, true)).toBe(false);
   });
 
@@ -175,7 +173,6 @@ describe("the box in the browser preview", () => {
     const ph = "Écrire au sujet de cette commande";
     expect(boxLines("", ph)).toBe(2);
     expect(composerHeight(boxLines("", ph) * 21)).toBe(62);
-    // once written, the words count
     expect(boxLines("Merci", ph)).toBe(1);
   });
 });
@@ -195,7 +192,6 @@ describe("the context sheet's product box", () => {
     expect(productLinks({ id: "p1", in_stock: true, published: false }, false)).toMatchObject({
       order: null,
     });
-    // published unknown counts as published, as on the website
     expect(productLinks({ id: "p1", in_stock: true }, false)).toMatchObject({
       order: "/products/p1",
     });
@@ -234,10 +230,8 @@ describe("the buyer's phone on the store's slip", () => {
   it("is grouped like the order page's once shown, never the raw E.164", () => {
     expect(contactPhone("+21623510102")).toBe("+216 23 510 102");
     expect(contactPhone("23510102")).toBe("+216 23 510 102");
-    // masked until "Afficher"
     expect(contactPhone(undefined)).toBe(PHONE_MASKED);
     expect(contactPhone("")).toBe(PHONE_MASKED);
-    // anything else is shown as the server gave it
     expect(contactPhone("+33612345678")).toBe("+33612345678");
   });
 });

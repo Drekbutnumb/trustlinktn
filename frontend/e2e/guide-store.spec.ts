@@ -1,8 +1,3 @@
-/**
- * "Visite guidée" in "Ma boutique" starts the store's chapter of the guide "Premiers pas". It moves the
- * guide of a persona other specs use, so it runs in the guide projects, after every other spec
- * (playwright.config.ts).
- */
 import {
   demo,
   expect,

@@ -1,16 +1,3 @@
-"""Query budget of the routes the demo leans on (built quickly, so watched here).
-
-One seed (the demo world), then each route is called as the persona who opens it in the demo while a
-SQLAlchemy `before_cursor_execute` listener counts the SQL statements and the clock times it. A
-table is printed. Environment: `QB_REPORT=<file>` writes it to a file too, `QB_VERBOSE=1` also lists
-the statements a route repeats, `QB_DUMP=<part of a route name>[|<another>]` lists every statement
-of those routes. The budget below is the ceiling per route: a new query per row inside a loop (an
-N+1) pushes a route over it and fails the test, naming the route.
-
-The session's identity map and settings cache are emptied before every call: a request starts with
-a fresh session.
-"""
-
 import os
 import re
 import time
@@ -24,22 +11,19 @@ from app.demo.seed import Seeder
 from app.services.settings import drop_settings_cache
 from app.storage import create_s3_client
 
-CHIC = "98 100 200"  # Chic Store's owner (the demo's busiest store)
-AMIRA = "22 510 101"  # a buyer with orders, follows, saves
+CHIC = "98 100 200"
+AMIRA = "22 510 101"
 
 
 @dataclass
 class Probe:
     name: str
-    path: str  # may hold {key}-style placeholders filled from `found`
-    who: str | None  # persona phone, None = signed out
+    path: str
+    who: str | None
     params: dict = field(default_factory=dict)
-    budget: int = 0  # statements of the first call (cold) at most
+    budget: int = 0
 
 
-# The budget is the statements measured after the fixes (the first call of a request, the settings
-# read once), with a little room: a route may grow by a query or two; one per row must never come
-# back. Lower it when a route gets cheaper.
 PROBES = [
     Probe("GET /me/store/orders/board", "/me/store/orders/board", CHIC, budget=30),
     Probe("GET /me/store/inbox", "/me/store/inbox", CHIC, budget=30),
@@ -66,7 +50,6 @@ PROBES = [
         budget=45,
     ),
     Probe("GET /feed?tab=for_you", "/feed", AMIRA, {"tab": "for_you", "limit": 20}, budget=45),
-    # +1 (2026-10-16): the page says whether the store has a business number to show on a click
     Probe("GET /public/stores/{slug} (signed out)", "/public/stores/chic-store", None, budget=57),
     Probe("GET /public/stores/{slug} (buyer)", "/public/stores/chic-store", AMIRA, budget=70),
     Probe(
@@ -79,8 +62,6 @@ PROBES = [
 
 
 class Counting:
-    """Counts the statements sent through an engine while `with` is open."""
-
     def __init__(self, engine):
         self.engine = engine
         self.statements: list[str] = []
@@ -101,7 +82,6 @@ def _write(path: str, report: str) -> None:
 
 
 def _shape(statement: str) -> str:
-    """A statement without its column list, to tell the repeated ones apart in the report."""
     text = re.sub(r"\s+", " ", statement).strip()
     table = re.search(r"FROM ([\w\.\"]+)", text)
     head = text[:7].upper()
@@ -118,11 +98,10 @@ async def test_query_budget_of_the_demo_routes(api, signup, session, redis, test
         tokens[phone], _ = await signup(phone)
 
     async def get(path, who, params=None):
-        session.expunge_all()  # a request opens a fresh session...
-        drop_settings_cache(session)  # ...that has not read the settings yet
+        session.expunge_all()
+        drop_settings_cache(session)
         return await api.get(f"/api/v1{path}", params=params, headers=tokens[who])
 
-    # what the probes need to find first: the subject of the week, one thread of each kind
     r = await get("/communities/subjects", None)
     assert r.status_code == 200 and r.json(), r.text
     found = {"subject": r.json()[0]["key"]}
@@ -133,7 +112,7 @@ async def test_query_budget_of_the_demo_routes(api, signup, session, redis, test
     assert {"conversation", "comment", "review"} <= set(found), sorted(found)
 
     rows, repeated = [], {}
-    dump = [x for x in os.environ.get("QB_DUMP", "").split("|") if x]  # parts of route names
+    dump = [x for x in os.environ.get("QB_DUMP", "").split("|") if x]
     lines_dump = []
     for probe in PROBES:
         path = probe.path.format(**found)
@@ -185,7 +164,6 @@ async def test_query_budget_of_the_demo_routes(api, signup, session, redis, test
 
 
 async def _batched_answers_are_the_one_by_one_answers(session):
-    """The batched versions the budget leans on answer exactly what the one-by-one ones do."""
     from app.models.identity import Profile
     from app.models.images import Image
     from app.services.conversations.reply_time import reply_hours, reply_hours_many

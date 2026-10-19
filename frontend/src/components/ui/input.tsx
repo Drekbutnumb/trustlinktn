@@ -3,12 +3,6 @@ import * as React from "react";
 
 import { cn, focusRingInset } from "@/lib/utils";
 
-/**
- * Input — two variants from the drawing:
- * `scanner`: 60px, JetBrains Mono 16px, room for the `Ctrl + V` hint (trailing slot);
- * `default`: 44px, IBM Plex Sans 15px.
- * Error state = `invalid` (sets `aria-invalid`, red-line border, red halo on focus).
- */
 export const inputVariants = cva(
   [
     "peer w-full min-w-0 rounded-md border border-line bg-input text-text",
@@ -47,13 +41,9 @@ export interface InputProps
   extends
     Omit<React.ComponentProps<"input">, "size">,
     Pick<VariantProps<typeof inputVariants>, "variant"> {
-  /** Error state: `aria-invalid` + red border. */
   invalid?: boolean;
-  /** Decorative slot at the start (icon). */
   leading?: React.ReactNode;
-  /** Decorative slot at the end (keyboard hint, unit). */
   trailing?: React.ReactNode;
-  /** Class for the relative wrapper (the wrapper exists so overlays can be positioned over the field). */
   wrapperClassName?: string;
 }
 

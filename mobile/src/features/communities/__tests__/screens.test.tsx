@@ -1,11 +1,3 @@
-/**
- * The communities' new parts with the app's words (the website's FeedCard / composer tests, on the
- * phone): a feed card's "…" sheet for a reader ("Pas intéressé" and its "Annuler") and for its author
- * ("Supprimer", asked first), a shared dispute with the poster's role, the "modifié" mark, a store
- * mention; the composer's store mode ("Publier en tant que …", what is left today) and a "Litige"
- * link that is not hers; her communities then "À découvrir" in one row, the feed's "Filtrer" sheet
- * and the chips of what is on.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
@@ -223,7 +215,6 @@ describe("a feed card's menu", () => {
     expect(screen.getByText("TL-2026-0143")).toBeTruthy();
     expect(screen.getByText("@chicstore")).toBeTruthy();
     expect(screen.getByText("facebook · propriétaire vérifié")).toBeTruthy();
-    // no menu for a guest
     expect(screen.queryByTestId("post-card-menu")).toBeNull();
   });
 });
@@ -319,7 +310,6 @@ describe("the communities row and the feed's filters", () => {
     await waitFor(() => expect(screen.getByText("#Livraison")).toBeTruthy());
     expect(screen.getByText("VOS COMMUNAUTÉS")).toBeTruthy();
     expect(screen.getByText("#Mode")).toBeTruthy();
-    // after hers, a community to join says so on its card, in the same small label
     expect(screen.getByText("À découvrir")).toBeTruthy();
     expect(screen.getAllByTestId("pulse-card")).toHaveLength(1);
     await fireEvent.press(screen.getByText("Rejoindre"));

@@ -12,12 +12,6 @@ import { recordViews, type RecordViews } from "../api";
 type View = RecordViews["items"][number];
 const WHAT = ["record", "phone", "address", "buyer_report"] as const;
 
-/**
- * "Qui a regardé vos informations" (drawing settings-desktop, privacy): every time a store looked at
- * her record, her number or her address inside an order with her, or checked her number, logged and
- * shown to her (GET /me/record/views), newest first, "Voir plus" for older ones. Only the store's
- * public name: never a person.
- */
 export function WhoLooked({ nickname }: { nickname: string | null }) {
   const t = useTranslations("settings.privacy.looked");
   const format = useFormatter();
@@ -43,7 +37,6 @@ export function WhoLooked({ nickname }: { nickname: string | null }) {
       setItems((x) => [...(x ?? []), ...r.items]);
       setNext(r.next_cursor);
     } catch {
-      // the button stays: she can try again
     } finally {
       setBusy(false);
     }

@@ -1,20 +1,3 @@
-"""DSH-8, "Stock" and "Sorties": what is left, what sells, the reception of stock, the releases.
-
-- **Stock** (`GET /me/store/stock`): for each product of the store that is online, paused,
-  scheduled or waiting for a moderator, its total stock and each cell of the grid with its stock,
-  the units sold in the last `store_stock_days` (14) days (an order that came back, was declined or
-  cancelled is not a sale), the days the stock lasts at that pace (none when nothing sold) and how
-  many readers wait for the cell to come back (a number, never who). `forecast_14d` is the units
-  the product sells in 14 days if the pace of the last 14 days holds.
-- **Reception** (`POST /me/store/products/{id}/reception`): "j'ai reçu du stock". The quantities
-  are added to the cells (several at once), the history gets `stock_received {cells, total}`, and a
-  cell that was at 0 on a product that has been online writes `back_in_stock` and the outbox job
-  that tells the readers who waited, once each (CAT-9, `catalogue/alerts.py`).
-- **Releases** (`GET /me/store/releases`): scheduled products (`upcoming`) and the products put
-  online in the last `store_releases_days` (30) days with their first week in numbers: times seen,
-  orders, saves (counts only; the store's own account does not count as a save).
-"""
-
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
@@ -49,20 +32,17 @@ from app.services.my_store import MyStoreRef, require_my_verified_store
 from app.services.order_flow import CLOSED
 from app.services.store_market.common import InvalidOptionsError, int_setting, waiting_options
 
-STOCK_STATUSES = ("published", "paused", "scheduled", "review")  # what has a stock to follow
+STOCK_STATUSES = ("published", "paused", "scheduled", "review")
 WEEK = timedelta(days=7)
 
 
 def canon(options: dict[str, str]) -> tuple[tuple[str, str], ...]:
-    """A cell's options as a comparable key."""
     return tuple(sorted((str(k), str(v)) for k, v in options.items()))
 
 
 class StockService:
     def __init__(self, session: AsyncSession):
         self.s = session
-
-    # ---------- stock ----------
 
     async def stock(self, user: User) -> StockOut:
         ref = await require_my_verified_store(self.s, user)
@@ -80,7 +60,6 @@ class StockService:
         return StockOut(products=await self._rows(ref, products))
 
     async def _sold(self, ref: MyStoreRef, product_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
-        """Units sold per cell (variant id) over the stock window: orders that are not closed."""
         days = await int_setting(self.s, "store_stock_days")
         rows = await self.s.execute(
             select(OrderLine.variant_id, func.sum(OrderLine.quantity))
@@ -97,7 +76,6 @@ class StockService:
         return {variant_id: int(qty) for variant_id, qty in rows}
 
     async def _option_order(self, products: list[Product]) -> dict[tuple[str, str], int]:
-        """(axis, value) -> its place in the lookup table, to list the cells in a natural order."""
         axes = {axis for p in products for axis in p.option_axes}
         if not axes:
             return {}
@@ -168,13 +146,9 @@ class StockService:
             )
         return rows
 
-    # ---------- reception ----------
-
     async def reception(
         self, user: User, product_id: uuid.UUID, body: ReceptionIn
     ) -> StockProductOut:
-        """Adds the quantities to the product's cells. `422 invalid_options` when a cell is not
-        one of the product's grid (or there are too many cells, or too many units for a cell)."""
         ref = await require_my_verified_store(self.s, user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -216,8 +190,6 @@ class StockService:
         await refresh_completeness(self.s, product)
         await self.s.flush()
         return (await self._rows(ref, [product]))[0]
-
-    # ---------- releases ----------
 
     async def releases(self, user: User) -> ReleasesOut:
         ref = await require_my_verified_store(self.s, user)
@@ -269,8 +241,6 @@ class StockService:
     async def _first_week(
         self, ids: list[uuid.UUID], user: User
     ) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, int], dict[uuid.UUID, int]]:
-        """Per product, over the last 7 days: times seen, orders (closed ones out), saves (the
-        store's own account out)."""
         if not ids:
             return {}, {}, {}
         since = datetime.now(UTC) - WEEK

@@ -1,22 +1,3 @@
-/**
- * Screens changing (the motion language: `motion.ts`), set once in the layouts:
- *
- * - `useStackMotion()` (the stacks' `screenOptions`): a pushed screen slides in from the end side
- *   (from the left in Arabic) and the screen under it drifts a third away: on Android the
- *   iOS-like push of react-native-screens (`ios_from_right` / `ios_from_left`, 200 ms), on iOS the
- *   phone's own push with its swipe back; `"fade"` for the screens that replace each other in
- *   place ("Ma boutique"'s tabs). A screen replacing another arrives as a push. The navigator's
- *   ground is the theme's (no white frame between two screens in dark mode).
- * - `MODAL_SCREEN`: a route that is a window (a close cross, not a back arrow: the claim window)
- *   rises from the bottom.
- * - `useTabMotion()` (the tabs' `screenOptions`): a tab switch is a quick crossfade.
- * - `ScreenEnter` (the stacks' `screenLayout`): the browser build has no native transition; there
- *   a pushed screen fades in sliding a little from the end side, a screen come back to from its
- *   start side. On the phone it draws nothing of its own.
- *
- * Reduced motion: no transition at all (Android's "Supprimer les animations" also removes the
- * phone's own).
- */
 import type { NativeStackNavigationOptions } from "expo-router";
 import type { BottomTabNavigationOptions } from "expo-router/tabs";
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
@@ -28,10 +9,8 @@ import { useTheme } from "@/theme";
 
 import { animatedCurve, animatedSpring, CURVES, FADES, SPRINGS, TRAVEL } from "./motion";
 
-/** `push`: from the end side; `fade`: in place; `rise`: from the bottom (a window's route). */
 export type StackMotion = "push" | "fade" | "rise";
 
-/** The stacks' screen options: the push (or the fade) of the motion language. */
 export function useStackMotion(kind: StackMotion = "push"): NativeStackNavigationOptions {
   const t = useTheme();
   const { rtl } = useAppLocale();
@@ -50,29 +29,21 @@ export function useStackMotion(kind: StackMotion = "push"): NativeStackNavigatio
     headerShown: false,
     contentStyle: { backgroundColor: t.colors.bg },
     animation,
-    // iOS: the length of a fade or a rise (the push keeps the phone's own)
     animationDuration: kind === "rise" ? durations.drawer : FADES.tab,
     animationTypeForReplace: "push",
     gestureEnabled: true,
   };
 }
 
-/** A route that is a window (a close cross): it rises from the bottom and goes back down. */
 export function useModalScreenMotion(): NativeStackNavigationOptions {
   const { animation, animationDuration } = useStackMotion("rise");
   return {
     animation,
     animationDuration,
-    // iOS: a swipe down closes it, as it came
     gestureDirection: "vertical",
   };
 }
 
-/**
- * A tab switch fades through: the tab left goes first, the tab chosen comes in as it finishes,
- * rising a little (the website's page change); the two barely overlap: no double picture.
- * `progress` is 0 for the tab shown, ±1 for the others.
- */
 const fadeThrough: NonNullable<BottomTabNavigationOptions["sceneStyleInterpolator"]> = ({
   current,
 }) => ({
@@ -92,7 +63,6 @@ const fadeThrough: NonNullable<BottomTabNavigationOptions["sceneStyleInterpolato
   },
 });
 
-/** The tabs' screen options: a quick fade between two tabs. */
 export function useTabMotion(): BottomTabNavigationOptions {
   const t = useTheme();
   return {
@@ -112,12 +82,6 @@ interface StackNavigation {
   getState: () => { routes: readonly { key: string }[] };
 }
 
-/**
- * Around each screen of a stack (`screenLayout`). In the browser build: a pushed screen fades in
- * from the end side, a screen come back to from the start side (`fade`: no slide, `rise`: from
- * the bottom); the first screen of a stack arrives as it is. On the phone: nothing (the native
- * transition does it).
- */
 export function ScreenEnter(props: {
   navigation: StackNavigation;
   route: { key: string };
@@ -143,17 +107,13 @@ function WebEnter({
   const t = useTheme();
   const { rtl } = useAppLocale();
   const reduced = t.reducedMotion;
-  // the first screen of the stack (the page loading, a screen replacing it) arrives as it is
   const [pushed] = useState(
     () => navigation.getState().routes.findIndex((r) => r.key === route.key) > 0,
   );
-  // 0: arriving .. 1: in place
   const [shown] = useState(() => new Animated.Value(pushed && !reduced ? 0 : 1));
-  // 1: from the end side (a push), -1: from the start side (coming back)
   const [from] = useState(() => new Animated.Value(1));
   const focused = useRef<boolean | null>(null);
 
-  // before the browser paints: a screen that just got the focus starts from its offset
   useLayoutEffect(() => {
     const now = navigation.isFocused();
     const before = focused.current;
@@ -169,7 +129,6 @@ function WebEnter({
   });
 
   const side = rtl ? -1 : 1;
-  // 1 while arriving .. 0 in place
   const away = shown.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   const transform =
     kind === "fade"

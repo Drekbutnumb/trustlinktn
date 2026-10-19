@@ -1,9 +1,3 @@
-"""Communities (Reddit-style): posts, nested comments, media, reactions, follows, reports.
-
-Talk happens here; accusations belong in claims (filters send them there). Reactions
-only sort content: they never touch trust tiers, store facts or ratings.
-"""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -33,13 +27,10 @@ from app.db import Base
 from app.models.base import CreatedAt, Named, Timestamps, UUIDPk
 
 CONTENT_STATUS = "status IN ('visible', 'hidden', 'removed')"
-# 'product' and 'pcomment' (a product's comment): the Marché reuses reactions and reports.
 TARGET_TYPE = "target_type IN ('post', 'comment', 'product', 'pcomment')"
 
 
 class PostKind(Named, Base):
-    """discussion, question, store_post... (lookup table)."""
-
     __tablename__ = "post_kinds"
 
     code: Mapped[str] = mapped_column(String(24), primary_key=True)
@@ -49,9 +40,6 @@ class PostKind(Named, Base):
 
 
 class ReactionKind(Named, Base):
-    """upvote, helpful, save, share (lookup table). weight = its part of the
-    interaction score (admins tune it)."""
-
     __tablename__ = "reaction_kinds"
 
     code: Mapped[str] = mapped_column(String(16), primary_key=True)
@@ -75,13 +63,11 @@ class Community(UUIDPk, Timestamps, Base):
     name: Mapped[str] = mapped_column(String(80))
     description: Mapped[str] = mapped_column(Text, server_default="")
     category: Mapped[str | None] = mapped_column(String(32))
-    icon: Mapped[str | None] = mapped_column(String(32))  # icon name for the UI
+    icon: Mapped[str | None] = mapped_column(String(32))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     member_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     post_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # A category community (Fashion, Beauté…) is tied to a product category: stores may share
-    # their products only there (COM-4). Null = a help community (Avant d'acheter, Livraison…).
     product_category_code: Mapped[str | None] = mapped_column(ForeignKey("categories.code"))
 
 
@@ -91,15 +77,10 @@ class CommunityFollow(UUIDPk, CreatedAt, Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     community_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("communities.id"), index=True)
-    # When the member last opened this community (COM-5: "new since your last visit").
     last_visit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CommunityProposal(UUIDPk, Timestamps, Base):
-    """A member proposes a community; an admin accepts (the community is created) or refuses,
-    always with a written reason (COM-1). Names are checked like posts (no phone numbers, no
-    label words)."""
-
     __tablename__ = "community_proposals"
     __table_args__ = (
         CheckConstraint("status IN ('pending', 'accepted', 'refused')", name="status"),
@@ -108,7 +89,7 @@ class CommunityProposal(UUIDPk, Timestamps, Base):
     proposer_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(80))
     description: Mapped[str] = mapped_column(Text, server_default="")
-    reason: Mapped[str] = mapped_column(Text, server_default="")  # why it is missing
+    reason: Mapped[str] = mapped_column(Text, server_default="")
     status: Mapped[str] = mapped_column(String(16), server_default="pending")
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -117,9 +98,6 @@ class CommunityProposal(UUIDPk, Timestamps, Base):
 
 
 class CommunityAnimateur(UUIDPk, CreatedAt, Base):
-    """A member an admin named to animate one community (COM-2): pins a post or a reply, hides
-    one until a moderator decides. Removing sets `removed_at` (history kept)."""
-
     __tablename__ = "community_animateurs"
     __table_args__ = (
         Index(
@@ -139,8 +117,6 @@ class CommunityAnimateur(UUIDPk, CreatedAt, Base):
 
 
 class PostFollow(UUIDPk, CreatedAt, Base):
-    """A reader follows a post (COM-6): told about new replies; unfollow sets removed_at."""
-
     __tablename__ = "post_follows"
     __table_args__ = (
         Index(
@@ -158,14 +134,11 @@ class PostFollow(UUIDPk, CreatedAt, Base):
 
 
 class StoreFollow(UUIDPk, CreatedAt, Base):
-    """Follow a verified store (its posts show in your feed)."""
-
     __tablename__ = "store_follows"
     __table_args__ = (UniqueConstraint("user_id", "profile_id"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"), index=True)
-    # "Me prévenir des nouveaux produits" (SPG-3).
     notify_products: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
 
 
@@ -175,7 +148,6 @@ class Post(UUIDPk, Timestamps, Base):
         CheckConstraint(CONTENT_STATUS, name="status"),
         CheckConstraint("price IS NULL OR price >= 0", name="price"),
         Index("ix_posts_community_created", "community_id", "created_at"),
-        # A public dispute is shared once per community (COM-3).
         Index(
             "uq_posts_shared_once",
             "community_id",
@@ -192,7 +164,6 @@ class Post(UUIDPk, Timestamps, Base):
 
     community_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("communities.id"))
     author_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
-    # Posted as a verified store (store posts): shows the store, not the person.
     store_profile_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("profiles.id"))
     kind: Mapped[str] = mapped_column(ForeignKey("post_kinds.code"))
     title: Mapped[str] = mapped_column(String(200))
@@ -200,38 +171,31 @@ class Post(UUIDPk, Timestamps, Base):
     price: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     currency: Mapped[str] = mapped_column(String(3), server_default="TND")
     language: Mapped[str | None] = mapped_column(String(8))
-    # Store mentions rendered as fact cards: [{"profile_id": "...", "platform": ..., "handle": ...}]
     mentions: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(16), server_default="visible")
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removal_reason: Mapped[str | None] = mapped_column(Text)
-    # Question posts: the answer the author marked as the best one.
     accepted_comment_id: Mapped[uuid.UUID | None] = mapped_column()
-    # A post of kind "shared_dispute" (COM-3): the public dispute it carries (once per community).
     shared_claim_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("claims.id"), index=True)
-    # A post of kind "shared_product" (COM-4): the product it shows, as a big or a mini card.
     shared_product_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("products.id"), index=True
     )
     product_card: Mapped[str | None] = mapped_column(String(8))
-    # Pinned by the community's animateur (COM-2); null = not pinned.
     pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     pinned_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
-    # Counters (kept up to date by the service; counted = anti-abuse weighted).
     comment_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     upvote_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     helpful_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     save_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     share_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     view_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
-    score: Mapped[float] = mapped_column(Float, server_default=text("0"))  # interactions
-    hot_score: Mapped[float] = mapped_column(Float, server_default=text("0"))  # + time decay
+    score: Mapped[float] = mapped_column(Float, server_default=text("0"))
+    hot_score: Mapped[float] = mapped_column(Float, server_default=text("0"))
     last_activity_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
-    # AI facts/flags, e.g. {"price": {"below_similar_pct": 60}, "flags": ["accusation"]}
     ai_facts: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
@@ -255,9 +219,7 @@ class Comment(UUIDPk, Timestamps, Base):
     removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removal_reason: Mapped[str | None] = mapped_column(Text)
     reply_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
-    # Mentions in a reply (COM-6): stores and members, rendered as cards; never a reported person.
     mentions: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
-    # A reply pinned under its post by the community's animateur (COM-2).
     pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     pinned_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     upvote_count: Mapped[int] = mapped_column(Integer, server_default=text("0"))
@@ -267,8 +229,6 @@ class Comment(UUIDPk, Timestamps, Base):
 
 
 class Media(UUIDPk, CreatedAt, Base):
-    """Pictures in posts and comments (presigned upload, like evidence)."""
-
     __tablename__ = "media"
     __table_args__ = (
         CheckConstraint("status IN ('pending_upload', 'ready', 'rejected')", name="status"),
@@ -291,19 +251,13 @@ class Media(UUIDPk, CreatedAt, Base):
     sha256: Mapped[bytes | None] = mapped_column(LargeBinary(32))
     phash: Mapped[int | None] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(16), server_default="pending_upload")
-    # Store posts: the photo's entry in the image index (stolen-photo check).
     image_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("images.id"))
-    # A product's photo (CAT-3), or a picture on a product's comment (CAT-8).
     product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("products.id"))
     product_comment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("product_comments.id"))
-    # e.g. {"registered_original_of": {...}} when it's another store's original
     facts: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class Reaction(UUIDPk, CreatedAt, Base):
-    """One per user, target and kind. counted=false: kept but worth 0 in the ranking
-    (own content, new account, same device as an earlier reaction)."""
-
     __tablename__ = "reactions"
     __table_args__ = (
         CheckConstraint(TARGET_TYPE, name="target_type"),
@@ -320,8 +274,6 @@ class Reaction(UUIDPk, CreatedAt, Base):
 
 
 class PostView(Base):
-    """A post read by a user (once per user): the 'view' interaction."""
-
     __tablename__ = "post_views"
 
     post_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("posts.id"), primary_key=True)
@@ -345,7 +297,6 @@ class ContentReport(UUIDPk, CreatedAt, Base):
     target_id: Mapped[uuid.UUID] = mapped_column(index=True)
     reason_code: Mapped[str] = mapped_column(ForeignKey("content_report_reasons.code"))
     note: Mapped[str | None] = mapped_column(Text)
-    # user | ai | animateur (an animateur hid it until a moderator decides, COM-2)
     source: Mapped[str] = mapped_column(String(16), server_default="user")
     status: Mapped[str] = mapped_column(String(16), server_default="open")
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))

@@ -37,13 +37,6 @@ import { ProfileSide } from "./ProfileSide";
 import { ProfileTabs } from "./ProfileTabs";
 import { RecordCard } from "./RecordCard";
 
-/**
- * A member's profile (docs/design/profile-desktop.dc.html; build map ACC-1, ACC-2), reached by its
- * nickname only (people are never listed). Its owner sees her record and can borrow the public's
- * eyes or a store's; a visitor sees the public profile; a store sees the record only inside a
- * confirmed order with her (`?order=<id>`), watermarked and logged. A store's nickname leads to
- * its page.
- */
 export function ProfileScreen({ nickname }: { nickname: string }) {
   const t = useTranslations("profile");
   const params = useSearchParams();
@@ -59,7 +52,6 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
   const [missing, setMissing] = useState(false);
   const [eye, setEye] = useState<Eye>("me");
 
-  // Read once the session is back: a store's view inside an order needs its token.
   const auth = useAuth();
   const ready = !auth.isRestoring;
   const signedIn = auth.isSignedIn;
@@ -96,16 +88,13 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
     return () => c.abort();
   }, [isMe]);
 
-  // "Qui a regardé" goes on, a page at a time (the whole list is hers)
   const moreViews = async () => {
     if (!viewsCursor) return;
     try {
       const v = await recordViews(undefined, viewsCursor);
       setViews((old) => [...old, ...v.items.filter((x) => !old.some((o) => o.id === x.id))]);
       setViewsCursor(v.next_cursor ?? null);
-    } catch {
-      // the button stays: one more click tries again
-    }
+    } catch {}
   };
 
   if (missing)
@@ -197,7 +186,6 @@ function Profile({
   const narrow = useNarrow(700);
   const record_ = showsRecord(eye, isMe, !!record) ? record : null;
   const counts = p.counts as { posts?: number; reviews?: number; communities?: number };
-  // The page's own bar: in the title row, or on top of the page on a phone.
   const bar = isMe ? (
     <span className="flex flex-wrap items-center gap-2">
       <span
@@ -547,11 +535,6 @@ type NickState =
   | "nickname_not_allowed"
   | "failed";
 
-/**
- * "PSEUDO" (drawing profile-desktop, edit view): her public, unique name, the sign-up's rules,
- * checked as she types (`GET /auth/nickname-available`), changed once every 30 days (the
- * settings' change: `PATCH /me/settings`). Her profile then lives at its new address.
- */
 function NickField({ current }: { current: string }) {
   const t = useTranslations("profile.nick");
   const format = useFormatter();
@@ -679,11 +662,6 @@ function NickField({ current }: { current: string }) {
   );
 }
 
-/**
- * Another member's "⋯" (drawing profile-desktop, public view): "Signaler ce profil" (the ticket
- * window: a member, named by her profile's link; she never learns who wrote) and "Ne plus voir
- * ses publications" (it changes only what you read; Paramètres › Confidentialité shows her again).
- */
 function MemberMenu({ nickname }: { nickname: string }) {
   const t = useTranslations("profile.menu");
   const { openTicket } = useTicketWindow();
@@ -731,7 +709,7 @@ function MemberMenu({ nickname }: { nickname: string }) {
       {menu.mounted ? (
         <div
           {...menu.props}
-          className="absolute end-0 top-[46px] z-40 w-[260px] tl-popover tl-origin-top-end rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg"
+          className="absolute end-0 top-[46px] z-40 w-[260px] tl-popover rounded-strip border border-line-hi bg-bg p-1.5 shadow-lg tl-origin-top-end"
         >
           <button
             type="button"

@@ -1,14 +1,5 @@
 "use client";
 
-/**
- * The glass card of the sign-in page (docs/design/signin-desktop.dc.html), 460px wide: the
- * gradient border, one light sweeping the top edge at the entrance, the top sheen and inner
- * highlight, a fine grain, a red glow top right, the cursor spotlight, a pale crescent in the
- * corner. Its height follows the content smoothly (ResizeObserver on the inner block, the
- * height transition of signin.module.css). An error box marked `data-card-error` inside it
- * turns the border red and shakes it (CSS `:has()`); `done` turns the border green with a
- * green wash.
- */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { usePrefersReducedMotion } from "@/components/motion";
@@ -18,12 +9,10 @@ import { Crescent } from "./Crescent";
 import styles from "../../signin.module.css";
 
 export interface SigninCardProps {
-  /** Signed in: green border and wash. */
   done: boolean;
   children: ReactNode;
 }
 
-/** The card's 1px border, top and bottom, around the measured inner block. */
 const BORDERS = 2;
 
 export function SigninCard({ done, children }: SigninCardProps) {
@@ -35,7 +24,6 @@ export function SigninCard({ done, children }: SigninCardProps) {
   useEffect(() => {
     const inner = innerRef.current;
     if (!inner || typeof ResizeObserver !== "function") return;
-    // Called once on observe, then at every change of the content's height.
     const observer = new ResizeObserver(() => setHeight(inner.offsetHeight + BORDERS));
     observer.observe(inner);
     return () => observer.disconnect();

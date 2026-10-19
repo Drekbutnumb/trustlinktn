@@ -1,8 +1,3 @@
-/**
- * The dispute page's small pieces (the website's `dispute.module.css` classes, on the phone): the
- * mono kicker, the fading rule, the small chip, the facts grid, the status chip, the thread's rail,
- * and masked text.
- */
 import { type ReactNode } from "react";
 import { Pressable, Text as RNText, View, type ViewStyle } from "react-native";
 
@@ -15,7 +10,6 @@ import type { Segment, StatusKey } from "../web/types";
 
 type Tone = keyof ThemeColors;
 
-/** The mono kicker ("PREUVES · P1 À P4", "À VOUS"). */
 export function K({ children, tone = "faint" }: { children: ReactNode; tone?: Tone }) {
   return (
     <Text face="mono" weight={600} size={10.5} tone={tone} style={{ letterSpacing: 1.2 }}>
@@ -24,19 +18,16 @@ export function K({ children, tone = "faint" }: { children: ReactNode; tone?: To
   );
 }
 
-/** The fading line after a kicker (`.rule`). */
 export function Fade() {
   const t = useTheme();
   return <View style={{ flex: 1, height: 1, backgroundColor: t.colors.line, opacity: 0.6 }} />;
 }
 
-/** A thin vertical separator (`.vr`). */
 export function Vr({ height = 14 }: { height?: number }) {
   const t = useTheme();
   return <View style={{ width: 1, height, backgroundColor: t.colors.line }} />;
 }
 
-/** Where the dispute stands: a dot in the status colour and its word. */
 export function StatusChip({ status, testID }: { status: StatusKey; testID?: string }) {
   const tb = useTranslations("dispute.band.status");
   return (
@@ -50,7 +41,6 @@ export function StatusChip({ status, testID }: { status: StatusKey; testID?: str
   );
 }
 
-/** A facts grid (`.cell` + `.k` + `.val`), two columns on the phone. */
 export function Facts({ items }: { items: readonly (readonly [string, string])[] }) {
   const t = useTheme();
   return (
@@ -86,7 +76,6 @@ export function Facts({ items }: { items: readonly (readonly [string, string])[]
   );
 }
 
-/** The thread's rail: the avatar (or icon) and the line under it, in the speaker's colour. */
 export function Rail({
   children,
   line,
@@ -116,7 +105,6 @@ export function Rail({
   );
 }
 
-/** A round node of the rail (a system line, the wait line). */
 export function Node({ icon, tone, size = 28 }: { icon: IconName; tone: Tone; size?: number }) {
   const t = useTheme();
   return (
@@ -136,10 +124,6 @@ export function Node({ icon, tone, size = 28 }: { icon: IconName; tone: Tone; si
   );
 }
 
-/**
- * Text with masked spans: a dark bar the public never sees through ("Numéro masqué"). Plain parts
- * are nested texts, so they take the parent's face, size and colour.
- */
 export function Segments({ segments }: { segments: Segment[] }) {
   const t = useTheme();
   const tm = useTranslations("dispute.mask");
@@ -166,7 +150,6 @@ export function Segments({ segments }: { segments: Segment[] }) {
   );
 }
 
-/** A quiet bordered button of the page (`.ghost`), 44 px tall for the thumb. */
 export function Ghost({
   label,
   icon,
@@ -181,7 +164,6 @@ export function Ghost({
   icon?: IconName;
   onPress: () => void;
   pressed?: boolean;
-  /** A filled icon (the bookmark of a saved dispute). */
   iconFill?: boolean;
   accessibilityLabel?: string;
   testID?: string;

@@ -15,16 +15,9 @@ import { LimitsLine, TextCheckLine } from "./community-parts";
 import { FileChip, initials, isFile, Picture, RemoveButton } from "./parts";
 
 const BODY_MAX = 2000;
-/** Used while the community reference is not there (the server re-checks anyway). */
 const FALLBACK = { pictures: 4, files: 0, fileMimes: [] as string[], fileMaxMb: 5 };
 const IMAGE_MIMES = ["image/png", "image/jpeg", "image/webp"];
 
-/**
- * "Répondre en tant que @amira": a reply with optional pictures and one file (a PDF). A picture
- * where the automatic check sees a phone number or a face must be masked before it goes out (the
- * server refuses otherwise). The text is checked live with the publishing rules; "@" cites a name
- * already on the page (never a suggestion of anyone else).
- */
 export function Composer({
   postId,
   parentId = null,
@@ -34,9 +27,7 @@ export function Composer({
 }: {
   postId: string;
   parentId?: string | null;
-  /** The reader's name for the placeholder; null under a comment ("Votre réponse"). */
   me: string | null;
-  /** Names the "@" button may cite. */
   citable?: readonly string[];
   onPosted: (c: Comment) => void;
 }) {
@@ -138,7 +129,6 @@ export function Composer({
     }
   };
 
-  /** Puts "@name " where the cursor is (a space before it when needed). */
   const cite = (name: string | null) => {
     setAtOpen(false);
     const el = area.current;
@@ -223,7 +213,7 @@ export function Composer({
           <div
             {...atMenu.props}
             role="menu"
-            className="absolute start-0 top-[38px] z-30 flex w-[230px] tl-popover tl-origin-top-start flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
+            className="absolute start-0 top-[38px] z-30 flex w-[230px] tl-popover flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg tl-origin-top-start"
           >
             {citable.map((n) => (
               <button
@@ -322,7 +312,6 @@ export function Composer({
     />
   );
 
-  // The answer row at the foot of the post (drawn): one line that opens when you click in it.
   if (me) {
     return (
       <form

@@ -1,5 +1,3 @@
-"""Staff: see a target's internal score with its full breakdown, confirm the top tier."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -21,7 +19,7 @@ Admin = Annotated[User, Depends(require_role("admin"))]
 class ScoreOut(BaseModel):
     cluster_id: uuid.UUID
     side: str
-    score: float  # internal only, never shown publicly
+    score: float
     tier: str
     proposed_tier: str | None
     score_version: str
@@ -43,7 +41,7 @@ class ScoreOut(BaseModel):
 
 
 class RecomputedOut(BaseModel):
-    recomputed: int  # how many target scores were recomputed
+    recomputed: int
 
 
 @router.get(
@@ -54,7 +52,6 @@ class RecomputedOut(BaseModel):
 async def get_claim_target_score(claim_id: uuid.UUID, _: Staff, session: DbSession) -> ScoreOut:
     """Moderator or admin. Recomputes and returns the internal score of this claim's
     target, with the breakdown. Staff only: no public route ever returns the number.
-
     Errors: `403 forbidden`, `404 not_found` (unknown claim)."""
     row = await TrustScoreService(session).recompute_for_claim(claim_id)
     if row is None:
@@ -69,7 +66,6 @@ async def get_claim_target_score(claim_id: uuid.UUID, _: Staff, session: DbSessi
 async def list_pending_top_tiers(_: Staff, session: DbSession) -> list[ScoreOut]:
     """Moderator or admin. Targets that reached "corroborated" and wait for a
     moderator's confirmation, highest score first.
-
     Errors: `403 forbidden`."""
     return [ScoreOut.of(t) for t in await TrustScoreService(session).pending_confirmations()]
 
@@ -87,7 +83,6 @@ async def confirm_top_tier(
 ) -> ScoreOut:
     """Moderator or admin not involved in the target's claims. Confirms the top tier;
     returns the score.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no score for
     this target), `400 nothing_to_confirm`."""
     row = await TrustScoreService(session).confirm_top_tier(mod, cluster_id, side)
@@ -101,7 +96,6 @@ async def confirm_top_tier(
 async def recompute_all_scores(_: Admin, session: DbSession) -> dict[str, int]:
     """Admin. Recomputes every target's score (e.g. after changing weights). Returns
     how many.
-
     Errors: `403 forbidden`."""
     n = await TrustScoreService(session).recompute_all()
     await session.commit()

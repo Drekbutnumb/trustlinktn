@@ -48,12 +48,10 @@ const COUNTS = ["told", "notCounted", "counted"] as const;
 const GOOD = ["lived", "accepted", "noLabel"] as const;
 const RULES = ["facts", "noNames", "order", "level"] as const;
 
-/** One community post (drawing post-desktop): the post, its comments, and what counts. */
 export function PostScreen({ id }: { id: string }) {
   const t = useTranslations("post");
   const router = useRouter();
   const { me } = useMe();
-  // Read once the session is known, so "Votre publication", "Utile" and following are the reader's.
   const auth = useAuth();
   const ready = !auth.isRestoring;
   const who = auth.isSignedIn;
@@ -66,7 +64,6 @@ export function PostScreen({ id }: { id: string }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("best");
   const [loaded, setLoaded] = useState<string | null>(null);
-  // "Modifier" in the feed's menu opens the page with `?edit=1` (only the author gets the form)
   const editParam = useSearchParams().get("edit") === "1";
   const [editing, setEditing] = useState(editParam);
   const [deleted, setDeleted] = useState(false);
@@ -154,8 +151,6 @@ export function PostScreen({ id }: { id: string }) {
     .flatMap((c) => [c, ...(c.replies ?? [])])
     .map((c) => c.author?.display_name ?? "");
   const respondent = post.shared_dispute?.card?.respondent;
-  // the "@" button cites names already on the page: the author, the animateurs, the shared
-  // dispute's store (a verified store by its handle), never a suggestion of anyone else
   const citable = citableNames(
     [
       post.author.kind === "user"
@@ -203,13 +198,12 @@ export function PostScreen({ id }: { id: string }) {
         </button>
       }
       titleExtra={
-        // As drawn, the community and "Membre" sit at the end of the title row (beside the column's
-        // rule); on a narrow screen the controls take that place and they follow the title.
         <span className="flex items-center gap-3 min-[1181px]:absolute min-[1181px]:end-0 min-[1181px]:top-[26px] min-[1181px]:h-10">
           <span className="text-[13.5px] text-muted">
-            {t("in")} <strong className="text-text">
-                  <bdi>#{post.community.name}</bdi>
-                </strong>
+            {t("in")}{" "}
+            <strong className="text-text">
+              <bdi>#{post.community.name}</bdi>
+            </strong>
           </span>
           {signedIn && community ? (
             <button
@@ -516,10 +510,6 @@ function PostHead({
   );
 }
 
-/**
- * The "…" of the post: report it (a reason, never free blame) and copy its link; its author edits
- * or deletes it.
- */
 function PostMenu({
   post,
   signedIn,
@@ -543,7 +533,6 @@ function PostMenu({
     window.setTimeout(() => setNotice(null), 4000);
   };
   useDismiss(open !== null, close, ref);
-  // The menu leaves as it was (its view is kept while it closes).
   const layer = usePresentValue(open);
   const shown = layer.value;
   const item =
@@ -564,7 +553,7 @@ function PostMenu({
         <div
           {...layer.props}
           role="group"
-          className="absolute end-0 top-[38px] z-20 flex w-[236px] tl-popover tl-origin-top-end flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg"
+          className="absolute end-0 top-[38px] z-20 flex w-[236px] tl-popover flex-col rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg tl-origin-top-end"
         >
           {shown === "delete" ? (
             <>
@@ -659,10 +648,6 @@ function PostMenu({
   );
 }
 
-/**
- * The author edits her post in place (title, text, the price of a store post): same rules as
- * publishing, checked live; a post hidden by moderators can't be edited (`post_not_editable`).
- */
 function PostEdit({
   post,
   onSaved,
@@ -1069,7 +1054,6 @@ function Aside({
         </section>
       ) : null}
 
-      {/* the drawing's footer line (post-desktop) */}
       <FactLinks withHow withCopy as="p" className="mx-1 text-[12px] leading-[1.8] text-faint" />
     </div>
   );

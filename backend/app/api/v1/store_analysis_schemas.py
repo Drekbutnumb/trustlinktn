@@ -1,11 +1,3 @@
-"""Shapes of a store's Analyse and Audience tabs (build map DSH-4 and DSH-5, section 9b; drawing
-`dashboard-desktop`, tab Analyse: "Quatre réponses" and "Audience").
-
-Numbers only: never who looked or who ordered, never a buyer's phone or address, never the trust
-score. A cell that counts fewer than `audience_min_people` (5) people is `under_five`: its numbers
-are null ("moins de 5").
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -14,8 +6,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.v1.my_store_schemas import Labels
-
-# ---------- recording the views ----------
 
 
 class ProductViewsIn(BaseModel):
@@ -37,9 +27,6 @@ class ProductViewsIn(BaseModel):
         max_length=32,
         description="the reader's governorate code (default: the one saved with the account)",
     )
-
-
-# ---------- DSH-4: the four answers ----------
 
 
 class AnalysisGovernorateOut(BaseModel):
@@ -135,9 +122,6 @@ class StoreAnalysisOut(BaseModel):
     carriers: list[AnalysisCarrierOut]
     per_day: list[AnalysisDayOut] = Field(description="one entry per day, oldest first")
     hours: list[AnalysisHourOut] = Field(description="24 entries, orders by hour of the day")
-
-
-# ---------- DSH-5: the audience ----------
 
 
 class AudienceDeltasOut(BaseModel):

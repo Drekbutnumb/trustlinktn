@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * "Votre boutique a-t-elle déjà une page ailleurs ?": the two tiles under the account-type
- * cards when the account is a store (drawing: signup-desktop, store part). "Oui, elle a une
- * page" keeps the link and the code in its bio; "Non, elle commence ici" asks for a name and
- * is verified by the e-mail. A radio group like the cards above: one tab stop, arrows switch,
- * the picked tile gets the 2px text-coloured border and the panel background.
- */
 import { useTranslations } from "next-intl";
 import { useId, useRef, type KeyboardEvent } from "react";
 
@@ -19,7 +12,6 @@ interface StoreKindOption {
   id: StoreKind;
 }
 
-/** The tiles, in order (strings under `signup.profile.storeKind.<id>`). */
 export const STORE_KINDS: readonly StoreKindOption[] = [{ id: "page" }, { id: "here" }];
 
 export interface StoreKindTilesProps {
@@ -68,7 +60,6 @@ export function StoreKindTiles({ value, onChange }: StoreKindTilesProps) {
               className={cn(
                 "flex flex-col gap-[3px] rounded-tile text-start font-sans text-text",
                 "transition-[border-color,background-color] duration-normal ease-[ease]",
-                // 2px border when picked: 1px less padding so the content does not move.
                 selected
                   ? "border-2 border-text bg-panel2 px-[13px] py-[11px]"
                   : "border border-line bg-transparent px-3.5 py-3 hover:border-line-hi",

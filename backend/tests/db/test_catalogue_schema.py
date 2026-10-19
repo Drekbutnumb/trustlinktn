@@ -1,6 +1,3 @@
-"""Section 6 schema (migration 0031): the lookups are there, a product's search words fill
-themselves, one live variant per options, Marché reactions use the shared table."""
-
 import uuid
 
 import pytest

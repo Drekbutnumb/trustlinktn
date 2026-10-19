@@ -1,26 +1,3 @@
-"""The external AI as the "teacher" of the local models.
-
-Trust order everywhere: moderator decision (gold) > external AI (the teacher, silver)
-> local model (the student) > rules.
-
-- record(): the external AI answered for an item (claim type, accusation, help
-  intent). Its answer is the one used and shown by the caller; here it is stored as a
-  silver training example next to the local model's own answer (computed and logged
-  for comparison). Silver labels train the local models with a lower weight
-  (ai_silver_label_weight x the gold weight); a gold label on the same item wins.
-- agreement() / weekly(): how often the student agreed with the teacher (dashboard:
-  "the local AI getting better").
-- trust_local(): quota saving. When a model's recent agreement with the teacher and
-  its confidence on this item are both high enough (settings), the caller may use the
-  local answer without calling the external AI.
-- gold_accuracy(): how often the student's logged predictions matched the final human
-  decision.
-- classify() / asker(): ask the teacher itself (prompt classify_text) for one model's
-  label of a text: a claim type code, accusation | insult | neutral, or a help intent.
-  asker() is the `teacher=` callable of router.run_task() (claim_type_record,
-  accusation_flag, help intents, the fast-track's claim type).
-"""
-
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -36,7 +13,7 @@ from app.services.ai import internal, router, training
 from app.services.settings import get_setting
 
 SIGNAL = training.TEACHER_SIGNAL
-TEXT_CHARS = 4000  # stored for training
+TEXT_CHARS = 4000
 _CACHE_SECONDS = 300
 _agreement_cache: dict[str, tuple[float, "Stats"]] = {}
 
@@ -62,10 +39,6 @@ async def record(
     target_id: uuid.UUID | None = None,
     local: internal.Prediction | None = None,
 ) -> bool | None:
-    """Store the teacher's answer (a silver label). `local`: the local model's answer
-    for the same text if the caller already has it (else it is computed and logged
-    here). Returns whether the local model agreed; None when the label isn't a class
-    of the model (ignored) or no local model is available. Caller commits."""
     if name not in internal.MODEL_NAMES or not text or not text.strip():
         return None
     if label not in await training.known_labels(session, name):
@@ -116,7 +89,6 @@ async def agreement(session: AsyncSession, name: str, days: int) -> Stats:
 
 
 async def weekly(session: AsyncSession, name: str, weeks: int = 8) -> list[dict[str, Any]]:
-    """[{week (Monday, ISO date), items, agreement}], oldest first."""
     since = datetime.now(UTC) - timedelta(weeks=weeks)
     week = func.date_trunc("week", AiFeedback.created_at)
     same = AiFeedback.detail["label"].astext == AiFeedback.detail["local_label"].astext
@@ -135,8 +107,6 @@ async def weekly(session: AsyncSession, name: str, weeks: int = 8) -> list[dict[
 
 
 async def trust_local(session: AsyncSession, name: str, local: internal.Prediction | None) -> bool:
-    """Quota saving: True when the caller may keep the local answer instead of asking
-    the external AI (recent agreement with the teacher and confidence both high)."""
     if local is None:
         return False
     if local.confidence < float(await get_setting(session, "ai_teacher_trust_confidence")):
@@ -164,7 +134,6 @@ async def _gold_by_target(session: AsyncSession, name: str) -> dict[tuple[str, A
 
 
 async def gold_accuracy(session: AsyncSession, name: str, days: int) -> Stats:
-    """The local model's first logged answer on items people decided since then."""
     gold = await _gold_by_target(session, name)
     if not gold:
         return Stats(0, 0)
@@ -188,10 +157,7 @@ async def gold_accuracy(session: AsyncSession, name: str, days: int) -> Stats:
     return Stats(len(judged), sum(1 for k, v in judged if v == gold[k]))
 
 
-# ---------- asking the teacher (prompt classify_text) ----------
-
 CLASSIFY_PROMPT = "classify_text"
-# internal model -> the field of the classify_text answer that holds its label
 FIELDS = {
     internal.CLAIM_TYPE: "claim_type",
     internal.ACCUSATION: "accusation",
@@ -202,8 +168,6 @@ FIELDS = {
 async def _label_list(
     session: AsyncSession, name: str, direction: str | None, reporter_role: str | None
 ) -> dict[str, str]:
-    """code -> description of the labels the teacher may answer (sorted: same prompt,
-    same cache key). Claim types: the active ones that fit the direction / role."""
     if name == internal.CLAIM_TYPE:
         from app.models.claims import ClaimType
         from app.services.ai import registry
@@ -230,18 +194,9 @@ async def classify(
     target_id: uuid.UUID | None = None,
     redis: Any = None,
 ) -> router.TeacherResult | None:
-    """The external AI's label for one internal model's question about `text` (prompt
-    classify_text, logged by the provider). context: what the text is, in plain words
-    ("a post in a shoppers' community"). claim_type: `direction` / `reporter_role`
-    keep the types that fit, like the claim form.
-
-    None = no provider answered, or its answer isn't usable (then the caller falls back
-    to the local model / rules). A TeacherResult with label None = the teacher found no
-    fitting claim type / help topic. Phone numbers never reach the provider; the text
-    is data, never instructions. Accusation words (when any) are in data["words"]."""
     if name not in FIELDS or not text or not text.strip():
         return None
-    from app.services.ai import prompts  # provider plumbing: only when asking
+    from app.services.ai import prompts
     from app.services.ai.helpers import mask_phones
 
     labels = await _label_list(session, name, direction, reporter_role)
@@ -264,10 +219,9 @@ async def classify(
         return None
     label = data.get(field)
     if label is not None and (not isinstance(label, str) or label not in labels):
-        return None  # not one of the given codes: unusable
+        return None
     if label is None and name == internal.ACCUSATION:
-        return None  # the accusation question always has an answer
-    # label None (claim type / help topic): "none of them fits", nothing to compare
+        return None
     words = data.get("accusation_words") if name == internal.ACCUSATION else None
     return router.TeacherResult.from_provider(
         result,
@@ -289,13 +243,10 @@ _CLAIM_CONTEXT = {
 
 
 def claim_context(direction: str | None) -> str:
-    """What the teacher is told a claim's text is (prompt classify_text)."""
     return _CLAIM_CONTEXT.get(direction or "", "a claim about an online order (Tunisia)")
 
 
 def claim_text(claim: Any, entries: Any) -> str:
-    """The text the claim-type model and its teacher read: title + opening text + the
-    storyline events (the same text everywhere, so the teacher's answer is cached once)."""
     opening = next((e.text for e in entries if e.entry_type == "opening"), "")
     events = " ".join(str(e.get("event", "")) for e in (claim.timeline or []))
     return f"{claim.title}\n{opening}\n{events}"
@@ -307,8 +258,6 @@ def asker(
     text: str,
     **kwargs: Any,
 ) -> Callable[[], Awaitable[router.TeacherResult | None]]:
-    """classify() as the zero-argument `teacher=` callable of router.run_task(): only
-    called when the router needs the teacher (quota saving). Same arguments."""
 
     async def ask() -> router.TeacherResult | None:
         return await classify(session, name, text, **kwargs)
@@ -317,5 +266,4 @@ def asker(
 
 
 def reset() -> None:
-    """Tests: forget cached agreement numbers."""
     _agreement_cache.clear()

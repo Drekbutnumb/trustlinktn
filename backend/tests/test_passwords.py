@@ -29,7 +29,7 @@ def test_hash_is_argon2id_and_verifies():
     assert verify_password(h, "quiet-Harbor-lamp-73")
     assert not verify_password(h, "quiet-harbor-lamp-73")
     assert not needs_rehash(h)
-    assert hash_password("same") != hash_password("same")  # salted
+    assert hash_password("same") != hash_password("same")
 
 
 def test_missing_or_broken_hash_never_matches():
@@ -56,7 +56,7 @@ def test_list_holds_local_favourites():
     [
         ("short1!", "password_too_short"),
         ("azerty123", "password_too_common"),
-        ("AZERTY123", "password_too_common"),  # case doesn't help
+        ("AZERTY123", "password_too_common"),
         ("Tunisie123", "password_too_common"),
         ("aaaaaaaaaa", "password_too_common"),
         ("abababababab", "password_too_common"),

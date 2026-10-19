@@ -1,10 +1,4 @@
 // @vitest-environment node
-/**
- * The locale proxy (src/proxy.ts) runs on every page address and on nothing else: the API, Next's
- * own files and the files of `public/` pass by, a page whose address holds a dot (a nickname:
- * `/profile/chic.shop`) gets its locale like any other page. The matcher is read from the source
- * (Next reads it statically at build time) and anchored as Next anchors it.
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 

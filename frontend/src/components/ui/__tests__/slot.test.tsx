@@ -7,7 +7,6 @@ import { Slot } from "../slot";
 
 afterEach(cleanup);
 
-/** The element `Slot` returns (it is a plain function: no hook inside). */
 function slotted(props: Parameters<typeof Slot>[0]) {
   return Slot(props) as ReactElement<Record<string, unknown>>;
 }
@@ -27,7 +26,6 @@ describe("Slot", () => {
     expect(link.style.color).toBe("red");
     expect(link.style.margin).toBe("1px");
     expect(link.getAttribute("data-slot")).toBe("x");
-    // Anything else the child sets wins.
     expect(link.getAttribute("title")).toBe("child");
   });
 
@@ -57,8 +55,6 @@ describe("Slot", () => {
   });
 
   it("hands the child no ref and no function when none was given (usable from a server component)", () => {
-    // A server component may wrap a client child with `asChild` (RoleCard: Card -> Spotlight):
-    // every prop then crosses to the client, where a function (a ref callback) is refused.
     const element = slotted({ className: "a", children: <article data-role="buyers">x</article> });
     expect("ref" in element.props).toBe(false);
     expect(Object.values(element.props).some((value) => typeof value === "function")).toBe(false);

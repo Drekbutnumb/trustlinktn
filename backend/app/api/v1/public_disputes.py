@@ -1,12 +1,3 @@
-"""Public disputes (build map PUB-1..10): the feed, one public thread, its masked proofs, a
-store's / a delivery company's disputes, and the author's preview of the public text.
-
-Readable signed out. Everything comes from one projection (services/public_disputes.py):
-disputes against stores and delivery companies only, the buyer as the anonymous
-"Acheteur", masked texts, and files only as the masked copy a moderator confirmed. People,
-phone numbers, buyers, delivery agents and seller->buyer claims are never here.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -40,9 +31,6 @@ CASE = Path(
 
 class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
-
-# ---------- shapes ----------
 
 
 class PublicMaskOut(_Out):
@@ -291,8 +279,6 @@ class PublicPreviewOut(_Out):
     )
 
 
-# ---------- routes ----------
-
 LIMIT = Query(default=20, ge=1, le=50)
 CURSOR = Query(default=None, max_length=200, description="next_cursor of the previous page")
 
@@ -328,7 +314,6 @@ async def list_public_disputes(
     "pas intéressé" (`POST /public/disputes/{case}/not-interested`), and may ask
     `sort=for_you` ("Pour vous": her own follows, orders and saves decide the order, never other
     people's, never a rank of a store, nothing paid).
-
     Errors: `422 invalid_cursor` (damaged cursor, or a cursor of the other `sort`: reload the
     first page)."""
     page = await svc.feed(
@@ -356,7 +341,6 @@ async def get_public_dispute(
     """Anyone, no sign-in. The public, masked thread: facts, the storyline, every entry, the
     proofs (P1, P2...: masked copies only) and the automatic checks that passed, with the
     reader's role (a party gets `claim_id` to switch to the originals).
-
     Errors: `404 not_found` (unknown, private, pulled back or dismissed)."""
     return DisputeThreadOut.model_validate(await svc.thread(case_number, user))
 
@@ -371,7 +355,6 @@ async def mark_dispute_not_interested(
 ) -> DisputeMarkOut:
     """Signed in. The feed leaves this dispute out for you from now on. Only your own feed
     changes: nothing about the dispute, the store or its level. Idempotent.
-
     Errors: `404 not_found` (unknown, private, pulled back or dismissed)."""
     await svc.set_not_interested(user, case_number, True)
     await session.commit()
@@ -388,7 +371,6 @@ async def unmark_dispute_not_interested(
 ) -> DisputeMarkOut:
     """Signed in. Undo the mark: the dispute can show in your feed again. Idempotent (the
     mark is kept with a removal date).
-
     Errors: `404 not_found`."""
     await svc.set_not_interested(user, case_number, False)
     await session.commit()
@@ -413,7 +395,6 @@ async def why_in_feed(
     """Anyone, no sign-in (a signed-in reader may also get `followed_store`). Facts that
     explain why this dispute is listed: when it last moved, whether you follow the store,
     your platform filter, no answer yet, settled. Never a ranking, never "recommended".
-
     Errors: `404 not_found`."""
     reasons = await svc.why(case_number, user, platform)
     return WhyOut(reasons=[WhyReasonOut.model_validate(r) for r in reasons])
@@ -436,7 +417,6 @@ async def get_public_dispute_proof(
 ) -> Response:
     """Anyone, no sign-in. The masked copy of a proof (JPEG re-encoded without metadata, the
     boxes a moderator confirmed). Originals are never served here.
-
     Errors: `404 not_found`, `404 not_public` (no confirmed masked copy yet, or not an image)."""
     data = await svc.masked_file(
         case_number, number, request.app.state.s3, settings.s3_bucket_evidence
@@ -458,7 +438,6 @@ async def list_store_public_disputes(
 ) -> DisputePageOut:
     """Anyone, no sign-in. The public disputes against this store (also under its earlier
     names), newest activity first.
-
     Errors: `404 not_found` (unknown store), `422 invalid_cursor`."""
     return DisputePageOut.model_validate(await svc.of_store(profile_id, cursor, limit))
 
@@ -476,7 +455,6 @@ async def list_company_public_disputes(
 ) -> DisputePageOut:
     """Anyone, no sign-in. The public disputes against this delivery company (never its
     agents), newest activity first.
-
     Errors: `404 not_found` (unknown company), `422 invalid_cursor`."""
     return DisputePageOut.model_validate(await svc.of_company(code, cursor, limit))
 
@@ -493,7 +471,6 @@ async def preview_public_text(
     addresses and names become "•••"; a text with a label word stays private (its words and
     where they are). For a new claim (your own names are hidden) or an entry in a claim you
     are a party to (`claim_id`: both sides' names hidden, the store's name kept).
-
     Errors: `404 not_found` (claim_id: unknown or not a party)."""
     p = await svc.preview(
         user, title=body.title, text=body.text, timeline=body.timeline, claim_id=body.claim_id

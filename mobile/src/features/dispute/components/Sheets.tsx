@@ -1,9 +1,3 @@
-/**
- * The dispute's small windows, as sheets: share (website share popover: the public link, copy,
- * WhatsApp, the phone's own share, and "Dans une communauté"), the appeal (website `AppealDialog`),
- * and the thread's "⋯" menu (website thread menu: copy the link, a visible personal detail, how we
- * verify, the store's report).
- */
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, Share, View } from "react-native";
@@ -15,11 +9,8 @@ import { useTheme } from "@/theme";
 import { APPEAL_MIN } from "../data";
 import { K } from "./bits";
 
-/** "Dans une communauté" (website band share popup): where it goes, and whose voice the post has. */
 export interface CommunityShare {
-  /** The home's community composer on this dispute, or signing in first. */
   onOpen: () => void;
-  /** A party posts under her own nickname ("on saura que c'est le vôtre"). */
   party: boolean;
 }
 
@@ -32,7 +23,6 @@ export function ShareSheet({
   open: boolean;
   onClose: () => void;
   url: string;
-  /** Null: not offered. */
   community: CommunityShare | null;
 }) {
   const t = useTranslations("dispute.band");
@@ -215,11 +205,6 @@ export function AppealSheet({
   );
 }
 
-/**
- * The thread's "⋯" menu (website `ThreadMenu`): "Copier le lien" (the public link, or the parties'
- * own page of a private claim), "Signaler une info personnelle visible" (public disputes only),
- * "Comment on vérifie", and the store's report when it has a page elsewhere.
- */
 export function MoreSheet({
   open,
   onClose,
@@ -230,12 +215,9 @@ export function MoreSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** The link "Copier le lien" copies (null: not offered). */
   copyUrl: string | null;
-  /** The ticket window on this public dispute (null: not offered, e.g. a private claim). */
   onPersonal: (() => void) | null;
   onHow: () => void;
-  /** The store's report (null: no page elsewhere to scan). */
   onReport: (() => void) | null;
 }) {
   const t = useTranslations("dispute.thread");
@@ -261,7 +243,6 @@ export function MoreSheet({
     Clipboard.setStringAsync(copyUrl).then(
       () => {
         setCopied(true);
-        // "Lien copié" stays a moment, then the menu closes (as on the website)
         timer.current = setTimeout(close, 900);
       },
       () => undefined,

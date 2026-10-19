@@ -1,8 +1,3 @@
-/**
- * Every page, as each kind of visitor: no page crash, no console error, no failed API call (5xx).
- * The cheap net for the bugs a demo would show (no reading of code: the browser says what breaks).
- * Pages that need ids take real ones from the seeded API at the start.
- */
 import type { APIRequestContext, ConsoleMessage, Page } from "@playwright/test";
 
 import { API_ORIGIN, demo, expect, requireBackend, signInAs, test } from "./fixtures";
@@ -96,7 +91,6 @@ function pagesFor(visitor: Visitor, id: Awaited<ReturnType<typeof ids>>): string
   return [...member, "/moderation", ...MOD.map((s) => `/moderation/${s}`)];
 }
 
-/** Console lines that are not bugs: a guarded call answering 401/403/404 by design. */
 const EXPECTED = [/status of 40[134]/, /Download the React DevTools/];
 
 async function visit(page: Page, path: string): Promise<string[]> {

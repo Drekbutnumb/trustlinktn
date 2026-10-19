@@ -1,8 +1,3 @@
-/**
- * The card's first screen (the website's MainView + MethodTabs): "SE CONNECTER" with its pulsing
- * dot, "Bon retour.", the two method tabs with a sliding pill (a green dot on the method used
- * last on this device), the "Dernière méthode utilisée" line, then the selected tab's panel.
- */
 import { useEffect, useState } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 
@@ -25,7 +20,6 @@ export interface MainViewProps {
   onForgot: () => void;
   onDemoTarget: OnDemoTarget;
   onRefused: () => void;
-  /** The password tab shows a refusal: the card border turns red. */
   onErrorShown: (shown: boolean) => void;
 }
 
@@ -96,7 +90,6 @@ export function MainView({
   );
 }
 
-/** "Mot de passe" / "Code SMS": two halves, the pill slides under the selected one. */
 function MethodTabs({
   selected,
   last,

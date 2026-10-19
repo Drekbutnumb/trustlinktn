@@ -1,9 +1,3 @@
-/**
- * The store page's calls (build map SPG-1…6; contract `docs/contracts/section-8a-store-profile.md`):
- * the public page by slug (no sign-in), its products, reviews, disputes and posts, following, and
- * the owner's display settings, her cover, logo and words. The facts record is TrustLinkTN's:
- * nothing here writes it. Every list is a page: `next_cursor` comes back as `cursor` ("Voir plus").
- */
 import { api, unwrap } from "@/lib/api";
 import { uploadMedia } from "@/lib/api/uploads";
 import { getDeviceKey } from "@/lib/auth";
@@ -57,7 +51,6 @@ export type StoreProducts = Awaited<ReturnType<typeof storeProducts>>;
 export type ReviewFilter = "all" | "photos" | "not_as_described";
 export type ReviewSort = "newest" | "useful";
 
-/** The store's reviews: all, with a checked photo, or "pas comme annoncé"; newest or most useful. */
 export function storeReviews(
   slug: string,
   signal?: AbortSignal,
@@ -118,8 +111,6 @@ export function saveDisplay(body: {
   return unwrap(api.PATCH("/api/v1/me/store/page", { body }));
 }
 
-/** Her words on the page, edited in place: the one line (`tagline`), "À propos" (`description`),
- * her own returns rule (`return_policy_text`, which replaces a ready rule). */
 export function saveWords(body: {
   tagline?: string | null;
   description?: string | null;
@@ -128,7 +119,6 @@ export function saveWords(body: {
   return unwrap(api.PATCH("/api/v1/me/store/details", { body }));
 }
 
-/** A cover or a logo: the picture uploaded and checked like a product photo, then set. */
 export async function setPicture(which: "cover" | "logo", file: File) {
   const media = await uploadMedia(file);
   return saveDisplay(
@@ -136,7 +126,6 @@ export async function setPicture(which: "cover" | "logo", file: File) {
   );
 }
 
-/** How many buyers wait for a product to come back ("Me prévenir quand il revient"): the owner. */
 export function productAlerts(productId: string, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/me/store/products/{product_id}/alerts", {
@@ -146,15 +135,10 @@ export function productAlerts(productId: string, signal?: AbortSignal) {
   );
 }
 
-/** The governorates' names (the page gives delivery zones by code). */
 export function storeReference(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/reference/stores", { signal }));
 }
 
-/**
- * The store's audience (DSH-5): the products its page showed, counted once per person (the server
- * keeps a keyed hash, never who; the owner's own visits are not counted). Fire and forget.
- */
 export function recordStoreViews(productIds: string[]): void {
   if (!productIds.length) return;
   void api
@@ -165,14 +149,12 @@ export function recordStoreViews(productIds: string[]): void {
     .catch(() => undefined);
 }
 
-/** "Afficher le numéro": the store's business number (logged, rate-limited). */
 export function showBusinessPhone(slug: string) {
   return unwrap(
     api.POST("/api/v1/public/stores/{slug}/business-phone", { params: { path: { slug } } }),
   );
 }
 
-/** "Utile" on a review (one per reader; never touches tiers or facts). */
 export function markUseful(ratingId: string, on: boolean) {
   const params = { params: { path: { rating_id: ratingId } } };
   return unwrap(

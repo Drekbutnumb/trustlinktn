@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * "Le code n'a pas été trouvé." (drawing `w.isNotFound`): try again, or import a screenshot of
- * the page where the code shows. "Importer" opens the real file picker; the picked file comes
- * back as a small picture, its name and its size in plain words, with "Retirer". The footer's
- * "Envoyer au modérateur" uploads it.
- */
 import { useFormatter, useTranslations } from "next-intl";
 import { useRef } from "react";
 
@@ -20,7 +14,6 @@ import styles from "./window.module.css";
 
 export interface NotFoundScreenProps {
   shot: PickedShot | null;
-  /** The screenshot is going up (0..1). */
   sending: boolean;
   progress: number;
   maxMb: number;
@@ -75,7 +68,6 @@ function ShotImport({ shot, sending, progress, maxMb, onPick, onDrop }: NotFound
           aria-label={t("import")}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            // The same file can be picked again after "Retirer".
             event.target.value = "";
             if (file) onPick(file);
           }}
@@ -113,7 +105,6 @@ function ShotImport({ shot, sending, progress, maxMb, onPick, onDrop }: NotFound
         type="button"
         onClick={() => {
           onDrop();
-          // The button goes away: the keyboard lands on "Importer" again.
           requestAnimationFrame(() => input.current?.focus());
         }}
         disabled={sending}

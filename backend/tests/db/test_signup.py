@@ -1,5 +1,3 @@
-"""Sign-up form: phone code -> signup token -> form (one transaction)."""
-
 import hashlib
 import uuid
 
@@ -36,9 +34,6 @@ async def count(session, model) -> int:
     return await session.scalar(select(func.count()).select_from(model))
 
 
-# ---------- steps 1-2 ----------
-
-
 async def test_start_answers_the_same_with_or_without_account(api, sms, signup):
     fresh = await api.post(f"{API}/signup/start", json={"phone": PHONE})
     assert fresh.status_code == 202 and fresh.json()["expires_in"] > 0
@@ -58,7 +53,6 @@ async def test_start_refuses_foreign_and_invalid_numbers(api):
 async def test_verify_phone_needs_the_signup_code(api, sms):
     r = await api.post(f"{API}/signup/verify-phone", json={"phone": PHONE, "code": "123456"})
     assert r.status_code == 401 and err(r) == "otp_invalid"
-    # A sign-in code doesn't open the sign-up (purposes are isolated).
     await api.post(f"{API}/otp/request", json={"phone": PHONE})
     r = await api.post(f"{API}/signup/verify-phone", json={"phone": PHONE, "code": sms.last_code()})
     assert r.status_code == 401 and err(r) == "otp_invalid"
@@ -78,10 +72,7 @@ async def test_token_lives_in_redis_hashed_with_the_setting_ttl(api, sms, sessio
     key = "signup:" + hashlib.sha256(token.encode()).hexdigest()
     assert await redis.get(key) == "+21622123456"
     assert 0 < await redis.ttl(key) <= 120
-    assert not any(token in k for k in await redis.keys("*"))  # only its hash
-
-
-# ---------- step 3 ----------
+    assert not any(token in k for k in await redis.keys("*"))
 
 
 async def test_buyer_signup_creates_a_signed_in_account(api, sms, session):
@@ -137,7 +128,7 @@ async def test_token_is_single_use_and_must_exist(api, sms):
 
 async def test_expired_token_is_refused(api, sms, redis):
     token = await signup_token(api, sms, PHONE)
-    await redis.delete("signup:" + hashlib.sha256(token.encode()).hexdigest())  # TTL ran out
+    await redis.delete("signup:" + hashlib.sha256(token.encode()).hexdigest())
     r = await submit(api, token)
     assert r.status_code == 401 and err(r) == "signup_token_invalid"
 
@@ -149,7 +140,7 @@ async def test_a_refused_form_writes_nothing_and_keeps_the_token(api, sms, sessi
     assert r.status_code == 422 and err(r) == "nickname_reserved"
     assert await count(session, User) == 0 and await count(session, Identifier) == idents
     assert await count(session, OutboxJob) == 0
-    assert (await submit(api, token)).status_code == 201  # fix the field, same token
+    assert (await submit(api, token)).status_code == 201
 
 
 async def test_two_tokens_for_one_number_make_one_account(api, sms):
@@ -182,7 +173,7 @@ async def test_form_rules(api, sms, session):
         ({"nickname": "amira22123456"}, "nickname_not_allowed"),
         ({"email": "amira@mail"}, "email_invalid"),
         ({"full_name": "  a   "}, "full_name_invalid"),
-        ({"password": "Harbor-73"}, "password_too_short"),  # 9 < setting 10
+        ({"password": "Harbor-73"}, "password_too_short"),
         ({"password": "azertyuiop"}, "password_too_common"),
         ({"password": "Amira.Shop-2026", "nickname": "amira.shop"}, "password_contains_personal"),
         ({"password": "call-22123456!"}, "password_contains_personal"),
@@ -211,7 +202,6 @@ async def test_store_signup_starts_the_ownership_check(api, sms, session):
     assert str(row.user_id) == body["user_id"] and row.code == challenge["code"]
     user = await session.get(User, uuid.UUID(body["user_id"]))
     assert (user.account_type, user.language) == ("store", "ar")
-    # The usual verification endpoint knows it.
     r = await api.get(f"/api/v1/stores/ownership/{challenge['challenge_id']}", headers=bearer(body))
     assert r.status_code == 200 and r.json()["code"] == challenge["code"]
 
@@ -233,9 +223,6 @@ async def test_web_signup_gets_the_refresh_cookie(api, sms):
     r = await submit(api, token, headers={"X-Client-Type": "web"})
     assert r.status_code == 201
     assert r.json()["refresh_token"] is None and r.cookies.get("tl_refresh")
-
-
-# ---------- nickname check ----------
 
 
 async def test_nickname_available(api, signup):

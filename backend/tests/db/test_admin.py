@@ -17,7 +17,6 @@ ADMIN, MOD, USER, OTHER = "22000001", "22000002", "22111111", "98765432"
 
 
 async def with_role(signup, session, phone, role):
-    """Sign up, set the role, sign in again (role changes revoke old sessions)."""
     _, user_id = await signup(phone)
     await session.execute(update(User).where(User.id == user_id).values(role_code=role))
     await session.commit()
@@ -35,9 +34,6 @@ async def mod(signup, session):
     return await with_role(signup, session, MOD, "moderator")
 
 
-# ---------- access ----------
-
-
 async def test_admin_only(api, signup, mod):
     user, _ = await signup(USER)
     for headers in (user, mod[0]):
@@ -46,8 +42,6 @@ async def test_admin_only(api, signup, mod):
 
 async def test_stats(api, admin, session):
     await clear_signup_jobs(session)
-    # claim.submitted has a handler now (AI analysis): waiting like claim.approved.
-    # A job type without a handler is parked, not a stuck worker.
     session.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": "x"}))
     session.add(OutboxJob(job_type="claim.approved", payload={"claim_id": "x"}))
     session.add(OutboxJob(job_type="test.no_handler", payload={}))
@@ -94,9 +88,6 @@ async def test_cli_creates_admin(session, engine):
     assert "promoted from admin" in await create_admin("+21622555666", session_factory=factory)
 
 
-# ---------- users ----------
-
-
 async def test_find_user_and_reveal_phone(api, signup, admin, session):
     await signup(USER)
     r = await api.post("/api/v1/admin/users/find", json={"phone": "22 111 111"}, headers=admin[0])
@@ -114,16 +105,12 @@ async def test_roles(api, signup, admin, session):
         f"/api/v1/admin/users/{user_id}/role", json={"role": "moderator"}, headers=admin[0]
     )
     assert r.json()["role"] == "moderator"
-    # Old token is revoked so the new role applies immediately.
     assert (await api.get("/api/v1/me", headers=user_headers)).status_code == 401
 
     r = await api.post(
         f"/api/v1/admin/users/{admin[1]}/role", json={"role": "user"}, headers=admin[0]
     )
     assert r.json()["error"]["code"] == "last_admin"
-
-
-# ---------- settings & configuration ----------
 
 
 async def test_settings_live_edit(api, signup, admin):
@@ -152,7 +139,6 @@ async def test_settings_live_edit(api, signup, admin):
 
 
 async def test_settings_limits_and_word_lists(api, admin):
-    # 0 would divide by zero in every score recompute.
     for key, value in (("score_saturation", 0), ("score_half_life_days", 0)):
         r = await api.put(f"/api/v1/admin/settings/{key}", json={"value": value}, headers=admin[0])
         assert r.json()["error"]["code"] == "invalid_setting"
@@ -180,19 +166,18 @@ async def test_settings_objects_and_nested_lists(api, admin):
         assert r.status_code == 200, r.text
         return next(s for s in r.json() if s["key"] == key)["value"]
 
-    # A new provider takes the shape of the known ones.
     limits = {"gemini": {"per_minute": 4, "per_day": 100}, "mistral": {"per_minute": 2}}
     assert value_of(await put("ai_provider_limits", limits), "ai_provider_limits") == limits
-    weights = {"not_interested": -5, "view": 0.5}  # negative only where the default is
+    weights = {"not_interested": -5, "view": 0.5}
     assert value_of(await put("feed_affinity_weights", weights), "feed_affinity_weights") == (
         weights
     )
-    pins = {"assistant": "v1"}  # empty default object: plain values
+    pins = {"assistant": "v1"}
     assert value_of(await put("ai_prompt_versions", pins), "ai_prompt_versions") == pins
     targets = {"post": ["upvote"], "comment": []}
     got = value_of(await put("community_reaction_targets", targets), "community_reaction_targets")
     assert got == targets
-    order = [" Groq", "gemini", "groq"]  # lists of words: trimmed, lowercased, deduplicated
+    order = [" Groq", "gemini", "groq"]
     assert value_of(await put("ai_provider_order", order), "ai_provider_order") == [
         "groq",
         "gemini",
@@ -219,12 +204,10 @@ async def test_settings_objects_and_nested_lists(api, admin):
         assert r.status_code == 422, (key, value, r.text)
         assert r.json()["error"]["code"] == "invalid_setting"
         assert where in r.json()["error"]["message"], r.json()
-    # The minimum checks still apply.
     assert (await put("score_saturation", 0.05)).json()["error"]["code"] == "invalid_setting"
 
 
 def new_row_words(en: str) -> dict:
-    """The words a new lookup row needs: its name and description in fr / ar / en."""
     return {
         "name": {"fr": f"FR {en}", "ar": f"عربي {en}", "en": en},
         "descriptions": {"fr": f"FR {en}", "ar": f"عربي {en}", "en": en},
@@ -252,7 +235,7 @@ async def test_claim_types_managed_live(api, signup, admin):
         headers=admin[0],
     )
     assert r.status_code == 200 and r.json()["active"] is True
-    assert r.json()["description"] == "Fake giveaway asking for a fee"  # the older field = en
+    assert r.json()["description"] == "Fake giveaway asking for a fee"
 
     user, _ = await signup(USER)
     ids = await evidence_ids(api, user, "promo_screenshot")
@@ -267,11 +250,10 @@ async def test_claim_types_managed_live(api, signup, admin):
         body = claim_body(ids, type="wrong_variant", target={"type": "phone", "value": "55123456"})
         r = await api.post("/api/v1/claims", json=body, headers=user)
         assert r.json()["error"]["code"] == "invalid_type"
-    finally:  # lookup tables are not truncated between tests
+    finally:
         await api.put(
             "/api/v1/admin/claim-types/wrong_variant", json={"active": True}, headers=admin[0]
         )
-        # the new type stays (a claim used it) but off, so later tests see the seeded list
         await api.put(
             "/api/v1/admin/claim-types/fake_giveaway", json={"active": False}, headers=admin[0]
         )
@@ -298,7 +280,6 @@ async def test_delivery_claim_types(api, admin, session):
         "/api/v1/admin/claim-types/" + "x" * 40, json={"active": False}, headers=admin[0]
     )
     assert r.status_code == 422
-    # Lookup rows outlive a test (only data tables are emptied): leave the list as it was.
     await session.execute(delete(ClaimType).where(ClaimType.code == "cod_partial"))
     await session.commit()
 
@@ -316,7 +297,6 @@ async def test_outcomes_and_evidence_kinds(api, signup, admin):
         json={"description": "Voice message (WhatsApp)"},
         headers=admin[0],
     )
-    # A new kind needs its words in the three languages.
     assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_input"
     assert "name.fr" in r.json()["error"]["message"]
     r = await api.put(
@@ -352,9 +332,6 @@ async def test_outcomes_and_evidence_kinds(api, signup, admin):
 
 
 async def test_lookup_words_in_three_languages(api, admin, session):
-    """Claim types, outcomes and evidence kinds carry their words in fr / ar / en (migration
-    0044): /reference, the public outcomes and the admin lists show them; an admin changes one
-    language at a time; the older `description` is the English description."""
     ref = (await api.get("/api/v1/reference")).json()
     for row in ref["claim_types"] + ref["claim_outcomes"] + ref["evidence_kinds"]:
         assert all(row["name"].values()) and all(row["descriptions"].values()), row
@@ -365,7 +342,6 @@ async def test_lookup_words_in_three_languages(api, admin, session):
         "ar": "مقاس أو لون أو طراز خاطئ",
         "en": "Wrong size, colour or model",
     }
-    # `names`: every code, the inactive ones too (an older claim may carry one).
     assert "dismissed" not in {o["code"] for o in ref["claim_outcomes"]}
     assert ref["names"]["claim_outcomes"]["dismissed"]["fr"] == "Classée par la modération"
     assert set(ref["names"]["evidence_kinds"]) >= {k["code"] for k in ref["evidence_kinds"]}
@@ -391,7 +367,6 @@ async def test_lookup_words_in_three_languages(api, admin, session):
             "ar": "مقاس أو لون أو طراز غير الذي تمّ تأكيده",
             "en": "Wrong size",
         }
-        # `descriptions.en` wins over the older field when both are sent.
         r = await api.put(
             "/api/v1/admin/claim-types/wrong_variant",
             json={"description": "ignored", "descriptions": {"en": "Wrong size or colour"}},
@@ -408,7 +383,7 @@ async def test_lookup_words_in_three_languages(api, admin, session):
             select(AuditLog).where(AuditLog.action == "claim_outcome.update")
         )
         assert any((a.detail or {}).get("name") == {"fr": "Remboursé"} for a in rows)
-    finally:  # lookup tables are not truncated between tests
+    finally:
         await api.patch(
             "/api/v1/admin/claim-outcomes/refunded",
             json={"name": {"fr": "Remboursement"}},
@@ -424,9 +399,6 @@ async def test_lookup_words_in_three_languages(api, admin, session):
             },
             headers=admin[0],
         )
-
-
-# ---------- audit & jobs ----------
 
 
 async def test_audit_log_filter(api, admin):
@@ -473,7 +445,6 @@ async def test_worker_failures_are_recorded_and_retried(api, admin, session):
     await session.commit()
     assert sent == [f"outbox:{job.id}:1"]
 
-    # The job raises in the worker: back in the table with the error.
     @outbox.track_failures
     async def broken_job(ctx, claim_id):
         raise RuntimeError("provider down")
@@ -488,12 +459,10 @@ async def test_worker_failures_are_recorded_and_retried(api, admin, session):
     failing = (await api.get("/api/v1/admin/jobs?state=failing", headers=admin[0])).json()
     assert [j["id"] for j in failing] == [str(job.id)]
 
-    # Retried automatically with a new job id (a re-used id would be deduplicated).
     assert await outbox.dispatch(session, enqueue) == 1
     await session.commit()
     assert sent[-1] == f"outbox:{job.id}:2"
 
-    # After MAX_ATTEMPTS runs it waits for an admin.
     await session.execute(
         update(OutboxJob)
         .where(OutboxJob.id == job.id)
@@ -505,9 +474,6 @@ async def test_worker_failures_are_recorded_and_retried(api, admin, session):
     assert r.json()["last_error"] is None
     assert await outbox.dispatch(session, enqueue) == 1
     assert sent[-1] == f"outbox:{job.id}:{outbox.MAX_ATTEMPTS + 1}"
-
-
-# ---------- sanctions ----------
 
 
 async def sanction(api, headers, user_id, kind, days=None):
@@ -563,10 +529,10 @@ async def test_account_suspension_and_expiry(api, signup, admin, session, sms):
     r = await sanction(api, admin[0], user_id, "account_suspended", days=7)
     assert r.status_code == 200
     sanction_id = r.json()["id"]
-    assert (await api.get("/api/v1/me", headers=user)).status_code == 401  # signed out
+    assert (await api.get("/api/v1/me", headers=user)).status_code == 401
     await api.post("/api/v1/auth/otp/request", json={"phone": USER})
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": USER, "code": sms.last_code()})
-    assert r.status_code == 200  # a suspended account can still reply and appeal
+    assert r.status_code == 200
     suspended = {"Authorization": f"Bearer {r.json()['access_token']}"}
     r = await api.post(
         "/api/v1/appeals",
@@ -580,7 +546,6 @@ async def test_account_suspension_and_expiry(api, signup, admin, session, sms):
     assert r.status_code == 201, r.text
     assert len((await api.get("/api/v1/me/appeals", headers=suspended)).json()) == 1
 
-    # Time passes: the suspension ends and the account comes back.
     await session.execute(
         update(UserSanction).values(ends_at=datetime.now(UTC) - timedelta(minutes=1))
     )

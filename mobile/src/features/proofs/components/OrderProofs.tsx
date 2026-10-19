@@ -1,9 +1,3 @@
-/**
- * "Mes preuves" on one order (the website's `OrderProofs`, the order page's block): what is kept
- * for it, "Garder une preuve" (files kept with the order), "Filmer le déballage" (the buyer) or
- * "Filmer l'emballage" (the store, while the order is packed), the link to the locker. Private to
- * the account: the other side never sees it.
- */
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -27,7 +21,6 @@ export function OrderProofs({
 }: {
   orderId: string;
   side: Side;
-  /** The order's status (a store films its packing in `packing_order_states` only). */
   status: string;
 }) {
   const t = useTranslations("proofs.order");

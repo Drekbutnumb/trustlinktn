@@ -1,9 +1,3 @@
-/**
- * Moderation › Comptes, as data: the parts of an account page, the sanction kinds and durations the
- * API takes, the ready reasons, the shortcuts, the thresholds of the colours, the audit actions the
- * history names. Adding one of them = adding one item here (+ its words in messages/mod-users.json).
- * Pure functions only (tested in __tests__/data.test.ts); the API calls are in api.ts.
- */
 import type { IconName } from "@/components/ui";
 import type { components } from "@/lib/api";
 import { scanReportHref, storeHref } from "@/lib/routes";
@@ -16,9 +10,6 @@ export type StaffAppeal = components["schemas"]["StaffAppealOut"];
 export type SanctionKind = components["schemas"]["SanctionIn"]["kind"];
 export type Role = components["schemas"]["RoleIn"]["role"];
 
-/* ---------------------------------------------------------------- parts of the account page */
-
-/** The parts of an account page (the frame's segmented buttons, kept in `?part=`). */
 export const PARTS = [
   { id: "facts", icon: "list", adminOnly: false },
   { id: "sanctions", icon: "scale", adminOnly: false },
@@ -28,42 +19,31 @@ export const PARTS = [
 
 export type PartId = (typeof PARTS)[number]["id"];
 
-/** The part asked for in the address, if the viewer may open it; else the first one. */
 export function partOf(raw: string | null | undefined, isAdmin: boolean): PartId {
   const found = PARTS.find((p) => p.id === raw && (isAdmin || !p.adminOnly));
   return found ? found.id : PARTS[0].id;
 }
 
-/* ---------------------------------------------------------------- sanctions */
-
-/** The kinds `POST /moderation/users/{id}/sanctions` takes; `adminOnly`: a moderator never sees it. */
 export const SANCTION_KINDS = [
   { id: "filing_suspended", icon: "claims", adminOnly: false },
   { id: "lookups_suspended", icon: "search", adminOnly: false },
   { id: "account_suspended", icon: "padlock", adminOnly: true },
 ] as const satisfies readonly { id: SanctionKind; icon: IconName; adminOnly: boolean }[];
 
-/**
- * Every sanction kind a moderator may read on an account, with a name: the ones above (imposed here)
- * and `buyer_checks_revoked` (imposed from "Rapports acheteurs", lifted here like the others).
- */
 export const NAMED_SANCTION_KINDS: readonly string[] = [
   ...SANCTION_KINDS.map((k) => k.id),
   "buyer_checks_revoked",
 ];
 
-/** Ready durations in days; `null` = until a moderator lifts it (the API's empty `days`). */
 export const DURATIONS: readonly (number | null)[] = [1, 3, 7, 30, 90, null];
 export const MAX_DAYS = 3650;
 export const REASON_MIN = 5;
 export const REASON_MAX = 1000;
 
-/** Where a sanction comes from (`SanctionOut.source`); another code shows as it is. */
 export const SOURCES = ["staff", "strikes"] as const;
 
 export type SanctionState = "active" | "scheduled" | "ended" | "lifted";
 
-/** Same rule as the backend's `is_active`: not lifted, started, not ended. */
 export function sanctionState(s: Sanction, now: number): SanctionState {
   if (s.lifted_at) return "lifted";
   if (Date.parse(s.starts_at) > now) return "scheduled";
@@ -71,7 +51,6 @@ export function sanctionState(s: Sanction, now: number): SanctionState {
   return "active";
 }
 
-/** The filters of the sanctions history, with what each keeps. */
 export const SANCTION_FILTERS = [
   { id: "all", keep: (_: SanctionState) => true },
   { id: "active", keep: (s: SanctionState) => s === "active" || s === "scheduled" },
@@ -98,19 +77,12 @@ export function sanctionCounts(
   ) as Record<SanctionFilter, number>;
 }
 
-/* ---------------------------------------------------------------- who may do what */
-
 export function isStaffRole(role: string | null | undefined): boolean {
   return role === "moderator" || role === "admin";
 }
 
 export type Permission = "ok" | "self" | "adminOnly";
 
-/**
- * The backend's `_check_actor` (app/services/sanctions.py), so the page never offers a button the
- * API refuses: nobody sanctions themselves; a moderator only gives filing / lookup suspensions, and
- * only to a member who is not staff. The API still decides (`403 admin_only`, `403 self_sanction`).
- */
 export function sanctionPermission(
   actor: { id: string; role: string },
   target: { id: string; role: string },
@@ -122,7 +94,6 @@ export function sanctionPermission(
   return kindOk && !isStaffRole(target.role) ? "ok" : "adminOnly";
 }
 
-/** The kinds this viewer may give this account (a moderator never sees the admin-only ones). */
 export function allowedKinds(
   actor: { id: string; role: string },
   target: { id: string; role: string },
@@ -133,13 +104,6 @@ export function allowedKinds(
   ).map((k) => k.id);
 }
 
-/* ---------------------------------------------------------------- ready reasons */
-
-/**
- * Ready reasons for each written decision: the moderator picks one, then edits the words. Facts
- * only, never a label. `reveal` is for the admin's own note: the API takes no reason there (the
- * audit log keeps who and when).
- */
 export const READY_REASONS = {
   sanction: ["unsupported_claims", "edited_evidence", "lookup_burst", "repeat_messages"],
   lift: ["appeal_reviewed", "set_by_mistake", "new_facts", "ended_early"],
@@ -149,17 +113,13 @@ export const READY_REASONS = {
 
 export type ReasonGroup = keyof typeof READY_REASONS;
 
-/** A written reason the API accepts: 5 to 1000 characters once trimmed. */
 export function reasonOk(text: string): boolean {
   const n = text.trim().length;
   return n >= REASON_MIN && n <= REASON_MAX;
 }
 
-/* ---------------------------------------------------------------- roles, statuses, claims */
-
 export const ROLES = ["user", "moderator", "admin"] as const satisfies readonly Role[];
 
-/** The chip of a role and of an account status (Chip variants). */
 export const ROLE_CHIP: Record<string, "neutral" | "strong"> = {
   user: "neutral",
   moderator: "strong",
@@ -168,14 +128,12 @@ export const ROLE_CHIP: Record<string, "neutral" | "strong"> = {
 
 export const STATUSES = ["active", "suspended", "deleted"] as const;
 
-/** The dot of a status chip (a neutral outline with its text): red for a suspended account. */
 export const STATUS_DOT: Record<string, string> = {
   active: "bg-muted",
   suspended: "bg-red",
   deleted: "bg-faint",
 };
 
-/** The claim statuses (`claims.status`), in the order of a dispute's life; `open` = still running. */
 export const CLAIM_STATUSES = [
   { id: "submitted", open: true },
   { id: "awaiting_response", open: true },
@@ -186,7 +144,6 @@ export const CLAIM_STATUSES = [
   { id: "removed_by_moderation", open: false },
 ] as const;
 
-/** `claims_filed` (by status) as rows in the life order; a status this list lacks comes last. */
 export function claimRows(filed: Record<string, number>): { status: string; n: number }[] {
   const known: string[] = CLAIM_STATUSES.map((s) => s.id);
   const rows = CLAIM_STATUSES.filter((s) => (filed[s.id] ?? 0) > 0).map((s) => ({
@@ -211,21 +168,14 @@ export function isKnownClaimStatus(status: string): boolean {
   return CLAIM_STATUSES.some((s) => s.id === status);
 }
 
-/** The account's language (`UserOut.language`). */
 export const LANGUAGES = ["fr", "ar", "en"] as const;
 
-/* ---------------------------------------------------------------- thresholds (colours) */
-
 export const THRESHOLDS = {
-  /** Credibility (0..1): under `low` red, under `watch` amber. */
   credibilityLow: 0.3,
   credibilityWatch: 0.45,
-  /** Strikes: from `watch` amber, from `high` red (the backend's default suspension limit is 3). */
   strikesWatch: 1,
   strikesHigh: 3,
-  /** Days without activity before "inactive" shows. */
   inactiveDays: 90,
-  /** Hours an appeal has waited before amber / red. */
   appealWarnHours: 24,
   appealRedHours: 72,
 } as const;
@@ -256,19 +206,12 @@ export function isInactive(lastActive: string | null, now: number): boolean {
   return now - Date.parse(lastActive) > THRESHOLDS.inactiveDays * 86_400_000;
 }
 
-/** The text colour of a tone (token utilities): red past the limit, never amber. */
 export const TONE_TEXT: Record<Tone, string> = {
   normal: "text-text",
   warn: "text-text",
   red: "text-red-text",
 };
 
-/* ---------------------------------------------------------------- stores */
-
-/**
- * The links of a store of the account: its page on TrustLinkTN (a store born here: platform
- * `trustlinktn`, the handle is the slug), its page elsewhere, and the public scan of that link.
- */
 export function storeLinks(s: AccountStore): {
   page: string | null;
   external: string | null;
@@ -280,14 +223,10 @@ export function storeLinks(s: AccountStore): {
   return { page: null, external: s.url, check: scanReportHref(s.url) };
 }
 
-/** A verification that lapsed (`valid_until` in the past); `null` never expires. */
 export function storeLapsed(s: AccountStore, now: number): boolean {
   return s.valid_until !== null && Date.parse(s.valid_until) <= now;
 }
 
-/* ---------------------------------------------------------------- audit history */
-
-/** The audit actions about an account, by prefix, and the words each one takes. */
 export const AUDIT_ACTIONS = [
   { prefix: "sanction.impose.", key: "impose" },
   { prefix: "sanction.lift.", key: "lift" },
@@ -304,13 +243,11 @@ export function auditKey(action: string): AuditKey | null {
   return AUDIT_ACTIONS.find((a) => action.startsWith(a.prefix))?.key ?? null;
 }
 
-/** The sanction kind at the end of `sanction.impose.<kind>` (or lift / expired). */
 export function auditKind(action: string): string | null {
   const m = /^sanction\.(?:impose|lift|expired)\.(.+)$/.exec(action);
   return m ? m[1]! : null;
 }
 
-/** The facts of an audit row's `detail` worth showing (text only, never a whole object). */
 export function auditFacts(detail: Record<string, unknown> | null | undefined): {
   reason: string | null;
   from: string | null;
@@ -334,5 +271,4 @@ export function auditFacts(detail: Record<string, unknown> | null | undefined): 
 
 export const AUDIT_PAGE = 30;
 
-// The left list, the keys and the ids (data-list.ts), from the same entry.
 export * from "./data-list";

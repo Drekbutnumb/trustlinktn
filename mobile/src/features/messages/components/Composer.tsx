@@ -1,9 +1,3 @@
-/**
- * The bottom of a conversation (drawing `.ms-comp` / `.ms-closed`): a store's ready replies, the
- * hints under the box (a label word, a number that will be masked, a store asking to be paid
- * first), a photo from the camera or the gallery, the box that grows with its words, "Envoyer".
- * A closed conversation stays readable and says how to open a dispute.
- */
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { useRef, useState } from "react";
@@ -40,7 +34,6 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
   const theme = useTheme();
   const { rtl } = useAppLocale();
   const store = conv.side === "store";
-  // one logic with the order page's box: the hints, the label-word check, sending, the refusals
   const { draft, setDraft, photo, setPhoto, guards, canSend, sending, error, setError, send } =
     useComposer({
       side: store ? "store" : "buyer",
@@ -54,8 +47,6 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
         ? "composer.phAskStore"
         : "composer.phAskBuyer",
   );
-  // a phone's box grows by itself up to six lines (an empty one measures its placeholder); the
-  // browser preview's is sized from its lines, the placeholder's while empty (never cut in half)
   const webHeight =
     Platform.OS === "web" ? composerHeight(boxLines(draft, placeholder) * 21) : undefined;
   const [pickOpen, setPickOpen] = useState(false);
@@ -72,7 +63,6 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
         })
       : null,
   };
-  // every ready reply of the store (they scroll past about two rows), and "Gérer" to change them
   const ready = store ? (conv.ready_replies ?? []) : [];
 
   return (
@@ -109,7 +99,6 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
             <Pressable
               key={r.id ?? r.title}
               accessibilityRole="button"
-              // 32 px as drawn, 44 px to the finger
               hitSlop={{ top: 6, bottom: 6 }}
               onPress={() => {
                 const text = fillReply(r.body, vars);
@@ -268,7 +257,6 @@ export function Composer({ conv, onSent }: { conv: Conv; onSent: (m: StreamItem)
   );
 }
 
-/** Where the message's photo comes from: the camera or the gallery. */
 function PhotoSourceSheet({
   open,
   onClose,
@@ -292,7 +280,6 @@ function PhotoSourceSheet({
               testID={`composer-photo-${s.key}`}
               onPress={async () => {
                 onClose();
-                // iOS cannot show the picker while the sheet is still sliding away
                 if (Platform.OS === "ios") await new Promise((r) => setTimeout(r, 350));
                 const [asset] = await pickFiles({ camera: s.camera });
                 if (asset) onPicked(asset);
@@ -305,7 +292,6 @@ function PhotoSourceSheet({
   );
 }
 
-/** A closed conversation (drawing `.ms-closed`): still readable; a problem is a dispute. */
 export function Closed({ conv }: { conv: Conv }) {
   const t = useTranslations("messages");
   const format = useFormatter();

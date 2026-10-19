@@ -1,11 +1,4 @@
-/**
- * Moderation › Reviews: every list of the section is a data array here, so adding a filter, a
- * ready reason, a shortcut or a decision is adding one item (its words go in
- * messages/modReviews.json under the same id). Pure helpers only: tests in __tests__/data.test.ts.
- */
 import type { IconName } from "@/components/ui";
-
-/* ---------- the parts of the section (segmented buttons, `?part=`) ---------- */
 
 export const PARTS = ["photos", "ratings"] as const;
 export type Part = (typeof PARTS)[number];
@@ -14,15 +7,10 @@ export function partOf(raw: string | null | undefined): Part {
   return (PARTS as readonly string[]).includes(raw ?? "") ? (raw as Part) : "photos";
 }
 
-/** How many review photos one call asks for (the API allows 1..100). */
 export const PHOTO_LIMIT = 100;
 
-/* ---------- age of what waits (oldest first): a colour after a threshold ---------- */
-
 export const AGE_THRESHOLDS = {
-  /** waiting longer than this: warn colour */
   warnHours: 48,
-  /** waiting longer than this: red */
   lateHours: 7 * 24,
 } as const;
 
@@ -40,14 +28,11 @@ export function ageLevel(
   return "fresh";
 }
 
-/** The token class of an age level (warn and red tokens only). */
 export const AGE_CLASS: Record<AgeLevel, string> = {
   fresh: "text-muted",
   warn: "text-warn-text",
   late: "text-red-text",
 };
-
-/* ---------- the automatic media check of a photo (masking proposals) ---------- */
 
 export interface Box {
   x: number;
@@ -64,7 +49,6 @@ export interface MediaCheck {
 
 export const CHECK_STATES = ["ok", "flag", "masked", "not_checked"] as const;
 
-/** The chip look of each check state. */
 export const CHECK_LOOK: Record<MediaCheck["state"], "green" | "warn" | "neutral" | "faint"> = {
   ok: "green",
   flag: "warn",
@@ -72,7 +56,6 @@ export const CHECK_LOOK: Record<MediaCheck["state"], "green" | "warn" | "neutral
   not_checked: "faint",
 };
 
-/** The kinds of zone the check proposes, with their colour (a token) and icon. */
 export const ZONE_KINDS = [
   { id: "phones", icon: "phone", color: "var(--warn-text)" },
   { id: "faces", icon: "user", color: "var(--red-text)" },
@@ -83,17 +66,12 @@ export function zoneCount(check: MediaCheck | null | undefined): number {
   return (check.phones?.length ?? 0) + (check.faces?.length ?? 0);
 }
 
-/**
- * The photo asks for a careful look before it shows: the check flagged it, or it found phone
- * numbers / faces that are not masked yet. Information for the moderator, never a decision.
- */
 export function needsCare(check: MediaCheck | null | undefined): boolean {
   if (!check) return false;
   if (check.state === "flag") return true;
   return check.state !== "masked" && zoneCount(check) > 0;
 }
 
-/** A box as CSS percentages, clamped inside the picture. */
 export function boxStyle(b: Box): { left: string; top: string; width: string; height: string } {
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
   const x = clamp(b.x);
@@ -107,9 +85,6 @@ export function boxStyle(b: Box): { left: string; top: string; width: string; he
   };
 }
 
-/* ---------- filters (chips with their counts) ---------- */
-
-/** The part of a review photo the filters read. */
 export interface PhotoLike {
   rating_id: string;
   media_id: string;
@@ -130,7 +105,6 @@ export const PHOTO_FILTERS = [
 ] as const satisfies readonly { id: string; test: (p: PhotoLike) => boolean }[];
 export type PhotoFilter = (typeof PHOTO_FILTERS)[number]["id"];
 
-/** The part of a rating to check the filters read. */
 export interface RatingLike {
   id: string;
   shape: "review" | "criteria";
@@ -149,7 +123,6 @@ export const RATING_FILTERS = [
 ] as const satisfies readonly { id: string; test: (r: RatingLike) => boolean }[];
 export type RatingFilter = (typeof RATING_FILTERS)[number]["id"];
 
-/** Count per filter id, from the rows the API returned (never an invented number). */
 export function countBy<T, F extends { id: string; test: (row: T) => boolean }>(
   rows: readonly T[],
   filters: readonly F[],
@@ -168,7 +141,6 @@ export function applyFilter<T, F extends { id: string; test: (row: T) => boolean
   return f ? rows.filter((r) => f.test(r)) : [...rows];
 }
 
-/** Search inside the loaded list (the API has no search): every word must appear. */
 export function matches(q: string, ...fields: (string | null | undefined)[]): boolean {
   const words = fold(q).split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
@@ -196,14 +168,10 @@ export function ratingMatches(r: RatingLike, q: string): boolean {
   );
 }
 
-/* ---------- ids in the URL and moving in the queue ---------- */
-
-/** One review photo is one rating + one media: `?id=<rating>.<media>`. */
 export function photoKey(p: { rating_id: string; media_id: string }): string {
   return `${p.rating_id}.${p.media_id}`;
 }
 
-/** The id after `current`, else the one before (the queue moves on after a decision). */
 export function nextAfter(ids: readonly string[], current: string | null): string | null {
   if (!current) return ids[0] ?? null;
   const i = ids.indexOf(current);
@@ -211,7 +179,6 @@ export function nextAfter(ids: readonly string[], current: string | null): strin
   return ids[i + 1] ?? ids[i - 1] ?? null;
 }
 
-/** J / K: the id `step` places away (stays inside the list). */
 export function moveBy(
   ids: readonly string[],
   current: string | null,
@@ -223,7 +190,6 @@ export function moveBy(
   return ids[Math.min(ids.length - 1, Math.max(0, i + step))] ?? null;
 }
 
-/** Rows grouped by review, in the queue's order (photos of one review stay together). */
 export function groupByRating<T extends { rating_id: string }>(
   rows: readonly T[],
 ): { ratingId: string; rows: T[] }[] {
@@ -236,22 +202,16 @@ export function groupByRating<T extends { rating_id: string }>(
   return out;
 }
 
-/** The short form of an id (one rule for every staff page). */
 export { shortId } from "@/lib/ids";
-
-/* ---------- decisions ---------- */
 
 export type DecisionId = "show" | "hide" | "publish" | "reject";
 
 export interface DecisionDef {
   id: DecisionId;
   part: Part;
-  /** the key that opens its confirmation */
   key: string;
   icon: IconName;
-  /** a written reason is required by the API */
   reasonRequired: boolean;
-  /** primary = the red button; the other is outlined */
   tone: "primary" | "outline";
 }
 
@@ -280,7 +240,6 @@ export function decisionsOf(part: Part): DecisionDef[] {
   return DECISIONS.filter((d) => d.part === part);
 }
 
-/** The API's limits on a written reason (RatingDecisionIn / ReviewPhotoDecisionIn). */
 export const REASON_MIN = 3;
 export const REASON_MAX = 500;
 
@@ -290,7 +249,6 @@ export function reasonOk(text: string, required: boolean): boolean {
   return required ? n >= REASON_MIN : n === 0 || n >= REASON_MIN;
 }
 
-/** Ready reasons per decision: pick one, then edit the text (words: `reasons.<decision>.<id>`). */
 export const READY_REASONS: Record<DecisionId, readonly string[]> = {
   show: ["maskOk", "nothingPrivate"],
   hide: ["phone", "face", "address", "name", "notOrder", "badMask"],
@@ -298,15 +256,10 @@ export const READY_REASONS: Record<DecisionId, readonly string[]> = {
   reject: ["unreadable", "otherStore", "nearCopy", "noPurchase", "noDate"],
 };
 
-/** What to look at before a photo shows (hard rule: names, numbers, addresses, faces hidden). */
 export const MASK_CHECKLIST = ["names", "phones", "addresses", "faces"] as const;
 
-/* ---------- ratings ---------- */
-
-/** The four marks of the older rating shape (words: `criteria.<id>`). */
 export const CRITERIA = ["matches_photos", "delivery_time", "communication", "packaging"] as const;
 
-/** Kinds of a receipt file (words: `receiptKinds.<kind>`; another kind shows as is). */
 export const RECEIPT_KINDS = [
   "purchase_receipt",
   "delivery_slip",
@@ -314,22 +267,16 @@ export const RECEIPT_KINDS = [
   "payment_receipt",
 ] as const;
 
-/** The groups of what was read in a receipt, in display order (words: `reading.<id>`). */
 export const READING_GROUPS = ["amounts", "dates", "phones", "handles", "links"] as const;
-
-/* ---------- keyboard ---------- */
 
 export type KeyAction =
   "next" | "prev" | "open" | "back" | "zones" | "large" | "receipt" | "help" | DecisionId;
 
 export interface Shortcut {
-  /** `KeyboardEvent.key`, lower case for letters */
   key: string;
-  /** what the key cap shows (a letter or a sign), or `word`: a translated name (`caps.<word>`) */
   cap: string;
   word?: "enter" | "esc";
   action: KeyAction;
-  /** only in this part (both when absent) */
   part?: Part;
 }
 
@@ -350,7 +297,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { key: "?", cap: "?", action: "help" },
 ];
 
-/** The shortcut a key press means in this part, if any. */
 export function shortcutFor(key: string, part: Part): Shortcut | null {
   const k = key.length === 1 ? key.toLowerCase() : key;
   return SHORTCUTS.find((s) => s.key === k && (!s.part || s.part === part)) ?? null;
@@ -360,7 +306,6 @@ export function shortcutOf(action: KeyAction, part: Part): Shortcut | null {
   return SHORTCUTS.find((s) => s.action === action && (!s.part || s.part === part)) ?? null;
 }
 
-/** Errors the section words itself (the rest: `errors.codes`, else a generic line). */
 export const OWN_ERRORS = [
   "already_decided",
   "review_photo_not_found",
@@ -370,17 +315,14 @@ export const OWN_ERRORS = [
   "not_found",
 ] as const;
 
-/** Platforms of a rated store (words: `platforms.<id>`; another one shows as the API wrote it). */
 export const PLATFORMS = ["facebook", "instagram", "tiktok", "tayara", "web"] as const;
 
 export function knownPlatform(p: string): p is (typeof PLATFORMS)[number] {
   return (PLATFORMS as readonly string[]).includes(p);
 }
 
-/** How a rating proves the purchase (words: `proofTypes.<id>`). */
 export const PROOF_TYPES = ["receipt_photo", "order"] as const;
 
-/** The store of a rating as one line: `@handle`, else the link without its scheme. */
 export function storeLine(s: { handle: string | null; url: string }): string {
   if (s.handle) return `@${s.handle.replace(/^@/, "")}`;
   return s.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");

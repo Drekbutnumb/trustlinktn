@@ -1,5 +1,3 @@
-"""Appeals: users contest a moderator decision; a different moderator decides."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
@@ -59,10 +57,7 @@ class AppealOut(BaseModel):
 
 class StaffAppealOut(AppealOut):
     appellant_id: uuid.UUID
-    # What was decided (claim outcome + reason / sanction kind, reason, dates /
-    # store, screenshot evidence id, rejection reason).
     context: dict[str, Any]
-    # False: the decision changed since the appeal was filed; it can only be upheld.
     decision_current: bool
 
     @classmethod
@@ -93,7 +88,6 @@ async def file_appeal(body: AppealIn, user: CurrentUserAllowSuspended, svc: Serv
     """Signed-in user the decision is about (a suspended account can still appeal, its
     suspension included). Once per decision, within the appeal window. Returns the
     appeal; another moderator decides it.
-
     Errors: `404 not_found`, `409 already_appealed`, `400 not_appealable` (not a
     moderator decision, not a rejection, or no longer active), `400
     appeal_window_passed`."""
@@ -112,7 +106,6 @@ async def list_my_appeals(user: CurrentUserAllowSuspended, svc: Service) -> list
 async def list_appeal_queue(mod: Staff, svc: Service) -> list[StaffAppealOut]:
     """Moderator or admin. Open appeals you can decide (never your own decisions), with
     what was decided and whether that decision is still current.
-
     Errors: `403 forbidden`."""
     return [StaffAppealOut.of_staff(item) for item in await svc.queue(mod)]
 
@@ -127,7 +120,6 @@ async def decide_appeal(
 ) -> AppealOut:
     """Moderator or admin who didn't take the appealed decision (account suspensions and
     staff sanctions: admin only). Returns the decided appeal.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `403 admin_only`, `404
     not_found`, `400 appeal_closed` (already decided), `409 appeal_moot` (the decision
     changed since: uphold to close it), `409 newer_claim_open` (the reporter has a newer

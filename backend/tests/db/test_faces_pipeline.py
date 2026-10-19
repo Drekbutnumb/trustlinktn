@@ -1,8 +1,3 @@
-"""The face detector in the evidence pipeline: the settings rows reach it (services/faces.py).
-
-No real face photo lives in the repo: the engines are stood in for, the plumbing is real (the
-pipeline reads the rows, the suggestions land as `face_detector` redactions for a moderator)."""
-
 import pytest
 from sqlalchemy import select
 

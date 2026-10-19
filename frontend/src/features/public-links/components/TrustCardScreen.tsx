@@ -30,16 +30,6 @@ import {
   VerifiedTag,
 } from "./parts";
 
-/**
- * `/c/<slug>` (api map 3.3; no drawing, docs/HANDOFF.md 3c): a verified store's trust card. Live
- * facts read at every visit (`GET /public/cards/{slug}`, which counts a view). Under the store's
- * name (said once, with its "Vérifiée" tag), what a visitor scanning the QR code asks first: since
- * when it is verified, the buyers' reports a moderator reviewed, those still under review and how
- * many were settled by agreement (counts, never a score). Then the record (verification, page,
- * business number, other stores, name changes), its photos, orders and latest reviews; "Vérifier
- * que c'est bien eux"; the QR code and the story image. A revoked or lapsed card says it is no
- * longer active.
- */
 export function TrustCardScreen({ slug }: { slug: string }) {
   const t = useTranslations("publicLinks.card");
   const card = useOnce(slug, trustCard);
@@ -82,8 +72,6 @@ function Card({ slug, card, onGone }: { slug: string; card: TrustCard; onGone: (
   const claims = card.claims_by_buyers;
   const tier = asTier(claims.tier);
   const under = claims.under_review + (claims.under_final_review ?? 0);
-  // Settled by agreement: the reviewed claims whose status says so (the tier's "Résolu à
-  // l'amiable" means every still-counted one is; this is how many).
   const settled = claims.by_status?.resolved_by_agreement ?? 0;
   const ratings = card.commerce.ratings;
   const native = card.verification_kind === "native";
@@ -258,7 +246,6 @@ function Card({ slug, card, onGone }: { slug: string; card: TrustCard; onGone: (
   );
 }
 
-/** The latest three reviews (never who wrote them): month, stars, words, the store's answer. */
 function Recent({ ratings }: { ratings: PublicRating[] }) {
   const t = useTranslations("publicLinks.card");
   return (
@@ -324,7 +311,6 @@ function RatingList({ ratings }: { ratings: PublicRating[] }) {
   );
 }
 
-/** The QR code (bio, parcels) and the story image, as downloads; the full report in Vérifier. */
 function Share({
   slug,
   name,
@@ -343,7 +329,6 @@ function Share({
   return (
     <Block k={t("shareK")} testId="card-share">
       <div className="flex flex-wrap items-center gap-5">
-        {/* A PNG served by the API: next/image cannot optimise it. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={qr}

@@ -21,17 +21,8 @@ type State =
   | { status: "error" }
   | { status: "ready"; facts: CompanyLookup };
 
-/** One document column, as the other public pages (the list alone stays full width). */
 const COLUMN = "mx-auto flex w-full max-w-[920px] flex-col";
 
-/**
- * One delivery company (`/delivery?company=<code>`), one document column: its name, the claims
- * against it as a delivery company (`POST /lookup/carrier`: reviewed by a moderator, under review,
- * under final review, then by type, state and outcome), its delivery stats from orders the buyers
- * confirmed (or "not enough data yet"), and its public disputes (masked copies only, the buyer is
- * "Acheteur"). "Signaler cette société" opens the claim window on a company. Never an agent:
- * individual delivery agents are not public.
- */
 export function CompanyView({ code }: { code: string }) {
   const t = useTranslations("delivery");
   const [state, setState] = useState<State>({ status: "loading" });
@@ -140,10 +131,6 @@ export function CompanyView({ code }: { code: string }) {
   );
 }
 
-/**
- * The claims against the company: three counts by where they stand (the same ones as its card in
- * the list), then by type, state and outcome, or one line when nothing is on record.
- */
 function ClaimsFacts({ claims }: { claims: NonNullable<CompanyLookup["claims_as_delivery"]> }) {
   const t = useTranslations("delivery");
   const words = useLookupWords();

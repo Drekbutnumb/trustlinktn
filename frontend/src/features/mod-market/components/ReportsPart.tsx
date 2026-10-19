@@ -48,7 +48,6 @@ import { kindOf, ReportCase } from "./ReportCase";
 import { ReportRow } from "./Rows";
 import { useQueueKeys } from "./useQueueKeys";
 
-/** Open reports by type, for the chips (from the summary the screen keeps). */
 export interface OpenCounts {
   all: number;
   product: number;
@@ -58,11 +57,6 @@ export interface OpenCounts {
 
 type Loaded = { key: string; item: MarketReport | null; error: unknown };
 
-/**
- * "Signalements": the queue of reported products and comments (oldest report first; the history
- * newest decision first), the opened case with every report, the decisions with a written reason.
- * After a decision: a toast with what changed, the queues asked again, the next case opened.
- */
 export function ReportsPart({
   status,
   filter,
@@ -84,7 +78,6 @@ export function ReportsPart({
   onQuery: (patch: Record<string, string | null>) => void;
   onChanged: () => void;
   onHelp: () => void;
-  /** Bumped by the screen's "Actualiser". */
   round: number;
 }) {
   const t = useTranslations("modMarket");
@@ -119,7 +112,6 @@ export function ReportsPart({
   const current = openKey ?? (wide ? (keys[0] ?? null) : null);
   const cursorKey = cursor && keys.includes(cursor) ? cursor : current;
 
-  // the opened case, asked on its own (every report, any state); the row shows meanwhile
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   useEffect(() => {
     if (!current) return;
@@ -150,7 +142,6 @@ export function ReportsPart({
     : null;
   const defs = decisionsFor(facts);
 
-  // the keyboard's cursor stays in view
   useEffect(() => {
     document
       .querySelector('[data-testid="report-row"][data-cursor="true"]')
@@ -205,7 +196,6 @@ export function ReportsPart({
       });
       fact = t("done.report", {
         what: t(`kind.${kindOf(item)}`),
-        // an author's own delete reads as such, not as a moderator's removal
         from: word(out.previous_status === item.status ? shownStatus(item) : out.previous_status),
         to: word(out.status),
         n: out.reports_closed,

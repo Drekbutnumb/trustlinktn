@@ -1,7 +1,5 @@
 @startuml
 !include ../style.iuml
-' The life of a claim (models/claims.py status, services/moderation.py, outcomes.py, threads.py,
-' appeals.py). Figure fig:c3-state-claim.
 skinparam linetype polyline
 skinparam nodesep 40
 skinparam ranksep 35

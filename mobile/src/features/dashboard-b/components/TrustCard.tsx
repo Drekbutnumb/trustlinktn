@@ -27,14 +27,6 @@ import {
 } from "../logic";
 import { useLoad, useWidth } from "./parts";
 
-/**
- * Réputation › Carte (drawing dashboard-desktop, sub card; the website's TrustCardBlock): the
- * trust card's live preview in its three formats (the bio card, the square post, the vertical
- * story: the same facts everywhere), "Créer ma carte" (an active card also lists the store in the
- * communities' suggestions and search), "Copier le lien", sharing the link, the image of the
- * chosen format (opened on the phone, to save or send), "Retirer" (asked first in a sheet: the link
- * stops working). The card shows facts kept by TrustLinkTN, never a score.
- */
 export function TrustCardBlock({ rep, onChange }: { rep: Reputation; onChange: () => void }) {
   const t = useTranslations("dashboard.reputation");
   const tc = useTranslations("dashboard.reputation.card");
@@ -54,7 +46,6 @@ export function TrustCardBlock({ rep, onChange }: { rep: Reputation; onChange: (
 
   const card = ((rep.cards ?? []) as TrustCard[])[0] ?? null;
   const shape = CARD_FORMATS.find((f) => f.key === fmt) ?? CARD_FORMATS[0];
-  // the box's inner width once laid out (its 12 px sides and border taken off)
   const size = fitPreview(shape, Math.max(1, room - 26));
   const code = tierCodeOf(rep.public?.tier) as Tier | null;
   const f = (rep.public?.facts ?? {}) as PublicFacts;
@@ -91,7 +82,6 @@ export function TrustCardBlock({ rep, onChange }: { rep: Reputation; onChange: (
         Platform.OS === "ios" ? { url, message: store?.name ?? "" } : { message: url },
       );
     } catch {
-      // no share sheet (the browser preview): the link goes to the clipboard
       await Clipboard.setStringAsync(url);
       setSay(tc("copied"));
     }

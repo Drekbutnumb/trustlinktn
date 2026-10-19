@@ -1,14 +1,5 @@
-/**
- * Settings as data (re-exported by data.ts): how a value is edited (its kind, from the shape of the
- * default the API checks against), the unit a number reads in, the prefix groups and the areas that
- * gather them. Adding a unit, an alias or an area = one item + its words in messages/mod-system.json.
- */
 import type { IconName } from "@/components/ui";
 
-/**
- * How a setting's value is edited: a switch, a number, a text, a list of words, a list of numbers,
- * a grid of named values, a table of named rows, or raw JSON for anything deeper.
- */
 export type ValueKind =
   "bool" | "int" | "float" | "text" | "words" | "numbers" | "map" | "table" | "json";
 
@@ -22,11 +13,6 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/**
- * Settings whose default is a whole number but which take decimals (the API stores 30.0 as 30, so
- * the default alone cannot tell). A whole-number setting never gets a decimal from this page: the
- * code may count with it. Adding one = one line.
- */
 export const DECIMAL_KEYS: readonly string[] = [
   "ai_assistant_rules_min_score",
   "ai_check_weights",
@@ -41,7 +27,6 @@ export const DECIMAL_KEYS: readonly string[] = [
   "score_saturation",
 ];
 
-/** Units that count whole things: a cell of a grid or a table named in one takes whole numbers. */
 const COUNT_UNITS: readonly string[] = [
   "perDay",
   "perHour",
@@ -57,25 +42,18 @@ const COUNT_UNITS: readonly string[] = [
   "px",
 ];
 
-/**
- * Whole numbers only? A setting whose default is whole: yes, unless it is in DECIMAL_KEYS. A cell
- * of a grid or a table (`cell` = its name): only when the name reads in a counted unit (per_day,
- * days...), since JSON has no int / float difference and the API sends a weight 1.0 back as 1.
- */
 function numberKind(v: number, key: string, cell?: string): "int" | "float" {
   if (!Number.isInteger(v) || DECIMAL_KEYS.includes(key)) return "float";
   if (cell === undefined) return "int";
   return COUNT_UNITS.includes(unitOf(`_${cell}`) ?? "") ? "int" : "float";
 }
 
-/** The kind of one value of a grid or a table (`key` = the setting's key, `cell` = its name). */
 export function scalarKind(v: unknown, key = "", cell?: string): "bool" | "int" | "float" | "text" {
   if (typeof v === "boolean") return "bool";
   if (typeof v === "number") return numberKind(v, key, cell);
   return "text";
 }
 
-/** How a value is edited (`cell` = the name of a grid's or a table's cell, for its numbers). */
 export function valueKind(defaultValue: unknown, key = "", cell?: string): ValueKind {
   if (typeof defaultValue === "boolean") return "bool";
   if (typeof defaultValue === "number") return numberKind(defaultValue, key, cell);
@@ -113,7 +91,6 @@ export const UNITS = [
 ] as const;
 export type UnitId = (typeof UNITS)[number];
 
-/** The unit a number reads in, from the end of its key (the first rule that matches wins). */
 export const UNIT_RULES: readonly { test: RegExp; unit: UnitId }[] = [
   { test: /_summary_hour$|_at_hour$/, unit: "hourOfDay" },
   { test: /_per_(?:[a-z]+_)*day$|_day$/, unit: "perDay" },
@@ -136,7 +113,6 @@ export function unitOf(key: string): UnitId | null {
   return UNIT_RULES.find((r) => r.test.test(key))?.unit ?? null;
 }
 
-/** Prefixes that are one group (a plural and its singular, two words for one place). */
 export const GROUP_ALIASES: Readonly<Record<string, string>> = {
   claims: "claim",
   orders: "order",
@@ -146,16 +122,11 @@ export const GROUP_ALIASES: Readonly<Record<string, string>> = {
   corroboration: "corroborated",
 };
 
-/** A setting's group: the first word of its key (aliases merged). */
 export function groupOf(key: string): string {
   const head = key.split("_")[0] ?? key;
   return GROUP_ALIASES[head] ?? head;
 }
 
-/**
- * The areas of the platform, each gathering prefix groups (the chips above the list). A prefix in
- * no area lands in "other", so a new setting is never hidden.
- */
 export const AREAS: readonly { id: string; icon: IconName; prefixes: readonly string[] }[] = [
   {
     id: "claims",
@@ -225,7 +196,6 @@ export const AREAS: readonly { id: string; icon: IconName; prefixes: readonly st
   { id: "ai", icon: "sparkles", prefixes: ["ai"] },
 ];
 export const OTHER_AREA = "other";
-/** Every area id (the literal keys of their words: `areas.<id>`). */
 export const AREA_IDS = [
   "claims",
   "evidence",
@@ -247,7 +217,6 @@ export function areaOf(key: string): AreaId {
   return (AREAS.find((a) => a.prefixes.includes(g))?.id ?? OTHER_AREA) as AreaId;
 }
 
-/** A search matches a key with spaces or underscores, any case ("min photos" finds claim_min_photos). */
 export function matchesQuery(key: string, query: string): boolean {
   const words = query
     .trim()
@@ -262,8 +231,6 @@ export interface SettingLike {
   overridden: boolean;
 }
 
-/** The settings grouped by prefix (groups and keys in order) after the search, the area and the
- * "changed only" filter. */
 export function groupSettings<T extends SettingLike>(
   settings: readonly T[],
   query: string,
@@ -286,7 +253,6 @@ export function groupSettings<T extends SettingLike>(
     }));
 }
 
-/** Every area that holds settings, with how many and how many changed (the area chips). */
 export function areaCounts(
   settings: readonly SettingLike[],
 ): { area: AreaId; total: number; changed: number }[] {
@@ -301,7 +267,6 @@ export function areaCounts(
   return AREA_IDS.filter((a) => counts.has(a)).map((area) => ({ area, ...counts.get(area)! }));
 }
 
-/** Same value, whatever the key order of its objects. */
 export function sameValue(a: unknown, b: unknown): boolean {
   return stableJson(a) === stableJson(b);
 }
@@ -316,17 +281,12 @@ export function stableJson(v: unknown): string {
   return JSON.stringify(v) ?? "null";
 }
 
-/** A value on one short line (cut after `max` characters). */
 export function compactValue(v: unknown, max = 60): string {
   const text = typeof v === "string" ? v : JSON.stringify(v);
   if (text === undefined) return "—";
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-/**
- * Is an edited value ready to send: numbers finite (whole where the default is whole), texts not
- * blank where the default has text, every cell of a grid or a table filled. The API checks again.
- */
 export function validDraft(
   defaultValue: unknown,
   value: unknown,
@@ -385,7 +345,6 @@ export function validDraft(
   }
 }
 
-/** The words of a "words" setting from a typed text: one per line or separated by commas. */
 export function parseWords(text: string): string[] {
   return text
     .split(/[\n,]+/)
@@ -393,7 +352,6 @@ export function parseWords(text: string): string[] {
     .filter(Boolean);
 }
 
-/** "7, 30, 90" -> [7, 30, 90]; `null` when one part is not a number. */
 export function parseNumbers(text: string): number[] | null {
   const parts = text
     .split(/[\s,;]+/)
@@ -403,7 +361,6 @@ export function parseNumbers(text: string): number[] | null {
   return nums.every(Number.isFinite) ? nums : null;
 }
 
-/** A typed number: "" or "1e" -> null, "0,5" -> 0.5 (a French comma). */
 export function parseNumber(text: string, integer: boolean): number | null {
   const t = text.trim().replace(",", ".");
   if (t === "" || !/^-?\d*(?:\.\d+)?$/.test(t) || t === "-" || t === ".") return null;
@@ -412,7 +369,6 @@ export function parseNumber(text: string, integer: boolean): number | null {
   return integer && !Number.isInteger(n) ? null : n;
 }
 
-/** JSON typed in a box; `undefined` when it does not parse. */
 export function parseJson(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;

@@ -1,21 +1,9 @@
-"""store public slug: the short name of a store's page on TrustLinkTN (/stores/<slug>)
-
-Every store gets one when it opens (a store born here: its handle, at birth) and keeps it: the
-share link and the printed QR code of the open screen never change. Backfill: the stores born
-here (their handle). Also: the shop hashtags' DB cap becomes a loose 50 (the real limit is
-the setting `store_hashtags_max`; a hard-coded 5 turned a raised setting into a 409).
-
-Revision ID: 0024
-Revises: 0023
-Create Date: 2026-10-03
-"""
 
 from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
 
-# revision identifiers, used by Alembic.
 revision: str = "0024"
 down_revision: Union[str, Sequence[str], None] = "0023"
 branch_labels: Union[str, Sequence[str], None] = None

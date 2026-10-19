@@ -31,10 +31,6 @@ const STATE_CHIP: Record<SanctionState, "warn" | "neutral" | "faint" | "strong">
   lifted: "neutral",
 };
 
-/**
- * "Sanctions": the history the API gives (newest first), filtered by state with counts; each
- * active one can be lifted by whoever may give that kind; a new one from the button.
- */
 export function SanctionsPart({
   account,
   viewer,
@@ -48,7 +44,6 @@ export function SanctionsPart({
   appealIds: Record<string, string>;
   onNew: (() => void) | null;
   onLift: (s: Sanction) => void;
-  /** The moment the states are read at (the account view moves it on after every decision). */
   now: number;
 }) {
   const t = useTranslations("modUsers.sanctions");

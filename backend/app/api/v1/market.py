@@ -1,15 +1,3 @@
-"""The Marché, the reader's side (build map CAT-6, CAT-7, CAT-8): published products of verified,
-open stores, search, the product page, saving a product, and the reader's governorate.
-
-Reading needs no account; saving and searching by photo do. Comments: market_comments.py. "Me
-prévenir quand il revient": market_alerts.py. Logic lives in app.services.catalogue.{market,
-search, product_page}; these routes only translate.
-
-No money passes through the site: a total is price + delivery, what is given to the delivery
-person. Sorts are neutral (newest, price): nothing is paid or recommended, and a store's level
-plays no part.
-"""
-
 import uuid
 from decimal import Decimal
 from typing import Annotated
@@ -137,8 +125,6 @@ class MarketFiltersQ:
         self.fast = fast
 
     async def resolved(self, session, viewer: User | None, governorate: str | None) -> Filters:
-        """The filters, with the delivery ones for the reader's governorate (`422
-        governorate_required` without one)."""
         if not (self.delivers or self.fast):
             return self.filters
         gov = await reader_governorate(session, viewer, governorate)
@@ -148,7 +134,6 @@ class MarketFiltersQ:
 
 
 def _rate_key(viewer: User | None, request: Request) -> str:
-    """Whose searches are counted: the reader's id, or (signed out) a keyed hash of the address."""
     if viewer is not None:
         return f"u:{viewer.id}"
     host = request.client.host if request.client else "unknown"
@@ -163,9 +148,6 @@ def _market(request: Request, session, settings, viewer: User | None, redis) -> 
         bucket=settings.s3_bucket_evidence,
         redis=redis,
     )
-
-
-# ---------- the list ----------
 
 
 @router.get("/market/products", response_model=MarketPageOut, summary="The Marché: products to buy")
@@ -192,7 +174,6 @@ async def list_market_products(
     `store_type`, `hashtag` (any spelling: "kattan" and "lin" are the same one), `option`
     (`storage:128`: in stock in it) and `fact` (`brand:Samsung`: a line of the sheet, any case;
     both from `GET /market/facets`). A page ends with `next_cursor` ("Voir plus"), never endless.
-
     With a governorate (`governorate`, else the reader's saved one, `PUT /me/market/governorate`)
     each card carries what delivery there costs and the total given to the delivery person;
     without one, `delivery` is null. A product the store does not deliver there says so and is
@@ -201,7 +182,6 @@ async def list_market_products(
     also carries `as_pictured` ("reçu comme sur la photo", from `market_as_pictured_min_answers`
     shown answers), `originals` (its photos are originals the store registered) and
     `first_words` (the first comment of someone who ordered it and received it).
-
     Errors: `401` (`sort=followed` without signing in), `422 unknown_governorate`,
     `governorate_required` (`delivers` / `fast` without a governorate), `invalid_filter`,
     `unknown_option`, `unknown_field`, `invalid_cursor`."""
@@ -223,7 +203,6 @@ async def list_market_recent(
     governorate: GovernorateQ = None,
 ) -> MarketRecentOut:
     """Public. The newest products (`market_recent_count`), by date: never by rank.
-
     Errors: `422 unknown_governorate`."""
     cards, _ = await _market(request, session, settings, viewer, redis).recent(governorate)
     return MarketRecentOut(items=cards)
@@ -243,9 +222,6 @@ async def get_market_facets(
     wrote, the most common ones in alphabetical order; filter with `fact=<code>:<value>`). Colours
     and sizes have their own filters. Without a category: empty lists."""
     return await category_facets(session, category)
-
-
-# ---------- search ----------
 
 
 @router.get("/market/search", response_model=MarketSearchOut, summary="Search the Marché")
@@ -274,13 +250,11 @@ async def search_market(
     what was read (shown as removable chips). `stores`: the stores that carry the word as one of
     their own shop hashtags. The filters of the list (`category`, `colour`...) can be added; they
     win over what the words say. Newest first (or by price): nothing is ranked.
-
     A phone number is never searched: `422 phone_number_not_allowed` (a number is checked with
     Vérifier, signed in). At most `search_per_minute` searches a minute per reader. The first page
     of a search is logged for the stores' "La demande" (the words, how many products it found, the
     category and the governorate; never an account, a device or an address), except the answers
     while typing (`typeahead`).
-
     Errors: `422 unknown_governorate`, `governorate_required`, `invalid_filter`,
     `unknown_option`, `unknown_field`, `invalid_cursor`, `phone_number_not_allowed`;
     `429 rate_limited`."""
@@ -301,7 +275,7 @@ async def search_market(
         rate_key=_rate_key(viewer, request),
         typeahead=typeahead,
     )
-    await session.commit()  # the first page of the search is logged (words only, never who)
+    await session.commit()
     u = found.understood
     return MarketSearchOut(
         understood=MarketUnderstoodOut(
@@ -332,7 +306,6 @@ async def search_market_by_photo(
     (`createMediaUpload`, `completeMediaUpload`) in the image index: the same file (`identical`) or
     the same photo resized or recompressed (`same_photo`), best match first. Your picture is never
     added to the index or attached to anything. A fact about photos, not about the store.
-
     Errors: `404 media_not_found`, `422 not_a_picture`, `unknown_governorate`;
     `429 rate_limited`."""
     found = await MarketSearch(
@@ -345,9 +318,6 @@ async def search_market_by_photo(
     return MarketPhotoSearchOut(
         items=[MarketPhotoMatchOut(match=kind, product=card) for kind, card in found]
     )
-
-
-# ---------- the product page ----------
 
 
 def _page(request: Request, session, settings, viewer, redis) -> MarketProductService:
@@ -382,7 +352,6 @@ async def get_market_product(
     `buyer_photos` ("Les acheteurs"): photos of buyers' reviews a moderator checked, with the
     reviewer's nickname, the day she received it and her "comme annoncé ?". Comments:
     `GET /market/products/{id}/comments`.
-
     Errors: `404 product_not_found` (a draft, a paused or removed product, a store that is not
     open), `422 unknown_governorate`."""
     return await _page(request, session, settings, viewer, redis).get(product_id, governorate)
@@ -400,7 +369,6 @@ async def save_market_product(
     redis: RedisDep,
 ) -> MarketSaveOut:
     """Signed-in, active member. Saves the product to your own list (nothing public). Idempotent.
-
     Errors: `404 product_not_found`, `429 rate_limited`."""
     out = await _page(request, session, settings, user, redis).save(user, product_id, True)
     await session.commit()
@@ -421,14 +389,10 @@ async def unsave_market_product(
     redis: RedisDep,
 ) -> MarketSaveOut:
     """Signed-in, active member. Takes the product off your list. Idempotent.
-
     Errors: `404 product_not_found`."""
     out = await _page(request, session, settings, user, redis).save(user, product_id, False)
     await session.commit()
     return out
-
-
-# ---------- the right column ----------
 
 
 @router.get("/me/market/side", response_model=MarketSideOut, summary="The Marché's right column")
@@ -447,9 +411,6 @@ async def get_my_market_side(
         redis=redis,
     )
     return await MarketSideService(session, user, cards).get()
-
-
-# ---------- the reader's governorate ----------
 
 
 @router.get(

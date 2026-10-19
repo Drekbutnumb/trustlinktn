@@ -15,11 +15,6 @@ import { useAiQuery } from "../useAiQuery";
 import { useLoad } from "../useLoad";
 import { LabelSelect, SelectField } from "./fields";
 
-/**
- * The playground: a text, the model's answer with the words behind it and the text as the model
- * reads it (Derja normalised). A chosen version is a dry run; the active version's answer is logged.
- * The right label can then be taught to the model (a gold example from its next training).
- */
 export function ModelTry({ model, initialText }: { model: AiModel; initialText: string | null }) {
   const t = useTranslations("modAi.models.try");
   const dirs = useTranslations("modAi.models.try.directions");

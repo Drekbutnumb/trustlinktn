@@ -20,10 +20,6 @@ import {
 } from "../data";
 import { Cites, Code, DateText, Label, Panel, Section, StatusChip, useLabels } from "./bits";
 
-/**
- * A note of the calculation in the page's words: a fast-track reason (`ai.reasons.<key>`) or the
- * router's reason (`ai.routeReasons.<code>`). Lines without a code are shown by the caller.
- */
 function useNoteWords(): (note: Exclude<CalcNote, { kind: "text" }>) => string {
   const t = useTranslations("modClaims.ai");
   const codes = useTranslations("modClaims.codes");
@@ -44,10 +40,6 @@ function useNoteWords(): (note: Exclude<CalcNote, { kind: "text" }>) => string {
   };
 }
 
-/**
- * A check's result in the page's words (its `detail_code` + values), and what the type model's
- * check adds about the external AI; null for a check stored before the codes (the API's text).
- */
 function useCheckWords(): (check: AiCheck) => { text: string; route: string | null } | null {
   const t = useTranslations("modClaims.ai");
   const codes = useTranslations("modClaims.codes");
@@ -94,7 +86,6 @@ function useCheckWords(): (check: AiCheck) => { text: string; route: string | nu
   };
 }
 
-/** A check's state: passed, not passed, could not run (null); an outline, never a filled dot. */
 function CheckMark({ passed }: { passed: boolean | null }) {
   const t = useTranslations("modClaims.ai");
   const look =
@@ -115,11 +106,6 @@ function CheckMark({ passed }: { passed: boolean | null }) {
   );
 }
 
-/**
- * The claim's type (it decides which evidence the checks expect), then the AI evidence checks:
- * facts about the evidence, each citing the evidence ids it read (P1, P2...), never a verdict.
- * The moderator can run them again; the AI never decides.
- */
 export function AiPart({
   c,
   busy,
@@ -137,8 +123,6 @@ export function AiPart({
   const wordOf = useCheckWords();
   const ai = c.ai_checks;
   const order = evidenceOrder(c);
-  // Why the fast-track left the claim (fasttrack.py reasons) and why the router let its engine
-  // answer, in words (the API's text for a reason stored before the codes), under the checks.
   const noteWords = useNoteWords();
   const notes = ai ? calcNotes(ai) : [];
   const counts = ai
@@ -323,10 +307,6 @@ export function AiPart({
   );
 }
 
-/**
- * One check: its state, what it looks at, its weight, what it found (in the page's words, or the
- * API's text marked as such for a check stored before the codes), the evidence it cites (P1...).
- */
 function CheckRow({
   check,
   files,

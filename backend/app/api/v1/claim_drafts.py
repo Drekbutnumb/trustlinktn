@@ -1,6 +1,3 @@
-"""Claim drafts on the account (CLM-2): the claim window saves what is written here, so a claim
-started on one device opens on another. A draft never publishes anything."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Any
@@ -63,7 +60,6 @@ class MyClaimDraftOut(BaseModel):
 async def list_claim_drafts(user: CurrentUser, svc: Service) -> list[MyClaimDraftOut]:
     """Signed in. The drafts kept on your account, last saved first (the "Brouillons" tab). A
     draft is private to you and never published.
-
     Errors: `401 unauthorized`."""
     return [MyClaimDraftOut.of(d, user.id) for d in await svc.mine(user)]
 
@@ -79,7 +75,6 @@ async def save_claim_draft(
     """Signed in. Creates the draft with this id (the window makes a uuid when it opens) or
     replaces its content: the whole `data` and `evidence_ids` are the new state (autosave).
     An account keeps at most `claim_drafts_max` drafts.
-
     Errors: `404 draft_not_found` (the id is another account's), `409 draft_closed` (the draft
     was sent or deleted: start a new one with a new id), `422 too_many_drafts`,
     `422 draft_too_large`, `422 evidence_invalid` (a file is not yours, or already used),
@@ -97,7 +92,6 @@ async def save_claim_draft(
 async def delete_claim_draft(draft_id: uuid.UUID, user: CurrentUser, svc: Service) -> Response:
     """Signed in. Deletes one of your drafts (the files you uploaded stay yours). Deleting a
     draft twice is fine.
-
     Errors: `404 draft_not_found`."""
     await svc.delete(user, draft_id)
     await svc.s.commit()

@@ -1,8 +1,3 @@
-/**
- * Files kept in "Mes preuves" joining a claim on the phone (the website's `addKept`): the same
- * evidence (no re-upload), never twice, an image's picture from a view link, its proposed zones
- * read as for any image.
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 
@@ -38,7 +33,6 @@ const evidence = (id: string, mime = "image/jpeg") =>
   }) as Parameters<ReturnType<typeof useProofs>["addKept"]>[0][number];
 
 beforeEach(() => {
-  // the proposed zones are asked a moment after (timers): no real wait in a test
   jest.useFakeTimers();
   viewUrl.mockClear();
   suggestions.mockClear();
@@ -57,7 +51,6 @@ describe("kept files in a claim", () => {
       ["ev1", "ready", "payment_receipt", true],
       ["ev2", "ready", "payment_receipt", false],
     ]);
-    // the picture of the image only, from a view link (the file stays where it is)
     expect(viewUrl).toHaveBeenCalledTimes(1);
     expect(viewUrl).toHaveBeenCalledWith("ev1");
     await act(async () => {
@@ -69,7 +62,6 @@ describe("kept files in a claim", () => {
       result.current.addKept([evidence("ev1"), evidence("ev3")]);
     });
     expect(result.current.proofs.map((p) => p.id)).toEqual(["ev1", "ev2", "ev3"]);
-    // each image's zones are read as for any image
     await act(async () => {
       await jest.runOnlyPendingTimersAsync();
     });

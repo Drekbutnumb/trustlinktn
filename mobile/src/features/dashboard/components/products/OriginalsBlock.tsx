@@ -13,7 +13,6 @@ import { Spinner } from "../parts";
 
 type Phase = "idle" | "sending" | "waiting";
 
-/** What happened to a photo sent in this visit (kept on screen with the phone's own preview). */
 interface Sent {
   id: string;
   preview: string;
@@ -21,14 +20,6 @@ interface Sent {
   error: string | null;
 }
 
-/**
- * "Mes photos d'origine" (Ma boutique › Produits, under the list; the website's OriginalsBlock,
- * project-context 14): the store registers the photos it took itself, from the camera or the
- * gallery. Each one is uploaded as private evidence of kind `original_photo`, processed by the
- * worker (seconds; registering is tried again while it answers `not_processed`), then registered:
- * the date is the proof of who had it first, and how many other stores already showed it is said
- * as a fact. A copy used later by another store is flagged, never blocked.
- */
 export function OriginalsBlock({ round }: { round: number }) {
   const t = useTranslations("catalogue.originals");
   const tApp = useTranslations("app.dashboard");
@@ -56,7 +47,6 @@ export function OriginalsBlock({ round }: { round: number }) {
   const wordOf = (e: unknown) =>
     e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed");
 
-  /** Registers the photo, trying again while the worker is still on it (`not_processed`). */
   const register = async (evidenceId: string) => {
     for (let i = 0; ; i += 1) {
       try {
@@ -154,7 +144,6 @@ export function OriginalsBlock({ round }: { round: number }) {
               backgroundColor: theme.colors.bg,
             }}
           >
-            {/* the photo just chosen, from this phone (never a public link) */}
             <Image
               source={{ uri: s.preview }}
               accessibilityIgnoresInvertColors

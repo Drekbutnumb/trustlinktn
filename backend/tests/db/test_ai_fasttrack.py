@@ -1,5 +1,3 @@
-"""AI fast-track: OCR, evidence checks, fast-track, final review, public display."""
-
 import io
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -30,12 +28,7 @@ SELLER_WRITTEN = "+216 98 765 432"
 TODAY = date.today()
 
 
-# ---------- helpers ----------
-
-
 def text_image(lines: list[str], bg=(255, 255, 255), seed: int = 0) -> bytes:
-    """A screenshot-like JPEG with readable text (a coloured band and its own size, so
-    the pictures differ)."""
     size = (900, 420 + seed * 20)
     img = Image.new("RGB", size, bg)
     draw = ImageDraw.Draw(img)
@@ -90,7 +83,6 @@ async def file_with_images(api, session, s3, bucket, headers, images, **extra) -
 
 @pytest.fixture
 def no_type_model(monkeypatch):
-    """The claim-type model is a2's; here it is pinned so the checks are deterministic."""
 
     async def fixed(session, text, **kw):
         return internal.Prediction("different_product", 0.91, ["plastic", "leather"], "t@v1")
@@ -108,9 +100,6 @@ async def phone_facts(api, headers, phone=SELLER):
     r = await api.post("/api/v1/lookup/phone", json={"phone": phone}, headers=headers)
     assert r.status_code == 200, r.text
     return r.json()["claims_by_buyers"]
-
-
-# ---------- OCR ----------
 
 
 def test_phones_dates_fold():
@@ -146,15 +135,12 @@ async def test_processing_stores_ocr_and_phone_boxes(api, signup, session, s3, t
     assert [(b.source, b.kind, b.status) for b in boxes] == [("ocr", "phone", "suggested")]
 
 
-# ---------- checks + fast-track ----------
-
-
 async def test_strong_claim_is_fast_tracked(api, signup, session, s3, test_bucket, no_type_model):
     headers, buyer_id = await signup(BUYER)
     _, seller_id = await signup(SELLER)
     await established(session, buyer_id)
     claim_id = await file_with_images(api, session, s3, test_bucket, headers, evidence_images())
-    assert (await session.get(Claim, claim_id)).visibility == "private"  # every claim starts so
+    assert (await session.get(Claim, claim_id)).visibility == "private"
 
     assert await analyze(session, claim_id) == "fast_tracked"
     claim = await session.get(Claim, claim_id, populate_existing=True)
@@ -165,7 +151,6 @@ async def test_strong_claim_is_fast_tracked(api, signup, session, s3, test_bucke
     checks = {c["code"]: c["passed"] for c in claim.ai_checks["checks"]}
     assert checks["target_in_evidence"] and checks["required_evidence"]
     assert checks["dates_consistent"] and checks["facts_only_wording"]
-    # Same side effects as an approval, without a moderator.
     kinds = (
         await session.execute(select(Notification.user_id, Notification.kind, Notification.payload))
     ).all()
@@ -176,7 +161,6 @@ async def test_strong_claim_is_fast_tracked(api, signup, session, s3, test_bucke
     assert log.actor_id is None and log.detail["by"] == "ai"
     assert await session.scalar(select(func.count()).where(AiPrediction.task == "claim_checks"))
 
-    # Public: "under final review" (count + type), not a reviewed claim.
     other, _ = await signup(OTHER)
     facts = await phone_facts(api, other)
     assert facts["tier"] == "under_final_review"
@@ -184,7 +168,6 @@ async def test_strong_claim_is_fast_tracked(api, signup, session, s3, test_bucke
     assert facts["under_final_review_by_type"] == {"different_product": 1}
     assert facts["by_type"] == {}
 
-    # The moderator's final review.
     mod, mod_id = await staff(signup, session, MOD)
     queue = (await api.get("/api/v1/moderation/claims?stage=final_review", headers=mod)).json()
     assert [q["claim"]["id"] for q in queue] == [str(claim_id)]
@@ -256,7 +239,7 @@ async def test_target_missing_leaves_claim_for_moderator(
 async def test_new_reporter_and_label_words_are_not_fast_tracked(
     api, signup, session, s3, test_bucket, no_type_model
 ):
-    headers, _ = await signup(BUYER)  # account created today
+    headers, _ = await signup(BUYER)
     claim_id = await file_with_images(
         api,
         session,
@@ -298,7 +281,6 @@ async def test_waits_for_evidence_processing(api, signup, session, s3, test_buck
     await session.commit()
     assert await analyze(session, claim_id, wait=True) == "waiting"
     assert (await session.get(Claim, claim_id, populate_existing=True)).ai_checks is None
-    # Waited long enough: the checks run with what they have.
     session.add(Setting(key="ai_evidence_wait_minutes", value=0))
     await session.commit()
     assert await analyze(session, claim_id, wait=True) == "checked"
@@ -315,7 +297,7 @@ async def test_moderator_on_the_case_blocks_fast_track(
     await established(session, buyer_id)
     claim_id = await file_with_images(api, session, s3, test_bucket, headers, evidence_images())
     mod, _ = await staff(signup, session, MOD)
-    await api.get(f"/api/v1/moderation/claims/{claim_id}", headers=mod)  # assigns it
+    await api.get(f"/api/v1/moderation/claims/{claim_id}", headers=mod)
     assert await analyze(session, claim_id) == "checked"
     claim = await session.get(Claim, claim_id, populate_existing=True)
     assert claim.status == "submitted"
@@ -324,9 +306,6 @@ async def test_moderator_on_the_case_blocks_fast_track(
 
 
 async def test_fast_track_can_be_turned_off(api, signup, session, s3, test_bucket, no_type_model):
-    """Fast-track off: a claim whose required checks pass goes public as "Non vérifié"
-    (weight 0, a moderator's final review); with claims_publish_unverified off too, it
-    waits private for a moderator."""
     session.add(Setting(key="ai_fast_track_enabled", value=False))
     session.add(Setting(key="claims_publish_unverified", value=False))
     await session.commit()
@@ -353,7 +332,6 @@ async def test_fast_track_can_be_turned_off(api, signup, session, s3, test_bucke
 
 @pytest.fixture
 def type_teacher(monkeypatch):
-    """The external AI teacher's claim type (prompt classify_text), pinned."""
 
     async def classify(session, name, text, **kw):
         assert name == internal.CLAIM_TYPE
@@ -365,7 +343,6 @@ def type_teacher(monkeypatch):
 async def test_unclassified_claim_gets_the_model_type(
     api, signup, session, s3, test_bucket, no_type_model, type_teacher
 ):
-    """Task claim_type_record (medium risk): the teacher confirms the type -> recorded."""
     headers, buyer_id = await signup(BUYER)
     await established(session, buyer_id)
     claim_id = await file_with_images(
@@ -379,9 +356,6 @@ async def test_unclassified_claim_gets_the_model_type(
 async def test_unclassified_claim_type_needs_the_teacher(
     api, signup, session, s3, test_bucket, no_type_model
 ):
-    """No external AI (no provider key): the local model's type is shown to the
-    moderator but never recorded from it alone, so required_evidence can't pass and the
-    claim waits for a moderator (prereview finding 5)."""
     headers, buyer_id = await signup(BUYER)
     await established(session, buyer_id)
     claim_id = await file_with_images(
@@ -432,7 +406,6 @@ async def test_pull_back(api, signup, session, s3, test_bucket, no_type_model):
     other, _ = await signup(OTHER)
     facts = await phone_facts(api, other)
     assert facts["tier"] == "no_reports" and facts["under_final_review"] == 0
-    # Not a dismissal: the reporter's next claims still show "under review".
     r = await api.post(
         "/api/v1/claims",
         json=claim_body(
@@ -452,7 +425,7 @@ async def test_pull_back(api, signup, session, s3, test_bucket, no_type_model):
 def model_store(test_bucket):
     from app.services.ai import registry
 
-    registry.use_store(bucket=test_bucket)  # trained models go to the test bucket
+    registry.use_store(bucket=test_bucket)
     yield
     registry.use_store()
 
@@ -460,8 +433,6 @@ def model_store(test_bucket):
 async def test_checks_with_the_internal_type_model(
     api, signup, session, s3, test_bucket, model_store
 ):
-    """No pinned model: the internal claim-type model (trained from its seed on first
-    use) reads the claim; the check and its suggestion are filled in."""
     headers, buyer_id = await signup(BUYER)
     await established(session, buyer_id)
     claim_id = await file_with_images(
@@ -501,11 +472,8 @@ async def test_analyze_job_retries_while_evidence_is_processed(
     ctx = {"session_factory": async_sessionmaker(engine, expire_on_commit=False), "job_try": 1}
     with pytest.raises(Retry):
         await jobs.analyze_claim_job(ctx, str(claim_id))
-    ctx["job_try"] = jobs.ANALYZE_MAX_TRIES  # last try: runs with what it has
+    ctx["job_try"] = jobs.ANALYZE_MAX_TRIES
     assert await jobs.analyze_claim_job(ctx, str(claim_id)) == "checked"
-
-
-# ---------- trust score ----------
 
 
 def _facts(claim_id: str, final: bool) -> ClaimFacts:

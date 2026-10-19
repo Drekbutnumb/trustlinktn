@@ -1,18 +1,3 @@
-/**
- * Guards the three message catalogs (messages/{fr,ar,en}.json):
- *
- * 1. the three files have the same set of leaf keys (fr.json is the source catalog: next-intl's
- *    typed `t()` is checked against it, so a key missing from ar/en would silently render the
- *    key path in that language);
- * 2. every leaf is a non-empty string (next-intl treats an empty string as a missing message);
- * 3. every ICU message compiles and formats in its own locale (plural/selectordinal syntax,
- *    the mandatory `other` branch, balanced braces, rich-text tags);
- * 4. a message uses the same ICU arguments and rich-text tags in the three languages (a
- *    forgotten `{count}` in one language would throw at render time in that language only).
- *
- * Keys still being added by a feature agent can be listed in ALLOWED_MISSING (with the reason)
- * so the suite stays green while the translation catches up; the diff is still printed.
- */
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
@@ -26,13 +11,8 @@ type Locale = "fr" | "ar" | "en";
 const catalogs: Record<Locale, Catalog> = { fr, ar, en };
 const locales = Object.keys(catalogs) as Locale[];
 
-/**
- * Leaf keys allowed to be missing from some catalogs, with the reason. Keep it empty in a
- * healthy tree; entries are temporary and must name the agent/feature that will fill them.
- */
 const ALLOWED_MISSING: ReadonlyArray<{ key: string; reason: string }> = [];
 
-/** Top-level keys that are not messages (e.g. a `_review` notes array) are ignored. */
 const isMetaKey = (key: string): boolean => key.startsWith("_");
 
 const isObject = (value: unknown): value is Catalog =>
@@ -61,10 +41,6 @@ const flat: Record<Locale, Map<string, unknown>> = {
 const allKeys = [...new Set(locales.flatMap((locale) => [...flat[locale].keys()]))].sort();
 const allowed = new Set(ALLOWED_MISSING.map((entry) => entry.key));
 
-/**
- * Top-level ICU arguments (`{name}` / `{name, plural, ...}`) and rich-text tags (`<b>`) of a
- * message. Only depth-0 arguments count: plural option bodies are language-specific text.
- */
 function signature(message: string): { args: string[]; tags: string[] } {
   const args = new Set<string>();
   let depth = 0;
@@ -119,8 +95,6 @@ describe("message catalogs", () => {
   it.each(locales)("%s: every message formats in its locale", (locale) => {
     const t = createTranslator({
       locale,
-      // Cast: next-intl types `messages` as the fr.json shape; the key-set test above is the
-      // real check, this one only needs the runtime object.
       messages: catalogs[locale] as unknown as typeof fr,
       onError: (error) => {
         throw error;
@@ -132,7 +106,6 @@ describe("message catalogs", () => {
     for (const [key, message] of flat[locale]) {
       if (typeof message !== "string") continue;
       const { args, tags } = signature(message);
-      // 0, 1, 2, 3, 11 and 100 cover every CLDR plural category (zero/one/two/few/many/other).
       for (const n of [0, 1, 2, 3, 11, 100]) {
         const values: Record<string, unknown> = {};
         for (const tag of tags) values[tag] = (chunks: string) => `<${tag}>${chunks}</${tag}>`;

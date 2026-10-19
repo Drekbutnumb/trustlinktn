@@ -1,7 +1,3 @@
-"""The demo's Chic Store inbox (section 9c, part J): the seed's order conversations, questions and
-reviews all show, every thread opens, no phone or address is in any of them, and a draft never
-breaks. Runs the demo seed once on the test database."""
-
 import json
 import re
 
@@ -13,7 +9,6 @@ from app.storage import create_s3_client
 
 INBOX = "/api/v1/me/store/inbox"
 PHONE = re.compile(r"(\+216|\b216)?[ .]?\b\d{2}[ .]?\d{3}[ .]?\d{3}\b")
-# ids and timestamps are not numbers: a random uuid part can be eight digits
 NOT_A_NUMBER = re.compile(
     r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"
     r"|\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})?"
@@ -40,7 +35,7 @@ async def test_chic_stores_inbox_shows_the_demo_and_leaks_nothing(
             break
     items = [i for p in pages for i in p["items"]]
     counts = pages[0]["counts"]
-    assert len(items) == counts["all"] == len({i["key"] for i in items})  # no repeat, none skipped
+    assert len(items) == counts["all"] == len({i["key"] for i in items})
     kinds = {i["kind"] for i in items}
     assert {"order", "review"} <= kinds and kinds & {"question", "comment"}
     assert counts["order"] + counts["question"] + counts["review"] == counts["all"]
@@ -61,12 +56,11 @@ async def test_chic_stores_inbox_shows_the_demo_and_leaks_nothing(
         if item["kind"] == "order":
             assert item["who"] and item["public"] is False
         if item["kind"] == "question" and not item["public"]:
-            assert item["who"] is None  # a private question stays anonymous for the store
+            assert item["who"] is None
         d = await api.post(f"{INBOX}/{item['key']}/draft", headers=chic)
         assert d.status_code == 200, (item["key"], d.text)
         assert set(d.json()) == {"text", "source", "engine"}
 
-    # drafting wrote nothing
     before = await session.scalar(select(func.count()).select_from(ConversationMessage))
     await api.post(f"{INBOX}/{items[0]['key']}/draft", headers=chic)
     assert await session.scalar(select(func.count()).select_from(ConversationMessage)) == before

@@ -1,9 +1,3 @@
-/**
- * The search box's answers while typing (the website's SearchPanel, drawing home-desktop): COMPRIS
- * (what the words become: a price, a size…), PRODUITS and BOUTIQUES; with nothing typed yet, VOS
- * RECHERCHES (the saved ones). The answers while typing are never logged for the stores' demand
- * (`typeahead`). "Chercher" on the keyboard shows everything.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -34,10 +28,8 @@ export function SearchPanel({
   query: ListQuery;
   signedIn: boolean;
   labels: Labels;
-  /** A saved search: its words go into the box and run. */
   onPick: (words: string) => void;
   onOpen: (productId: string) => void;
-  /** Leaving the Marché for a store's page (the box lets go of the keyboard). */
   onLeave: () => void;
 }) {
   const t = useTranslations("market.panel");

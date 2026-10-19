@@ -1,7 +1,3 @@
-"""What the Marché logs of a search (DSH-6, "La demande"): one row per search with the words, how
-many products it found, the category and the governorate; never who (no account, no device); a
-phone-looking query never; a second page ("Voir plus") is the same search."""
-
 import pytest
 from sqlalchemy import func, select
 
@@ -40,25 +36,22 @@ def words(*raw: str) -> list[SearchWord]:
     return [SearchWord(r, r) for r in raw]
 
 
-# ---------- the words (pure) ----------
-
-
 def test_the_words_are_normalised_in_the_order_typed():
     assert normalise_words(words("Robe", "LIN", "été")) == "robe lin ete"
-    assert normalise_words(words("a7mar")) == "ahmar"  # Arabizi read as letters
+    assert normalise_words(words("a7mar")) == "ahmar"
     assert normalise_words(words("robe", "robe")) == "robe robe"
 
 
 def test_nothing_worth_logging_is_not_logged():
     assert normalise_words([]) is None
-    assert normalise_words(words("a")) is None  # one letter says nothing
+    assert normalise_words(words("a")) is None
     assert normalise_words(words("   ")) is None
 
 
 def test_a_long_number_is_never_logged():
     assert normalise_words(words("robe", "22123456")) is None
-    assert normalise_words(words("٢٢١٢٣٤٥٦")) is None  # Arabic-Indic digits too
-    assert normalise_words(words("robe", "128")) == "robe 128"  # a model number is fine
+    assert normalise_words(words("٢٢١٢٣٤٥٦")) is None
+    assert normalise_words(words("robe", "128")) == "robe 128"
 
 
 def test_the_words_are_cut_to_the_column():
@@ -67,16 +60,12 @@ def test_the_words_are_cut_to_the_column():
     assert out is not None and len(out) <= 120
 
 
-# ---------- through the route ----------
-
-
 async def test_a_search_is_logged_without_who(api, session, shop):
     await product(session, shop, "Robe lin beige", hashtags=["lin"])
     r = await api.get(f"{API}/market/search", params={"q": "lin", "governorate": "tunis"})
     assert r.status_code == 200, r.text
     (row,) = await logged(session)
     assert (row.q, row.results, row.governorate_code) == ("lin", 1, "tunis")
-    # No account, no device, no address: the row has only these columns.
     assert {c.name for c in MarketSearch.__table__.columns} == {
         "id",
         "created_at",
@@ -157,7 +146,7 @@ async def test_a_phone_number_is_never_searched_nor_logged(api, session, signup,
 async def test_a_long_number_that_is_not_a_phone_is_not_logged_either(api, session, shop):
     await product(session, shop, "Robe lin beige")
     r = await api.get(f"{API}/market/search", params={"q": "robe 1234567"})
-    assert r.status_code == 200  # the search itself works
+    assert r.status_code == 200
     assert await logged(session) == []
 
 
@@ -169,7 +158,6 @@ async def test_a_search_by_filters_only_is_not_a_search_of_words(api, session, s
 
 
 async def test_logging_never_breaks_the_search(api, session, shop, monkeypatch):
-    """A failing log is only noted: the buyer still gets her results."""
     await product(session, shop, "Robe lin beige")
     from app.services.store_market import searches
 

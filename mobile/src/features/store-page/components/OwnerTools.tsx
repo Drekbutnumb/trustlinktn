@@ -1,10 +1,3 @@
-/**
- * The owner's tools on her store page (the website's OwnerTools, on the phone): her three ways to
- * look at it ("Ma vue", "Modifier", "Vue acheteur"), the bar of the buyer's view with "Revenir à ma
- * vue", the cover's and the logo's change (a photo from the gallery or the camera, uploaded and
- * checked like a product photo: a visible phone number is refused), and her words edited in place
- * (saved when she leaves the field; a number or a label word is refused).
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -29,7 +22,6 @@ import { isPicture, pictureProblem, wordsProblem } from "../logic";
 import { saveDisplay, saveWords, setPicture } from "../store/api";
 import { OWNER_MODES, type OwnerMode } from "../store/data";
 
-/** The owner's three ways to look at her page, and her dashboard (the website's title bar). */
 export function OwnerModes({ mode, onMode }: { mode: OwnerMode; onMode: (m: OwnerMode) => void }) {
   const t = useTranslations("store.owner");
   const theme = useTheme();
@@ -96,7 +88,6 @@ export function OwnerModes({ mode, onMode }: { mode: OwnerMode; onMode: (m: Owne
   );
 }
 
-/** "Vous voyez votre page comme un acheteur" with "Revenir à ma vue" (drawing `sp-float`). */
 export function BuyerViewBar({ onBack }: { onBack: () => void }) {
   const t = useTranslations("store.owner");
   const theme = useTheme();
@@ -126,10 +117,6 @@ export function BuyerViewBar({ onBack }: { onBack: () => void }) {
   );
 }
 
-/**
- * A picture for the page: the gallery or the camera (a sheet), the file checked by the server
- * like a product photo, then set (`PATCH /me/store/page`). Says what went wrong in words.
- */
 function usePicture(
   which: "cover" | "logo",
   onSaved: () => void,
@@ -142,7 +129,6 @@ function usePicture(
   const [choosing, setChoosing] = useState(false);
   const send = async (camera: boolean) => {
     setChoosing(false);
-    // the sheet slides away before the gallery or the camera opens over it
     if (!theme.reducedMotion) await new Promise((r) => setTimeout(r, theme.durations.slow));
     const [asset] = await pickFiles({ camera });
     if (!asset) return;
@@ -168,7 +154,6 @@ function usePicture(
   return { busy, error, setError, choosing, setChoosing, send };
 }
 
-/** The gallery or the camera, for a cover or a logo. */
 function PickSheet({
   open,
   title,
@@ -200,11 +185,6 @@ function PickSheet({
   );
 }
 
-/**
- * The cover in "Modifier" (drawing store-desktop, `.sp-ctools`): "Changer l'image" and "Retirer",
- * over the cover's foot, with the size hint or what went wrong. Video covers wait for the video
- * decision (as on the website).
- */
 export function CoverTools({ hasCover, onSaved }: { hasCover: boolean; onSaved: () => void }) {
   const t = useTranslations("store.edit");
   const theme = useTheme();
@@ -287,13 +267,11 @@ export function CoverTools({ hasCover, onSaved }: { hasCover: boolean; onSaved: 
   );
 }
 
-/** "Changer" on the logo in "Modifier": the same pick and the same check as the cover. */
 export function LogoChange({ onSaved }: { onSaved: () => void }) {
   const t = useTranslations("store.edit");
   const theme = useTheme();
   const toast = useToast();
   const pic = usePicture("logo", onSaved, (text) => toast.show(text, "error"));
-  // over the logo's foot, centred (an absolute row the logo's width, the button in its middle)
   return (
     <View
       pointerEvents="box-none"
@@ -330,10 +308,6 @@ export function LogoChange({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-/**
- * One of her texts edited in place (the one line under the name, "À propos", the returns): saved
- * when she leaves the field, with the community's rules (no number, no label word).
- */
 export function Words({
   field,
   value,
@@ -351,9 +325,7 @@ export function Words({
   label: string;
   onSaved: () => void;
   placeholder?: string;
-  /** The words under the field (else "n / max · s'enregistre quand vous sortez du champ"). */
   hint?: string;
-  /** "n / max" beside the label. */
   counter?: boolean;
   minHeight?: number;
 }) {

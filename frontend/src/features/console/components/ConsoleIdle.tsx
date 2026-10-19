@@ -30,16 +30,12 @@ function CheckRow({ check }: { check: CheckDef }) {
       </CardIcon>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[14.5px] font-bold">{title}</span>
-        {/* The phone drawing has no checks list: below `md` the titles alone say what is
-            checked, so the idle console stays short under the paste box ("Comment on
-            vérifie" explains each check in full further down). */}
         <span className="text-[12.5px] leading-[1.45] text-muted max-md:hidden">{text}</span>
       </span>
     </li>
   );
 }
 
-/** Idle: the four checks of the mode, the radar, the "Essayer :" examples. */
 export function ConsoleIdle({ mode, onExample }: ConsoleIdleProps) {
   const t = useTranslations("console");
   return (
@@ -50,9 +46,6 @@ export function ConsoleIdle({ mode, onExample }: ConsoleIdleProps) {
             <CheckRow key={check.id} check={check} />
           ))}
         </ul>
-        {/* The phone drawing has no radar: hidden below `sm`. The breakpoint class sits on a
-            wrapper because the Radar root gets `display:flex` from its (unlayered) CSS module,
-            which beats a `max-sm:hidden` utility in `@layer utilities`. */}
         <div data-slot="console-radar" className="shrink-0 self-center max-sm:hidden">
           <Radar label={t("status.waiting")} />
         </div>
@@ -64,7 +57,6 @@ export function ConsoleIdle({ mode, onExample }: ConsoleIdleProps) {
             key={example.id}
             variant="secondary"
             size="sm"
-            // 32px chips as drawn on desktop; 44px touch targets on phones (< md).
             className="rounded-sm max-md:min-h-11"
             onClick={() => onExample(example)}
           >

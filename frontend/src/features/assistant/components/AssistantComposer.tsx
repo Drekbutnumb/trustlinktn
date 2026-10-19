@@ -9,24 +9,12 @@ import { Button, Input } from "@/components/ui";
 import { ASSISTANT_MESSAGE_MAX } from "../api";
 
 export interface AssistantComposerProps {
-  /** The module is off: the field is disabled. */
   disabled?: boolean;
-  /** A message is on its way: the send button shows the spinner. */
   sending?: boolean;
   onSend: (text: string) => void;
-  /**
-   * Called once, right before the field takes the focus on mount, with the element that
-   * has it at that moment (the opener of the panel): where the focus can go back on close.
-   */
   onBeforeAutoFocus?: (previous: Element | null) => void;
 }
 
-/**
- * One line + send: Enter sends, the text is cleared at once and re-typed by nobody.
- * After a send the field takes the focus back: the send button disables itself once the
- * text is gone, and a disabled button under the pointer would drop the focus to `<body>`,
- * outside the panel.
- */
 export function AssistantComposer({
   disabled = false,
   sending = false,
@@ -37,7 +25,6 @@ export function AssistantComposer({
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const canSend = !disabled && !sending && text.trim().length > 0;
-  // Read once, on mount: the latest callback is not needed afterwards.
   const onBeforeAutoFocusRef = useRef(onBeforeAutoFocus);
 
   useEffect(() => {

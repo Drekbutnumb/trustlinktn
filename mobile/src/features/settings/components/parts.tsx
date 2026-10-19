@@ -1,8 +1,3 @@
-/**
- * The pieces every settings section uses (website: components/parts.tsx): a setting's row, the
- * on / off switch, the padlock for what never changes, the coloured fact chip, the section's
- * card, the error words, and one loader that the screen's pull to refresh reloads.
- */
 import { router, type Href } from "expo-router";
 import {
   Children,
@@ -32,22 +27,16 @@ import { ApiError } from "@/lib/api";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
 import { useTheme, type ThemeColors } from "@/theme";
 
-/* ---------------------------------------------------------------- loading */
-
-/** Bumped by the screen's pull to refresh: every loader of the section reads again. */
 export const RefreshVersion = createContext(0);
 
 export interface Loaded<T> {
   data: T | null;
   setData: (d: T | null) => void;
   error: unknown;
-  /** The first read answered (its answer may be null). */
   ready: boolean;
-  /** Read again (after a change). */
   reload: () => void;
 }
 
-/** One API read for a section, again on `reload()` and on every pull to refresh. */
 export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true): Loaded<T> {
   const version = useContext(RefreshVersion);
   const [data, setData] = useState<T | null>(null);
@@ -68,25 +57,18 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, enabled = 
       },
     );
     return () => c.abort();
-    // `load` is a new function each render; the reads are driven by the counters
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, version, enabled]);
   const reload = useCallback(() => setTick((n) => n + 1), []);
   return { data, setData, error, ready, reload };
 }
 
-/* ---------------------------------------------------------------- words */
-
-/** The words of an API error code, or the section's own "failed" sentence. */
 export function useErrorText(fallback: string): (e: unknown) => string {
   const errors = useTranslations("errors.codes");
   return (e) =>
     e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : fallback;
 }
 
-/* ---------------------------------------------------------------- layout */
-
-/** A section's block: the panel with its rows split by thin lines. */
 export function Block({ children, testID }: { children: ReactNode; testID?: string }) {
   const parts = Children.toArray(children);
   return (
@@ -101,7 +83,6 @@ export function Block({ children, testID }: { children: ReactNode; testID?: stri
   );
 }
 
-/** One line of a section: what it is, a sentence under it, a control at its end, more below. */
 export function Row({
   k,
   sub,
@@ -111,9 +92,7 @@ export function Row({
 }: {
   k: string;
   sub?: string | null;
-  /** A switch or a padlock, on the end of the title. */
   end?: ReactNode;
-  /** The value and its buttons, under the sentence. */
   children?: ReactNode;
   testID?: string;
 }) {
@@ -141,7 +120,6 @@ export function Row({
   );
 }
 
-/** A value of hers, in the data face ("@amira", "+216 •• ••• 456"). */
 export function Value({ children }: { children: ReactNode }) {
   return (
     <Text face="mono" size={13.5}>
@@ -150,7 +128,6 @@ export function Value({ children }: { children: ReactNode }) {
   );
 }
 
-/** A fact next to a value ("à confirmer", "confirmé par SMS"), in its colour. */
 export function Fact({
   tone,
   label,
@@ -186,7 +163,6 @@ export function Fact({
   );
 }
 
-/** An on / off switch (saved at once by its owner); green when on, as on the website. */
 export function Toggle({
   on,
   label,
@@ -214,13 +190,11 @@ export function Toggle({
       trackColor={{ false: t.colors.panel2, true: t.colors.green }}
       thumbColor={t.colors.text}
       ios_backgroundColor={t.colors.panel2}
-      // react-native-web (the preview) reads its own prop for the on state
       {...({ activeThumbColor: t.colors.text } as object)}
     />
   );
 }
 
-/** A setting that cannot change ("toujours ainsi"), with a padlock. */
 export function Locked({ label }: { label: string }) {
   const t = useTheme();
   return (
@@ -244,7 +218,6 @@ export function Locked({ label }: { label: string }) {
   );
 }
 
-/** "Ouvrir ›": a link to another page of the app. */
 export function GoLink({ label, href, testID }: { label: string; href: string; testID?: string }) {
   const { rtl } = useAppLocale();
   return (
@@ -263,7 +236,6 @@ export function GoLink({ label, href, testID }: { label: string; href: string; t
   );
 }
 
-/** A line of feedback under a block ("Enregistré.", an error). */
 export function Note({ text, bad = false }: { text: string | null; bad?: boolean }) {
   if (!text) return null;
   return (
@@ -273,7 +245,6 @@ export function Note({ text, bad = false }: { text: string | null; bad?: boolean
   );
 }
 
-/** Rows while the section loads. */
 export function Loading({ rows = 3 }: { rows?: number }) {
   return (
     <Card>
@@ -289,7 +260,6 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   );
 }
 
-/** The title row of a settings screen: back, then the title. */
 export function TopBar({ title, sub, end }: { title: string; sub?: string; end?: ReactNode }) {
   const ta = useTranslations("app.settings");
   return (
@@ -297,7 +267,6 @@ export function TopBar({ title, sub, end }: { title: string; sub?: string; end?:
   );
 }
 
-/** Signed out: settings need an account. */
 export function SignedOut({ loading }: { loading: boolean }) {
   const ta = useTranslations("app.settings");
   if (loading) return <Loading rows={4} />;
@@ -311,7 +280,6 @@ export function SignedOut({ loading }: { loading: boolean }) {
   );
 }
 
-/** The icon tile of a section, in its colour. */
 export function IconTile({
   name,
   tone,

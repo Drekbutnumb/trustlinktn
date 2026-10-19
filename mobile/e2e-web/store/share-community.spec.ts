@@ -1,8 +1,3 @@
-/**
- * "Ma boutique › Produits": "Partager dans une communauté" opens the Communautés tab with the
- * composer open and the product in it (`/communities?share=<id>`), never Accueil. Read-only: the
- * post is not sent.
- */
 import { demo, expectNoLabels, requireDevTools, signInAs } from "../helpers";
 import { expect, test } from "../pw";
 
@@ -15,7 +10,6 @@ test("'Partager dans une communauté' opens the composer with the product", asyn
   await page.goto("/dashboard/products");
   await expect(page.getByTestId("catalogue")).toBeVisible();
 
-  // a published product of the store (only those can be shared)
   const card = page
     .getByTestId("catalogue-card")
     .filter({ has: page.getByTestId("share-community") })

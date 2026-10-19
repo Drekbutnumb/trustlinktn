@@ -1,8 +1,3 @@
-/**
- * Vérifier and a pasted listing (the website's ListingLink): "Annonce de <seller>" over the seller's
- * report, the seller's own page as the link that is shared and gets a receipt, and the unresolved
- * panel worded by its reason (`short_link | not_allowed | not_read | seller_hidden | no_shop | gone`).
- */
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
@@ -79,7 +74,6 @@ describe("a listing resolved to its seller", () => {
     expect(reportLink(lookup({ resolved_from: from }), listing)).toBe(from.seller_url);
     expect(reportLink(lookup(), listing)).toBe(listing);
     expect(storeName(lookup({ resolved_from: from }))).toBe("Meubles Demo");
-    // the store's own name first; a person's profile has no seller name (never kept)
     expect(
       storeName(
         lookup({

@@ -8,10 +8,6 @@ import { useFormatter } from "@/i18n";
 import type { ClaimCase } from "../api";
 import { DateText, Label, Panel, Section, useLabels, When } from "./bits";
 
-/**
- * What the API says about the filing as a whole: the outcome once there is one (with its written
- * reason), the storyline, label words, requests, fast-track.
- */
 export function StoryPart({ c }: { c: ClaimCase }) {
   const t = useTranslations("modClaims");
   const format = useFormatter();

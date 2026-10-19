@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The "Code SMS" tab of the sign-in card (docs/design/signin-desktop.dc.html, screen "sms"):
- * the number, "Recevoir le code", the six boxes sent at the 6th digit, and every answer of
- * `POST /auth/otp/verify` (wrong code with attempts left, too many tries, no account, rate
- * limit). The API calls are mocked.
- */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -67,7 +61,6 @@ describe("Code SMS tab: the number", () => {
     fireEvent.click(sendButton());
     expect(api.requestOtp).not.toHaveBeenCalled();
 
-    // A pasted number with its prefix.
     fireEvent.change(phoneInput(), { target: { value: "+216 22 510 101" } });
     expect(phoneInput()).toHaveValue("22 510 101");
     expect(sendButton()).not.toHaveAttribute("aria-disabled");
@@ -120,7 +113,6 @@ describe("Code SMS tab: the code", () => {
     api.verifyOtp.mockResolvedValue({ access_token: "t" });
     api.getMe.mockResolvedValue({ id: "u" });
     const { onSignedIn } = await openCode();
-    // A pasted SMS: only the digits count.
     fireEvent.change(codeInput(), { target: { value: "TrustLinkTN: 482 913" } });
     expect(boxes().map((box) => box.textContent)).toEqual(["4", "8", "2", "9", "1", "3"]);
     await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1));

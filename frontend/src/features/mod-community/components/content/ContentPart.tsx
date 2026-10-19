@@ -40,11 +40,6 @@ import { ContentCase } from "./ContentCase";
 import { ContentRow } from "./ContentRow";
 import { useCodeWords } from "./words";
 
-/**
- * Reported posts and comments: the queue (oldest report first) with its filters and counts, the
- * open case on the side. J / K move, Enter opens, one key per decision; after a decision the list
- * is read again and the next case opens.
- */
 export function ContentPart({
   openKey,
   onOpen,
@@ -78,7 +73,6 @@ export function ContentPart({
       it.content.body,
       it.author?.display_name,
       it.community.name,
-      // the reason as the row shows it (the page's locale) and the API's English label
       ...it.reasons.flatMap((r) => [words.reason(r.code, r.label), r.label]),
     ),
   );

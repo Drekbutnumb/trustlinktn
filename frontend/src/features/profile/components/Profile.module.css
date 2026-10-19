@@ -1,7 +1,3 @@
-/* The buyer profile (docs/design/profile-desktop.dc.html): the band in the member's tint, the round
-   avatar over it, the eye badge, the record's seal and its watermark. `--st` / `--st-hi` are the
-   member's tint (deep / light), set on the page. */
-
 .band {
   position: relative;
   height: 118px;
@@ -62,13 +58,10 @@
   font-weight: 700;
 }
 
-/* the tint as text (the drawing's `--stx`): the tint's ink token, light on the dark theme, deep
-   (darkened where needed for 4.5:1) on the light one */
 .page {
   --stx: var(--st-ink);
 }
 
-/* the small avatar of a post's head */
 .avSm {
   display: grid;
   flex-shrink: 0;
@@ -99,7 +92,6 @@
   box-shadow: 0 44px 70px -62px var(--st);
 }
 
-/* the ticket's two notches, on the line under its head */
 .notch {
   position: absolute;
   top: 34px;
@@ -111,7 +103,6 @@
   background: var(--bg);
 }
 
-/* the seal's guilloche: rings around the seal, fading towards the text */
 .sealCell::before {
   position: absolute;
   inset: 0;
@@ -149,7 +140,6 @@
   color: var(--warn-text);
 }
 
-/* "Chic Store · commande #CS-1048 · … · consultation enregistrée", across the record. */
 .wm {
   position: absolute;
   inset: 0;

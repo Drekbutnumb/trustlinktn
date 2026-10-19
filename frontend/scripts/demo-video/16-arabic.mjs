@@ -1,5 +1,3 @@
-// Scene 16: Arabic on the website: /ar/home, right to left (demo-script P1 "Switch ... to Arabic").
-// Persona: buyer_amira. About 20 s: the home, a slow scroll, then Vérifier in Arabic.
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {

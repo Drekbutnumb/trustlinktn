@@ -9,7 +9,6 @@ import { storeHref } from "@/lib/routes";
 import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
-/** What every place that names a store knows of it (a card, the window, the basket, the slip). */
 export interface StoreRef {
   name: string;
   slug?: string | null;
@@ -21,7 +20,6 @@ function isTier(code: string | null | undefined): code is Tier {
   return !!code && code in TIER_LOOK;
 }
 
-/** The store's level as a dot in its tier colour (the evidence state, never a verdict). */
 export function LevelDot({ tier, className }: { tier?: string | null; className?: string }) {
   const tiers = useTranslations("tiers");
   if (!isTier(tier)) return null;
@@ -37,14 +35,11 @@ export function LevelDot({ tier, className }: { tier?: string | null; className?
   );
 }
 
-/** The level's short name ("Aucun signalement"), for a line of facts. */
 export function useLevelName(): (tier?: string | null) => string {
   const tiers = useTranslations("tiers");
   return (tier) => (isTier(tier) ? tiers(`${tier}.label`) : "");
 }
 
-/** "Vérifiée" (its page elsewhere carries its code) or "Vérifiée sur TrustLinkTN" (born here): the
- * same two tags as the directory; only verified stores sell here. */
 export function VerifiedTick({
   kind,
   size = 13,
@@ -63,7 +58,6 @@ export function VerifiedTick({
   );
 }
 
-/** The store's name: a link to its page when it has one (`/stores/<slug>`), else plain text. */
 export function StoreName({
   store,
   className,
@@ -71,7 +65,6 @@ export function StoreName({
 }: {
   store: StoreRef;
   className?: string;
-  /** Called before leaving (a window closes itself). */
   onNavigate?: () => void;
 }) {
   const t = useTranslations("market.store");
@@ -95,7 +88,6 @@ export function StoreName({
   );
 }
 
-/** Initials of a name, for the store's small mark. */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/);
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();

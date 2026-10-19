@@ -19,23 +19,15 @@ import { groupByDay, viewOf, type NotificationView } from "../notifications";
 import { NotificationRow } from "./NotificationRow";
 
 export interface BellProps {
-  /** Unread notifications (from the counters); the red number on the bell. */
   unread: number;
-  /** A number changed here (read one, read all): the frame reloads its counters. */
   onChanged: () => void;
 }
 
-/** How many notifications the popover shows (the full list is "Voir toutes les notifications"). */
 const POPOVER_LIMIT = 8;
 
 type ListState =
   { status: "loading" } | { status: "error" } | { status: "ready"; items: NotificationView[] };
 
-/**
- * The bell and its popover (home-desktop: the glass panel under the bell, groups "AUJOURD'HUI" /
- * "HIER", one line per notification, an unread red dot, "Tout marquer comme lu", "Voir toutes
- * les notifications"). The list loads when the popover opens; a click outside or Escape closes it.
- */
 export function Bell({ unread, onChanged }: BellProps) {
   const t = useTranslations("shell.bell");
   const format = useFormatter();
@@ -54,7 +46,6 @@ export function Bell({ unread, onChanged }: BellProps) {
   const panel = usePresence(open);
   useEffect(() => () => request.current?.abort(), []);
 
-  // The list loads when the popover opens (each time: notifications arrive meanwhile).
   const load = useCallback(async () => {
     request.current?.abort();
     const controller = new AbortController();
@@ -83,9 +74,7 @@ export function Bell({ unread, onChanged }: BellProps) {
     try {
       await markNotificationRead(item.id);
       onChanged();
-    } catch {
-      // Stays unread; nothing to show for that.
-    }
+    } catch {}
   };
 
   const readAll = async () => {
@@ -97,9 +86,7 @@ export function Bell({ unread, onChanged }: BellProps) {
           : state,
       );
       onChanged();
-    } catch {
-      // The red dots stay: the reader can try again.
-    }
+    } catch {}
   };
 
   const label = unread > 0 ? t("labelUnread", { count: unread }) : t("label");
@@ -139,7 +126,7 @@ export function Bell({ unread, onChanged }: BellProps) {
           id={panelId}
           role="dialog"
           aria-label={t("title")}
-          className="absolute end-0 top-[54px] z-30 w-[380px] max-w-[calc(100vw-24px)] tl-popover tl-origin-top-end rounded-lg border border-line-hi bg-panel shadow-lg tl-glass"
+          className="absolute end-0 top-[54px] z-30 w-[380px] max-w-[calc(100vw-24px)] tl-popover rounded-lg border border-line-hi bg-panel shadow-lg tl-glass tl-origin-top-end"
         >
           <span
             aria-hidden="true"

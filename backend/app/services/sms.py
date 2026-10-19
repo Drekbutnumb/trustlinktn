@@ -1,17 +1,3 @@
-"""SMS sending behind one interface. Provider picked by SMS_PROVIDER:
-
-- `console` (dev): the server log and the demo inbox (`GET /api/v1/dev/inbox`), no phone reached;
-- `whatsapp`: the WhatsApp Cloud API (the keys of the WhatsApp notifications): a code goes through
-  the approved authentication template `WHATSAPP_TEMPLATE_CODE` (the code + its copy button), any
-  other text through the notice template;
-- `android_gateway`: a real SMS from an Android phone running an SMS gateway app (for example "SMS
-  Gateway for Android", local server mode) on the same network: `SMS_GATEWAY_URL` (its
-  `.../message` endpoint), `SMS_GATEWAY_USER` / `SMS_GATEWAY_PASSWORD`.
-
-A real provider that cannot deliver raises `SmsUnavailableError` (`503 sms_unavailable`); with the
-demo tools on, every message is also written to the demo inbox, so a code is never lost on stage.
-"""
-
 import json
 import logging
 import re
@@ -28,8 +14,6 @@ from app.services.identity.normalize import mask_phone
 
 logger = logging.getLogger(__name__)
 
-# Demo tools: the last messages the app sent (SMS + WhatsApp), read by GET /api/v1/dev/inbox
-# so the presenter sees OTP codes and notices without opening the server log.
 DEV_INBOX_KEY = "dev:inbox"
 DEV_INBOX_SIZE = 100
 
@@ -47,12 +31,11 @@ async def read_dev_messages(redis: Redis, limit: int = DEV_INBOX_SIZE) -> list[d
 
 
 async def record_dev_message(channel: str, to_e164: str, text: str) -> None:
-    """Best effort, dev + demo tools only: never breaks sending."""
     if not get_settings().demo_tools_enabled:
         return
     from app.redis_client import create_redis
 
-    redis = create_redis()  # short-lived: works from the API and the worker alike
+    redis = create_redis()
     try:
         await push_dev_message(redis, channel, to_e164, text)
     except Exception as exc:
@@ -66,8 +49,6 @@ class SmsSender(Protocol):
 
 
 class ConsoleSmsSender:
-    """Dev only: writes the message to the server log (and the demo inbox)."""
-
     def __init__(self, record: bool = False):
         self.record = record
 
@@ -82,7 +63,6 @@ class SmsUnavailableError(AppError):
     code = "sms_unavailable"
 
 
-# The one-time code in a text ("TrustLinkTN: 123456"): what an authentication template carries.
 _CODE_RE = re.compile(r"\b(\d{4,8})\b")
 
 
@@ -92,8 +72,6 @@ def code_in(message: str) -> str | None:
 
 
 class WhatsAppSmsSender:
-    """Codes and short texts through the WhatsApp Cloud API (services/messaging.WhatsAppSender)."""
-
     def __init__(self, whatsapp, code_template: str, notice_template: str, lang: str, record: bool):
         self.whatsapp = whatsapp
         self.code_template = code_template
@@ -118,9 +96,6 @@ class WhatsAppSmsSender:
 
 
 class AndroidGatewaySmsSender:
-    """A real SMS through an Android phone's SMS gateway app (local server mode): POST
-    {"message", "phoneNumbers"} with basic auth to its `/message` endpoint."""
-
     def __init__(
         self,
         url: str,

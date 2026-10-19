@@ -1,8 +1,3 @@
-"""The demo's tickets (step 23): the six tickets of the settings drawing, each with the platform's
-answer, as the API shows them to their authors and to the moderators. A light seed (the accounts and
-the two stores the tickets are about), not the whole demo world: that one is checked by
-test_demo_seed.py, which runs this scene too."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -95,11 +90,11 @@ async def test_the_moderators_queue_and_the_comment_removed_with_a_ticket(
     r = await api.get(f"{API}/admin/tickets", headers=staff)
     assert r.status_code == 200, r.text
     queue = r.json()
-    assert [t["number"] for t in queue["items"][:2]] == ["T-2038", "T-2040"]  # open, oldest first
+    assert [t["number"] for t in queue["items"][:2]] == ["T-2038", "T-2040"]
     assert queue["counts"]["open"] == 2 and queue["counts"]["handled"] == 4
     ticket = next(t for t in queue["items"] if t["number"] == "T-2041")
     detail = (await api.get(f"{API}/admin/tickets/{ticket['id']}", headers=staff)).json()
-    assert detail["content_report"]["status"] == "actioned"  # through the community queue
+    assert detail["content_report"]["status"] == "actioned"
     comment = await session.get(Comment, uuid.UUID(detail["target"]["id"]))
     assert comment.status == "removed"
     chic_detail = next(t for t in queue["items"] if t["number"] == "T-2040")

@@ -1,9 +1,10 @@
 """Messages page: logic after the shared shell (the values live in ms_logic_body.js)."""
+
 import pathlib
 
 import acct_snip
 
-CONSTRUCTOR = r'''  constructor(props) {
+CONSTRUCTOR = r"""  constructor(props) {
     super(props);
     const store = props.role === "store";
     this.state = { theme: null, bell: false, readAll: false, acct: false, sel: props.conv || (store ? "s1" : "c1"), filter: props.filter || "all", q: "", drafts: {}, sent: {}, tr: {}, read: {}, file: null, shown: false };
@@ -27,6 +28,11 @@ CONSTRUCTOR = r'''  constructor(props) {
     if (k === this._k) return; this._k = k;
     const f = document.getElementById("ms-flow"); if (f) f.scrollTop = f.scrollHeight;
   }
-'''
+"""
 
-LOGIC = pathlib.Path(__file__).with_name("ms_logic_body.js").read_text(encoding="utf-8").replace("@@TICKET@@", acct_snip.OVERLAY)
+LOGIC = (
+    pathlib.Path(__file__)
+    .with_name("ms_logic_body.js")
+    .read_text(encoding="utf-8")
+    .replace("@@TICKET@@", acct_snip.OVERLAY)
+)

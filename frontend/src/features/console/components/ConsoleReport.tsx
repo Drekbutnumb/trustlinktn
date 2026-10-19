@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The report of a store scan (docs/design/landing-desktop.dc.html): header (avatar, handle,
- * platform + facts line), the tabs of `REPORT_TABS` (panels in `./report/`), the two actions
- * and the permalink line. Words come from `../labels`, links from `useReportLinks`.
- */
 import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
 
@@ -46,9 +41,6 @@ export function ConsoleReport({
   const format = useFormatter();
   const { permalink, shareUrl } = useReportLinks(view, input);
 
-  // Meta line of the drawing: "<platform> · ancien nom bestdeals.demo · vue depuis mai 2026",
-  // the facts joined with the common separator. When the visitor typed a former handle, the
-  // headline shows the current one and this line says which old name was pasted.
   const meta: { id: string; text: string; className?: string }[] = [];
   if (view.typedFormerHandle) {
     meta.push({
@@ -78,7 +70,6 @@ export function ConsoleReport({
   }
   const separator = ` ${tCommon("separator")} `;
 
-  // One panel per tab of `REPORT_TABS`: a new tab id without its panel does not compile.
   const panels: Record<ReportTabId, { className?: string; content: ReactNode }> = {
     facts: {
       className: "flex flex-col gap-3",
@@ -93,7 +84,6 @@ export function ConsoleReport({
       <div className="flex tl-up items-center gap-3">
         <Avatar>{view.initial}</Avatar>
         <div className="flex min-w-0 grow flex-col gap-[3px]">
-          {/* The button copies the scanned link: the headline is a display string, not an input. */}
           <HandleLine handle={view.headline} copyText={input} />
           <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
             {platform ? <PlatformTag>{platformLabel(platform)}</PlatformTag> : null}
@@ -151,8 +141,6 @@ export function ConsoleReport({
           </a>
         </Button>
       </div>
-      {/* Drawing: "<permalink> · faits seulement" on the left, "scan #… · time" on the right.
-          Only the URL may be cut short: "faits seulement" and the scan line always show. */}
       <span className="flex tl-up4 justify-between gap-3 font-mono text-[11px] text-faint">
         <span className="flex min-w-0">
           <Mono className="min-w-0 truncate" title={permalink} data-slot="permalink">

@@ -1,8 +1,3 @@
-/**
- * Small pieces of the store page: a tint gradient, stars, a section box, a dashed empty line (the
- * public masked text is in tabs/parts.tsx). The seal, the price tag, the product photo, the dashed
- * rule, the section label, the pills and the search field come from the kit and the brand pieces.
- */
 import { useId, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -13,9 +8,6 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 const svgId = (raw: string) => raw.replace(/[^a-zA-Z0-9_-]/g, "");
 
-/* ---------------------------------------------------------------- Gradient */
-
-/** A two-colour gradient filling its parent (the cover, the logo, a tint swatch, a placeholder). */
 export function Gradient({
   from,
   to,
@@ -25,11 +17,8 @@ export function Gradient({
 }: {
   from: string;
   to: string;
-  /** diagonal = 120deg (cover), down = 160deg (photo placeholder). */
   angle?: "diagonal" | "down";
-  /** A soft light spot near the top end (the cover's radial highlight). */
   glow?: string;
-  /** A darkening towards the foot in this colour (the cover's shade). */
   shade?: string;
 }) {
   const id = svgId(useId());
@@ -63,9 +52,6 @@ export function Gradient({
   );
 }
 
-/* ---------------------------------------------------------------- Stars */
-
-/** The average on five stars: grey ones, the filled part drawn over them. */
 export function StarsFill({ fill, size = 15 }: { fill: number; size?: number }) {
   const row = (tone: keyof ThemeColors) => (
     <View style={{ flexDirection: "row" }}>
@@ -93,7 +79,6 @@ export function StarsFill({ fill, size = 15 }: { fill: number; size?: number }) 
   );
 }
 
-/** A review's stars (1-5), in the warning colour as on the website. */
 export function ReviewStars({ n, label }: { n: number; label: string }) {
   return (
     <View style={{ flexDirection: "row", gap: 2 }} accessibilityLabel={label} accessible>
@@ -106,9 +91,6 @@ export function ReviewStars({ n, label }: { n: number; label: string }) {
   );
 }
 
-/* ---------------------------------------------------------------- Box */
-
-/** A section of the page with its mono label (the side cards, Infos). */
 export function Box({
   label,
   extra,
@@ -144,7 +126,6 @@ export function Box({
   );
 }
 
-/** A dashed empty line (no products, no reviews...). */
 export function EmptyLine({ text, testID }: { text: string; testID?: string }) {
   const t = useTheme();
   return (

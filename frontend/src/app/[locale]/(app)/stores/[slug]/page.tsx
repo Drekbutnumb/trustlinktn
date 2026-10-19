@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: decodeURIComponent(slug) };
 }
 
-/** A store's page (docs/design/store-desktop.dc.html; build map SPG-1…6): public, no sign-in. */
 export default async function Page({ params }: PageProps) {
   const { locale, slug } = await params;
   setRequestLocale(locale);

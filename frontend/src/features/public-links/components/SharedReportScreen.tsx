@@ -13,12 +13,6 @@ import { useOnce } from "../hooks/useOnce";
 import { linkFailure } from "../rules";
 import { Block, Failure, Kpi, KpiStrip, Loading, StoreHead, TierLine } from "./parts";
 
-/**
- * `/check/s/<code>`: what "Partager" on a store's report copies (`POST /lookup/store/share`). A
- * neutral preview anyone can open (`GET /public/checks/{code}`): the store, the state of the
- * evidence, four counts and when they were read; never evidence, a person or a claim's words.
- * "Voir le rapport complet" opens Vérifier on the store's link.
- */
 export function SharedReportScreen({ code }: { code: string }) {
   const t = useTranslations("publicLinks.shared");
   const common = useTranslations("publicLinks.common");

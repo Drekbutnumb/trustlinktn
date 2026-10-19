@@ -44,28 +44,11 @@ import { PackMode } from "./PackMode";
 
 type Source = "all" | "market" | "book";
 
-/**
- * "Ma boutique › Commandes" (drawing dashboard-desktop, tab orders; the website's StoreOrdersScreen
- * and StoreOrdersBoard): the board by default, "Tout le carnet" (`?view=list`) for the whole list.
- * `?new=1` opens "Commande hors Marché".
- */
 export function StoreOrdersScreen() {
   const params = useLocalSearchParams<{ view?: string }>();
   return params.view === "list" ? <BookList /> : <Board />;
 }
 
-/* ---------------------------------------------------------------- the board */
-
-/**
- * The board on the phone: the columns (à confirmer, à préparer, chez le livreur, attend l'acheteur,
- * terminées) become a switch with their numbers, the only strip under the job line; the orders of
- * the Marché and of the order book together. Two chips under it: "Filtres · n" (where the orders
- * came from, the governorate, in a sheet) and "Mode préparation" (packs today's parcels). A card
- * opens its order; its next move (the website's `boardMove`) is its button, or its long-press sheet
- * (the website drags the card to the next column); every other move behind "⋯". Picked cards: the
- * bulk bar at the bottom ("Créer les expéditions" only for what a carrier takes). Under the column:
- * "Vérifier un acheteur" (and "Tout le carnet" under Terminées).
- */
 function Board() {
   const t = useTranslations("orders.board");
   const tStore = useTranslations("orders.store");
@@ -76,7 +59,6 @@ function Board() {
   const isStore = useIsStore();
   const errorText = useErrorText();
   const params = useLocalSearchParams<{ new?: string }>();
-  // the guide "Premiers pas" lights the board's columns up ("Les commandes, du début à la fin")
   const anchor = useGuideAnchor("board");
   const [source, setSource] = useState<Source>("all");
   const [gov, setGov] = useState<string | null>(null);
@@ -112,7 +94,6 @@ function Board() {
   const pick = (id: string, on: boolean) =>
     setPicked((p) => (on ? (p.includes(id) ? p : [...p, id]) : p.filter((x) => x !== id)));
 
-  // every move ends the same way: the picks cleared, the tab numbers and the board read again
   const act = async (run: () => Promise<unknown>) => {
     setBusy(true);
     await run().catch(() => undefined);
@@ -367,7 +348,6 @@ function Board() {
   );
 }
 
-/** A text link under the board's column ("Vérifier un acheteur ›"), a 44 px tap target. */
 function BoardLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
@@ -386,7 +366,6 @@ function BoardLink({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-/** Terminées: the newest finished orders and how they went, said by both sides (or on its own). */
 function Done({ items }: { items: BoardItem[] }) {
   const t = useTranslations("orders.board");
   const lang = useLocale();
@@ -436,23 +415,14 @@ function Done({ items }: { items: BoardItem[] }) {
   );
 }
 
-/* ---------------------------------------------------------------- "Tout le carnet" */
-
 const TABS: readonly StoreTab[] = ["all", "to_do", "on_the_way", "done"];
 
-/** The next pages of one tab, kept for the key they were read with (a new tab or a reload starts
- * again from the first page). */
 interface More {
   key: string;
   items: StoreOrderRow[];
   cursor: string | null;
 }
 
-/**
- * "Tout le carnet" (`?view=list`, the website's list): the counts, the cash the carriers will
- * collect, the tabs, bulk confirmation and the packing list; one order opens its page. A page ends
- * with "Voir plus" while the API gives a `next_cursor` (never endless).
- */
 function BookList() {
   const t = useTranslations("orders.store");
   const lang = useLocale();
@@ -473,7 +443,6 @@ function BookList() {
   const rows = pagedRows(data.data?.items ?? [], extra?.items ?? []);
   const toConfirm = rows.filter((o) => o.next_action === "confirm").map((o) => o.id);
 
-  // "Voir plus": the next page of the same tab, after the ones already read
   const loadMore = async () => {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
@@ -481,7 +450,6 @@ function BookList() {
       const page = await listStore({ tab, cursor });
       setMore({ key, items: [...(extra?.items ?? []), ...page.items], cursor: page.next_cursor });
     } catch {
-      // the button stays: one more press tries again
     } finally {
       setLoadingMore(false);
     }
@@ -509,7 +477,6 @@ function BookList() {
     <DashboardFrame
       tab="orders"
       onRefresh={() => {
-        // pulled: the first page again
         setMore(null);
         return data.reload();
       }}

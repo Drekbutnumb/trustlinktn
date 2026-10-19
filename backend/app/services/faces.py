@@ -1,26 +1,3 @@
-"""Face suggestions: the one face detector of the app (evidence photos, the still frames of a
-video, community pictures). Suggestions only: a moderator confirms or rejects every box.
-
-Engine (setting `image_face_detector`):
-- "yunet" (default): OpenCV's YuNet face detector (cv2.FaceDetectorYN) with the model file named
-  by `image_face_model`, in app/assets/models (MIT licence, source and checksum in the README
-  there). Its thresholds are settings rows: `image_face_score_min` (a box scoring under it is not
-  suggested), `image_face_nms_iou` (of two boxes overlapping more than this, the weaker goes),
-  `image_face_top_k` (candidates kept before that). The input size is set per picture; a
-  picture longer than `image_face_max_side` is scaled down first and its boxes scaled back.
-- "haar": OpenCV's Haar cascade, the detector before 2026-10-08. It is also the fallback when
-  the model file is missing or does not load (logged once), when YuNet fails on one picture, or
-  when the setting names an unknown engine: the demo never loses its face suggestions.
-
-Boxes are in the picture's own pixels (EXIF rotation applied), clipped to it; a YuNet box
-carries its score as `confidence`, a Haar box none.
-
-The callers keep using imaging.detect_faces / imaging.find_faces (OpenCV runs on imaging's one
-thread, with no database session). So a caller reads the settings rows first with
-`await load_params(session)`; the values read last are used until the next read (settings rows
-are the same for the whole process). Before any read: the defaults.
-"""
-
 import logging
 import math
 import threading
@@ -41,9 +18,8 @@ logger = logging.getLogger(__name__)
 
 MODELS_DIR = Path(__file__).resolve().parents[1] / "assets" / "models"
 ENGINES = ("yunet", "haar")
-_MIN_SIDE = 16  # a smaller picture holds no face worth a box
+_MIN_SIDE = 16
 
-# FaceParams field -> its settings row.
 _KEYS = {
     "engine": "image_face_detector",
     "model": "image_face_model",
@@ -56,12 +32,12 @@ _KEYS = {
 
 @dataclass(frozen=True)
 class FaceParams:
-    engine: str  # yunet | haar
-    model: str  # a file name in MODELS_DIR
-    score_min: float  # 0..1
-    nms_iou: float  # 0..1
+    engine: str
+    model: str
+    score_min: float
+    nms_iou: float
     top_k: int
-    max_side: int  # px
+    max_side: int
 
 
 def _number(field: str, raw: Any, kind: type, lo: float, hi: float):
@@ -74,8 +50,6 @@ def _number(field: str, raw: Any, kind: type, lo: float, hi: float):
 
 
 def build_params(values: dict[str, Any]) -> FaceParams:
-    """FaceParams from raw setting values (by field name; a missing one = its default). A value
-    out of range is brought back into it; one that is not a number gives way to the default."""
     raw = {f: values.get(f, default_of(k)) for f, k in _KEYS.items()}
     return FaceParams(
         engine=str(raw["engine"]).strip().lower(),
@@ -91,28 +65,21 @@ _current: FaceParams | None = None
 
 
 def current_params() -> FaceParams:
-    """The values read last by load_params, or the defaults."""
     return _current if _current is not None else build_params({})
 
 
 async def load_params(session: AsyncSession) -> FaceParams:
-    """Read the settings rows; detection uses them from now on (see the module note)."""
     global _current
     _current = build_params({f: await get_setting(session, k) for f, k in _KEYS.items()})
     return _current
 
 
 def model_path(name: str) -> Path:
-    """The model file: a name inside MODELS_DIR (a path in the setting keeps only its name)."""
     return MODELS_DIR / Path(name).name
-
-
-# ---------- the engines ----------
 
 
 @lru_cache(maxsize=4)
 def _yunet(path: str, score_min: float, nms_iou: float, top_k: int):
-    """The YuNet detector for these values, or None when it cannot be built (logged once)."""
     if not hasattr(cv2, "FaceDetectorYN"):
         logger.warning("this OpenCV has no FaceDetectorYN: faces are found by the Haar cascade")
         return None
@@ -128,7 +95,7 @@ def _yunet(path: str, score_min: float, nms_iou: float, top_k: int):
         return None
 
 
-_yunet_lock = threading.Lock()  # one detector object: its input size and run go together
+_yunet_lock = threading.Lock()
 
 
 def _detector(p: FaceParams):
@@ -145,13 +112,10 @@ def _unknown_engine(name: str) -> None:
 
 
 def active_engine(params: FaceParams | None = None) -> str:
-    """The engine that answers with these values (default: the current ones): yunet | haar."""
     return "yunet" if _detector(params or current_params()) is not None else "haar"
 
 
 def yunet_boxes(rows, scale: float, width: int, height: int) -> list[Box]:
-    """YuNet's rows (x, y, w, h, 5 landmarks, score; in the scaled picture) as boxes in the
-    picture's own pixels (width x height), clipped to it."""
     out: list[Box] = []
     for row in rows if rows is not None else []:
         x, y, w, h = (float(v) / scale for v in row[:4])
@@ -184,7 +148,6 @@ def _face_cascade() -> cv2.CascadeClassifier:
 
 
 def _detect_haar(shown: Image.Image) -> list[Box]:
-    """Fast, local, imperfect (the detector before YuNet)."""
     gray = np.array(shown.convert("L"))
     min_side = max(24, min(gray.shape) // 20)
     found = _face_cascade().detectMultiScale(
@@ -194,8 +157,6 @@ def _detect_haar(shown: Image.Image) -> list[Box]:
 
 
 def detect_faces(img: Image.Image, params: FaceParams | None = None) -> list[Box]:
-    """The face boxes suggested on a picture (default: the current settings). Sync and OpenCV:
-    run it on imaging's OpenCV thread (imaging.find_faces)."""
     p = params or current_params()
     shown = ImageOps.exif_transpose(img)
     detector = _detector(p)

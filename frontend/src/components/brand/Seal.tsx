@@ -6,17 +6,10 @@ import styles from "./brand.module.css";
 
 export interface SealProps {
   size: number;
-  /** The words turning on the rim, e.g. "TENU PAR TRUSTLINKTN · DES FAITS, PAS UNE NOTE ·". */
   text: string;
   className?: string;
 }
 
-/**
- * The round seal of the drawings (store set-up, buyer profile, store record): a dotted rim, the
- * words turning slowly on a circle, a disc with the tick, stamped in. Colour = `currentColor`
- * (green by default). Decorative: the title next to it says the same thing. Still under reduced
- * motion (globals.css stops every animation).
- */
 export function Seal({ size, text, className }: SealProps) {
   const arc = `seal-arc-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (

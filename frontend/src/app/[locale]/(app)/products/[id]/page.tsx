@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("pageTitle") };
 }
 
-/** One product as a page (a shared link): the Marché's product window, in place. */
 export default async function Page({ params }: PageProps) {
   const { locale, id } = await params;
   setRequestLocale(locale);

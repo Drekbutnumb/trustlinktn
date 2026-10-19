@@ -1,9 +1,3 @@
-/**
- * The store behind a product (the website's window head): its name (its page), the verified tick,
- * its level and its numbers (confirmed orders, buyers, reviews), "Suivre" / "Suivie", "Son rapport
- * complet" (`/check?q=<its verified account>`, or its page when it has none) and up to three of its
- * public disputes. Read from its public page; nothing here judges it.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -25,7 +19,6 @@ import {
 import { DISPUTES_SHOWN } from "../data";
 import { StoreMark, StoreName, VerifiedTick } from "./StoreLine";
 
-/** A text link of the block. */
 function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="link" hitSlop={{ top: 12, bottom: 12 }} onPress={onPress}>
@@ -45,7 +38,6 @@ export function StoreBlock({
   product: Product;
   signedIn: boolean;
   busyAsk: boolean;
-  /** "Écrire à la boutique". */
   onAsk: () => void;
 }) {
   const t = useTranslations("market.window");

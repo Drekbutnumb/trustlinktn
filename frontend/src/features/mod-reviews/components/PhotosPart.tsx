@@ -31,15 +31,8 @@ import { PhotoCase } from "./PhotoCase";
 import { PhotoQueue } from "./PhotoQueue";
 import { PhotoViewer } from "./PhotoViewer";
 
-/** Errors after which the queue is out of date: it reloads by itself. */
 const STALE = new Set(["already_decided", "review_photo_not_found", "not_found"]);
 
-/**
- * "Photos d'avis": the review photos waiting for a moderator (GET /moderation/review-photos), one
- * opened at a time; show it once the masking is checked, or hide it with a written reason
- * (POST /moderation/review-photos/{rating_id}/{media_id}). After a decision: a toast with the
- * fact, the list again, the next photo opened.
- */
 export function PhotosPart({
   queue,
   selected,
@@ -49,7 +42,6 @@ export function PhotosPart({
   log,
 }: {
   queue: Queue<ReviewPhoto>;
-  /** the id in the address (`?id=`), null when none */
   selected: string | null;
   onOpen: (key: string | null) => void;
   onDecided: (e: LogEntry) => void;

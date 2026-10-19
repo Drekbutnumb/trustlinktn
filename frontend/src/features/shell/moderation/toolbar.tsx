@@ -9,41 +9,31 @@ import { composeRefs } from "@/lib/utils";
 
 import { isPageKey, TOOLBAR_KEYS } from "./sections";
 
-/** One line of a key legend: the keys (as written on the keyboard) and what they do. */
 export interface ModKey {
   keys: readonly string[];
   label: string;
 }
 
-/** The "?" popover of a page: its notes (read-only, where things come from…) and its keys. */
 export interface ModHelp {
-  /** Lines above the keys. */
   notes?: React.ReactNode;
-  /** The page's keys, in groups (the list, the open case…). */
   groups?: readonly { title?: string; keys: readonly ModKey[] }[];
-  /** The test id of the popover (kept from the page's former help window). */
   testId?: string;
 }
 
-/** "Actualiser" and its R key on every moderator page. */
 export interface ModRefresh {
   onRefresh: () => void;
   busy?: boolean;
   testId?: string;
-  /** The page already listens to R itself (the frame then does not). */
   ownKey?: boolean;
-  /** A tooltip (e.g. when the page last asked). */
   title?: string;
 }
 
-/** The key as drawn in its box ("Enter" as ↵, "Escape" as Esc, letters in capitals). */
 export function keyCap(key: string): string {
   if (key === "Enter") return "↵";
   if (key === "Escape") return "Esc";
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-/** "Actualiser [R]": 40 px, the outline look (red is for the page's main action only). */
 export function RefreshButton({ refresh }: { refresh: ModRefresh }) {
   const t = useTranslations("shell.moderation.toolbar");
   const { onRefresh, ownKey } = refresh;
@@ -74,10 +64,6 @@ export function RefreshButton({ refresh }: { refresh: ModRefresh }) {
   );
 }
 
-/**
- * The "?" button (40 px) and its popover: the page's notes and keys. "?" opens and closes it;
- * Escape or a click elsewhere closes it and gives the focus back to the button.
- */
 export function HelpButton({ help, refresh }: { help: ModHelp; refresh: boolean }) {
   const t = useTranslations("shell.moderation.toolbar");
   const [open, setOpen] = useState(false);
@@ -99,12 +85,10 @@ export function HelpButton({ help, refresh }: { help: ModHelp; refresh: boolean 
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // The popover takes the focus when it opens, the button gets it back when it closes.
   const wasOpen = useRef(false);
   useEffect(() => {
     const active = document.activeElement;
     if (open) panel.current?.focus({ preventScroll: true });
-    // closed by Escape or its own button (not by a click elsewhere, which keeps its focus)
     else if (wasOpen.current && (active === document.body || root.current?.contains(active)))
       button.current?.focus({ preventScroll: true });
     wasOpen.current = open;
@@ -150,13 +134,12 @@ export function HelpButton({ help, refresh }: { help: ModHelp; refresh: boolean 
           data-mod-help=""
           onKeyDown={(e) => {
             if (e.key === "Escape") {
-              // the page's own Escape (close a case) is not meant here
               e.stopPropagation();
               e.nativeEvent.stopImmediatePropagation();
               setOpen(false);
             }
           }}
-          className="absolute end-0 top-[calc(100%+8px)] z-50 flex tl-popover tl-origin-top-end max-h-[min(560px,calc(100dvh-140px))] w-[min(380px,calc(100vw-32px))] flex-col gap-3 overflow-y-auto rounded-xl border border-line-hi bg-paper p-4 text-start shadow-lg outline-none"
+          className="absolute end-0 top-[calc(100%+8px)] z-50 flex max-h-[min(560px,calc(100dvh-140px))] w-[min(380px,calc(100vw-32px))] tl-popover flex-col gap-3 overflow-y-auto rounded-xl border border-line-hi bg-paper p-4 text-start shadow-lg outline-none tl-origin-top-end"
           data-testid={help.testId ?? "mod-help-panel"}
         >
           <div className="flex items-center gap-2">
@@ -194,7 +177,6 @@ export function HelpButton({ help, refresh }: { help: ModHelp; refresh: boolean 
   );
 }
 
-/** Keys and what they do, one per line (the popover) or in a row (`inline`, an empty state). */
 export function KeyList({
   keys,
   inline = false,

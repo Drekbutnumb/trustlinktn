@@ -16,10 +16,6 @@ import { useErrorText } from "./words";
 
 type Entry = StaffCase["entries"][number];
 
-/**
- * The appealed claim's case as staff see it (the API's staff view): who wrote what, in order, and
- * every file, each a link to its evidence page. The decision is read against these.
- */
 export function ClaimFiles({ claimId }: { claimId: string }) {
   const t = useTranslations("modAppeals");
   const errorText = useErrorText();

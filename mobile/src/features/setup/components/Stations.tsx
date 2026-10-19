@@ -7,16 +7,11 @@ import { useTheme } from "@/theme";
 
 import { STATIONS, type Stage } from "../web/data";
 
-/**
- * The line with three stations (drawing `ob-line`): Vérifier, Préparer, Ouvrir. The part already
- * travelled is solid; the current station carries the red marker with its icon.
- */
 export function Stations({ stage, native }: { stage: Stage; native: boolean }) {
   const t = useTheme();
   const tr = useTranslations("setup.stations");
   return (
     <View accessibilityRole="list" accessibilityLabel={tr("label")} style={{ paddingTop: 4 }}>
-      {/* the track, between the first and the last node */}
       <View
         pointerEvents="none"
         style={{ position: "absolute", top: 21, start: "16.66%", end: "16.66%", height: 4 }}

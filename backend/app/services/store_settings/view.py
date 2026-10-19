@@ -1,13 +1,3 @@
-"""`GET` / `PATCH /me/store/settings`: what the store's settings page shows and the switches it
-changes (build map ACC-8; drawing `settings-desktop`, store view).
-
-The switches live in `store_details` (`show_phone_without_click`, `public_questions`,
-`daily_summary`); pick-up and own delivery are two of the delivery modes
-(`store_delivery.mode_codes`: `pickup`, `own`). Every change writes a `store_detail_changes` row
-(history over overwrite). The store's state (pause, close) is in `lifecycle.py`; this module also
-builds the one answer all those routes give.
-"""
-
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -33,9 +23,8 @@ from app.services.my_store import MyStoreRef, require_my_verified_store
 from app.services.settings import get_setting
 from app.services.store_page.common import code_name
 
-PICKUP, OWN = "pickup", "own"  # the delivery modes the two switches turn on and off
+PICKUP, OWN = "pickup", "own"
 SWITCHES = ("show_phone_without_click", "public_questions", "daily_summary")
-# What a store that never saved anything has: the column defaults.
 DEFAULT_SWITCHES = {
     "show_phone_without_click": False,
     "public_questions": True,
@@ -50,7 +39,6 @@ class DeliveryNotSetError(ConflictError):
 async def details_for_update(
     session: AsyncSession, profile_id: uuid.UUID, user: User, *, create: bool = False
 ) -> StoreDetails | None:
-    """The store's details row, locked (two clicks never change the state twice); made if asked."""
     if create:
         await session.execute(
             pg_insert(StoreDetails)
@@ -73,7 +61,6 @@ def log_change(
 async def present(
     session: AsyncSession, crypto: IdentifierCrypto, ref: MyStoreRef
 ) -> StoreSettingsOut:
-    """The store's settings as the page shows them (every route of this module answers it)."""
     profile = ref.profile
     details = await session.get(StoreDetails, profile.id, populate_existing=True)
     delivery = await session.get(StoreDelivery, profile.id, populate_existing=True)
@@ -99,14 +86,14 @@ async def present(
     if row is not None:
         ident = await session.get_one(Identifier, row.identifier_id)
         business_phone = crypto.decrypt(ident.value_encrypted, aad=ident.type_code)
-    assert ref.period is not None  # the routes are behind the verified-store gate
+    assert ref.period is not None
     switches = {
         name: getattr(details, name) if details is not None else DEFAULT_SWITCHES[name]
         for name in SWITCHES
     }
     paused_by = None
     if details is not None and status == "paused":
-        paused_by = details.pause_source or "owner"  # a pause made before it had a source
+        paused_by = details.pause_source or "owner"
     holidays = None
     if details is not None and details.holiday_from and details.holiday_until:
         holidays = StoreHolidaysOut(first_day=details.holiday_from, last_day=details.holiday_until)
@@ -137,13 +124,9 @@ class StoreSettingsService:
         self.crypto = crypto
 
     async def get(self, user: User) -> StoreSettingsOut:
-        """`404 no_store`, `403 store_not_verified`."""
         return await present(self.s, self.crypto, await require_my_verified_store(self.s, user))
 
     async def update(self, user: User, body: StoreSettingsPatchIn) -> StoreSettingsOut:
-        """Saves the switches sent. `409 delivery_not_set` for a delivery mode while the store has
-        not set its delivery yet. Each change is logged: `show_phone_without_click`,
-        `public_questions`, `daily_summary`, `delivery.modes`."""
         ref = await require_my_verified_store(self.s, user)
         pid = ref.profile.id
         wants_modes = body.pickup is not None or body.own_delivery is not None

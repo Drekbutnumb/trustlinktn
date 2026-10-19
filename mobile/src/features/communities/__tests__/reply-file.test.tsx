@@ -1,7 +1,3 @@
-/**
- * "Joindre un fichier" in a reply (the website's post Composer): one PDF from the phone's files,
- * offered only when the community reference allows files, checked by type and size before it goes.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";

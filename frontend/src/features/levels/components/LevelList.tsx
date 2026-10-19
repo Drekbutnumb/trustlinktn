@@ -20,20 +20,11 @@ export interface LevelListProps {
   className?: string;
 }
 
-/** Column of the dots: 28 px, so the axis runs at 13 px from the start edge. */
 const DOT_COLUMN = 28;
 const AXIS_START = DOT_COLUMN / 2 - 1;
-/** Row padding (8 px) + half the column: where a dot's centre sits in its row. */
 const DOT_CENTER_Y = 8 + DOT_COLUMN / 2;
-/** Branch rows are indented by one column; the connector curves across it. */
 const CONNECTOR_WIDTH = DOT_COLUMN + 1;
 
-/**
- * The same map as a vertical list for narrow screens (there is no hover on a
- * phone): each level with its count and explanation, branches indented under
- * the level they leave from with a slowly flowing dashed connector, the line
- * from grey to red running down to an arrow.
- */
 export function LevelList({ resultCode, className }: LevelListProps) {
   const t = useTranslations("levels");
 
@@ -87,7 +78,6 @@ export function LevelList({ resultCode, className }: LevelListProps) {
 function ListItem({ tier, result }: { tier: LevelTier; result: boolean }) {
   const t = useTranslations("levels");
   const tTiers = useTranslations("tiers");
-  // "≥ {minReporters} indépendants": the setting of the moment (GET /reference)
   const thresholds = useThresholds();
   const branch = tier.kind === "branch";
   const style: CSSVarStyle = { "--tier-color": `var(${tier.color})` };
@@ -150,7 +140,6 @@ function ListItem({ tier, result }: { tier: LevelTier; result: boolean }) {
   );
 }
 
-/** Dotted curve from the axis into a branch dot (the drawing's branch, turned vertical). */
 function BranchConnector({ tier }: { tier: BranchTier }) {
   const w = CONNECTOR_WIDTH;
   const h = DOT_CENTER_Y;

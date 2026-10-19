@@ -13,10 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * One community post (docs/design/post-desktop.dc.html, build map COM-3 / COM-6): public to read,
- * an account to reply, react or follow.
- */
 export default async function Page({ params }: PageProps) {
   const { locale, id } = await params;
   setRequestLocale(locale);

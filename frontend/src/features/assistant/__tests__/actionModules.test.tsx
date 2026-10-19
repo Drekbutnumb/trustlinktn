@@ -21,11 +21,6 @@ import { assistantModule } from "../api";
 import { actionHref, MODULE_PAGES } from "../data";
 import { AssistantBubble } from "../index";
 
-/**
- * Feature detection of the communities module for the assistant's action buttons
- * (CLAUDE.md "Frontend rules", api map intro): a 404 on `GET /community/reference` = the
- * module is off = no button to it, like the header's link.
- */
 type TestHref = string | { pathname: string; query?: Record<string, string>; hash?: string };
 
 function formatHref(href: TestHref): string {
@@ -44,16 +39,12 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-// Pinned: the landing page and the communities page are built, so only the module decides
-// here (whether a page exists is actionRoutes.test.ts).
 vi.mock("@/lib/routes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/routes")>();
   const built = new Set<string>([actual.ROUTES.landing, actual.ROUTES.communities]);
   return { ...actual, isBuiltRoute: (pathname: string) => built.has(pathname) };
 });
 
-// No network: the assistant calls and the communities probe answer from the test; the
-// once-per-session resource and the hook on top of the probe are the real ones.
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return {
@@ -126,7 +117,6 @@ describe("actionHref and the switchable modules", () => {
       pathname: "/communities",
     });
     expect(actionHref("/communities", { communities: false })).toBeNull();
-    // Not detected yet, or a caller that did not ask: hidden, never a dead link.
     expect(actionHref("/communities", {})).toBeNull();
     expect(actionHref("/communities")).toBeNull();
     expect(actionHref(" /communities/ ", { communities: false })).toBeNull();

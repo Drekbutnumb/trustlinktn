@@ -7,7 +7,6 @@ import { Link } from "@/i18n";
 import { RequireAuth } from "@/lib/auth/guard";
 import { ROUTES } from "@/lib/routes";
 
-/** "Ma boutique" is for a verified store only (the gate is `has_verified_store`). */
 export function StoreGate({ children }: { children: React.ReactNode }) {
   const t = useTranslations("dashboard");
   return (

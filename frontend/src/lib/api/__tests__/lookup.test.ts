@@ -17,8 +17,6 @@ import {
 import { REFRESH_PATH } from "../refresh";
 import { STORE_LOOKUP, envelope, json, routedFetch } from "./helpers";
 
-// The helpers use the app-wide `api` (default origin outside the browser) and the
-// app-wide store; the fetch global is stubbed per test.
 beforeEach(() => {
   authStore.reset();
 });
@@ -40,7 +38,6 @@ describe("lookupStore", () => {
     expect(request.method).toBe("POST");
     expect(request.url).toBe("http://127.0.0.1:8000/api/v1/lookup/store");
     expect(request.headers.get("content-type")).toBe("application/json");
-    // The link travels in the body only, never in the URL.
     await expect(request.json()).resolves.toEqual({ url: "https://instagram.com/demo.store" });
 
     expect(facts.kind).toBe("store");
@@ -51,7 +48,6 @@ describe("lookupStore", () => {
     expect(facts.photos?.also_on_other_stores).toBe(3);
     expect(facts.commerce?.orders_delivered_confirmed).toBe(4);
     expect(facts.link_unresolved).toBe(false);
-    // Optional schema fields are normalised to null.
     expect(facts.claims_as_delivery).toBeNull();
     expect(facts.delivery_stats).toBeNull();
   });

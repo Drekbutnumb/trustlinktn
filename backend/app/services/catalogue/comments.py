@@ -1,29 +1,3 @@
-"""Comments and questions under a product (CAT-8).
-
-One thread per product holds comments, questions and buyers' words; the reader filters
-Tous / Questions / Acheteurs (the comments of people who ordered it and received it). Anyone with
-an account writes; the product's own store answers as the store (in its colour). A reply sits
-under a top-level comment (one level: a reply to a reply goes under the same comment). A reply is
-always a comment; only a reader (not the store) asks a question.
-
-Rules, the same as everywhere people write in public:
-- text guard: no phone numbers, no label words ("describe what happened, or file a claim");
-- a store's message that asks to be paid before delivery is flagged (`flags.pay_first`,
-  `warning`), never blocked: the buyer reads it with a warning (pay_first.py);
-- pictures on a comment (a buyer's own photo): up to `community_media_per_comment`, checked for
-  phone numbers like any picture; no file;
-- an author edits or deletes (soft: the row stays, replies stay under a placeholder); nobody else;
-- "Utile" (upvote) sorts the thread: it never touches a store's level, facts or ratings; own
-  comments, brand-new accounts and repeat devices are kept but do not count (as in communities);
-- reports go through `POST /content-reports` (`pcomment`), and enough of them hide the comment
-  until a moderator decides (moderation.py);
-- `ordered` ("a commandé · reçue le 21/09"): set on the comment of a member who has a finished
-  order of this product (the day of her latest one); null on everyone else's and the store's.
-
-Notifications: a comment or question on a product tells its owner (`product.comment`), a reply
-tells the author of the comment it answers (`product.reply`); payloads carry ids only.
-"""
-
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
@@ -64,23 +38,17 @@ from app.services.inbox import notify_user
 from app.services.settings import get_setting
 from app.services.store_settings.common import takes_public_questions
 
-KIND_COMMENT = "product.comment"  # a comment or a question on your product
-KIND_REPLY = "product.reply"  # a reply to your comment
+KIND_COMMENT = "product.comment"
+KIND_REPLY = "product.reply"
 
 Filter = Literal["all", "questions", "buyers"]
 Sort = Literal["best", "new"]
 AUTHOR_DELETED = "deleted_by_author"
-# Who removed a comment (`flags.removed_by`): its author (a delete, or the account's deletion) or a
-# moderator. An author's delete also sets `flags.author_deleted`, kept when a moderator's removal
-# takes it over: what the author deleted is never restored.
 RemovedBy = Literal["author", "moderator"]
 REMOVED_BY: tuple[RemovedBy, ...] = ("author", "moderator")
 
 
 def shown(viewer: User | None):
-    """Visible comments, the viewer's own (unless deleted), and hidden or removed ones that still
-    have replies (they stay as placeholders), leaving out what an account she hides wrote (ACC-7:
-    the replies under it go with it). Staff see everything."""
     if active_staff(viewer):
         return ProductComment.id.is_not(None)
     conds = [ProductComment.status == "visible", ProductComment.reply_count > 0]
@@ -97,11 +65,7 @@ class ProductCommentService:
         self.redis = redis
         self.media = media
 
-    # ---------- read ----------
-
     async def counts(self, product_id: uuid.UUID) -> MarketCommentTabsOut:
-        """The tabs: all visible comments, the questions among them, and the buyers' words (the
-        top-level comments of members who ordered it and received it)."""
         visible = and_(ProductComment.product_id == product_id, ProductComment.status == "visible")
         total = await self.s.scalar(select(func.count()).select_from(ProductComment).where(visible))
         questions = await self.s.scalar(
@@ -131,8 +95,6 @@ class ProductCommentService:
         cursor: str | None = None,
         limit: int | None = None,
     ) -> tuple[list[ProductComment], list[ProductComment], str | None]:
-        """(top-level comments of this page, their replies, next cursor). `buyers`: the words of
-        people who ordered it and received it (a finished order)."""
         await get_public_product(self.s, product_id)
         stmt = select(ProductComment).where(
             ProductComment.product_id == product_id,
@@ -169,7 +131,6 @@ class ProductCommentService:
         return roots, replies, next_cursor
 
     async def get(self, comment_id: uuid.UUID, viewer: User | None = None) -> ProductComment:
-        """A comment of a product the Marché shows (a placeholder comes back as it is)."""
         comment = await self.s.get(ProductComment, comment_id)
         if comment is None:
             raise NotFoundError("comment not found", code="comment_not_found")
@@ -179,8 +140,6 @@ class ProductCommentService:
             raise NotFoundError("comment not found", code="comment_not_found") from exc
         return comment
 
-    # ---------- write ----------
-
     async def _check_body(self, body: str) -> str:
         body = (body or "").strip()
         limit = int(await get_setting(self.s, "product_comment_max"))
@@ -188,11 +147,10 @@ class ProductCommentService:
             raise ValidationFailedError(
                 f"a comment needs 1 to {limit} characters", code="invalid_body"
             )
-        await filters.ensure_allowed(self.s, body=body)  # numbers and labels: 422, with the spans
+        await filters.ensure_allowed(self.s, body=body)
         return body
 
     async def _pay_first(self, body: str, *, from_store: bool) -> bool:
-        """Only a store's own message is flagged: it must not ask for money first."""
         if not from_store:
             return False
         phrases = [str(p) for p in await get_setting(self.s, "pay_first_phrases")]
@@ -210,16 +168,16 @@ class ProductCommentService:
     ) -> ProductComment:
         product = await get_public_product(self.s, product_id)
         parent: ProductComment | None = None
-        answered: ProductComment | None = None  # the comment the writer answers (maybe a reply)
+        answered: ProductComment | None = None
         if parent_id is not None:
             parent = answered = await self.s.get(ProductComment, parent_id, with_for_update=True)
             if parent is None or parent.product_id != product.id or parent.status != "visible":
                 raise NotFoundError("comment not found", code="comment_not_found")
-            if parent.parent_id is not None:  # a reply to a reply goes under the same comment
+            if parent.parent_id is not None:
                 parent = await self.s.get(ProductComment, parent.parent_id, with_for_update=True)
                 if parent is None or parent.status != "visible":
                     raise NotFoundError("comment not found", code="comment_not_found")
-            kind = "comment"  # an answer, whoever writes it
+            kind = "comment"
         from_store = await owns_store(self.s, user, product.profile_id)
         if from_store and kind == "question":
             raise ValidationFailedError(
@@ -253,7 +211,7 @@ class ProductCommentService:
         payload = {"product_id": str(product.id), "comment_id": str(comment.id)}
         if parent is not None and answered is not None:
             parent.reply_count += 1
-            told: set[uuid.UUID] = {user.id}  # each person once, never the writer
+            told: set[uuid.UUID] = {user.id}
             for target in (answered, parent):
                 if target.author_user_id not in told:
                     told.add(target.author_user_id)
@@ -290,7 +248,6 @@ class ProductCommentService:
         return comment
 
     async def delete(self, user: User, comment_id: uuid.UUID) -> ProductComment:
-        """The author deletes: the row stays (replies stay under a placeholder)."""
         comment = await self.s.get(
             ProductComment, comment_id, with_for_update=True, populate_existing=True
         )
@@ -300,8 +257,6 @@ class ProductCommentService:
             await set_comment_status(self.s, comment, "removed", by="author")
         return comment
 
-    # ---------- "Utile" ----------
-
     async def upvote(
         self,
         user: User,
@@ -310,13 +265,12 @@ class ProductCommentService:
         *,
         session_id: uuid.UUID | None = None,
     ) -> tuple[ProductComment, bool]:
-        """Adds or takes back the reader's "Utile" (idempotent); (the comment, the vote counts)."""
         comment = await self.s.get(
             ProductComment, comment_id, with_for_update=True, populate_existing=True
         )
         if comment is None or comment.status != "visible":
             raise NotFoundError("comment not found", code="comment_not_found")
-        await self.get(comment_id)  # the product is still on the Marché
+        await self.get(comment_id)
         existing = await self.s.scalar(
             select(Reaction).where(
                 Reaction.user_id == user.id,
@@ -368,9 +322,6 @@ async def set_comment_status(
     *,
     by: RemovedBy | None = None,
 ) -> bool:
-    """visible | hidden | removed, keeping the parent's reply count right (it counts visible
-    replies). False when nothing changed. Moderation uses it too. A removal records who did it
-    (`by`, see REMOVED_BY); back to visible, that fact goes."""
     if status not in ("visible", "hidden", "removed"):
         raise ValueError(f"unknown status: {status}")
     before = comment.status
@@ -385,7 +336,7 @@ async def set_comment_status(
         flags["removed_by"] = by
         if by == "author":
             flags["author_deleted"] = True
-    comment.flags = flags  # a new dict: the column is replaced as a whole
+    comment.flags = flags
     if comment.parent_id is not None and (before == "visible") != (status == "visible"):
         parent = await session.get(
             ProductComment, comment.parent_id, with_for_update=True, populate_existing=True
@@ -397,8 +348,6 @@ async def set_comment_status(
 
 
 def removed_by(comment: ProductComment) -> RemovedBy | None:
-    """Who removed a removed comment (author | moderator); None when it is not removed, or for a
-    row removed before this fact was kept."""
     if comment.status != "removed":
         return None
     by = (comment.flags or {}).get("removed_by")
@@ -406,25 +355,15 @@ def removed_by(comment: ProductComment) -> RemovedBy | None:
 
 
 def author_deleted(comment: ProductComment) -> bool:
-    """Its author deleted it (even when a moderator's removal took it over since): never
-    restored, that would publish what the author deleted."""
     return comment.status == "removed" and bool((comment.flags or {}).get("author_deleted"))
 
 
 def take_over_removal(comment: ProductComment) -> None:
-    """A moderator removes a comment its author had deleted: the removal is the moderator's from
-    now on (the author is told); `author_deleted` stays."""
     comment.flags = {**(comment.flags or {}), "removed_by": "moderator"}
     comment.removed_at = datetime.now(UTC)
 
 
-# ---------- presenting ----------
-
-
 class MarketCommentPresenter:
-    """Turns comments into API models for one reader, in batch (authors, pictures, the reader's
-    "Utile" and reports: one query each for a whole page)."""
-
     def __init__(self, presenter: Presenter):
         self.p = presenter
         self.s = presenter.s
@@ -485,7 +424,6 @@ class MarketCommentPresenter:
                     kind="user",
                     display_name=shown_name,
                     user_id=c.author_user_id,
-                    # her profile's address, only when the name shown is her nickname
                     nickname=user.nickname
                     if user is not None and user.nickname and shown_name == user.nickname
                     else None,
@@ -495,8 +433,6 @@ class MarketCommentPresenter:
     async def comments(
         self, roots: Sequence[ProductComment], replies: Sequence[ProductComment] = ()
     ) -> list[MarketCommentOut]:
-        """The roots with their replies nested. A comment the reader can't see becomes a
-        placeholder, kept only while it has replies to show."""
         everything = [*roots, *replies]
         if not everything:
             return []
@@ -524,7 +460,6 @@ class MarketCommentPresenter:
                 )
             )
             reported = await reported_by(self.s, self.viewer.id, "pcomment", ids)
-        # "a commandé · reçue le …": members with a finished order of the product they comment on
         members: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
         for c in everything:
             if c.store_profile_id is None:
@@ -573,7 +508,6 @@ class MarketCommentPresenter:
         return [out for c in roots if (out := build(c))]
 
     async def one(self, comment: ProductComment) -> MarketCommentOut:
-        """One comment with its visible replies (a placeholder when the reader can't see it)."""
         replies = []
         if comment.parent_id is None:
             replies = list(

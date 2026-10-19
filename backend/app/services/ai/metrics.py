@@ -1,27 +1,3 @@
-"""AI router metrics for the dashboard (staff): per task, who answered (local model /
-teacher / rules), the share handled locally, the external calls saved, and the local
-model's agreement with the teacher — over a window (default 14 days) plus a daily
-series for charts. Read from the rows router.run_task() writes (ai_feedback "ai_route"
-and "teacher_label" with a `task`).
-
-Public (the integration exposes them, e.g. GET /ai/admin/router?days=14):
-
-    overview(session, days=14) -> RouterOverview
-        everything below in one call: settings, totals, per task, daily series
-    task_metrics(session, days=14, task=None) -> list[TaskMetrics]
-        one row per task: the tasks of setting ai_task_risk (zeros included, ordered
-        low -> medium -> high) + any other task seen in the window
-    daily(session, days=14, task=None) -> list[DayPoint]
-        oldest first, one point per day (days without calls are zeros); task=None = all
-
-Per model (claim_type, accusation, help_intent): agreement with the teacher over time
-and accuracy on gold labels (moderator decisions) are already on a2's dashboard
-(dashboard.models() -> teacher.agreement / teacher.weekly / teacher.gold_accuracy). The
-router's silver labels (teacher_label rows with `model`) feed those numbers too.
-
-Days are Tunisian days (Africa/Tunis, UTC+1, no DST), like the admin charts.
-"""
-
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as dtime
@@ -50,16 +26,15 @@ _teacher_called = AiFeedback.detail["teacher_called"].astext == "true"
 
 @dataclass
 class TaskMetrics:
-    task: str  # "all" for the totals
-    risk: str | None  # low | medium | high (None for the totals)
+    task: str
+    risk: str | None
     calls: int = 0
-    local: int = 0  # answered by the local model
-    teacher: int = 0  # answered by the external AI
-    rules: int = 0  # nobody: the caller's rules (+ a human on high-risk tasks)
-    teacher_calls: int = 0  # external calls made (answers, samples, failed attempts)
-    compared: int = 0  # items both answered with a comparable label
+    local: int = 0
+    teacher: int = 0
+    rules: int = 0
+    teacher_calls: int = 0
+    compared: int = 0
     agreed: int = 0
-    # medium: the local answer is trusted now (a2's thresholds over its window)
     local_trusted: bool = False
 
     @property
@@ -68,7 +43,6 @@ class TaskMetrics:
 
     @property
     def saved_calls(self) -> int:
-        """Calls answered without asking the external AI."""
         return self.calls - self.teacher_calls
 
     @property
@@ -128,8 +102,8 @@ class DayPoint:
 @dataclass
 class RouterOverview:
     days: int
-    since: datetime  # start of the first day (Tunis midnight)
-    settings: dict[str, Any]  # the thresholds, so the dashboard can explain them
+    since: datetime
+    settings: dict[str, Any]
     totals: TaskMetrics
     tasks: list[TaskMetrics] = field(default_factory=list)
     daily: list[DayPoint] = field(default_factory=list)
@@ -146,7 +120,6 @@ class RouterOverview:
 
 
 def _window(days: int) -> tuple[int, date, datetime]:
-    """(days clamped, first day, its Tunis midnight): `days` whole days incl. today."""
     days = min(max(int(days), 1), MAX_DAYS)
     first = datetime.now(TUNIS).date() - timedelta(days=days - 1)
     return days, first, datetime.combine(first, dtime.min, tzinfo=TUNIS)
@@ -159,7 +132,6 @@ def _day(col: Any) -> Any:
 async def task_metrics(
     session: AsyncSession, days: int = 14, task: str | None = None
 ) -> list[TaskMetrics]:
-    """One row per task over the last `days` days (module doc)."""
     days, _, since = _window(days)
     risks = await risk_map(session)
     by_task: dict[str, TaskMetrics] = {
@@ -213,8 +185,6 @@ async def task_metrics(
 
 
 async def _mark_trusted(session: AsyncSession, rows: list[TaskMetrics]) -> None:
-    """Is the medium-risk gate open now (the same rule as router.local_trusted, minus the
-    per-item confidence)? One query for all tasks."""
     if not rows:
         return
     window = int(await get_setting(session, "ai_teacher_window_days"))
@@ -242,7 +212,6 @@ async def _mark_trusted(session: AsyncSession, rows: list[TaskMetrics]) -> None:
 
 
 async def daily(session: AsyncSession, days: int = 14, task: str | None = None) -> list[DayPoint]:
-    """One point per day, oldest first (module doc)."""
     days, first, since = _window(days)
     points = {first + timedelta(days=i): DayPoint(first + timedelta(days=i)) for i in range(days)}
 
@@ -287,7 +256,6 @@ async def daily(session: AsyncSession, days: int = 14, task: str | None = None) 
 
 
 async def overview(session: AsyncSession, days: int = 14) -> RouterOverview:
-    """Settings, totals, per-task rows and the daily series of the last `days` days."""
     days, _, since = _window(days)
     tasks = await task_metrics(session, days)
     totals = TaskMetrics("all", None)

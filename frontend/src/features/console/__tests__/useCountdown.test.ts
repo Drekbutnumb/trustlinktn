@@ -24,7 +24,6 @@ describe("waitOf", () => {
     expect(waitOf(61)).toEqual({ unit: "minutes", value: 2 });
     expect(waitOf(120)).toEqual({ unit: "minutes", value: 2 });
     expect(waitOf(121)).toEqual({ unit: "minutes", value: 3 });
-    // A one-hour window that has just started.
     expect(waitOf(3412)).toEqual({ unit: "minutes", value: 57 });
     expect(waitOf(3600)).toEqual({ unit: "minutes", value: 60 });
   });

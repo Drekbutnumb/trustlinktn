@@ -16,7 +16,6 @@ import { keyLabel, PARTS, SHORTCUTS } from "../data";
 
 const SCOPES = ["list", "file", "page"] as const;
 
-/** Every key of the page (`SHORTCUTS` of data.ts), by where it works. */
 export function ShortcutsDialog({
   open,
   onOpenChange,

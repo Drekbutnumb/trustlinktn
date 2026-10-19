@@ -1,5 +1,3 @@
-"""Animateurs (COM-2): named by an admin, they pin and hide until a moderator decides."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -58,8 +56,6 @@ def code(r) -> str:
 
 
 async def world(api, session, signup):
-    """An admin, a moderator, an animateur of #livraison (named through the API), the author of
-    the posts, two other members and the community."""
     w = SimpleNamespace()
     w.admin, w.admin_id = await member(signup, session, ADMIN, role="admin")
     w.mod, w.mod_id = await member(signup, session, MOD, role="moderator")
@@ -122,14 +118,10 @@ async def decide(api, headers, target_type, target_id, action, reason=None):
     )
 
 
-# ---------- the roster ----------
-
-
 async def test_admin_names_and_removes_animateurs(api, session, signup):
     w = await world(api, session, signup)
     assert await kinds_of(session, w.ann_id) == ["community.animateur_named"]
 
-    # Public: the community lists its animateurs; the viewer flag is theirs alone.
     mine = (await api.get(f"{API}/communities/livraison", headers=w.ann)).json()
     assert mine["animateurs"] == [{"nickname": w.nick}] and mine["viewer"]["is_animateur"] is True
     other = (await api.get(f"{API}/communities/livraison", headers=w.other)).json()
@@ -150,7 +142,7 @@ async def test_admin_names_and_removes_animateurs(api, session, signup):
     after = (await api.get(f"{API}/communities/livraison", headers=w.ann)).json()
     assert after["animateurs"] == [] and after["viewer"]["is_animateur"] is False
     roster = (await api.get(f"{API}/admin/communities/{w.cid}/animateurs", headers=w.admin)).json()
-    assert len(roster) == 1 and roster[0]["removed_at"]  # the history is kept
+    assert len(roster) == 1 and roster[0]["removed_at"]
     assert await kinds_of(session, w.ann_id) == [
         "community.animateur_named",
         "community.animateur_removed",
@@ -164,13 +156,12 @@ async def test_admin_names_and_removes_animateurs(api, session, signup):
     gone = await api.post(f"{API}/posts/{post['id']}/pin", headers=w.ann)
     assert gone.status_code == 403 and code(gone) == "not_animateur"
 
-    # The role can be given again: a second line in the history.
     again = await api.post(
         f"{API}/admin/communities/{w.cid}/animateurs", json={"nickname": w.nick}, headers=w.admin
     )
     assert again.status_code == 201
     roster = (await api.get(f"{API}/admin/communities/{w.cid}/animateurs", headers=w.admin)).json()
-    assert [bool(r["removed_at"]) for r in roster] == [False, True]  # current ones first
+    assert [bool(r["removed_at"]) for r in roster] == [False, True]
     names = list(
         await session.scalars(
             select(AuditLog.action).where(AuditLog.action.like("community.animateur%"))
@@ -219,9 +210,6 @@ async def test_naming_an_animateur_is_for_admins_and_checks_the_member(api, sess
     assert r.status_code == 409 and code(r) == "community_archived"
 
 
-# ---------- pins ----------
-
-
 async def test_pinned_posts_come_first_in_that_communitys_feed(api, session, signup):
     w = await world(api, session, signup)
     p1 = await new_post(api, w.author, "Premier")
@@ -239,10 +227,8 @@ async def test_pinned_posts_come_first_in_that_communitys_feed(api, session, sig
     assert [c["pinned"] for c in cards] == [True, False, False]
     assert (await api.get(f"{API}/posts/{p1['id']}")).json()["pinned"] is True
 
-    # The one pinned last is on top; the others keep their tab's order.
     assert (await api.post(f"{API}/posts/{p2['id']}/pin", headers=w.ann)).status_code == 200
     assert await feed_ids(api) == [p2["id"], p1["id"], p3["id"]]
-    # Pages follow the same order (keyset cursor over pinned first).
     walked, cursor = [], None
     while True:
         params = {"community": "livraison", "tab": "latest", "limit": 1}
@@ -254,10 +240,8 @@ async def test_pinned_posts_come_first_in_that_communitys_feed(api, session, sig
         if not cursor:
             break
     assert walked == [p2["id"], p1["id"], p3["id"]]
-    # Pinning is local: the home feed (no community) keeps its own order.
     assert (await feed_ids(api, community=None))[:3] == [p3["id"], p2["id"], p1["id"]]
 
-    # Idempotent; unpinning puts it back in the tab's order.
     assert (await api.post(f"{API}/posts/{p2['id']}/pin", headers=w.ann)).status_code == 200
     r = await api.delete(f"{API}/posts/{p2['id']}/pin", headers=w.ann)
     assert r.status_code == 200 and r.json()["pinned"] is False
@@ -280,7 +264,7 @@ async def test_a_pinned_post_stays_on_top_of_the_top_tab_whatever_its_age(api, s
         .values(created_at=datetime.now(UTC) - timedelta(days=40))
     )
     await session.commit()
-    assert await feed_ids(api, tab="top") == [new["id"]]  # out of the week
+    assert await feed_ids(api, tab="top") == [new["id"]]
     await api.post(f"{API}/posts/{old['id']}/pin", headers=w.ann)
     assert await feed_ids(api, tab="top") == [old["id"], new["id"]]
 
@@ -295,13 +279,12 @@ async def test_pins_are_limited_and_only_for_the_communitys_animateur(api, sessi
     elsewhere = await new_post(api, w.author, "Ailleurs", community="fashion")
     await set_setting(session, "community_pins_per_community", 2)
 
-    for headers in (w.author, w.other, w.mod, w.admin):  # staff are not animateurs
+    for headers in (w.author, w.other, w.mod, w.admin):
         r = await api.post(f"{API}/posts/{posts[0]['id']}/pin", headers=headers)
         assert r.status_code == 403 and code(r) == "not_animateur"
         r = await api.delete(f"{API}/posts/{posts[0]['id']}/pin", headers=headers)
         assert r.status_code == 403
     assert (await api.post(f"{API}/posts/{posts[0]['id']}/pin")).status_code == 401
-    # An animateur of #livraison has nothing to say in #fashion.
     r = await api.post(f"{API}/posts/{elsewhere['id']}/pin", headers=w.ann)
     assert r.status_code == 403 and code(r) == "not_animateur"
 
@@ -314,7 +297,6 @@ async def test_pins_are_limited_and_only_for_the_communitys_animateur(api, sessi
 
     r = await api.post(f"{API}/posts/{uuid.uuid4()}/pin", headers=w.ann)
     assert r.status_code == 404 and code(r) == "post_not_found"
-    # Not a visible post; not in an archived community.
     await api.delete(f"{API}/posts/{posts[2]['id']}", headers=w.author)
     r = await api.post(f"{API}/posts/{posts[2]['id']}/pin", headers=w.ann)
     assert r.status_code == 404
@@ -346,12 +328,10 @@ async def test_one_reply_is_pinned_under_a_post_and_comes_first(api, session, si
         ids, flags = await order(sort=sort)
         assert ids[0] == c3["id"] and flags[c3["id"]] is True, sort
 
-    # One per post: a new pin takes the place of the old one.
     assert (await api.post(f"{API}/comments/{c2['id']}/pin", headers=w.ann)).status_code == 200
     ids, flags = await order(sort="old")
     assert ids[0] == c2["id"] and flags[c2["id"]] is True and flags[c3["id"]] is False
 
-    # The accepted answer follows the pinned reply (best sort).
     accepted = await api.put(
         f"{API}/posts/{post['id']}/accepted-answer",
         json={"comment_id": c1["id"]},
@@ -360,13 +340,11 @@ async def test_one_reply_is_pinned_under_a_post_and_comes_first(api, session, si
     assert accepted.status_code == 200, accepted.text
     ids, _ = await order(sort="best")
     assert ids[:2] == [c2["id"], c1["id"]] and set(ids) == {c1["id"], c2["id"], c3["id"]}
-    # Pinned and accepted at once: shown once.
     await api.post(f"{API}/comments/{c1['id']}/pin", headers=w.ann)
     ids, flags = await order(sort="best")
     assert ids == [c1["id"], c2["id"], c3["id"]] and flags[c1["id"]] is True
-    # Second page: the pinned reply is not repeated.
     page = (await api.get(url, params={"sort": "best", "limit": 1})).json()
-    assert [c["id"] for c in page["items"]] == [c1["id"], c2["id"]]  # the pin rides on top
+    assert [c["id"] for c in page["items"]] == [c1["id"], c2["id"]]
     cursor = page["next_cursor"]
     page2 = (await api.get(url, params={"sort": "best", "limit": 1, "cursor": cursor})).json()
     assert [c["id"] for c in page2["items"]] == [c3["id"]]
@@ -383,9 +361,6 @@ async def test_one_reply_is_pinned_under_a_post_and_comes_first(api, session, si
     assert (await api.post(f"{API}/comments/{uuid.uuid4()}/pin", headers=w.ann)).status_code == 404
 
 
-# ---------- hide until a moderator decides ----------
-
-
 async def hide(api, headers, post_id, reason="spam", note=None, kind="posts"):
     body = {"reason_code": reason, **({"note": note} if note else {})}
     return await api.post(f"{API}/{kind}/{post_id}/animateur-hide", json=body, headers=headers)
@@ -395,7 +370,7 @@ async def test_an_animateur_hides_a_post_until_a_moderator_decides(api, session,
     w = await world(api, session, signup)
     post = await new_post(api, w.author, "Une publicité")
     keep = await new_post(api, w.author, "Une vraie question")
-    await api.post(f"{API}/posts/{post['id']}/pin", headers=w.ann)  # hidden posts lose their pin
+    await api.post(f"{API}/posts/{post['id']}/pin", headers=w.ann)
 
     r = await hide(api, w.ann, post["id"], "spam", note="Publicité répétée")
     assert r.status_code == 200, r.text
@@ -414,7 +389,6 @@ async def test_an_animateur_hides_a_post_until_a_moderator_decides(api, session,
     )
     assert count == 1
 
-    # The feed shows one line, with no text and no author; only the hiding animateur may restore.
     for headers, restorable in ((w.ann, True), (w.other, False), (w.author, False), (None, False)):
         lines = (
             await api.get(
@@ -434,7 +408,6 @@ async def test_an_animateur_hides_a_post_until_a_moderator_decides(api, session,
     }
     assert lines[0]["community"]["slug"] == "livraison"
 
-    # The author is told and still reads their own post; the others get a 404.
     assert await kinds_of(session, w.author_id) == ["content.hidden"]
     note = await session.scalar(select(Notification).where(Notification.user_id == w.author_id))
     assert note.payload["by"] == "animateur" and note.payload["auto"] is True
@@ -443,7 +416,6 @@ async def test_an_animateur_hides_a_post_until_a_moderator_decides(api, session,
     assert own.json()["status"] == "hidden"
     assert (await api.get(f"{API}/posts/{post['id']}", headers=w.other)).status_code == 404
 
-    # The moderators' queue holds it, with the animateur's reason and note.
     queue = (await api.get(f"{API}/moderation/content", headers=w.mod)).json()["items"]
     assert len(queue) == 1
     item = queue[0]
@@ -463,7 +435,6 @@ async def test_an_animateur_hides_a_post_until_a_moderator_decides(api, session,
     )
     assert len(audit) == 1 and audit[0].actor_id == w.ann_id
 
-    # The moderator restores it: visible again, the animateur is told the decision.
     r = await decide(api, w.mod, "post", post["id"], "restore")
     assert r.status_code == 200, r.text
     assert set(await feed_ids(api)) == {keep["id"], post["id"]}
@@ -483,7 +454,7 @@ async def test_a_moderator_can_dismiss_or_remove_what_an_animateur_hid(api, sess
     await hide(api, w.ann, kept["id"], "offensive")
     await hide(api, w.ann, gone["id"], "spam")
 
-    r = await decide(api, w.mod, "post", kept["id"], "dismiss")  # nothing to retain
+    r = await decide(api, w.mod, "post", kept["id"], "dismiss")
     assert r.status_code == 200 and r.json()["status"] == "visible"
     r = await decide(api, w.mod, "post", gone["id"], "remove", "Publicité commerciale.")
     assert r.status_code == 200 and r.json()["status"] == "removed"
@@ -491,9 +462,8 @@ async def test_a_moderator_can_dismiss_or_remove_what_an_animateur_hid(api, sess
     assert (
         await api.get(f"{API}/feed/hidden-posts", params={"community": "livraison"})
     ).json() == []
-    # The animateur can't take back a hide a moderator has decided on.
     r = await api.delete(f"{API}/posts/{gone['id']}/animateur-hide", headers=w.ann)
-    assert r.status_code == 404  # removed: nothing left to take back
+    assert r.status_code == 404
     outcomes = list(
         await session.scalars(
             select(ContentReport.status).where(ContentReport.source == "animateur")
@@ -525,13 +495,12 @@ async def test_hiding_follows_the_rules(api, session, signup):
     assert r.status_code == 422
     row = await session.get(Post, uuid.UUID(post["id"]))
     await session.refresh(row)
-    assert row.status == "visible"  # none of that hid it
+    assert row.status == "visible"
 
     assert (await hide(api, w.ann, post["id"], "other", note="Hors sujet ici")).status_code == 200
     r = await hide(api, w.ann, post["id"])
     assert r.status_code == 409 and code(r) == "not_visible"
 
-    # Not in an archived community.
     other = await new_post(api, w.author, "Autre")
     await api.put(f"{API}/communities/livraison/archived", json={}, headers=w.admin)
     r = await hide(api, w.ann, other["id"])
@@ -550,7 +519,6 @@ async def test_an_animateur_takes_their_own_hide_back(api, session, signup):
         )
     ).status_code == 201
     post = await new_post(api, w.author, "Une publication")
-    # The animateur had reported it as a member before (one report per member and target).
     r = await api.post(
         f"{API}/content-reports",
         json={"target_type": "post", "target_id": post["id"], "reason": "spam"},
@@ -568,7 +536,6 @@ async def test_an_animateur_takes_their_own_hide_back(api, session, signup):
     await session.refresh(reports[0])
     assert reports[0].source == "animateur" and reports[0].reason_code == "offensive"
 
-    # Not the other animateur's to take back; only theirs.
     r = await api.delete(f"{API}/posts/{post['id']}/animateur-hide", headers=w.ann2)
     assert r.status_code == 409 and code(r) == "not_hidden_by_you"
     assert (
@@ -587,7 +554,6 @@ async def test_an_animateur_takes_their_own_hide_back(api, session, signup):
         await api.get(f"{API}/feed/hidden-posts", params={"community": "livraison"})
     ).json() == []
 
-    # Hidden again: the same line opens again, the audit log keeps every step.
     assert (await hide(api, w.ann, post["id"], "spam")).status_code == 200
     reports = list(
         await session.scalars(
@@ -609,7 +575,6 @@ async def test_an_animateur_takes_their_own_hide_back(api, session, signup):
         "content.animateur_hidden",
     ]
 
-    # After a moderator hid it themselves, it is theirs: the animateur can't take it back.
     r = await decide(api, w.mod, "post", post["id"], "hide", "À revoir avec l'auteur.")
     assert r.status_code == 200
     r = await api.delete(f"{API}/posts/{post['id']}/animateur-hide", headers=w.ann)
@@ -631,7 +596,7 @@ async def test_reports_that_came_in_while_hidden_still_count_when_the_hide_is_ta
         )
         assert r.status_code == 201, r.text
     r = await api.delete(f"{API}/posts/{post['id']}/animateur-hide", headers=w.ann)
-    assert r.status_code == 200 and r.json()["status"] == "hidden"  # two members reported it
+    assert r.status_code == 200 and r.json()["status"] == "hidden"
     case = (await api.get(f"{API}/moderation/content/post/{post['id']}", headers=w.mod)).json()
     assert case["hidden_by"] == "reports" and case["report_count"] == 2
     lines = (await api.get(f"{API}/feed/hidden-posts", params={"community": "livraison"})).json()
@@ -675,7 +640,6 @@ async def test_an_animateur_hides_and_restores_a_reply(api, session, signup):
         (reply["id"], "animateur")
     ]
 
-    # Not your own reply, not as someone else.
     mine = await new_comment(api, w.ann, post["id"], "Ma propre réponse")
     r = await hide(api, w.ann, mine["id"], "spam", kind="comments")
     assert r.status_code == 403 and code(r) == "own_content"
@@ -706,7 +670,6 @@ async def test_the_lines_of_posts_hidden_by_member_reports(api, session, signup)
     assert [(x["post_id"], x["hidden_by"], x["can_restore"]) for x in lines] == [
         (post["id"], "reports", False)
     ]
-    # Once a moderator decided (here: removed), the line is gone.
     await decide(api, w.mod, "post", post["id"], "remove", "Publicité répétée.")
     assert (
         await api.get(f"{API}/feed/hidden-posts", params={"community": "livraison"})
@@ -763,10 +726,9 @@ async def test_the_feeds_hidden_lines_cover_the_live_communities(api, session, s
         (here["id"], "livraison"),
         (there["id"], "fashion"),
     }
-    assert [x["community"]["slug"] for x in lines] == ["fashion", "livraison"]  # newest first
+    assert [x["community"]["slug"] for x in lines] == ["fashion", "livraison"]
     only = (await api.get(f"{API}/feed/hidden-posts", params={"community": "fashion"})).json()
     assert [x["post_id"] for x in only] == [there["id"]]
-    # An archived community leaves the general list (its own list still has them).
     await api.put(f"{API}/communities/fashion/archived", json={}, headers=w.admin)
     assert [x["community"]["slug"] for x in (await api.get(f"{API}/feed/hidden-posts")).json()] == [
         "livraison"

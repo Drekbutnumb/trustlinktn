@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * "Modération › Boutiques": ownership proofs (`?part=` ownership | tiers | snapshots, the opened
- * case in `?id=`, a claim's score in `?claim=`).
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

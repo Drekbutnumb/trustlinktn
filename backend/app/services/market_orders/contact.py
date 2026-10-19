@@ -1,9 +1,3 @@
-"""What a buyer gives for one order: the address, the name on the parcel, a second number for the
-courier. Stored encrypted (`orders.delivery_encrypted`, AES-GCM like the account's e-mail, aad
-"order_delivery"), read in clear by the buyer, and by the store of that order only through the
-logged contact display. The buyer's confirmed phone is not in it (it is the order's
-`buyer_identifier_id`)."""
-
 import json
 from typing import Any
 
@@ -21,8 +15,6 @@ def encrypt_contact(
 
 
 def decrypt_contact(crypto: IdentifierCrypto, blob: bytes | None) -> dict[str, Any]:
-    """{"address", "recipient", "phone2"} (each may be None; all None for a pickup or an order
-    without contact data)."""
     empty: dict[str, Any] = dict.fromkeys(FIELDS)
     if not blob:
         return empty

@@ -1,6 +1,3 @@
-// Merges the per-part message files of features (src/features/<name>/messages/*.json, each
-// `{ "fr": {...}, "ar": {...}, "en": {...} }`) into messages/<locale>.json. Deep merge: a
-// part adds or replaces its own keys and never removes others. Run: node scripts/merge-messages.mjs
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 

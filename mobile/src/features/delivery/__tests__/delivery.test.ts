@@ -1,8 +1,3 @@
-/**
- * The delivery screens' rules on the phone: the stat cells of a card and of a company, the grid's
- * rows, the company's failures, the disputes' pages; and the website's shared rules as the phone
- * reads them (the address's company code, the name order, the counts).
- */
 import { describe, expect, it } from "@jest/globals";
 
 import { appendDisputes, failureOf, inRows, statCells } from "../logic";
@@ -12,7 +7,6 @@ import { byName, claimCounts, companyParam, countRows } from "../web/rules";
 describe("the delivery facts", () => {
   it("shows the rate and the time on a card, all six on a company", () => {
     expect(statCells(true).map((c) => c.key)).toEqual(["deliveredRate", "avgDays"]);
-    // the two rates first, then the counts they come from (the website's order)
     expect(statCells(false).map((c) => c.key)).toEqual([
       "deliveredRate",
       "avgDays",

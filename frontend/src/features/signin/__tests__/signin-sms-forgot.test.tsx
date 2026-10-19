@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * "Mot de passe oublié" (docs/design/signin-desktop.dc.html, screen "forgot"): the back
- * button, the three progress bars and the eyebrow "étape n/3", then the number
- * (`passwordResetStart`), the code (`passwordResetVerify`) and the new password
- * (`passwordReset`, then `getMe`, then `onSignedIn`). The API calls are mocked.
- */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -80,7 +74,6 @@ describe("Mot de passe oublié: step 1", () => {
       screen.getByText("Le numéro de votre compte. On vous envoie un code par SMS."),
     ).toBeInTheDocument();
     expect(bars()).toEqual(["current", "next", "next"]);
-    // Opened from the password tab: the focus moves into the flow.
     expect(phoneInput()).toHaveFocus();
     expect(screen.getByRole("button", { name: /Recevoir un code/ })).toHaveAttribute(
       "aria-disabled",
@@ -234,7 +227,6 @@ describe("Mot de passe oublié: step 3", () => {
     expect(passwordInput()).toHaveAttribute("aria-invalid", "true");
     expect(onSignedIn).not.toHaveBeenCalled();
 
-    // Typing again clears it.
     fireEvent.change(passwordInput(), { target: { value: STRONG } });
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -249,7 +241,6 @@ describe("Mot de passe oublié: step 3", () => {
     expect(phoneInput()).toHaveValue("22 510 101");
     expect(bars()).toEqual(["current", "next", "next"]);
 
-    // A new send clears the notice.
     api.passwordResetStart.mockResolvedValue({ expires_in: 300 });
     fireEvent.click(screen.getByRole("button", { name: /Recevoir un code/ }));
     await screen.findByRole("heading", { name: "Le code reçu par SMS" });

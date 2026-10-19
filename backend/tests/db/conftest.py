@@ -1,8 +1,3 @@
-"""DB tests: a separate `<db>_test` database, migrated once, truncated per test.
-
-Needs `docker compose up`. Run with: uv run pytest -m integration
-"""
-
 import asyncio
 import os
 from pathlib import Path
@@ -18,19 +13,15 @@ from alembic import command
 from app.core.config import get_settings
 from app.redis_client import create_redis
 
-# Overridable so several test runs can work side by side (own DB, Redis db, bucket).
-# With pytest-xdist (`-n 3`) each worker gets its own DB, Redis db (base, base-1, ...)
-# and bucket, so tests run in parallel without touching each other.
-_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")  # "gw0", "gw1"... or "" (no xdist)
+_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
 _WORKER_N = int(_WORKER[2:]) if _WORKER.startswith("gw") else 0
 TEST_REDIS_DB = int(os.environ.get("TEST_REDIS_DB", "15")) - _WORKER_N
 TEST_BUCKET = os.environ.get("TEST_BUCKET", "evidence-test") + (f"-{_WORKER}" if _WORKER else "")
-if TEST_REDIS_DB < 1:  # db 0 is the dev server's
+if TEST_REDIS_DB < 1:
     raise RuntimeError("TEST_REDIS_DB too low for this many xdist workers")
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
-# Data tables only; lookup tables keep their migration seed rows.
 DATA_TABLES = [
     "assistant_messages",
     "market_searches",
@@ -151,11 +142,6 @@ async def redis():
 
 @pytest.fixture(autouse=True)
 async def ai_state(test_bucket, redis, monkeypatch):
-    """AI module state per test: trained models go to the test bucket, no model, index
-    or glossary cache survives from another test, provider budgets/cooldowns use the
-    test Redis, and external AI providers are never called for real, even with real keys
-    in .env: no keys by default, and any request fails (a test that wants provider
-    answers patches provider.get_settings with keys and plugs in its own MockTransport)."""
     import httpx
     from pydantic import SecretStr
 
@@ -192,8 +178,6 @@ async def ai_state(test_bucket, redis, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def listing_pages_offline():
-    """Vérifier never opens a real listing page in tests (services/listing_seller): every read
-    fails like a network error, unless a test plugs in its own recorded pages."""
     import httpx
 
     from app.services.listing_seller import service
@@ -232,7 +216,6 @@ class FakeEmail:
 
 @pytest.fixture
 def mail():
-    """Emails the API sent during the test (never the dev inbox)."""
     return FakeEmail()
 
 
@@ -250,7 +233,6 @@ def test_bucket():
 
 @pytest.fixture
 async def api(session, redis, sms, mail, test_bucket):
-    """HTTP client wired to the test DB, test Redis, test bucket and fake SMS."""
     from httpx import ASGITransport, AsyncClient
 
     from app.api.deps import get_redis
@@ -278,11 +260,6 @@ async def api(session, redis, sms, mail, test_bucket):
 
 @pytest.fixture
 def signup(api, sms, session):
-    """signup(phone, **form overrides) -> (headers with bearer token, user id).
-
-    A new number goes through the sign-up form (start -> verify-phone -> signup, form
-    from tests/signup_flow.py); a number that already has an account (called twice,
-    demo seed) signs in by SMS code instead."""
     from app.core.crypto import get_crypto
     from app.services.identity.normalize import normalize_phone
     from app.services.signup import find_user_by_phone
@@ -300,8 +277,6 @@ def signup(api, sms, session):
 
 @pytest.fixture
 def verified_stores(session):
-    """await verified_stores.add(user_id): give the user a real verified store
-    (ownership period started 30 days ago, so buyer checks are allowed)."""
     from datetime import UTC, datetime, timedelta
 
     from sqlalchemy import select

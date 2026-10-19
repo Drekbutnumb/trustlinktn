@@ -1,15 +1,3 @@
-"""Sending a ticket (TKT-1).
-
-The checks come first, in this order, and nothing is written until they all pass: the subject and
-the reason (the reason must belong to the subject), the thing it is about (a known one that
-exists, or a pasted link; nothing for "my account" and "a bug or an idea"), the text (long enough,
-no label words), the proof (a store, a buyer or a delivery company needs at least one file: the
-author's own, uploaded, attached to nothing else), then the daily limit. A ticket about a post, a
-comment or a product's comment also files a content report with the existing report service, so the
-community queues and rules keep working, and keeps its id. The author is never shown to the
-reported side: the report is the ordinary one of a member.
-"""
-
 import re
 import uuid
 from datetime import UTC, datetime
@@ -45,8 +33,6 @@ from app.services.tickets.targets import (
 
 _URL = re.compile(r"^https?://\S+$", re.IGNORECASE)
 _URL_MAX = 500
-# What a ticket about a post or a comment says to the community moderators (a code of
-# `content_report_reasons`), by the ticket's own reason.
 CONTENT_REPORT_REASONS = {
     "post_insult": "offensive",
     "post_contact": "personal_info",
@@ -55,14 +41,11 @@ CONTENT_REPORT_REASONS = {
     "post_other": "other",
 }
 _NUMBER_TRIES = 8
-# Ticket numbers are one sequence: each new ticket takes one more than the highest number given so
-# far ("T-2056" after the demo's seeded "T-2055"); the very first one is this.
 FIRST_NUMBER = 1001
-_NUMBERED = r"^T-[0-9]{1,12}$"  # numbers of that shape (any other row is not counted)
+_NUMBERED = r"^T-[0-9]{1,12}$"
 
 
 async def next_number(session: AsyncSession) -> str:
-    """The number the next ticket takes: one more than the highest given, else FIRST_NUMBER."""
     top = await session.scalar(
         select(func.max(cast(func.substring(Ticket.number, 3), BigInteger))).where(
             Ticket.number.op("~")(_NUMBERED)
@@ -75,8 +58,6 @@ class TicketFiling:
     def __init__(self, session: AsyncSession, redis: Redis):
         self.s = session
         self.redis = redis
-
-    # ---------- the checks ----------
 
     async def _subject_and_reason(self, subject: str, reason: str) -> TicketSubject:
         row = await self.s.get(TicketSubject, subject)
@@ -94,7 +75,6 @@ class TicketFiling:
     async def _target(
         self, user: User, subject: TicketSubject, body: TicketIn
     ) -> tuple[str | None, uuid.UUID | None, str | None]:
-        """(kind, id, link): what the ticket points at, checked."""
         types = accepted_types(subject.target_type)
         if not types:
             if body.target_type or body.target_id or body.target_url:
@@ -109,7 +89,7 @@ class TicketFiling:
             await check_target(self.s, user, kind, body.target_id)
             return kind, body.target_id, None
         url = (body.target_url or "").strip()
-        if not url or subject.code == "message":  # a message can only be named, not linked
+        if not url or subject.code == "message":
             raise ValidationFailedError(
                 "say which one: pick it or paste its link", code="target_required"
             )
@@ -117,7 +97,6 @@ class TicketFiling:
             raise ValidationFailedError("this is not a link", code="invalid_target_url")
         kind = body.target_type if body.target_type in types else None
         kind = kind or (types[0] if len(types) == 1 else None)
-        # a link that names a known thing (a public dispute's page) becomes that thing
         return kind, await resolve_target_url(self.s, kind, url), url
 
     async def _proofs(
@@ -167,9 +146,7 @@ class TicketFiling:
                 code="evidence_invalid",
             )
         by_id = {e.id: e for e in usable}
-        return [by_id[i] for i in ids]  # in the order the author gave them
-
-    # ---------- sending ----------
+        return [by_id[i] for i in ids]
 
     async def create(self, user: User, body: TicketIn) -> TicketCreatedOut:
         subject = await self._subject_and_reason(body.subject, body.reason)
@@ -218,8 +195,6 @@ class TicketFiling:
     async def _content_report(
         self, user: User, reason: str, kind: str | None, target_id: uuid.UUID | None, note: str
     ) -> uuid.UUID | None:
-        """A ticket about a post, a comment or a product's comment is also a content report (the
-        author's own, like any member's); an earlier report of the same thing is linked instead."""
         if kind not in ("post", "comment", "pcomment") or target_id is None:
             return None
         service = ContentModerationService(self.s, self.redis)
@@ -227,7 +202,7 @@ class TicketFiling:
             result = await service.report(
                 user, kind, target_id, CONTENT_REPORT_REASONS.get(reason, "other"), clean(note)
             )
-        except ConflictError:  # already_reported: this member's earlier report stays the one
+        except ConflictError:
             return await self.s.scalar(
                 select(ContentReport.id).where(
                     ContentReport.reporter_user_id == user.id,
@@ -238,8 +213,6 @@ class TicketFiling:
         return result.report.id
 
     async def _insert(self, ticket: Ticket) -> Ticket:
-        """Gives the ticket the next number of the one sequence (`next_number`: "T-2056" after
-        "T-2055"); a number another ticket took at the same moment is tried again with the next."""
         for _ in range(_NUMBER_TRIES):
             ticket.number = await next_number(self.s)
             try:
@@ -248,7 +221,6 @@ class TicketFiling:
                     await self.s.flush()
                 return ticket
             except IntegrityError:
-                # the savepoint's rollback already took the new row out of the session
                 if ticket in self.s:
                     self.s.expunge(ticket)
         raise ValidationFailedError("try again in a moment", code="number_unavailable")

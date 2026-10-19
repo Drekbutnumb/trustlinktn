@@ -18,11 +18,6 @@ import {
   ROLES,
 } from "../../data";
 
-/**
- * The words of the codes the API sends (kinds, reasons, states, sources...). A code the list in
- * data.ts does not know yet shows the database's word in the page's locale (report reasons, post
- * kinds, roles: `GET /reference` names), else the API's own label, else the code itself.
- */
 export function useCodeWords() {
   const t = useTranslations("modCommunity.codes");
   const lookups = useLookupWords();

@@ -22,11 +22,6 @@ import { ClusterView } from "./ClusterView";
 import { MemberLine } from "./parts";
 import { useCodeWords, useErrorText } from "./words";
 
-/**
- * The groups: find one (an id, a full number, a store link or @handle, a store's name, a nickname:
- * the search travels in the request body, never in the address), then read it beside the results
- * (`?cluster=`). A decision that merges or splits shows the group it left.
- */
 export function GroupsPart({ round }: { round: number }) {
   const t = useTranslations("modIdentity");
   const words = useCodeWords();
@@ -48,7 +43,6 @@ export function GroupsPart({ round }: { round: number }) {
     try {
       const found = await searchIdentity(q.trim());
       setResults(found.items);
-      // one group found: open it at once
       const groups = new Set(found.items.map((m) => m.identifier.cluster_id));
       if (groups.size === 1) url.set({ cluster: found.items[0]!.identifier.cluster_id });
     } catch (e) {

@@ -1,15 +1,3 @@
-"""Answers 2 and 3 of "Quatre réponses": what sells, and is it as pictured.
-
-- Sells: for each product of the store seen, saved or ordered in the period: the people who saw it
-  and who opened its window (a reader counts once per product, from `product_views`), the saves of
-  the period, the orders of the period (cancelled and declined ones are not orders), and the orders
-  per 100 people who saw it. Under `audience_min_people` people, the views, the opens and the rate
-  are hidden (`under_five`).
-- Pictured: "Est-ce comme sur la photo ?" as the buyer answered at reception, counted only once the
-  answer is shown (both sides answered, or the 7-day timer: `outcome_shown_at`), by the day it was
-  shown. The store cannot edit the answers; no one is named.
-"""
-
 import uuid
 
 from sqlalchemy import distinct, func, select
@@ -26,11 +14,10 @@ from app.models.community import Reaction
 from app.services.settings import get_setting
 from app.services.store_analysis.common import Period, hidden, min_people
 
-NOT_ORDERS = ("cancelled", "declined")  # an order that never happened
+NOT_ORDERS = ("cancelled", "declined")
 
 
 def counted_sql():
-    """SQL condition: a real order (not cancelled by the buyer's silence, not declined)."""
     return Order.status.notin_(NOT_ORDERS)
 
 

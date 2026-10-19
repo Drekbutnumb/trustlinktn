@@ -1,5 +1,3 @@
-"""Shapes of the notification choices (ACC-4) and the saved delivery addresses (ACC-5)."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -8,17 +6,11 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.v1.profile_schemas import GovernorateOut
 
-# ---------- notification choices ----------
-
-
 ChannelCode = Literal["app", "whatsapp", "email", "push"]
 
 
 class NotificationChannelOut(BaseModel):
     code: ChannelCode
-    # app: always; whatsapp: always (the account's own number); email: only with a confirmed
-    # address; push: only with a phone of the app registered (POST /me/push-devices) and signed in.
-    # A choice can still be kept: it applies once the channel exists.
     available: bool
 
 
@@ -46,6 +38,8 @@ class QuietHoursOut(BaseModel):
 class QuietHoursIn(QuietHoursOut):
     """The same two hours, sent."""
 
+    pass
+
 
 class NotificationSettingsOut(BaseModel):
     audience: Literal["buyer", "store"] = Field(
@@ -68,9 +62,6 @@ class NotificationSettingsIn(BaseModel):
     quiet_hours: QuietHoursIn | None = None
 
 
-# ---------- the phones of the app (push notifications) ----------
-
-
 PushToken = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=255)]
 
 
@@ -91,9 +82,6 @@ class PushDeviceOut(BaseModel):
     created_at: datetime
     last_seen_at: datetime
     created: bool = Field(description="true: registered now; false: it already was (refreshed)")
-
-
-# ---------- saved addresses ----------
 
 
 class SavedAddressIn(BaseModel):

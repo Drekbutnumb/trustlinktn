@@ -58,12 +58,6 @@ type When = "now" | "later" | "draft";
 const SAVE_DELAY = 800;
 const PHOTO_SLOTS = 5;
 
-/**
- * The product window (docs/design/dashboard-desktop.dc.html, view product; build map section 6): eight
- * steps on the left with the sheet's completeness, the step in the middle, what the buyer will see on
- * the right. Everything saves itself as a draft (PATCH 0.8 s after the last change, the stock grid with
- * one PUT); nothing is visible until "Publier". A sensitive category waits for a moderator.
- */
 export function ProductEditor({
   id,
   reference,
@@ -75,7 +69,6 @@ export function ProductEditor({
   reference: Reference;
   onClose: () => void;
   onCreated: (id: string) => void;
-  /** A new product's first words ("Créer ce produit" of the Marché tab): saved as a draft. */
   prefill?: { name?: string; hashtags?: string[] };
 }) {
   const t = useTranslations("catalogue.editor");
@@ -96,7 +89,6 @@ export function ProductEditor({
   const [product, setProduct] = useState<Product | null>(null);
   const [step, setStep] = useState<Step>(Object.keys(given).length ? "base" : "photos");
   const [history, setHistory] = useState(false);
-  // the store's own lines as typed (only complete ones are sent), the assistant's draft shown
   const [extras, setExtras] = useState<Line[]>([]);
   const [aiDraft, setAiDraft] = useState(false);
   const [form, setForm] = useState<ProductPatch>(() => ({
@@ -112,19 +104,14 @@ export function ProductEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
-  // "Publier" refused for what is missing: said by name while something is, gone once complete
   const [incomplete, setIncomplete] = useState(false);
-  // "Publier" went through: what it became (online, scheduled, with a moderator), said at once
   const [publishedAs, setPublishedAs] = useState<string | null>(null);
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
-  // a prefilled new product is sent at once (the draft is made with its words)
   const dirty = useRef<Set<keyof ProductPatch>>(
     new Set(Object.keys(given) as (keyof ProductPatch)[]),
   );
   const gridDirty = useRef(false);
   const creating = useRef<Promise<string> | null>(null);
-  // The draft this window made itself: the address then names it, but it is not loaded again
-  // (that would overwrite what is being typed).
   const made = useRef<string | null>(null);
   const productId = product?.id ?? null;
 
@@ -138,7 +125,6 @@ export function ProductEditor({
     [errors, t],
   );
 
-  // Load the product (or wait: a new one is made at the first change).
   useEffect(() => {
     const c = new AbortController();
     getStoreReference(c.signal).then(
@@ -169,7 +155,6 @@ export function ProductEditor({
     return () => c.abort();
   }, [id, fail]);
 
-  /** The product's id, making the draft first if needed (the window's first change). */
   const ensure = useCallback(async (): Promise<string> => {
     if (productId) return productId;
     if (!creating.current) {
@@ -197,13 +182,11 @@ export function ProductEditor({
   const savedAxes = product?.option_axes ?? [];
   const axesKey = axes.join(",");
 
-  // The latest values for the savers below, so their timers never restart on unrelated renders.
   const latest = useRef({ form, cells, axes, savedAxes, ensure, fail });
   useEffect(() => {
     latest.current = { form, cells, axes, savedAxes, ensure, fail };
   });
 
-  /** Sends the fields that changed (PATCH); also called before publishing or closing. */
   const saveFields = useCallback(async () => {
     const keys = [...dirty.current];
     if (keys.length === 0) return;
@@ -224,11 +207,9 @@ export function ProductEditor({
     }
   }, []);
 
-  /** Sends the stock grid (the axes first when they changed); also called before publishing. */
   const saveGrid = useCallback(async () => {
     if (!gridDirty.current) return;
     gridDirty.current = false;
-    // the free option first: its values are the grid's (the server drops cells that do not fit)
     if (dirty.current.has("free_option")) await saveFields();
     const {
       form: now,
@@ -257,7 +238,6 @@ export function ProductEditor({
     }
   }, [saveFields]);
 
-  // Autosave: the fields 0.8 s after the last change, the grid 0.7 s after.
   useEffect(() => {
     if (dirty.current.size === 0) return;
     const timer = window.setTimeout(() => void saveFields(), SAVE_DELAY);
@@ -269,7 +249,6 @@ export function ProductEditor({
     return () => window.clearTimeout(timer);
   }, [cells, axesKey, saveGrid]);
 
-  /** Nothing typed is lost: what waits for its timer is sent first. */
   const flush = useCallback(async () => {
     await saveFields();
     await saveGrid();
@@ -278,7 +257,6 @@ export function ProductEditor({
     void flush().finally(onClose);
   }, [flush, onClose]);
 
-  /** A change of the grid: kept here at once, sent 0.7 s after the last change (like the fields). */
   const editCells = (next: Cell[]) => {
     setCells(next);
     gridDirty.current = true;
@@ -348,16 +326,13 @@ export function ProductEditor({
   const status: ProductStatus = (STATUSES as readonly string[]).includes(product?.status ?? "")
     ? (product?.status as ProductStatus)
     : "draft";
-  // the history replaces the step in the middle while it is open
   const shown: Step | null = history && productId ? null : step;
-  /** The store's own lines: kept as typed, the complete ones sent with the autosave. */
   const editExtras = (next: Line[]) => {
     const before = JSON.stringify(completeLines(extras));
     setExtras(next);
     const now = completeLines(next);
     if (JSON.stringify(now) !== before) change({ extra_lines: now });
   };
-  /** What the assistant writes from (never the buyer's data: the sheet the store filled). */
   const draftNotes = [
     name(category?.name, form.category_code ?? ""),
     reference.types.find((ty) => ty.code === form.type_code)?.name
@@ -384,7 +359,6 @@ export function ProductEditor({
         onClick={(e) => e.stopPropagation()}
         className="relative grid h-[min(860px,100%)] w-[min(1240px,100%)] grid-cols-[200px_minmax(0,1fr)_340px] overflow-clip rounded-xl border border-line-hi bg-bg shadow-lg tl-win max-[1100px]:grid-cols-[180px_minmax(0,1fr)] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_minmax(0,1fr)] max-[760px]:tl-sheet"
       >
-        {/* left: the steps and the completeness */}
         <nav
           aria-label={t("stepsAria")}
           className="flex flex-col gap-1 border-e border-line bg-panel p-3 max-[760px]:flex-row max-[760px]:items-center max-[760px]:overflow-x-auto max-[760px]:border-e-0 max-[760px]:border-b max-[760px]:p-2"
@@ -460,7 +434,6 @@ export function ProductEditor({
           ) : null}
         </nav>
 
-        {/* middle: the step */}
         <div className="flex min-h-0 flex-col bg-panel">
           <header className="relative border-b border-line px-5 py-3.5 pe-14">
             {shown ? (
@@ -813,7 +786,6 @@ export function ProductEditor({
                       name={form.name ?? ""}
                       notes={draftNotes}
                       onDraft={(text) => {
-                        // shown, not sent: the store keeps it or changes it (then it saves)
                         setForm((f) => ({
                           ...f,
                           description: text.slice(0, limitOf(reference, "description_max", 4000)),
@@ -934,7 +906,6 @@ export function ProductEditor({
                   })}
                 </span>
                 {(form.hashtags ?? []).length < TAGS_MIN ? (
-                  // the step is ticked from this many (rules.ts): said, so one hashtag is not a puzzle
                   <span className="text-[12.5px] text-muted" data-testid="editor-tags-min">
                     {t("tagsMin", { min: TAGS_MIN })}
                   </span>
@@ -1187,7 +1158,6 @@ export function ProductEditor({
           </footer>
         </div>
 
-        {/* right: what the buyer will see */}
         <aside
           className="flex min-h-0 flex-col border-s border-line max-[1100px]:hidden"
           aria-label={t("previewK")}

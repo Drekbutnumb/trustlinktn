@@ -1,11 +1,3 @@
-"""Communities API (core): communities, posts, comments, pictures, reactions, follows,
-my saved posts / posts / comments.
-
-Reading needs no account (public talk, no personal data); writing does. Feed, search
-and store pages: community_feed.py. Reports and the moderators' queue:
-community_moderation.py. Shared response models: community_schemas.py.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -57,8 +49,6 @@ from app.services.settings import get_setting
 
 router = APIRouter(prefix="/api/v1", tags=["community"])
 
-# ---------- dependencies ----------
-
 
 def get_media_service(
     request: Request, session: DbSession, redis: RedisDep, settings: AppSettings
@@ -100,25 +90,23 @@ Admin = Annotated[User, Depends(require_role("admin"))]
 Cursor = Annotated[str | None, Query(max_length=512, description="next_cursor of the last page")]
 Limit = Annotated[int, Query(ge=1, le=50)]
 
-# ---------- reference ----------
-
 
 class PostKindOut(BaseModel):
     code: str
-    label: str  # the older field (the English name); `name` has it in fr / ar / en
+    label: str
     name: LookupWords
-    store_only: bool  # needs a verified store (store_profile_id); only these take a price
+    store_only: bool
 
 
 class ReactionKindOut(BaseModel):
     code: str
-    label: str  # the older field (the English name); `name` has it in fr / ar / en
+    label: str
     name: LookupWords
-    targets: list[Literal["post", "comment"]]  # what it can be put on
+    targets: list[Literal["post", "comment"]]
 
 
 class CommunityLimitsOut(BaseModel):
-    max_depth: int  # replies nest up to this depth
+    max_depth: int
     title_max_chars: int
     body_max_chars: int
     comment_max_chars: int
@@ -126,8 +114,8 @@ class CommunityLimitsOut(BaseModel):
     media_per_comment: int
     media_max_mb: int
     media_mimes: list[str]
-    files_per_comment: int  # files (a PDF) in one reply; 0 = none. Posts take none.
-    file_mimes: list[str]  # empty when replies take no file
+    files_per_comment: int
+    file_mimes: list[str]
     file_max_mb: int
 
 
@@ -152,7 +140,7 @@ async def get_community_reference(session: DbSession) -> CommunityReferenceOut:
     reactions = await session.scalars(
         select(ReactionKind).where(ReactionKind.active).order_by(ReactionKind.code)
     )
-    reasons = await ContentModerationService(session).reasons()  # "other" last
+    reasons = await ContentModerationService(session).reasons()
 
     async def num(key: str) -> int:
         return int(await get_setting(session, key))
@@ -193,9 +181,6 @@ async def get_community_reference(session: DbSession) -> CommunityReferenceOut:
             file_max_mb=await num("community_media_file_max_mb"),
         ),
     )
-
-
-# ---------- communities ----------
 
 
 class CommunityIn(BaseModel):
@@ -239,12 +224,11 @@ async def list_communities(
 
 
 class SubjectOut(BaseModel):
-    key: str  # a code: the lexicon's key (translate it), or the word itself for a hashtag
-    label: str  # the default text of the subject (French for the keyword lexicon)
-    posts: int  # visible posts of the period that carry it
+    key: str
+    label: str
+    posts: int
 
 
-# Before /communities/{slug}: "subjects" would otherwise be read as a slug.
 @router.get(
     "/communities/subjects", response_model=list[SubjectOut], summary="Subjects of the week"
 )
@@ -261,7 +245,6 @@ async def list_community_subjects(
     lexicon, #hashtags, AI topics); a subject needs several posts, and a phone number, a
     label word, a store's name or a member's nickname is never one: subjects, never stores or
     people. Click one to filter the feed (the app filters on the subject's posts).
-
     Errors: `404 community_not_found`."""
     found = None
     if community is not None:
@@ -274,7 +257,6 @@ async def list_community_subjects(
 async def get_community(slug: str, svc: Communities, pres: Pres) -> CommunityOut:
     """Public, no sign-in. One community by its slug, archived ones too (read-only).
     Its posts: `listFeed` with ?community=slug.
-
     Errors: `404 community_not_found`."""
     return await pres.community(await svc.get(slug))
 
@@ -290,7 +272,6 @@ async def create_community(
 ) -> CommunityOut:
     """Admin only. Creates a community (audited). `product_category_code` makes it a category
     community: stores may share their products there.
-
     Errors: `403 forbidden`, `409 slug_taken`, `422 invalid_slug`, `invalid_category`."""
     community = await svc.create(
         admin,
@@ -311,7 +292,6 @@ async def edit_community(
 ) -> CommunityOut:
     """Admin only. Edits name, description, category, icon and the product category it is tied to
     (audited; the slug never changes).
-
     Errors: `403 forbidden`, `404 community_not_found`, `422 invalid_name`,
     `invalid_category`."""
     community = await svc.edit(admin, slug, body.model_dump(exclude_unset=True))
@@ -327,7 +307,6 @@ async def archive_community(
 ) -> CommunityOut:
     """Admin only. Archives it: read only (no new posts, comments or followers) and
     out of the feed tabs; audited. Idempotent.
-
     Errors: `403 forbidden`, `404 community_not_found`."""
     community = await svc.set_archived(admin, slug, True, body.reason)
     await svc.s.commit()
@@ -341,7 +320,6 @@ async def unarchive_community(
     slug: str, admin: Admin, svc: Communities, pres: Pres
 ) -> CommunityOut:
     """Admin only. Opens an archived community again (audited). Idempotent.
-
     Errors: `403 forbidden`, `404 community_not_found`."""
     community = await svc.set_archived(admin, slug, False)
     await svc.s.commit()
@@ -354,7 +332,6 @@ async def follow_community(
 ) -> CommunityOut:
     """Signed-in, active member. Its posts show in your "following" tab and weigh
     more in "for you". Idempotent (member_count counts each member once).
-
     Errors: `404 community_not_found`, `409 community_archived`."""
     community = await svc.follow(user, slug)
     await svc.s.commit()
@@ -375,17 +352,17 @@ async def unfollow_community(
 
 
 class PulseDayOut(BaseModel):
-    date: date  # a Tunis day
-    posts: int  # visible posts written that day
+    date: date
+    posts: int
 
 
 class MyCommunityOut(CommunityOut):
     """A community I follow, with what moved there."""
 
-    new_since_visit: int  # posts by others since my last visit (since I joined, if never opened)
-    unanswered: int  # questions there still without a visible reply
+    new_since_visit: int
+    unanswered: int
     last_visit_at: datetime | None
-    pulse: list[PulseDayOut]  # posts per day, the last 7 Tunis days, oldest first
+    pulse: list[PulseDayOut]
 
 
 @router.get("/me/communities", response_model=list[MyCommunityOut], summary="Communities I follow")
@@ -410,13 +387,13 @@ async def list_my_communities(
 
 
 class PostCountOut(BaseModel):
-    post: PostRefOut  # open it, or open the feed of its community
-    count: int  # new comments / replies on it
+    post: PostRefOut
+    count: int
     last_at: datetime
 
 
 class CountedPostsOut(BaseModel):
-    count: int  # every unread one (the lines below are the newest posts)
+    count: int
     posts: list[PostCountOut]
 
 
@@ -433,30 +410,30 @@ class AcceptedAnswersOut(BaseModel):
 
 class CommunityNewOut(BaseModel):
     community: CommunityRefOut
-    posts: int  # new since your last visit
-    unanswered: int  # questions without a reply (not yours)
+    posts: int
+    unanswered: int
 
 
 class NewInMyCommunitiesOut(BaseModel):
-    posts: int  # all of them
+    posts: int
     unanswered: int
-    communities: list[CommunityNewOut]  # those with something new or waiting
+    communities: list[CommunityNewOut]
 
 
 class AnimatedOut(BaseModel):
     community: CommunityRefOut
-    open_reports: int  # posts and replies reported by members or the AI, no decision yet
+    open_reports: int
 
 
 class ForYouOut(BaseModel):
     """What moved for you in the communities: counts and ids, the app writes the words. Each
     line opens the feed (`GET /feed?community=slug`) or the post."""
 
-    answers_to_my_posts: CountedPostsOut  # comments on my posts (unread notifications)
-    replies_to_my_comments: CountedPostsOut  # replies to my comments (unread notifications)
-    accepted: AcceptedAnswersOut  # my answers marked as the best one (unread notifications)
+    answers_to_my_posts: CountedPostsOut
+    replies_to_my_comments: CountedPostsOut
+    accepted: AcceptedAnswersOut
     new_in_my_communities: NewInMyCommunitiesOut
-    animated: list[AnimatedOut]  # communities I animate (empty for most members)
+    animated: list[AnimatedOut]
 
 
 def _for_you_out(result: ForYou) -> ForYouOut:
@@ -520,9 +497,6 @@ async def get_my_communities_for_you(user: CurrentUser, session: DbSession) -> F
     return _for_you_out(await ForYouService(session).for_you(user))
 
 
-# ---------- posts ----------
-
-
 class PostIn(BaseModel):
     community: str = Field(max_length=48, description="community slug")
     kind: str = Field(default="discussion", max_length=24)
@@ -574,7 +548,6 @@ async def create_post(body: PostIn, user: CurrentUser, svc: Posts, pres: Pres) -
     them first (`createMediaUpload`, PUT, `completeMediaUpload`), then pass media_ids (a
     picture where a phone number is visible must be masked first: `maskMedia`). Text rules:
     no phone numbers, no labels on people (describe facts or file a claim).
-
     Kind `shared_dispute` (COM-3): shares a public dispute with `case_number` (and your own
     words in `body`; `title` may stay empty). Only a party to the dispute can share it (the
     buyer who filed it, or the reported store / company), always under your own nickname (never
@@ -582,7 +555,6 @@ async def create_post(body: PostIn, user: CurrentUser, svc: Posts, pres: Pres) -
     live public card of the dispute (`shared_dispute`: masked, the buyer is "Acheteur") and
     nothing else. The other side is told (`community.dispute_shared`). A private claim (a
     person, a buyer, a number, a delivery agent), or one pulled back, can't be shared.
-
     Kind `shared_product` (COM-4): shares a published product of the Marché with `product_id` and
     the shape of its card, `product_card` `big` or `mini` (and your own words in `body`; `title`
     may stay empty: the product's name is used). Anyone may share one, under their own nickname;
@@ -592,7 +564,6 @@ async def create_post(body: PostIn, user: CurrentUser, svc: Posts, pres: Pres) -
     product's store, the post is the store's ("publication de boutique", shown as the store), only
     in a category community (a community tied to a product category) and at most
     `store_product_posts_per_day` per store per community per day (never a paid boost).
-
     Errors: `404 community_not_found`, `dispute_not_found`, `product_not_found`, `409
     community_archived`, `not_a_category_community` (a store's product, a help community),
     `already_shared` (+ `post_id`), `media_in_use` (a picture that is on a review),
@@ -635,13 +606,13 @@ class ComposerIn(BaseModel):
 
 class CommunityHintOut(BaseModel):
     community: CommunityRefOut
-    score: float  # 0..1, share of the similar posts found there
+    score: float
 
 
 class ComposerHintsOut(BaseModel):
-    communities: list[CommunityHintOut]  # best first (at most 3)
-    similar: list[PostCardOut]  # answered ones first (at most 5)
-    engine: Literal["local", "rules"]  # rules = no hint (short text or AI off)
+    communities: list[CommunityHintOut]
+    similar: list[PostCardOut]
+    engine: Literal["local", "rules"]
 
 
 @router.post(
@@ -657,7 +628,6 @@ async def get_composer_hints(
     written, answered ones first ("a similar question was already answered"). Local AI,
     shown at once; hints only, the member decides. Empty lists when the text is short or
     the AI module is off.
-
     Errors: `429 rate_limited`."""
     limit = int(await get_setting(session, "community_text_checks_per_user_per_hour"))
     await hit(redis, f"community:composer:{user.id}", limit, 3600)
@@ -680,7 +650,6 @@ async def get_post(post_id: uuid.UUID, viewer: Viewer, svc: Posts, pres: Pres) -
     store mentions and the accepted answer of a question. Counts one view per
     signed-in reader (not the author). Hidden / removed posts: only their author and
     staff (with `removal_reason`).
-
     Errors: `404 post_not_found`."""
     post = await svc.get(post_id, viewer)
     if await svc.record_view(post, viewer):
@@ -694,7 +663,6 @@ async def edit_post(
 ) -> PostOut:
     """The author only. Edits title, text or price (store posts; `price: null` clears
     it). Sets edited_at; same text rules as `createPost`.
-
     Errors: `404 post_not_found`, `409 post_not_editable` (hidden by moderators), `422
     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`,
     `spans`), `invalid_title`, `body_too_long`, `price_not_allowed`."""
@@ -736,7 +704,6 @@ async def list_post_comments(
     first), each with its replies nested (up to depth 8). `more_replies` > 0: open
     `getComment` for the rest of that thread. Removed comments that still have replies
     stay as placeholders (no author, empty body).
-
     Errors: `404 post_not_found`, `422 invalid_cursor`."""
     post = await posts.get(post_id, viewer)
     roots, descendants, next_cursor = await comments.tree(
@@ -752,7 +719,6 @@ async def accept_answer(
 ) -> PostOut:
     """The author of a question post. Marks the best answer (pinned first; the
     commenter is notified: `community.answer_accepted`). Not your own comment.
-
     Errors: `404 post_not_found`, `comment_not_found`, `403 not_post_author`, `422
     not_a_question`, `own_answer`."""
     post = await svc.accept(user, post_id, body.comment_id)
@@ -767,7 +733,6 @@ async def unaccept_answer(
     post_id: uuid.UUID, user: CurrentUser, svc: Comments, pres: Pres
 ) -> PostOut:
     """The author of the post. Removes the accepted-answer mark. Idempotent.
-
     Errors: `404 post_not_found`, `403 not_post_author`."""
     post = await svc.accept(user, post_id, None)
     await svc.s.commit()
@@ -787,7 +752,6 @@ async def follow_post(post_id: uuid.UUID, user: CurrentUser, svc: Follows) -> Po
     (`community.followed_reply`: one unread notification per post, more replies wait behind
     it). Idempotent; `viewer.following` on the post says whether you follow it. Following
     changes nothing about ranking.
-
     Errors: `404 post_not_found`, `409 community_archived`, `429 rate_limited`."""
     following = await svc.set_follow(user, post_id, True)
     await svc.s.commit()
@@ -803,9 +767,6 @@ async def unfollow_post(post_id: uuid.UUID, user: CurrentUser, svc: Follows) -> 
     following = await svc.set_follow(user, post_id, False)
     await svc.s.commit()
     return PostFollowOut(post_id=post_id, following=following)
-
-
-# ---------- comments ----------
 
 
 class CommentIn(BaseModel):
@@ -835,7 +796,6 @@ async def create_comment(
     `createPost`. Notifies the post's author (`community.comment`) or the parent's
     author (`community.reply`), the members it names (`community.mention`) and the
     followers of the post (`community.followed_reply`), each person once.
-
     Attachments (COM-6): `media_ids` of pictures (at most `limits.media_per_comment`; a picture
     where a phone number is visible is refused until it is masked) and of one file (a PDF,
     `limits.files_per_comment`, 5 MB), all sent first with `createMediaUpload` and
@@ -843,7 +803,6 @@ async def create_comment(
     Mentions: store links and `@handle` of a verified store, and `@nickname` of an active
     member, are kept on the comment (`mentions`, `member_mentions`); typed by the writer,
     never suggested.
-
     Errors: `404 post_not_found`, `comment_not_found` (parent), `409
     community_archived`, `media_in_use` (a picture that is on a review), `403 not_your_store`,
     `posting_paused`, `422
@@ -873,7 +832,6 @@ async def get_comment(
 ) -> CommentOut:
     """Public, no sign-in. One comment with all its replies (the "continue this
     thread" view). A removed comment comes back as a placeholder.
-
     Errors: `404 comment_not_found`."""
     comment = await svc.get(comment_id, viewer)
     return await pres.comment(comment, await svc.descendants([comment.id], viewer, sort))
@@ -884,7 +842,6 @@ async def edit_comment(
     comment_id: uuid.UUID, body: CommentPatchIn, user: CurrentUser, svc: Comments, pres: Pres
 ) -> CommentOut:
     """The author only. Edits the text (sets edited_at); same text rules as posts.
-
     Errors: `404 comment_not_found`, `409 comment_not_editable` (hidden by moderators),
     `422 phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `spans`),
     `invalid_body`."""
@@ -904,9 +861,6 @@ async def delete_comment(comment_id: uuid.UUID, user: CurrentUser, svc: Comments
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# ---------- reactions ----------
-
-
 @router.put(
     "/posts/{post_id}/reactions/{kind}", response_model=PostReactionsOut, summary="React to a post"
 )
@@ -918,7 +872,6 @@ async def react_to_post(
     (your saves, your highlight) but not counted in the counters and ranking (own
     content or your store's, account younger than the setting, another account on the
     same device already counted). Reactions never touch tiers, facts or ratings.
-
     Errors: `404 post_not_found`, `422 invalid_reaction`, `429 rate_limited`."""
     result = await svc.react(user, "post", post_id, kind, session_id=claims.session_id)
     await svc.s.commit()
@@ -934,7 +887,6 @@ async def remove_post_reaction(
     post_id: uuid.UUID, kind: str, user: CurrentUser, svc: Reactions, pres: Pres
 ) -> PostReactionsOut:
     """Signed-in, active member. Removes your reaction (e.g. unsave). Idempotent.
-
     Errors: `404 post_not_found`, `422 invalid_reaction`."""
     result = await svc.unreact(user, "post", post_id, kind)
     await svc.s.commit()
@@ -956,7 +908,6 @@ async def react_to_comment(
 ) -> CommentReactionsOut:
     """Signed-in, active member. Upvote / mark helpful a comment. Idempotent; same
     anti-abuse rules as `reactToPost` (`counted`).
-
     Errors: `404 comment_not_found`, `422 invalid_reaction`, `429 rate_limited`."""
     result = await svc.react(user, "comment", comment_id, kind, session_id=claims.session_id)
     await svc.s.commit()
@@ -972,14 +923,10 @@ async def remove_comment_reaction(
     comment_id: uuid.UUID, kind: str, user: CurrentUser, svc: Reactions, pres: Pres
 ) -> CommentReactionsOut:
     """Signed-in, active member. Removes your reaction. Idempotent.
-
     Errors: `404 comment_not_found`, `422 invalid_reaction`."""
     result = await svc.unreact(user, "comment", comment_id, kind)
     await svc.s.commit()
     return await pres.comment_reactions(result.target, result.counted)
-
-
-# ---------- media ----------
 
 
 class MediaUploadIn(BaseModel):
@@ -1013,7 +960,6 @@ async def create_media_upload(
     URL; PUT the exact bytes to it with exactly `headers` (no Authorization header),
     then call `completeMediaUpload`. Types and size: `getCommunityReference` limits (a PDF
     is only for a reply, 5 MB at most).
-
     Errors: `422 invalid_file_type`, `file_too_large`; `429 rate_limited` (uploads per
     day)."""
     ticket = await svc.create_upload(user, body.mime, body.size_bytes)
@@ -1038,7 +984,6 @@ async def complete_media_upload(
     the automatic check (`check`: a phone number visible on it = `state: flag`, with the boxes;
     faces are shown too). Then pass the id in `media_ids` of a post or comment (once).
     Idempotent once ready.
-
     Errors: `404 media_not_found`, `400 upload_missing` (PUT not done yet: retry),
     `media_rejected` (upload again), `422 upload_mismatch`, `invalid_file_type`,
     `invalid_image`."""
@@ -1061,16 +1006,12 @@ async def mask_media(
     automatic check found (`kinds`: the lines with a phone number, the faces; default both)
     and replaces the clean copy and its thumbnail (the unmasked copy is gone); `check.state`
     becomes `masked` once nothing blocking is left. Then the picture can join a post or reply.
-
     Errors: `404 media_not_found`, `409 media_attached`, `422 not_maskable` (a file, or the
     check did not run), `nothing_to_mask`."""
     kinds = (body or MediaMaskIn()).kinds
     media = await svc.mask(user, media_id, kinds)
     await svc.s.commit()
     return (await pres.media([media]))[0]
-
-
-# ---------- me ----------
 
 
 @router.get("/me/saved", response_model=Page[PostCardOut], summary="My saved posts")
@@ -1089,7 +1030,6 @@ async def list_my_posts(
 ) -> Page[PostCardOut]:
     """Signed-in, active member. Your posts, newest first (with their status if a
     moderator hid or removed one; the ones you deleted are left out).
-
     Errors: `422 invalid_cursor`."""
     posts, next_cursor = await svc.my_posts(user, cursor, limit)
     return Page[PostCardOut](items=await pres.post_cards(posts), next_cursor=next_cursor)
@@ -1103,9 +1043,6 @@ async def list_my_comments(
     ones you deleted are left out). Errors: `422 invalid_cursor`."""
     rows, next_cursor = await svc.mine(user, cursor, limit)
     return Page[MyCommentOut](items=await pres.my_comments(rows), next_cursor=next_cursor)
-
-
-# ---------- proposals: "a community is missing?" (COM-1) ----------
 
 
 class ProposalIn(BaseModel):
@@ -1124,13 +1061,13 @@ class ProposalOut(BaseModel):
     status: Literal["pending", "accepted", "refused"]
     created_at: datetime
     decided_at: datetime | None
-    decision_reason: str | None  # the admin's written reason
-    community: CommunityRefOut | None  # accepted: the community that was created
+    decision_reason: str | None
+    community: CommunityRefOut | None
 
 
 class ProposerOut(BaseModel):
     user_id: uuid.UUID
-    display_name: str  # the nickname; never a phone number
+    display_name: str
 
 
 class AdminProposalOut(ProposalOut):
@@ -1181,7 +1118,6 @@ async def propose_community(body: ProposalIn, user: CurrentUser, session: DbSess
     and (optionally) why. An admin decides, with a written reason, and you are told
     (`community.proposal_decided`). The texts follow the community rules (no phone number, no
     label word, no store named). At most `community_proposals_per_week` a week.
-
     Errors: `422 invalid_name`, `invalid_description`, `invalid_reason`,
     `phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
     `mention_not_allowed`; `409 community_exists` (+ `slug`), `proposal_exists`; `429
@@ -1220,7 +1156,6 @@ async def list_community_proposals(
 ) -> Page[AdminProposalOut]:
     """Admin only. Proposals with the member's nickname (never a phone number). Pending ones
     oldest first (the one waiting longest), decided ones and `all` newest first.
-
     Errors: `403 forbidden`, `422 invalid_cursor`."""
     rows, next_cursor = await ProposalService(session).queue(status_, cursor, limit)
     return Page[AdminProposalOut](
@@ -1240,7 +1175,6 @@ async def decide_community_proposal(
     same service as `createCommunity`; slug from the name unless given) and links it;
     `refuse` keeps the proposal. A written reason is required either way; the member is told
     (`community.proposal_decided`) and reads the reason in `listMyCommunityProposals`.
-
     Errors: `403 forbidden`, `403 own_proposal`, `404 proposal_not_found`, `409
     already_decided`, `slug_taken`; `422 reason_required`, `invalid_slug`, `slug_needed` (the
     name has no Latin letter: give a slug)."""
@@ -1249,9 +1183,6 @@ async def decide_community_proposal(
     )
     await session.commit()
     return _admin_proposal_out(row)
-
-
-# ---------- animateurs: named by an admin, pin and hide in one community (COM-2) ----------
 
 
 def get_animateur_service(session: DbSession, redis: RedisDep) -> AnimateurService:
@@ -1271,7 +1202,7 @@ class AnimateurRowOut(BaseModel):
     user_id: uuid.UUID
     nickname: str | None
     named_at: datetime
-    removed_at: datetime | None  # set: no longer an animateur (history kept)
+    removed_at: datetime | None
 
 
 def _animateur_row_out(row: AnimateurRow) -> AnimateurRowOut:
@@ -1292,7 +1223,6 @@ async def list_community_animateurs(
     community_id: uuid.UUID, admin: Admin, svc: Animateurs
 ) -> list[AnimateurRowOut]:
     """Admin only. Current animateurs first, then the ones who were taken off (history).
-
     Errors: `403 forbidden`, `404 community_not_found`."""
     return [_animateur_row_out(r) for r in await svc.roster(community_id)]
 
@@ -1309,7 +1239,6 @@ async def name_community_animateur(
     """Admin only. Names a member (by nickname) animateur of this community: they can pin
     posts and replies and hide content until a moderator decides, there only. They are told
     (`community.animateur_named`); audited. At most `community_animateurs_max` per community.
-
     Errors: `403 forbidden`, `404 community_not_found`, `user_not_found`; `409
     already_animateur`, `animateurs_full` (+ `limit`), `user_not_active`, `community_archived`."""
     row = await svc.name(admin, community_id, body.nickname)
@@ -1327,7 +1256,6 @@ async def remove_community_animateur(
 ) -> Response:
     """Admin only. Takes the role back (the line stays in the history; what they pinned or
     hid stays as it is). They are told (`community.animateur_removed`); audited.
-
     Errors: `403 forbidden`, `404 community_not_found`, `animateur_not_found`."""
     await svc.remove(admin, community_id, user_id)
     await svc.s.commit()
@@ -1347,8 +1275,6 @@ class AnimateurHideOut(BaseModel):
     target_type: Literal["post", "comment"]
     target_id: uuid.UUID
     post_id: uuid.UUID
-    # hidden: waiting for a moderator (an open report with source "animateur" is in the
-    # moderators' queue) | visible: the animateur took the hide back.
     status: str
 
 
@@ -1366,7 +1292,6 @@ async def pin_post(post_id: uuid.UUID, user: CurrentUser, svc: Animateurs, pres:
     """Signed-in animateur of the post's community. The post comes first in that community's
     feed (at most `community_pins_per_community`; pinned ones, the last pinned first).
     Idempotent. Audited. Pinning never touches tiers, facts or ratings.
-
     Errors: `403 not_animateur`, `404 post_not_found`, `409 not_visible`, `pin_limit` (+
     `limit`), `community_archived`."""
     post = await svc.pin_post(user, post_id)
@@ -1377,7 +1302,6 @@ async def pin_post(post_id: uuid.UUID, user: CurrentUser, svc: Animateurs, pres:
 @router.delete("/posts/{post_id}/pin", response_model=PostOut, summary="Unpin a post")
 async def unpin_post(post_id: uuid.UUID, user: CurrentUser, svc: Animateurs, pres: Pres) -> PostOut:
     """Signed-in animateur of the post's community. Idempotent.
-
     Errors: `403 not_animateur`, `404 post_not_found`, `409 community_archived`."""
     post = await svc.unpin_post(user, post_id)
     await svc.s.commit()
@@ -1391,7 +1315,6 @@ async def pin_comment(
     """Signed-in animateur of the community the comment's post belongs to. The reply comes
     first under its post; one per post (a new pin takes the place of the old one). A reply
     directly under the post only. Idempotent. Audited.
-
     Errors: `403 not_animateur`, `404 comment_not_found`, `409 not_visible`,
     `community_archived`; `422 not_top_level`."""
     comment = await svc.pin_comment(user, comment_id)
@@ -1404,7 +1327,6 @@ async def unpin_comment(
     comment_id: uuid.UUID, user: CurrentUser, svc: Animateurs, pres: Pres
 ) -> CommentOut:
     """Signed-in animateur of the community the comment's post belongs to. Idempotent.
-
     Errors: `403 not_animateur`, `404 comment_not_found`, `409 community_archived`."""
     comment = await svc.unpin_comment(user, comment_id)
     await svc.s.commit()
@@ -1425,7 +1347,6 @@ async def animateur_hide_post(
     moderators' queue; they restore, dismiss or remove it, with a written reason. The author is
     told (`content.hidden`). Take it back yourself with `animateurRestorePost` while no
     moderator has decided. Audited; at most `community_animateur_hides_per_day` a day.
-
     Errors: `403 not_animateur`, `own_content`; `404 post_not_found`; `409 not_visible`,
     `community_archived`; `422 invalid_reason`, `note_required`, `note_too_long`; `429
     rate_limited`."""
@@ -1445,7 +1366,6 @@ async def animateur_restore_post(
     """Signed-in animateur who hid the post, while no moderator has decided: the post is
     visible again, the report is closed (note `undone_by_animateur`) and the author is told
     (`content.restored`). Member reports that came in meanwhile still count.
-
     Errors: `403 not_animateur`, `404 post_not_found`, `409 not_hidden_by_you`,
     `community_archived`."""
     post = await svc.undo_hide(user, "post", post_id)
@@ -1463,7 +1383,6 @@ async def animateur_hide_comment(
 ) -> AnimateurHideOut:
     """Signed-in animateur of the community the comment's post belongs to, not on your own
     reply. Same as `animateurHidePost`, for a comment or reply (a pin on it is dropped).
-
     Errors: `403 not_animateur`, `own_content`; `404 comment_not_found`; `409 not_visible`,
     `community_archived`; `422 invalid_reason`, `note_required`, `note_too_long`; `429
     rate_limited`."""
@@ -1482,7 +1401,6 @@ async def animateur_restore_comment(
 ) -> AnimateurHideOut:
     """Signed-in animateur who hid the reply, while no moderator has decided. Same as
     `animateurRestorePost`.
-
     Errors: `403 not_animateur`, `404 comment_not_found`, `409 not_hidden_by_you`,
     `community_archived`."""
     comment = await svc.undo_hide(user, "comment", comment_id)

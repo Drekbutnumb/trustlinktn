@@ -1,11 +1,3 @@
-"""Command line tools.
-
-    uv run python -m app.cli create-admin --phone "22 123 456"
-
-Creates the account for that number if needed and makes it admin. Then sign in
-normally (phone + code); the admin role is active from that sign-in.
-"""
-
 import argparse
 import asyncio
 

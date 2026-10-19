@@ -1,16 +1,3 @@
-"""The week of a community (COM-5): numbers, "new since your last visit", my communities' pulse.
-
-- `week`: the last 7 Tunis days of one community: posts, replies (visible comments), new members,
-  per day, and how its questions went. For a member of it: what is new since their last visit.
-- `visit`: a member opens the community: their `last_visit_at` moves to now.
-- `my_stats`: for the communities a member follows, in four queries whatever their number: new
-  posts since the last visit, questions still without an answer, the week's posts per day.
-
-"Since the last visit" starts at the member's last visit, or at the day they joined when they never
-opened it. Their own posts and replies never count as new. Counts are of visible content only;
-nothing here ranks or lists a person.
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
@@ -28,13 +15,11 @@ WEEK_DAYS = 7
 
 
 def week_start(days: int = WEEK_DAYS) -> tuple[date, datetime]:
-    """The first of the last `days` Tunis days (today included) and the instant it starts."""
     first = tunis_today() - timedelta(days=days - 1)
     return first, datetime.combine(first, time.min, tzinfo=TUNIS)
 
 
 def tunis_day(column):
-    """SQL: the Tunis calendar day of a timestamp."""
     return cast(func.timezone(TIMEZONE, column), Date)
 
 
@@ -53,9 +38,9 @@ class Counts:
 
 @dataclass
 class QuestionCounts:
-    posted: int  # questions written this week
-    answered: int  # of those, with at least one visible reply
-    open: int  # every question without a visible reply now, whatever its age
+    posted: int
+    answered: int
+    open: int
 
 
 @dataclass
@@ -65,29 +50,27 @@ class Week:
     new_members: int
     days: list[DayCount]
     questions: QuestionCounts
-    since_last_visit: Counts | None  # null: signed out or not a member
+    since_last_visit: Counts | None
 
 
 @dataclass
 class Visit:
     following: bool
     last_visit_at: datetime | None
-    new_since: datetime | None  # what was written after this was new to the member
+    new_since: datetime | None
 
 
 @dataclass
 class MyStats:
-    new_since_visit: int = 0  # new posts since the last visit
-    unanswered: int = 0  # questions without a visible reply
+    new_since_visit: int = 0
+    unanswered: int = 0
     last_visit_at: datetime | None = None
-    pulse: list[DayCount] = field(default_factory=list)  # posts per day, oldest first
+    pulse: list[DayCount] = field(default_factory=list)
 
 
 class WeekService:
     def __init__(self, session: AsyncSession):
         self.s = session
-
-    # ---------- one community ----------
 
     async def week(self, community: Community, viewer: User | None) -> Week:
         first, start = week_start()
@@ -199,7 +182,6 @@ class WeekService:
         return Counts(posts=int(posts or 0), replies=int(replies or 0))
 
     async def visit(self, user: User, community: Community) -> Visit:
-        """The member opens the community. Not a member: nothing is kept."""
         follow = await self.s.scalar(
             select(CommunityFollow)
             .where(CommunityFollow.user_id == user.id, CommunityFollow.community_id == community.id)
@@ -211,8 +193,6 @@ class WeekService:
         follow.last_visit_at = datetime.now(UTC)
         await self.s.flush()
         return Visit(following=True, last_visit_at=follow.last_visit_at, new_since=new_since)
-
-    # ---------- my communities ----------
 
     async def my_stats(self, user: User, communities: list[Community]) -> dict[uuid.UUID, MyStats]:
         ids = [c.id for c in communities]

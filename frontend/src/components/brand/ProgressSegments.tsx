@@ -4,14 +4,8 @@ import type { HTMLAttributes } from "react";
 import styles from "./brand.module.css";
 
 export interface ProgressSegmentsProps extends HTMLAttributes<HTMLDivElement> {
-  /** Number of segments (drawing: 4, one per scan step). */
   count?: number;
-  /**
-   * Index of the segment in progress (bright red). Segments before it are
-   * done (red). `-1` (default) = nothing started.
-   */
   active?: number;
-  /** All segments done, whatever `active` says. */
   complete?: boolean;
 }
 
@@ -23,10 +17,6 @@ export function segmentFill(index: number, active: number, complete: boolean): S
   return "todo";
 }
 
-/**
- * The 3 px progress strip at the top of the scan console: `count` segments,
- * filled as the scan advances (background transition 0.35 s).
- */
 export function ProgressSegments({
   count = 4,
   active = -1,

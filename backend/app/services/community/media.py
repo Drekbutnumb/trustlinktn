@@ -1,26 +1,3 @@
-"""Pictures in posts and comments: presigned upload (like evidence), then a clean copy.
-
-1. create_upload: validate type/size, `pending_upload` row, presigned PUT to
-   media/{user}/{id} (the client uploads straight to storage).
-2. complete: the file really is the declared type (magic bytes), the size matches, then
-   a re-encoded copy is stored (media/{id}.jpg, max 2048 px) plus a thumbnail
-   (media/thumbs/{id}.jpg, max 480 px). Re-encoding drops EXIF/GPS (public content must
-   not leak where a photo was taken), freezes the bytes (the upload URL can't swap them
-   later) and makes HEIC viewable in browsers. sha256 and pHash are kept for matching.
-3. attach: only your own ready, unattached media, when you create a post/comment.
-4. store-post photos go into the image index as the store's photos; if a photo is a
-   registered original of another store (or was seen earlier on another store), the
-   media gets that fact (media.facts), shown on the post. Facts, never verdicts.
-5. Files in replies (COM-6): one PDF (setting community_media_file_*), kept as sent after the
-   same checks (real type, size) and a frozen copy; posts never take a file.
-6. The automatic check (COM-6, setting community_media_check): when a picture is complete, the
-   lines of text holding a phone number (OCR) and the faces are found and kept in
-   media.facts["check"] (fractions of the picture). A picture where something listed in
-   community_media_check_blocks is visible ("flag") can't join a post or a reply until it is
-   masked (`mask`: solid boxes, a new clean copy) or replaced. Facts for the sender, never a
-   verdict; a check that can't run lets the picture through ("not_checked").
-"""
-
 import asyncio
 import contextlib
 import hashlib
@@ -69,18 +46,12 @@ DISPLAY_MAX_PX = 2048
 THUMB_MAX_PX = 480
 JPEG_QUALITY = 85
 MASK_PADDING_PX = 4
-# media.facts key of a "seen earlier" match on a profile that isn't public (staff only,
-# never shown on the post).
 STAFF_SEEN_EARLIER = "seen_earlier_on_staff"
-# media.facts key of the automatic check: {"checked": bool, "phones": [[x, y, w, h]], "faces":
-# [[x, y, w, h]], "masked": ["phone", "face"]} (boxes as fractions of the picture).
 CHECK_KEY = "check"
-CHECK_KINDS = {"phone": "phones", "face": "faces"}  # a kind -> its list in the check
+CHECK_KINDS = {"phone": "phones", "face": "faces"}
 
 
 class MediaFlaggedError(ValidationFailedError):
-    """422 media_flagged: a phone number (or a face, by setting) is visible on a picture."""
-
     code = "media_flagged"
 
     def __init__(self, media_ids: Sequence[uuid.UUID]):
@@ -92,7 +63,6 @@ class MediaFlaggedError(ValidationFailedError):
 
 
 def check_state(check: dict[str, Any] | None, blocks: Sequence[str]) -> str:
-    """ok | flag | masked | not_checked, from media.facts["check"] and the blocking kinds."""
     if not check or not check.get("checked"):
         return "not_checked"
     masked = set(check.get("masked") or [])
@@ -102,7 +72,6 @@ def check_state(check: dict[str, Any] | None, blocks: Sequence[str]) -> str:
 
 
 def _with_check(old: dict[str, Any] | None, facts: dict[str, Any] | None) -> dict[str, Any] | None:
-    """New photo facts that keep the picture's automatic check."""
     out = dict(facts or {})
     if old and CHECK_KEY in old:
         out[CHECK_KEY] = old[CHECK_KEY]
@@ -128,8 +97,6 @@ class _Rendered:
 
 
 def render(data: bytes) -> _Rendered:
-    """Decode, orient, fingerprint and re-encode an uploaded picture (CPU, no I/O).
-    Raises ValueError/OSError if it isn't a readable image."""
     img = imaging.open_image(data)
     phash = imaging.phash64(img)
     shown = ImageOps.exif_transpose(img)
@@ -161,10 +128,7 @@ class MediaService:
         self.s3_public = s3_public
         self.bucket = bucket
 
-    # ---------- upload ----------
-
     async def file_mimes(self) -> list[str]:
-        """The file types a reply may carry (a PDF); none when replies take no file."""
         if int(await get_setting(self.s, "community_files_per_comment")) <= 0:
             return []
         return [str(m) for m in await get_setting(self.s, "community_media_file_mimes")]
@@ -259,8 +223,6 @@ class MediaService:
         return media
 
     async def _complete_file(self, media: Media, raw_key: str, data: bytes) -> Media:
-        """A file (PDF) in a reply: kept as sent, but from a frozen copy (the upload URL can't
-        swap the bytes later)."""
         key = f"media/{media.id}.pdf"
         await asyncio.to_thread(self._put, key, data, media.mime)
         media.storage_key = key
@@ -270,11 +232,7 @@ class MediaService:
         await asyncio.to_thread(self._discard, raw_key)
         return media
 
-    # ---------- the automatic check: numbers and faces ----------
-
     async def _check(self, display: bytes) -> dict[str, Any] | None:
-        """media.facts["check"] of a picture (its clean display copy), or None when the check
-        is off. Never fails the upload: a check that can't run says `checked: false`."""
         if not bool(await get_setting(self.s, "community_media_check")):
             return None
         try:
@@ -282,9 +240,9 @@ class MediaService:
             words = await asyncio.to_thread(get_ocr_engine().read, img)
             faces: list[imaging.Box] = []
             if get_settings().face_detection:
-                await load_face_params(self.s)  # the thresholds (settings rows)
+                await load_face_params(self.s)
                 faces = await imaging.find_faces(img)
-        except Exception:  # a help, not a requirement (like the evidence pipeline)
+        except Exception:
             logger.exception("the automatic check of a picture failed")
             return {"checked": False}
         width, height = img.size
@@ -305,9 +263,6 @@ class MediaService:
         }
 
     async def mask(self, user: User, media_id: uuid.UUID, kinds: Sequence[str]) -> Media:
-        """Covers what the check found (the lines with a phone number, the faces: `kinds`) with
-        solid boxes, on a picture you sent and did not publish yet. The clean copy and its
-        thumbnail are replaced (the unmasked copy is gone), the picture is fingerprinted again."""
         media = await self.s.get(Media, media_id, with_for_update=True, populate_existing=True)
         if media is None or media.uploader_user_id != user.id:
             raise NotFoundError("picture not found", code="media_not_found")
@@ -326,7 +281,7 @@ class MediaService:
             k
             for k in dict.fromkeys(kinds)
             if k in CHECK_KINDS and k not in done and check.get(CHECK_KINDS[k])
-        ]  # the kinds that have something to cover
+        ]
         fractions = [box for k in todo for box in check.get(CHECK_KINDS[k]) or []]
         if not fractions:
             raise ValidationFailedError("there is nothing to mask here", code="nothing_to_mask")
@@ -371,16 +326,14 @@ class MediaService:
 
     def _discard(self, *keys: str) -> None:
         for key in keys:
-            with contextlib.suppress(ClientError):  # a stray object is harmless
+            with contextlib.suppress(ClientError):
                 self.s3.delete_object(Bucket=self.bucket, Key=key)
 
     async def _reject(self, media: Media, raw_key: str) -> None:
         media.status = "rejected"
         await self.s.flush()
-        await self.s.commit()  # keep the refusal even though the request fails
+        await self.s.commit()
         await asyncio.to_thread(self._discard, raw_key)
-
-    # ---------- attach ----------
 
     async def attachable(
         self,
@@ -391,12 +344,6 @@ class MediaService:
         max_files: int = 0,
         for_review: bool = False,
     ) -> list[Media]:
-        """The user's own ready, unattached media, in the given order (validated before
-        the post/comment is created). `max_count` pictures and `max_files` files (a PDF; 0 =
-        none: posts take none). A picture where the automatic check found a phone number (or
-        what community_media_check_blocks lists) is refused until it is masked. A picture that is
-        on a review is `409 media_in_use` (a review's own photos are the caller's check:
-        `for_review`)."""
         ids = list(dict.fromkeys(media_ids))
         if not ids:
             return []
@@ -408,7 +355,6 @@ class MediaService:
             m.id: m
             for m in await self.s.scalars(select(Media).where(Media.id.in_(ids)).with_for_update())
         }
-        # a photo sent in a conversation stays in that conversation (private to its two sides)
         in_messages = set(
             await self.s.scalars(
                 select(ConversationMessage.media_id).where(ConversationMessage.media_id.in_(ids))
@@ -461,18 +407,11 @@ class MediaService:
         comment_id=None,
         product_comment_id=None,
     ) -> None:
-        """Puts the pictures on a post, a reply or a product's comment (CAT-8), in this order."""
         for position, m in enumerate(rows):
             m.post_id, m.comment_id, m.position = post_id, comment_id, position
             m.product_comment_id = product_comment_id
 
-    # ---------- store-post photos: image index + stolen-photo fact ----------
-
     async def index_store_photos(self, rows: Sequence[Media], store: Profile, user: User) -> None:
-        """Adds the photos to the image index as this store's photos and records the
-        public fact when another store registered (or showed earlier) the same photo.
-        pHash + sha256 matching (fast, in the request); a community.media_ready job per
-        photo lets the AI module add more (flags, embeddings)."""
         if not rows:
             return
         own_profiles = await self._own_profiles(store, user)
@@ -484,21 +423,12 @@ class MediaService:
             m.facts = _with_check(
                 m.facts, await self._photo_fact(image, user, own_profiles, seen_earlier)
             )
-            # Tell the owner of a registered original + suggest the store link (as the
-            # store crawler does).
             await indexer._react_to_matches(image)
             self.s.add(OutboxJob(job_type="community.media_ready", payload={"media_id": str(m.id)}))
         await self.s.flush()
 
     async def embed_store_photo(self, media_id: uuid.UUID) -> str:
-        """Worker (community.media_ready): adds the image embedding (CLIP) to a store-post
-        photo's index entry, then matches it again, so cropped or filtered copies are
-        found too (the request matched sha256 + pHash only; the model is too heavy for
-        the API process). A new fact is recorded only while the photo has none, and the
-        owner of a registered original is told (once) like with the store crawler.
-        -> embedded | skipped | unavailable"""
         media = await self.s.get(Media, media_id, with_for_update=True)
-        # store-post photos and product photos (CAT-3) are a store's photos
         if (
             media is None
             or media.image_id is None
@@ -536,8 +466,6 @@ class MediaService:
         return "embedded"
 
     async def _own_profiles(self, store: Profile, user: User) -> set[uuid.UUID]:
-        """The store, its linked profiles (same cluster) and every store the user owns
-        or owned: a photo seen there is theirs, not someone else's."""
         own = {store.id}
         cluster_id = await self.s.scalar(
             select(IdentifierLink.cluster_id).where(
@@ -555,9 +483,6 @@ class MediaService:
         return own
 
     async def _store_image(self, m: Media, store: Profile) -> Image:
-        """The store's index entry for this photo (one per store and sha256). Insert or
-        keep the existing row in one statement: the same photo posted twice at the same
-        moment (two tabs) must not fail on the unique index."""
         await self.s.execute(
             insert(Image)
             .values(
@@ -592,9 +517,6 @@ class MediaService:
         def own(m) -> bool:
             return m.image.profile_id in own_profiles or m.image.owner_user_id == user.id
 
-        # Registration proves who had the photo first: the store's own registered
-        # original means the photo is theirs, whoever showed it elsewhere (the victim of
-        # a copy is never flagged).
         if any(m.image.source == "original" and own(m) for m in matches):
             return None
         others = [m for m in matches if m.image.profile_id is not None and not own(m)]
@@ -607,9 +529,6 @@ class MediaService:
                 for m in others
                 if m.image.source == "store_photo" and m.image.created_at < image.created_at
             ]
-            # Only a store that is public on the site is named: a profile we only
-            # crawled (looked up or reported) must not be confirmed as "in our records".
-            # Otherwise the match is kept for staff only (never shown on the post).
             public = await self._public_profiles({m.image.profile_id for m in earlier})
             shown = next((m for m in earlier if m.image.profile_id in public), None)
             if shown is not None:
@@ -619,7 +538,6 @@ class MediaService:
         return None
 
     async def _public_profiles(self, profile_ids: set[uuid.UUID]) -> set[uuid.UUID]:
-        """Profiles public on the site: verified by an owner now, or posting as a store."""
         if not profile_ids:
             return set()
         verified = await self.s.scalars(
@@ -648,14 +566,10 @@ class MediaService:
         }
 
 
-# ---------- cleanup (daily cron, community/jobs.py) ----------
-
 CLEANUP_BATCH = 500
 
 
 def media_keys(m: Media) -> set[str]:
-    """Every storage object a picture may have: the raw upload, the clean copy and
-    the thumbnail."""
     keys = {
         f"media/{m.uploader_user_id}/{m.id}",
         f"media/{m.id}.jpg",
@@ -669,12 +583,6 @@ def media_keys(m: Media) -> set[str]:
 
 
 async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
-    """Deletes pictures nobody will use: never uploaded or refused after
-    community_media_orphan_hours, ready but never attached to a post, a reply, a product or a
-    product's comment after community_media_unattached_days. Storage objects first, then the rows
-    (a missing object is fine). Attached pictures, indexed store photos and a store's logo or cover
-    (`store_details`), a photo of a conversation's message, an order's parcel or a review are never
-    touched. The caller commits; returns how many rows were deleted."""
     now = datetime.now(UTC)
     orphan_cutoff = now - timedelta(
         hours=int(await get_setting(session, "community_media_orphan_hours"))
@@ -691,7 +599,6 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
                 Media.product_id.is_(None),
                 Media.product_comment_id.is_(None),
                 Media.image_id.is_(None),
-                # a store's logo or cover is a picture in use, never attached to a post
                 Media.id.not_in(
                     select(StoreDetails.logo_media_id).where(
                         StoreDetails.logo_media_id.is_not(None)
@@ -702,7 +609,6 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
                         StoreDetails.cover_media_id.is_not(None)
                     )
                 ),
-                # a photo sent in a conversation, or kept as the parcel photo of an order, is in use
                 Media.id.not_in(
                     select(ConversationMessage.media_id).where(
                         ConversationMessage.media_id.is_not(None)
@@ -713,7 +619,6 @@ async def cleanup_orphans(session: AsyncSession, s3, bucket: str) -> int:
                         Order.as_pictured_media_id.is_not(None)
                     )
                 ),
-                # a photo on a review (REV-1) is in use: the review keeps its media ids in `photos`
                 ~exists().where(
                     StoreRating.photos.contains(
                         func.jsonb_build_array(

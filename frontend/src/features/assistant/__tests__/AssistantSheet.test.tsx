@@ -13,7 +13,6 @@ import { ASSISTANT_SHEET_QUERY } from "../components/AssistantPanel";
 import { assistantPanel } from "../hooks/panelStore";
 import { AssistantBubble, AssistantMenuEntry } from "../index";
 
-// Same environment as AssistantMenuEntry.test.tsx: a fixed path, a plain <a> Link, no network.
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/",
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -40,10 +39,6 @@ const TOPICS: HelpTopic[] = [
   { id: "file-claim", title: "Déposer une réclamation", answer: "Avec vos preuves.", actions: [] },
 ];
 
-/**
- * The viewport of the test: `sheet` = below `md` (the panel is the bottom sheet). Reduced
- * motion is always on, so nothing waits for an exit animation.
- */
 function stubViewport({ sheet }: { sheet: boolean }) {
   vi.stubGlobal(
     "matchMedia",
@@ -61,7 +56,6 @@ function stubViewport({ sheet }: { sheet: boolean }) {
   );
 }
 
-/** The layout's composition: the entry next to a stand-in "Menu" button, the bubble after. */
 function renderBoth() {
   return render(
     <NextIntlClientProvider locale="fr" messages={fr} timeZone="Africa/Tunis">
@@ -80,7 +74,6 @@ async function openFromMenu() {
   await waitFor(() =>
     expect(document.querySelector("[data-slot='assistant-menu-entry']")).not.toBeNull(),
   );
-  // Below `md` the round button is `display: none`: focusing it does nothing.
   launcher()!.focus = () => {};
   fireEvent.click(document.querySelector<HTMLElement>("[data-slot='assistant-menu-entry']")!);
   return { menu, dialog: screen.getByRole("dialog", { name: "Assistant" }) };
@@ -111,7 +104,6 @@ describe("AssistantPanel as the phone bottom sheet (below md)", () => {
     expect(document.body.style.overflow).toBe("hidden");
     expect(document.body).toHaveAttribute("data-scroll-locked");
     const field = screen.getByRole("textbox", { name: "Posez votre question…" });
-    // Still there once the trap placed its initial focus (next frame).
     await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
     expect(field).toHaveFocus();
   });
@@ -122,7 +114,6 @@ describe("AssistantPanel as the phone bottom sheet (below md)", () => {
     const close = screen.getByRole("button", { name: "Fermer l'assistant" });
     const field = screen.getByRole("textbox", { name: "Posez votre question…" });
 
-    // Nothing typed: the send button is disabled, so the field is the last stop.
     act(() => field.focus());
     fireEvent.keyDown(document, { key: "Tab" });
     expect(close).toHaveFocus();

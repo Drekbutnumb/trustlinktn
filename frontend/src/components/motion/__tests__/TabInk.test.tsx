@@ -1,14 +1,9 @@
-/**
- * `TabInk`: one underline for a tab row, placed under the active tab with `transform` only (never
- * its width or its position), following the active tab when it changes.
- */
 import { act, render } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { TabInk } from "../TabInk";
 
-// jsdom has no layout: each tab gets a place and a width from its data attributes.
 const descriptors = {
   offsetLeft: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetLeft"),
   offsetWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth"),
@@ -73,7 +68,6 @@ describe("TabInk", () => {
     const ink = container.querySelector<HTMLElement>('[data-slot="tab-ink"]')!;
     expect(ink).toHaveAttribute("aria-hidden", "true");
     expect(ink).toHaveClass("tl-ink");
-    // 8px inside each side of the 80px tab: from 8px, 64px wide (a 100px bar scaled)
     expect(ink.style.transform).toBe("translate(8px, 0px) scaleX(0.64)");
     expect(ink.style.width).toBe("");
     expect(ink.style.left).toBe("");

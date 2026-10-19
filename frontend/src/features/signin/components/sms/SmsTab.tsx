@@ -1,16 +1,5 @@
 "use client";
 
-/**
- * The "Code SMS" tab of the sign-in card (docs/design/signin-desktop.dc.html, screen "sms"):
- * the `+216` box and the number typed as `22 123 456`, "Recevoir le code"
- * (`POST /auth/otp/request`), then "Code envoyé au +216 … · changer" and the six boxes, sent by
- * themselves at the 6th digit (`POST /auth/otp/verify`). A wrong code turns the boxes red with
- * the attempts left, too many tries ask for a new code, a number without an account is
- * offered the sign-up. Signed in: the profile is loaded (`GET /me`), then `onSignedIn()`.
- *
- * The root is the drawing's `tl-up` block of the tab (a column, 16px apart): the card draws
- * nothing around it.
- */
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, type FormEvent } from "react";
 
@@ -31,7 +20,6 @@ import { useCodeChallenge, type CodeChallenge } from "./useCodeChallenge";
 import { useDemoTarget } from "./useDemoTarget";
 
 export interface SmsTabProps {
-  /** `restored`: this sign-in cancelled a pending account deletion (ACC-7). */
   onSignedIn: (restored?: boolean) => void;
   onDemoTarget: OnDemoTarget;
 }
@@ -48,9 +36,7 @@ export function SmsTab({ onSignedIn, onDemoTarget }: SmsTabProps) {
       const tokens = await verifyOtp(phone, code);
       try {
         await getMe();
-      } catch {
-        // Signed in (the token is stored): the profile loads again with the next screen.
-      }
+      } catch {}
       signedIn.current(tokens?.deletion_cancelled === true);
     },
   });

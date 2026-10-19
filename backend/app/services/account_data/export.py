@@ -1,22 +1,3 @@
-"""Settings > Confidentialité > "Mes données" (ACC-7): one copy of what TrustLinkTN keeps on her.
-
-1. `POST /me/data-export` writes a `data_exports` row ("queued") and an outbox job in one
-   transaction; one export per `data_export_every_hours`.
-2. The worker (`build`) reads her account, her disputes, her orders, her words and her saved
-   things (one module per family: `export_account`, `export_disputes`, `export_market`,
-   `export_social`, `export_files`), puts them as JSON files in ONE zip in the evidence bucket
-   (`exports/<user>/<export>.zip`), with the original files of the evidence she uploaded herself
-   under `files/` (up to `data_export_files_max_mb` in all: above it, the lists only, and the
-   manifest says so), and tells her (`account.data_export_ready`, a bell row).
-3. `GET /me/data-export` gives the latest export and, while it is ready, a presigned link that
-   lives `data_export_link_minutes`.
-4. A job deletes the file `data_export_ttl_hours` after it was made (status "expired").
-
-What is never in it: another person's phone or address, the reporter of a claim against her,
-another person's evidence (her own uploads are hers), a masked copy, a token, a hash, a key. See
-`export_common`.
-"""
-
 import asyncio
 import io
 import logging
@@ -54,11 +35,9 @@ from app.services.settings import get_setting
 
 logger = logging.getLogger(__name__)
 
-# The parts of the zip, in order: adding a family of files is adding a module here.
-# The files part comes last: it lists what the others did not.
 PARTS = (export_account, export_disputes, export_market, export_social, export_files)
-KIND_READY = "account.data_export_ready"  # bell: her copy is ready (payload export_id, expires_at)
-COUNTED_STATUSES = ("queued", "ready", "expired")  # a failed one never blocks the next ask
+KIND_READY = "account.data_export_ready"
+COUNTED_STATUSES = ("queued", "ready", "expired")
 
 
 class ExportTooSoonError(ConflictError):
@@ -74,8 +53,6 @@ def object_key(user_id: uuid.UUID, export_id: uuid.UUID) -> str:
 
 
 def shown_status(row: DataExport, now: datetime | None = None) -> str:
-    """The status as she reads it: a ready copy past its date is "expired" even before the
-    cleanup job ran."""
     now = now or datetime.now(UTC)
     if row.status == "ready" and row.expires_at is not None and row.expires_at <= now:
         return "expired"
@@ -86,10 +63,7 @@ class ExportService:
     def __init__(self, session: AsyncSession, crypto: IdentifierCrypto | None = None):
         self.s = session
         self.crypto = crypto or get_crypto()
-        # The originals `collect` decided to put in the zip (empty above the size cap).
         self.originals: list[AttachedFile] = []
-
-    # ---------- asking and reading ----------
 
     async def latest(self, user: User) -> DataExport | None:
         return await self.s.scalar(
@@ -100,8 +74,6 @@ class ExportService:
         )
 
     async def request(self, user: User) -> DataExport:
-        """Queues a copy (the caller commits). `409 export_too_soon {next_at}` when she asked for
-        one less than `data_export_every_hours` ago."""
         await self.s.execute(select(User.id).where(User.id == user.id).with_for_update())
         hours = int(await get_setting(self.s, "data_export_every_hours"))
         last = await self.s.scalar(
@@ -120,11 +92,7 @@ class ExportService:
         await self.s.flush()
         return row
 
-    # ---------- the job ----------
-
     async def collect(self, user: User) -> tuple[dict[str, Any], dict[str, Any]]:
-        """(the files, the manifest) of one account. The originals of her own evidence that go in
-        the zip are kept in `self.originals` (none when they are over the size cap)."""
         ctx = ExportContext(
             s=self.s,
             crypto=self.crypto,
@@ -137,7 +105,7 @@ class ExportService:
         cap_mb = int(await get_setting(self.s, "data_export_files_max_mb"))
         total = sum(a.size_bytes for a in ctx.attached.values())
         over = total > cap_mb * 1024 * 1024
-        if over:  # the lists only: no line promises a file that is not there
+        if over:
             for a in ctx.attached.values():
                 a.entry["file"] = None
         self.originals = [] if over else list(ctx.attached.values())
@@ -154,8 +122,6 @@ class ExportService:
                 {"name": name, "rows": len(data) if isinstance(data, list) else None}
                 for name, data in sorted(files.items())
             ],
-            # The originals of the evidence she uploaded herself. `omitted_over_cap`: the total
-            # is over `max_mb`, so the zip holds the lists only (every `file` is null).
             "evidence_files": {
                 "folder": FILES_DIR + "/",
                 "count": len(ctx.attached),
@@ -173,9 +139,6 @@ class ExportService:
         originals: list[AttachedFile] | None = None,
         fetch: Callable[[str], bytes] | None = None,
     ) -> bytes:
-        """The zip. `originals` are read one at a time with `fetch(storage key)` and stored as they
-        are (pictures do not compress); one that cannot be read is left out and its line in the
-        JSON says `file: null`, `unavailable: true`."""
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
             for item in originals or []:
@@ -192,9 +155,6 @@ class ExportService:
         return buf.getvalue()
 
     async def build(self, export_id: uuid.UUID, s3, bucket: str) -> str:
-        """Builds one queued export (the worker job; the caller commits). `ready`, or `skipped`
-        when it is not queued any more. A copy that cannot be built is the caller's to mark
-        `failed` (`mark_failed`)."""
         row = await self.s.get(DataExport, export_id, with_for_update=True)
         if row is None or row.status != "queued":
             return "skipped"
@@ -207,7 +167,6 @@ class ExportService:
         def fetch(key: str) -> bytes:
             return s3.get_object(Bucket=bucket, Key=key)["Body"].read()
 
-        # Reading the originals and zipping them is blocking work: off the event loop.
         data = await asyncio.to_thread(self.zip_bytes, files, manifest, self.originals, fetch)
         key = object_key(user.id, row.id)
         await asyncio.to_thread(
@@ -228,17 +187,12 @@ class ExportService:
         return "ready"
 
     async def mark_failed(self, export_id: uuid.UUID, error: str) -> None:
-        """After a rollback: the copy could not be built; she may ask again at once."""
         row = await self.s.get(DataExport, export_id, populate_existing=True)
         if row is not None and row.status == "queued":
             row.status, row.error = "failed", error[:200]
             await self.s.flush()
 
-    # ---------- the cleanup ----------
-
     async def expire_old(self, s3, bucket: str, now: datetime | None = None) -> int:
-        """Deletes the files of the copies past their date and marks them "expired" (the caller
-        commits). A file that cannot be deleted now stays "ready" and is tried again next time."""
         now = now or datetime.now(UTC)
         rows = list(
             await self.s.scalars(
@@ -256,7 +210,6 @@ class ExportService:
         return done
 
     async def drop_files_of(self, user_id: uuid.UUID, s3, bucket: str) -> int:
-        """The account is deleted: her copies go too (the caller commits)."""
         rows = list(
             await self.s.scalars(
                 select(DataExport).where(

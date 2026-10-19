@@ -7,15 +7,8 @@ import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
 import { claimStateOf, reportMonth } from "../../logic";
 import type { lookupBuyer } from "../../orders/api";
 
-/** The buyer report a verified store gets for a full number (reviewed claims only, logged). */
 export type BuyerReport = NonNullable<Awaited<ReturnType<typeof lookupBuyer>>["buyer_report"]>;
 
-/**
- * "Vérifier" inside "Commande hors Marché" (the website's drawer): the buyer report's reviewed
- * claims when there are some, else "nothing reviewed"; then her finished orders, the note that the
- * check is logged, and the copy's watermark. Facts only: never who reported, never a proof, never a
- * dismissed claim (the API leaves them out), never a label.
- */
 export function BuyerCheck({ report }: { report: BuyerReport | null }) {
   const t = useTranslations("orders.board.new");
   return (
@@ -50,8 +43,6 @@ export function BuyerCheck({ report }: { report: BuyerReport | null }) {
   );
 }
 
-/** The reviewed claims, newest first (Vérifier's rows): the month, the type, where the claim
- * stands, its outcome, whether the buyer answered. */
 function ReportRows({ report }: { report: BuyerReport }) {
   const t = useTranslations("orders.board.new.report");
   const lang = useLocale() as "fr" | "ar" | "en";

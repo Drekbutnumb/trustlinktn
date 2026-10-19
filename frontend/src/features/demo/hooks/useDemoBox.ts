@@ -20,11 +20,6 @@ interface Prefs {
   open: boolean;
 }
 
-/**
- * A first visit starts with the box folded into its pill: open, it covers the form's fields (the
- * sign-up's store name on a laptop, the buttons on a phone). The page opens it when it needs it
- * (the code step: the last SMS), and the viewer's own choice is remembered.
- */
 const DEFAULT_PREFS: Prefs = { corner: DEFAULT_CORNER, open: false };
 
 function defaultPrefs(): Prefs {
@@ -48,9 +43,7 @@ function readPrefs(): Prefs {
 function writePrefs(prefs: Prefs): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-  } catch {
-    // Private window or blocked storage: the box just forgets its place.
-  }
+  } catch {}
 }
 
 const clamp = (value: number, min: number, max: number) =>
@@ -62,21 +55,12 @@ export interface DemoBoxState {
   corner: DemoCorner;
   open: boolean;
   toggleOpen: () => void;
-  /** Viewport position while the box follows the pointer, `null` at rest in its corner. */
   drag: { x: number; y: number } | null;
   boxRef: React.RefObject<HTMLElement | null>;
-  /** On the header row: a press that travels becomes a drag, released = snapped to a corner. */
   onHandlePointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
-  /** On the grip button: arrow keys move the box to the neighbouring corner. */
   onHandleKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-/**
- * Where the demo box sits and whether it is folded (remembered per viewer), plus the drag of
- * the drawing: pointer events on the header row, the box follows the pointer anywhere on the
- * page, and on release it snaps to the corner of the half where the pointer is, gliding there
- * (FLIP on `transform`, skipped under reduced motion).
- */
 export function useDemoBox(wanted = false): DemoBoxState {
   const boxRef = useRef<HTMLElement | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(() =>
@@ -95,7 +79,6 @@ export function useDemoBox(wanted = false): DemoBoxState {
     });
   }, []);
 
-  // the page wants the box now (the code step): open, until the viewer folds it for this step
   const [foldedWhileWanted, setFoldedWhileWanted] = useState(false);
   const [wasWanted, setWasWanted] = useState(wanted);
   if (wasWanted !== wanted) {
@@ -165,7 +148,6 @@ export function useDemoBox(wanted = false): DemoBoxState {
         setDrag(null);
       }
 
-      // No text selection or native image drag while the box follows the pointer.
       event.preventDefault();
       stopDrag.current?.();
       stopDrag.current = stop;
@@ -188,7 +170,6 @@ export function useDemoBox(wanted = false): DemoBoxState {
     [moveTo, prefs.corner],
   );
 
-  // Released or moved by keyboard: glide from where the box was to its corner.
   useLayoutEffect(() => {
     const from = glideFrom.current;
     const box = boxRef.current;
@@ -200,7 +181,6 @@ export function useDemoBox(wanted = false): DemoBoxState {
     if (dx === 0 && dy === 0) return;
     box.style.transition = "none";
     box.style.transform = `translate(${dx}px, ${dy}px)`;
-    // Commit the start position before the transition begins.
     void box.getBoundingClientRect();
     box.style.transition = "transform var(--dur) var(--ease-out)";
     box.style.transform = "";
@@ -210,7 +190,6 @@ export function useDemoBox(wanted = false): DemoBoxState {
     box.addEventListener("transitionend", done, { once: true });
   }, [prefs.corner, drag, reducedMotion]);
 
-  // Unmounted mid-drag: drop the window listeners.
   useEffect(() => () => stopDrag.current?.(), []);
 
   return {

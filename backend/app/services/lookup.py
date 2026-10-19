@@ -1,31 +1,3 @@
-"""Lookup: "has this store / number been reported?"
-
-Access rules (project-context principle 7, 8b):
-- Store lookup: anyone, no sign-in, minimal facts (counts only, never linked numbers).
-- Phone lookup: signed-in users only, rate-limited.
-- Buyer→seller claims: visible to every allowed viewer.
-- Seller→buyer claims (about private buyers):
-  - the number's owner and staff see the facts;
-  - verified stores checking a full number get a buyer report: reviewed claims only
-    (dismissed never shown), month (not day), type, status, outcome, whether the
-    buyer replied, how many different stores; never who reported, never evidence.
-    Every report carries a watermark code tied to the checking store;
-  - everyone else sees nothing.
-- Never confirms whether an unknown target exists: unknown = all zeros.
-- Only public-facing claims count (public states: services/public_disputes.py). Private
-  claims (not published yet) are invisible. "Non vérifié" claims (published after the
-  automatic checks) and old "pending_public" rows show as "under review" (count + type);
-  claims published by the AI fast-track ("Revue finale") as "under final review" (count +
-  type); both weigh nothing until a moderator confirms them. Buyer / agent reports and the
-  store's response record only use moderator-reviewed claims.
-- Store lookups also return the store's public fact sheet (owner verified, first seen,
-  name history, response record); delivery companies are public, agents never are.
-- A marketplace listing or a share link (needs_resolution) answers for the seller its public
-  view names (services/listing_seller: cached, short, never failing the lookup), said in
-  `resolved_from`; unless the link itself is on record here (its own claims or links), then it
-  answers for itself as before. No seller found: `link_unresolved` with why (`unresolved`).
-"""
-
 import re
 import secrets
 import uuid
@@ -88,15 +60,11 @@ class AuthRequiredError(AppError):
 
 
 class NotAStoreError(AppError):
-    """The scan box got a phone number or a wallet: those never answer in place."""
-
     status_code = 400
     code = "not_a_store"
 
 
-# A phone number as people type it ("+216 22 123 456", "22.123.456", "٢٢١٢٣٤٥٦"), or a wallet
-# word followed by one ("d17 22123456"): never a store link.
-_NUMBER = re.compile(r"[+\d\s().\-]+")  # \d takes Arabic-Indic digits too
+_NUMBER = re.compile(r"[+\d\s().\-]+")
 _WALLET = re.compile(r"[a-z0-9_\-]{2,32}[\s:]+[+\d\s().\-]{6,}", re.IGNORECASE)
 
 
@@ -107,8 +75,6 @@ def looks_like_number(text: str) -> bool:
 
 
 def moderator_reviewed():
-    """Public claims a moderator has reviewed (automatically published ones, "Non vérifié"
-    or "Revue finale", only once confirmed)."""
     return or_(
         and_(Claim.fast_tracked_at.is_(None), Claim.unverified_published_at.is_(None)),
         Claim.reviewed_by.is_not(None),
@@ -118,17 +84,13 @@ def moderator_reviewed():
 @dataclass
 class SideFacts:
     under_review: int = 0
-    # Count + type of claims under review (the claimant's type or "unclassified").
     under_review_by_type: dict[str, int] = field(default_factory=dict)
-    # Published after automatic evidence checks, waiting for a moderator's final
-    # review: count + type only, like under review (not counted as reviewed).
     under_final_review: int = 0
     under_final_review_by_type: dict[str, int] = field(default_factory=dict)
     reviewed_total: int = 0
     by_type: dict[str, int] = field(default_factory=dict)
     by_status: dict[str, int] = field(default_factory=dict)
     by_outcome: dict[str, int] = field(default_factory=dict)
-    # Public tier (describes the evidence, never the person). The score stays internal.
     tier: str = "no_reports"
 
 
@@ -198,7 +160,7 @@ def _unreviewed_tier(facts: SideFacts) -> str:
 
 @dataclass
 class BuyerReportItem:
-    month: str  # YYYY-MM
+    month: str
     type: str
     status: str
     outcome: str | None
@@ -207,86 +169,59 @@ class BuyerReportItem:
 
 @dataclass
 class BuyerReport:
-    """Private report for verified stores, about a buyer or a delivery agent."""
-
     reported: bool
     total: int
-    distinct_reporters: int  # buyer report: different stores
+    distinct_reporters: int
     items: list[BuyerReportItem]
     watermark: str
     tier: str = "no_reports"
-    orders_delivered_confirmed: int = 0  # delivered to this number, buyer confirmed
+    orders_delivered_confirmed: int = 0
     stores_delivered: int = 0
 
 
 @dataclass
 class StoreFacts:
-    """A store's public fact sheet: facts about the store, never a verdict."""
-
-    # "Owner verified" badge: someone proved control of this store (this account,
-    # also under its earlier handles). Never inherited from linked stores.
     owner_verified: bool = False
-    # How: "social" (a code on its page elsewhere) | "native" (a store born on TrustLinkTN,
-    # by its owner's e-mail). None while not verified.
     verification_kind: str | None = None
     verified_since: datetime | None = None
-    first_seen: datetime | None = None  # first time TrustLinkTN saw this store
+    first_seen: datetime | None = None
     current_handle: str | None = None
-    previous_handles: list[str] = field(default_factory=list)  # name-change history
-    # The number the verified owner chose to publish (SMS-confirmed), in full. Never
-    # the owner's own phone. None while unverified / lapsed or none published.
+    previous_handles: list[str] = field(default_factory=list)
     business_phone: str | None = None
-    # Response record on reviewed claims filed by buyers.
     reviewed_claims: int = 0
-    answered: int = 0  # the store replied in the thread, or proposed / accepted an outcome
-    settled: int = 0  # resolved by agreement
-    # The store as TrustLinkTN names it (its page and its follow button) and the name the public
-    # disputes show. Both stay empty until the store has something public, like first_seen:
-    # they would reveal a store that only has a private claim.
+    answered: int = 0
+    settled: int = 0
     profile_id: uuid.UUID | None = None
     name: str | None = None
-    # (handle, first seen), oldest first, across the renames: the timeline's name changes.
     handles_seen: list[tuple[str, datetime]] = field(default_factory=list)
 
 
 @dataclass
 class ReportRow:
-    """One report on a store / company, as a row (VER-1). Facts about the claim, never who filed
-    it, never its text or evidence. Under review: type and month only (no case number, no
-    outcome)."""
-
-    type: str | None  # the claim type; None = not classified yet
-    state: str  # under_review | unverified | final_review | verified
+    type: str | None
+    state: str
     status: str
     outcome: str | None
-    month: str  # YYYY-MM
-    case_number: str | None  # only a public dispute (its page)
+    month: str
+    case_number: str | None
 
 
 @dataclass
 class TimelineEvent:
-    """One dated fact about a store / company (VER-2); `values` holds codes and handles only."""
-
-    kind: str  # first_seen | owner_verified | name_change | first_report | first_public_dispute
-    #           | resolved | decided
+    kind: str
     at: datetime
     values: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
 class UnresolvedLink:
-    """A listing or a share link no seller was found for, and why (the app says what to paste
-    instead): services/listing_seller REASONS."""
-
-    reason: str  # short_link | not_allowed | not_read | seller_hidden | no_shop | gone
+    reason: str
     platform: str
-    listing: bool  # a marketplace listing (else a share / short link)
+    listing: bool
 
 
 @dataclass
 class _Target:
-    """What a store lookup answers for: the pasted link, or the seller its listing names."""
-
     parsed: ParsedProfile
     ident_id: uuid.UUID | None
     resolved_from: SellerFound | None = None
@@ -304,43 +239,29 @@ class CarrierSummary:
 
 @dataclass
 class LookupResult:
-    kind: str  # store | phone | carrier
+    kind: str
     display: str
-    seller_side: SideFacts  # claims filed by buyers (against a seller)
-    buyer_side: SideFacts | None  # claims filed by sellers; None = not allowed to see
+    seller_side: SideFacts
+    buyer_side: SideFacts | None
     is_self: bool = False
-    # Verified stores checking a buyer. None = not applicable.
     buyer_report: BuyerReport | None = None
     photos: PhotoFacts | None = None
-    # Positive history (confirmed orders, ratings): facts, separate from claims.
     commerce: "StoreCommerce | None" = None
-    # Delivery: claims against a company (public) / against a number as a delivery
-    # agent (facts for the agent and staff; a report for verified stores).
     delivery_side: SideFacts | None = None
     delivery_report: BuyerReport | None = None
     delivery_stats: "CarrierStats | None" = None
     store: StoreFacts | None = None
-    # A share / short link or a listing we couldn't match: "nothing found" means nothing here,
-    # so the UI asks for the page address instead of showing a clean result (`unresolved`: why).
     link_unresolved: bool = False
     unresolved: UnresolvedLink | None = None
-    # A listing / share link whose public view named its seller: the answer is that seller's.
     resolved_from: SellerFound | None = None
-    # Store and delivery company lookups only (VER-1, VER-2): the reports as rows, the dated
-    # facts. A phone lookup never has any (counts only).
     reports: list[ReportRow] = field(default_factory=list)
     timeline: list[TimelineEvent] = field(default_factory=list)
-    # A signed-in store check: what changed since this reader's last check (VER-3).
     since_last_check: "SinceLastCheck | None" = None
-    # A signed-in store check of a store TrustLinkTN names (`store.profile_id`): the reader follows
-    # it ("+ Suivre" starts from it). None = signed out, or nothing to follow.
     viewer_following: bool | None = None
 
 
 @dataclass
 class StoreOverview:
-    """A store's public facts, as a store lookup computes them."""
-
     profile: Profile
     claims: SideFacts
     store: StoreFacts
@@ -349,7 +270,6 @@ class StoreOverview:
 
     @property
     def public(self) -> bool:
-        """TrustLinkTN has something public about this store (the rule of `first_seen`)."""
         return self.store.profile_id is not None
 
 
@@ -357,34 +277,30 @@ class StoreOverview:
 class BriefStore:
     profile_id: uuid.UUID
     name: str
-    slug: str | None  # its page on TrustLinkTN (/stores/<slug>), once it has one
+    slug: str | None
     platform: str | None
     verified: bool
-    verification_kind: str | None  # social | native
+    verification_kind: str | None
 
 
 @dataclass
 class StoreBrief:
-    """The scan box's one-line answer for a store link (the full facts: LookupService.store)."""
-
-    known: bool  # TrustLinkTN has something public about this store; false = all zeros
+    known: bool
     store: BriefStore | None
-    tier: str  # the public evidence tier, as in the lookup
-    facts: StoreCounts  # public disputes: how many, settled, still unanswered
-    # A share / short link we can't match offline: "unknown" means nothing matched this link,
-    # so the app asks for the page address instead of showing a clean answer.
+    tier: str
+    facts: StoreCounts
     link_unresolved: bool = False
     unresolved: UnresolvedLink | None = None
-    resolved_from: SellerFound | None = None  # a listing: the answer is its seller's
+    resolved_from: SellerFound | None = None
 
 
 @dataclass
 class _ReportClaim:
     claim: Claim
-    state: str  # under_review | unverified | final_review | verified
-    listed: bool  # a public dispute (case number, public page)
-    category: str | None  # the outcome's category
-    set_by: str | None  # the outcome's kind: both_parties | moderator | system
+    state: str
+    listed: bool
+    category: str | None
+    set_by: str | None
 
 
 _EVENT_ORDER = (
@@ -405,8 +321,6 @@ def _month_start(day: date) -> datetime:
 def _timeline(
     items: list[_ReportClaim], store: StoreFacts | None, limit: int
 ) -> list[TimelineEvent]:
-    """The dated facts about a store or a company, oldest first: no person, no claim text. A claim
-    that is not a public dispute (its page is not public) only gives a month, never a day."""
     events: list[TimelineEvent] = []
     if store is not None:
         if store.first_seen is not None:
@@ -487,9 +401,7 @@ class LookupService:
         await self._log(user, "store", value_hmac, cluster_id, "seller_check", ip)
         since = following = None
         if user is not None and store.profile_id is not None:
-            # Signed in: this check becomes "your last check" of the store (a store with nothing
-            # public yet is not kept: a lookup never records an unknown store).
-            from app.services.checks import ChecksService  # checks imports this module
+            from app.services.checks import ChecksService
 
             since = await ChecksService(self.s, self.redis, self.crypto).record(
                 user, store.profile_id, facts, store, photos, commerce
@@ -513,7 +425,6 @@ class LookupService:
         )
 
     async def _follows(self, user: User, profile_id: uuid.UUID) -> bool:
-        """The reader follows this store (`PUT /stores/{profile_id}/follow`)."""
         return (
             await self.s.scalar(
                 select(StoreFollow.id).where(
@@ -524,8 +435,6 @@ class LookupService:
         )
 
     async def store_overview(self, profile: Profile) -> "StoreOverview":
-        """The public facts of a known store, the same ones a store lookup answers (my checks and
-        the shared report read them again later)."""
         cluster_id = await self.identity.cluster_id_of(profile.identifier_id)
         claims = await self._facts(cluster_id, "buyer_to_seller")
         photos = await photo_facts(self.s, cluster_id)
@@ -534,10 +443,6 @@ class LookupService:
         return StoreOverview(profile, claims, store, photos, commerce)
 
     async def store_brief(self, q: str, *, user: User | None, ip: str | None) -> StoreBrief:
-        """The scan box's one line for a pasted store link: who it is, its public tier and how
-        many public disputes. Same rate limit and same log as the store lookup. A phone number or
-        a wallet never answers here (`NotAStoreError`): a number is looked up signed in, never
-        in the scan box. An unknown store, or one with nothing public, is `known: false`."""
         if looks_like_number(q):
             raise NotAStoreError("a phone number or a wallet is not a store link")
         limit = await get_setting(self.s, "store_lookups_per_ip_per_hour")
@@ -581,8 +486,6 @@ class LookupService:
                 .limit(1)
             )
         ).scalar_one_or_none()
-        # Like the fact sheet's "first seen": only a store with something public is known, so
-        # the answer never reveals a store that only has a private claim.
         known = verified is not None or counts.public_disputes > 0 or tier != "no_reports"
         if not known:
             return StoreBrief(False, None, "no_reports", StoreCounts(), **link)
@@ -600,8 +503,6 @@ class LookupService:
         return StoreBrief(True, store, tier, counts, **link)
 
     async def carriers(self) -> list[CarrierSummary]:
-        """Public: every active delivery company with its facts (companies only;
-        individual delivery agents are never listed or public)."""
         out = []
         carriers = await self.s.scalars(
             select(Carrier).where(Carrier.active).order_by(Carrier.name)
@@ -622,7 +523,6 @@ class LookupService:
         return out
 
     async def carrier(self, code: str, *, user: User | None, ip: str | None) -> LookupResult:
-        """Public: reports against a delivery company + its stats from the order book."""
         limit = await get_setting(self.s, "store_lookups_per_ip_per_hour")
         if ip:
             await hit(
@@ -668,8 +568,6 @@ class LookupService:
             buyer_side = await self._number_facts(cluster_id, part, "seller_to_buyer")
             delivery_side = await self._number_facts(cluster_id, part, "to_delivery")
         elif await can_check_buyers(self.s, user):
-            # One code per lookup, on both private reports, logged below: a leaked
-            # screenshot of either report traces back to this store.
             watermark = secrets.token_hex(4).upper()
             buyer_report = await self._buyer_report(cluster_id, watermark, part=part)
             delivery_report = await self._buyer_report(
@@ -705,14 +603,7 @@ class LookupService:
             delivery_report=delivery_report,
         )
 
-    # ---------- internals ----------
-
     async def _target(self, parsed: ParsedProfile, ident_id: uuid.UUID | None) -> _Target:
-        """What a store link answers for. A listing or a share link (needs_resolution) answers
-        for the seller its public view names, read by services/listing_seller (cached, a few
-        seconds at most, never an error), unless the link itself is on record here: then its
-        own record, as before. A known listing (a claim named it) also gets its seller as a
-        suggested `same_listing` link for moderators; an unknown one is never recorded."""
         if not parsed.needs_resolution:
             return _Target(parsed, ident_id)
         if ident_id is not None and await self._on_record(ident_id):
@@ -733,8 +624,6 @@ class LookupService:
         return _Target(seller, seller_id, resolved_from=found)
 
     async def _on_record(self, ident_id: uuid.UUID) -> bool:
-        """The link has a record of its own here: linked to another identifier (a share link a
-        snapshot followed, a moderator's link, a number in the same claim) or public claims."""
         cluster_id = await self.identity.cluster_id_of(ident_id)
         members = await self.s.scalar(
             select(func.count())
@@ -775,9 +664,6 @@ class LookupService:
     async def side_facts_many(
         self, cluster_ids: Iterable[uuid.UUID | None], direction: str
     ) -> dict[uuid.UUID, SideFacts]:
-        """Public claim facts (counts, types, outcomes, tier) of several clusters in two
-        queries (store cards, directory, suggestions); exactly the rules of one lookup.
-        A cluster without claims gets empty facts (tier no_reports)."""
         ids = list(dict.fromkeys(c for c in cluster_ids if c is not None))
         if not ids:
             return {}
@@ -861,9 +747,6 @@ class LookupService:
         return None if part >= members else sorted(part)
 
     async def _tiers(self, facts_by_cluster: dict[uuid.UUID, SideFacts], direction: str) -> None:
-        # Without reviewed claims the tier follows the facts of this request, never a
-        # stored row (it may predate a new pending claim, a dismissal or a split).
-        # Same order as trust_score.compute.
         reviewed = []
         for cluster_id, facts in facts_by_cluster.items():
             if facts.reviewed_total:
@@ -886,7 +769,6 @@ class LookupService:
         )
         for cluster_id in reviewed:
             tier = stored.get(cluster_id)
-            # Not computed yet (the worker runs right after each moderation event).
             ok = tier and tier not in ("no_reports", "under_review", "under_final_review")
             facts_by_cluster[cluster_id].tier = tier if ok else "single_report"
 
@@ -898,11 +780,9 @@ class LookupService:
         *,
         part: list[uuid.UUID] | None = None,
     ) -> BuyerReport:
-        """Private report for verified stores: about a buyer, or about a delivery agent
-        (direction to_delivery). Reviewed claims only; never who reported."""
         if cluster_id is None:
             return BuyerReport(False, 0, 0, [], watermark)
-        replied = answered_sql()  # a reply, or an outcome the buyer / agent proposed or accepted
+        replied = answered_sql()
         stmt = (
             select(
                 Claim.incident_date,
@@ -940,8 +820,6 @@ class LookupService:
             for incident, type_code, status, outcome, _, has_reply in rows
         ]
         reporters = {row[4] for row in rows}
-        # Reviewed claims only: without any, the tier never says "under review"
-        # (that would reveal a claim no moderator has seen yet).
         tier = (
             (await self._number_facts(cluster_id, part, direction)).tier if items else "no_reports"
         )
@@ -978,7 +856,6 @@ class LookupService:
         )
         if profile is None:
             return facts
-        # The same platform account under its other handles (a renamed store).
         group = await self._same_account_profiles(profile)
         ids = [p.id for p in group]
         first = (
@@ -1013,7 +890,6 @@ class LookupService:
         if cluster_id is not None and claims.reviewed_total:
             rows = (
                 await self.s.execute(
-                    # answered: a reply, or an outcome the store proposed or accepted
                     select(answered_sql(), ClaimOutcome.category)
                     .select_from(Claim)
                     .join(
@@ -1035,8 +911,6 @@ class LookupService:
             facts.answered = sum(1 for has_reply, _ in rows if has_reply)
             facts.settled = sum(1 for _, category in rows if category == "resolved")
 
-        # "First seen" only once the store has something public: otherwise the date
-        # would reveal that a private (not yet reviewed) claim exists.
         public = (
             facts.owner_verified
             or claims.reviewed_total
@@ -1054,7 +928,6 @@ class LookupService:
         return facts
 
     async def _store_name(self, profile: Profile) -> str:
-        """The name the public disputes show: the store's own, else its handle."""
         details = await self.s.get(StoreDetails, profile.id)
         hint = await self.s.scalar(
             select(Identifier.display_hint).where(Identifier.id == profile.identifier_id)
@@ -1074,12 +947,6 @@ class LookupService:
         store: StoreFacts | None = None,
         carrier: bool = False,
     ) -> tuple[list[ReportRow], list[TimelineEvent]]:
-        """The reports on a store or a delivery company as rows, newest first (VER-1), and the
-        dated facts about it, oldest first (VER-2). The same claims the counts are made of
-        (`side_facts_many`): published ones only, so a private, pulled-back, removed or
-        dismissed claim never appears. Rows say what the claim is (type, state, status, outcome,
-        month); only a public dispute has a case number (its page); one under review shows its
-        type and month, nothing more. Never who filed it, never its text or evidence."""
         if cluster_id is None:
             return [], []
         limit = max(1, int(await get_setting(self.s, "lookup_report_rows")))
@@ -1097,10 +964,9 @@ class LookupService:
                 Claim.visibility.in_(("pending_public", "public")),
                 Claim.status != "removed_by_moderation",
             )
-            # Fresh rows (a session shared across requests, as in tests, may hold old ones).
             .execution_options(populate_existing=True)
         )
-        if carrier:  # a delivery report about a company, never about an agent's number
+        if carrier:
             stmt = stmt.where(public_kind_sql())
         items: list[_ReportClaim] = []
         for claim, listed, category, set_by in (await self.s.execute(stmt)).all():
@@ -1110,7 +976,7 @@ class LookupService:
                 and claim.visibility == "pending_public"
                 and claim.status == "submitted"
             ):
-                state = "under_review"  # an old row: counted as under review
+                state = "under_review"
             if state is not None:
                 items.append(_ReportClaim(claim, state, bool(listed), category, set_by))
         items.sort(key=lambda i: (i.claim.incident_date, i.claim.created_at), reverse=True)
@@ -1128,9 +994,8 @@ class LookupService:
         return rows, _timeline(items, store, limit)
 
     async def _same_account_profiles(self, profile: Profile) -> list[Profile]:
-        """Profiles linked by an active same_account edge (renames), this one included."""
         seen, frontier = {profile.identifier_id}, [profile.identifier_id]
-        for _ in range(10):  # a handful of renames at most
+        for _ in range(10):
             if not frontier:
                 break
             rows = await self.s.execute(
@@ -1171,7 +1036,6 @@ class LookupService:
         await self.s.flush()
 
 
-# After LookupService on purpose: commerce_facts imports modules that import lookup.
 from app.services.carrier_stats import CarrierStats, carrier_stats  # noqa: E402
 from app.services.commerce_facts import (  # noqa: E402
     BuyerCommerce,

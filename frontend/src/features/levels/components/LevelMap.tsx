@@ -9,19 +9,9 @@ import { LevelList } from "./LevelList";
 import { OwnerBadgeLine } from "./OwnerBadgeLine";
 
 export interface LevelMapProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
-  /**
-   * Tier of the last scan (`SideOut.tier`, e.g. `"corroborated"`): its dot
-   * breathes and carries the "résultat du scan" tag. Unknown codes and
-   * `null` highlight nothing.
-   */
   currentTier?: string | null;
 }
 
-/**
- * The level map block of the landing page: the owner-badge line, then the
- * outlined box with the map (horizontal from 768 px, a vertical list under)
- * and the four legend lines.
- */
 export function LevelMap({ currentTier = null, className, ...rest }: LevelMapProps) {
   const resultCode = resolveLevelTier(currentTier)?.code ?? null;
 

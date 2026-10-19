@@ -11,7 +11,6 @@ import { hoursBetween, nameIn, RELATED_MAX } from "../data";
 import type { FactsProps } from "./CaseFacts";
 import { CARD, Fact, IdLine, LABEL, PersonLink, useNoteText, useNow, When } from "./parts";
 
-/** Sent, due, first answer (and after how long), last message, handled, who has it. */
 export function TimingFacts({ ticket }: FactsProps) {
   const t = useTranslations("modTickets.facts.timing");
   const format = useFormatter();
@@ -70,7 +69,6 @@ export function TimingFacts({ ticket }: FactsProps) {
   );
 }
 
-/** Every status step the API keeps: which status, who moved it, when, the internal note. */
 export function HistoryFacts({ ticket, statuses }: FactsProps) {
   const t = useTranslations("modTickets.facts.history");
   const locale = useLocale();
@@ -126,7 +124,6 @@ export function HistoryFacts({ ticket, statuses }: FactsProps) {
   );
 }
 
-/** Other tickets of the same author, and about the same thing, among the rows already loaded. */
 export function RelatedFacts({ ticket, queue, onOpen }: FactsProps) {
   const t = useTranslations("modTickets.facts.related");
   const others = queue.filter((r) => r.id !== ticket.id);
@@ -198,7 +195,6 @@ function Group({
   );
 }
 
-/** The ids, short, with their copy buttons. */
 export function IdFacts({ ticket }: FactsProps) {
   const t = useTranslations("modTickets.facts.ids");
   return (

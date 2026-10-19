@@ -1,10 +1,3 @@
-"""The community, saved things and "who looked" parts of "Mes données": her posts and comments
-(in communities and under products), what she saved and follows with her lists, notes and saved
-searches, and the log of who looked at her record.
-
-Her own words and choices only. What she deleted herself is not listed again.
-"""
-
 import uuid
 from typing import Any
 
@@ -36,9 +29,6 @@ async def files(ctx: ExportContext) -> dict[str, Any]:
         "saved.json": await _saved(ctx),
         "who_looked.json": await _who_looked(ctx),
     }
-
-
-# ---------- what she wrote ----------
 
 
 async def _posts(ctx: ExportContext) -> list[dict[str, Any]]:
@@ -136,9 +126,6 @@ async def _product_names(ctx: ExportContext, ids: set[uuid.UUID]) -> dict[uuid.U
     )
 
 
-# ---------- what she saved and follows ----------
-
-
 async def _saved(ctx: ExportContext) -> dict[str, Any]:
     uid = ctx.user.id
     lists = await ctx.entities(
@@ -166,7 +153,7 @@ async def _saved(ctx: ExportContext) -> dict[str, Any]:
     for target_type, target_id, at in saves:
         d = by_target.pop((target_type, target_id), None)
         items.append(_item(target_type, labels.get(target_id), at, d, list_names))
-    for (target_type, target_id), d in by_target.items():  # a saved dispute / store has no save row
+    for (target_type, target_id), d in by_target.items():
         items.append(_item(target_type, labels.get(target_id), d.created_at, d, list_names))
     searches = await ctx.entities(
         "saved.json",
@@ -208,8 +195,6 @@ def _item(target_type: str, label: str | None, at, d: SavedDetail | None, list_n
 
 
 async def _labels(ctx: ExportContext, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
-    """A public name for what she saved: a post's title, a product's name, a dispute's case
-    number, a store's public name."""
     out: dict[uuid.UUID, str] = {}
     if not ids:
         return out
@@ -305,11 +290,7 @@ async def _product_alerts(ctx: ExportContext) -> list[dict[str, Any]]:
     ]
 
 
-# ---------- who looked ----------
-
-
 async def _who_looked(ctx: ExportContext) -> list[dict[str, Any]]:
-    """The log of her record, as "Qui a regardé" shows it: the store, the day, and why."""
     service = RecordService(ctx.s, ctx.crypto)
     out: list[dict[str, Any]] = []
     cursor: str | None = None

@@ -1,13 +1,3 @@
-"""A moderator checks the photos of reviews (REV-1).
-
-A buyer's photo on a review is public only once a moderator checked its masking (names, phone
-numbers, addresses and faces hidden). The queue lists the photos not checked yet, oldest review
-first, with the masking proposals the automatic media check already made (phone numbers and faces,
-as boxes). The moderator shows a photo, or hides it with a written reason (a hidden photo never
-shows, and the buyer is told). A decision is final and audited; nobody checks the photos of their
-own review.
-"""
-
 import uuid
 from typing import Any
 
@@ -28,9 +18,8 @@ from app.services.market_orders.common import store_lines
 from app.services.permissions import is_staff
 from app.services.reviews.shape import photo_state
 
-# A photo is waiting when it is neither checked nor hidden: `hidden` is always written.
 WAITING = "$[*] ? (@.checked == false && @.hidden == false)"
-KIND_PHOTO_HIDDEN = "review.photo_hidden"  # the buyer: a moderator hid a photo of your review
+KIND_PHOTO_HIDDEN = "review.photo_hidden"
 
 
 def _waiting_sql():
@@ -43,7 +32,6 @@ class ReviewPhotoChecks:
         self.pres = presenter
 
     async def queue(self, limit: int = 50) -> list[ReviewPhotoItemOut]:
-        """The photos waiting for a check, the oldest review first (one row per photo)."""
         ratings = list(
             await self.s.scalars(
                 select(StoreRating)
@@ -94,7 +82,6 @@ class ReviewPhotoChecks:
                         stars=r.stars,
                         text=r.comment,
                         written_at=r.created_at,
-                        # sent for checking with its review: photos are never added later
                         waiting_since=r.created_at,
                         url=m.url,
                         thumb_url=m.thumb_url,
@@ -113,7 +100,6 @@ class ReviewPhotoChecks:
         decision: str,
         reason: str | None,
     ) -> dict[str, Any]:
-        """Shows a photo (public from now on) or hides it for good (a written reason)."""
         if not is_staff(mod):
             raise ForbiddenError("not allowed")
         reason = (reason or "").strip() or None
@@ -139,7 +125,6 @@ class ReviewPhotoChecks:
             "decided_by": str(mod.id),
             "reason": None if shown else reason,
         }
-        # a new list: the column is replaced as a whole
         rating.photos = [decided if p is photo else p for p in rating.photos]
         audit(
             self.s,
@@ -157,7 +142,6 @@ class ReviewPhotoChecks:
                 {
                     "rating_id": str(rating.id),
                     "media_id": str(media_id),
-                    # her order, when the review has one: the notice opens it (push/links.py)
                     **({"order_id": str(rating.order_id)} if rating.order_id else {}),
                 },
             )

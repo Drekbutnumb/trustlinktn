@@ -1,11 +1,3 @@
-/**
- * The proof viewer's phone touch (app only: the website's viewer has prev / next and "Comparer
- * avec"): pinch or double tap to zoom into a proof, drag to move around the zoomed proof, swipe
- * sideways to the previous / next proof. The frame stays still and clips; only its content moves.
- * Reduced motion: no animation, the proof jumps to its place and does not follow a swipe.
- *
- * The parent gives the frame a `key` per proof (and per version), so a new proof starts unzoomed.
- */
 import { useMemo, useState, type ReactNode } from "react";
 import {
   Pressable,
@@ -41,13 +33,9 @@ export function ZoomFrame({
   style,
   testID,
 }: {
-  /** What zooms (the proof's picture). */
   children: ReactNode;
-  /** What stays put over the frame (the P{n} and "masqué" badges). */
   overlay?: ReactNode;
-  /** A sideways swipe on the unzoomed proof: 1 the next proof, -1 the previous one. */
   onSwipe?: (step: 1 | -1) => void;
-  /** The proof's accessible name (the picture's alt). */
   label: string;
   hint: string;
   resetLabel: string;
@@ -65,7 +53,6 @@ export function ZoomFrame({
   const scale = useSharedValue(1);
   const panX = useSharedValue(0);
   const panY = useSharedValue(0);
-  // where the running gesture started
   const startScale = useSharedValue(1);
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
@@ -73,7 +60,6 @@ export function ZoomFrame({
   const focalY = useSharedValue(0);
   const [zoomed, setZoomed] = useState(false);
 
-  // The pan does two jobs: it moves a zoomed proof, it swipes an unzoomed one.
   useAnimatedReaction(
     () => isZoomed(scale.get()),
     (now, before) => {
@@ -132,7 +118,6 @@ export function ZoomFrame({
       : Gesture.Pan()
           .enabled(onSwipe !== undefined)
           .maxPointers(1)
-          // sideways only: an up / down drag still scrolls the sheet
           .activeOffsetX([-12, 12])
           .failOffsetY([-12, 12])
           .onUpdate((e) => {
@@ -197,7 +182,6 @@ export function ZoomFrame({
   };
 
   return (
-    // A sheet is a modal: on Android it needs its own root for the gestures.
     <GestureHandlerRootView style={[{ overflow: "hidden" }, style]}>
       <GestureDetector gesture={gesture}>
         <View
@@ -210,7 +194,6 @@ export function ZoomFrame({
           accessibilityHint={hint}
           style={{ flex: 1 }}
         >
-          {/* The touches land on the frame (in the browser, a drag would otherwise pick up the picture). */}
           <Animated.View
             style={[
               { flex: 1, alignItems: "center", justifyContent: "center", pointerEvents: "none" },

@@ -1,5 +1,3 @@
-"""Lookup only: you must know the store link or number. Nothing here lists people."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -42,18 +40,13 @@ class PhoneLookupIn(BaseModel):
 
 class SideOut(BaseModel):
     under_review: int
-    # Under review: count + type only (no details, no verdict).
     under_review_by_type: dict[str, int]
-    # Published after automatic evidence checks, waiting for a moderator's final
-    # review: count + type only (not counted as reviewed).
     under_final_review: int = 0
     under_final_review_by_type: dict[str, int] = {}
     reviewed_total: int
     by_type: dict[str, int]
     by_status: dict[str, int]
     by_outcome: dict[str, int]
-    # no_reports | under_review | under_final_review | resolved | disputed |
-    # single_report | multiple_reports | corroborated
     tier: str
 
     @classmethod
@@ -70,14 +63,13 @@ class BuyerReportItemOut(BaseModel):
 
 
 class BuyerReportOut(BaseModel):
-    reported: bool  # false = not found
+    reported: bool
     total: int
     distinct_stores: int
     items: list[BuyerReportItemOut]
     tier: str
-    orders_delivered_confirmed: int  # positive history: delivered + confirmed by the buyer
+    orders_delivered_confirmed: int
     stores_delivered: int
-    # Shown on screen with the result; traces leaked screenshots back to the store.
     watermark: str
 
     @classmethod
@@ -95,7 +87,7 @@ class BuyerReportOut(BaseModel):
 
 
 class AgentReportItemOut(BaseModel):
-    month: str  # YYYY-MM
+    month: str
     type: str
     status: str
     outcome: str | None
@@ -105,12 +97,12 @@ class AgentReportItemOut(BaseModel):
 class AgentReportOut(BaseModel):
     """Private report for verified stores about a number as a delivery agent."""
 
-    reported: bool  # false = not found
+    reported: bool
     total: int
-    distinct_reporters: int  # buyers and stores, never who
+    distinct_reporters: int
     items: list[AgentReportItemOut]
     tier: str
-    watermark: str  # same code as the buyer report of this lookup (logged)
+    watermark: str
 
     @classmethod
     def of(cls, r: BuyerReport) -> "AgentReportOut":
@@ -142,20 +134,18 @@ class OtherStoreOut(BaseModel):
 class PhotoExampleOut(BaseModel):
     """One photo of this store also seen elsewhere: our copy of both photos."""
 
-    match: str  # identical | same_photo | similar
-    photo_url: str | None = None  # this store's photo (short-lived link)
-    other_photo_url: str | None = None  # the earlier copy
+    match: str
+    photo_url: str | None = None
+    other_photo_url: str | None = None
     other_store: OtherStoreOut | None = None
-    other_first_seen: str | None = None  # ISO date
+    other_first_seen: str | None = None
 
 
 class PhotosOut(BaseModel):
-    photos_indexed: int  # store photos we have seen and fingerprinted
-    # of those, how many another store registered as its original no later than we
-    # first saw it here (the first store to register a photo is never counted)
+    photos_indexed: int
     also_on_other_stores: int
-    originals_registered: int  # photos this store registered as its own originals
-    examples: list[PhotoExampleOut] = []  # a few of those photos, side by side
+    originals_registered: int
+    examples: list[PhotoExampleOut] = []
 
     @classmethod
     def of(cls, p: PhotoFacts) -> "PhotosOut":
@@ -170,25 +160,17 @@ class PhotosOut(BaseModel):
 class StoreFactsOut(BaseModel):
     """Public fact sheet of a store. Facts only, never a verdict."""
 
-    owner_verified: bool  # badge "Owner verified" (never "trusted")
-    # How it was verified: "social" (a code on its page elsewhere, re-checked every 90 days)
-    # | "native" (a store born on TrustLinkTN, by its owner's e-mail). null = not verified.
+    owner_verified: bool
     verification_kind: Literal["social", "native"] | None = None
     verified_since: datetime | None
-    first_seen: datetime | None  # first time TrustLinkTN saw this store
+    first_seen: datetime | None
     current_handle: str | None
-    previous_handles: list[str]  # name-change history, oldest first
+    previous_handles: list[str]
     name_changes: int
-    # The store's public business number, in full ("+216 22 123 456"), SMS-confirmed
-    # by the verified owner. Never the owner's own phone. null = none published.
     business_phone: str | None
-    # Response record, on reviewed claims filed by buyers.
     reviewed_claims: int
-    answered: int  # the store replied in the thread
-    settled: int  # resolved by agreement
-    # The store as TrustLinkTN names it: its page, the follow button (`PUT /stores/{profile_id}/
-    # follow`, verified stores only), the title of the report. Both are null until the store has
-    # something public (like `first_seen`): they would reveal a store that only has a private claim.
+    answered: int
+    settled: int
     profile_id: uuid.UUID | None = None
     name: str | None = Field(
         default=None, description="the name the public disputes show: its own, else its handle"
@@ -269,10 +251,8 @@ class SinceLastCheckOut(BaseModel):
 
 
 class RatingsOut(BaseModel):
-    count: int  # every published rating, of either shape
-    # 1-5 per criterion, over the ratings of the older four-criteria shape (null when none)
+    count: int
     averages: dict[str, float] | None
-    # the one mark of every rating: a review's stars, the four criteria's mean of an older rating
     average: float | None
 
 
@@ -286,11 +266,11 @@ class CommerceOut(BaseModel):
 
 
 class CarrierStatsOut(BaseModel):
-    orders: int  # orders handed to this company by verified stores
+    orders: int
     delivered: int
     refused: int
     returned: int
-    delivered_rate: float | None  # null until enough orders
+    delivered_rate: float | None
     avg_days_to_deliver: float | None
     enough_data: bool
 
@@ -348,36 +328,20 @@ class LookupOut(BaseModel):
     kind: str
     display: str
     claims_by_buyers: SideOut
-    # Claims filed by stores about this number as a buyer.
-    # Facts: only for the number's owner and staff. null = not allowed to see.
     claims_by_sellers: SideOut | None
-    # Verified stores checking a buyer's full number. null = not applicable.
     buyer_report: BuyerReportOut | None
     is_self: bool
     photos: PhotosOut | None
     commerce: CommerceOut | None
-    # Delivery: claims against the company (carrier lookups), or against this number
-    # as a delivery agent (the agent / staff: facts; verified stores: report).
     claims_as_delivery: SideOut | None = None
     delivery_agent_report: AgentReportOut | None = None
     delivery_stats: CarrierStatsOut | None = None
-    # Store lookups: the store's public fact sheet. null for other lookups.
     store: StoreFactsOut | None = None
-    # True = a share / short link or a listing we couldn't match: ask for the page address
-    # (the zeros above mean "nothing matched this link", not "nothing on record").
     link_unresolved: bool = False
-    # With link_unresolved: why (null otherwise).
     unresolved: UnresolvedLinkOut | None = None
-    # A listing / share link whose public view named its seller: everything above is about that
-    # seller's page (null for any other link).
     resolved_from: ResolvedFromOut | None = None
-    # Store and delivery company lookups: the reports as rows (newest first, at most the setting
-    # `lookup_report_rows`) and the dated facts (oldest first). Always empty for a phone number
-    # (counts only).
     reports: list[ReportRowOut] = []
     timeline: list[LookupTimelineEventOut] = []
-    # Store lookups, signed in: what is new since your last check of this store. null = signed
-    # out, a first check, a store with nothing public yet, or not a store.
     since_last_check: SinceLastCheckOut | None = None
     viewer: LookupViewerOut | None = Field(
         default=None,
@@ -447,10 +411,8 @@ async def lookup_store(
     rows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a
     verdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share
     link we couldn't match: ask for the page address). Logged.
-
     Signed in (send the token): the check is kept as your last result for that store (private to
     you: `GET /me/checks`) and `since_last_check` says what changed since the one before.
-
     Errors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422
     invalid_identifier` (not a supported store link), `429 rate_limited`."""
     result = await svc.store(body.url, user=user, ip=_ip(request))
@@ -473,7 +435,6 @@ async def share_store(body: ShareIn, request: Request, session: DbSession, redis
     shareable report: one code per store, the same every time. The page behind it is the
     neutral preview (`GET /public/checks/{code}`): no evidence, no person. Only stores can be
     shared.
-
     Errors: `400 not_a_store` (a phone number, a wallet or a WhatsApp link: a number can never
     be shared), `404 store_unknown` (unknown, or nothing public on this store yet), `422
     invalid_identifier`, `429 rate_limited`."""
@@ -492,7 +453,6 @@ async def lookup_phone(
     facts for the number's owner (`is_self`) and staff; verified stores get the private
     `buyer_report` / `delivery_agent_report` (reviewed claims only, watermarked, logged);
     everyone else: null. Unknown number = all zeros.
-
     Errors: `401 unauthorized`, `403 account_inactive`, `403 lookups_suspended`, `422
     invalid_identifier` (not a phone number), `429 rate_limited`."""
     result = await svc.phone(body.phone, user=user, ip=_ip(request))
@@ -505,7 +465,6 @@ async def lookup_carrier(body: CarrierLookupIn, request: Request, svc: Service) 
     """Public, no sign-in (rate-limited per IP). Claims against a delivery company
     (`claims_as_delivery`) + its delivery stats from real orders (`delivery_stats`).
     Companies only: individual delivery agents are never public. Codes: `listCarriers`.
-
     Errors: `404 not_found` (unknown or inactive company), `429 rate_limited`."""
     result = await svc.carrier(body.carrier, user=None, ip=_ip(request))
     await svc.s.commit()
@@ -516,7 +475,7 @@ class CarrierOut(BaseModel):
     code: str
     name: str
     website: str | None
-    claims: SideOut  # claims filed against the company
+    claims: SideOut
     stats: CarrierStatsOut
 
     @classmethod
@@ -535,6 +494,5 @@ async def list_carriers(svc: Service) -> list[CarrierOut]:
     """Public, no sign-in. Every active delivery company with the facts on claims
     against it and its delivery stats. Companies only: individual delivery agents are
     never listed or public.
-
     Errors: none specific."""
     return [CarrierOut.of(c) for c in await svc.carriers()]

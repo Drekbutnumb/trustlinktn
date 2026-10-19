@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * "Vérifier" (docs/design/verify-desktop.dc.html, build map section 4): open to guests; a store's
- * report is public (`?q=<store link>` opens it), a number's report needs an account.
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

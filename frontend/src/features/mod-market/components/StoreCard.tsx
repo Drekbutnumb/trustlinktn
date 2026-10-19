@@ -11,11 +11,6 @@ import { getStorePage, storeSlug, type StorePage } from "../api";
 import { initials, platformName, storeState } from "../data";
 import { TierChip, When } from "./parts";
 
-/**
- * A store as the Marché shows it: its name (a link to its page when it has one), how it was
- * verified ("Vérifiée" by a code elsewhere, "Vérifiée sur TrustLinkTN" when born here), its
- * evidence tier and its public numbers.
- */
 export function StoreCard({
   name,
   slug,
@@ -71,10 +66,6 @@ export function StoreCard({
   );
 }
 
-/**
- * The store of a product in review: the review only gives its profile, so its short name and its
- * page are asked (public calls); a store without a page shows what the review gives.
- */
 export function ReviewStore({
   store,
 }: {

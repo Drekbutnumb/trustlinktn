@@ -1,11 +1,3 @@
-"""A store page to test against (section 8a, SPG-1…6): an open verified store with its details and
-delivery (tests/db/market_world.py), products, finished orders, ratings, posts and a public dispute.
-
-Rows are written directly where the real flow is not what a test is about (a finished order, a
-rating, a post); a public dispute goes through the real claim flow and a moderator's approval, since
-what the public sees is the one projection of section 2. People and stores are invented.
-"""
-
 import itertools
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -53,9 +45,6 @@ async def finished_order(
     not_received: bool = False,
     **fields,
 ) -> Order:
-    """An order of the shop the buyer received: delivered, `buyer_received_at` `received_ago` ago.
-    `took_ago`: when the store took it (default: two days before the parcel arrived).
-    `as_pictured` is the buyer's answer; `shown`: both sides' answers show (`outcome_shown_at`)."""
     now = datetime.now(UTC)
     received = now - received_ago
     took = now - took_ago if took_ago is not None else received - timedelta(days=2)
@@ -113,8 +102,6 @@ async def rate(
     reply: str | None = None,
     **fields,
 ) -> StoreRating:
-    """A rating of the shop (the four criteria in this order: matches_photos, delivery_time,
-    communication, packaging)."""
     a, b, c, d = marks
     rating = StoreRating(
         profile_id=shop.profile.id,
@@ -155,7 +142,6 @@ async def make_post(
     status: str = "visible",
     **fields,
 ) -> Post:
-    """A post (as the shop when `shop` is given: a store post)."""
     post = Post(
         community_id=comm.id,
         author_user_id=author_id,
@@ -217,8 +203,6 @@ async def public_dispute(
     reply: bool = False,
     reporter: tuple[dict[str, str], uuid.UUID] | None = None,
 ) -> dict:
-    """A public dispute about the shop: a new buyer files it, a moderator approves it (verified,
-    public, with a case number); with `reply`, the store answers in the thread."""
     headers, user_id = reporter or await buyer(session, signup, age_days=40)
     ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
     r = await api.post(

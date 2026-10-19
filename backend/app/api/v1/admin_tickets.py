@@ -1,13 +1,3 @@
-"""The moderators' side of tickets (build map section 7b, TKT-1): the queue, one ticket in full,
-answers, status, who has it, and removing a message of an order conversation (only through a ticket
-about it). Moderators and admins only. Shapes: `ticket_schemas.py`. Logic:
-`app/services/tickets/staff.py`.
-
-A ticket in full shows the author to staff (nickname, never a phone number) and is never shown to
-the reported side. Staff read a conversation only through a ticket about one of its messages, and
-every such reading is audited.
-"""
-
 import uuid
 from typing import Annotated, Literal
 
@@ -65,7 +55,6 @@ async def list_tickets_for_staff(
     """Open tickets first, oldest first, then the handled ones. `due_at` = created +
     `ticket_answer_hours` (48); `overdue` = still open, no answer yet, past it. `counts` cover the
     whole queue, whatever the filters.
-
     Errors: `422 invalid_status`, `422 invalid_cursor`."""
     return await svc.queue(
         staff, status=status, subject=subject, assigned=assigned, cursor=cursor, limit=limit
@@ -80,7 +69,6 @@ async def get_ticket_for_staff(
     short-lived links: each opening is audited), the community report filed with it, the thread
     and the status history. For a ticket about a message, that conversation's stream: the only way
     staff reads one (audited).
-
     Errors: `404 not_found`, `403 conflict_of_interest` (you wrote the ticket, or you are a side of
     that conversation)."""
     out = await svc.detail(staff, ticket_id)
@@ -99,7 +87,6 @@ async def answer_ticket_as_staff(
 ) -> TicketMessageOut:
     """Writes in the ticket's thread and tells the author (`ticket.answered {ticket_id}`). A first
     answer moves "received" to "in progress".
-
     Errors: `404 not_found`, `403 conflict_of_interest`, `422 body_invalid`."""
     out = await svc.answer(staff, ticket_id, body.body)
     await session.commit()
@@ -116,7 +103,6 @@ async def set_ticket_status_as_staff(
     (`ticket.status {ticket_id, status}`); a status that is not open sets `handled_at`, an open one
     clears it. The same status again changes nothing (`changed: false`, nobody is told). The
     optional `note` stays in the history staff see.
-
     Errors: `404 not_found`, `403 conflict_of_interest`, `422 invalid_status`."""
     out = await svc.set_status(staff, ticket_id, body.status, body.note)
     await session.commit()
@@ -135,7 +121,6 @@ async def assign_ticket_as_staff(
 ) -> StaffAssignOut:
     """No body (or `{}`): you take the ticket. `assignee_id`: another active moderator or admin.
     `release: true`: nobody has it any more.
-
     Errors: `404 not_found`, `403 conflict_of_interest`, `422 invalid_assignee`."""
     body = body or StaffAssignIn()
     out = await svc.assign(staff, ticket_id, body.assignee_id, body.release)
@@ -154,7 +139,6 @@ async def remove_conversation_message_as_staff(
     """Soft removal (the text stays for staff): both sides then read "retiré par un modérateur".
     Only through a ticket about that message; a written reason is required and goes to the audit
     log.
-
     Errors: `404 not_found` (unknown, or no ticket is about it), `403 conflict_of_interest` (you
     are a side of that conversation), `409 already_removed`, `422 reason_required`."""
     out = await svc.remove_message(staff, message_id, body.reason)

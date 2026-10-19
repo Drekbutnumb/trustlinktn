@@ -1,17 +1,8 @@
-"""Request and response models of the account and its security (build map 8b, ACC-3 and ACC-6).
-
-Everything here is the signed-in person's own: her full name, e-mail and phone are private (herself
-and staff), so they appear only in her own settings. No token, hash or address of a device is ever
-in a response: a device is named by browser and system.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
-
-# ---------- the settings page ----------
 
 
 class SettingsProtectionOut(BaseModel):
@@ -56,9 +47,6 @@ class MySettingsPatchIn(BaseModel):
     )
 
 
-# ---------- e-mail ----------
-
-
 class EmailChangeStartIn(BaseModel):
     email: str = Field(min_length=3, max_length=254, description="the new address")
 
@@ -76,7 +64,7 @@ class EmailChangeConfirmIn(BaseModel):
     code: str | None = Field(
         default=None,
         min_length=6,
-        max_length=12,  # digits of any script, spaces allowed: the service reads them as one
+        max_length=12,
         description="the 6-digit code of the e-mail",
         examples=["482913"],
     )
@@ -95,9 +83,6 @@ class EmailChangeConfirmOut(BaseModel):
         description="the account's store born on TrustLinkTN is verified (by this confirmation, "
         "or before)"
     )
-
-
-# ---------- phone ----------
 
 
 class PhoneChangeStartIn(BaseModel):
@@ -123,9 +108,6 @@ class PhoneChangeVerifyOut(BaseModel):
     phone: str = Field(description="the new number, E.164: now the account's")
 
 
-# ---------- password ----------
-
-
 class PasswordChangeIn(BaseModel):
     current: str | None = Field(
         default=None,
@@ -138,9 +120,6 @@ class PasswordChangeIn(BaseModel):
 class PasswordChangeOut(BaseModel):
     changed: bool = True
     other_sessions_revoked: int = Field(description="devices signed out by the change")
-
-
-# ---------- sessions and the sign-in alert ----------
 
 
 class SessionDeviceOut(BaseModel):

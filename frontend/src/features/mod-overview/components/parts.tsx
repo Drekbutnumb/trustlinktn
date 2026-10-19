@@ -22,7 +22,6 @@ import {
   WATCHER_KINDS,
 } from "../data";
 
-/** A small red count (the band's alerts, "en retard"): red is for counts and what is late. */
 export function RedPill({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red px-[6px] font-mono text-[10.5px] font-bold whitespace-nowrap text-on-red">
@@ -31,10 +30,6 @@ export function RedPill({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * The empty state of the moderator pages (as on "Réclamations"): the viewfinder corners, a 24 px
- * title, one sentence, the red "open the oldest ↵" when there is one, the keys of the list.
- */
 export function EmptyCase({
   icon,
   title,
@@ -92,7 +87,6 @@ export function EmptyCase({
   );
 }
 
-/** A part's heading: the tinted dot, the small mono capitals, a count, the hairline. */
 export function SectionHead({
   id,
   label,
@@ -125,7 +119,6 @@ export function SectionHead({
   );
 }
 
-/** How long something waits, amber then red after the queue's thresholds (data.ts). */
 export function AgeChip({
   at,
   now,
@@ -137,7 +130,6 @@ export function AgeChip({
   now: number;
   warnH: number;
   lateH: number;
-  /** Waits on a member, not on staff: no colour. */
   neutral?: boolean;
 }) {
   const t = useTranslations("modOverview.age");
@@ -162,7 +154,6 @@ export function AgeChip({
   );
 }
 
-/** An id, short in mono, with a button that copies it whole. */
 export function CopyId({ id, className }: { id: string; className?: string }) {
   const t = useTranslations("modOverview");
   const copy = async () => {
@@ -191,7 +182,6 @@ export function CopyId({ id, className }: { id: string; className?: string }) {
   );
 }
 
-/** One line of an API error: 403 = "réservé aux administrateurs", a known code, else ours. */
 export function ErrorLine({ error, className }: { error: ApiError; className?: string }) {
   const t = useTranslations("modOverview");
   const errors = useTranslations("errors.codes");
@@ -213,7 +203,6 @@ export function ErrorLine({ error, className }: { error: ApiError; className?: s
   );
 }
 
-/** The title of a waiting item (an API code is read with the app's names for it). */
 export function useItemTitle(): (item: WaitingItem) => string {
   const locale = useLocale();
   const words = useLookupWords();
@@ -230,7 +219,6 @@ export function useItemTitle(): (item: WaitingItem) => string {
   };
 }
 
-/** A second line: the API's text, or one of the page's sentences with the API's values. */
 export function LineText({ line }: { line: Line | null | undefined }) {
   const t = useTranslations("modOverview.sub");
   const locale = useLocale();
@@ -239,7 +227,6 @@ export function LineText({ line }: { line: Line | null | undefined }) {
   return <>{t(line.msg, line.values as never)}</>;
 }
 
-/** The extra links of an item (its claim, the account, the public page…). */
 export function ItemLinks({ item }: { item: WaitingItem }) {
   const t = useTranslations("modOverview.links");
   if (!item.links?.length) return null;

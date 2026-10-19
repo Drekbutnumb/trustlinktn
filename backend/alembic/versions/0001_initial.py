@@ -1,12 +1,3 @@
-"""initial: enable extensions
-
-Revision ID: 0001
-Revises:
-Create Date: 2026-09-28
-
-vector   -> embeddings / similarity search (AI, near-duplicate claims)
-pgcrypto -> crypto helpers (digest, gen_random_bytes)
-"""
 
 from collections.abc import Sequence
 

@@ -10,10 +10,6 @@ import { cn, focusRing } from "@/lib/utils";
 import type { AccountInfo } from "./AccountButton";
 import { hrefFor, isCurrent, tabsFor, type FrameAudience } from "../data";
 
-/**
- * The phone's bottom bar under 640px (home-desktop `.hm-tabbar`): Accueil, Vérifier, Réclamer,
- * Communautés, Profil; the left menu is hidden there.
- */
 export function AppTabBar({
   audience,
   account,

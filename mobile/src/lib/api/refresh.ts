@@ -1,9 +1,3 @@
-/**
- * The phone's session refresh. Same contract as the website's (frontend/src/lib/api/refresh.ts:
- * one request at a time, a superseded token is retried once, 401/403 = signed out, anything else
- * is not known to end the session), but the refresh token travels in the body and lives in the
- * phone's encrypted store instead of an httpOnly cookie.
- */
 import { authStore, type AuthStore } from "@/lib/auth/session";
 import { apiOrigin } from "@/lib/config";
 import { getItem, KEYS, removeItem, setItem } from "@/lib/storage";
@@ -15,7 +9,6 @@ export type TokenOut = components["schemas"]["TokenOut"];
 
 export const REFRESH_PATH = "/api/v1/auth/refresh";
 export const CLIENT_TYPE_HEADER = "X-Client-Type";
-/** Not "web": the API answers with the refresh token in the body. */
 export const CLIENT_TYPE_APP = "app";
 
 export function storedRefreshToken(): string | null {
@@ -73,7 +66,6 @@ async function refreshOnce(opts: Required<RefreshOptions>): Promise<TokenOut | n
       opts.store.markSignedOut();
       return null;
     }
-    // 5xx / 429 / anything else: the session is not known to be gone.
     throw error;
   }
   return null;

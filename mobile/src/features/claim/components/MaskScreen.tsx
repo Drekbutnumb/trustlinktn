@@ -23,17 +23,9 @@ type Drag =
   | { kind: "draw"; x0: number; y0: number; px: number; py: number }
   | { kind: "move"; i: number; px: number; py: number; box: Box };
 
-/** The picture takes at most this share of the screen's height (the controls stay in view). */
 const MAX_HEIGHT = 0.56;
 const pct = (v: number): `${number}%` => `${Math.round(v * 100000) / 1000}%`;
 
-/**
- * "MASQUER · P2" (drawing claim-desktop, state "masking"; the website's MaskEditor) on the phone,
- * in place of the form: the screenshot itself, the proposed zones as toggles (a tap hides or shows
- * one), "Tout masquer", zones drawn with a finger (then dragged, or removed with ×), the count,
- * "Terminé". Saved as the reporter's masks: a proposal a moderator checks before any copy is public;
- * the original is never touched. Android's back saves and goes back, as the website's Escape.
- */
 export function MaskScreen({
   proof,
   n,
@@ -43,7 +35,6 @@ export function MaskScreen({
   proof: Proof;
   n: number;
   isPrivate: boolean;
-  /** Saves the zones and goes back to the form. */
   onDone: (boxes: Box[]) => Promise<void>;
 }) {
   const t = useTranslations("claim.mask");
@@ -53,7 +44,6 @@ export function MaskScreen({
   const [remote, setRemote] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [loaded, setLoaded] = useState<{ w: number; h: number } | null>(null);
-  // the zones as they were when the screen opened (later proposals come in unmasked)
   const [start] = useState(() => readMasks(proof.boxes, proof.suggestions));
   const [hidden, setHidden] = useState<boolean[]>(start.hidden);
   const [drawn, setDrawn] = useState<Box[]>(start.drawn);
@@ -67,7 +57,6 @@ export function MaskScreen({
   const size = useRef({ w: 0, h: 0 });
   const drag = useRef<Drag | null>(null);
 
-  // The file: the phone's own copy, else a short-lived link to the original (yours).
   const url = remote ?? proof.uri;
   const triedRemote = useRef(false);
   const fetchRemote = useCallback(() => {
@@ -106,7 +95,6 @@ export function MaskScreen({
     finishRef.current = finish;
   });
 
-  // Android's back: saves and goes back to the form (the website's Escape).
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       void finishRef.current();
@@ -139,7 +127,6 @@ export function MaskScreen({
 
   const zoneStyle = (b: Box): ViewStyle => ({
     position: "absolute",
-    // The zones are measured on the picture itself: physical left / top, also in Arabic.
     left: pct(b.x),
     top: pct(b.y),
     width: pct(b.w),

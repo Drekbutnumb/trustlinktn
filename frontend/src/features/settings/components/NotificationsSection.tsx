@@ -23,11 +23,6 @@ type Group = {
 type Ch = Channel;
 type Body = Parameters<typeof saveNotifications>[0];
 
-/**
- * Notifications (drawing: a mixing desk, one strip per channel; quiet hours on a 24-hour dial).
- * A dispute always shows in the app: that switch is locked on. During quiet hours WhatsApp, e-mail
- * and the phone app's notifications wait until the morning; the app's bell does not.
- */
 export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const t = useTranslations("settings.notifications");
   const tn = useTranslations("settings.notifications2");
@@ -48,7 +43,6 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const groups = d.groups ?? [];
   const available = (c: Ch) => d.channels?.find((x) => x.code === c)?.available !== false;
   const quiet = d.quiet_hours ?? null;
-  // `undo`: the body that puts back what was there (offered for five seconds)
   const save = async (body: Body, undo?: Body) => {
     try {
       setData((await saveNotifications(body)) as NotificationSettings);
@@ -57,9 +51,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
       if (undo) {
         offerUndo(async () => setData((await saveNotifications(undo)) as NotificationSettings));
       }
-    } catch {
-      // the switch goes back with the next read
-    }
+    } catch {}
   };
   const flip = (g: Group, ch: Ch) => {
     if (g.locked?.includes(ch)) return;
@@ -293,7 +285,6 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   );
 }
 
-/** The 24-hour dial: the night side from `start` to `end`. */
 function Dial({ start, end }: { start: number; end: number }) {
   const r = 52;
   const c = 64;

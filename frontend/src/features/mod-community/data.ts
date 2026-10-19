@@ -1,10 +1,3 @@
-/**
- * Moderation › Communautés, as data: the parts of the section, the queue's filters, the
- * decisions (key, icon, when they apply), the ready reasons, the shortcuts and the age
- * thresholds. Adding a filter, a decision, a reason or a shortcut = one item here + its words in
- * messages/mod-community.json. The small pure helpers below are what the screens compute (tested
- * in __tests__/data.test.ts).
- */
 import type { IconName } from "@/components/ui";
 import type { components } from "@/lib/api";
 
@@ -18,8 +11,6 @@ export type Community = components["schemas"]["CommunityOut"];
 export type AnimateurRow = components["schemas"]["AnimateurRowOut"];
 export type TextCheck = components["schemas"]["TextCheckOut"];
 
-/* ---- the section's parts (segmented buttons of the frame, `?part=`) ---- */
-
 export const PARTS = ["content", "proposals", "animateurs"] as const;
 export type PartId = (typeof PARTS)[number];
 
@@ -27,12 +18,9 @@ export function partOf(value: string | null | undefined): PartId {
   return (PARTS as readonly string[]).includes(value ?? "") ? (value as PartId) : "content";
 }
 
-/* ---- reported content: filters ---- */
-
 export const CONTENT_STATUSES = ["open", "actioned", "dismissed"] as const;
 export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 
-/** Where the report comes from; `all` sends no filter. */
 export const CONTENT_SOURCES = ["all", "user", "ai", "animateur"] as const;
 export type ContentSource = (typeof CONTENT_SOURCES)[number];
 
@@ -40,15 +28,12 @@ export const TARGET_TYPES = ["all", "post", "comment"] as const;
 export type TargetFilter = (typeof TARGET_TYPES)[number];
 export type TargetType = Exclude<TargetFilter, "all">;
 
-/** The counter of `GET /moderation/content/stats` behind a source chip (open queue only). */
 export const SOURCE_COUNT: Partial<Record<ContentSource, keyof ModStats>> = {
   all: "open_items",
   user: "open_user_items",
   ai: "open_ai_items",
 };
 
-/** Words the API sends as codes (each needs its words in the messages; unknown codes fall back
- * to the API's own label or the raw code). */
 export const REASON_CODES = [
   "accusation",
   "offensive",
@@ -65,7 +50,6 @@ export const KIND_CODES = [
   "store_post",
   "comment",
 ] as const;
-/** A content's states; "author_deleted" is a removal by its own author (see shownState). */
 export const CONTENT_STATES = ["visible", "hidden", "removed", "author_deleted"] as const;
 export const HIDDEN_BY = ["reports", "animateur", "moderator"] as const;
 export const REPORT_SOURCES = ["user", "ai", "animateur"] as const;
@@ -80,18 +64,12 @@ export function isKnown<T extends string>(list: readonly T[], code: string | nul
   return (list as readonly string[]).includes(code ?? "");
 }
 
-/* ---- reported content: decisions ---- */
-
 export interface DecisionDef<Id extends string = string> {
   id: Id;
-  /** The keyboard key (lowercase), shown with <Kbd>. */
   key: string;
   icon: IconName;
-  /** The button's look in the action bar. */
   variant: "primary" | "outline" | "secondary";
-  /** A written reason is required (the author is told). */
   needsReason: boolean;
-  /** Notifies and counts toward the author's posting pause: the dialog is an alertdialog. */
   heavy: boolean;
 }
 
@@ -109,7 +87,6 @@ export const CONTENT_DECISIONS: readonly DecisionDef<ContentDecision>[] = [
   { id: "restore", key: "u", icon: "eye", variant: "outline", needsReason: false, heavy: false },
 ];
 
-/** Ready reasons per decision: a click fills the text, the moderator edits it. */
 export const CONTENT_READY: Record<ContentDecision, readonly string[]> = {
   dismiss: ["rulesOk", "factsOnly", "notAd"],
   hide: ["phone", "label", "spam", "offTopic", "personal"],
@@ -117,7 +94,6 @@ export const CONTENT_READY: Record<ContentDecision, readonly string[]> = {
   restore: ["checked", "mistake", "fixed"],
 };
 
-/** The written reason's minimum length (the API's `reason_required` below it). */
 export const REASON_MIN = 5;
 export const REASON_MAX = 2000;
 
@@ -127,20 +103,14 @@ export function openReports(item: Pick<ModItem, "reports">): number {
 
 type RemovalFacts = Partial<Pick<ModItem, "removed_by" | "author_deleted">>;
 
-/**
- * The state to show: "author_deleted" when its author deleted it (`removed_by` "author"), a fact of
- * its own next to a moderator's removal; else the API's `status`.
- */
 export function shownState(item: Pick<ModItem, "status"> & RemovalFacts): string {
   return item.status === "removed" && item.removed_by === "author" ? "author_deleted" : item.status;
 }
 
-/** Removed by a moderator after its author had deleted it (it can't be restored). */
 export function takenOver(item: Pick<ModItem, "status"> & RemovalFacts): boolean {
   return item.status === "removed" && item.removed_by === "moderator" && !!item.author_deleted;
 }
 
-/** The decisions that apply to this content now (the API refuses the others). */
 export function decisionsFor(
   item: Pick<ModItem, "status" | "hidden_by" | "reports" | "can_decide"> & RemovalFacts,
 ): readonly DecisionDef<ContentDecision>[] {
@@ -155,16 +125,13 @@ export function decisionsFor(
           item.status === "visible" || (item.status === "hidden" && item.hidden_by !== "moderator")
         );
       case "remove":
-        // an author's own delete can still be taken over by a moderator's removal
         return item.status !== "removed" || item.removed_by === "author";
       case "restore":
-        // never what its author deleted (the API answers 409 not_restorable)
         return item.status !== "visible" && !item.author_deleted;
     }
   });
 }
 
-/** The reason told to the author: the most reported open reason, else the first reason. */
 export function mainReasonCode(item: Pick<ModItem, "reports" | "reasons">): string | null {
   const counts = new Map<string, number>();
   for (const r of item.reports)
@@ -179,8 +146,6 @@ export function mainReasonCode(item: Pick<ModItem, "reports" | "reasons">): stri
   return best ?? item.reasons[0]?.code ?? null;
 }
 
-/** One AI flag on the content, read from `content.ai_facts` (loosely typed by the API): what it
- * noticed, which model, and the photos (media ids) it cites. */
 export interface AiFlag {
   code: string;
   model: string | null;
@@ -198,12 +163,6 @@ function str(v: unknown): string | null {
   return typeof v === "string" && v ? v : null;
 }
 
-/**
- * What an AI report's note says (`ModReportOut.note_code` + `note_params`, backend community_ai.py
- * AI_NOTE_CODES): words `modCommunity.case.reports.aiNotes.<key>` (`reads_as` read by the external
- * AI has its own words: `reads_as_external`). A note without a code (a person's words, or one the
- * page does not know) shows as written.
- */
 export const AI_NOTE_CODES = [
   "reads_as",
   "photo_registered_elsewhere",
@@ -212,9 +171,7 @@ export const AI_NOTE_CODES = [
 
 export interface AiNoteWords {
   key: (typeof AI_NOTE_CODES)[number] | "reads_as_external";
-  /** The message's values: label (accusation | insult | the code), the internal model's confidence. */
   values: { label: string; confidence: number | null; count: number };
-  /** The words that drove the reading (staff only), and the store page the photos come from. */
   words: string[];
   where: string | null;
 }
@@ -266,8 +223,6 @@ export function aiFlags(facts: Record<string, unknown> | null | undefined): AiFl
   });
 }
 
-/* ---- community proposals ---- */
-
 export const PROPOSAL_STATUSES = ["pending", "accepted", "refused", "all"] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
@@ -281,8 +236,6 @@ export const PROPOSAL_READY: Record<ProposalDecision, readonly string[]> = {
   refuse: ["exists", "narrow", "people", "offTopic"],
 };
 
-/* ---- communities and their animateurs (admin) ---- */
-
 export const COMMUNITY_FILTERS = ["all", "active", "archived"] as const;
 export type CommunityFilter = (typeof COMMUNITY_FILTERS)[number];
 
@@ -292,19 +245,15 @@ export function communityFilter(c: Pick<Community, "archived">, f: CommunityFilt
 
 export type CommunityAction = "archive" | "unarchive" | "takeOff";
 
-/** The community's own decisions (archive is read-only for members, unarchive opens it again). */
 export const COMMUNITY_DECISIONS: readonly DecisionDef<"archive" | "unarchive">[] = [
   { id: "archive", key: "x", icon: "padlock", variant: "outline", needsReason: false, heavy: true },
   { id: "unarchive", key: "x", icon: "reset", variant: "outline", needsReason: false, heavy: true },
 ];
 
-/** The key that puts the cursor in "Nommer un animateur". */
 export const NAME_KEY = "n";
 
-/** Ready reasons for archiving a community (the API keeps it, optional). */
 export const ARCHIVE_READY = ["quiet", "merged", "season"] as const;
 
-/** The current animateurs first (newest named first), then the history (latest taken off first). */
 export function splitAnimateurs(rows: readonly AnimateurRow[]): {
   current: AnimateurRow[];
   past: AnimateurRow[];
@@ -317,13 +266,10 @@ export function splitAnimateurs(rows: readonly AnimateurRow[]): {
   };
 }
 
-/** A nickname as the API takes it: trimmed, without its leading "@". */
 export function cleanNickname(v: string): string {
   return v.trim().replace(/^@+/, "").trim();
 }
 
-/** A slug like the API makes it from a name: lowercase Latin letters, digits, dashes. Empty when
- * the name has no Latin letter (then the API asks for one: `slug_needed`). */
 export function slugify(name: string): string {
   return name
     .normalize("NFD")
@@ -348,8 +294,6 @@ function words(text: string): Set<string> {
   );
 }
 
-/** Existing communities whose name or slug shares a word with the proposed name (a duplicate to
- * look at before accepting). */
 export function similarCommunities<T extends Pick<Community, "name" | "slug">>(
   name: string,
   communities: readonly T[],
@@ -365,16 +309,12 @@ export function similarCommunities<T extends Pick<Community, "name" | "slug">>(
   });
 }
 
-/** The categories already in use (ready choices when accepting), in first-seen order. */
 export function categoriesOf(communities: readonly Pick<Community, "category">[]): string[] {
   const seen: string[] = [];
   for (const c of communities) if (c.category && !seen.includes(c.category)) seen.push(c.category);
   return seen;
 }
 
-/* ---- the list: keys, cursor, ages ---- */
-
-/** One reported content in the URL: `post:<uuid>` / `comment:<uuid>`. */
 export function itemKey(item: Pick<ModItem, "target_type" | "target_id">): string {
   return `${item.target_type}:${item.target_id}`;
 }
@@ -389,7 +329,6 @@ export function parseItemKey(key: string | null): { type: TargetType; id: string
   return { type, id };
 }
 
-/** J / K: the key `delta` rows away from `current` (the first row when nothing is chosen). */
 export function moveKey(
   keys: readonly string[],
   current: string | null,
@@ -401,7 +340,6 @@ export function moveKey(
   return keys[Math.min(keys.length - 1, Math.max(0, at + delta))] ?? null;
 }
 
-/** After a decision the case leaves the list: the next one opens (else the one before). */
 export function nextAfter(keys: readonly string[], current: string | null): string | null {
   if (!current) return keys[0] ?? null;
   const at = keys.indexOf(current);
@@ -409,7 +347,6 @@ export function nextAfter(keys: readonly string[], current: string | null): stri
   return keys[at + 1] ?? keys[at - 1] ?? null;
 }
 
-/** How long a case waits before its age turns amber, then red (hours). */
 export const AGE_THRESHOLDS = {
   content: { warn: 12, red: 48 },
   proposals: { warn: 72, red: 168 },
@@ -433,17 +370,13 @@ export const AGE_CLASS: Record<AgeLevel, string> = {
   red: "text-red-text",
 };
 
-/** The short form of an id (one rule for every staff page). */
 export { shortId } from "@/lib/ids";
 
-/** The search inside the loaded list (the API has no text filter here). */
 export function matches(query: string, ...fields: (string | null | undefined)[]): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   return fields.some((f) => (f ?? "").toLowerCase().includes(q));
 }
-
-/* ---- what the text check found: highlighted parts ---- */
 
 export type Mark = "phone" | "word";
 export interface Segment {
@@ -451,13 +384,10 @@ export interface Segment {
   mark?: Mark;
 }
 
-/** What the check's spans point at: phone numbers when it stopped on a number, else label words. */
 export function spanMark(check: Pick<TextCheck, "blocked_code"> | null): Mark {
   return check?.blocked_code === "phone_number_not_allowed" ? "phone" : "word";
 }
 
-/** Cut `text` into plain parts and marked parts: the check's spans (`mark` says what they are)
- * and every place a label word appears (case-insensitive). Overlaps keep the first mark. */
 export function markText(
   text: string,
   spans: readonly { start: number; end: number }[],
@@ -487,8 +417,6 @@ export function markText(
   return out;
 }
 
-/** The part of `segments` between two offsets of the whole text (the title, then the body, of
- * one checked text). */
 export function sliceSegments(segments: readonly Segment[], start: number, end: number): Segment[] {
   const out: Segment[] = [];
   let pos = 0;
@@ -501,7 +429,6 @@ export function sliceSegments(segments: readonly Segment[], start: number, end: 
   return out;
 }
 
-/** The text sent to the check: a post's title and body on two lines, a comment's body. */
 export function checkedText(item: Pick<ModItem, "target_type" | "content">): {
   text: string;
   titleEnd: number;
@@ -512,8 +439,6 @@ export function checkedText(item: Pick<ModItem, "target_type" | "content">): {
     titleEnd: item.content.title.length,
   };
 }
-
-/* ---- shortcuts (the legend under each list) ---- */
 
 export const NAV_SHORTCUTS = [
   { keys: ["J"], id: "next" },

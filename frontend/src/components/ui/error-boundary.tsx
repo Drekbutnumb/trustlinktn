@@ -8,36 +8,16 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { EmptyState, type EmptyStateProps } from "./empty-state";
 
-/**
- * ErrorBoundary — catches a render error below it and shows a fallback instead of
- * unmounting the whole page (a console widget, a feed, the assistant panel).
- * Route-level errors are handled by `src/app/[locale]/error.tsx` (Next's own
- * boundary); this one is for smaller islands.
- *
- *   <ErrorBoundary
- *     fallback={({ reset }) => (
- *       <ErrorFallback title={t("errors.generic.title")} text={t("errors.generic.text")}
- *                      retryLabel={t("common.actions.retry")} onRetry={reset} />
- *     )}
- *     resetKeys={[storeUrl]}
- *   >
- *     <ScanConsole />
- *   </ErrorBoundary>
- */
 export interface ErrorFallbackRenderProps {
   error: Error;
-  /** Clears the error and renders the children again. */
   reset: () => void;
 }
 
 export interface ErrorBoundaryProps {
   children?: React.ReactNode;
   fallback: React.ReactNode | ((props: ErrorFallbackRenderProps) => React.ReactNode);
-  /** Log / report; called once per error with React's component stack. */
   onError?: (error: Error, info: React.ErrorInfo) => void;
-  /** When any of these values changes the boundary resets by itself (new route params, a new id). */
   resetKeys?: readonly unknown[];
-  /** Called after `reset()` (manual or through `resetKeys`). */
   onReset?: () => void;
 }
 
@@ -90,21 +70,13 @@ export interface ErrorFallbackProps extends Omit<
 > {
   title: React.ReactNode;
   text?: React.ReactNode;
-  /** Shows a primary "retry" button (`t("common.actions.retry")`) that calls `onRetry`. */
   retryLabel?: React.ReactNode;
   onRetry?: () => void;
-  /** Extra actions (a "back home" link, a "reload" button). */
   actions?: React.ReactNode;
-  /** The caught error; its message is shown in mono, in development builds only. */
   error?: Error | null;
   icon?: React.ReactNode;
 }
 
-/**
- * The default fallback: an `EmptyState` with a warning icon, the generic error
- * copy from the messages and a retry button. Never shows the error text to
- * visitors in production (Next's server errors are opaque anyway).
- */
 export function ErrorFallback({
   title,
   text,

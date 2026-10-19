@@ -46,25 +46,13 @@ import { GROUPS, TASK_LOOK, TILES, UNDO_MS, WATCH_MINI } from "../web/data";
 import { doneKey, readDone, type DoneRow } from "../web/tools";
 import { LoadBlock } from "./parts";
 
-/** What a task's first action gives in "Fait aujourd'hui" (each with its words). */
 type Result = "confirmed" | "declined" | "wentWell";
 
-/** An action waiting for its "Annuler" time before it is sent. */
 interface Pending {
   timer: ReturnType<typeof setTimeout>;
   work: () => Promise<unknown>;
 }
 
-/**
- * "Ma boutique › Aujourd'hui" (drawing dashboard-desktop, tab today; the website's TodayScreen): what
- * waits and the most urgent, the four tiles two by two, then the queue of the day by deadline
- * (before tonight, before tomorrow night, when you can), each task done on the spot. A task
- * without a hard deadline can wait until tomorrow ("Rappeler demain"; "Les remettre" brings them
- * back). A task done here goes to "Fait aujourd'hui" with "Annuler" for a few seconds before it is
- * sent (the list is kept on this phone for the day). Under the queue: what moved since yesterday,
- * the last seven days, the stores followed, what the public sees. Pull to refresh. The website's J / K keys have no phone
- * form (a tap does the same).
- */
 export function TodayScreen() {
   const [round, setRound] = useState(0);
   return (
@@ -82,16 +70,13 @@ function Today({ round }: { round: number }) {
   const locale = useLocale();
   const format = useFormatter();
   const errorText = useErrorText();
-  // the guide "Premiers pas" lights the four tiles up ("Aujourd'hui")
   const anchor = useGuideAnchor("today");
   const [again, setAgain] = useState(0);
   const key = `${round}-${again}`;
   const today = useLoad((s) => getToday(s), key);
   const glance = useLoad((s) => getGlance(s), key);
-  // the reply tile also says the category's median ("médiane du Marché", drawn), when known
   const bench = useLoad((s) => getBench(s), key);
   const median = bench.data?.rows.find((r) => r.key === "reply_time")?.median ?? null;
-  // "Fait aujourd'hui": this phone's list of the day, and the actions still in their undo time
   const [done, setDone] = useState<DoneRow[]>(() => readDone(getItem(doneKey(new Date()))));
   const [waiting, setWaiting] = useState<Set<string>>(() => new Set());
   const pending = useRef<Map<string, Pending>>(new Map());
@@ -104,7 +89,6 @@ function Today({ round }: { round: number }) {
   const keep = useCallback((update: (rows: DoneRow[]) => DoneRow[]) => {
     setDone((rows) => {
       const next = update(rows);
-      // a per-phone convenience, never a fact (a locked store keeps it for this visit only)
       setItem(doneKey(new Date()), JSON.stringify(next));
       return next;
     });
@@ -116,7 +100,6 @@ function Today({ round }: { round: number }) {
       return next;
     });
 
-  // leaving the page sends what still waits for its "Annuler" time
   useEffect(() => {
     const map = pending.current;
     return () => {
@@ -128,7 +111,6 @@ function Today({ round }: { round: number }) {
     };
   }, []);
 
-  /** A task's action: shown done at once, sent after the "Annuler" time. */
   const perform = (task: Task, result: Result, work: () => Promise<unknown>) => {
     if (pending.current.has(task.key)) return;
     setNote(null);
@@ -181,7 +163,6 @@ function Today({ round }: { round: number }) {
   );
   const dt = t("dt");
   const delta = g ? deltaKey(g.orders_today, g.orders_yesterday) : null;
-  // a tile shows the phone's short line; its accessible name says the website's whole line
   const medianH = median != null ? Math.max(1, Math.round(median / 60)) : null;
   const tiles: TileData[] = g
     ? [
@@ -256,7 +237,6 @@ function Today({ round }: { round: number }) {
       </View>
 
       <View style={{ gap: 12 }}>
-        {/* the count only once the queue is read (never "· 0" beside skeletons) */}
         <SectionLabel dot="redText">
           {today.data ? t("queue", { n: count }) : tShell("tour.steps.today.title")}
         </SectionLabel>
@@ -357,7 +337,6 @@ function Dot({ tone }: { tone: ReturnType<typeof tokenOfVar> }) {
   return <View style={{ flex: 1, borderRadius: 4, backgroundColor: t.colors[tone] }} />;
 }
 
-/** "Fait aujourd'hui · N": the stamp, the task, what was done; "Annuler" while it is not sent. */
 function DoneList({
   rows,
   waiting,
@@ -422,7 +401,6 @@ function DoneList({
   );
 }
 
-/** "Depuis hier 14:05 · 3 commandes · 1 question · 0 avis · 2 colis livrés". */
 function Since({ glance }: { glance: Glance }) {
   const t = useTranslations("dashboard.today");
   const format = useFormatter();
@@ -458,7 +436,6 @@ function Since({ glance }: { glance: Glance }) {
   );
 }
 
-/** A tile's figure: its key and name, the number (and its unit), its short line and the whole one. */
 interface TileData {
   k: (typeof TILES)[number];
   label: string;
@@ -468,10 +445,6 @@ interface TileData {
   full: string;
 }
 
-/**
- * The four tiles, two by two on the phone (as the website under 760 px): mono figures, short (one
- * line under the figure; the whole line is the tile's accessible name).
- */
 function Tiles({ tiles }: { tiles: TileData[] }) {
   const theme = useTheme();
   return (
@@ -532,7 +505,6 @@ function Tiles({ tiles }: { tiles: TileData[] }) {
   );
 }
 
-/** While the glance loads: the headline's two lines. */
 function HeadSkeleton() {
   return (
     <View style={{ gap: 8 }}>
@@ -542,13 +514,11 @@ function HeadSkeleton() {
   );
 }
 
-/** While the glance loads: the four tiles' place, so nothing jumps when they come. */
 function TilesSkeleton() {
   const theme = useTheme();
   return <Skeleton height={162} radius={theme.radii.tile} />;
 }
 
-/** A side box's link ("Analyse ›", "Veille ›", "Réputation ›"), a 44 px tap target. */
 function SideLink({ label, href }: { label: string; href: string }) {
   return (
     <Pressable
@@ -568,7 +538,6 @@ function SideLink({ label, href }: { label: string; href: string }) {
   );
 }
 
-/** "7 derniers jours": orders per day, today last in red, and the week against the one before. */
 function Week({ glance }: { glance: Glance }) {
   const t = useTranslations("dashboard.today");
   const ts = useTranslations("dashboard.today.side");
@@ -613,7 +582,6 @@ function Week({ glance }: { glance: Glance }) {
   );
 }
 
-/** "Chez les boutiques suivies" (drawn on the side): the watch's latest events, with Veille. */
 function WatchMini({ round }: { round: string }) {
   const t = useTranslations("dashboard.today.side");
   const tm = useTranslations("dashboard.market");
@@ -680,8 +648,6 @@ function WatchMini({ round }: { round: string }) {
   );
 }
 
-/** "Ce que le public voit" (drawn on the side): the evidence-state tier and the disputes, as on
- * the store's page (never a score), with Réputation. */
 function PublicState({ round }: { round: string }) {
   const t = useTranslations("dashboard.today.side");
   const tiers = useTranslations("tiers");

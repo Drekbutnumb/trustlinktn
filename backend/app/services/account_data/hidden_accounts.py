@@ -1,15 +1,3 @@
-"""The settings page's "Comptes que vous ne voulez plus voir" (ACC-7): who she hides, hide one by
-nickname, show one again.
-
-A member is found by nickname (with or without "@", any case). A store's account is a member like
-another one: the list names its store when it has a verified one (its public name), nothing more.
-Hiding twice is fine (the first row stays); showing again keeps the row with `removed_at` (history
-kept). An account that was deleted has no nickname any more and is not listed.
-
-Errors: `404 not_found` (no member with this nickname), `422 cannot_hide_self`, `409
-too_many_hidden` (over `hidden_accounts_max`).
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -37,12 +25,11 @@ class TooManyHiddenError(ConflictError):
 @dataclass
 class HiddenAccount:
     nickname: str
-    name: str | None  # a store's public name, else None
+    name: str | None
     since: datetime
 
 
 def clean_nickname(raw: str) -> str:
-    """The nickname as stored: lowercase, trimmed, without a leading "@"."""
     return normalize_nickname(raw).removeprefix("@").strip()
 
 
@@ -50,15 +37,11 @@ class HiddenAccountsService:
     def __init__(self, session: AsyncSession):
         self.s = session
 
-    # ---------- reading ----------
-
     async def limit(self) -> int:
         return int(await get_setting(self.s, "hidden_accounts_max"))
 
     @staticmethod
     def _live(user_id: uuid.UUID) -> tuple:
-        """The conditions of her live hides of accounts that still exist (a deleted one has no
-        nickname)."""
         return (
             UserHide.user_id == user_id,
             UserHide.removed_at.is_(None),
@@ -67,7 +50,6 @@ class HiddenAccountsService:
         )
 
     async def listing(self, user: User) -> list[HiddenAccount]:
-        """The accounts she hides, the latest first."""
         rows = list(
             (
                 await self.s.execute(
@@ -87,7 +69,6 @@ class HiddenAccountsService:
         ]
 
     async def _store_names(self, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
-        """The public name of the (oldest) verified store each of these accounts runs."""
         if not user_ids:
             return {}
         rows = await self.s.execute(
@@ -102,7 +83,7 @@ class HiddenAccountsService:
             .order_by(OwnershipPeriod.started_at.desc())
         )
         names: dict[uuid.UUID, str] = {}
-        for owner_id, name in rows:  # newest first: the oldest store overwrites, so it wins
+        for owner_id, name in rows:
             names[owner_id] = name
         return names
 
@@ -115,10 +96,7 @@ class HiddenAccountsService:
             raise NotFoundError("no member with this nickname")
         return member
 
-    # ---------- writing (the caller commits) ----------
-
     async def hide(self, user: User, raw_nickname: str) -> HiddenAccount:
-        """Hides a member (idempotent). Returns the entry as the list shows it."""
         member = await self._member(raw_nickname)
         if member.id == user.id:
             raise CannotHideSelfError("you cannot hide your own account")
@@ -147,7 +125,6 @@ class HiddenAccountsService:
         )
 
     async def show_again(self, user: User, raw_nickname: str) -> None:
-        """Takes the hide off (nothing happens when she was not hiding this member)."""
         member = await self._member(raw_nickname)
         await self.s.execute(
             update(UserHide)

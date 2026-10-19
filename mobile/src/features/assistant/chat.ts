@@ -1,8 +1,3 @@
-/**
- * The conversation's pure state: the website's `chatReducer` and its converters
- * (frontend/src/features/assistant/hooks/useAssistantChat.ts), plus `reset` for the phone,
- * where the thread outlives the screen and is dropped when the person using the app changes.
- */
 import type { ApiError } from "@/lib/api";
 
 import type {
@@ -18,13 +13,10 @@ import type {
 } from "./types";
 
 export interface ChatState {
-  /** false once a call of this chat answered 404 (module off); combined with the probe. */
   available: boolean;
   status: ChatStatus;
-  /** Continues the same thread on the backend. */
   conversationId: string | null;
   messages: ChatMessage[];
-  /** The last failed send, shown under the messages with "Réessayer". */
   error: ChatError | null;
 }
 
@@ -138,12 +130,10 @@ export function errorKind(error: ApiError): ChatErrorKind {
   return "generic";
 }
 
-/** A message ready to send: trimmed, cut at `max` characters; `""` = nothing to send. */
 export function cleanMessage(text: string, max: number): string {
   return text.trim().slice(0, max);
 }
 
-/** Whether the thumbs may send `helpful` for this message (the website's guard). */
 export function canRate(
   message: ChatMessage | undefined,
   helpful: boolean,
@@ -151,10 +141,6 @@ export function canRate(
   if (!message || message.role !== "assistant" || !message.messageId) return false;
   return !message.feedback.pending && message.feedback.helpful !== helpful;
 }
-
-/* ------------------------------------------------------------------ */
-/* The log: what the chat screen lists, in order                       */
-/* ------------------------------------------------------------------ */
 
 export type LogItem =
   | { key: "greeting"; kind: "greeting" }
@@ -165,17 +151,10 @@ export type LogItem =
   | { key: "error"; kind: "error"; error: ChatError }
   | { key: "unavailable"; kind: "unavailable" };
 
-/**
- * The website's panel, top to bottom: the greeting (with the disclaimer), the help topics while
- * nothing was asked yet (the phone's start), "Reprise de la conversation…", the thread, the
- * typing row, the failed send with "Réessayer", and the "module off" note.
- */
 export function logItems(
   state: Pick<ChatState, "status" | "messages" | "error">,
   options: {
-    /** The module answered and no call said 404 since: the topics may be offered. */
     available: boolean;
-    /** The module is known to be off (probe or a later 404): the note says so. */
     off: boolean;
     hasTopics: boolean;
   },

@@ -16,7 +16,6 @@ function onHash(change: () => void) {
   return () => window.removeEventListener("hashchange", change);
 }
 
-/** The anchor of the part the reader jumped to last (`#case-<part>`), for the tab row. */
 function useHash(): string {
   return useSyncExternalStore(
     onHash,
@@ -25,13 +24,6 @@ function useHash(): string {
   );
 }
 
-/**
- * The top of a case: number and id, the states as outline chips, the title, the facts of the
- * filing in one mono line (amount · platform · who reports whom · filed · date of the facts), the
- * files with what the automatic check read in each, then the parts of the case as a row of tabs.
- * Empty facts are not shown here: the type lives with the checks, the deadline with the entries,
- * the outcome with the story.
- */
 export function CaseHeader({
   c,
   item,
@@ -46,7 +38,6 @@ export function CaseHeader({
   const hash = useHash();
   const k = c.claim;
   const where = labels.platform(k.platform) ?? labels.carrier(k.carrier_code);
-  // "Revue finale" already says the claim waits for its final review
   const fastChip = (k.final_review_pending || k.fast_tracked) && k.public_state !== "final_review";
   type Fact = { id: string; node: React.ReactNode };
   const meta = (

@@ -1,18 +1,3 @@
-"""J2, one thread: its messages oldest first, the context (the product, the order) and whether the
-store can still answer it. The thread must be in this store's inbox (`404 thread_not_found`
-otherwise, whatever the key: a stranger's conversation, a comment under another store's product).
-
-- an **order conversation** or a **private question**: the messages as the Messages page shows them
-  (a removed message keeps its place with no text, a photo is a short-lived link given to the two
-  sides), the order slip (never the buyer's phone or address) or the product;
-- a **public question or comment**: the comment, then its visible replies, the store's in its own
-  colour;
-- a **review**: what the buyer wrote, and the store's one answer when it gave it.
-
-Opening a thread does not mark it read: a conversation is read with its own route
-(`POST /me/conversations/{id}/read`, the `refs.conversation_id` of the thread).
-"""
-
 import uuid
 from dataclasses import dataclass
 
@@ -50,8 +35,6 @@ from app.services.store_inbox.listing import (
 
 @dataclass
 class Loaded:
-    """A thread, and the last thing the buyer asked (what a draft answers)."""
-
     thread: InboxThreadOut
     question: str | None
     source: str
@@ -71,7 +54,6 @@ class ThreadLoader:
         self.builder = ItemBuilder(session, view)
 
     async def row_of(self, user: User, owned_ids: list[uuid.UUID], key: str) -> Row:
-        """The thread's row from the inbox, or `404 thread_not_found`."""
         source, ref_id = keys.parse(key)
         stmt = {
             "conversation": lambda: conversation_rows(user.id, ref_id),
@@ -99,8 +81,6 @@ class ThreadLoader:
     def _thread(item: InboxItemOut, **fields) -> InboxThreadOut:
         return InboxThreadOut(**item.model_dump(), **fields)
 
-    # ---------- a conversation ----------
-
     async def _conversation(self, item: InboxItemOut, row: Row) -> Loaded:
         conv = await self.s.get_one(Conversation, row.ref_id)
         limit = int(await get_setting(self.s, "store_inbox_thread_messages"))
@@ -120,7 +100,7 @@ class ThreadLoader:
         order = ctx.orders.get(conv.order_id) if conv.order_id else None
         product = ctx.products.get(conv.product_id) if conv.product_id else None
         if product is None and item.refs.product_id is not None:
-            product = await self.s.get(Product, item.refs.product_id)  # an order's first line
+            product = await self.s.get(Product, item.refs.product_id)
         days = int(await get_setting(self.s, "conversation_close_days"))
         closes_at = effective_closes_at(conv, order, days)
         closed = is_closed(conv, closes_at)
@@ -129,7 +109,6 @@ class ThreadLoader:
                 id=m.id,
                 side=m.side,
                 mine=m.mine,
-                # a buyer's name only inside an order: a question stays anonymous
                 who=item.who if m.side == "buyer" else None,
                 text=m.body,
                 photo=m.photo,
@@ -156,8 +135,6 @@ class ThreadLoader:
             closes_at=closes_at,
         )
         return Loaded(thread, question, "conversation")
-
-    # ---------- a public question or comment ----------
 
     async def _comment(self, user: User, item: InboxItemOut, row: Row) -> Loaded:
         root = await self.s.get_one(ProductComment, row.ref_id)
@@ -209,13 +186,11 @@ class ThreadLoader:
             product=product_out,
             order=None,
             review=None,
-            can_answer=product_out.published,  # a reply needs a product the Marché shows
+            can_answer=product_out.published,
             blocked_code=None if product_out.published else "product_not_found",
             closes_at=None,
         )
         return Loaded(thread_out, asker, "comment")
-
-    # ---------- a review ----------
 
     async def _review(self, item: InboxItemOut, row: Row) -> Loaded:
         rating = await self.s.get_one(StoreRating, row.ref_id)

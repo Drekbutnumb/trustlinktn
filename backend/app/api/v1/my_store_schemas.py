@@ -1,8 +1,3 @@
-"""API shapes of the store owner's routes (build map section 1), fixed before the services:
-`my_store.py` (verification + set-up) and `store_details.py` (details, delivery, quote, reference)
-both import from here. Change a shape only as the lead, then save openapi.json and `pnpm gen:api`.
-"""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -39,50 +34,44 @@ class MediaRef(BaseModel):
 
 class StoreProfileOut(BaseModel):
     profile_id: uuid.UUID
-    platform: str  # instagram | facebook | tiktok | tayara | trustlinktn (a store born here)
+    platform: str
     handle: str | None
     url: str
-    name: str | None  # the details' name, else the handle
+    name: str | None
 
 
 class VerificationOut(BaseModel):
-    # none: no challenge yet; pending: code to publish / e-mail to confirm; checking: we are
-    # reading the page; review: a screenshot or a disputed page waits for a moderator; refused:
-    # a moderator refused (reason given); expired: the 48 h code ran out; verified.
     state: Literal["none", "pending", "checking", "review", "refused", "expired", "verified"]
-    kind: Literal["social", "native"] | None  # social: a page elsewhere; native: born here
+    kind: Literal["social", "native"] | None
     method: Literal["bio_code", "screenshot", "email"] | None
     challenge_id: uuid.UUID | None
-    code: str | None  # TL-XXXXXX, the code to put on the page (social only)
-    expires_at: datetime | None  # end of the 48 h code (social only)
+    code: str | None
+    expires_at: datetime | None
     attempts: int = 0
-    last_check_result: str | None = None  # found | not_found | blocked | page_unreachable ...
-    email_hint: str | None = None  # native: where the code went, masked ("a•••@gmail.com")
+    last_check_result: str | None = None
+    email_hint: str | None = None
     verified_at: datetime | None = None
-    valid_until: datetime | None = None  # social: the 90-day end; native: null (never expires)
-    refused_reason: str | None = None  # a moderator's words, or "already verified by someone else"
+    valid_until: datetime | None = None
+    refused_reason: str | None = None
 
 
 class SetupStepOut(BaseModel):
     key: Literal["identity", "delivery", "returns", "first_product"]
     done: bool
-    skipped: bool = False  # first_product only ("Passer pour l'instant")
+    skipped: bool = False
 
 
 class StoreSetupOut(BaseModel):
-    kind: Literal["page", "here"] | None  # null: not a store account (then everything is empty)
+    kind: Literal["page", "here"] | None
     profile: StoreProfileOut | None
     verification: VerificationOut
-    # What verification unlocks, and what a store can already do (codes; the app words them).
-    # locked: add_product, receive_orders, publish_as_store, check_buyer, report_buyer,
-    # public_page, claim_as_store. available: browse, buy, read, contact_moderator.
     locked_actions: list[str]
     available_actions: list[str]
-    steps: list[SetupStepOut]  # always the four, in order
-    ready_to_open: bool  # verified, identity + delivery + returns done, product done or skipped
-    status: str  # store_statuses: in_preparation | open | paused | closed
+    steps: list[SetupStepOut]
+    ready_to_open: bool
+    status: str
     opened_at: datetime | None = None
-    page_url: str | None = None  # the public page link (share it), once open
+    page_url: str | None = None
 
 
 class ShopHours(BaseModel):
@@ -102,23 +91,23 @@ class StoreDetailsIn(BaseModel):
     (no phone number, no label word)."""
 
     name: str | None = Field(default=None, min_length=2, max_length=80)
-    tagline: str | None = Field(default=None, max_length=160)  # "en une phrase"
+    tagline: str | None = Field(default=None, max_length=160)
     description: str | None = Field(default=None, max_length=2000)
-    store_type: str | None = None  # store_types code
-    categories: list[str] | None = None  # categories codes
-    hashtags: list[str] | None = None  # up to 5 (setting); "#" optional, normalised
+    store_type: str | None = None
+    categories: list[str] | None = None
+    hashtags: list[str] | None = None
     has_shop: bool | None = None
     shop_address: str | None = Field(default=None, max_length=200)
-    shop_governorate: str | None = None  # governorates code
+    shop_governorate: str | None = None
     shop_hours: ShopHours | None = None
-    maps_url: str | None = None  # a Google Maps link only
-    logo_media_id: uuid.UUID | None = None  # a finished upload of mine (POST /media/uploads)
+    maps_url: str | None = None
+    logo_media_id: uuid.UUID | None = None
     cover_media_id: uuid.UUID | None = None
-    tint: str | None = None  # store_tints code
-    layout: str | None = None  # store_layouts code
+    tint: str | None = None
+    layout: str | None = None
     faq: list[FaqItem] | None = None
-    return_policy: str | None = None  # return_policy_kinds code (clears return_policy_text)
-    return_policy_text: str | None = Field(default=None, max_length=1000)  # (clears the code)
+    return_policy: str | None = None
+    return_policy_text: str | None = Field(default=None, max_length=1000)
 
 
 class StoreDetailsOut(BaseModel):
@@ -128,7 +117,7 @@ class StoreDetailsOut(BaseModel):
     description: str | None
     store_type: str | None
     categories: list[str]
-    hashtags: list[str]  # normalised, without "#"
+    hashtags: list[str]
     has_shop: bool | None
     shop_address: str | None
     shop_governorate: str | None
@@ -145,23 +134,20 @@ class StoreDetailsOut(BaseModel):
 
 
 class DeliveryZoneIO(BaseModel):
-    governorate: str  # governorates code
+    governorate: str
     served: bool = True
     fee: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=3)
     delay_days: int | None = Field(default=None, ge=0, le=30)
 
 
 class StoreDeliveryIn(BaseModel):
-    ships_from: str | None = None  # governorates code
-    modes: list[str] = []  # delivery_modes codes (at least one to count as done)
-    fee_plan: str | None = None  # delivery_fee_plans code: flat | flat_south | per_governorate
+    ships_from: str | None = None
+    modes: list[str] = []
+    fee_plan: str | None = None
     flat_fee: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=3)
     south_fee: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=3)
     default_delay_days: int | None = Field(default=None, ge=0, le=30)
-    zones: list[DeliveryZoneIO] = []  # per_governorate plan: one line per governorate
-    # What a bigger parcel adds to the fee, by parcel size code (parcel_sizes):
-    # {"medium": "3.000", "large": "15.000"}. A size left out adds nothing. The quote adds it for
-    # a product of that size.
+    zones: list[DeliveryZoneIO] = []
     parcel_supplements: dict[
         str, Annotated[Decimal, Field(ge=0, max_digits=8, decimal_places=3)]
     ] = {}
@@ -174,7 +160,7 @@ class StoreDeliveryOut(StoreDeliveryIn):
 class DeliveryQuoteOut(BaseModel):
     governorate: str
     served: bool
-    fee: Decimal | None  # TND, 3 decimals
+    fee: Decimal | None
     delay_days: int | None
     modes: list[str]
 
@@ -219,5 +205,4 @@ class StoreReferenceOut(BaseModel):
     fee_plans: list[LabelledRef]
     tints: list[str]
     layouts: list[str]
-    # hashtags_max, tagline_min, name_max, faq_max, ... (settings)
     limits: dict[str, Any]

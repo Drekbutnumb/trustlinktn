@@ -7,16 +7,6 @@ import { useMe } from "@/lib/api";
 import { Bell } from "./Bell";
 import { PreferencesButton } from "./Preferences";
 
-/**
- * The end of a tab's title row (the website's AppPage controls + the assistant's bubble): the
- * assistant (hidden while its module is off), then the bell for an account, or the preferences
- * globe for a guest (the website's language pill and light / dark switch: a guest has no
- * Profil tab). `children` come last (Accueil's "Se connecter").
- *
- * `id` prefixes the test ids, so each tab's buttons stay apart while the tabs stay mounted.
- * `prefs={false}` leaves the guest's globe out (Profil has the preferences on the screen itself).
- * The same on every tab (Accueil, Vérifier, Communautés, Profil, the Marché): one bell, one count.
- */
 export function TitleActions({
   id,
   prefs = true,

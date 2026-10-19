@@ -1,8 +1,3 @@
-"""The public store page (SPG-1, SPG-4): who may have a page, what it carries, how the store was
-verified, delivery by governorate, the real shop, the reader's own state and "Vous et cette
-boutique". Hard rules: readable without an account, the owner is never shown, no phone number, the
-reader's orders and disputes are private to the reader and nothing about other people."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -47,9 +42,6 @@ async def get_page(api, slug="chic-store", headers=None, **params):
     return r.json()
 
 
-# ---------- who has a page ----------
-
-
 async def test_an_open_verified_store_has_a_page_without_signing_in(api, session, chic):
     await session.execute(
         update(StoreDetails)
@@ -77,7 +69,6 @@ async def test_an_open_verified_store_has_a_page_without_signing_in(api, session
     assert page["returns"]["code"] == "exchange_7d" and page["returns"]["own"] is False
     assert set(page["returns"]["text"]) == {"fr", "ar", "en"}
     assert page["faq"] == [{"q": "Livrez-vous à Sfax ?", "a": "Oui, en 2 jours."}]
-    # Signed out: nothing about the reader, and never who runs the store.
     assert page["viewer"] == {
         "signed_in": False,
         "follows": False,
@@ -99,7 +90,6 @@ async def test_a_store_without_a_current_verification_has_no_page(api, session, 
     await session.commit()
     r = await api.get(f"{PAGE}/chic-store")
     assert r.status_code == 404 and code(r) == "store_not_found"
-    # An expired verification is the same.
     await session.execute(
         update(OwnershipPeriod)
         .where(OwnershipPeriod.profile_id == chic.profile.id)
@@ -118,7 +108,7 @@ async def test_a_store_not_open_yet_has_no_page(api, session, chic):
     await session.commit()
     r = await api.get(f"{PAGE}/chic-store")
     assert r.status_code == 404 and code(r) == "store_not_found"
-    for tail in ("products", "reviews", "disputes"):  # nor does any part of it
+    for tail in ("products", "reviews", "disputes"):
         assert (await api.get(f"{PAGE}/chic-store/{tail}")).status_code == 404
     assert (await api.get(f"{PAGE}/by-profile/{chic.profile.id}")).status_code == 404
 
@@ -140,7 +130,6 @@ async def test_a_paused_store_is_shown_with_its_state_and_its_products(api, sess
     await session.commit()
     page = await get_page(api)
     assert page["status"] == "paused" and page["name"] == "Chic Store"
-    # A paused store stays on the Marché and on its page, products included (it takes no order).
     assert page["counts"]["products"] == 1
     assert [p["name"] for p in page["showcase"]["new"]] == ["Robe lin beige"]
     listing = (await api.get(f"{PAGE}/chic-store/products")).json()
@@ -160,11 +149,11 @@ async def test_a_closed_store_keeps_its_page_without_shop_or_products(api, sessi
     await session.commit()
     page = await get_page(api)
     assert page["status"] == "closed" and page["name"] == "Chic Store"
-    assert page["shop"] is None  # the shop part is empty
+    assert page["shop"] is None
     assert page["counts"]["products"] == 0 and page["showcase"]["new"] == []
-    assert page["facts"] and page["counts"]["reviews"] == 0  # the facts record stays public
+    assert page["facts"] and page["counts"]["reviews"] == 0
     assert (await api.get(f"{PAGE}/chic-store/products")).json()["items"] == []
-    for tail in ("reviews", "disputes"):  # reviews and disputes stay readable
+    for tail in ("reviews", "disputes"):
         assert (await api.get(f"{PAGE}/chic-store/{tail}")).status_code == 200
     assert (await api.get(f"{PAGE}/by-profile/{chic.profile.id}")).status_code == 200
 
@@ -184,16 +173,11 @@ async def test_by_profile_gives_the_short_name(api, session, chic):
 
 
 async def test_routes_next_to_the_short_name_are_still_routes(api, session, chic):
-    """`/public/stores/ratings` (a store's ratings by link) and the disputes of a profile id keep
-    answering: the page's short name never swallows them."""
     r = await api.get(f"{PAGE}/ratings", params={"url": chic.profile.url})
     assert r.status_code == 200 and "items" in r.json()
-    r = await api.get(f"{PAGE}/{chic.profile.id}/disputes")  # the older route, by profile id
+    r = await api.get(f"{PAGE}/{chic.profile.id}/disputes")
     assert r.status_code == 200 and r.json() == {"items": [], "next_cursor": None}
     assert (await api.get(f"{PAGE}/{uuid.uuid4()}/disputes")).status_code == 404
-
-
-# ---------- how the store was verified ----------
 
 
 async def test_a_store_verified_by_a_code_shows_its_accounts(
@@ -205,7 +189,6 @@ async def test_a_store_verified_by_a_code_shows_its_accounts(
     assert [a["platform"] for a in v["accounts"]] == ["instagram"]
     assert v["accounts"][0]["url"] == chic.profile.url
     assert page["platform"] == "instagram" and page["handle"] == chic.profile.current_handle
-    # A second page of the same owner, verified too, is a second confirmed account.
     ident, _ = await IdentityService(session, get_crypto()).add(
         "profile", "https://www.facebook.com/chic.store.tn/"
     )
@@ -232,7 +215,6 @@ async def test_a_store_verified_by_a_code_shows_its_accounts(
     await session.commit()
     accounts = (await get_page(api))["verification"]["accounts"]
     assert {a["platform"] for a in accounts} == {"instagram", "facebook"}
-    # "since" is the first verification, the oldest period.
     assert (await get_page(api))["facts"]["since"] == v["verified_at"]
 
 
@@ -248,14 +230,10 @@ async def test_a_store_born_here_is_native_with_no_account_elsewhere(api, sessio
     await session.commit()
     v = (await get_page(api))["verification"]
     assert v["kind"] == "native"
-    assert v["accounts"] == []  # nothing was checked elsewhere: "Vérifiée sur TrustLinkTN"
-
-
-# ---------- the real shop, returns, delivery ----------
+    assert v["accounts"] == []
 
 
 def at(weekday: int, hour: int, minute: int = 0) -> datetime:
-    """A Tunis time (UTC+1) on the given weekday (0 = Monday) of a fixed week."""
     from app.core.tz import TUNIS
 
     return datetime(2026, 10, 5 + weekday, hour, minute, tzinfo=TUNIS)
@@ -268,15 +246,14 @@ def test_open_now_reads_the_hours_at_tunis_time():
         "sat": [["10:00", "14:00"]],
     }
     assert open_now(hours, at(0, 10)) is True
-    assert open_now(hours, at(0, 13)) is False  # closed at closing time
-    assert open_now(hours, at(0, 14, 30)) is False  # between the two slots
+    assert open_now(hours, at(0, 13)) is False
+    assert open_now(hours, at(0, 14, 30)) is False
     assert open_now(hours, at(0, 15)) is True
-    assert open_now(hours, at(1, 11)) is False  # a day with no slot
-    assert open_now(hours, at(2, 11)) is False  # a day not listed
+    assert open_now(hours, at(1, 11)) is False
+    assert open_now(hours, at(2, 11)) is False
     assert open_now(hours, at(5, 10, 30)) is True
-    # UTC in, Tunis out: 08:30 UTC is 09:30 in Tunis.
     assert open_now(hours, at(0, 9, 30).astimezone(UTC)) is True
-    assert open_now({"appointment": True}, at(0, 10)) is None  # "sur rendez-vous"
+    assert open_now({"appointment": True}, at(0, 10)) is None
     assert open_now({}, at(0, 10)) is None and open_now(None, at(0, 10)) is None
 
 
@@ -313,7 +290,7 @@ async def test_the_real_shop_is_shown_only_when_the_store_has_one(api, session, 
         )
     )
     await session.commit()
-    assert (await get_page(api))["shop"]["open_now"] is True  # open all day, whatever the time
+    assert (await get_page(api))["shop"]["open_now"] is True
 
 
 async def test_a_store_with_its_own_return_words_says_so(api, session, chic):
@@ -331,8 +308,6 @@ async def test_a_store_with_its_own_return_words_says_so(api, session, chic):
 
 
 async def test_delivery_by_governorate_is_the_quote_for_each_one(api, session, chic):
-    """The page lists every governorate the store serves with its fee and delay: the same answer
-    as the delivery quote, whichever plan the store chose."""
     page = await get_page(api)
     d = page["delivery"]
     assert d["ships_from"] == "tunis" and d["modes"] == ["carrier"]
@@ -355,7 +330,6 @@ async def test_delivery_by_governorate_is_the_quote_for_each_one(api, session, c
                 assert code_ not in listed
 
     await agrees()
-    # One more for the South.
     await session.execute(
         update(StoreDelivery)
         .where(StoreDelivery.profile_id == chic.profile.id)
@@ -365,7 +339,6 @@ async def test_delivery_by_governorate_is_the_quote_for_each_one(api, session, c
     fees = {g["code"]: g["fee"] for g in (await get_page(api))["delivery"]["governorates"]}
     assert fees["gabes"] == "10.000" and fees["tunis"] == "7.000"
     await agrees()
-    # Per governorate: only the zones it serves are listed, each with its own fee and delay.
     await session.execute(
         update(StoreDelivery)
         .where(StoreDelivery.profile_id == chic.profile.id)
@@ -399,11 +372,8 @@ async def test_delivery_by_governorate_is_the_quote_for_each_one(api, session, c
     await session.commit()
     zones = {g["code"]: g for g in (await get_page(api))["delivery"]["governorates"]}
     assert set(zones) == {"tunis", "sfax"}
-    assert (
-        zones["tunis"]["delay_days"] == 1 and zones["sfax"]["delay_days"] == 2
-    )  # the default delay
+    assert zones["tunis"]["delay_days"] == 1 and zones["sfax"]["delay_days"] == 2
     await agrees()
-    # No delivery set up: nothing is promised.
     await session.execute(
         update(StoreDelivery)
         .where(StoreDelivery.profile_id == chic.profile.id)
@@ -415,9 +385,6 @@ async def test_delivery_by_governorate_is_the_quote_for_each_one(api, session, c
         "modes": [],
         "governorates": [],
     }
-
-
-# ---------- the counts ----------
 
 
 async def test_counts_are_facts_and_followers_are_only_a_number(api, session, signup, chic):
@@ -437,11 +404,7 @@ async def test_counts_are_facts_and_followers_are_only_a_number(api, session, si
         "reviews": 0,
         "disputes": 1,
     }
-    # Followers' names are never listed.
     assert str(uf) not in str(page) and str(ug) not in str(page)
-
-
-# ---------- the reader: follow, "Vous et cette boutique" ----------
 
 
 async def test_the_reader_sees_her_follow_and_only_her_own_orders_and_disputes(
@@ -454,25 +417,22 @@ async def test_the_reader_sees_her_follow_and_only_her_own_orders_and_disputes(
         await finished_order(session, chic, user_id, product, received_ago=timedelta(days=d))
         for d in (30, 20, 10, 8, 6, 4, 2)
     ]
-    await finished_order(session, chic, stranger_id, product)  # someone else's order
+    await finished_order(session, chic, stranger_id, product)
     mod = await moderator(signup, session)
-    # Her own dispute about the store, and another buyer's.
     ids_dispute = await public_dispute(api, signup, session, chic, mod)
     page = await get_page(api, headers=headers)
     me = page["viewer"]
     assert me["signed_in"] is True and me["is_owner"] is False and me["follows"] is False
     orders = me["you_and_store"]["orders"]
-    assert orders["count"] == 7 and len(orders["items"]) == 5  # the latest five, with the count
+    assert orders["count"] == 7 and len(orders["items"]) == 5
     refs = [o["reference"] for o in orders["items"]]
     assert refs == [o.reference for o in reversed(mine)][:5]
     first = orders["items"][0]
     assert set(first) == {"id", "reference", "status", "status_name", "created_at"}
     assert first["status"] == "delivered" and set(first["status_name"]) == {"fr", "ar", "en"}
-    # Not her dispute: nothing of it is in her page.
     assert me["you_and_store"]["disputes"] == {"count": 0, "items": []}
     assert str(ids_dispute["user_id"]) not in str(page)
 
-    # Her own dispute shows to her, with its state, and only to her.
     mine_dispute = await public_dispute(
         api, signup, session, chic, mod, reporter=(headers, user_id), title="Ma robe"
     )
@@ -481,7 +441,6 @@ async def test_the_reader_sees_her_follow_and_only_her_own_orders_and_disputes(
     d = disputes["items"][0]
     assert set(d) == {"id", "title", "state", "case_number", "created_at"}
     assert d["id"] == mine_dispute["claim_id"] and d["case_number"].startswith("TL-")
-    # The stranger sees neither her orders nor her dispute.
     theirs = (await get_page(api, headers=stranger))["viewer"]["you_and_store"]
     assert theirs["orders"]["count"] == 1 and theirs["disputes"]["count"] == 0
 
@@ -493,16 +452,12 @@ async def test_the_reader_sees_her_follow_and_only_her_own_orders_and_disputes(
 async def test_the_owner_sees_her_page_as_the_owner_without_you_and_store(api, session, chic):
     page = await get_page(api, headers=chic.headers)
     assert page["viewer"]["is_owner"] is True and page["viewer"]["you_and_store"] is None
-    # Same facts as everyone sees.
     assert page["facts"] == (await get_page(api))["facts"]
 
 
 async def test_a_bad_token_is_refused_like_everywhere_so_the_app_can_refresh_it(api, chic):
     r = await api.get(f"{PAGE}/chic-store", headers={"Authorization": "Bearer nonsense"})
     assert r.status_code == 401
-
-
-# ---------- the reader's governorate: totals on the cards ----------
 
 
 async def test_cards_carry_the_delivery_total_for_the_asked_governorate(api, session, chic):
@@ -512,22 +467,18 @@ async def test_cards_carry_the_delivery_total_for_the_asked_governorate(api, ses
     page = await get_page(api, governorate="tunis")
     card = page["showcase"]["new"][0]
     assert card["delivery"]["fee"] == "7.000" and card["delivery"]["total"] == "96.000"
-    assert (await get_page(api))["showcase"]["new"][0]["delivery"] is None  # none asked: no totals
+    assert (await get_page(api))["showcase"]["new"][0]["delivery"] is None
     r = await api.get(f"{PAGE}/chic-store", params={"governorate": "atlantis"})
     assert r.status_code == 422 and code(r) == "unknown_governorate"
     listing = (await api.get(f"{PAGE}/chic-store/products", params={"governorate": "sfax"})).json()
     assert listing["items"][0]["delivery"]["total"] == "96.000"
 
 
-# ---------- the short name ----------
-
-
 async def test_a_short_name_comes_from_the_name_is_unique_and_never_a_route(session, signup):
     from app.services.store_page.slugs import RESERVED, ensure_slug, free_slug
 
     assert await free_slug(session, "Chic Côrner !") == "chic-corner"
-    assert await free_slug(session, "متجر") == "store"  # no latin letter: a neutral one
-    # Taken: the next free one.
+    assert await free_slug(session, "متجر") == "store"
     _, user_id = await buyer(session, signup)
     ident, _ = await IdentityService(session, get_crypto()).add(
         "profile", "https://www.instagram.com/some.shop.tn/"
@@ -539,16 +490,14 @@ async def test_a_short_name_comes_from_the_name_is_unique_and_never_a_route(sess
     session.add(details)
     await session.commit()
     assert await free_slug(session, "Chic Store") == "chic-store-2"
-    # Routes next to the page are never a short name.
     assert {"ratings", "by-profile"} <= RESERVED
     assert await free_slug(session, "Ratings") == "ratings-2"
-    # It has one: kept for good.
     assert await ensure_slug(session, details, "x") is False and details.slug == "chic-store"
     details.slug = None
     assert await ensure_slug(session, details, "fallback") is True and details.slug == "chic-store"
     details.name, details.slug = None, None
     assert await ensure_slug(session, details, "chic.store.demo") is True
-    assert details.slug == "chic-store-demo"  # from the handle when the store has no name yet
+    assert details.slug == "chic-store-demo"
 
 
 async def test_a_verified_store_with_a_name_gets_its_short_name_when_it_saves_its_details(
@@ -572,15 +521,12 @@ async def test_a_verified_store_with_a_name_gets_its_short_name_when_it_saves_it
         )
     )
     assert [c.new_value for c in logged] == ["atelier-lina"]
-    # Saved again: kept for good.
     await api.patch(
         f"{API}/me/store/details", json={"tagline": "Du fait main, à Tunis."}, headers=headers
     )
     assert (
         await session.get(StoreDetails, profile.id, populate_existing=True)
     ).slug == "atelier-lina"
-    # A store with no name yet (a page elsewhere: the name comes from the page) gets it when it
-    # opens.
     other_headers, other_id = await buyer(session, signup)
     other = await verified_stores.add(other_id)
     await api.patch(

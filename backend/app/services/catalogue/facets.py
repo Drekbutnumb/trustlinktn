@@ -1,17 +1,3 @@
-"""The filter rows of a category on the Marché (`GET /market/facets`, website holes 2026-10-16):
-what the products on sale now offer, so the filter panel only proposes values that find something.
-
-- `options`: the list options of the stock grid offered for the category ("Stockage", "Finition"),
-  each with the values some public product of the category has in stock (in the vocabulary's
-  order). Colours and sizes have their own rows on the Marché.
-- `facts`: the sheet lines named by the setting `market_filter_fields` ("Marque", "Matière") that
-  belong to the category, each with the values stores wrote on its public products: the
-  `market_filter_values_max` most common ones (spelled as most products spell them), shown in
-  alphabetical order. A count of values, never a rank of products or stores.
-
-Filtering with them: `option=<axis>:<value>` and `fact=<field>:<value>` on the list and the search.
-"""
-
 from collections import defaultdict
 
 from sqlalchemy import column, func, select, true
@@ -30,7 +16,6 @@ from app.services.catalogue.cards import OptionVocabulary
 from app.services.catalogue.visibility import public_clause
 from app.services.settings import get_setting
 
-# The option kinds with a row of their own on the Marché (colour dots, sizes).
 OWN_ROWS = ("colour", "size")
 
 
@@ -39,13 +24,10 @@ def _labels(row) -> Labels:
 
 
 def offered(category_codes: list[str] | None, category: str) -> bool:
-    """An axis or a sheet line belongs to a category: listed for it, or listed for none (every
-    category)."""
     return not category_codes or category in category_codes
 
 
 async def category_facets(session: AsyncSession, category: str | None) -> MarketFacetsOut:
-    """The filter rows of one category; none without a category."""
     category = (category or "").strip().lower() or None
     if category is None:
         return MarketFacetsOut(category=None, options=[], facts=[])
@@ -132,8 +114,6 @@ async def _facts(session: AsyncSession, category: str) -> list[MarketFacetFactOu
                 .group_by(key, shown)
             )
         ).all()
-        # one value per key, spelled as most products spell it (a tie: the capitalised spelling,
-        # "Samsung" before "samsung"); the most common keys
         totals: dict[str, int] = defaultdict(int)
         spelling: dict[str, tuple[int, str]] = {}
         for k, v, n in counted:

@@ -11,15 +11,8 @@ import type { Box, BoxDecision } from "../api";
 import { BOX_COLOR, boxTag } from "../data";
 import { Eyebrow, KeyHint, StatusChip } from "./bits";
 
-/** A zone's decision as a dot: to decide (amber), masked (green: done), left visible (faint). */
 const STATUS_DOT = { suggested: "todo", confirmed: "done", rejected: "idle" } as const;
 
-/**
- * The zones of the file as a strip under the tool row (the image keeps the panel's width), top to
- * bottom of the image: what each hides, who proposed it (a detector, the words of the screenshot,
- * the AI, a moderator), how sure it was, and the two decisions (masked / left visible), which can
- * be changed until the file is published. Shown only when the file has zones.
- */
 export function BoxList({
   boxes,
   selected,

@@ -25,10 +25,6 @@ import {
 import { OUTLINE_CHIP } from "./parts";
 import { useErrorText, useWords } from "./words";
 
-/**
- * The appealed decision, as the API keeps it (facts only): what was decided, when, its written
- * reason, and whether it still stands. One body per kind of appeal.
- */
 export function DecisionSide({ appeal, context }: { appeal: Appeal; context: Context | null }) {
   const t = useTranslations("modAppeals");
   return (
@@ -51,7 +47,6 @@ export function DecisionSide({ appeal, context }: { appeal: Appeal; context: Con
   );
 }
 
-/** The written reason of the decision, in a quote block. */
 function Reason({ text }: { text: string | null }) {
   const t = useTranslations("modAppeals");
   return (

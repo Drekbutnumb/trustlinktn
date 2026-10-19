@@ -11,10 +11,6 @@ import type { StoryLine } from "../web/rules";
 
 const LINE_MAX = 300;
 
-/**
- * "Les faits, jour par jour" (a delivery report, the website's storyline): one line per step with
- * its day (the date sheet), an optional hour and what happened; sent as the claim's timeline.
- */
 export function Storyline({
   lines,
   onLines,

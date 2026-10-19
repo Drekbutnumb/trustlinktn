@@ -1,20 +1,3 @@
-"""The demo's buyer profiles (build map section 8a, ACC-1 and ACC-2): what the profile page shows.
-
-Amira has a line about herself, a tint, her governorate and both switches on (so a visitor sees
-"1 commande terminée" and "Tunis" next to her nickname); Youssef has a line and a tint and both
-switches off (a visitor sees the public part only); Salma only a tint. Written through the real
-service (`OwnProfileService.update`), so the text guard and the lookups are the app's own.
-
-"Qui a regardé" has rows for Amira, written the way the app writes them (the real services run, then
-each line is moved to a believable time): Chic Store read her record on the order page and her
-address, Tech Monastir her phone on her delivered order, Atelier Bois Sousse her record through her
-profile, and Tech Monastir checked her number (a buyer report, watermarked; the order book of
-Chic Store and Mode Sfax already logged two such checks). None of it touches the
-orders the other demo tests read (Dar Rayhana's pickup order keeps its single phone display).
-
-Invented people and stores only: no real number is used. One more view is one more entry of `VIEWS`.
-"""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -29,7 +12,6 @@ from app.services.market_orders.store import StoreOrderService
 from app.services.profiles.own import OwnProfileService
 from app.services.profiles.public import PublicProfileService
 
-# Who says what about themselves (buyer persona keys of the seed, see WHO).
 PROFILES = {
     "amira": MyProfileIn(
         bio="Je cherche de la déco et de la mode, et je lis les avis avant d'acheter.",
@@ -49,11 +31,8 @@ PROFILES = {
 
 @dataclass
 class View:
-    """One look at Amira: which store (persona key of its owner), what it did, on which of her
-    orders (a demo order key; None for a buyer check), and how many hours ago."""
-
     store: str
-    what: str  # record | phone | address (order logs), record_profile, buyer_report
+    what: str
     order: str | None
     ago_hours: float
 
@@ -68,7 +47,6 @@ VIEWS = [
 
 
 async def _order(s, key: str) -> Order:
-    """A demo order by its key (`confirm_token` is `demo-<key>`, see `market_orders.py`)."""
     return await s.scalar(select(Order).where(Order.confirm_token == f"demo-{key}"))
 
 
@@ -77,8 +55,6 @@ async def _move(s, row, at: datetime) -> None:
 
 
 async def build_profiles(seeder) -> None:
-    """Writes the profiles and the looks (see the module docstring). Runs after the Marché and its
-    orders: it needs Amira's orders."""
     s, now = seeder.s, datetime.now(UTC)
     for who, body in PROFILES.items():
         await OwnProfileService(s).update(seeder.who(who), body)

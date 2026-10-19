@@ -1,9 +1,3 @@
-"""Vérifier, the reader's side (build map section 4, VER-3 and VER-4): my checks (private) and the
-shared report of a store (public). Sharing a store's report is `POST /lookup/store/share`.
-
-Only stores are kept and shared: a phone number is never in "recent checks" and never shared.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -94,7 +88,6 @@ async def my_checks(user: CurrentUser, svc: Service) -> MyChecksOut:
     """Private to you. `followed`: the stores you follow; `recent`: the other stores you checked
     (signed in), newest first. Each with today's tier and counts and `changes` since your last
     check. A phone number is never kept here.
-
     Errors: `401 unauthorized`."""
     mine = await svc.my_checks(user)
     return MyChecksOut(
@@ -111,14 +104,10 @@ async def my_checks(user: CurrentUser, svc: Service) -> MyChecksOut:
 async def forget_check(check_id: uuid.UUID, user: CurrentUser, svc: Service) -> Response:
     """Forget one kept check: it leaves your list (the next check of that store starts again, with
     no "since your last check"). Only your own.
-
     Errors: `404 check_not_found`."""
     await svc.forget(user, check_id)
     await svc.s.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-# ---------- the shared report (public) ----------
 
 
 class SharedCountsOut(BaseModel):
@@ -148,7 +137,6 @@ async def shared_report(
 ) -> SharedReportOut:
     """Public, no sign-in (rate-limited per IP). The preview behind a share link
     (`/check/s/<code>`).
-
     Errors: `404 not_found` (unknown code, or the store has nothing public any more), `429
     rate_limited`."""
     report = await svc.shared(code, ip=request.client.host if request.client else None)

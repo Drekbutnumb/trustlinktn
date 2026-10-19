@@ -1,8 +1,3 @@
-"""Every result code an AI check writes (services/ai/checks.py: `detail_code=...`) is declared in
-DETAIL_CODES under that check, and every declared code is written somewhere: the screens word
-the declared list in fr / ar / en, so a new result needs its words too. Read from the source (no
-import, no database)."""
-
 import ast
 from pathlib import Path
 
@@ -24,8 +19,6 @@ def _declared(tree: ast.Module, name: str):
 
 
 def _used(tree: ast.Module) -> dict[str, set[str]]:
-    """check code -> the detail codes its function writes (keyword detail_code="...", or the
-    third argument of the local `result(...)` helper)."""
     out: dict[str, set[str]] = {}
     for fn in tree.body:
         if not isinstance(fn, ast.AsyncFunctionDef | ast.FunctionDef):
@@ -59,7 +52,7 @@ def test_every_written_result_code_is_declared_and_every_declared_one_is_written
     tree = _tree()
     declared = _declared(tree, "DETAIL_CODES")
     checks = _declared(tree, "CODES")
-    assert set(declared) == set(checks)  # every check has its result codes
+    assert set(declared) == set(checks)
     used = _used(tree)
     assert set(used) == set(checks)
     for check, codes in used.items():

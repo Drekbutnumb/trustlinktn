@@ -18,12 +18,6 @@ const KICKER = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] uppe
 const known = <T extends readonly string[]>(list: T, code: string): code is T[number] =>
   (list as readonly string[]).includes(code);
 
-/**
- * "Restrictions et recours" (frontend-api-map 5.5): what limits her account now and before (kind,
- * reason, dates; never who decided), "Faire appel" on a restriction in force, and "Mes recours":
- * every appeal she made (a dispute's outcome, a refused store verification, a restriction) with the
- * answer of the moderator who decided it. Facts only: a restriction says what it stops.
- */
 export function RestrictionsSection() {
   const t = useTranslations("settings.restrictions");
   const [sanctions, setSanctions] = useState<MySanction[] | null>(null);

@@ -1,14 +1,3 @@
-"""Close products (DSH-6): the products of other stores a buyer could put next to mine.
-
-A close product is a published product of another verified and **open** store, in the same category
-as mine, whose name looks like mine: the words they have in common over all the words they use
-(`common.similarity`, a plural or a small spelling slip counts as the same word) reach
-`close_products_min_similarity` (0.5). At most `close_products_max` (8) per product of mine, the
-closest first, then the cheapest. Prices are what the products cost now (a promotion price while
-it lasts). Only public facts of other stores are read: their name, their public product, its price;
-the Marché's sorting is never touched.
-"""
-
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
@@ -29,8 +18,6 @@ from app.services.store_market.common import int_setting, name_words, similarity
 
 @dataclass(frozen=True)
 class Candidate:
-    """A product of another open store that could be close to mine."""
-
     product_id: uuid.UUID
     name: str
     words: list[str]
@@ -58,9 +45,6 @@ async def load_candidates(
     exclude_profile: uuid.UUID | None = None,
     product_ids: Sequence[uuid.UUID] | None = None,
 ) -> list[Candidate]:
-    """The Marché's products (published, verified and **open** store, with a price) in these
-    categories, other than the store's own: the first `close_products_scan` of them. `product_ids`
-    narrows to those products (one price event)."""
     cats = set(categories)
     if not cats:
         return []
@@ -99,8 +83,6 @@ async def load_candidates(
 async def find_close(
     session: AsyncSession, profile_id: uuid.UUID, mine: Sequence[Product]
 ) -> dict[uuid.UUID, list[CloseProduct]]:
-    """For each product of mine, its close products: the closest first, then the cheapest, at most
-    `close_products_max`. A product with none has an empty list."""
     out: dict[uuid.UUID, list[CloseProduct]] = {p.id: [] for p in mine}
     if not mine:
         return out

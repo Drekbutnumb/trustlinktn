@@ -21,13 +21,10 @@ import { Pill, Step } from "./parts";
 
 type Carrier = components["schemas"]["CarrierOut"];
 
-/** The confirmed target: what is sent, and how the window names it. */
 export interface Target {
   api: TargetIn;
   label: string;
-  /** A delivery report: the company (also for one of its agents). */
   carrierCode: string | null;
-  /** It came from an order (`?order=`): not typed, so never shown in full. */
   fromOrder: boolean;
 }
 
@@ -55,7 +52,6 @@ export interface WhoProps {
   isPrivate: boolean;
 }
 
-/** Part 1 · "Qui": a store, a number or a wallet, a delivery company (or one of its agents), a buyer. */
 export function WhoStep(p: WhoProps) {
   const t = useTranslations("claim");
   const noteKey = p.about === "company" && p.companyTarget === "agent" ? "agent" : p.about;
@@ -225,7 +221,6 @@ export function WhoStep(p: WhoProps) {
   );
 }
 
-/** "Vous avez déjà un litige ouvert avec eux": said, never blocked; a real double said louder. */
 function OpenNotice({ dispute, duplicate }: { dispute: OpenDispute; duplicate: boolean }) {
   const t = useTranslations("claim.who");
   const status = (OPEN_STATUSES as readonly string[]).includes(dispute.status)

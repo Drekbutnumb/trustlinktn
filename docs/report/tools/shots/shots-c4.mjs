@@ -1,8 +1,3 @@
-// Chapter 4 screenshots (docs/report/screens/c4.md), in both themes and on both clients:
-//   <name>.png, <name>-dark.png            the website at 1440 px (one crop, same rectangle in both themes)
-//   <name>-app.png, <name>-app-dark.png    the same feature in the phone app, the whole 375 x 812 screen
-// Run from D:\trustlinktn:  node docs/report/tools/shots/shots-c4.mjs [name ...]   (no name = every shot)
-// Ids are read at run time (the public feed, the moderation queue, the persona sessions), never written here.
 import {
   API,
   APP,
@@ -16,9 +11,6 @@ import {
 
 const DEMO_BOX = ['[data-testid="demo-personas"]'];
 
-// ---------------------------------------------------------------------------------------------
-// helpers (this file only)
-// ---------------------------------------------------------------------------------------------
 
 async function api(path, bearer) {
   const res = await fetch(`${API}/api/v1${path}`, bearer ? { headers: { Authorization: `Bearer ${bearer}` } } : {});
@@ -36,7 +28,6 @@ async function loginToken(persona, client = "web") {
   return (await res.json()).access_token;
 }
 
-/** The public feed: every public dispute, to find the case numbers of this seed. */
 async function publicDisputes() {
   const out = [];
   let cursor = null;
@@ -49,7 +40,6 @@ async function publicDisputes() {
   return out;
 }
 
-/** The Mode Sfax dispute closed by a moderator ("Vérifié par un modérateur", outcome from the moderator). */
 async function modeSfaxCase() {
   const items = await publicDisputes();
   const hit = items.find(
@@ -59,7 +49,6 @@ async function modeSfaxCase() {
   return hit.case_number;
 }
 
-/** The Montres Sousse claim waiting for its final review: its id for the moderator's page. */
 async function montresClaimId() {
   const items = await publicDisputes();
   const montres = items.find((d) => /montres\.sousse/i.test(d.respondent?.name ?? "") || /montres/i.test(d.respondent?.handle ?? ""));
@@ -71,7 +60,6 @@ async function montresClaimId() {
   return row.claim.id;
 }
 
-/** Scrolls the window so `locator` starts `y` px under the top of the viewport. */
 async function scrollTo(page, locator, y = 16, wait = 350) {
   await locator.first().evaluate((el, top) => {
     const r = el.getBoundingClientRect();
@@ -80,7 +68,6 @@ async function scrollTo(page, locator, y = 16, wait = 350) {
   if (wait) await page.waitForTimeout(wait);
 }
 
-/** Runs `compute` until two readings 250 ms apart agree (late images and fonts move things). */
 async function stable(page, compute) {
   let prev = await compute();
   for (let i = 0; i < 12; i += 1) {
@@ -92,7 +79,6 @@ async function stable(page, compute) {
   return prev;
 }
 
-/** The rectangle `build()` gives, read again and again with `locator` anchored `y` px under the top. */
 async function anchored(page, locator, y, build) {
   return stable(page, async () => {
     await scrollTo(page, locator, y, 150);
@@ -100,14 +86,12 @@ async function anchored(page, locator, y, build) {
   });
 }
 
-/** Bounding box in viewport coordinates (after a scroll). */
 async function box(locator) {
   const b = await locator.first().boundingBox();
   if (!b) throw new Error("element has no box");
   return b;
 }
 
-/** Joins boxes into one rectangle, with `pad` px around it. */
 function union(boxes, pad = 0) {
   const x0 = Math.min(...boxes.map((b) => b.x));
   const y0 = Math.min(...boxes.map((b) => b.y));
@@ -116,7 +100,6 @@ function union(boxes, pad = 0) {
   return { x: x0 - pad, y: y0 - pad, width: x1 - x0 + 2 * pad, height: y1 - y0 + 2 * pad };
 }
 
-/** Saves one rectangle of the current viewport (CSS px). The rectangle must lie inside the viewport. */
 async function clipShot(page, file, rect) {
   const vp = page.viewportSize();
   const x = Math.max(0, Math.round(rect.x));
@@ -128,14 +111,12 @@ async function clipShot(page, file, rect) {
   return file;
 }
 
-/** A phone screen: the whole viewport. */
 async function phoneShot(page, file) {
   await page.screenshot({ path: file, animations: "disabled" });
   console.log(`  ${file.split(/[\\/]/).pop()}  375 x 812 css px`);
   return file;
 }
 
-/** The app scrolls inside one container: scroll it so `locator` starts `y` px under the top of the screen. */
 async function appScrollTo(page, locator, y = 90) {
   await locator.first().evaluate((el, top) => {
     let node = el.parentElement;
@@ -151,7 +132,6 @@ async function appScrollTo(page, locator, y = 90) {
   await page.waitForTimeout(450);
 }
 
-/** Scrolls the app's scroll container (the one holding `locator`) to its end, as a chat does after an answer. */
 async function appScrollToEnd(page, locator) {
   const handle = await locator.first().evaluateHandle((el) => {
     let node = el.parentElement;
@@ -173,7 +153,6 @@ async function appScrollToEnd(page, locator) {
   }
 }
 
-/** Opens a page of the website in `theme` and waits until it is quiet. */
 async function openWeb(browser, theme, path, { persona = null, width = 1440, height = 900 } = {}) {
   const { context, page } = await webPage(browser, { theme, persona, width, height });
   await page.goto(path);
@@ -181,7 +160,6 @@ async function openWeb(browser, theme, path, { persona = null, width = 1440, hei
   return { context, page };
 }
 
-/** Opens a page of the phone app in `theme` and waits until it is quiet. */
 async function openApp(browser, theme, path, { persona = null } = {}) {
   const { context, page } = await appPage(browser, { theme, persona });
   await page.goto(path);
@@ -190,14 +168,9 @@ async function openApp(browser, theme, path, { persona = null } = {}) {
   return { context, page };
 }
 
-// ---------------------------------------------------------------------------------------------
-// the shots
-// ---------------------------------------------------------------------------------------------
 
-/** c4-public-dispute: the Mode Sfax dispute "Vérifié par un modérateur", signed out. */
 export async function c4PublicDispute(browser, theme) {
   const number = await modeSfaxCase();
-  // web: from the band to the store's reply (a window tall enough to hold all of it)
   {
     const { context, page } = await openWeb(browser, theme, `/disputes/${number}`, { height: 1100 });
     const band = page.getByTestId("dispute-band");
@@ -214,7 +187,6 @@ export async function c4PublicDispute(browser, theme) {
     await clipShot(page, outFile("c4-public-dispute", { theme }), rect);
     await context.close();
   }
-  // app: the buyer's claim with its masked bars (the band, the steps and the clock are the screen above it)
   {
     const { context, page } = await openApp(browser, theme, `/disputes/${number}`);
     await page.getByTestId("dispute-band").waitFor();
@@ -226,7 +198,6 @@ export async function c4PublicDispute(browser, theme) {
   }
 }
 
-/** c4-check-store: the report of BestDeals (TikTok), level "Corroborés", "Pourquoi ce niveau" opened. */
 export async function c4CheckStore(browser, theme) {
   const q = "tiktok.com/@bestdeals.tn.demo";
   {
@@ -259,7 +230,6 @@ export async function c4CheckStore(browser, theme) {
   }
 }
 
-/** c4-store-facts: Chic Store's facts record, signed out (a narrower window so the card is two columns wide). */
 export async function c4StoreFacts(browser, theme) {
   {
     const { context, page } = await openWeb(browser, theme, "/stores/chic-store", { width: 930, height: 900 });
@@ -279,11 +249,6 @@ export async function c4StoreFacts(browser, theme) {
   }
 }
 
-/**
- * A number's lookup is logged and watermarked with a code made for that one consultation. So that the light and the dark
- * picture show the same report (same code), the light run keeps the server's answer and the dark run of the same client
- * is served that very answer: nothing in it is changed, and nothing else is faked.
- */
 const lookupAnswers = {};
 function answerFor(key) {
   if (!lookupAnswers[key]) {
@@ -294,7 +259,6 @@ function answerFor(key) {
   return lookupAnswers[key];
 }
 
-/** Light: runs `trigger` and keeps what POST /lookup/phone answered. Dark: serves that answer to `trigger`. */
 async function lookupOnce(context, page, key, theme, trigger) {
   const holder = answerFor(key);
   if (theme === "light") {
@@ -322,7 +286,6 @@ async function lookupOnce(context, page, key, theme, trigger) {
   await trigger();
 }
 
-/** c4-buyer-report: chic_owner (verified store) checks the number 29 510 107 in Vérifier. */
 export async function c4BuyerReport(browser, theme) {
   const NUMBER = "29 510 107";
   {
@@ -362,7 +325,6 @@ export async function c4BuyerReport(browser, theme) {
   }
 }
 
-/** c4-case-checks (staff, website only): the nine automatic checks of the Montres Sousse claim and the decision bar. */
 export async function c4CaseChecks(browser, theme) {
   const id = await montresClaimId();
   const { context, page } = await openWeb(browser, theme, `/moderation/claims?part=final_review`, { persona: "moderator" });
@@ -374,7 +336,6 @@ export async function c4CaseChecks(browser, theme) {
   const panel = page.getByTestId("mod-claim-ai");
   const section = page.getByTestId("case-part-ai");
   const panelBox = await box(panel);
-  // a window just tall enough for the section and the bar under it
   await page.setViewportSize({ width: 1440, height: Math.ceil(panelBox.height + 150) });
   await page.waitForTimeout(500);
   const bar = page.getByTestId("mod-claim-decisions");
@@ -387,7 +348,6 @@ export async function c4CaseChecks(browser, theme) {
   await context.close();
 }
 
-/** c4-ai-models (staff, website only): the versions of the claim type model (v1 seed files, v2 with the moderators' labels). */
 export async function c4AiModels(browser, theme) {
   const { context, page } = await openWeb(browser, theme, "/moderation/ai?part=models", { persona: "admin" });
   await page.getByTestId("ai-models-list").waitFor();
@@ -398,7 +358,6 @@ export async function c4AiModels(browser, theme) {
   await settle(page, 900);
   const versions = page.getByTestId("ai-versions");
   const v2 = page.getByTestId("ai-version").first();
-  // a window just tall enough for the card of v2 down to its note, with the sticky "Réentraîner maintenant" bar under it
   const HEIGHT = 492;
   await page.setViewportSize({ width: 1440, height: HEIGHT });
   await page.waitForTimeout(500);
@@ -412,7 +371,6 @@ export async function c4AiModels(browser, theme) {
   await context.close();
 }
 
-/** c4-ai-watcher (staff, website only): the open alerts, the claim spike on Electro Bizerte opened. */
 export async function c4AiWatcher(browser, theme) {
   const { context, page } = await openWeb(browser, theme, "/moderation/ai?part=watcher", { persona: "admin" });
   const spike = page.getByTestId("ai-alert-row").filter({ hasText: "electro.bizerte.demo" }).first();
@@ -427,7 +385,6 @@ export async function c4AiWatcher(browser, theme) {
   await context.close();
 }
 
-/** c4-assistant: the assistant panel on /home (signed out) after "kifech na3mel réclamation?". */
 export async function c4Assistant(browser, theme) {
   const QUESTION = "kifech na3mel réclamation?";
   {
@@ -462,9 +419,6 @@ export async function c4Assistant(browser, theme) {
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// runner
-// ---------------------------------------------------------------------------------------------
 
 export const SHOTS = {
   "c4-public-dispute": c4PublicDispute,
@@ -486,7 +440,6 @@ async function main() {
   try {
     for (const name of names) {
       console.log(name);
-      // both themes at the same moment, so "il y a 8 minutes" reads the same in both
       const results = await Promise.allSettled(["light", "dark"].map((theme) => SHOTS[name](browser, theme)));
       results.forEach((r, i) => {
         if (r.status === "rejected") {

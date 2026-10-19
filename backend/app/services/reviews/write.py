@@ -1,18 +1,3 @@
-"""Writing a review (REV-1): after a finished Marché order, the buyer gives stars, says whether it
-was "comme annoncé", writes a few facts and may add photos.
-
-- The order is hers, placed on the Marché, and she said she received it; she writes within
-  `review_window_days` of receiving; one review per order (an older four-criteria rating of the same
-  order counts too: `409 already_reviewed`); never a review of her own store.
-- The text is facts: the content guard of comments applies (no phone number, no label word: the
-  request is refused with the spans, the person fixes it), at most `review_text_max` characters.
-- Stars and text are published at once and the store is told. Each photo waits (`checked: false`)
-  until a moderator checked its masking: only the buyer sees it before. Photos are her own finished
-  uploads, at most `review_photos_max`, each on one review only; a picture where the automatic
-  check found a phone number is refused until it is masked.
-- The store answers once with the existing reply route and can never edit or hide a review.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -55,11 +40,10 @@ class ReviewWriter:
                 f"a review is at most {limit} characters", code="invalid_text"
             )
         if text:
-            await filters.ensure_allowed(self.s, text=text)  # numbers and labels: 422, spans
+            await filters.ensure_allowed(self.s, text=text)
         return text or None
 
     async def _photos(self, user: User, media_ids: list[uuid.UUID]) -> list[dict]:
-        """Her own finished, unattached pictures, each on this one review only."""
         ids = list(dict.fromkeys(media_ids))
         limit = int(await get_setting(self.s, "review_photos_max"))
         if len(ids) > limit:
@@ -93,9 +77,6 @@ class ReviewWriter:
         text: str,
         photo_media_ids: list[uuid.UUID],
     ) -> StoreRating:
-        # A Marché order and an order typed by the store (its order book, for a store with a page
-        # elsewhere) get the same review: both kinds of store have the same tools (decisions,
-        # "The holes product decisions").
         order = await self._order(user, order_id, lock=True)
         if order.buyer_received_at is None:
             raise ConflictError("say that you received it first", code="not_received_yet")
@@ -108,7 +89,6 @@ class ReviewWriter:
         if await self.s.scalar(select(StoreRating.id).where(StoreRating.order_id == order.id)):
             raise ConflictError("you already reviewed this order", code="already_reviewed")
         profile = await self.s.get_one(Profile, order.store_profile_id)
-        # Lapsed verifications count too: an owner never reviews their own store.
         owned = {
             v.profile.id
             for v in await OwnershipService(self.s, self.crypto).my_stores(user, active_only=False)
@@ -135,7 +115,6 @@ class ReviewWriter:
         return rating
 
     async def mine(self, user: User, order_id: uuid.UUID) -> StoreRating:
-        """Her review of this order (`404 not_found` when she has not written one)."""
         order = await self._order(user, order_id)
         rating = await self.s.scalar(
             select(StoreRating).where(

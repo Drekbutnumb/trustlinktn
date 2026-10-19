@@ -29,11 +29,6 @@ import { ActionBar, CaseCard } from "../kit/layout";
 import { shortId } from "../kit/logic";
 import { AgeTag, CopyId, FullDate, SectionHead, ShortcutHints } from "../kit/parts";
 
-/**
- * One target whose evidence reached the top tier: the internal score (staff only), the public tier
- * now and the one proposed, the two facts that put it there, the claims counted with their weight,
- * the settings used; then "Confirmer le niveau".
- */
 export function TierCase({
   score,
   now,
@@ -150,7 +145,6 @@ export function TierCase({
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** The public tier now -> the tier proposed, and the internal score. */
 function Transition({ score }: { score: Score }) {
   const t = useTranslations("modStores");
   const tiers = useTranslations("tiers");
@@ -192,7 +186,6 @@ function Transition({ score }: { score: Score }) {
   );
 }
 
-/** The claims the score counted, heaviest first, each a link to its case. */
 function Claims({ score }: { score: Score }) {
   const t = useTranslations("modStores");
   const b = breakdownOf(score);
@@ -233,7 +226,6 @@ function Claims({ score }: { score: Score }) {
   );
 }
 
-/** Who the score is about, read from one of its claims (the staff case gives the target). */
 function TargetName({
   claimId,
   clusterId,
@@ -241,7 +233,6 @@ function TargetName({
 }: {
   claimId: string | null;
   clusterId: string;
-  /** Which claims the score counts ("réclamations d'acheteurs"...). */
   sub: string | null;
 }) {
   const t = useTranslations("modStores");

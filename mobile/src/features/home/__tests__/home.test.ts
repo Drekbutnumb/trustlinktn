@@ -1,8 +1,3 @@
-/**
- * The phone home's pure rules: the hub's detection, the feed's filter and rows, "À vous"'s links
- * and clock, the reading of lookup words, the agenda's lines and the links into the home (the
- * welcome card and the home tour became the guide "Premiers pas", `@/features/guide`). (The website's own rules synced in `web/` are tested in frontend/.)
- */
 import { describe, expect, it } from "@jest/globals";
 
 import {
@@ -103,7 +98,6 @@ describe("the feed", () => {
     expect(
       filterCards(cards, { state: "verified", status: null }).map((c) => c.caseNumber),
     ).toEqual(["A", "D"]);
-    // "Contesté" keeps a moderator's decision too, as on the website
     expect(
       filterCards(cards, { state: null, status: "disputed" }).map((c) => c.caseNumber),
     ).toEqual(["B", "C"]);
@@ -225,7 +219,6 @@ describe("À vous", () => {
     const published = { kind: "claim_published", case_number: "TL-2026-0357" };
     expect(infoLead(published)).toBe("TL-2026-0357");
     expect(infoLead({ ...published, case_number: "TL-2026-0361" })).toBe("TL-2026-0361");
-    // the order's sentence names it (#reference)
     expect(infoLead({ kind: "order_received", case_number: null })).toBeNull();
     expect(infoLead({ kind: "claim_verified" })).toBeNull();
   });
@@ -233,7 +226,7 @@ describe("À vous", () => {
   it("draws the week's bars on the website's scale", () => {
     expect(barHeight(0, 10)).toBe(2);
     expect(barHeight(10, 10)).toBe(38);
-    expect(barHeight(5, 0)).toBe(190); // a week with nothing on top: the scale is 1
+    expect(barHeight(5, 0)).toBe(190);
   });
 });
 
@@ -263,7 +256,6 @@ describe("the agenda and the followed stores' news", () => {
     expect(agendaSub({ ...item, claim_id: "c-1", title: "Colis vide" })).toBe("« Colis vide »");
     expect(agendaSub({ ...item, claim_id: "c-1", title: null })).toBeNull();
     expect(agendaSub(item)).toBe("Robe d'été · #CS-1048 · Dar Lella");
-    // the store's own order: no store name; the parcels to hand over: a count and the store
     expect(agendaSub({ ...item, side: "store" })).toBe("Robe d'été · #CS-1048");
     expect(
       agendaSub({
@@ -328,9 +320,9 @@ describe("newer disputes and the claim draft (the website's rules, as the phone 
     expect(
       newerThan(
         [
-          { caseNumber: "TL-3", at: "2026-10-05T12:30:00Z" }, // new
-          { caseNumber: "TL-2", at: "2026-10-05T12:40:00Z" }, // on screen already
-          { caseNumber: "TL-0", at: "2026-10-05T09:00:00Z" }, // older than the newest card
+          { caseNumber: "TL-3", at: "2026-10-05T12:30:00Z" },
+          { caseNumber: "TL-2", at: "2026-10-05T12:40:00Z" },
+          { caseNumber: "TL-0", at: "2026-10-05T09:00:00Z" },
         ],
         shown,
       ),

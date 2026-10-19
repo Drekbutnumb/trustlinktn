@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * "Modération › Rapports acheteurs": flagged accounts and the trace of a code (`?part=`
- * flags | trace, the flag state in `?status=`, the opened flag in `?id=`).
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

@@ -17,10 +17,6 @@ import {
   type StaffAppeal,
 } from "./data";
 
-/* ---------------------------------------------------------------- recent accounts */
-
-// A per-viewer convenience: kept in this browser only (localStorage may throw or be empty in a
-// private window, so memory is the source of truth and storage a best-effort copy).
 const EMPTY: RecentAccount[] = [];
 const memory = new Map<string, RecentAccount[]>();
 const listeners = new Set<() => void>();
@@ -43,9 +39,7 @@ function writeRecent(key: string, rows: RecentAccount[]): void {
   try {
     if (rows.length) window.localStorage.setItem(key, JSON.stringify(rows));
     else window.localStorage.removeItem(key);
-  } catch {
-    // storage blocked: the list lives until the tab closes
-  }
+  } catch {}
   listeners.forEach((l) => l());
 }
 
@@ -64,7 +58,6 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** The accounts this moderator opened lately, newest first, and how to add / forget them. */
 export function useRecent(viewerId: string | null | undefined) {
   const key = viewerId ? recentKey(viewerId) : null;
   const rows = useSyncExternalStore(
@@ -94,15 +87,8 @@ export function useRecent(viewerId: string | null | undefined) {
   return { rows, remember, forget };
 }
 
-/* ---------------------------------------------------------------- one account */
-
 type Loaded = { key: string; account?: Account; error?: unknown };
 
-/**
- * The account (`GET /moderation/users/{id}`, or the admin view for an admin). While it reloads
- * after a decision the last answer stays on screen; `replace` puts in an answer the API already gave
- * (the role change returns the account).
- */
 export function useAccount(id: string, asAdmin: boolean) {
   const [round, setRound] = useState(0);
   const [res, setRes] = useState<Loaded | null>(null);
@@ -130,9 +116,6 @@ export function useAccount(id: string, asAdmin: boolean) {
   };
 }
 
-/* ---------------------------------------------------------------- appeals queue */
-
-/** The appeals this viewer can decide (`GET /moderation/appeals`); null while loading. */
 export function useAppeals() {
   const [round, setRound] = useState(0);
   const [res, setRes] = useState<{ round: number; rows: StaffAppeal[]; failed: boolean } | null>(
@@ -152,8 +135,6 @@ export function useAppeals() {
   return { appeals: res?.rows ?? null, failed: res?.failed ?? false, reload };
 }
 
-/* ---------------------------------------------------------------- keyboard */
-
 function typing(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -166,10 +147,6 @@ function typing(target: EventTarget | null): boolean {
   );
 }
 
-/**
- * One key per action (data.ts SHORTCUTS): nothing happens while typing in a field, with Ctrl /
- * Alt / Cmd held, or while a dialog is open (the dialog owns the keyboard then).
- */
 export function useShortcuts(
   handlers: Partial<Record<ShortcutAction, () => void>>,
   enabled = true,
@@ -186,7 +163,6 @@ export function useShortcuts(
       const action = actionOf(e.key);
       const run = action ? ref.current[action] : undefined;
       if (!run) return;
-      // Enter on a focused button or link keeps its own meaning
       if (
         e.key === "Enter" &&
         e.target instanceof HTMLElement &&
@@ -201,9 +177,6 @@ export function useShortcuts(
   }, [enabled]);
 }
 
-/* ---------------------------------------------------------------- errors */
-
-/** Codes of this area the shared `errors.codes` words do not have (their words: modUsers.errors). */
 const OWN_ERROR_CODES = [
   "self_sanction",
   "already_lifted",
@@ -214,10 +187,6 @@ const OWN_ERROR_CODES = [
   "invalid_role",
 ] as const;
 
-/**
- * The words of an API error: this area's own codes, then the app's `errors.codes`; a plain 403
- * says "réservé aux administrateurs" (the admin calls), anything else a short generic line.
- */
 export function useErrorText(): (err: unknown) => string {
   const t = useTranslations("modUsers.errors");
   const codes = useTranslations("errors.codes");
@@ -236,7 +205,6 @@ export function useErrorText(): (err: unknown) => string {
   );
 }
 
-/** True when the API said the call is for admins only. */
 export function isAdminOnlyError(err: unknown): boolean {
   return err instanceof ApiError && err.status === 403 && err.is("forbidden", "admin_only");
 }

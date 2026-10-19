@@ -1,9 +1,3 @@
-/**
- * Pieces the basket, the ordering steps and the orders share on the phone: the route line (the
- * list's compact one and the order page's vertical timeline), the day on the parcel label, a check
- * row, a picker field and its radio rows, a dot, the sign-in gate. The price tag, the product photo,
- * the pills, the kickers and the header come from the kit and the brand pieces.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Pressable, View, type ViewStyle } from "react-native";
@@ -17,16 +11,8 @@ import { STEP_ICONS, STEP_STATUS } from "../data";
 import { routeNow } from "../logic";
 import { dayParts, progressOf, STEPS, type OrderLike } from "../orders/rules";
 
-/* ---------------------------------------------------------------- the route line */
-
 const NODE_TIME = { weekday: "short", day: "2-digit", month: "2-digit" } as const;
 
-/**
- * The five steps on the list's parcel label, small (the page of one order has the full timeline):
- * five 10 px dots on a line (solid = done, red = the current one, a ring = left) and one 11 px
- * label for where it stands: the last step done, then the one awaited ("Passée · ensuite :
- * Confirmée", `routeNow`); every step is read to screen readers.
- */
 export function RouteDots({ order }: { order: OrderLike }) {
   const t = useTheme();
   const tr = useTranslations("orders.steps");
@@ -86,8 +72,6 @@ export function RouteDots({ order }: { order: OrderLike }) {
   );
 }
 
-/** The one-order page's route as a timeline (drawing orders-desktop, laid out down the phone): each
- * step with its icon and its time; the current one in red, pulsing unless motion is reduced. */
 export function Timeline({
   order,
   times,
@@ -209,7 +193,6 @@ function Node({ done, current, icon }: { done: boolean; current: boolean; icon: 
   );
 }
 
-/** What links two steps: a solid line once done, dashes for what is left. */
 function Connector({ solid }: { solid: boolean }) {
   const t = useTheme();
   if (solid)
@@ -234,9 +217,6 @@ function Connector({ solid }: { solid: boolean }) {
   );
 }
 
-/* ---------------------------------------------------------------- the day on the label */
-
-/** The big day on the parcel label ("LIVRÉ ? 01 JEU. oct."). */
 export function DayStub({
   iso,
   label,
@@ -280,9 +260,6 @@ export function DayStub({
   );
 }
 
-/* ---------------------------------------------------------------- small controls */
-
-/** A check box row (consent, commitment): the whole row is the tap target. */
 export function CheckRow({
   checked,
   onChange,
@@ -334,7 +311,6 @@ export function CheckRow({
   );
 }
 
-/** A row that opens a picker sheet (the phone's form of a `<select>`). */
 export function SelectField({
   label,
   value,
@@ -380,7 +356,6 @@ export function SelectField({
   );
 }
 
-/** One choice of a picker sheet (a governorate, a reason): a radio row. */
 export function RadioRow({
   label,
   selected,
@@ -436,7 +411,6 @@ export function RadioRow({
   );
 }
 
-/** A dot of a colour token (a status, a tier). */
 export function Dot({
   color,
   size = 8,
@@ -453,9 +427,6 @@ export function Dot({
   );
 }
 
-/* ---------------------------------------------------------------- the sign-in gate */
-
-/** Signed-in screens (the website's RequireAuth): a guest gets the way to sign in instead. */
 export function SignedIn({ children }: { children: ReactNode }) {
   const { me, isSignedIn, loading } = useMe();
   const tErr = useTranslations("errors.codes");

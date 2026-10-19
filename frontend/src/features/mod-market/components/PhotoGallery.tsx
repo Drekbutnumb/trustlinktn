@@ -11,21 +11,14 @@ import { cn } from "@/lib/utils";
 import type { PhotoFacts } from "../api";
 import { platformName } from "../data";
 
-/** One photo as both APIs give it (the Marché's photos and a product in review's media). */
 export interface GalleryPhoto {
   id: string;
   url: string | null;
   thumb_url?: string | null;
   facts?: PhotoFacts | null;
-  /** The automatic check of a picture (review only): `flag` = a number or a face is visible. */
   check?: { state: string } | null;
 }
 
-/**
- * The product's photos as the Marché shows them (a big one, the thumbs under it) and, under them,
- * what the API knows of each photo: a registered original of a store, or seen earlier on another
- * page (facts with their link, never a verdict).
- */
 export function PhotoGallery({
   photos,
   seed,

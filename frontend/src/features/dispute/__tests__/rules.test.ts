@@ -116,7 +116,6 @@ describe("deadlineOf", () => {
   });
 
   it("a store that filed (against a delivery company) is on the seller side", () => {
-    // the company (respondent, buyer side) must answer: the filing store waits, the company acts
     const view = (viewer: "reporter" | "store") =>
       makeView({ viewer, reporterSide: "seller", turn: turn({ awaited: "buyer" }) });
     expect(deadlineOf(view("reporter"), NOW)?.key).toBe("replyAwaited");
@@ -171,7 +170,6 @@ describe("nextPlan", () => {
   it("puts each reader on its real side when a store filed about a buyer", () => {
     expect(sideOf(makeView({ viewer: "reporter" }), false)).toBe("buyer");
     expect(sideOf(makeView({ viewer: "store" }), false)).toBe("seller");
-    // seller_to_buyer: the store reports, the buyer answers
     expect(sideOf(makeView({ viewer: "reporter", reporterSide: "seller" }), false)).toBe("seller");
     expect(sideOf(makeView({ viewer: "store", reporterSide: "seller" }), false)).toBe("buyer");
   });
@@ -219,7 +217,6 @@ describe("the page's links", () => {
     expect(deliveryReportHref({ ...parcel, viewer: "store" }, false)).toBe(
       "/disputes/new?about=company&related=c-1",
     );
-    // not a party, the public view, another problem, a company already, no claim id
     expect(deliveryReportHref({ ...parcel, viewer: "public" }, false)).toBeNull();
     expect(deliveryReportHref(parcel, true)).toBeNull();
     expect(deliveryReportHref({ ...parcel, typeCode: "wrong_variant" }, false)).toBeNull();

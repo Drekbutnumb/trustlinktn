@@ -28,13 +28,11 @@ import { partySeed, VerifiedTag } from "./marks";
 import styles from "./Messages.module.css";
 import { PayFirstNote } from "./PayFirstNote";
 
-/** How often an open conversation looks for new messages (paused while the tab is hidden). */
 const POLL_MS = 10_000;
 
 type Message = Extract<StreamItem, { type: "message" }>;
 type Event = Extract<StreamItem, { type: "event" }>;
 
-/** The middle column and the context column of one conversation (two cells of the page's grid). */
 export function ConversationView({
   id,
   isStore,
@@ -87,7 +85,6 @@ export function ConversationView({
   }, [id, load, onChanged]);
 
   const items = [...older, ...(data?.items ?? [])];
-  // the newest message stays in view when the conversation opens or a message is sent
   useLayoutEffect(() => {
     const el = flow.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
@@ -269,7 +266,6 @@ function Head({ conv, onBack }: { conv: ConversationStream["conversation"]; onBa
   );
 }
 
-/** A rail node: done (filled), current (ringed), to come (grey). */
 export function nodeStyle(st: 0 | 1 | 2): React.CSSProperties {
   return {
     background: st === 2 ? "var(--step-blue)" : st === 1 ? "var(--bg)" : "var(--line-hi)",
@@ -431,7 +427,6 @@ function Composer({
         })
       : null,
   };
-  // every ready reply of the store (they scroll when there are many), and "Gérer" to change them
   const ready = store ? (conv.ready_replies ?? []) : [];
 
   return (

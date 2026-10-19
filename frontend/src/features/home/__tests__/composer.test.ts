@@ -32,7 +32,6 @@ describe("disputeChoices", () => {
       ["TL-2026-0200", true, "store"],
       ["p", false, "reporter"],
     ]);
-    // a person is never named; a hidden title shows its case number
     expect(out[2].name).toBeNull();
     expect(out[1].title).toBe("TL-2026-0200");
   });

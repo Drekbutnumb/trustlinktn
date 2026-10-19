@@ -1,14 +1,3 @@
-"""`GET /me/store/analysis`: the store's "Quatre réponses" for a period (DSH-4).
-
-1. Where do I lose money? (`losses.py`)     parcels that came back, by governorate and reason;
-2. What sells? (`sells.py`)                 views, opens, saves, orders, orders per 100 people;
-3. Is it as pictured? (`sells.py`)          the shown answers, by product;
-4. Is my carrier reliable? (`losses.py`)    parcels, returns and delivery time per company;
-and the orders day by day (with the period before) and hour by hour.
-
-Only the store's own figures; a buyer is never named and a phone or an address is never read here.
-"""
-
 from datetime import timedelta
 
 from sqlalchemy import func, select
@@ -28,7 +17,6 @@ class AnalysisService:
         self.s = session
 
     async def analysis(self, user: User, days: int | None) -> StoreAnalysisOut:
-        """`404 no_store`, `403 store_not_verified`, `422 invalid_period`."""
         ref = await require_my_verified_store(self.s, user)
         period = await resolve_period(self.s, days)
         pid = ref.profile.id
@@ -44,7 +32,6 @@ class AnalysisService:
         )
 
     async def _per_day(self, pid, period: Period) -> list[AnalysisDayOut]:
-        """Orders received each Tunis day, with the same day of the period before."""
         day = tunis_day(Order.created_at)
         counted = dict(
             (

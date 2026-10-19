@@ -16,7 +16,6 @@ import { zoneCount, type MediaCheck, type Part } from "../data";
 import { KeyCap } from "./bits";
 import { ZonedPhoto } from "./ZonedPhoto";
 
-/** The large view of a photo (key F), with its zones (key Z) and its own link. */
 export function PhotoViewer({
   open,
   onOpenChange,

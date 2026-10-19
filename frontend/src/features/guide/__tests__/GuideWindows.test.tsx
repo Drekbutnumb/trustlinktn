@@ -30,7 +30,6 @@ vi.mock("@/lib/api", async (importOriginal) => {
   };
 });
 
-// the server is told in the background: answered with the state it was sent
 vi.mock("../api", () => ({
   getGuide: vi.fn(async () => SERVER),
   putGuide: vi.fn(async () => SERVER),
@@ -123,7 +122,6 @@ describe("a step", () => {
   beforeEach(() => {
     guideStore.dispatch({ type: "begin" });
     vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-    // jsdom has no layout: the lit part gets a box
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -168,7 +166,7 @@ describe("a step", () => {
     await waitFor(() =>
       expect(screen.getByTestId("guide-tour")).toHaveAttribute("data-phase", "shown"),
     );
-    expect(push).not.toHaveBeenCalled(); // already on its page
+    expect(push).not.toHaveBeenCalled();
     expect(screen.getByText("Étape 1 sur 6 : Vérifier avant de payer")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(guideStore.getSnapshot().view).toMatchObject({ step: "feed" });
@@ -188,9 +186,8 @@ describe("a step", () => {
     await waitFor(() =>
       expect(screen.getByTestId("guide-tour")).toHaveAttribute("data-phase", "shown"),
     );
-    fireEvent.keyDown(window, { key: "ArrowRight" }); // back in Arabic: the first step stays
+    fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(guideStore.getSnapshot().view).toMatchObject({ step: "check" });
-    // keys wait while a step is still moving or looking for its part, as a person would
     await waitFor(() =>
       expect(screen.getByTestId("guide-tour")).toHaveAttribute("data-phase", "shown"),
     );

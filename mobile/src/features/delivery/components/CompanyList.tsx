@@ -13,13 +13,6 @@ import { ClaimsTier, StatsGrid } from "./parts";
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; items: Company[] };
 
-/**
- * "Livraison" (website `/delivery`, api map 3.2): every active delivery company with its published
- * facts (`GET /lookup/carriers`): the evidence state of the claims against it, how many, and its
- * delivery stats from orders the buyers confirmed. In name order: nothing is ranked. A card opens
- * the company. The closing note sends a bad delivery to the claim window, on the company. For
- * everyone, no sign-in; companies only, never a delivery agent.
- */
 export function CompanyList() {
   const t = useTranslations("delivery");
   const own = useTranslations("app.delivery");
@@ -40,13 +33,11 @@ export function CompanyList() {
     return () => controller.abort();
   }, [round]);
 
-  /** Pull to refresh: the list again, the cards kept on screen meanwhile. */
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
       setState({ status: "ready", items: await listCompanies() });
     } catch {
-      // keeps what is on screen
     } finally {
       setRefreshing(false);
     }
@@ -173,7 +164,6 @@ export function CompanyList() {
   );
 }
 
-/** One company: its name, the tier of its claims, how many, its delivery rate and time. */
 function CompanyCard({ company }: { company: Company }) {
   const t = useTranslations("delivery");
   const theme = useTheme();

@@ -1,9 +1,3 @@
-/**
- * Accueil (the website's home, both feeds): a guest and a signed-in buyer see the public disputes, the
- * tabs (Récents / En cours / Résolus, "Pour vous" when signed in) and the platform chips filter them,
- * and a card opens its thread at /disputes/<case> with its public state. The feed is compared with
- * `GET /public/disputes` (same filter, same moment), never with a copy of the seed.
- */
 import { API, demo, expectNoLabels, requireDevTools, signInAs } from "./helpers";
 import { expect, test, type APIRequestContext, type Locator, type Page } from "./pw";
 
@@ -14,7 +8,6 @@ const TAB_TITLE: Record<Tab, string> = {
   open: "Litiges publics · en cours",
   resolved: "Litiges publics · résolus",
 };
-/** The card's state chip -> the thread's state band (the evidence state, never a verdict). */
 const STATE_ON_PAGE: Record<string, string> = {
   "Non vérifié": "Non vérifié",
   "Revue finale": "Revue finale",
@@ -28,7 +21,6 @@ async function apiCases(request: APIRequestContext, query: string): Promise<stri
   return items.map((i) => i.case_number);
 }
 
-/** The case numbers of the cards on screen, in order ("Litige TL-2026-0239" is each card's label). */
 async function shownCases(page: Page): Promise<string[]> {
   const labels = await page
     .getByTestId("feed-card")
@@ -40,11 +32,6 @@ function feedTab(page: Page, tab: Tab): Locator {
   return page.getByTestId("feed-tabs").getByRole("button", { name: TAB_LABEL[tab], exact: true });
 }
 
-/**
- * The feed shows the tab's newest disputes, in the API's order: its first three cards are three
- * consecutive items of `GET /public/disputes` with the same filter (consecutive, not necessarily the
- * first: another run may publish a dispute between the screen's load and this read).
- */
 async function expectFeed(page: Page, request: APIRequestContext, tab: Tab, query = "") {
   const head = page.getByTestId("feed-head");
   await expect(head).toContainText(TAB_TITLE[tab]);
@@ -60,7 +47,6 @@ async function expectFeed(page: Page, request: APIRequestContext, tab: Tab, quer
     .toBe(true);
 }
 
-/** Opens the first card through its "Ouvrir"; the thread shows the same state as the card. */
 async function openFirstCard(page: Page, via: "open" | "card") {
   const card = page.getByTestId("feed-card").first();
   const caseNumber = ((await card.getAttribute("aria-label")) ?? "").replace(/^Litige /, "");
@@ -76,7 +62,6 @@ async function openFirstCard(page: Page, via: "open" | "card") {
   const thread = page.getByTestId("dispute-thread");
   await expect(thread).toBeVisible();
   await expect(thread.getByTestId("dispute-entry-buyer")).toBeVisible();
-  // the buyer is the anonymous "Acheteur"; the public page says the copy is masked
   await expect(thread.getByTestId("dispute-entry-buyer")).toContainText("Acheteur");
   await expect(page.getByTestId("dispute-page")).toContainText(
     `${caseNumber} · version publique, masquée`,
@@ -93,7 +78,6 @@ test("a guest: the feed of public disputes, its tabs and chips, a card opens its
   await expect(page.getByTestId("home-screen")).toBeVisible();
   await expect(page.getByTestId("home-sign-in")).toBeVisible();
   await expect(page.getByTestId("feed-card").first()).toBeVisible();
-  // a guest has no "Pour vous"
   await expect(
     page.getByTestId("feed-tabs").getByRole("button", { name: "Pour vous" }),
   ).toHaveCount(0);
@@ -104,7 +88,6 @@ test("a guest: the feed of public disputes, its tabs and chips, a card opens its
     await expectFeed(page, request, tab);
   }
 
-  // a platform chip keeps the cards of that platform only
   await page.getByRole("button", { name: "Instagram", exact: true }).click();
   await expectFeed(page, request, "latest", "&platform=instagram");
   for (const card of await page.getByTestId("feed-card").all()) {
@@ -114,7 +97,6 @@ test("a guest: the feed of public disputes, its tabs and chips, a card opens its
   await expectFeed(page, request, "latest");
 
   await openFirstCard(page, "open");
-  // a guest reads freely; following needs an account
   await expect(page.getByTestId("dispute-follow")).toHaveCount(0);
   await page.getByTestId("dispute-back").click();
   await expect(page).toHaveURL(/\/home$/);
@@ -137,7 +119,6 @@ test("a buyer: 'Pour vous' is there, the tabs filter, tapping a card opens the t
   await feedTab(page, "resolved").click();
   await expectFeed(page, request, "resolved");
   const caseNumber = await openFirstCard(page, "card");
-  // signed in: the band offers to follow it
   await expect(page.getByTestId("dispute-band").getByTestId("dispute-follow")).toBeVisible();
   expect(caseNumber).toBeTruthy();
 });

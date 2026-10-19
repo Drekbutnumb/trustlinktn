@@ -35,15 +35,8 @@ import { ZonesEditor } from "./ZonesEditor";
 
 type Any = Record<string, unknown>;
 
-/**
- * "Ma boutique › Livraison" (drawing dashboard-desktop, tab delivery; website DeliveryScreen): the
- * carriers and their public numbers, the zones and fees (edited in a sheet), the parcels on the
- * way, the returns ("le colis est revenu"), the money the carriers still hold ("payé" per parcel).
- * The store's own carrier account; no money passes here.
- */
 export function DeliveryTab({ sub }: { sub: string | null }) {
   const board = useLoad((signal) => getBoard(signal));
-  // the guide "Premiers pas" lights the tab's first section up
   const anchor = useGuideAnchor("delivery");
   return (
     <View {...anchor} testID="delivery-tab">
@@ -64,12 +57,6 @@ export function DeliveryTab({ sub }: { sub: string | null }) {
   );
 }
 
-/* ---------------------------------------------------------------- Transporteurs */
-
-/**
- * Each delivery company with its public numbers (all stores' parcels: the delay, the parcels that
- * came back, delivered on the first try), the ones this store uses first.
- */
 function Carriers({ board }: { board: Board | null }) {
   const t = useTranslations("dashboard.delivery.carriers");
   const theme = useTheme();
@@ -152,8 +139,6 @@ function Carriers({ board }: { board: Board | null }) {
   );
 }
 
-/* ---------------------------------------------------------------- Zones et frais */
-
 function Zones() {
   const t = useTranslations("dashboard.delivery.zones");
   const locale = useLocale();
@@ -171,8 +156,7 @@ function Zones() {
   const lead =
     zones.length || d.data.flat_fee == null
       ? t("lead", { n: zones.length })
-      : // one fee for the whole country (a fee plan, no zone by zone)
-        t("flat", {
+      : t("flat", {
           fee: formatDinars(d.data.flat_fee as string, locale),
           south: formatDinars((d.data.south_fee ?? d.data.flat_fee) as string, locale),
         });
@@ -239,8 +223,6 @@ function Zones() {
   );
 }
 
-/* ---------------------------------------------------------------- En route */
-
 function Transit({ board }: { board: Board }) {
   const t = useTranslations("dashboard.delivery.transit");
   const locale = useLocale();
@@ -274,7 +256,6 @@ function Transit({ board }: { board: Board }) {
   );
 }
 
-/** "Signaler cette société": the claim window about the delivery company of this order. */
 function ReportCompany({ orderId }: { orderId: string }) {
   const t = useTranslations("dashboard.delivery.report");
   return (
@@ -287,8 +268,6 @@ function ReportCompany({ orderId }: { orderId: string }) {
     />
   );
 }
-
-/* ---------------------------------------------------------------- Retours */
 
 function Returns({ board, onDone }: { board: Board; onDone: () => Promise<void> }) {
   const t = useTranslations("dashboard.delivery.returns");
@@ -349,8 +328,6 @@ function Returns({ board, onDone }: { board: Board; onDone: () => Promise<void> 
   );
 }
 
-/* ---------------------------------------------------------------- L'argent */
-
 function Cash({ board, onDone }: { board: Board; onDone: () => Promise<void> }) {
   const t = useTranslations("dashboard.delivery.cash");
   const te = useTranslations("dashboard.delivery.export");
@@ -362,8 +339,6 @@ function Cash({ board, onDone }: { board: Board; onDone: () => Promise<void> }) 
   const [busy, setBusy] = useState<string | null>(null);
   const cash = board.cash;
   const money = (v: unknown) => `${formatDinars(v as string, locale)} ${t("dt")}`;
-  /** "Exporter la liste": the parcels whose cash is waiting, as loaded, as a CSV in the share
-   * sheet (to save in Files, or send); the clipboard when there is no share sheet. */
   const exportList = async () => {
     const rows = cash.orders.map((o) => [
       o.reference,

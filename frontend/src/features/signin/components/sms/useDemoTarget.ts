@@ -4,12 +4,6 @@ import { useEffect, useRef } from "react";
 
 import type { OnDemoTarget } from "./types";
 
-/**
- * Tells the page what the dev demo box should follow: the number once complete, and how to
- * fill the code boxes while they are shown. Said again only when one of them changes (the
- * callback itself may change at every render of the page), and cleared when the screen
- * goes away (another tab, "Mot de passe oublié").
- */
 export function useDemoTarget(
   onDemoTarget: OnDemoTarget,
   phone: string | null,

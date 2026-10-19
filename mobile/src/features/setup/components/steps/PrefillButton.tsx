@@ -1,10 +1,3 @@
-/**
- * "Remplir depuis ma page Instagram (phrase, catégorie, hashtags)" (website
- * steps/PrefillButton.tsx, drawing `fillFromPage`, build map STO-8): reads what the store's page
- * says and fills the line, the categories, the hashtags (and the logo while there is none).
- * Nothing is saved until "Enregistrer"; "Annuler" puts the form back. Under it, the facts of the
- * proposal. Never shown to a store born here.
- */
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { Button, Icon, Text } from "@/components/ui";

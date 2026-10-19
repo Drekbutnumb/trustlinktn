@@ -177,12 +177,10 @@ describe("small facts", () => {
     expect(systemNoteKey("first_answer")).toBe("firstAnswer");
     expect(systemNoteKey(null)).toBeNull();
     expect(systemNoteKey("something_new")).toBeNull();
-    // the moderator's words are never read as a code
     expect(systemNoteKey("first answer")).toBeNull();
   });
 
   it("shortens ids, measures hours, checks links", () => {
-    // UUIDv7 made together share their head: the tail tells them apart
     expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e")).toBe("1ab5e01e");
     expect(shortId("01a1146f-b4af-7117-97e9-66c81ab5e02f")).not.toBe(
       shortId("01a1146f-b4af-7117-97e9-66c81ab5e01e"),
@@ -209,7 +207,6 @@ describe("keyboard", () => {
     expect(shortcutFor("h", "case")).toBe("handled");
     expect(shortcutFor("j", "case")).toBeNull();
     expect(shortcutFor("q", "list")).toBeNull();
-    // R refreshes on every moderator page (the toolbar): E writes the answer of an open ticket
     expect(shortcutFor("e", "case")).toBe("reply");
     expect(shortcutFor("r", "case")).toBeNull();
     expect(shortcutFor("r", "list")).toBeNull();

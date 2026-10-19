@@ -1,9 +1,3 @@
-"""A store's "Quatre réponses" (DSH-4, `GET /me/store/analysis`): where it loses money (parcels that
-came back, by governorate and reason), what sells (people who saw a product to orders, under 5
-people hidden), is it as pictured (only the answers that are shown), is its carrier reliable, and
-the orders day by day and hour by hour against the period before. Numbers only: no buyer, no phone,
-no address, no trust score; a store reads only its own figures."""
-
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
@@ -66,7 +60,6 @@ async def jupe(session, shop):
 
 
 async def came_back(session, order: Order, note: str | None) -> Order:
-    """The store's word on a returned parcel (the note of the move)."""
     session.add(OrderEvent(order_id=order.id, status=order.status, note=note))
     await session.commit()
     return order
@@ -74,9 +67,6 @@ async def came_back(session, order: Order, note: str | None) -> Order:
 
 def at(day: date, hour: int, minute: int = 30) -> datetime:
     return datetime.combine(day, time(hour, minute), tzinfo=TUNIS)
-
-
-# ---------- the gate and the period ----------
 
 
 async def test_only_the_verified_store_owner_reads_its_analysis(api, session, signup, shop):
@@ -134,9 +124,6 @@ async def test_the_answers_name_no_buyer_and_show_no_score(api, session, shop, s
         assert word not in text, word
 
 
-# ---------- 1. where do I lose money ----------
-
-
 async def test_parcels_that_came_back_cost_their_delivery_fee(
     api, session, shop, other_shop, shopper
 ):
@@ -154,17 +141,14 @@ async def test_parcels_that_came_back_cost_their_delivery_fee(
     )
     await came_back(session, damaged, "colis abîmé à l'arrivée")
     await carrier_order(session, shop, shopper, status="returned", governorate="sfax")
-    # not counted: too old for 30 days, a pickup, another store's parcel
     await carrier_order(session, shop, shopper, status="returned", ago=40 * DAY, fee=fee)
     await carrier_order(session, shop, shopper, mode="pickup", source="market", governorate=None)
     await carrier_order(session, other_shop, shopper, status="returned", fee=fee)
-    # a parcel still on its way was sent
     await carrier_order(session, shop, shopper, status="shipped")
 
     losses = (await get_json(api, ANALYSIS, shop.headers))["losses"]
     assert losses["sent"] == 9 and losses["returned"] == 4
     assert losses["fees_lost"] == "24.000" and losses["currency"] == "TND"
-    # most returned first, then the most sent
     assert [(g["code"], g["sent"], g["returned"]) for g in losses["by_governorate"]] == [
         ("sfax", 2, 2),
         ("tunis", 5, 1),
@@ -172,15 +156,13 @@ async def test_parcels_that_came_back_cost_their_delivery_fee(
     ]
     assert losses["by_governorate"][0]["name"]["fr"] == "Sfax"
     assert set(losses["by_governorate"][0]["name"]) == {"fr", "ar", "en"}
-    # why: a code said, "refused at the door" for a refused parcel, any other word is "other";
-    # a returned parcel with no word has no reason
     assert {r["code"]: r["n"] for r in losses["reasons"]} == {
         "unreachable": 1,
         "refused_at_door": 1,
         "other": 1,
     }
     longer = (await get_json(api, ANALYSIS, shop.headers, days=90))["losses"]
-    assert longer["sent"] == 10 and longer["returned"] == 5  # the old one is inside 90 days
+    assert longer["sent"] == 10 and longer["returned"] == 5
     assert longer["fees_lost"] == "31.000"
 
 
@@ -189,9 +171,9 @@ async def test_the_last_word_on_a_parcel_is_its_reason_and_the_codes_come_from_t
 ):
     order = await carrier_order(session, shop, shopper, status="returned", fee=Decimal("7.000"))
     await came_back(session, order, "reason: wrong_address")
-    await came_back(session, order, "Reason: Changed_Mind")  # the last one wins, any case
+    await came_back(session, order, "Reason: Changed_Mind")
     other = await carrier_order(session, shop, shopper, status="returned", fee=Decimal("7.000"))
-    await came_back(session, other, "damaged")  # a bare code
+    await came_back(session, other, "damaged")
     reasons = (await get_json(api, ANALYSIS, shop.headers))["losses"]["reasons"]
     assert {r["code"]: r["n"] for r in reasons} == {"changed_mind": 1, "damaged": 1}
 
@@ -207,9 +189,6 @@ async def test_the_rule_call_before_shipping_is_told_with_its_governorates(api, 
     assert losses["call_rule_on"] == ["gabes"]
 
 
-# ---------- 4. is my carrier reliable ----------
-
-
 async def test_a_carrier_s_figures_are_the_store_s_own_parcels(api, session, shop, shopper):
     now = datetime.now(UTC)
     for days_in_transit in (2, 3, 4):
@@ -222,9 +201,7 @@ async def test_a_carrier_s_figures_are_the_store_s_own_parcels(api, session, sho
         )
     await carrier_order(session, shop, shopper, status="returned")
     await carrier_order(session, shop, shopper, status="shipped", carrier="intigo")
-    await carrier_order(
-        session, shop, shopper, carrier=None
-    )  # the store's own delivery: no company
+    await carrier_order(session, shop, shopper, carrier=None)
     by_code = {c["code"]: c for c in (await get_json(api, ANALYSIS, shop.headers))["carriers"]}
     assert set(by_code) == {"aramex", "intigo"}
     assert by_code["aramex"]["name"] == "Aramex"
@@ -237,20 +214,17 @@ async def test_a_carrier_s_figures_are_the_store_s_own_parcels(api, session, sho
     ]
 
 
-# ---------- 2. what sells ----------
-
-
 async def test_what_sells_is_orders_per_100_people_who_saw_it(
     api, session, signup, shop, other_shop, shopper, robe, jupe
 ):
     await views(session, robe, people_keys(6), opened=3)
-    await views(session, robe, people_keys(2), ago=40 * DAY)  # before the period
-    await views(session, jupe, people_keys(3), opened=1)  # under five
+    await views(session, robe, people_keys(2), ago=40 * DAY)
+    await views(session, jupe, people_keys(3), opened=1)
     theirs = await make_product(session, other_shop.profile.id, other_shop.user_id, name="Sac")
     await views(session, theirs, people_keys(8))
     await finished_order(session, shop, shopper, robe)
     await finished_order(session, shop, shopper, robe)
-    await finished_order(session, shop, shopper, robe, status="cancelled")  # never an order
+    await finished_order(session, shop, shopper, robe, status="cancelled")
     await finished_order(session, shop, shopper, robe, status="declined")
     await finished_order(session, shop, shopper, jupe)
     for _ in range(2):
@@ -269,16 +243,14 @@ async def test_what_sells_is_orders_per_100_people_who_saw_it(
     await session.commit()
 
     sells = (await get_json(api, ANALYSIS, shop.headers))["sells"]
-    assert [r["name"] for r in sells] == ["Robe lin beige", "Jupe plissée"]  # most orders first
+    assert [r["name"] for r in sells] == ["Robe lin beige", "Jupe plissée"]
     robe_row, jupe_row = sells
     assert robe_row["product_id"] == str(robe.id) and robe_row["under_five"] is False
     assert (robe_row["views"], robe_row["opens"], robe_row["saves"]) == (6, 3, 2)
     assert robe_row["orders"] == 2 and robe_row["rate"] == 33.3
-    # three people saw the skirt: no number for them, and no rate
     assert jupe_row["under_five"] is True
     assert jupe_row["views"] is None and jupe_row["opens"] is None and jupe_row["rate"] is None
     assert jupe_row["orders"] == 1 and jupe_row["saves"] == 0
-    # a longer period counts the older views
     longer = (await get_json(api, ANALYSIS, shop.headers, days=90))["sells"]
     assert longer[0]["views"] == 8
 
@@ -288,7 +260,7 @@ async def test_a_product_nobody_saw_has_no_rate_and_a_quiet_one_is_not_listed(
 ):
     await finished_order(session, shop, shopper, robe)
     sells = (await get_json(api, ANALYSIS, shop.headers))["sells"]
-    assert [r["name"] for r in sells] == ["Robe lin beige"]  # the skirt: nothing at all
+    assert [r["name"] for r in sells] == ["Robe lin beige"]
     assert sells[0]["views"] == 0 and sells[0]["rate"] is None and sells[0]["under_five"] is False
     assert sells[0]["orders"] == 1
 
@@ -311,9 +283,6 @@ async def test_an_order_with_two_lines_of_a_product_counts_once(api, session, sh
     assert row["orders"] == 1 and row["rate"] == 10.0
 
 
-# ---------- 3. is it as pictured ----------
-
-
 async def test_only_the_answers_that_are_shown_count_as_pictured(
     api, session, shop, shopper, robe, jupe
 ):
@@ -329,8 +298,7 @@ async def test_only_the_answers_that_are_shown_count_as_pictured(
         )
     )
     await session.commit()
-    await finished_order(session, shop, shopper, None, as_pictured=False, shown=True)  # no lines
-    # not counted: the other side has not answered yet, and an answer shown long ago
+    await finished_order(session, shop, shopper, None, as_pictured=False, shown=True)
     await finished_order(session, shop, shopper, jupe, as_pictured=True, shown=False)
     await finished_order(
         session, shop, shopper, robe, as_pictured=True, shown=True, received_ago=40 * DAY
@@ -346,9 +314,6 @@ async def test_only_the_answers_that_are_shown_count_as_pictured(
     assert (longer["yes"], longer["no"]) == (2, 2)
 
 
-# ---------- orders day by day and hour by hour ----------
-
-
 async def test_orders_by_day_and_hour_against_the_period_before(api, session, shop, shopper, robe):
     today = tunis_today()
     for day, hour in (
@@ -356,9 +321,9 @@ async def test_orders_by_day_and_hour_against_the_period_before(api, session, sh
         (today, 22),
         (today, 9),
         (today - DAY, 14),
-        (today - 7 * DAY, 22),  # the same day of the period before
-        (today - 20 * DAY, 11),  # before the week, inside the month
-        (today - 40 * DAY, 11),  # the month before
+        (today - 7 * DAY, 22),
+        (today - 20 * DAY, 11),
+        (today - 40 * DAY, 11),
     ):
         await finished_order(session, shop, shopper, robe, created_at=at(day, hour))
     await finished_order(session, shop, shopper, robe, created_at=at(today, 10), status="cancelled")
@@ -374,10 +339,8 @@ async def test_orders_by_day_and_hour_against_the_period_before(api, session, sh
     hours = {h["hour"]: h["orders"] for h in out["hours"]}
     assert hours[22] == 2 and hours[9] == 1 and hours[14] == 1 and sum(hours.values()) == 4
     month = await get_json(api, ANALYSIS, shop.headers, days=30)
-    assert (
-        sum(d["orders"] for d in month["per_day"]) == 6
-    )  # the ones a week and 20 days before are in it
-    assert sum(d["previous"] for d in month["per_day"]) == 1  # 40 days ago is in the month before
+    assert sum(d["orders"] for d in month["per_day"]) == 6
+    assert sum(d["previous"] for d in month["per_day"]) == 1
 
 
 async def test_a_store_reads_only_its_own_orders_and_views(

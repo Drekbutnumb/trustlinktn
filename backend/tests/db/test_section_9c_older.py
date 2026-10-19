@@ -1,13 +1,3 @@
-"""Section 9c, part F, the older open items: F3 a moderator frees a deleted account's number,
-F4 a closed store's products stay in baskets as "plus en vente", F7 "Traduire" without an AI key.
-(F1 masks are in test_section_9c_older_masks, F2 and F5 in test_section_9c_older_notices, F6 the
-demo's community names in test_demo_seed.)
-
-Hard rules under test: freeing a number needs staff and a written reason (audit log) and lets the
-number sign up again as a new account, never as the old one; a closed store's product cannot be
-ordered; a simple reading is never called a translation, never holds a phone number, and a text a
-word list cannot read is still "not available". People and stores are invented."""
-
 import uuid
 
 import pytest
@@ -30,9 +20,6 @@ from tests.signup_flow import signup_flow
 pytestmark = pytest.mark.integration
 
 FREE = "/api/v1/moderation/users/{}/free-phone"
-
-
-# ---------- F3: a moderator frees a deleted account's number ----------
 
 
 async def delete_account(api, session, who, test_bucket) -> None:
@@ -65,12 +52,10 @@ async def test_a_moderator_frees_the_number_and_it_signs_up_again(
     assert r.status_code == 200, r.text
     assert r.json() == {"user_id": str(amira.user_id), "phone_free": True}
 
-    # the deleted account no longer holds the number: a placeholder no lookup finds
     old = await fresh(session, amira.user_id)
     placeholder = await session.get_one(Identifier, old.phone_identifier_id)
     assert old.status == "deleted" and old.phone_identifier_id != old_identifier
     assert placeholder.deleted_at is not None and placeholder.first_source == "phone_freed"
-    # one audit line: who, why, which identifiers (never the number itself)
     [line] = list(
         await session.scalars(select(AuditLog).where(AuditLog.action == "user.free_phone"))
     )
@@ -78,7 +63,6 @@ async def test_a_moderator_frees_the_number_and_it_signs_up_again(
     assert line.detail["old_identifier_id"] == str(old_identifier)
     assert amira.phone not in str(line.detail)
 
-    # the number signs up again, as a new account on the same number
     body = await signup_flow(api, sms, amira.phone)
     me = (
         await api.get("/api/v1/me", headers={"Authorization": f"Bearer {body['access_token']}"})
@@ -86,9 +70,8 @@ async def test_a_moderator_frees_the_number_and_it_signs_up_again(
     new_user = await session.scalar(select(User).where(User.phone_identifier_id == old_identifier))
     assert new_user is not None and new_user.id != amira.user_id and new_user.status == "active"
     assert me["id"] == str(new_user.id)
-    assert (await fresh(session, amira.user_id)).status == "deleted"  # the old one stays deleted
+    assert (await fresh(session, amira.user_id)).status == "deleted"
 
-    # a second time: nothing left to free
     r = await api.post(FREE.format(amira.user_id), json={"reason": "Encore une fois"}, headers=mod)
     assert r.status_code == 409 and code(r) == "phone_already_free"
 
@@ -104,26 +87,22 @@ async def test_only_staff_free_a_number_and_only_with_a_reason(
 
     assert (await api.post(url, json={"reason": "Elle revient"})).status_code == 401
     r = await api.post(url, json={"reason": "Elle revient"}, headers=leila.headers)
-    assert r.status_code == 403  # a member is not staff
+    assert r.status_code == 403
 
     mod, _ = await staff(signup, session, next_phone())
     r = await api.post(url, json={"reason": "     "}, headers=mod)
     assert r.status_code == 422 and code(r) == "reason_required"
     r = await api.post(url, json={"reason": "ok"}, headers=mod)
-    assert r.status_code == 422  # too short for the form
+    assert r.status_code == 422
     r = await api.post(FREE.format(uuid.uuid4()), json={"reason": "Inconnu ici"}, headers=mod)
     assert r.status_code == 404
     r = await api.post(FREE.format(leila.user_id), json={"reason": "Elle est active"}, headers=mod)
     assert r.status_code == 409 and code(r) == "account_not_deleted"
-    # nothing was freed by the refusals: the number still answers phone_account_deleted
     r = await sign_up_attempt(api, sms, amira.phone)
     assert r.status_code == 409 and code(r) == "phone_account_deleted"
     assert not list(
         await session.scalars(select(AuditLog).where(AuditLog.action == "user.free_phone"))
     )
-
-
-# ---------- F4: a closed store's products stay in baskets as "plus en vente" ----------
 
 
 async def test_a_closed_stores_product_stays_unavailable_and_comes_back_on_reopening(
@@ -158,11 +137,9 @@ async def test_a_closed_stores_product_stays_unavailable_and_comes_back_on_reope
     assert line["product"]["unavailable_reason"] == "store_closed"
     assert (group["can_order"], group["blocked"]) == (False, "store_closed")
 
-    # it cannot be ordered, whatever the buyer sends
     r = await api.post("/api/v1/me/orders/market", json=order_body(chic, robe), headers=headers)
     assert r.status_code == 409 and code(r) == "store_closed"
 
-    # a product the Marché stopped showing for another reason says so
     await set_status(session, chic.profile.id, "open")
     await session.execute(update(Product).where(Product.id == robe.id).values(status="paused"))
     await session.commit()
@@ -171,14 +148,11 @@ async def test_a_closed_stores_product_stays_unavailable_and_comes_back_on_reope
     await session.execute(update(Product).where(Product.id == robe.id).values(status="published"))
     await session.commit()
 
-    # closing and reopening: the line was never removed, it is back
     await set_status(session, chic.profile.id, "closed")
     await set_status(session, chic.profile.id, "open")
     group, line = only_line((await api.get("/api/v1/me/basket", headers=headers)).json())
     assert line["product"]["available"] is True and group["can_order"] is True
 
-
-# ---------- F7: "Traduire" without an AI key ----------
 
 TRANSLATE = "/api/v1/ai/translate"
 
@@ -192,7 +166,6 @@ async def test_translate_without_a_key_gives_the_simple_reading_of_derja(api):
     assert (body["engine"], body["note"], body["reason"]) == ("internal", "simple_reading", None)
     assert body["translated"] == "maaandich flous barcha nestanna fil colis"
     assert (body["source_language"], body["cached"], body["target"]) == ("derja", False, "fr")
-    # what the glossary says the words mean, so the reading is of some use
     meanings = {t["term"]: t["meaning"] for t in body["terms"]}
     assert meanings["flous"] == "money / argent" and "colis" in meanings
 

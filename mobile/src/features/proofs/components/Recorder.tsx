@@ -1,10 +1,3 @@
-/**
- * The in-app recorder on the phone (the website's `Recorder.tsx`; no drawing): what to film, the
- * phone's camera opened once the server opened a session with its own time, the upload, then what
- * the server kept (its start and end time, the file's fingerprint). The video stays private.
- * `unboxing`: a buyer's parcel; `packing`: a store's parcel before it leaves. In a sheet, it can't
- * be closed while a recording runs or goes up.
- */
 import { useEffect, useRef } from "react";
 import { ActivityIndicator, View } from "react-native";
 
@@ -28,7 +21,6 @@ export function RecorderPanel({
   target: RecorderTarget;
   onDone?: (done: RecordingDone) => void;
   onClose?: () => void;
-  /** Told when a recording starts or ends (a sheet must not close while it runs). */
   onBusy?: (busy: boolean) => void;
 }) {
   const t = useTranslations("proofs.recorder");
@@ -198,7 +190,6 @@ export function RecorderPanel({
   );
 }
 
-/** The recorder in a sheet: it can't be closed while a recording runs or goes up. */
 export function RecorderSheet({
   open,
   onClose,
@@ -210,7 +201,6 @@ export function RecorderSheet({
   onClose: () => void;
   target: RecorderTarget;
   onDone?: (done: RecordingDone) => void;
-  /** Another title than "Filmer le déballage / l'emballage" (the pack mode's "Emballage · ref"). */
   title?: string;
 }) {
   const t = useTranslations("proofs.recorder");

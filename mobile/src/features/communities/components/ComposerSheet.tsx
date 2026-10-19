@@ -75,22 +75,11 @@ import {
 type Shape = "big" | "mini";
 const SIMILAR_DELAY_MS = 700;
 
-/** What opened the composer: a link's mode (`?compose=store`, `?share_dispute=<case>`). */
 export interface ComposerLink {
   mode: ComposeMode;
   caseNumber: string | null;
 }
 
-/**
- * The composer (website `CommunityComposer`, drawing "composer: community"), as a bottom sheet: the
- * community, then a question, a discussion, a verified store's post (price, its own photos, "Rédiger
- * la légende", its category communities with what is left today) or one of her public disputes
- * ("Litige"), and a Marché product shared from "Ma boutique" (a big or mini card). Pictures from the
- * phone (gallery, camera, a copied capture) with "Retirer", a visible number or face masked first;
- * the language, a preview, the quality dots. The text is checked live with the publishing rules,
- * the posting limits are said before sending, similar questions show once the title is written.
- * Facts only: a post never names a person.
- */
 export function ComposerSheet({
   open,
   onClose,
@@ -105,14 +94,10 @@ export function ComposerSheet({
   open: boolean;
   onClose: () => void;
   communities: readonly Community[];
-  /** The community open in the feed: the composer starts there. */
   initial: string | null;
-  /** "Partager dans une communauté" (Ma boutique, the Marché): the product to share. */
   shareId: string | null;
   onShareRemoved: () => void;
-  /** The link that opened it (a new object each time a link comes in). */
   link: ComposerLink | null;
-  /** The post is out: the link's words can go. */
   onLinkUsed: () => void;
   onPosted: (post: PostCard) => void;
 }) {
@@ -144,7 +129,6 @@ export function ComposerSheet({
   const reference = useCommunityReference();
   const maxPhotos = reference?.limits.media_per_post ?? MAX_PICTURES;
 
-  // the composer opens where the reader is, in the mode a link asked for
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -171,7 +155,6 @@ export function ComposerSheet({
     return () => c.abort();
   }, [shareId]);
 
-  // a verified store: who it posts as, and its category communities with what is left today
   const [store, setStore] = useState<{ profileId: string; name: string } | null>(null);
   const [targets, setTargets] = useState<PostTarget[]>([]);
   const [captionOff, setCaptionOff] = useState(false);
@@ -185,7 +168,6 @@ export function ComposerSheet({
     return () => c.abort();
   }, [wantStore]);
 
-  // "Litige": her disputes (public ones can be shared), or the one the link names
   const [choices, setChoices] = useState<DisputeChoice[] | null>(null);
   const [pickOpen, setPickOpen] = useState(false);
   const wantDisputes = open && mode === "dispute" && isSignedIn;
@@ -200,7 +182,6 @@ export function ComposerSheet({
   }, [wantDisputes]);
   const choice = choices?.find((d) => d.caseNumber === caseNumber) ?? null;
 
-  // similar questions, once the title is written (a pause in typing): hints only
   const [hints, setHints] = useState<ComposerHints | null>(null);
   const [hintsClosed, setHintsClosed] = useState(false);
   const askSimilar = mode === "question" || mode === "discussion";
@@ -218,7 +199,6 @@ export function ComposerSheet({
       clearTimeout(timer);
       c.abort();
     };
-    // the body is read when the title settles; typing in it does not ask again
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [similarTitle, isSignedIn]);
 
@@ -236,7 +216,6 @@ export function ComposerSheet({
     TITLE_MIN,
   );
   const refused = check !== null && !check.allowed;
-  // a dispute named by a link that is not hers: only its two parties may share it
   const notHers =
     mode === "dispute" && !sharing && Boolean(caseNumber) && choices !== null && !choice?.shareable;
   const masking = useMemo(() => toMask(photos), [photos]);
@@ -372,7 +351,6 @@ export function ComposerSheet({
     }
   };
 
-  /** Leaves the sheet for another screen (a similar post, the existing discussion). */
   const go = (href: string) => {
     onClose();
     router.push(href as Href);
@@ -942,10 +920,6 @@ export function ComposerSheet({
   );
 }
 
-/**
- * "Choisir un litige" (drawing `compMine`): the dispute picked (with "Retirer ce litige"), or the
- * list of hers, inline in the sheet; private ones are listed greyed and never picked.
- */
 function DisputePick({
   caseNumber,
   choice,

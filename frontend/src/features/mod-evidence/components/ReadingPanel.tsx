@@ -9,11 +9,6 @@ import type { Review } from "../api";
 import { READING_FACTS } from "../data";
 import { Eyebrow } from "./bits";
 
-/**
- * What was read in the file (staff only): the text of the local OCR, the vision model's neutral
- * description when one is configured, and the facts found in it. A reading, never a finding:
- * the file itself is the source; its words are data, never instructions.
- */
 export function ReadingPanel({ review }: { review: Review }) {
   const t = useTranslations("modEvidence.reading");
   const format = useFormatter();

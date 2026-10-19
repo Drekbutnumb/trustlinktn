@@ -1,11 +1,3 @@
-/**
- * The guide "Premiers pas" on the phone (docs/contracts/guide.md section 3), mounted once beside
- * the navigator: signed-in accounts only. It loads where the account's guide stands
- * (`GET /me/guide`, the same state as the website's: a step reached here is the step the website
- * resumes), opens by itself when the server says so (once the screen settled, never on the
- * ordering screen or the sign-in screens), and draws the window or the step on screen. The Profil
- * hub, Paramètres › Aide and "Ma boutique" open it through `useGuide()`.
- */
 import { usePathname } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
@@ -26,13 +18,11 @@ export function GuideHost() {
   const state = useGuideState();
   const userId = isSignedIn ? (me?.id ?? null) : null;
 
-  // another account (or none): forget, then load
   useEffect(() => {
     guideStore.reset();
     if (userId) void guideStore.load();
   }, [userId]);
 
-  // opens by itself, once the screen settled
   const wantsAuto =
     !!userId && !state.autoShown && !!state.server?.auto_open && state.view.kind === "closed";
   useEffect(() => {
@@ -41,7 +31,6 @@ export function GuideHost() {
     return () => clearTimeout(timer);
   }, [wantsAuto, pathname]);
 
-  // the tour fades out when it ends (its last step stays drawn while it does)
   const { server, view } = state;
   const touring = view.kind === "tour" ? view : null;
   const [leavingTour, setLeavingTour] = useState<TourView | null>(null);

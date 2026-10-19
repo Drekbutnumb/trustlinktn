@@ -43,11 +43,6 @@ type Open =
   | { kind: "lift"; sanction: Sanction }
   | null;
 
-/**
- * One account for staff: who it is, its facts, then the chosen part (Faits, Sanctions, Accès,
- * Journal), and the sticky bar of decisions. Every decision asks in a dialog, then says what
- * changed in a toast, reloads the account and the tab numbers.
- */
 export function AccountView({
   id,
   part,
@@ -63,7 +58,6 @@ export function AccountView({
   appeals: StaffAppeal[] | null;
   onLoaded: (a: Account) => void;
   onDecided: () => void;
-  /** The toolbar's "Actualiser": a new value reads the account again (it stays on screen). */
   refreshKey?: number;
 }) {
   const t = useTranslations("modUsers.account");
@@ -74,7 +68,6 @@ export function AccountView({
   const [open, setOpen] = useState<Open>(null);
   const [revealed, setRevealed] = useState<{ id: string; phone: string } | null>(null);
   const [round, setRound] = useState(0);
-  // moved on after every decision, so a sanction given a moment ago reads as active
   const [now, setNow] = useState(() => Date.now());
   const phone = revealed?.id === id ? revealed.phone : null;
 

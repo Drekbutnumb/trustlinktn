@@ -1,10 +1,3 @@
-"""AI dashboard (staff): internal models, versions, retraining, the predictions log,
-"teach the model" examples, the Derja glossary, provider and fast-track numbers.
-
-Reading is for staff (moderators + admins); retraining and activating a version are
-admin actions (audited). Everything here is about models and text, never about people.
-"""
-
 import asyncio
 import base64
 import binascii
@@ -46,9 +39,6 @@ def spec(name: str) -> training.ModelSpec:
     return training.SPECS[name]
 
 
-# ---------- cursors (opaque: base64 of the sort values of the last item) ----------
-
-
 def encode_cursor(*values: Any) -> str:
     raw = json.dumps(
         [v.isoformat() if isinstance(v, datetime) else str(v) for v in values]
@@ -78,9 +68,6 @@ def _time_id_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
         raise ValidationFailedError("invalid cursor", code="invalid_cursor") from exc
 
 
-# ---------- models ----------
-
-
 @dataclass
 class ModelSummary:
     name: str
@@ -89,12 +76,12 @@ class ModelSummary:
     active: AiModel | None
     latest: AiModel | None
     versions: int
-    labels: list[tuple[str, str]]  # (code, description)
-    real_labels: int  # gold: moderators' decisions, staff examples, helpful answers
-    teacher_labels: int  # silver: the external AI's answers
+    labels: list[tuple[str, str]]
+    real_labels: int
+    teacher_labels: int
     predictions_24h: int
-    teacher: dict[str, Any] = field(default_factory=dict)  # agreement with the external AI
-    gold: dict[str, Any] = field(default_factory=dict)  # accuracy on human decisions
+    teacher: dict[str, Any] = field(default_factory=dict)
+    gold: dict[str, Any] = field(default_factory=dict)
 
 
 STATS_DAYS = 30
@@ -161,7 +148,6 @@ async def models(session: AsyncSession) -> list[ModelSummary]:
                     "items_30d": agreed.items,
                     "agreement_30d": agreed.rate,
                     "weekly": await teacher.weekly(session, name),
-                    # the local answer is trusted to save external calls (when confident)
                     "local_trusted": recent.items >= min_items
                     and (recent.rate or 0.0) >= min_agreement,
                 },
@@ -200,7 +186,6 @@ async def retrain(session: AsyncSession, admin: User, name: str) -> training.Tra
 
 
 async def activate(session: AsyncSession, admin: User, name: str, version: int) -> AiModel:
-    """Make this version the active one (a newer one, or a rollback)."""
     spec(name)
     before = await registry.active_row(session, name)
     row = await registry.activate(session, name, version)
@@ -231,8 +216,6 @@ async def try_model(
     direction: str | None = None,
     reporter_role: str | None = None,
 ) -> TryResult:
-    """Playground: run a model on a text. The active version is logged like any
-    prediction (target_type "playground"); a given (inactive) version is a dry run."""
     spec(name)
     if version is not None:
         row = await session.scalar(
@@ -247,7 +230,6 @@ async def try_model(
             else None
         )
         terms = int(await get_setting(session, "ai_explanation_terms"))
-        # CPU work off the event loop (the first call per version builds the explainer)
         result = await asyncio.to_thread(
             loaded.predict,
             text,
@@ -279,9 +261,6 @@ async def try_model(
     loaded = await registry.active_model(session, name)
     normalized = loaded.normalize(text) if loaded else derja.normalize_derja(text)
     return TryResult(pred, normalized, loaded.version if loaded else None)
-
-
-# ---------- teach: staff examples ----------
 
 
 async def add_example(
@@ -333,9 +312,6 @@ def _page(rows: list, limit: int) -> tuple[list, str | None]:
     return rows, encode_cursor(rows[-1].created_at, rows[-1].id)
 
 
-# ---------- predictions log ----------
-
-
 async def list_predictions(
     session: AsyncSession,
     *,
@@ -368,9 +344,6 @@ async def list_predictions(
     return _page(rows, limit)
 
 
-# ---------- glossary ----------
-
-
 async def list_glossary(
     session: AsyncSession,
     *,
@@ -380,8 +353,6 @@ async def list_glossary(
     cursor: str | None,
     limit: int,
 ) -> tuple[list[DerjaTerm], str | None]:
-    """Alphabetical by term. The starter glossary is copied into the table the first
-    time a model is trained (or the first time this list is opened)."""
     await derja.seed_table_if_empty(session)
     stmt = select(DerjaTerm)
     if q:
@@ -417,8 +388,6 @@ async def upsert_term(
     category: str | None,
     active: bool,
 ) -> DerjaTerm:
-    """Add a term, or confirm / correct / deactivate an existing one. Applies to the
-    models from their next training (a running model keeps its glossary)."""
     term = " ".join(term.casefold().split())
     canonical = "".join(derja.tokens(normalized))
     if not derja.tokens(term) or not canonical:
@@ -446,13 +415,10 @@ async def upsert_term(
     return row
 
 
-# ---------- overview ----------
-
-
 @dataclass
 class Overview:
     ai_enabled: bool
-    providers: Any  # a1's provider.status() (AiStatus) or None
+    providers: Any
     models: list[ModelSummary]
     predictions_24h: list[dict[str, Any]]
     fast_track: dict[str, Any]
@@ -465,7 +431,7 @@ async def _providers(session: AsyncSession, redis: Redis | None) -> Any:
         from app.services.ai import provider
 
         return await provider.status(session, redis)
-    except Exception:  # the dashboard shows the rest without provider numbers
+    except Exception:
         logger.exception("provider status unavailable")
         return None
 

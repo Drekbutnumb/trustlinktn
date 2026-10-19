@@ -16,11 +16,6 @@ import { useErrorText } from "../hooks";
 import { CopyId, Eyebrow, Refused, StatusChip, useSize } from "./bits";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-/**
- * The file itself: its facts as the API gives them, its metadata (device, editing software,
- * dates, GPS presence: staff only), the original and the published copy, and for an admin
- * "process again" (metadata, fingerprint, suggestions) after a failure.
- */
 export function FilePanel({
   review,
   isAdmin,

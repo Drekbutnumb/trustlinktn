@@ -1,38 +1,24 @@
-/**
- * The buyer profile on the phone: pure helpers next to the website's own rules (`web/rules.ts`,
- * synced). What the website's components compute inline (the record's figures, the eye badge, the
- * "Qui voit quoi" grid, the shortcuts' pages, the loose rows of the three tabs) lives here, tested
- * in `__tests__/phone.test.ts`.
- */
 import type { ThemeColors } from "@/theme";
 import { profileHref, ROUTES } from "@/lib/routes";
 
 import { MATRIX, type AnyTab, type Eye, type Tint } from "./web/data";
 import { delay, dialFill, nickProblem, parcels } from "./web/rules";
 
-/* ---------------------------------------------------------------- the tint */
-
-/** `sable` -> the theme's `tintSable` (light) and `tintSableDeep` (deep) tokens. */
 export function tintTokens(tint: Tint): { hi: keyof ThemeColors; deep: keyof ThemeColors } {
   const name = `tint${tint.slice(0, 1).toUpperCase()}${tint.slice(1)}`;
   return { hi: name as keyof ThemeColors, deep: `${name}Deep` as keyof ThemeColors };
 }
 
-/** The tint as text (the drawing's `--stx`): light on the dark theme, deep on the light one. */
 export function tintTextToken(tint: Tint, mode: "dark" | "light"): keyof ThemeColors {
   const { hi, deep } = tintTokens(tint);
   return mode === "dark" ? hi : deep;
 }
 
-/* ---------------------------------------------------------------- whose eyes */
-
-/** The eyes the page is read with: hers (borrowed or not), a store's in an order, or the public's. */
 export function viewOf(isMe: boolean, eye: Eye, storeRecord: boolean): Eye {
   if (isMe) return eye;
   return storeRecord ? "store" : "public";
 }
 
-/** The band's badge (`profile.eyeBadge.<key>`). */
 export function badgeKey(
   isMe: boolean,
   eye: Eye,
@@ -42,13 +28,10 @@ export function badgeKey(
   return recordShown ? "storeOrder" : "visitor";
 }
 
-/** The record card's last line (`profile.record.<key>`). */
 export function noteKey(eye: Eye, isMe: boolean): "noteMe" | "noteBorrowed" | "noteStore" {
   if (eye === "me") return "noteMe";
   return isMe ? "noteBorrowed" : "noteStore";
 }
-
-/* ---------------------------------------------------------------- the record */
 
 export type LooseRecord = {
   record_number?: string | null;
@@ -77,23 +60,17 @@ export interface RecordFigures {
   placed: number;
   confirmed: number;
   finished: number;
-  /** Parcels returned, refused or not picked up. */
   problems: number;
   inProgress: number;
   reviewed: number;
-  /** The account is not limited (suspended accounts show the warning seal). */
   ok: boolean;
   emailConfirmed: boolean;
   said: { n: number; unit: "h" | "d" } | null;
-  /** 0..1, how full the "said received" dial is. */
   fill: number;
-  /** The last seven months, each bar's height in % (at least 12). */
   bars: { month: string; n: number; pct: number }[];
-  /** One square per order, finished ones filled (eight at most, as on the website). */
   squares: boolean[];
 }
 
-/** The record card's numbers, read exactly as the website's RecordCard reads them. */
 export function recordFigures(record: LooseRecord): RecordFigures {
   const o = record.orders ?? {};
   const placed = o.placed ?? 0;
@@ -119,7 +96,6 @@ export function recordFigures(record: LooseRecord): RecordFigures {
   };
 }
 
-/** "N° TL-4F7K2Q · à jour aujourd'hui", or "… à jour le <date>" when the record is older. */
 export function serialOf(
   record: LooseRecord,
   now: Date,
@@ -131,20 +107,15 @@ export function serialOf(
   return { key: "serial", n: record.record_number, date: null };
 }
 
-/** The watermark printed over a record a store sees: four slanted lines, its words three times. */
 export function watermarkLines(text: string): { top: number; text: string }[] {
   return [8, 34, 60, 86].map((top) => ({ top, text: `${text} · `.repeat(3) }));
 }
 
-/* ---------------------------------------------------------------- "Qui voit quoi" */
-
 export interface MatrixRow {
   key: string;
-  /** [the public, a store in a confirmed order, you] */
   cells: [boolean, boolean, boolean];
 }
 
-/** The grid of the side, with her "show my finished orders" switch applied. */
 export function matrixRows(showFinished: boolean): MatrixRow[] {
   return MATRIX.map((m) => ({
     key: m.key,
@@ -152,7 +123,6 @@ export function matrixRows(showFinished: boolean): MatrixRow[] {
   }));
 }
 
-/** Her shortcuts' pages (the website's choice: "Mon panier" opens the Marché). */
 export function shortcutHref(key: "orders" | "disputes" | "saved" | "basket"): string {
   switch (key) {
     case "orders":
@@ -166,21 +136,16 @@ export function shortcutHref(key: "orders" | "disputes" | "saved" | "basket"): s
   }
 }
 
-/** "a regardé votre fiche (commande)" ...: what the store looked at first, else why. */
 export function lookedKey(view: { what?: string | null; why?: string | null }): string {
   return view.what ?? view.why ?? "record";
 }
 
-/* ---------------------------------------------------------------- the identity */
-
-/** "membre depuis" reads the month only (YYYY-MM), the 15th at noon so no time zone moves it. */
 export function sinceDate(memberSince: string | null | undefined): Date | null {
   if (!memberSince || memberSince.length < 7) return null;
   const d = new Date(`${memberSince.slice(0, 7)}-15T12:00:00`);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** A governorate's name in the reader's language (French when that one is missing). */
 export function governorateName(
   gov: { name?: Record<string, string | null | undefined> | string | null } | null | undefined,
   locale: string,
@@ -190,17 +155,13 @@ export function governorateName(
   return gov.name[locale] ?? gov.name.fr ?? "";
 }
 
-/** The profile's address on the website (what "Partager" sends). */
 export function profileLink(webOrigin: string, nickname: string): string {
   return `${webOrigin.replace(/\/+$/, "")}${profileHref(nickname)}`;
 }
 
-/** "trustlinktn.tn/@amira": the short address under a visitor's view. */
 export function shortHandle(nickname: string): string {
   return `@${nickname.replace(/^@/, "")}`;
 }
-
-/* ---------------------------------------------------------------- the three tabs' rows */
 
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -219,7 +180,6 @@ export interface PostRowData {
   shared: unknown;
 }
 
-/** A post of hers, read loosely as the website's PostRow does. */
 export function postRow(r: Row): PostRowData {
   const counts = obj(r.counts);
   return {
@@ -247,7 +207,6 @@ export interface ReviewRowData {
   text: string;
 }
 
-/** One of her reviews (verified purchases), read loosely as the website's ReviewRow does. */
 export function reviewRow(r: Row): ReviewRowData {
   const store = obj(r.store);
   return {
@@ -266,7 +225,6 @@ export function reviewRow(r: Row): ReviewRowData {
 export interface CommunityRowData {
   id: string;
   name: string;
-  /** Her posts there, when the API says; else the community's description. */
   posts: number | null;
   description: string;
   members: number;
@@ -283,22 +241,15 @@ export function communityRow(r: Row): CommunityRowData {
   };
 }
 
-/** Two letters of a store's name (the side's "Qui a regardé" and the reviews' squares). */
 export function initials(name: string | null | undefined, n = 2): string {
   return (name || "?").slice(0, n).toUpperCase();
 }
 
-/* ---------------------------------------------------------------- the tabs */
-
-/** The tab shown: the one picked when these eyes have it (her own lists are hers), else posts. */
 export function shownTab(tabs: readonly AnyTab[], picked: AnyTab): AnyTab {
   return tabs.includes(picked) ? picked : "posts";
 }
 
-/** Her own lists ("Mes publications", "Mes commentaires"): only she sees them. */
 export const isOwnTab = (tab: AnyTab): boolean => tab === "myPosts" || tab === "myComments";
-
-/* ---------------------------------------------------------------- the nickname */
 
 export type NickState =
   | "same"
@@ -319,15 +270,10 @@ const NICK_REFUSALS: readonly NickState[] = [
   "nickname_not_allowed",
 ];
 
-/** A refusal (the availability answer's reason, or a save's error code) as the field's state. */
 export function nickRefusal(code: string | null | undefined, fallback: NickState): NickState {
   return NICK_REFUSALS.includes(code as NickState) ? (code as NickState) : fallback;
 }
 
-/**
- * What the nickname field says now (the website's NickField): unchanged, then its own rules (3
- * letters, no number), then the server's answer for this very draft, else "checking".
- */
 export function nickStateOf(
   draft: string,
   current: string,
@@ -339,7 +285,6 @@ export function nickStateOf(
   return checked?.nick === draft ? checked.state : "checking";
 }
 
-/** A state that says something is wrong (the warning colour; no "Changer"). */
 export function nickBad(state: NickState): boolean {
   return state !== "same" && state !== "free" && state !== "checking";
 }

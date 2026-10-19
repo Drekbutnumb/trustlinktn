@@ -1,13 +1,3 @@
-/**
- * The assistant on the phone (the website's assistant panel, api map 11.1): a chat screen of its
- * own. Greeting and disclaimer, the help topics to start from, the thread (answers with their
- * action buttons, suggestion chips, sources, who answered, the thumbs), the typing row, the failed
- * send with "Réessayer", and the composer fixed above the keyboard.
- *
- * Feature detection as on the website: the module is probed once per app run (404 = off); the
- * doors to this screen show nothing until it answered. Opened all the same with the module off
- * (a link), it says so and the field is disabled. Facts only: every answer is a suggestion.
- */
 import * as Clipboard from "expo-clipboard";
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useRef, useState } from "react";
@@ -67,8 +57,6 @@ export function AssistantScreen() {
   const listRef = useRef<FlatList<LogItem>>(null);
   const busy = chat.status !== "idle";
 
-  // An earlier thread is restored when the screen shows (signed in, nothing on screen yet); again
-  // once the module answered, if it had not yet. `restore` itself does nothing twice.
   const { restore } = chat;
   useFocusEffect(
     useCallback(() => {
@@ -98,9 +86,7 @@ export function AssistantScreen() {
       await Clipboard.setStringAsync(text);
       tick();
       toast.show(tApp("copied"), "success");
-    } catch {
-      // nothing copied: no message
-    }
+    } catch {}
   };
 
   const back = () => goBack("/(tabs)/home");

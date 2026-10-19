@@ -11,11 +11,6 @@ import { known, SYSTEM_ALERT_KINDS, SYSTEM_JOBS_HREF, SYSTEM_ROWS, WATCHER_KINDS
 import type { Slot } from "../hooks";
 import { ErrorLine, SectionHead } from "./parts";
 
-/**
- * The background work: the jobs that fail, the evidence the pipeline could not read, the jobs
- * parked or waiting (`GET /admin/stats`, administrators), and the watcher's alerts about them
- * (staff). Everything opens in "Système › Tâches".
- */
 export function SystemCard({
   stats,
   alerts,

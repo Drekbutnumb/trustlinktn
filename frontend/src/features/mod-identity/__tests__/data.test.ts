@@ -68,7 +68,6 @@ describe("parts and decisions", () => {
     for (const d of DECISIONS) expect(READY_REASONS[d].length).toBeGreaterThan(0);
     const keys = SUGGESTION_DECISIONS.map((d) => d.key);
     expect(new Set(keys).size).toBe(keys.length);
-    // red only for the main action
     expect(SUGGESTION_DECISIONS.filter((d) => d.tone === "primary").map((d) => d.id)).toEqual([
       "confirm",
     ]);

@@ -1,7 +1,3 @@
-"""The moderators' side of the catalogue (CAT-10): sensitive categories are checked before a
-product goes online; a moderator can take any product down. Shapes: `product_schemas.py`. Logic:
-`app/services/catalogue/review.py`. Moderators and admins only."""
-
 import uuid
 from typing import Annotated
 
@@ -49,7 +45,6 @@ async def decide_product_review(
     """`approve`: the product goes `published` (or `scheduled` if its store chose a day). `refuse`
     needs a written `reason`; the store can edit the product and send it again. The store is
     told (`product.approved`, `product.refused`) and the decision is audited.
-
     Errors: `404 not_found`, `409 product_state_invalid` (not in review), `422 reason_required`."""
     out = await svc.decide(staff, product_id, body.decision, body.reason)
     await session.commit()
@@ -64,7 +59,6 @@ async def remove_product_as_staff(
 ) -> ProductDecisionOut:
     """Any product that is not removed already (status `removed`, history kept). A written
     `reason` is required; the store is told (`product.removed`) and it is audited.
-
     Errors: `404 not_found`, `409 product_state_invalid` (already removed),
     `422 reason_required`."""
     out = await svc.remove(staff, product_id, body.reason)

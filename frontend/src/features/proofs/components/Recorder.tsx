@@ -22,12 +22,6 @@ import { RECORDER_ERRORS, RECORDER_WARN_SECONDS, type RecorderError } from "../d
 import { useRecorder, type RecorderTarget } from "../hooks/useRecorder";
 import { busyRecording, clockLabel, shortHash } from "../rules";
 
-/**
- * The in-app recorder (no drawing; built in the look of the other windows): the camera, a session
- * the server opens with its own time, the clock until the longest recording, the upload, then
- * what the server kept (its start and end time, the file's fingerprint). The video stays private.
- * `purpose` unboxing: a buyer's parcel; packing: a store's parcel before it leaves.
- */
 export function RecorderPanel({
   target,
   onDone,
@@ -37,7 +31,6 @@ export function RecorderPanel({
   target: RecorderTarget;
   onDone?: (done: RecordingDone) => void;
   onClose?: () => void;
-  /** Told when a recording starts or ends (a window must not close while it runs). */
   onBusy?: (busy: boolean) => void;
 }) {
   const t = useTranslations("proofs.recorder");
@@ -206,7 +199,6 @@ export function RecorderPanel({
   );
 }
 
-/** The recorder in a window: it can't be closed while a recording runs or goes up. */
 export function RecorderDialog({
   open,
   onOpenChange,

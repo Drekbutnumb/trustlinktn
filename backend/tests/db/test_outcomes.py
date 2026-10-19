@@ -17,7 +17,6 @@ BUYER, SELLER, MOD, STRANGER = "22111111", "98765432", "55123456", "22333333"
 
 @pytest.fixture
 async def parties(api, signup, session):
-    """A buyer's claim against the seller's number, approved by moderation."""
     buyer, _ = await signup(BUYER)
     ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
     body = claim_body(ids, target={"type": "phone", "value": SELLER})
@@ -71,7 +70,7 @@ async def test_outcomes_listed(api):
     codes = {o["code"] for o in (await api.get("/api/v1/claim-outcomes")).json()}
     assert {"refunded", "replaced", "misunderstanding", "contradicted"} <= codes
     assert {"dismissed_insufficient", "dismissed_out_of_scope", "dismissed_manipulated"} <= codes
-    assert "dismissed" not in codes  # replaced by the three reasons
+    assert "dismissed" not in codes
 
 
 async def test_cannot_resolve_before_moderation(api, parties):
@@ -85,7 +84,6 @@ async def test_mutual_resolution(api, parties, session):
     await approve(session, claim_id)
     resolution = (await propose(api, seller, claim_id)).json()
 
-    # The proposer can't accept their own proposal.
     r = await api.post(
         f"/api/v1/claims/{claim_id}/resolutions/{resolution['id']}/accept", headers=seller
     )
@@ -116,9 +114,9 @@ async def test_pending_proposal_must_be_answered_first(api, parties, session):
 async def test_outcome_must_fit_direction(api, parties, session):
     _, seller, claim_id = parties
     await approve(session, claim_id)
-    r = await propose(api, seller, claim_id, "delivery_fee_paid")  # seller->buyer only
+    r = await propose(api, seller, claim_id, "delivery_fee_paid")
     assert r.json()["error"]["code"] == "invalid_outcome"
-    r = await propose(api, seller, claim_id, "dismissed_insufficient")  # moderator-only
+    r = await propose(api, seller, claim_id, "dismissed_insufficient")
     assert r.json()["error"]["code"] == "invalid_outcome"
 
 
@@ -140,7 +138,6 @@ async def test_moderator_outcome(api, parties, signup, session):
     mod, mod_id = await signup(MOD)
     await session.execute(update(User).where(User.id == mod_id).values(role_code="moderator"))
     await session.commit()
-    # "Answered ..." outcomes need an answer first.
     r = await api.post(f"/api/v1/moderation/claims/{claim_id}/outcome", json=body, headers=mod)
     assert r.status_code == 409 and r.json()["error"]["code"] == "not_answered"
 
@@ -155,13 +152,11 @@ async def test_moderator_outcome(api, parties, signup, session):
     assert r.status_code == 200
     assert (r.json()["status"], r.json()["outcome"]) == ("closed_by_moderation", "contradicted")
 
-    # Both parties see the outcome and the written reason, and get a notice.
     seen = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
     assert seen["outcome_reason"] == body["reason"] and seen["allowed_entry_types"] == []
     for headers in (buyer, seller):
         assert "claim.outcome" in await notice_kinds(api, headers)
 
-    # Recorded once; changes go through appeals.
     r = await api.post(f"/api/v1/moderation/claims/{claim_id}/outcome", json=body, headers=mod)
     assert r.json()["error"]["code"] == "claim_not_open"
 
@@ -209,9 +204,6 @@ async def test_outcomes_show_in_store_side_lookup(api, parties, session):
     assert body["claims_by_buyers"]["by_outcome"] == {"replaced": 1}
 
 
-# ---------- the other party sees and answers a proposal ----------
-
-
 async def test_other_party_sees_open_proposal_and_accepts(api, parties, session):
     buyer, seller, claim_id = parties
     await approve(session, claim_id)
@@ -229,7 +221,7 @@ async def test_other_party_sees_open_proposal_and_accepts(api, parties, session)
         "claimant",
         True,
     )
-    assert seen["can_propose_resolution"] is False  # answer the pending one first
+    assert seen["can_propose_resolution"] is False
     mine = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()
     assert mine["open_resolution"]["can_answer"] is False
 
@@ -240,9 +232,6 @@ async def test_other_party_sees_open_proposal_and_accepts(api, parties, session)
     assert "claim.outcome" in await notice_kinds(api, buyer)
 
 
-# ---------- "Not answered" ----------
-
-
 async def test_unanswered_skipped_while_respondent_proposal_is_open(api, parties, session):
     buyer, seller, claim_id = parties
     await past_deadline(session, claim_id)
@@ -250,7 +239,6 @@ async def test_unanswered_skipped_while_respondent_proposal_is_open(api, parties
     assert await maintenance.close_unanswered(session) == 0
     await session.commit()
 
-    # The claimant declines: the next run closes it and nothing stays open.
     await api.post(f"/api/v1/claims/{claim_id}/resolutions/{proposal['id']}/decline", headers=buyer)
     await propose(api, buyer, claim_id, "misunderstanding")
     assert await maintenance.close_unanswered(session) == 1
@@ -294,7 +282,7 @@ async def test_late_response_reopens_unanswered_claim(api, parties, session, red
 
     cred = await session.get(ReporterCredibility, buyer_id)
     await session.refresh(cred)
-    assert cred.score < gained  # the "held up" gain is reversed
+    assert cred.score < gained
     reopened = await session.scalar(
         select(func.count()).where(OutboxJob.job_type == "claim.reopened")
     )
@@ -307,13 +295,11 @@ async def test_late_response_refused_when_claimant_filed_again(api, parties, ses
     await past_deadline(session, claim_id)
     assert await maintenance.close_unanswered(session) == 1
     await session.commit()
-    # Closed as "Not answered": the buyer may file a new claim on the same number.
     ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
     body = claim_body(ids, target={"type": "phone", "value": SELLER})
     r = await api.post("/api/v1/claims", json=body, headers=buyer)
     assert r.status_code == 201, r.text
 
-    # The old claim can't reopen (two open claims on one target): no reply offered.
     seen = (await api.get(f"/api/v1/claims/{claim_id}", headers=seller)).json()
     assert seen["status"] == "unanswered" and seen["allowed_entry_types"] == []
     ids = await evidence_ids(api, seller, "tracking_screenshot")

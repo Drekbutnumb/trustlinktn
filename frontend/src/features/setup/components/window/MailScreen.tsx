@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * "Confirmez votre e-mail." for a store born here (drawing `w.isMail`): the envelope opens, the
- * masked address, the six code boxes (sent by themselves at the sixth digit), "Renvoyer le
- * message", and what was already verified at sign-up (the number, the name).
- */
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -27,7 +22,6 @@ export interface MailScreenProps {
   resent: boolean;
   resending: boolean;
   onResend: () => void;
-  /** The footer line that says what is missing or what went wrong. */
   describedBy: string;
 }
 

@@ -5,10 +5,6 @@ import { useTranslations } from "next-intl";
 import { LIST_GROUPS, type ListId } from "../../data";
 import { FilterChip } from "../common";
 
-/**
- * The lists of "Listes" as chips, one line per group (litiges, communautés, boutiques, équipe et
- * identités) with its small title; the chosen list is pressed. `count` null = not known yet.
- */
 export function ListChips({
   list,
   count,

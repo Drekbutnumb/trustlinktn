@@ -1,14 +1,3 @@
-/**
- * The parts the guide lights up on the phone (contract section 3): a screen puts
- * `useGuideAnchor("<anchor>")`'s props on the part (`ref` + `onLayout`), the `anchor` of the step in
- * data.ts (the website's `data-guide`). The parts register here; the guide measures the one it
- * shows (`measureInWindow`).
- *
- * Tabs and screens under the one in front stay mounted: only a part of the screen in front counts
- * (`useIsFocused`), and of those the last one mounted. A part out of view is brought in by its
- * screen when it says how (`reveal`: a long list scrolls to it); in the browser build it scrolls
- * into view by itself.
- */
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { LayoutChangeEvent, View } from "react-native";
@@ -17,15 +6,9 @@ export interface AnchorEntry {
   id: number;
   anchor: string;
   view: View | null;
-  /** Its screen is the one in front. */
   focused: boolean;
-  /** Its last size (`onLayout`): a part with no size is not shown. */
   width: number;
   height: number;
-  /**
-   * Brings the part into view (its screen's list scrolls to it); `false` when its screen has no
-   * way to (the guide then does what it can).
-   */
   reveal: () => boolean;
 }
 
@@ -34,7 +17,6 @@ export interface AnchorRegistry {
   update(id: number, patch: Partial<Omit<AnchorEntry, "id" | "anchor">>): void;
   remove(id: number): void;
   get(id: number): AnchorEntry | null;
-  /** The part to light for `anchor`: on the screen in front, with a size, the last mounted. */
   find(anchor: string): AnchorEntry | null;
   subscribe(listener: () => void): () => void;
 }
@@ -81,13 +63,8 @@ export function createAnchorRegistry(): AnchorRegistry {
   };
 }
 
-/** The app's parts. */
 export const anchors = createAnchorRegistry();
 
-/**
- * The part once it is there (a screen still loading its list): looks at every change of the
- * registry and every 200 ms, gives up after `timeout` ms with `null` (or at once when `cancelled`).
- */
 export function waitForAnchor(
   registry: AnchorRegistry,
   anchor: string,
@@ -117,10 +94,8 @@ export function waitForAnchor(
   });
 }
 
-/** `useIsFocused`, or always `true` where the router is mocked without it (a test). */
 const useFocus: () => boolean = typeof useIsFocused === "function" ? useIsFocused : () => true;
 
-/** Whether the screen is in front; `true` outside a navigator (a test, a sheet's own tree). */
 function useFocusedSafe(): boolean {
   try {
     return useFocus();
@@ -130,26 +105,19 @@ function useFocusedSafe(): boolean {
 }
 
 export interface GuideAnchorOptions {
-  /** Brings the part into view when the guide shows it (a long list scrolls to it). */
   reveal?: () => void;
 }
 
 export interface GuideAnchorProps {
   ref: (view: View | null) => void;
   onLayout: (event: LayoutChangeEvent) => void;
-  /** Android keeps the view (a view without style may be flattened away and not measured). */
   collapsable: false;
 }
 
-/**
- * The props of the part a step lights up: `<View {...useGuideAnchor("check-box")}>…</View>`.
- * A component that has its own `onLayout` calls the returned one from it.
- */
 export function useGuideAnchor(anchor: string, options?: GuideAnchorOptions): GuideAnchorProps {
   return useAnchorIn(anchors, anchor, options);
 }
 
-/** `useGuideAnchor` on a given registry (tests). */
 export function useAnchorIn(
   registry: AnchorRegistry,
   anchor: string,
@@ -164,7 +132,6 @@ export function useAnchorIn(
   });
   const focusedRef = useRef(focused);
   const revealRef = useRef(options?.reveal);
-  // the latest values, for the registry (declared first: they run before the one that registers)
   const reveal = options?.reveal;
   useEffect(() => {
     focusedRef.current = focused;

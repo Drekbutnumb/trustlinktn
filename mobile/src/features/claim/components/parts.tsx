@@ -1,8 +1,3 @@
-/**
- * Small pieces of the claim flow: a field's label in the website's form ("Titre · le fait, en une
- * ligne"), a choice row (the picked one in red), a dashed notice, the camera icon (the drawing's icon
- * table has none yet). The step bar and the date sheet come from the kit.
- */
 import { type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -10,9 +5,6 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { Icon, Text, tick, type IconName } from "@/components/ui";
 import { useTheme, type ThemeColors } from "@/theme";
 
-/* ---------------------------------------------------------------- FieldLabel */
-
-/** "**Titre** · le fait, en une ligne" (the website's labels: bold word, muted hint). */
 export function FieldLabel({ label, hint }: { label: string; hint?: string }) {
   return (
     <Text size={13.5}>
@@ -28,13 +20,6 @@ export function FieldLabel({ label, hint }: { label: string; hint?: string }) {
   );
 }
 
-/* ---------------------------------------------------------------- ChoiceRow */
-
-/**
- * One choice of the flow's radio groups ("Une boutique", a delivery company) as a full-width row:
- * the picked one with a 2 px red border and a red-filled radio (a white ring read as the focus),
- * the others with a 1 px line; a light tick when picked.
- */
 export function ChoiceRow({
   label,
   icon,
@@ -95,9 +80,6 @@ export function ChoiceRow({
   );
 }
 
-/* ---------------------------------------------------------------- Notice */
-
-/** A dashed notice (the open dispute, the numbers that will be masked). */
 export function Notice({
   tone = "warnText",
   children,
@@ -126,9 +108,6 @@ export function Notice({
   );
 }
 
-/* ---------------------------------------------------------------- CameraIcon */
-
-/** A camera in the icon table's stroke style (24 x 24, round caps). */
 export function CameraIcon({
   size = 22,
   tone = "text",

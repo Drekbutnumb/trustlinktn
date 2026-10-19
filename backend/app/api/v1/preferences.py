@@ -1,13 +1,3 @@
-"""Settings page, the notification choices and the saved addresses (build map ACC-4, ACC-5).
-
-Notifications: what the account is told and where (the bell, WhatsApp, e-mail, push), by group of
-events, and its quiet hours; the choices apply to every notification the app sends (`notify_user`
-and the senders read them). Addresses: up to five delivery addresses, one default, each with its
-governorate, a second number and a word for the delivery person; they are encrypted and read in
-clear only by their owner. Logic lives in `app.services.preferences` and `app.services.addresses`;
-these routes only translate.
-"""
-
 import uuid
 
 from fastapi import APIRouter, Response, status
@@ -62,7 +52,6 @@ async def put_notification_settings(
     """Signed-in. Send only what changes: `groups` as `{group code: {channel: on or off}}` and/or
     `quiet_hours` as `{start, end}` (0-23; `null` removes them, leaving the key out keeps them).
     All or nothing. Returns the whole state, like the GET.
-
     Errors: `422 unknown_group` (not a group of my audience), `422 unknown_channel`,
     `422 locked_channel` (`disputes.app` cannot be switched off), `422 invalid_quiet_hours`
     (the start and the end must differ), `422 invalid_input` (hours outside 0-23)."""
@@ -97,7 +86,6 @@ async def create_my_address(
     """Signed-in. Address and recipient are required; the governorate is a code of the 24. The
     second number is normalized (Tunisian numbers by default). The first address becomes the
     default; `is_default: true` makes this one the default.
-
     Errors: `409 addresses_full` (at most `addresses_max`, 5), `422 invalid_governorate`,
     `422 invalid_phone`, `422 own_phone` (the second number is my own), `422 invalid_input`."""
     out = await AddressService(session, get_crypto()).create(user, body)
@@ -116,7 +104,6 @@ async def update_my_address(
 ) -> SavedAddressOut:
     """Signed-in. Send only the fields to change (`label`, `city`, `phone2` and `note`
     accept null to clear). The default moves with `POST /me/addresses/{id}/default`.
-
     Errors: `404 address_not_found`, `422 invalid_governorate`, `422 invalid_phone`,
     `422 own_phone`, `422 address_required` (address, recipient or governorate sent as null),
     `422 invalid_input`."""
@@ -136,7 +123,6 @@ async def delete_my_address(
 ) -> Response:
     """Signed-in. The address is kept out of sight (soft delete). When it was the
     default, the oldest address left becomes the default.
-
     Errors: `404 address_not_found`."""
     await AddressService(session, get_crypto()).remove(user, address_id)
     await session.commit()

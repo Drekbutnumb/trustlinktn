@@ -1,7 +1,3 @@
-"""A verified store's public business number (SMS-confirmed, separate from the
-owner's own phone): owner-only routes, history, identity edge, ownership end,
-public display on the store lookup and the trust card."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -83,7 +79,6 @@ async def test_owner_publishes_number_shown_on_lookup_and_card(api, sms, session
     assert r.status_code == 200, r.text
     assert r.json()["business_phone"] == BIZ_SHOWN and r.json()["verified_at"]
 
-    # Linked to the store in the identity graph (same cluster), trust scores recomputed.
     biz = await phone_ident(session, BIZ)
     edge = await edge_between(session, store.identifier_id, biz.id)
     assert edge.status == "active"
@@ -91,17 +86,14 @@ async def test_owner_publishes_number_shown_on_lookup_and_card(api, sms, session
     assert await identity.cluster_id_of(biz.id) == await identity.cluster_id_of(store.identifier_id)
     assert await session.scalar(select(OutboxJob).where(OutboxJob.job_type == "cluster.changed"))
 
-    # Owner's own list shows the store id and the number.
     [mine] = (await api.get("/api/v1/stores/mine", headers=headers)).json()
     assert mine["profile_id"] == str(store.id) and mine["business_phone"] == BIZ_SHOWN
 
-    # Public store lookup: the business number in full, never the owner's phone.
     r = await api.post("/api/v1/lookup/store", json={"url": store.url})
     assert r.status_code == 200, r.text
     assert r.json()["store"]["business_phone"] == BIZ_SHOWN
     assert OWNER not in r.text and "•" not in r.text
 
-    # Trust card: business number instead of the (masked) owner phone.
     card = (await api.post("/api/v1/stores/cards", json={}, headers=headers)).json()
     r = await api.get(f"/api/v1/public/cards/{card['slug']}")
     page = r.json()
@@ -117,8 +109,6 @@ async def test_owner_publishes_number_shown_on_lookup_and_card(api, sms, session
 
 
 async def test_card_check_matches_business_number_even_unlinked(api, sms, session, verified_stores):
-    """A moderator unlinking the edge doesn't make the card deny the store's own
-    published number."""
     owner, headers = await make_user(session, OWNER)
     store = await verified_stores.add(owner.id)
     await publish(api, sms, headers, store)
@@ -151,10 +141,9 @@ async def test_permissions_and_errors(api, sms, session, redis, verified_stores)
     )
     assert r.status_code == 422 and r.json()["error"]["code"] == "phone_not_tunisian"
     r = await api.delete(url(store), headers=headers)
-    assert r.status_code == 404  # nothing published yet
+    assert r.status_code == 404
     assert sms.sent == []
 
-    # Not requested / a code of another purpose (sign-in) doesn't work here.
     body = {"phone": BIZ, "code": "123456"}
     r = await api.post(url(store, "/verify"), json=body, headers=headers)
     assert r.status_code == 401 and r.json()["error"]["code"] == "otp_invalid"
@@ -166,7 +155,6 @@ async def test_permissions_and_errors(api, sms, session, redis, verified_stores)
     )
     assert r.status_code == 401 and r.json()["error"]["code"] == "otp_invalid"
 
-    # Only the store's owner can use a code; wrong codes lock it.
     await api.post(url(store, "/start"), json={"phone": BIZ}, headers=headers)
     good = sms.last_code()
     r = await api.post(
@@ -195,13 +183,12 @@ async def test_lapsed_owner_hidden_can_remove_but_not_publish(api, sms, session,
     )
     await session.commit()
     phones = BusinessPhoneService(session, get_crypto())
-    assert await phones.public_number([store.id]) is None  # hidden while lapsed
+    assert await phones.public_number([store.id]) is None
     r = await api.post("/api/v1/lookup/store", json={"url": store.url})
     assert r.json()["store"]["business_phone"] is None
     r = await api.post(url(store, "/start"), json={"phone": BIZ2}, headers=headers)
     assert r.status_code == 403 and r.json()["error"]["code"] == "not_store_owner"
 
-    # Re-verifying (period extended) shows it again; the owner can remove it anyway.
     await session.execute(
         update(OwnershipPeriod)
         .where(OwnershipPeriod.profile_id == store.id)
@@ -222,7 +209,7 @@ async def test_replace_and_remove_keep_history_and_unlink(api, sms, session, ver
     owner, headers = await make_user(session, OWNER)
     store = await verified_stores.add(owner.id)
     await publish(api, sms, headers, store, BIZ)
-    again = await publish(api, sms, headers, store, BIZ)  # same number: nothing changes
+    again = await publish(api, sms, headers, store, BIZ)
     assert again["business_phone"] == BIZ_SHOWN
     assert len(list(await session.scalars(select(StoreBusinessPhone)))) == 1
 
@@ -242,7 +229,7 @@ async def test_replace_and_remove_keep_history_and_unlink(api, sms, session, ver
     assert (await edge_between(session, store.identifier_id, second.id)).status == "active"
     identity = IdentityService(session, get_crypto())
     store_cluster = await identity.cluster_id_of(store.identifier_id)
-    assert await identity.cluster_id_of(first.id) != store_cluster  # split again
+    assert await identity.cluster_id_of(first.id) != store_cluster
     r = await api.post("/api/v1/lookup/store", json={"url": store.url})
     assert r.json()["store"]["business_phone"] == BIZ2_SHOWN
 
@@ -256,7 +243,7 @@ async def test_replace_and_remove_keep_history_and_unlink(api, sms, session, ver
     r = await api.post("/api/v1/lookup/store", json={"url": store.url})
     assert r.json()["store"]["business_phone"] is None
     assert (await api.delete(url(store), headers=headers)).status_code == 404
-    assert len(list(await session.scalars(select(StoreBusinessPhone)))) == 2  # history
+    assert len(list(await session.scalars(select(StoreBusinessPhone)))) == 2
 
 
 async def test_store_changing_hands_ends_the_number(api, sms, session, verified_stores):
@@ -267,7 +254,6 @@ async def test_store_changing_hands_ends_the_number(api, sms, session, verified_
     await publish(api, sms, headers, store)
     card = (await api.post("/api/v1/stores/cards", json={}, headers=headers)).json()
 
-    # The old owner's verification lapsed; a moderator verifies the new owner.
     await session.execute(
         update(OwnershipPeriod)
         .where(OwnershipPeriod.profile_id == store.id)
@@ -294,10 +280,9 @@ async def test_store_changing_hands_ends_the_number(api, sms, session, verified_
     assert r.json()["store"]["owner_verified"] is True
     assert r.json()["store"]["business_phone"] is None
     assert (await api.get(f"/api/v1/public/cards/{card['slug']}")).status_code == 404
-    # The new owner starts with no number and can publish their own.
     [mine] = (await api.get("/api/v1/stores/mine", headers=new_headers)).json()
     assert mine["business_phone"] is None
     body = await publish(api, sms, new_headers, store, BIZ2)
     assert body["business_phone"] == BIZ2_SHOWN
     r = await api.delete(url(store), headers=headers)
-    assert r.status_code == 403  # the old owner has no say anymore
+    assert r.status_code == 403

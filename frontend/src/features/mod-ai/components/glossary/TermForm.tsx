@@ -16,10 +16,6 @@ import { ActionBar } from "../SplitView";
 
 const OTHER = "__other";
 
-/**
- * Add a word, or correct / confirm / deactivate one (the API keys a word by how people write it).
- * A word kept inactive stays as a suggestion and is not applied.
- */
 export function TermForm({
   term,
   categories,

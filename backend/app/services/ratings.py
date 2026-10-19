@@ -1,17 +1,3 @@
-"""Store ratings: opinions with proof of purchase, separate from claims.
-
-Proof:
-- a confirmed order from the store's order book, delivered -> published right away
-- a photo of a receipt (kind purchase_receipt / delivery_slip / parcel_label /
-  payment_receipt) -> a moderator checks it first
-Rules: you can't rate your own store; one rating per order / per receipt file;
-reused receipt files (the same file again, from any account) are refused. Criteria 1-5:
-matches photos, delivery time, communication, packaging. The store can reply once. A review as
-drawn (stars, "comme annoncé", text, photos) is the other shape: app/services/reviews/.
-Published ratings are listed publicly (never who rated); a comment or reply that
-uses a label word (setting label_words) is hidden, the scores stay.
-"""
-
 import re
 import uuid
 from dataclasses import dataclass
@@ -42,17 +28,12 @@ from app.services.settings import get_setting
 
 @dataclass
 class RatingSummary:
-    """`count`: every published rating. `averages`: per criterion, over the ratings of the older
-    four-criteria shape (None when there is none). `average`: the one mark of every rating, its
-    stars for a review as drawn and the four criteria's mean for an older rating."""
-
     count: int = 0
     averages: dict[str, float] | None = None
     average: float | None = None
 
     @classmethod
     def of_row(cls, count: int, average, criteria) -> "RatingSummary":
-        """From an aggregate row: the count, the mean mark, the four criteria's means."""
         if not count:
             return cls()
         marks = list(criteria)
@@ -67,8 +48,6 @@ class RatingSummary:
 
 @dataclass
 class ReviewItem:
-    """A pending receipt-photo rating, with what the moderator needs to check it."""
-
     rating: StoreRating
     store: Profile
     order_reference: str | None
@@ -82,8 +61,6 @@ def uses_label_words(text: str | None, words: list[str]) -> bool:
 
 
 def rater_ids(rating: StoreRating) -> dict[str, str]:
-    """The ids a notice to the review's author carries: the review, and its order when it has one
-    (the notice opens her order: services/push/links.py)."""
     ids = {"rating_id": str(rating.id)}
     if rating.order_id is not None:
         ids["order_id"] = str(rating.order_id)
@@ -138,7 +115,6 @@ class RatingService:
                 raise NotFoundError("order not found")
             if order.buyer_confirmed_at is None:
                 raise AppError("confirm the order first", code="order_not_confirmed")
-            # Delivered (also when returned afterwards), or the buyer said "received".
             if order.delivered_at is None and order.buyer_received_at is None:
                 raise AppError("you can rate once the order is delivered", code="not_delivered")
             order_id = order.id
@@ -165,7 +141,6 @@ class RatingService:
                 select(StoreRating.id).where(StoreRating.proof_evidence_id == ev.id)
             ):
                 raise ConflictError("already rated", code="already_rated")
-            # The same file (same bytes), from anyone, already backs a rating.
             reused = ev.duplicate_of_id is not None or (
                 ev.sha256 is not None
                 and await self.s.scalar(
@@ -181,7 +156,6 @@ class RatingService:
                 )
             proof_type, status = "receipt_photo", "pending"
 
-        # Lapsed verifications count too: an owner never rates their own store.
         ownership = OwnershipService(self.s, self.crypto)
         owned = {v.profile.id for v in await ownership.my_stores(user, active_only=False)}
         if profile.id in owned:
@@ -204,13 +178,12 @@ class RatingService:
         await self.s.flush()
         await self.s.refresh(rating)
         if proof_type == "receipt_photo":
-            await keep_rating_proof(self.s, user, rating)  # shows in "Mes preuves" too
+            await keep_rating_proof(self.s, user, rating)
         if status == "published":
             await self.notify_store(rating)
         return rating
 
     async def notify_store(self, rating: StoreRating) -> None:
-        """The store's current owner gets a bell notification (to reply)."""
         owner_id = await self.s.scalar(
             select(OwnershipPeriod.user_id).where(
                 OwnershipPeriod.profile_id == rating.profile_id,
@@ -231,8 +204,6 @@ class RatingService:
         await notify_user(self.s, rating.rater_user_id, "rating.replied", rater_ids(rating))
         await self.s.flush()
         return rating
-
-    # ---------- moderation ----------
 
     async def pending(self) -> list[StoreRating]:
         return list(
@@ -277,8 +248,6 @@ class RatingService:
         await self.s.flush()
         return rating
 
-    # ---------- reading ----------
-
     async def published_for(
         self,
         profile_ids: list[uuid.UUID],
@@ -286,7 +255,6 @@ class RatingService:
         before: datetime | None = None,
         after: tuple[datetime, uuid.UUID] | None = None,
     ) -> list[StoreRating]:
-        """Newest first. after: keyset (created_at, id) of the last item already shown."""
         stmt = (
             select(StoreRating)
             .where(StoreRating.profile_id.in_(profile_ids), StoreRating.status == "published")
@@ -300,7 +268,6 @@ class RatingService:
         return list(await self.s.scalars(stmt))
 
     async def store_profile_ids(self, profile: Profile) -> list[uuid.UUID]:
-        """The store and the profiles linked to it (same set as the summary)."""
         cluster_id = await self.s.scalar(
             select(IdentifierLink.cluster_id).where(
                 IdentifierLink.identifier_id == profile.identifier_id,
@@ -319,8 +286,6 @@ class RatingService:
     async def public_page(
         self, store_url: str, limit: int = 20, cursor: str | None = None
     ) -> tuple[list[StoreRating], str | None]:
-        """A page of a store's published ratings (lookup by its link: never a browsable
-        list) and the cursor of the next page (None: no more)."""
         after = decode_cursor(cursor)
         profile = await self._store(store_url)
         rows = await self.published_for(
@@ -331,7 +296,6 @@ class RatingService:
     async def for_owner(
         self, owner: User, store_url: str | None = None, limit: int = 50
     ) -> list[StoreRating]:
-        """Published ratings of my stores (to reply to them)."""
         stores = await OwnershipService(self.s, self.crypto).my_stores(owner)
         if not stores:
             raise ForbiddenError("verify your store first", code="store_required")

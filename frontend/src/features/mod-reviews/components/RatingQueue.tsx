@@ -12,7 +12,6 @@ import { Age, FilterChip, ListSearch, ListSkeleton, QueueError, Stars } from "./
 import { SessionLog, type LogEntry } from "./layout";
 import { KeysStrip } from "./Shortcuts";
 
-/** The list column of the ratings with a receipt photo: oldest first, filters, a search. */
 export function RatingQueue({
   queue,
   visible,

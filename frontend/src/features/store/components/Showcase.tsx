@@ -15,11 +15,6 @@ const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 
-/**
- * "Vitrine" (drawing store-desktop): the blocks the store puts forward, in its order — "À la une"
- * (its pins, a big card and two), "Nouveautés", "Les plus commandés" (a numbered list), "Dernières
- * publications". Every number is a fact; nothing is paid, nothing is "recommended".
- */
 export function Showcase({
   page,
   onAll,
@@ -99,7 +94,6 @@ export function Showcase({
           </Block>
         ) : b === "latest_posts" && posts.length ? (
           <Block key={b} k={t("latestPosts")} action={t("allPosts")} onAction={onPosts}>
-            {/* the latest one, whole, as drawn: its words and the product it shares */}
             {posts.slice(0, 1).map((p) => (
               <article
                 key={str(p.id)}

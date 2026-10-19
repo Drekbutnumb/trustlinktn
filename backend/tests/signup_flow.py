@@ -1,19 +1,14 @@
-"""Test helpers for the sign-up form (phone code -> signup token -> form)."""
-
 from app.services.identity.normalize import normalize_phone
 
-SIGNUP_PASSWORD = "quiet-Harbor-lamp-73"  # passes the sign-up password rules
+SIGNUP_PASSWORD = "quiet-Harbor-lamp-73"
 _DIGITS_AS_LETTERS = str.maketrans("0123456789", "abcdefghij")
 
 
 def nickname_for(phone: str) -> str:
-    """The letter m, then the phone's digits as letters (digits read as a phone number)."""
     return ("m" + normalize_phone(phone).lstrip("+").translate(_DIGITS_AS_LETTERS))[:20]
 
 
 def signup_form_for(phone: str, **overrides) -> dict:
-    """A valid sign-up form derived from the phone; overrides replace or add fields
-    (e.g. device_key, account_type="store", store_url=...)."""
     nickname = nickname_for(phone)
     form = {
         "full_name": "Test Member",
@@ -36,7 +31,6 @@ async def signup_token(api, sms, phone: str) -> str:
 
 
 async def signup_flow(api, sms, phone: str, headers: dict | None = None, **overrides) -> dict:
-    """Create the account through the three steps; returns the sign-up response body."""
     token = await signup_token(api, sms, phone)
     r = await api.post(
         "/api/v1/auth/signup",
@@ -48,7 +42,6 @@ async def signup_flow(api, sms, phone: str, headers: dict | None = None, **overr
 
 
 async def sign_in(api, sms, phone: str, headers: dict | None = None, **extra) -> dict:
-    """SMS sign-in of an existing account; returns the token body."""
     r = await api.post("/api/v1/auth/otp/request", json={"phone": phone})
     assert r.status_code == 202, r.text
     r = await api.post(
@@ -65,7 +58,6 @@ def bearer(body: dict) -> dict[str, str]:
 
 
 async def clear_signup_jobs(session) -> None:
-    """Drop the `email.verify` jobs that sign-ups queue, for tests that count jobs."""
     from sqlalchemy import delete
 
     from app.models.system import OutboxJob

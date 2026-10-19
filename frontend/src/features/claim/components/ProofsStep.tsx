@@ -17,12 +17,10 @@ export interface ProofsProps {
   summary: string;
   warn: boolean;
   minPhotos: number;
-  /** The picked type's name ("DEMANDÉ POUR « … »"), null without a type. */
   typeName: string | null;
   wanted: WantedRow[];
   proofs: Proof[];
   refused: RefusedFile[];
-  /** Every active evidence kind (the selector of each proof). */
   kinds: string[];
   kindName: (code: string) => string;
   onAdd: (files: File[], kindFor: (mime: string) => string) => void;
@@ -30,18 +28,10 @@ export interface ProofsProps {
   onKind: (key: string, kind: string) => void;
   onMask: (key: string) => void;
   onDismiss: (key: string) => void;
-  /** The image limit in MB (the refused line says it). */
   limitsText: string;
-  /** "Depuis mes preuves": files kept in the proof locker, added without a re-upload. */
   fromLocker?: ReactNode;
 }
 
-/**
- * Part 3 · "Les preuves": what the picked type asks for (a tick per kind, "Ajouter" sends a file
- * with that kind), the proofs (a kind each, removable, masking), the refused files with their
- * reason, the drop zone (drag, click, or Ctrl V anywhere in the window) and "Depuis mes preuves"
- * (the files kept in the proof locker, the same evidence).
- */
 export function ProofsStep(p: ProofsProps) {
   const t = useTranslations("claim.proofs");
   const input = useRef<HTMLInputElement>(null);
@@ -184,7 +174,6 @@ export function ProofsStep(p: ProofsProps) {
           if (files.length) p.onAdd(files, kindFor(null));
         }}
         onClick={(e) => {
-          // a click on the zone itself adds free files; "Ajouter" clicks the input with its kinds
           if (e.target !== input.current) pending.current = null;
         }}
         className={cn(
@@ -324,7 +313,6 @@ function ProofCard({
   );
 }
 
-/** The picture of a proof: the file itself while it is in memory, else an icon of its type. */
 function Thumb({ proof }: { proof: Proof }) {
   const url = proof.image ? proof.preview : null;
   if (url) {

@@ -41,19 +41,11 @@ type ListState =
   | { status: "error" }
   | { status: "ready"; items: NotificationView[]; next: string | null };
 
-/** The newest page of notifications, as the list shows it. */
 async function firstPage(signal?: AbortSignal): Promise<ListState> {
   const page = await listNotifications(NOTIFICATIONS_PAGE, { signal });
   return { status: "ready", items: page.items.map(viewOf), next: page.next_cursor ?? null };
 }
 
-/**
- * Every notification (the website's `/notifications`: the bell's rows grouped by Tunisian day,
- * newest first; the e-mails' and the phone notices' link). Today and yesterday by name, older days
- * by their date; a red dot while unread. A tap marks it read and opens what it is about; "Tout
- * marquer comme lu" in the title row; "Choisir ce que je reçois" opens Paramètres > Notifications;
- * pull to refresh; the next page on reaching the end. Only she sees it.
- */
 export function NotificationsScreen() {
   const t = useTranslations("shell.notificationsPage");
   const own = useTranslations("app.notificationsPage");
@@ -62,7 +54,6 @@ export function NotificationsScreen() {
   const { isSignedIn, loading: meLoading } = useMe();
   const { counters, reload: reloadCounters } = useCounters();
   const [list, setList] = useState<ListState>({ status: "loading" });
-  // the first rows fade in as they replace the waiting (the motion language)
   const fresh = useReveal(list.status !== "loading");
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -70,7 +61,6 @@ export function NotificationsScreen() {
   const [readAllFailed, setReadAllFailed] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
-  // the first page, each time the screen opens (and on "Réessayer")
   useEffect(() => {
     if (!isSignedIn) return;
     const controller = new AbortController();
@@ -91,16 +81,13 @@ export function NotificationsScreen() {
     setAttempt((n) => n + 1);
   };
 
-  /** Pull to refresh: the first page again, the list kept on screen meanwhile. */
   const refresh = useCallback(async () => {
     try {
       const state = await firstPage();
       setList(state);
       setMore("idle");
       setNow(new Date());
-    } catch {
-      // keeps what is on screen
-    }
+    } catch {}
   }, []);
 
   const loadMore = async () => {
@@ -135,9 +122,7 @@ export function NotificationsScreen() {
       try {
         await markNotificationRead(item.id);
         void reloadCounters();
-      } catch {
-        // stays unread on the server; the next load shows it again
-      }
+      } catch {}
     }
     if (item.href) router.push(item.href as Href);
   };
@@ -194,7 +179,6 @@ export function NotificationsScreen() {
     );
   }
 
-  /** What she has not read yet, and where she chooses what she receives. */
   const summary = (
     <View style={{ paddingHorizontal: 16, paddingBottom: 4, gap: 8 }}>
       {list.status === "ready" ? (
@@ -331,7 +315,6 @@ export function NotificationsScreen() {
   );
 }
 
-/** A Tunisian day: AUJOURD'HUI / HIER by name, an older day by its date (the website's label). */
 function DayHeader({ group, at }: { group: DayGroup; at: Date }) {
   const words = useTranslations("shell.bell.groups");
   const format = useFormatter();
@@ -348,10 +331,6 @@ function DayHeader({ group, at }: { group: DayGroup; at: Date }) {
   );
 }
 
-/**
- * One notification: its icon, its sentence, when (today: how long ago; another day: the time),
- * and a red dot while unread. The rows of a day sit in one bordered box.
- */
 function Row({
   item,
   group,
@@ -379,7 +358,6 @@ function Row({
     try {
       when = format.relativeTime(item.createdAt, now);
     } catch {
-      // a phone without relative time formatting: the feed's own "il y a…" words
       const a = todayAgo(item.createdAt, now);
       when = a.key === "now" ? ago("now") : ago(a.key, a.values);
     }
@@ -447,7 +425,6 @@ function Row({
           style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.red }}
         />
       )}
-      {/* the kit's Icon mirrors the chevron in Arabic by itself */}
       {item.href ? <Icon name="chevronRight" size={15} tone="faint" /> : null}
     </Pressable>
   );

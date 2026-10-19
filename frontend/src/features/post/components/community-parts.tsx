@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * Small parts every place of the communities shows the same way (the home's feed and composer, the
- * post page): the live rule check line, the posting limits line, store mentions as fact cards, an
- * author's name as a link, a reply's text with its member mentions, the "modifié" mark.
- */
 import { useTranslations } from "next-intl";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
@@ -23,19 +18,13 @@ import {
 } from "../api";
 import { mentionPieces, refusedWords, type LimitState } from "../rules";
 
-/**
- * The live check refused the text (drawing "compHasViolation"): what it found, and the way to say
- * it with proof, a claim (the words go to a private draft, never into a link).
- */
 export function TextCheckLine({
   check,
   title = "",
   text,
 }: {
   check: TextCheck | null;
-  /** The title, for the claim draft. */
   title?: string;
-  /** The text that was checked (the words are read from it). */
   text: string;
 }) {
   const t = useTranslations("post.parts.check");
@@ -85,7 +74,6 @@ export function TextCheckLine({
   );
 }
 
-/** "Publication en pause jusqu'au…", "limite atteinte", or what is left today. */
 export function LimitsLine({
   state,
   action,
@@ -133,10 +121,6 @@ export function LimitsLine({
   );
 }
 
-/**
- * A link to a store's page (`/stores/<slug>`): the short name is asked when it is clicked; a store
- * without a page (not verified, not open) opens its public report in Vérifier instead.
- */
 export function StoreLink({
   profileId,
   url,
@@ -164,18 +148,15 @@ export function StoreLink({
   );
 }
 
-/** A post's or a reply's author: a member to her profile, a store to its page. */
 export function AuthorName({
   author,
   label,
   className,
 }: {
   author: Author;
-  /** What to show (defaults to the display name). */
   label?: string;
   className?: string;
 }) {
-  // "@amira" or a Latin store name keeps its order in an Arabic line
   const shown = <bdi>{label ?? author.display_name}</bdi>;
   const cls = cn("font-bold no-underline hover:underline", className);
   if (author.kind === "store" && author.store) {
@@ -195,7 +176,6 @@ export function AuthorName({
   return <strong className={className}>{shown}</strong>;
 }
 
-/** A reply's text: the `@nickname` the server recognised link to the member's profile. */
 export function BodyText({ text, members }: { text: string; members: readonly MemberMention[] }) {
   const pieces = mentionPieces(
     text,
@@ -221,10 +201,6 @@ export function BodyText({ text, members }: { text: string; members: readonly Me
   );
 }
 
-/**
- * The stores a text cites, as small fact cards: where it is, its handle, whether its owner is
- * verified. Only a verified store links to its page; another one to its public report.
- */
 export function StoreMentions({ mentions }: { mentions: readonly Mention[] }) {
   const t = useTranslations("post.parts.mention");
   if (mentions.length === 0) return null;
@@ -284,7 +260,6 @@ export function StoreMentions({ mentions }: { mentions: readonly Mention[] }) {
   );
 }
 
-/** "· modifié" after the time of an edited post or reply. */
 export function EditedMark({ at }: { at: string | null | undefined }) {
   const t = useTranslations("post.parts");
   const format = useFormatter();

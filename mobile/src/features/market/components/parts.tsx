@@ -1,10 +1,3 @@
-/**
- * The Marché's own small pieces on the phone: its price words for the brand PriceTag, the colour
- * dot and size box, the glass and shade on photos, the feed / grid switch, a card's photo (quiet
- * when there is none) and the buttons on it, the chip that opens a picking sheet, "Panier". The
- * product photo, the price tag, the pills, the header and the icon buttons come from the kit and
- * the brand pieces.
- */
 import { useId, type ReactNode } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -17,9 +10,6 @@ import { useTheme } from "@/theme";
 
 import { withAlpha } from "../logic";
 
-/* ---------------------------------------------------------------- price */
-
-/** The brand PriceTag's words for a product: the promotion's price when there is one, said aloud. */
 export function usePriceTag() {
   const tr = useTranslations("market");
   const locale = useLocale();
@@ -29,9 +19,6 @@ export function usePriceTag() {
   };
 }
 
-/* ---------------------------------------------------------------- variants */
-
-/** A colour of a product (its hex comes from the catalogue: data, not a theme colour). */
 export function ColourDot({
   hex,
   size = 16,
@@ -66,7 +53,6 @@ export function ColourDot({
   );
 }
 
-/** A size (or another value) in its box; struck through when out of stock. */
 export function SizeBox({ label, out = false }: { label: string; out?: boolean }) {
   const t = useTheme();
   return (
@@ -94,9 +80,6 @@ export function SizeBox({ label, out = false }: { label: string; out?: boolean }
   );
 }
 
-/* ---------------------------------------------------------------- on photos */
-
-/** The dark glass behind words on a photo (store name, "+2", the age of a product). */
 export function Glass({
   children,
   style,
@@ -127,7 +110,6 @@ export function Glass({
   );
 }
 
-/** The shade under words at the bottom of a photo (the website's `.over` gradient). */
 export function Shade({ height = 120 }: { height?: number }) {
   const t = useTheme();
   const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -151,9 +133,6 @@ export function Shade({ height = 120 }: { height?: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- feed / grid */
-
-/** A two or three way switch that keeps its own width (the website's small pressed-button groups). */
 export function Toggle<T extends string>({
   options,
   value,
@@ -206,12 +185,6 @@ export function Toggle<T extends string>({
   );
 }
 
-/* ---------------------------------------------------------------- photos of the cards */
-
-/**
- * A card's photo: the product's own, or (none yet) a quiet placeholder: the second surface with
- * the category's line icon, so the products' real photos are what catches the eye.
- */
 export function CardPhoto({
   url,
   seed,
@@ -245,10 +218,6 @@ export function CardPhoto({
   );
 }
 
-/**
- * An icon button on a photo (save, compare): the app's standard outlined icon button, on the
- * panel's surface so it reads on any photo.
- */
 export function PhotoButton({
   side,
   size = 40,
@@ -271,9 +240,6 @@ export function PhotoButton({
   );
 }
 
-/* ---------------------------------------------------------------- chips */
-
-/** A chip that opens a picking sheet ("Nouveautés ▾"): the pill's look with a caret at its end. */
 export function PickChip({
   label,
   a11y,
@@ -282,7 +248,6 @@ export function PickChip({
   testID,
 }: {
   label: string;
-  /** Read aloud in place of the label ("Ordre des produits : Nouveautés"). */
   a11y?: string;
   icon?: IconName;
   onPress: () => void;
@@ -318,10 +283,6 @@ export function PickChip({
   );
 }
 
-/**
- * "Panier" in a header: the bag with its word (a bag alone reads as a bin at this size, as the
- * website's chip says it too) and the red count of its lines.
- */
 export function BasketButton({
   label,
   count,

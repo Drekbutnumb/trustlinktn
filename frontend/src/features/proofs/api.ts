@@ -1,8 +1,3 @@
-/**
- * The proof locker's calls ("Mes preuves", project-context 14): the purchases of the account and
- * the files kept in them, the files a claim may take ("Depuis mes preuves"), what is kept for one
- * order, and the in-app recorder (open a session, send the video, finish). Private to the account.
- */
 import { api, unwrap, type components } from "@/lib/api";
 import { putUploadBytes, type UploadSource } from "@/lib/api/uploads";
 
@@ -66,7 +61,6 @@ export const removeFile = (purchaseId: string, fileId: string) =>
     }),
   );
 
-/** "Depuis mes preuves": the kept files a claim (or a proof of purchase) may still take. */
 export const pickableFiles = (
   q: { kinds?: readonly string[]; images?: boolean } = {},
   signal?: AbortSignal,
@@ -92,18 +86,12 @@ export const orderProofs = (orderId: string, side: Side, signal?: AbortSignal) =
     }),
   );
 
-/* ---- the recorder ---- */
-
 export const openRecording = (body: {
   purpose: string;
   order_id?: string | null;
   purchase_id?: string | null;
 }) => unwrap(api.POST("/api/v1/me/proofs/recordings", { body }));
 
-/**
- * Sends a finished recording: asks for the upload (the server's end time), PUTs the bytes, then
- * finishes (the server's sha256, the file kept in the locker). A dropped PUT is tried once more.
- */
 export async function sendRecording(
   session: CaptureSession,
   video: UploadSource,

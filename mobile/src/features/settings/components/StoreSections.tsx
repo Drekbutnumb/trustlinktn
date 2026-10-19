@@ -1,10 +1,3 @@
-/**
- * A store's own settings (website: StoreSections; build map ACC-8): "Boutique" (the business number
- * changed by an SMS code to the new one, or taken off, the name that needs a new verification, its
- * verified accounts and their proofs, what it sells, the pause, its page, "L'enseigne et le
- * magasin"), "Vente et livraison" (pick-up, its own delivery), its privacy rows and the morning
- * summary. Saved switch by switch, with "Annuler" for five seconds.
- */
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
@@ -41,10 +34,6 @@ import {
 type Switch =
   "show_phone_without_click" | "public_questions" | "daily_summary" | "pickup" | "own_delivery";
 
-/**
- * The store's own settings, loaded once per section, saved switch by switch (back on failure;
- * "Annuler" for five seconds saves the switch as it was).
- */
 export function useStoreSettings() {
   const { data: s, setData, reload } = useLoad(getStoreSettings);
   const offerUndo = useUndo();
@@ -198,7 +187,6 @@ export function ShopSection() {
   );
 }
 
-/** "Retirer ce numéro": asks first; the number stops showing on its page (kept in history). */
 function RemoveNumberSheet({
   profileId,
   phone,
@@ -254,7 +242,6 @@ function RemoveNumberSheet({
   );
 }
 
-/** "Numéro professionnel": shown on its page; a new one is confirmed by an SMS code sent to it. */
 function BusinessNumberSheet({
   open,
   profileId,
@@ -363,7 +350,6 @@ function BusinessNumberSheet({
   );
 }
 
-/** "Vente et livraison": pick-up at the shop and its own delivery; the rest is set in "Ma boutique". */
 export function SellingSection() {
   const t = useTranslations("settings.selling");
   const { s, flip } = useStoreSettings();
@@ -392,7 +378,6 @@ export function SellingSection() {
   );
 }
 
-/** A store's privacy lines: its number without a click, public questions, what never hides. */
 export function storePrivacyRows(
   t: (key: string) => string,
   s: StoreSettings | null,
@@ -430,7 +415,6 @@ export function storePrivacyRows(
   ];
 }
 
-/** "Un résumé chaque matin" (store, Notifications): at 8 h, orders to confirm, questions, low stock. */
 export function DailySummaryRow() {
   const t = useTranslations("settings.notifications.daily");
   const { s, flip } = useStoreSettings();

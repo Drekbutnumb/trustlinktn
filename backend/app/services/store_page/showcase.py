@@ -1,15 +1,3 @@
-"""The Vitrine of a store page: the pinned products ("À la une"), the newest, the most ordered, and
-the latest posts.
-
-The products are the Marché's cards, built once for all the lists together (a product that is both
-pinned and new is one card), and the products the latest posts share are in that same batch: the
-post cards take them as built (`cards_built`) instead of building them again. The posts are the
-community's post cards for the reader. A block the store hid is still given (the page decides what
-to show: `blocks` lists the shown ones, in order).
-Nothing here is paid or "recommended": the pins are the store's choice, "new" is by date and "most
-ordered" is a count of the orders the store took.
-"""
-
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +15,6 @@ from app.services.store_page.common import PageStore
 
 
 async def latest_posts(session: AsyncSession, profile_id: uuid.UUID, limit: int) -> list[Post]:
-    """The store's newest visible posts (as a store)."""
     if limit <= 0:
         return []
     return list(
@@ -56,8 +43,6 @@ async def build_showcase(
     posts = await latest_posts(
         session, store.id, int(await get_setting(session, "store_page_posts_count"))
     )
-    # A post's card shows the product in the reader's own governorate (the one she keeps): when
-    # that is the page's, the shared products the lists do not hold join this batch.
     shared = {p.shared_product_id for p in posts if p.shared_product_id is not None}
     shared -= {p.id for p in products}
     if shared and governorate == await reader_governorate(session, catalogue.viewer):

@@ -1,9 +1,3 @@
-/**
- * What a reader who is not a party sees under the thread (website `OutsideReader`): no comments —
- * a dispute is told with evidence — so the same problem is a claim of one's own; and the store's
- * other public disputes, its public level (the evidence state of its facts record, never a score),
- * its page here and its report.
- */
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 
@@ -15,7 +9,6 @@ import { STATUS_TOKEN } from "../data";
 import type { StatusKey } from "../web/types";
 import { K } from "./bits";
 
-/** Another public dispute of the same store, already worded by the page. */
 export interface OtherDispute {
   href: string;
   title: string;
@@ -31,10 +24,8 @@ export function OutsideReader({
   onFile,
 }: {
   others: OtherDispute[];
-  /** The store's public level words ("Vérifié par un modérateur"), or null when unknown. */
   level: string | null;
   reportHref: string | null;
-  /** The store's page here (`/stores/<slug>`), when it has one. */
   storeHref?: string | null;
   onFile: () => void;
 }) {
@@ -133,7 +124,6 @@ export function OutsideReader({
   );
 }
 
-/** A small link of the card's last line ("Page de la boutique ›", "Rapport de la boutique ›"). */
 function CardLink({ label, href, testID }: { label: string; href: string; testID?: string }) {
   const { rtl } = useAppLocale();
   return (

@@ -10,20 +10,6 @@ import { assistantPanel, useAssistantPanel } from "../hooks/panelStore";
 
 export type AssistantMenuEntryProps = Omit<ComponentProps<"button">, "children" | "type">;
 
-/**
- * The assistant's door on phones: a row for the menu sheet, in the style of its links
- * (48 px, 17 px semibold), with the two-links mark and the green online dot of the round
- * button. Pass it to the header from the layout (`<SiteHeader menuExtra={…} />`).
- *
- * Why: the phone drawing has no floating button, and below `md` a fixed 50 px circle
- * always covers something (see `AssistantLauncher`), so the round button is not displayed
- * there. This row is the other way round: displayed below `md` only.
- *
- * Same rules as the round button: nothing until the module probe answered (`offered` is
- * written by the mounted `AssistantBubble`), nothing once a call said the module is off,
- * and no sentence, only the name. A click opens the chat panel; the sheet closes itself
- * (a click inside its extra entries closes it, like its links).
- */
 export function AssistantMenuEntry({ className, onClick, ...props }: AssistantMenuEntryProps) {
   const t = useTranslations("assistant");
   const { offered } = useAssistantPanel();

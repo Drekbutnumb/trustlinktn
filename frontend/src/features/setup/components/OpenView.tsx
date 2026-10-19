@@ -13,10 +13,8 @@ import { NEXTS, OPEN_LINKS, pagePathOf, shareLabelOf } from "../data";
 import styles from "../setup.module.css";
 import { ShopFront } from "./ShopFront";
 
-/** How long "Lien copié ✓" stays (drawing: 1.8 s). */
 const COPIED_MS = 1800;
 
-/** The QR code of the store's page, read once (a PNG made by the backend), as an object URL. */
 function useQrUrl(): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -27,9 +25,7 @@ function useQrUrl(): string | null {
         made = URL.createObjectURL(blob);
         setUrl(made);
       })
-      .catch(() => {
-        /* no QR: the link and "Copier le lien" are enough */
-      });
+      .catch(() => {});
     return () => {
       controller.abort();
       if (made) URL.revokeObjectURL(made);
@@ -38,10 +34,6 @@ function useQrUrl(): string | null {
   return url;
 }
 
-/**
- * The store is open (drawing start-desktop, stage 3): the stamped seal, where to go next, the link
- * and its QR code to share, the shop front with the shutter up, then how a first order goes.
- */
 export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
   const t = useTranslations("setup.open");
   const arcId = useId();
@@ -61,9 +53,7 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
     void navigator.clipboard
       ?.writeText(pageUrl)
       .then(() => setCopied(true))
-      .catch(() => {
-        /* the link stays readable on the page */
-      });
+      .catch(() => {});
   };
 
   return (
@@ -165,8 +155,6 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
             </div>
           ) : null}
           {store.kind === "here" ? (
-            // a store born here links its pages elsewhere the same way any store proves one: a
-            // code; then they lead to this store (its page, a store report, the facts card)
             <div className={styles.share} data-testid="link-pages">
               <Icon name="link" size={18} strokeWidth={2.1} className="mt-0.5 shrink-0" />
               <span>

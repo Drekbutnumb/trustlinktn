@@ -24,7 +24,6 @@ import { FIRST_KINDS, KEEP_ERRORS, type KeepError } from "../data";
 import { useKindName } from "./parts";
 import { useProofsReference } from "../hooks/useProofsReference";
 
-/** Where the files go: a purchase of the locker, an order of the account, or a new purchase. */
 export type KeepTarget =
   { purchaseId: string } | { orderId: string; side: Side } | { outside: true };
 
@@ -40,12 +39,6 @@ interface Sent {
 const FIELD =
   "h-11 w-full rounded-md border border-line bg-input px-3 text-[14px] text-text placeholder:text-faint";
 
-/**
- * "Ajouter un achat" / "Ajouter des fichiers" / "Garder une preuve" (no drawing; the look of the
- * other windows): files uploaded with their kind (the reference's kinds, the usual ones first),
- * and for a purchase outside the store link, the day, what was bought and a private note. Each
- * file is sent at once (one evidence each), then kept with one call.
- */
 export function KeepDialog({
   open,
   onOpenChange,

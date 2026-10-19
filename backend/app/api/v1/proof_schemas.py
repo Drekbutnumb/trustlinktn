@@ -1,5 +1,3 @@
-"""Shapes of the proof locker "Mes preuves" and the in-app recorder (`api/v1/proofs.py`)."""
-
 import uuid
 from datetime import date, datetime
 from typing import Literal

@@ -1,12 +1,3 @@
-"""Original photo registry: a verified store registers its own product photos.
-
-- Upload like evidence (kind "original_photo"), wait for processing (seconds), register.
-- Registration time = proof of who had the photo first on the platform.
-- A photo already registered by another store can't be registered again.
-- If the photo already appears on other stores, the owner is told right away; later
-  copies trigger an alert when those stores are checked (image_index).
-"""
-
 import asyncio
 import logging
 import uuid
@@ -87,7 +78,6 @@ class OriginalsService:
             )
         image.source, image.profile_id, image.owner_user_id = "original", store.id, user.id
         indexer = ImageIndexService(self.s, self.s3, self.bucket, self.crypto)
-        # A small public copy without metadata (shown next to copies on lookups).
         try:
             data = await asyncio.to_thread(
                 lambda: self.s3.get_object(Bucket=self.bucket, Key=ev.storage_key)["Body"].read()
@@ -96,7 +86,7 @@ class OriginalsService:
             image.storage_key = await asyncio.to_thread(
                 indexer._store_thumbnail, image.id, shown, "originals"
             )
-        except Exception as exc:  # the registration itself doesn't need it
+        except Exception as exc:
             logger.warning("thumbnail of original %s failed: %r", image.id, exc)
         await self.s.flush()
         seen = {

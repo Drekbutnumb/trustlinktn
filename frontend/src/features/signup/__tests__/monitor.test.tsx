@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The sign-up monitor (docs/design/signup-desktop.dc.html, right column) renders the one flow
- * state: a scene per step, the system log for 1.5 s after a step change, the wrong-code flash,
- * the tilt. It never shows the number in clear, a code the user did not type, or a label.
- */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +38,6 @@ const CHALLENGE = {
   handle: "chic.store.demo",
 };
 
-/** The flow as the hook would give it: real derived values from the same rules. */
 function setFlow(patch: Partial<SignupState> = {}): SignupFlow {
   const state: SignupState = { ...initialSignupState(), ...patch };
   const f = state.fields;
@@ -94,7 +88,6 @@ const slot = (name: string) => document.querySelector<HTMLElement>(`[data-slot="
 const progress = () =>
   Array.from(slot("progress")!.children).map((bar) => bar.getAttribute("data-state"));
 
-/** The label words the product never prints (docs/frontend-architecture.md section 11). */
 const LABEL_WORDS = [
   /\barnaqu(e|eur|euse)s?\b/i,
   /\bescroc/i,
@@ -380,11 +373,9 @@ describe("done scenes", () => {
     expect(document.querySelector('[data-scene="done-store"]')).toHaveTextContent(
       "Votre page,sur TrustLinkTN.",
     );
-    // The name as given, not an @handle; the page is on TrustLinkTN, not on another platform.
     expect(slot("handle")).toHaveTextContent(/^Dar Jasmin$/);
     expect(slot("store-mock")).toHaveTextContent("TrustLinkTN · page publique");
     expect(slot("store-mock")).not.toHaveTextContent("Instagram");
-    // No bio, no code: nothing is read on another page.
     expect(slot("bio-code")).toBeNull();
     expect(slot("store-status")).toHaveTextContent("En attente : confirmez votre e-mail");
     expect(slot("verified")).toBeNull();
@@ -399,7 +390,6 @@ describe("done scenes", () => {
     expect(slot("verified")).toHaveTextContent("Vérifiée sur TrustLinkTN");
     expect(slot("store-status")).toHaveTextContent("E-mail confirmé : boutique vérifiée");
 
-    // Not confirmed yet, or /me could not be read: the same line, nothing verified.
     for (const emailCheck of [
       { status: "not_yet" as const, error: null },
       { status: "failed" as const, error: "network_error" },
@@ -520,7 +510,6 @@ describe("system log", () => {
       },
       transition: { key: "done", at: Date.now() + 2 },
     });
-    // A store born here has no code to paste: its e-mail is still to confirm.
     expect(slot("system-log")).toHaveTextContent("e-mail : lien de confirmation envoyé");
     expect(slot("system-log")).toHaveTextContent("boutique créée : e-mail à confirmer");
     expect(slot("system-log")).not.toHaveTextContent("code de boutique créé");

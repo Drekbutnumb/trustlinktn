@@ -57,7 +57,6 @@ describe("useScanMode", () => {
     });
     act(() => result.current.setMode("buyer"));
     expect(onModeChange).toHaveBeenCalledWith("buyer");
-    // The parent did not update the prop: still store.
     expect(result.current.mode).toBe("store");
   });
 

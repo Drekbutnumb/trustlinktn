@@ -2,7 +2,6 @@
 
 import { cn } from "@/lib/utils";
 
-/** One part of the window ("1 · Qui"...): a red edge until it is done. */
 export function Step({
   n,
   title,
@@ -17,10 +16,8 @@ export function Step({
   title: string;
   done: boolean;
   summary?: string;
-  /** The summary says something is still to do (masking left...). */
   warn?: boolean;
   id?: string;
-  /** The guide lights this part up (`data-guide`, docs/contracts/guide.md). */
   guide?: string;
   children: React.ReactNode;
 }) {
@@ -61,7 +58,6 @@ export function Step({
   );
 }
 
-/** A small mono heading with a fading rule ("QUI VERRA QUOI", "CE QUI EST DEMANDÉ"). */
 export function Rule({ children, tone }: { children: React.ReactNode; tone?: "muted" | "green" }) {
   return (
     <div className="flex items-center gap-2.5">
@@ -81,7 +77,6 @@ export function Rule({ children, tone }: { children: React.ReactNode; tone?: "mu
   );
 }
 
-/** A pill of a choice ("Une boutique", "D17"...): pressed = filled. */
 export function Pill({
   on,
   onClick,
@@ -112,6 +107,5 @@ export function Pill({
   );
 }
 
-/** The masked look (stripes in the mask tokens), as on public disputes. */
 export const MASK_STRIPES =
   "bg-[repeating-linear-gradient(135deg,var(--mask)_0_5px,var(--mask2)_5px_8px)]";

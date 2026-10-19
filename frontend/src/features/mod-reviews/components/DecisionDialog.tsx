@@ -20,11 +20,6 @@ import { cn } from "@/lib/utils";
 import { READY_REASONS, REASON_MAX, reasonOk, type DecisionDef } from "../data";
 import { useErrorWords } from "./bits";
 
-/**
- * The confirmation before a final decision: what will change (facts), a ready reason to pick and
- * edit (required when the API requires one), an optional box to tick when the photo asks for a
- * careful look. The decision runs only on "Confirmer"; an API error stays in the dialog.
- */
 export function DecisionDialog({
   def,
   onClose,
@@ -33,15 +28,11 @@ export function DecisionDialog({
   subject,
   careLabel,
 }: {
-  /** the decision asked; null = closed */
   def: DecisionDef | null;
   onClose: () => void;
   onConfirm: (reason: string) => Promise<void>;
-  /** what changes once confirmed (one line each) */
   facts: string[];
-  /** what is decided on (store, order) */
   subject?: ReactNode;
-  /** a box the moderator must tick first (e.g. zones were found on the photo) */
   careLabel?: string | null;
 }) {
   return (

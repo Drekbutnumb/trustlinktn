@@ -1,18 +1,3 @@
-"""Order receipts: PDF with a QR code that opens a public verification page.
-
-A receipt number can be checked publicly (store, date, total), so a printed or
-photographed receipt is verifiable proof for ratings and claims, and can't be faked
-by editing the PDF.
-
-The labels are French (a receipt has no language yet). Every text that comes from people (the
-store's handle, product names and options, the payment wording, the delivery company, the tracking
-number) prints in its own script: Noto Sans for Latin, Noto Naskh Arabic as its fallback, shaped
-by HarfBuzz (Arabic letters join and run right to left inside a line, so one line can mix French
-and Arabic). The fonts are listed in `app/assets/fonts/fonts.json`. When a font file or the shaping
-package (uharfbuzz) is missing, the receipt uses the standard PDF font as before (Latin-1: other
-characters print as "?"), with a logged warning, so a receipt is always issued.
-"""
-
 import importlib
 import io
 import json
@@ -38,7 +23,7 @@ _CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 FONTS_DIR = Path(__file__).resolve().parents[1] / "assets" / "fonts"
 FONTS_MANIFEST = "fonts.json"
-STANDARD_FONT = "Helvetica"  # Latin-1 only: the fallback when the fonts can't be used
+STANDARD_FONT = "Helvetica"
 _STYLES = {"regular": "", "bold": "B"}
 logger = logging.getLogger(__name__)
 
@@ -62,15 +47,12 @@ def qr_png(data: str) -> bytes:
     return buf.getvalue()
 
 
-# ---------- fonts ----------
-
-
 @dataclass(frozen=True)
 class FontFace:
     family: str
-    style: str  # "" regular, "B" bold
+    style: str
     path: Path
-    variations: dict[str, float] | None = None  # the axes of a variable font
+    variations: dict[str, float] | None = None
 
 
 def _faces(fonts_dir: Path, manifest: dict[str, Any]) -> Iterator[FontFace]:
@@ -92,9 +74,6 @@ def _shaping_available() -> bool:
 
 @lru_cache
 def font_chain(fonts_dir: Path) -> tuple[FontFace, ...] | None:
-    """The fonts listed in the folder's `fonts.json`, the main family first, then its fallbacks in
-    order. None (warned once per folder) when the list, a font file or the shaping package is
-    missing: the receipt then uses the standard font."""
     if not _shaping_available():
         logger.warning("receipts: uharfbuzz is missing, receipts use the standard font (no Arabic)")
         return None
@@ -119,9 +98,6 @@ def font_chain(fonts_dir: Path) -> tuple[FontFace, ...] | None:
 
 @dataclass
 class PdfPage:
-    """A blank A5 page and how to write people's text on it: with the Unicode fonts (`family`
-    set) or with the standard font (`family` None, text made Latin-1)."""
-
     pdf: FPDF
     family: str | None
 
@@ -132,13 +108,12 @@ class PdfPage:
         return value if self.family else _latin(value)
 
     def fit(self, value: str, width: float) -> str:
-        """`value` cut at its end, with an ellipsis, to fit a cell `width` wide (current font)."""
         value = self.text(value)
         room = width - 2 * self.pdf.c_margin
         if self.pdf.get_string_width(value) <= room:
             return value
         mark = "…" if self.family else "..."
-        fits, too_long = 0, len(value)  # the longest prefix that fits is in [fits, too_long)
+        fits, too_long = 0, len(value)
         while too_long - fits > 1:
             mid = (fits + too_long) // 2
             if self.pdf.get_string_width(value[:mid] + mark) <= room:
@@ -149,13 +124,12 @@ class PdfPage:
 
 
 def _blank() -> FPDF:
-    pdf = FPDF(format=(148, 210))  # A5 in mm
+    pdf = FPDF(format=(148, 210))
     pdf.set_auto_page_break(auto=True, margin=12)
     return pdf
 
 
 def new_page() -> PdfPage:
-    """A5 page with the fonts of `fonts.json` (falls back to the standard font, see module doc)."""
     chain = font_chain(FONTS_DIR)
     if chain:
         pdf = _blank()
@@ -167,7 +141,7 @@ def new_page() -> PdfPage:
             if fallbacks:
                 pdf.set_fallback_fonts(fallbacks, exact_match=False)
             pdf.set_text_shaping(True)
-        except Exception:  # a broken font file must never stop a receipt
+        except Exception:
             logger.warning(
                 "receipts: the fonts in %s did not load, standard font", FONTS_DIR, exc_info=True
             )
@@ -179,9 +153,6 @@ def new_page() -> PdfPage:
     return PdfPage(pdf, None)
 
 
-# ---------- the receipt ----------
-
-
 def render_receipt(
     order: Order,
     store: Profile,
@@ -190,8 +161,6 @@ def render_receipt(
     payment: str | None = None,
     owner_verified: bool = True,
 ) -> bytes:
-    """`payment`: the payment method's wording (orders.payment_label).
-    `owner_verified`: the store's ownership is valid now (else the badge line is left out)."""
     page = new_page()
     pdf, text = page.pdf, page.text
     page.font("B", 16)
@@ -282,7 +251,6 @@ def render_receipt(
 
 
 def issue(order: Order) -> tuple[str, datetime]:
-    """Number + date for a new receipt (an order keeps the same receipt)."""
     if order.receipt_number and order.receipt_issued_at:
         return order.receipt_number, order.receipt_issued_at
     now = datetime.now(UTC)

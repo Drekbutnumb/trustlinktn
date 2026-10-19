@@ -1,9 +1,3 @@
-"""The in-app recorder (services/proofs/recorder.py): the server opens a capture session (its
-time, a one-time nonce), the browser uploads the video, the server checks the session (fresh,
-the same account, used once), keeps the sha256 with its start and end time and marks the file
-`captured_in_app`, at evidence level 2 at least while nothing makes it suspect
-(services/evidence_strength.py). A buyer films her parcel, a store its packing, with its order."""
-
 import hashlib
 import os
 import uuid
@@ -34,7 +28,6 @@ async def shop(api, signup, verified_stores):
 
 
 def webm(size: int = 4096) -> bytes:
-    """A file that starts like WebM (the EBML header): what Chrome's MediaRecorder writes."""
     return b"\x1a\x45\xdf\xa3" + os.urandom(size)
 
 
@@ -87,11 +80,10 @@ async def test_an_unboxing_video_of_an_order_is_kept_with_the_servers_time(
     rec = f["recording"]
     assert rec["purpose"] == "unboxing" and rec["sha256"] == hashlib.sha256(data).hexdigest()
     assert rec["started_at"] == cs["started_at"] and rec["stopped_at"] >= rec["started_at"]
-    assert rec["fits"] is None  # the worker has not read its length yet
+    assert rec["fits"] is None
     ev = await session.get(Evidence, uuid.UUID(f["evidence"]["id"]))
     assert ev.captured_in_app and ev.sha256 == hashlib.sha256(data).digest()
 
-    # the same answer when asked again; the session can't take a second file
     again = await api.post(
         f"{SESSIONS}/{cs['id']}/complete", json={"nonce": cs["nonce"]}, headers=buyer
     )
@@ -102,7 +94,6 @@ async def test_an_unboxing_video_of_an_order_is_kept_with_the_servers_time(
         headers=buyer,
     )
     assert (r.status_code, r.json()["error"]["code"]) == (409, "recording_used")
-    # a video is private: the store does not see it on its side of the order
     store_side = await api.get(
         f"/api/v1/me/proofs/orders/{order['id']}", params={"side": "store"}, headers=owner
     )
@@ -126,7 +117,6 @@ async def test_a_session_is_the_accounts_own_and_needs_its_nonce(api, signup):
         f"{SESSIONS}/{cs['id']}/complete", json={"nonce": cs["nonce"]}, headers=buyer
     )
     assert r.json()["error"]["code"] == "recording_not_uploaded"
-    # filmed for a purchase outside: kept in it
     done = (await send(api, buyer, cs, webm())).json()
     assert done["purchase"]["id"] == p["id"] and done["purchase"]["store"]["url"] == OUTSIDE
 
@@ -169,7 +159,6 @@ async def test_what_opening_a_session_refuses(api, shop, signup):
     )
     assert r.json()["error"]["code"] == "invalid_purpose"
     order = (await new_order(api, owner))["order"]
-    # packing is a store's: a buyer has no store
     r = await api.post(
         SESSIONS, json={"purpose": "packing", "order_id": order["id"]}, headers=buyer
     )
@@ -198,13 +187,11 @@ async def test_a_store_films_its_packing_with_the_order(api, shop, signup):
         )
     ).json()
     assert [f["evidence"]["kind"] for f in kept["purchase"]["files"]] == ["packing_video"]
-    # its locker lists it apart from purchases; the picker offers it for a dispute
     store_page = await api.get("/api/v1/me/proofs", params={"side": "store"}, headers=owner)
     assert len(store_page.json()["items"]) == 1
     assert (await api.get("/api/v1/me/proofs", headers=owner)).json()["items"] == []
     picker = (await api.get("/api/v1/me/proofs/files", headers=owner)).json()
     assert [f["purchase"]["side"] for f in picker] == ["store"]
-    # the buyer of the order never sees the store's video
     buyer, _ = await signup(BUYER)
     mine = (await api.get(f"/api/v1/me/proofs/orders/{order['id']}", headers=buyer)).json()
     assert mine["purchase"] is None
@@ -236,14 +223,12 @@ async def test_a_recording_stays_level_two_through_the_checks(api, signup, sessi
     levels = await apply_strength_levels(session, claim, nothing)
     assert levels[uuid.UUID(video)] == 2 and levels[uuid.UUID(photo)] == 1
 
-    # a check that finds the file reused makes it suspect: no lift
     reused = ChecksResult(
         checks=[Check("evidence_not_reused", False, "seen elsewhere", evidence_ids=[video])],
         confidence=None,
     )
     assert (await apply_strength_levels(session, claim, reused))[uuid.UUID(video)] == 1
 
-    # a video longer than the server's window was filmed before the session opened
     ev = await session.get(Evidence, uuid.UUID(video))
     ev.extracted_fields = {"video": {"duration_seconds": 900.0}}
     await session.flush()

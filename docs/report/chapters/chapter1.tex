@@ -1,9 +1,3 @@
-% Chapter 1 -- General Framework of the Project.
-% Sources: docs/proposal.md, docs/project-context.md (sections 1-8, 11, 13-17), docs/HANDOFF.md (sections 1, 4, 13),
-% docs/decisions.md ("Foundation", "Hard rules rewritten after the drawings", "The holes' product decisions"),
-% docs/build-plan.md (sections 1-3, 9), docs/build-map.md, backend/app/services/settings.py (thresholds), the claim
-% types of the migrations 0004 and 0019. References: chapters/bib-c1.tex. Diagram: uml/src/c1-scrum-process.puml.
-% Screenshot: screens/c1.md.
 
 \chapter{General Framework of the Project}
 \label{chap:c1}
@@ -14,7 +8,6 @@ This chapter places the project in its setting. It presents the host organizatio
 TrustLinkTN serves and the means people use today when a purchase goes wrong. It then states the problem, the
 proposed solution and the work methodology.
 
-% ------------------------------------------------------------------------------------------------------------------
 \section{Host Organization}
 \label{sec:c1-host}
 
@@ -67,7 +60,6 @@ name}, \placeholder{position in the company}, followed the project at the compan
 \placeholder{Mr./Mrs. First name Last name}, followed it for Esprit School of Business.
 \placeholder{One sentence on how the project relates to the activity of the company.}
 
-% ------------------------------------------------------------------------------------------------------------------
 \section{Project Context}
 \label{sec:c1-context}
 
@@ -111,7 +103,6 @@ published in a group stays searchable long after the dispute, whereas Organic La
 data in Tunisia\cite{c1-law-2004-63}. Stores and delivery companies sell to the public and can be shown, private
 people cannot.
 
-% ------------------------------------------------------------------------------------------------------------------
 \section{Study of the Existing System}
 \label{sec:c1-existing}
 
@@ -178,7 +169,6 @@ names, numbers and faces of private people are published. A store that wants to 
 lists, and nothing reads a screenshot written in Derja or Arabizi. In short, the solutions that protect private
 people publish nothing about informal sellers, and those that publish expose private people without proof.
 
-% ------------------------------------------------------------------------------------------------------------------
 \section{Problem Statement}
 \label{sec:c1-problem}
 
@@ -197,7 +187,6 @@ These constraints raise three technical questions: how to read evidence written 
 without letting an AI decide in place of a person, how to compute a score that mass reports from linked accounts
 cannot push up, and how to store phone numbers so that they can be matched without being readable.
 
-% ------------------------------------------------------------------------------------------------------------------
 \section{Proposed Solution}
 \label{sec:c1-solution}
 
@@ -285,7 +274,6 @@ The project is not deployed. TrustLinkTN runs on a local machine with demo data 
 and it is evaluated through a live demonstration. Hosting and scaling are therefore out of scope, but the core
 logic (evidence checks, identity resolution, scoring and access rules) is real and covered by automated tests.
 
-% ------------------------------------------------------------------------------------------------------------------
 \section{Work Methodology}
 \label{sec:c1-methodology}
 
@@ -392,7 +380,6 @@ Last, the demo data shows the item.
     product goal set by the validated proposal, every item of which must be delivered.
   \item \textbf{Scrum Master:} my internship supervisor at \placeholder{Company}, \placeholder{Mr./Mrs. First name
     Last name}, who followed the sprints, helped remove obstacles and made sure the events took place.
-  % QUESTION for the author (docs/report/QUESTIONS.md, Q1): how to word the use of an AI coding assistant.
   \item \textbf{Developers:} myself, with the help of an AI coding assistant. I reviewed each increment against
     its drawing and the product rules before accepting it, and every change passed the same tests and Definition of
     Done before it was committed.

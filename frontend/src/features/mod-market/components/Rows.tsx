@@ -16,7 +16,6 @@ import { useCatalogue } from "./useCatalogue";
 
 const QUIET = new Set<string>(QUIET_STATUSES);
 
-/** A reported product or comment in the queue: what, where, since when, why. */
 export function ReportRow({
   item,
   active,
@@ -80,7 +79,6 @@ export function ReportRow({
   );
 }
 
-/** A product waiting for its first look: photo, name, store, price, since when. */
 export function ReviewRow({
   item,
   active,

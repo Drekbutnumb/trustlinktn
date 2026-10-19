@@ -5,23 +5,6 @@ import * as React from "react";
 import { TabInk } from "@/components/motion/TabInk";
 import { cn, focusRing } from "@/lib/utils";
 
-/**
- * Tabs — underline style of the console (`Faits / Réponses / Historique`):
- * list with a 1px line2 bottom border, 34px tabs, 13px bold, active = text colour and the
- * 2px red underline, one bar that glides from tab to tab (`TabInk`), inactive muted. WAI-ARIA tabs with roving
- * tabindex; arrows (RTL-aware), Home and End move focus and activate.
- *
- * Panels carry `tabIndex={0}` on purpose: none of the console panels starts with
- * a focusable element, and in that case the APG puts the panel itself in the page
- * tab sequence so keyboard and screen-reader users reach the report content right
- * after the tab. Being a focus stop, it shows the shared red `focusRing` (never
- * `outline-none`, which would hide the base `[tabindex]:focus-visible` ring).
- *
- * <Tabs defaultValue="facts">
- *   <TabList aria-label="Rapport"><Tab value="facts">Faits</Tab>…</TabList>
- *   <TabPanel value="facts">…</TabPanel>
- * </Tabs>
- */
 interface TabsContextValue {
   value: string | undefined;
   setValue: (value: string) => void;
@@ -138,7 +121,6 @@ export function Tab({ value, className, onClick, disabled, ...props }: TabProps)
       }}
       className={cn(
         "inline-flex h-[34px] cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 font-sans text-[13px] font-bold text-muted",
-        // 34px as drawn on desktop; 44px touch targets on phones (< md).
         "max-md:min-h-11",
         "transition-colors duration-200 hover:text-text motion-reduce:transition-none",
         "data-[state=active]:text-text",
@@ -153,7 +135,6 @@ export function Tab({ value, className, onClick, disabled, ...props }: TabProps)
 
 export interface TabPanelProps extends React.ComponentProps<"div"> {
   value: string;
-  /** Keep the panel in the DOM (hidden) when inactive. */
   keepMounted?: boolean;
 }
 

@@ -1,23 +1,3 @@
-"""A store's delivery board and reputation (build map DLV-4 and DSH-9, section 9a; drawing
-`dashboard-desktop`, tabs Livraison and Réputation). Shapes: `store_board_schemas.py`. Logic:
-`app/services/store_board/`.
-
-- `GET /me/store/delivery/board`                     carriers, parcels on the way, parcels that come
-                                                     back, the carriers' money;
-- `POST /me/store/orders/{order_id}/remitted`        the carrier paid this parcel's cash back;
-- `POST /me/store/orders/{order_id}/came-back`       a returned parcel reached the shop again;
-- `GET /me/store/reputation`                         what the public sees, month by month, public
-                                                     disputes, reviews, trust cards;
-- `GET /me/store/reputation/reviews`                 the Avis tab: filtered, sorted, paged.
-
-The zones and fees of the delivery stay `GET|PUT /me/store/delivery`; the moves of an order stay in
-`store_orders.py`. Every route is the verified store owner's (`404 no_store`, `403
-store_not_verified`): a store account that is not verified yet has a buyer's rights only.
-
-Hard rules: no money passes through the site; no phone or address of a buyer; nothing here is the
-trust score, and the store can neither edit nor hide a dispute or a review.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -51,7 +31,6 @@ async def get_my_delivery_board(user: CurrentUser, session: DbSession) -> Delive
     parcels waiting, oldest first, at most `cash_orders_max` (50), to tick one by one). Cash waiting
     is a parcel delivered, paid at delivery and carried by a company, not paid back yet. Nothing
     here shows a buyer's phone or address.
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await DeliveryBoardService(session).board(user)
 
@@ -67,7 +46,6 @@ async def mark_order_remitted(
     """The verified store owner. The carrier paid back the cash of this parcel: the date and the
     amount are kept (default: what the buyer paid at the door; never more). One tick per parcel.
     No money passes through TrustLinkTN: this only records what the store was paid.
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not an order of this
     store), `409 not_remittable` (the order is not delivered, not paid at delivery, or not carried
     by a company), `409 already_remitted`, `422 invalid_amount` (more than the buyer paid)."""
@@ -88,7 +66,6 @@ async def mark_order_came_back(
     """The verified store owner. A returned (or refused) parcel reached the shop again: the date
     is kept and the quantities of its lines go back on sale if they were not yet (a Marché order).
     Twice is fine: the first date stays.
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 not_found` (not an order of this
     store), `409 not_returned` (the order is not a parcel on its way back)."""
     out = await DeliveryBoardService(session).came_back(user, order_id)
@@ -113,7 +90,6 @@ async def get_my_reputation(
     /me/store/reputation/reviews` for pages), `review_counts` (how many reviews each filter holds)
     and `cards` (its trust cards). The store can answer a dispute in its thread and a review under
     it, never edit or hide them. No field is the trust score.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_input` (an unknown filter or
     sort)."""
     return await ReputationService(session, redis).reputation(
@@ -142,7 +118,6 @@ async def list_my_reputation_reviews(
     holds, whatever filter is on. Each review names its `product` (the first line of its order,
     when the Marché still shows it). "Utile" only orders the list: it never touches a tier, a
     fact or a rating; the store can answer a review once, never edit or hide it.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`, `invalid_input` (an
     unknown filter or sort)."""
     return await ReputationService(session).reviews_page(

@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * Small pieces the window's screens share (drawing start-desktop): the mono kicker (`dp-k`), the
- * section label (`ob-lab`), the green tick, the two button looks (`hm-go`, `hm-ghost`), the store's
- * logo (`logoSm`, `avMock`) and the store's name and page line.
- */
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -55,11 +50,9 @@ type ButtonLook = "go" | "ghost";
 
 export interface WindowButtonProps extends ComponentProps<"button"> {
   look?: ButtonLook;
-  /** Shown but not usable (drawing `aria-disabled`): it keeps the focus and says why nearby. */
   off?: boolean;
 }
 
-/** The footer buttons: red gradient (`hm-go`) or outlined (`hm-ghost`), 42 px high. */
 export function WindowButton({
   look = "go",
   off = false,
@@ -92,7 +85,6 @@ export function WindowButton({
   );
 }
 
-/** The store's name as the window shows it: the details' name, else the page's, else "Votre boutique". */
 export function useStoreName(store: StoreSetup, details: DetailsDraft): string {
   const t = useTranslations("setup.window");
   return (
@@ -103,8 +95,6 @@ export function useStoreName(store: StoreSetup, details: DetailsDraft): string {
   );
 }
 
-/** A platform code as people know it ("Instagram", "إنستغرام"), from `GET /reference` platforms
- * in the page's locale. */
 export function usePlatformName(code: string | null | undefined): string {
   const reference = useReference();
   const words = useLookupWords();
@@ -117,7 +107,6 @@ export function usePlatformName(code: string | null | undefined): string {
   );
 }
 
-/** "Instagram · @chic.store.demo" (a page elsewhere) or "TrustLinkTN" (a store born here). */
 export function PageLine({ store, className }: { store: StoreSetup; className?: string }) {
   const t = useTranslations("setup.window.slip");
   const platform = usePlatformName(store.profile?.platform);
@@ -130,14 +119,12 @@ export function PageLine({ store, className }: { store: StoreSetup; className?: 
       {t.rich("pageLine", {
         platform,
         handle,
-        // inline (not inline-block): the line still ends in "…" when the handle is long
         mono: (chunks: ReactNode) => <Mono className="inline font-sans">{chunks}</Mono>,
       })}
     </span>
   );
 }
 
-/** The page line as plain text, for a sentence ("Publiez ce code sur Instagram · @…"). */
 export function usePageText(store: StoreSetup): string {
   const t = useTranslations("setup.window.slip");
   const platform = usePlatformName(store.profile?.platform);
@@ -149,12 +136,10 @@ export function usePageText(store: StoreSetup): string {
 export interface StoreLogoProps {
   name: string;
   details: DetailsDraft;
-  /** `square` = the slip and badge row (38 px, 12 px corners); `round` = the page copy (46 px). */
   shape?: "square" | "round";
   className?: string;
 }
 
-/** The store's logo, or its initials on its tint (drawing `logoSm` / `avMock`). */
 export function StoreLogo({ name, details, shape = "square", className }: StoreLogoProps) {
   const logo = details.logo?.url;
   const style: CSSVarStyle = logo

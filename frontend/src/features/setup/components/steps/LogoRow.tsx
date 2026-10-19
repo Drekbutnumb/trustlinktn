@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * "LOGO" (drawing `logoSm`, `tints`, `logoUpLabel`): the small logo (the initials on the tint, or
- * the imported picture), the six tints of the page (a radio group of swatches), "Importer un
- * logo" (a real file picker: the page uploads the file and sets it) and, once there is a logo,
- * "Changer le logo" and "Retirer". A file is imported, never "sent" (decisions.md "Upload
- * wording").
- */
 import { useTranslations } from "next-intl";
 import { useId, useState, type ChangeEvent, type CSSProperties } from "react";
 
@@ -43,7 +36,6 @@ export function LogoRow({
 
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    // the same file can be picked again after "Retirer"
     event.target.value = "";
     if (!file) return;
     setUpload({ status: "busy" });

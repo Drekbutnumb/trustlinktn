@@ -1,19 +1,3 @@
-"""The reporter hides parts of their own screenshot before sending (CLM-3, build map section 5).
-
-The claim window opens a screenshot, shows the zones the system already proposes (faces, lines with
-a phone number: the `redactions` rows the evidence pipeline made) and lets the reporter draw more.
-What they draw is kept on the evidence (`Evidence.reporter_masks`, boxes as shares of the image:
-x, y, w, h in 0..1, so no pixel size is needed while the image is still being processed).
-
-It changes nothing public by itself. The reporter's boxes are only a PROPOSAL for the masked copy
-of a public dispute: a moderator opens the file, sees them next to the automatic suggestions, and
-adopts them (they become confirmed boxes of the moderator) or dismisses them
-(services/redaction.py). Until then the file counts as not reviewed, so no masked copy is ever
-published from them without a moderator. The original is never touched.
-
-Only on the uploader's own image that is not attached to a claim yet.
-"""
-
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -26,8 +10,8 @@ from app.models.claims import Evidence, Redaction
 from app.models.users import User
 from app.services.settings import get_setting
 
-PRECISION = 4  # decimals kept: a box is a share of the image, not a pixel
-EDGE = 1e-6  # float slack for a box that ends exactly on the image's edge
+PRECISION = 4
+EDGE = 1e-6
 AUTOMATIC_SOURCES = ("face_detector", "ocr", "ai")
 
 
@@ -38,8 +22,6 @@ class EvidenceAttachedError(AppError):
 
 @dataclass(frozen=True)
 class Box:
-    """A zone as shares of the image (0..1): x, y = top left corner, w, h = size."""
-
     x: float
     y: float
     w: float
@@ -48,10 +30,8 @@ class Box:
 
 @dataclass(frozen=True)
 class Suggestion:
-    """A zone the system proposes (not decided by anyone yet)."""
-
-    kind: str  # face | phone | name | address | rib | plate | other
-    source: str  # face_detector | ocr | ai
+    kind: str
+    source: str
     box: Box
     confidence: float | None
 
@@ -60,11 +40,10 @@ class Suggestion:
 class MaskSuggestions:
     evidence: Evidence
     suggestions: list[Suggestion]
-    boxes: list[Box]  # the reporter's own, as saved
+    boxes: list[Box]
 
 
 def proposed(ev: Evidence) -> list[dict[str, Any]]:
-    """The reporter's boxes no moderator decided on yet (the ones that wait for a review)."""
     return [b for b in ev.reporter_masks or [] if b.get("decision") is None]
 
 
@@ -73,7 +52,6 @@ def to_box(raw: dict[str, Any]) -> Box:
 
 
 def to_pixels(raw: dict[str, Any], width: int, height: int) -> tuple[int, int, int, int]:
-    """A box as shares of the image -> (x, y, w, h) in its pixels, always inside it."""
     x = min(round(raw["x"] * width), width - 1)
     y = min(round(raw["y"] * height), height - 1)
     w = max(1, min(round(raw["w"] * width), width - x))
@@ -87,7 +65,6 @@ class ReporterMaskService:
 
     async def _own(self, user: User, evidence_id: uuid.UUID, lock: bool = False) -> Evidence:
         ev = await self.s.get(Evidence, evidence_id, with_for_update=lock)
-        # Someone else's file is unknown to you (404), same as everywhere in the evidence API.
         if ev is None or ev.uploader_user_id != user.id or ev.status != "uploaded":
             raise NotFoundError("evidence not found")
         return ev
@@ -98,9 +75,6 @@ class ReporterMaskService:
             raise ValidationFailedError("only an image can be masked", code="not_an_image")
 
     async def suggestions(self, user: User, evidence_id: uuid.UUID) -> MaskSuggestions:
-        """The zones already proposed on this image (faces, lines with a phone number: shares of
-        the image, undecided only) and the reporter's own boxes. The image may still be in
-        processing: the list is then empty and `processing_status` says so (try again)."""
         ev = await self._own(user, evidence_id)
         self._require_image(ev)
         out: list[Suggestion] = []
@@ -125,8 +99,6 @@ class ReporterMaskService:
         return MaskSuggestions(ev, out, [to_box(b) for b in ev.reporter_masks or []])
 
     async def set_boxes(self, user: User, evidence_id: uuid.UUID, boxes: list[Box]) -> list[Box]:
-        """Replace the reporter's boxes (an empty list clears them). Before the file is attached
-        to a claim; afterwards only a moderator decides about masks."""
         ev = await self._own(user, evidence_id, lock=True)
         self._require_image(ev)
         if ev.entry_id is not None:

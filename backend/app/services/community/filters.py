@@ -1,21 +1,3 @@
-"""Community text rules: what public posts and comments may not contain.
-
-Rules only (fast, deterministic, same answer every time); the AI never gates publishing.
-- Phone numbers: never public ("phone_number_not_allowed"). Any phone-like number is
-  caught: spaced / dotted / dashed groups, +216 / 00216 / 216 prefixes, Arabic-Indic
-  digits, other countries' numbers, glued to a phone word ("tel", Arabizi "nomro", "رقم").
-  Not numbers (the shapes of ai/numbers.py, strict): dates (25.12.2024, 2026-09-28, with
-  their time), clock times, ids, round amounts with their currency ("25 000 000 DT").
-- Labels on people ("scammer", "na9ab", "نصاب"... setting `label_words`): talk describes
-  facts; accusations belong in a claim with evidence ("accusation_not_allowed", or only
-  reported back when the setting `community_label_words_action` is "warn").
-- Store mentions: store links and @handles become mentions the UI renders as fact
-  cards. A mention carries a profile_id only for a currently verified store (public
-  entity): whether any other profile exists in our records is never revealed.
-
-Used by: community posts/comments (c1), the claim helper (label words), community AI.
-"""
-
 import re
 import unicodedata
 from collections.abc import Iterable
@@ -43,11 +25,7 @@ ACCUSATION_BLOCKED = "accusation_not_allowed"
 
 MAX_MENTIONS = 10
 
-# Arabic-Indic, Extended (Persian) and full-width digits -> ASCII, one char for one char
-# (so spans found in the translated text are valid in the original).
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹０１２３４５６７８９", "0123456789" * 3)
-# Arabic letter variants written interchangeably.
-# ta marbuta -> ha, alef maqsura -> ya, alef wasla -> alef, Persian kaf / ya -> Arabic.
 _ARABIC_FOLD = str.maketrans(
     {
         chr(0x629): chr(0x647),
@@ -57,21 +35,17 @@ _ARABIC_FOLD = str.maketrans(
         chr(0x6CC): chr(0x64A),
     }
 )
-# Arabizi: digits standing for Arabic letters (only inside words that have letters).
 _ARABIZI = {"2": "a", "3": "a", "5": "kh", "6": "t", "7": "h", "8": "gh", "9": "k"}
 _TATWEEL = chr(0x640)
-_LATIN_SUFFIX_MAX = 3  # "scam" matches "scams", "scammers", not "scampering..."
+_LATIN_SUFFIX_MAX = 3
 _ARABIC_MIN_LEN = 3
 
-# Phone numbers: digit groups joined by at most two separator characters.
 _GROUP = re.compile(r"\+?\d+")
-_SEPARATORS = {" ", "\t", ".", "-", "(", ")", chr(0xA0), chr(0x202F)}  # + no-break spaces
+_SEPARATORS = {" ", "\t", ".", "-", "(", ")", chr(0xA0), chr(0x202F)}
 _MAX_PHONE_DIGITS = 15
-_OTHER_REGIONS = ("FR", "DZ", "LY", "IT", "DE", "BE", "CA")  # national 0-prefixed forms
+_OTHER_REGIONS = ("FR", "DZ", "LY", "IT", "DE", "BE", "CA")
 _DATE = re.compile(r"^(\d{1,2})([./\- ])(\d{1,2})\2(\d{2}|\d{4})$")
 _YEAR_RANGE = re.compile(r"^(19|20)\d\d[ ./-]{1,2}(19|20)\d\d$")
-# Words that, glued to digits, still announce a phone number ("tel22123456", Arabizi
-# "nomro22123456", Arabic "رقم22123456").
 _PHONE_WORDS = (
     "tel",
     "tél",
@@ -114,13 +88,6 @@ _HANDLE = re.compile(r"(?<![\w@./])@([A-Za-z0-9._]{3,30})")
 
 @dataclass
 class TextCheck:
-    """Result of check_text. blocked_code None = allowed.
-
-    spans: (start, end) of the offending parts in the checked text, so the UI can
-    highlight them without the API echoing the text back.
-    suggest: what the UI should offer instead ("file_claim", "remove_phone").
-    """
-
     blocked_code: str | None = None
     message: str | None = None
     mentions: list[dict[str, Any]] = field(default_factory=list)
@@ -134,8 +101,6 @@ class TextCheck:
 
 
 class ContentBlockedError(ValidationFailedError):
-    """422 {"error": {"code": blocked_code, "message", "suggest", "field", "spans"}}."""
-
     def __init__(self, check: TextCheck, field_name: str | None = None):
         super().__init__(check.message or "this text can't be posted", code=check.blocked_code)
         self.extra = {
@@ -146,19 +111,11 @@ class ContentBlockedError(ValidationFailedError):
         }
 
 
-# ---------- normalization ----------
-
-
 def normalize(text: str) -> str:
-    """Matching form of a text: lowercase, no accents / Arabic diacritics / tatweel,
-    Arabic letter variants unified, Arabizi digits as letters (in words with letters),
-    q = k, repeated letters collapsed. Same function on both sides of a comparison."""
     return " ".join(_skeleton(tok) for tok, _, _ in _tokens(text))
 
 
 def _tokens(text: str) -> list[tuple[str, int, int]]:
-    """Words with their positions: letters/digits plus the combining marks and tatweel
-    inside them (so "نَصَّاب" stays one word)."""
     out, start = [], None
     for i, ch in enumerate(text):
         inside = ch.isalnum() or ch == _TATWEEL or unicodedata.category(ch) == "Mn"
@@ -176,7 +133,7 @@ def _skeleton(token: str) -> str:
     t = unicodedata.normalize("NFKD", token.translate(_DIGITS))
     t = "".join(c for c in t if c != _TATWEEL and unicodedata.category(c) != "Mn")
     t = t.casefold().translate(_ARABIC_FOLD)
-    if any("a" <= c <= "z" for c in t):  # Latin / Arabizi word
+    if any("a" <= c <= "z" for c in t):
         t = "".join(_ARABIZI.get(c, c) for c in t).replace("qu", "k").replace("q", "k")
     return re.sub(r"(.)\1+", r"\1", t)
 
@@ -185,12 +142,9 @@ def _is_latin(skeleton: str) -> bool:
     return skeleton.isascii()
 
 
-# ---------- label words ----------
-
-
 @dataclass(frozen=True)
 class _Label:
-    parts: tuple[str, ...]  # skeleton of each word of the label
+    parts: tuple[str, ...]
 
 
 def _labels(words: list[str]) -> list[_Label]:
@@ -206,11 +160,10 @@ def _labels(words: list[str]) -> list[_Label]:
 def _word_matches(label_part: str, token: str) -> bool:
     if _is_latin(label_part):
         return token.startswith(label_part) and len(token) - len(label_part) <= _LATIN_SUFFIX_MAX
-    return label_part in token  # Arabic: prefixes (ال، و، ب) and suffixes (ين، ون)
+    return label_part in token
 
 
 def find_label_words(text: str, words: list[str]) -> list[tuple[str, int, int]]:
-    """Label words used in the text: (as written, lowercased; start; end)."""
     if not text or not words:
         return []
     labels = _labels(words)
@@ -229,9 +182,6 @@ def find_label_words(text: str, words: list[str]) -> list[tuple[str, int, int]]:
                 start, end = tokens[i][1], tokens[i + n - 1][2]
                 found.setdefault((start, end), text[start:end].casefold())
     return [(w, s, e) for (s, e), w in sorted(found.items())]
-
-
-# ---------- phone numbers ----------
 
 
 def _looks_like_phone(digits: str, plus: bool) -> bool:
@@ -255,7 +205,6 @@ def _looks_like_phone(digits: str, plus: bool) -> bool:
 
 
 def _chains(text: str) -> list[list[re.Match]]:
-    """Digit groups separated only by 1-2 separator characters (spaces, dots...)."""
     chains: list[list[re.Match]] = []
     for m in _GROUP.finditer(text):
         if chains:
@@ -269,8 +218,6 @@ def _chains(text: str) -> list[list[re.Match]]:
 
 
 def _not_a_phone(window: str, groups: list[str]) -> bool:
-    """Number shapes that are not phone numbers: dates (25.12.2024, 25 12 2024), year
-    ranges (2023-2024) and evenly stepped lists (sizes 40 42 44 46, prices 20 30 40 50)."""
     date = _DATE.match(window)
     if date and 1 <= int(date.group(1)) <= 31 and 1 <= int(date.group(3)) <= 12:
         return True
@@ -288,9 +235,6 @@ def _wordish(ch: str) -> bool:
 
 
 def _inside_a_word(text: str, start: int, end: int) -> bool:
-    """Digits glued to letters are part of a handle, a product code or a link id
-    ("store_22123456", "REF22123456"), unless the word before is a phone keyword
-    ("tel22123456", "whatsapp22123456")."""
     if end < len(text) and _wordish(text[end]):
         return True
     if start == 0 or not _wordish(text[start - 1]):
@@ -303,17 +247,12 @@ def _inside_a_word(text: str, start: int, end: int) -> bool:
 
 
 def find_phone_numbers(text: str) -> list[tuple[int, int]]:
-    """Spans of phone-like numbers (merged, in order). Dates, times, ids and round amounts with
-    their currency are blanked first (ai/numbers.py, strict): "2026-09-28" and "25 000 000 DT"
-    are not numbers, "Livré le 2026-09-28, tel 98 765 432" still has one."""
     if not text:
         return []
     return find_phone_digits(numbers.blanked(text, strict=True))
 
 
 def find_phone_digits(text: str) -> list[tuple[int, int]]:
-    """The digit search of find_phone_numbers without the number shapes (ai/numbers.py uses it to
-    tell an amount from a number)."""
     if not text:
         return []
     ascii_text = text.translate(_DIGITS)
@@ -347,9 +286,6 @@ def _merge(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return out
 
 
-# ---------- store mentions ----------
-
-
 def _mention_candidates(text: str) -> tuple[list[ParsedProfile], list[str]]:
     links: dict[str, ParsedProfile] = {}
     for m in _LINK.finditer(text):
@@ -358,7 +294,6 @@ def _mention_candidates(text: str) -> tuple[list[ParsedProfile], list[str]]:
             parsed = parse_profile_url(raw)
         except NormalizationError:
             continue
-        # Store pages only: not listings, not unresolved share links (nor phones: wa.me).
         if (
             isinstance(parsed, ParsedProfile)
             and (parsed.handle or parsed.internal_id)
@@ -380,13 +315,6 @@ def _verified_clause(now: datetime):
 
 
 async def resolve_mentions(session: AsyncSession, text: str) -> list[dict[str, Any]]:
-    """[{profile_id, platform, handle, url, verified, verification_kind?}] for store links
-    and @handles (verification_kind: "social" | "native", verified stores only).
-
-    Links: every store page link is a mention (the UI shows its public fact card);
-    profile_id is set only when it's a currently verified store. @handles: only
-    currently verified stores with that handle (a bare handle names no platform).
-    Two queries at most, whatever the number of mentions."""
     links, handles = _mention_candidates(text or "")
     if not links and not handles:
         return []
@@ -440,13 +368,6 @@ async def resolve_mentions(session: AsyncSession, text: str) -> list[dict[str, A
 async def resolve_member_mentions(
     session: AsyncSession, text: str, skip_handles: Iterable[str] = ()
 ) -> list[dict[str, Any]]:
-    """[{kind: "member", user_id, nickname}] for the @nicknames typed in a reply (COM-6).
-
-    Only what the writer typed, matched to an active member's public nickname: nobody is
-    suggested or searched, a phone number or a person from a report is never looked up, and a
-    nickname that is no member is simply not a mention (nothing is revealed about anyone).
-    `skip_handles`: handles already read as a verified store's (the store wins). The text rules
-    (numbers, label words) have already run on `text`: "@amira is a scammer" never gets here."""
     _, handles = _mention_candidates(text or "")
     skip = {h.casefold() for h in skip_handles}
     handles = [h for h in handles if h not in skip]
@@ -462,7 +383,6 @@ async def resolve_member_mentions(
 
 
 def _store_mention(profile: Profile, kind: str) -> dict[str, Any]:
-    """kind: how the store was verified ("social" | "native")."""
     return {
         "profile_id": str(profile.id),
         "platform": profile.platform_code,
@@ -472,8 +392,6 @@ def _store_mention(profile: Profile, kind: str) -> dict[str, Any]:
         "verification_kind": kind,
     }
 
-
-# ---------- entry points ----------
 
 _PHONE_MESSAGE = (
     "Phone numbers can't be shared in public posts. Remove the number (if it isn't a "
@@ -510,7 +428,6 @@ def _check(text: str, words: list[str], block_labels: bool) -> TextCheck:
 
 
 async def check_text(session: AsyncSession, text: str) -> TextCheck:
-    """Checks one text (never raises). Mentions are resolved only when it's allowed."""
     words, block_labels = await _rules(session)
     check = _check(text, words, block_labels)
     if not check.blocked:
@@ -519,9 +436,6 @@ async def check_text(session: AsyncSession, text: str) -> TextCheck:
 
 
 async def ensure_allowed(session: AsyncSession, **fields: str | None) -> TextCheck:
-    """Checks several fields of one piece of content (e.g. title=..., body=...).
-    Raises ContentBlockedError (422, with the field name and spans) on the first
-    blocked field; otherwise returns the merged check (mentions, label words)."""
     words, block_labels = await _rules(session)
     merged = TextCheck()
     for name, text in fields.items():
@@ -539,17 +453,11 @@ def raise_if_blocked(check: TextCheck, field_name: str | None = None) -> TextChe
     return check
 
 
-# ---------- one-word texts (hashtags) ----------
-
 _GLUED_PHONE = re.compile(r"\d{7,}")
-_GLUED_LATIN_MIN = 5  # a Latin label this long is found anywhere inside a glued word
+_GLUED_LATIN_MIN = 5
 
 
 def check_one_word(text: str, words: list[str]) -> TextCheck:
-    """A hashtag is one glued word ("boutique22123456", "arnaqueurtunisie"): on top of the
-    usual check, any run of 7+ digits is a phone number, and a label word is found anywhere
-    inside it (Latin labels of 5+ letters, Arabic ones; shorter Latin labels keep the word
-    rule, so "scampi" stays a food). Labels are always blocked here (hard rule: hashtags)."""
     check = _check(text, words, block_labels=True)
     if check.blocked_code:
         return check
@@ -578,7 +486,6 @@ def check_one_word(text: str, words: list[str]) -> TextCheck:
 
 
 async def ensure_one_word_allowed(session: AsyncSession, field_name: str, text: str) -> None:
-    """`check_one_word` for one field: raises ContentBlockedError (422) when blocked."""
     words, _ = await _rules(session)
     check = check_one_word(text, words)
     if check.blocked_code:

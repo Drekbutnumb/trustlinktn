@@ -1,18 +1,3 @@
-"""Following a public dispute (THR-5, build map section 5).
-
-Anyone with an account who is not a party may follow a public dispute (a dispute against a store or
-a delivery company with a case number): it goes into their "Suivis" list and they hear when it
-moves. Never a person, a number, a buyer or an agent: those are not public disputes, so they
-cannot be followed (`PublicDisputes._listed` is the one door).
-
-A move is told in-app (`dispute.moved`, payload case_number + move) at most once per dispute and
-follower in `dispute_moved_notice_hours` hours (setting): a busy thread never floods anyone. The
-list shows what moved since the reader's last look (claim_views.py) either way. The notice carries
-no text of the thread: the follower reads it on the public page, masked.
-
-Unfollowing keeps the row (`removed_at`): the history stays, and following again starts fresh.
-"""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -32,9 +17,6 @@ from app.services.public_disputes import DisputeCard, PublicDisputes
 
 @dataclass
 class FollowedDispute(DisputeCard):
-    """A public dispute card + what is the reader's own: since when they follow it, when they last
-    looked, and whether it moved since."""
-
     followed_at: datetime
     seen_at: datetime | None
     moved: bool
@@ -53,7 +35,6 @@ class DisputeFollowService:
         self.public = PublicDisputes(session, crypto)
 
     async def follow(self, user: User, case_number: str) -> None:
-        """Idempotent. A party reads the thread anyway: it is theirs, not something to follow."""
         claim = await self.public._listed(case_number)
         if await party_role(self.s, user, claim) is not None:
             raise ConflictError(
@@ -70,8 +51,6 @@ class DisputeFollowService:
         await self.s.flush()
 
     async def unfollow(self, user: User, case_number: str) -> None:
-        """Idempotent. Works on a dispute that left the public list too (pulled back): you can
-        always stop following something."""
         claim = await self.s.scalar(
             select(Claim).where(Claim.case_number == case_number.strip().upper())
         )
@@ -89,7 +68,6 @@ class DisputeFollowService:
         await self.s.flush()
 
     async def mark_seen(self, user: User, case_number: str) -> datetime:
-        """The reader looked at a dispute they follow (no commit)."""
         claim = await self.public._listed(case_number)
         follows = await self.s.scalar(
             select(DisputeFollow.id).where(
@@ -103,7 +81,6 @@ class DisputeFollowService:
         return await mark_followed_seen(self.s, user, claim.id)
 
     async def followed(self, user: User, cursor: str | None, limit: int) -> FollowedPage:
-        """The public disputes I follow (only the ones still public), newest activity first."""
         mine = (
             select(DisputeFollow.claim_id)
             .where(DisputeFollow.user_id == user.id, DisputeFollow.removed_at.is_(None))

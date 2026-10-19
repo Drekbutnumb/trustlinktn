@@ -1,9 +1,3 @@
-/**
- * Test data of the set-up card: the store lists as `GET /reference/stores` gives them (the rows
- * of migration 0023, fictional stores only), a verified store, empty drafts, and a render inside
- * next-intl with the real catalogs. `renderCard()` keeps the drafts like the page does (every
- * patch is applied), so a test can type, pick and read the result; the spies record the calls.
- */
 import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { useState, type ReactElement } from "react";
@@ -240,11 +234,6 @@ export interface RenderCardOptions extends Partial<SetupCardProps> {
   locale?: TestLocale;
 }
 
-/**
- * The card with the page's behaviour: drafts kept in state (a details patch is merged, a
- * delivery replaces the old one), the open step too. Spies: `onDetailsChange`,
- * `onDeliveryChange`, `onOpenStep`, `onImportLogo`, `onSkipProduct`.
- */
 export function renderCard({ locale = "fr", ...overrides }: RenderCardOptions = {}) {
   const spies = {
     onDetailsChange: vi.fn<SetupCardProps["onDetailsChange"]>(),

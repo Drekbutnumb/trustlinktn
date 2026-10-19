@@ -1,9 +1,3 @@
-"""Comptes que vous ne voulez plus voir (ACC-7): hiding changes only what she reads. A hidden
-account's posts, comments, answers and questions no longer show to her (feed, search, a post's
-comments, the thread under a product) and she is not told of what it writes; everybody else sees
-the same as before, and nothing else moves (orders, messages around an order, disputes, a store's
-facts). The list, the limit, hiding twice and showing again keep the history (`removed_at`)."""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -61,9 +55,6 @@ async def hidden_list(api, who) -> dict:
     return r.json()
 
 
-# ---------- the list ----------
-
-
 async def test_hide_list_and_show_again(api, session, signup):
     amira = await make_person(session, signup)
     sami = await make_person(session, signup)
@@ -74,19 +65,18 @@ async def test_hide_list_and_show_again(api, session, signup):
     assert set(r.json()) == HIDDEN_KEYS
     assert r.json()["nickname"] == sami.nickname and r.json()["name"] is None
     first_since = r.json()["since"]
-    await hide(api, amira, "@" + leila.nickname.upper())  # with the "@", any case
-    again = await hide(api, amira, sami.nickname)  # twice is fine: the first date stays
+    await hide(api, amira, "@" + leila.nickname.upper())
+    again = await hide(api, amira, sami.nickname)
     assert again.json()["since"] == first_since
 
     listed = await hidden_list(api, amira)
     assert [i["nickname"] for i in listed["items"]] == [leila.nickname, sami.nickname]
     rows = list(await session.scalars(select(UserHide).where(UserHide.user_id == amira.user_id)))
-    assert len(rows) == 2  # not three: hiding twice wrote nothing
+    assert len(rows) == 2
 
     r = await api.delete(f"{API}/hidden-accounts/{sami.nickname}", headers=amira.headers)
     assert r.status_code == 204 and r.content == b""
     assert [i["nickname"] for i in (await hidden_list(api, amira))["items"]] == [leila.nickname]
-    # The row stays, with the day it ended; hiding again writes a new live row.
     await session.commit()
     row = await session.scalar(
         select(UserHide)
@@ -103,7 +93,6 @@ async def test_hide_list_and_show_again(api, session, signup):
         )
     )
     assert sorted(r.removed_at is None for r in rows) == [False, True]
-    # Showing again an account she was not hiding is nothing (and not an error).
     r = await api.delete(f"{API}/hidden-accounts/{leila.nickname}", headers=amira.headers)
     assert r.status_code == 204
     r = await api.delete(f"{API}/hidden-accounts/{leila.nickname}", headers=amira.headers)
@@ -137,9 +126,8 @@ async def test_hiding_errors_and_the_limit(api, session, signup):
     await hide(api, amira, leila.nickname)
     r = await hide(api, amira, karim.nickname, expect=409)
     assert code(r) == "too_many_hidden"
-    await hide(api, amira, leila.nickname)  # already hidden: not counted twice
+    await hide(api, amira, leila.nickname)
     assert (await hidden_list(api, amira))["limit"] == 2
-    # Showing one again makes room.
     await api.delete(f"{API}/hidden-accounts/{sami.nickname}", headers=amira.headers)
     await hide(api, amira, karim.nickname)
 
@@ -153,9 +141,6 @@ async def test_a_store_is_named_in_the_list(api, session, signup, verified_store
     assert (await hidden_list(api, amira))["items"][0]["name"] == "Chic Store"
 
 
-# ---------- what she reads ----------
-
-
 async def test_the_feed_leaves_a_hidden_accounts_posts_out(api, session, signup):
     amira = await make_person(session, signup)
     sami = await make_person(session, signup)
@@ -167,15 +152,12 @@ async def test_the_feed_leaves_a_hidden_accounts_posts_out(api, session, signup)
     await hide(api, amira, sami.nickname)
     for tab in ("latest", "hot"):
         assert await titles(api, amira, tab) == ["Post de Leila"]
-    # Only her own reading changes: others, and the signed-out reader, still see everything.
     assert set(await titles(api, leila)) == {"Post de Sami", "Post de Leila"}
     r = await api.get(f"{BASE}/feed", params={"tab": "latest"})
     assert len(r.json()["items"]) == 2
-    # The post itself is untouched (no status change, no counter).
     assert (await session.scalar(select(Post.status).where(Post.title == "Post de Sami"))) == (
         "visible"
     )
-    # A community's own list and the search leave it out too.
     r = await api.get(
         f"{BASE}/feed", params={"tab": "latest", "community": "fashion"}, headers=amira.headers
     )
@@ -185,7 +167,6 @@ async def test_the_feed_leaves_a_hidden_accounts_posts_out(api, session, signup)
     )
     assert [p["title"] for p in r.json()["posts"]["items"]] == ["Post de Leila"]
 
-    # Showing the account again brings the posts back.
     await api.delete(f"{API}/hidden-accounts/{sami.nickname}", headers=amira.headers)
     assert set(await titles(api, amira)) == {"Post de Sami", "Post de Leila"}
 
@@ -216,8 +197,7 @@ async def test_a_posts_comments_and_answers_leave_a_hidden_account_out(api, sess
     ]
     await hide(api, amira, sami.nickname)
     r = await api.get(f"{BASE}/posts/{pid}/comments", headers=amira.headers)
-    assert bodies(r.json()) == ["Réponse de Leila"]  # Sami's words, and what hangs under his
-    # An accepted answer by a hidden account is not pinned for her either.
+    assert bodies(r.json()) == ["Réponse de Leila"]
     await api.put(
         f"{BASE}/posts/{pid}/accepted-answer",
         json={"comment_id": from_sami["id"]},
@@ -225,7 +205,6 @@ async def test_a_posts_comments_and_answers_leave_a_hidden_account_out(api, sess
     )
     r = await api.get(f"{BASE}/posts/{pid}/comments", headers=amira.headers)
     assert bodies(r.json()) == ["Réponse de Leila"]
-    # Everyone else still reads it all; so does the signed-out reader.
     for headers in (leila.headers, {}):
         r = await api.get(f"{BASE}/posts/{pid}/comments", headers=headers)
         assert "Réponse de Sami" in bodies(r.json())
@@ -262,9 +241,6 @@ async def test_questions_under_a_product_leave_a_hidden_account_out(
     assert await questions(leila_headers) == ["Question de Leila", "Question de Sami"]
 
 
-# ---------- what she is told ----------
-
-
 async def test_she_is_not_told_of_what_a_hidden_account_writes(api, session, signup):
     amira = await make_person(session, signup)
     sami = await make_person(session, signup)
@@ -272,7 +248,6 @@ async def test_she_is_not_told_of_what_a_hidden_account_writes(api, session, sig
     pid = (await new_post(api, amira, "Mon post"))["id"]
     mine = (await reply(api, amira, pid, "Mon commentaire")).json()
     await api.put(f"{BASE}/posts/{pid}/follow", headers=amira.headers)
-    # Before: Sami's comment and reply tell her.
     await reply(api, sami, pid, "Avant le masquage")
     await reply(api, sami, pid, "Avant, en réponse", parent_id=mine["id"])
     assert "community.comment" in await kinds(session, amira.user_id)
@@ -289,8 +264,7 @@ async def test_she_is_not_told_of_what_a_hidden_account_writes(api, session, sig
     await reply(api, sami, pid, "Après le masquage")
     await reply(api, sami, pid, "Après, en réponse", parent_id=mine["id"])
     await reply(api, sami, pid, f"Après, @{amira.nickname} je vous cite")
-    assert await kinds(session, amira.user_id) == before  # nothing new, of any community kind
-    # Someone she does not hide still tells her.
+    assert await kinds(session, amira.user_id) == before
     await reply(api, leila, pid, "Leila écrit")
     after = await kinds(session, amira.user_id)
     assert len(after) == len(before) + 1 and after[-1] in {
@@ -315,11 +289,7 @@ async def test_a_store_is_not_told_of_a_question_from_an_account_it_hides(
     assert await kinds(session, shop.user_id) == ["product.comment"]
 
 
-# ---------- what stays the same ----------
-
-
 async def test_hiding_changes_nothing_but_what_she_reads(api, session, signup, verified_stores):
-    """She hides the store she ordered from: her order, its page and its facts are unchanged."""
     from tests.db.conversations_world import make_talk, order_of
 
     talk = await make_talk(session, signup, verified_stores)

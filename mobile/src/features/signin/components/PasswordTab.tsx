@@ -1,13 +1,3 @@
-/**
- * The "Mot de passe" tab (the website's PasswordTab): one identifier field that tells a phone
- * number (the "+216" box slides in, mono digits) from an e-mail (the envelope), the password with
- * its padlock and eye, "Mot de passe oublié ?", then `POST /auth/login` -> `GET /me`.
- *
- * Errors stay neutral: `invalid_credentials` never says which of the two is wrong (the password
- * is emptied, the field focused). A `rate_limited` answer turns the footer button into
- * "Réessayer dans m:ss" and offers the SMS code instead. The website's Caps Lock warning has no
- * equivalent on a phone keyboard (it shows its own shift state).
- */
 import { useEffect, useRef, useState } from "react";
 import { Platform, TextInput, View } from "react-native";
 
@@ -28,13 +18,10 @@ import { useFooterAction } from "./FooterAction";
 import { Dot, ErrorBox, FieldLabel, InlineLink } from "./parts";
 
 export interface PasswordTabProps {
-  /** `restored`: this sign-in cancelled a pending account deletion. */
   onSignedIn: (restored?: boolean) => void;
   onForgot: () => void;
   onUseSms: () => void;
-  /** A refusal: the card shakes. */
   onRefused: () => void;
-  /** An error box is shown: the card border turns red while it is. */
   onErrorShown: (shown: boolean) => void;
 }
 
@@ -106,9 +93,7 @@ export function PasswordTab({
     }
     try {
       await getMe();
-    } catch {
-      // The session exists (the token is stored): the welcome simply has no name.
-    }
+    } catch {}
     onSignedIn(restored);
   }
 
@@ -160,7 +145,6 @@ export function PasswordTab({
         >
           {t("password.identifier.label")}
         </FieldLabel>
-        {/* A number or an address reads left to right in every language. */}
         <View style={{ justifyContent: "center", direction: "ltr" }}>
           {kind === "phone" ? (
             <View
@@ -199,7 +183,6 @@ export function PasswordTab({
             autoCapitalize="none"
             autoCorrect={false}
             spellCheck={false}
-            // the browser preview: an e-mail input would drop the spaces of "22 123 456"
             keyboardType={Platform.OS === "web" ? "default" : "email-address"}
             textContentType="username"
             autoComplete="username"
@@ -267,7 +250,6 @@ export function PasswordTab({
   );
 }
 
-/** Neutral for wrong credentials, the wait (and the SMS way out) for a lock. */
 function PasswordError({
   code,
   locked,

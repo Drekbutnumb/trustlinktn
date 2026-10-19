@@ -34,13 +34,6 @@ import { DEMO_TOOLS, webOrigin } from "@/lib/config";
 import { useTranslations } from "@/lib/i18n";
 import { helpHref } from "@/lib/routes";
 
-/**
- * Profil: the account hub of the phone. The website keeps these in its left menu, its account
- * menu and the bell of its title row; here: who I am, the notifications and the rest of the menu
- * with their counters, the guide "Premiers pas" (the website's account menu "Guide de démarrage"),
- * my preferences, signing out. Pull to refresh, and the numbers come back fresh each time the tab is
- * chosen again.
- */
 export default function ProfileTab() {
   const tApp = useTranslations("app.profileTab");
   const tMenu = useTranslations("shell.menu");
@@ -85,8 +78,6 @@ export default function ProfileTab() {
     else router.push(target.href as Href);
   };
 
-  // the footer line of the website ("Aide" follows `helpHref`): Paramètres › Aide signed in, the
-  // public help page for a guest; both lead on to "Règles des litiges" and "Confidentialité"
   const helpRow = (
     <ListRow
       testID="menu-help"
@@ -112,8 +103,6 @@ export default function ProfileTab() {
     <Screen
       title={tMenu("profile")}
       testID="profile-tab"
-      // the same title row as every tab: the assistant, then the bell (a guest: the preferences
-      // are on this screen, no globe)
       titleEnd={<TitleActions id="profile" prefs={false} />}
       onRefresh={isSignedIn ? () => void onRefresh() : undefined}
       refreshing={refreshing}
@@ -165,7 +154,6 @@ export default function ProfileTab() {
                 testID={`menu-${item.id}`}
                 icon={item.icon}
                 title={titleOf(item)}
-                // the moderator pages stay on the website: the row says where it opens
                 subtitle={item.web ? tApp("onWebsite") : undefined}
                 end={
                   item.badge && counters ? (
@@ -177,18 +165,13 @@ export default function ProfileTab() {
             </View>
           ))}
           <Divider inset={44} />
-          {/* the website's account menu: "Guide de démarrage" (before Paramètres there; here with
-              the account's other actions): the welcome, or "Pour aller plus loin" once the
-              essentials are done */}
           <ListRow
             testID="menu-guide"
-            // its own icon: the flag is the moderator row's, just under it
             icon="list"
             title={tGuide("menu")}
             onPress={guide.active ? undefined : () => guide.open()}
           />
           <Divider inset={44} />
-          {/* the website's account menu: "Contacter un modérateur" opens the ticket window */}
           <ListRow
             testID="menu-contact-moderator"
             icon="flag"

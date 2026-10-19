@@ -1,12 +1,3 @@
-"""Phone OTP login + token sessions.
-
-- OTP: 6 digits, stored as HMAC, limited attempts, short expiry, rate-limited.
-- Same response whether the number has an account or not (no enumeration).
-- Access token: short-lived JWT. Refresh token: random, stored hashed, rotated on use.
-  Reusing an already-rotated refresh token revokes its whole family (theft signal).
-- Revoked sessions are pushed to Redis so access tokens die before they expire.
-"""
-
 import hashlib
 import hmac
 import secrets
@@ -34,7 +25,6 @@ from app.services.settings import get_setting
 from app.services.sms import SmsSender
 
 JWT_ALG = "HS256"
-# Account statuses that may hold a session. "suspended" can still reply and appeal.
 SIGN_IN_STATUSES = ("active", "suspended")
 
 
@@ -55,7 +45,6 @@ class TokenPair:
     access_expires_in: int
     user: User
     is_new_user: bool = False
-    # This sign-in cancelled a pending account deletion (ACC-7): told once.
     deletion_cancelled: bool = False
 
 
@@ -95,20 +84,14 @@ class AuthService:
     def _code_hash(self, challenge_phone_hmac: bytes, code: str) -> bytes:
         return self.crypto.hmac("otp", challenge_phone_hmac.hex() + ":" + code)
 
-    # ---------- OTP ----------
-    # One code flow for every purpose: "login", "signup", "business_phone" (a store's
-    # public number). A code only works for the purpose it was sent for.
-
     async def send_phone_code(
         self, raw_phone: str, purpose: str, ip: str | None, *, tunisian_only: bool = False
     ) -> tuple[str, int]:
-        """Rate-limit, store and text a 6-digit code. Returns (E.164 phone, seconds valid)."""
         phone = normalize_phone(raw_phone)
         if tunisian_only and not phone.startswith("+216"):
             raise ValidationFailedError("only Tunisian numbers (+216)", code="phone_not_tunisian")
         phone_hmac = self.crypto.hmac("phone", phone)
         tag = phone_hmac.hex()[:32]
-        # Limits are settings rows: an admin can raise them live (e.g. demo from one laptop).
         per_10min = await get_setting(self.s, "otp_per_phone_10min")
         per_day = await get_setting(self.s, "otp_per_phone_day")
         await hit(self.redis, f"otp:phone:{tag}", limit=per_10min, window_seconds=600)
@@ -118,7 +101,6 @@ class AuthService:
             await hit(self.redis, f"otp:ip:{self._ip_hash(ip).hex()[:32]}", per_ip, 3600)
 
         now = datetime.now(UTC)
-        # Only the newest code of a purpose is valid.
         await self.s.execute(
             update(OtpChallenge)
             .where(
@@ -145,8 +127,6 @@ class AuthService:
         return phone, self.settings.otp_ttl_seconds
 
     async def check_phone_code(self, raw_phone: str, code: str, purpose: str) -> str:
-        """Consume the newest code of this purpose. Returns the E.164 phone.
-        Errors: `otp_invalid` (wrong / expired / not requested), `otp_locked`."""
         phone = normalize_phone(raw_phone)
         phone_hmac = self.crypto.hmac("phone", phone)
         now = datetime.now(UTC)
@@ -170,9 +150,8 @@ class AuthService:
             raise err
         challenge.attempts += 1
         if not hmac.compare_digest(challenge.code_hash, self._code_hash(phone_hmac, code)):
-            await self.s.commit()  # keep the attempt count even though we fail
+            await self.s.commit()
             err = AuthError("wrong code", code="otp_invalid")
-            # The screen shows "4 essais restants"; 0 means the next try is refused (otp_locked).
             err.extra = {"attempts_left": max(0, challenge.max_attempts - challenge.attempts)}
             raise err
         challenge.consumed_at = now
@@ -193,8 +172,6 @@ class AuthService:
         ip: str | None,
     ) -> TokenPair:
         phone = await self.check_phone_code(raw_phone, code, "login")
-        # Accounts are created only by the sign-up form (services/signup.py). Said only
-        # after the code is proven, so the code request never reveals who has an account.
         known = await self.s.scalar(
             select(User.id)
             .join(Identifier, User.phone_identifier_id == Identifier.id)
@@ -204,7 +181,7 @@ class AuthService:
             )
         )
         if known is None:
-            await self.s.commit()  # the code is used up
+            await self.s.commit()
             raise NotFoundError("no account for this number, sign up first", code="no_account")
         return await self._sign_in(phone, device_key, platform, user_agent, ip)
 
@@ -218,9 +195,6 @@ class AuthService:
         user_agent: str | None = None,
         ip: str | None = None,
     ) -> TokenPair:
-        """Demo tools only (APP_ENV=dev + DEMO_TOOLS): sign in as a demo persona, no OTP.
-        A missing account is created with the persona's role (new personas work without
-        re-seeding)."""
         if not self.settings.demo_tools_enabled:
             raise ForbiddenError("demo tools are off", code="demo_tools_disabled")
         phone = normalize_phone(raw_phone)
@@ -248,11 +222,7 @@ class AuthService:
             self.s.add(user)
             await self.s.flush()
             await self.s.refresh(user)
-        # A deleted account cannot sign in; a sign-in before the due date cancels a pending
-        # deletion (ACC-7).
         cancelled = await cancel_if_pending(self.s, user, now)
-        # Suspended accounts still sign in: replying to claims and appealing are never
-        # blocked. Routes pick what they allow (CurrentUser vs CurrentUserAllowSuspended).
         if user.status not in SIGN_IN_STATUSES:
             raise ForbiddenError("account not active", code="account_inactive")
         user.last_active_at = now
@@ -271,8 +241,7 @@ class AuthService:
         user_agent: str | None,
         ip: str | None,
     ) -> TokenPair:
-        """A new session for an account already proven (password sign-in, password reset)."""
-        cancelled = await cancel_if_pending(self.s, user)  # ACC-7, as in `_sign_in`
+        cancelled = await cancel_if_pending(self.s, user)
         if user.status not in SIGN_IN_STATUSES:
             raise ForbiddenError("account not active", code="account_inactive")
         user.last_active_at = datetime.now(UTC)
@@ -280,8 +249,6 @@ class AuthService:
         pair = await self._new_session(user, device.id if device else None, uuid.uuid4())
         pair.deletion_cancelled = cancelled
         return pair
-
-    # ---------- sessions ----------
 
     async def _upsert_device(
         self,
@@ -305,7 +272,7 @@ class AuthService:
         device.ip_hash = self._ip_hash(ip)
         device.last_seen = datetime.now(UTC)
         await self.s.flush()
-        if is_new:  # ACC-6: a device never seen on this account tells her (not her first one)
+        if is_new:
             await alert_new_device(self.s, user_id, device)
         return device
 
@@ -360,10 +327,6 @@ class AuthService:
                         and replacement.revoked_at is None
                         and replacement.last_used_at is None
                     ):
-                        # The rotated token never reached its client (a reload aborted the
-                        # response, so the browser kept the old cookie). Hand out a fresh
-                        # one in the same family instead of signing the user out; the lost
-                        # replacement is retired (its access token simply expires).
                         user = await self.s.get_one(User, session.user_id)
                         if user.status not in SIGN_IN_STATUSES:
                             raise ForbiddenError("account not active", code="account_inactive")
@@ -377,10 +340,7 @@ class AuthService:
                         )
                         user.last_active_at = now
                         return pair
-                    # Two tabs / parallel retries refreshed at once: the other request
-                    # won. Not theft; the client retries with the token it just got.
                     raise AuthError("refresh token already used", code="refresh_superseded")
-                # An old token came back: someone else may hold the family. Kill it.
                 await self._revoke_family(session.family_id, "reuse_detected")
                 await self.s.commit()
             raise AuthError("session revoked")
@@ -416,13 +376,13 @@ class AuthService:
     async def _revoke(self, stmt, reason: str) -> None:
         now = datetime.now(UTC)
         ttl = self.settings.access_token_ttl_minutes * 60
-        ended: dict[uuid.UUID, set[uuid.UUID]] = {}  # user -> the sign-ins that end
+        ended: dict[uuid.UUID, set[uuid.UUID]] = {}
         for session in await self.s.scalars(stmt):
             session.revoked_at = now
             session.revoked_reason = reason
             ended.setdefault(session.user_id, set()).add(session.family_id)
             await self.redis.set(revoked_key(session.id), "1", ex=ttl)
-        for user_id, families in ended.items():  # their phones stop getting pushes
+        for user_id, families in ended.items():
             await revoke_push_devices(self.s, user_id, reason, families, now=now)
         await self.s.flush()
 

@@ -8,17 +8,10 @@ import { useMe } from "@/lib/api";
 import { followCommunity, getMyCommunities, getSuggestedCommunities, type Community } from "../api";
 import { SideSection } from "./LitigesSide";
 
-/**
- * The Communautés view's right column (drawing "Communautés view: a sidebar"): what moved for the
- * reader, their communities, communities to discover (join in one click), "il manque une
- * communauté ?" and the week's subjects. Parts fed by the communities' own endpoints are placed by
- * the screen (`extra`).
- */
 export function CommunitySide({
   onPick,
   extra,
 }: {
-  /** Open one community in the feed. */
   onPick: (slug: string) => void;
   extra?: { forYou?: ReactNode; pulse?: ReactNode; propose?: ReactNode; subjects?: ReactNode };
 }) {
@@ -62,7 +55,6 @@ export function CommunitySide({
           </SideSection>
         ) : null)}
       {discover.length > 0 ? (
-        // drawing: right under "Vos communautés", a small label and dashed cards
         <section aria-labelledby="side-discover" className="mt-2.5 px-1">
           <h2 id="side-discover" className="m-0 text-[11.5px] font-normal text-faint">
             {t("discover")}

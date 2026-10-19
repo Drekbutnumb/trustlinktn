@@ -8,7 +8,6 @@ import { fontFamily } from "@/theme/fonts";
 import { Icon, type IconName } from "./Icon";
 import { hitSlopFor } from "./rules";
 
-/** The clear button is drawn 40 x 40 inside the 46 px box; its touch area is 44 x 44. */
 const CLEAR_SIZE = 40;
 const CLEAR_SLOP = hitSlopFor(CLEAR_SIZE, CLEAR_SIZE);
 
@@ -20,13 +19,10 @@ export interface SearchFieldProps extends Omit<
   value: string;
   onChangeText: (q: string) => void;
   placeholder: string;
-  /** The clear button's accessible name (the website's "Fermer" / "Effacer"). */
   clearLabel: string;
-  /** The leading icon (a magnifier by default). */
   icon?: IconName;
 }
 
-/** A search box: the leading magnifier, the words typed, a clear button once there is text. */
 export function SearchField({
   ref,
   value,

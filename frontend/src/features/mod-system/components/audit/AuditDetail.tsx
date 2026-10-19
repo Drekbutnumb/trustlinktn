@@ -11,7 +11,6 @@ import { actionIcon, AUDIT_TARGETS, shortId } from "../../data";
 import { Ago, CopyId, IdLink, Label, When } from "../common";
 import { DetailHead } from "../layout";
 
-/** Where a target opens inside "Système" (`?part=…&id=…`), or null when it is another section. */
 export function systemTargetQuery(type: string, id: string): Record<string, string | null> | null {
   const link = AUDIT_TARGETS[type];
   if (!link || !("part" in link)) return null;
@@ -23,7 +22,6 @@ export function systemTargetQuery(type: string, id: string): Record<string, stri
   };
 }
 
-/** One line of the log in full: who, what, on what, when, the detail; filters from it. */
 export function AuditDetail({
   row,
   actorName,

@@ -18,11 +18,6 @@ import { More } from "./parts";
 
 type ReviewsPage = ListPage<Any> & { summary?: Any };
 
-/**
- * "Acheteurs": reviews of verified purchases only, with "comme sur la photo" and how it went on
- * top, the filters and sorts of the drawing, a page at a time ("Voir plus"). A reviewer's nickname
- * opens her public profile (people are reached by their nickname only, never listed elsewhere).
- */
 export function BuyersTab({ slug, refreshKey }: { slug: string; refreshKey: number }) {
   const t = useTranslations("store.buyers");
   const theme = useTheme();
@@ -43,7 +38,6 @@ export function BuyersTab({ slug, refreshKey }: { slug: string; refreshKey: numb
   const counts = obj(summary.counts);
   const pictured = obj(summary.as_pictured);
   const went = obj(summary.how_it_went);
-  // fewer answers than the setting (`min_answers`): the two counts ("1 sur 2"), never a score
   const { ten, raw } = picturedShown(pictured);
   const items = pages.items;
   const tile = {
@@ -172,7 +166,6 @@ export function BuyersTab({ slug, refreshKey }: { slug: string; refreshKey: numb
                 contentContainerStyle={{ gap: 8 }}
               >
                 {list(r.photos).map((ph) => (
-                  // checked by a moderator before it shows
                   <Pressable
                     key={str(ph.url)}
                     accessibilityRole="imagebutton"
@@ -229,7 +222,6 @@ export function BuyersTab({ slug, refreshKey }: { slug: string; refreshKey: numb
   );
 }
 
-/** "Utile" on a review: one vote per reader, never on tiers or facts. */
 function Useful({ id, count, mine }: { id: string; count: number; mine: boolean }) {
   const t = useTranslations("store.buyers");
   const theme = useTheme();

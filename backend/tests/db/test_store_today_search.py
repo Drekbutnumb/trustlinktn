@@ -1,10 +1,3 @@
-"""The store's search bar (DSH-2, section 9a): `GET /me/store/search?q=` finds its own orders
-by reference (or part of it) and its own products by name or hashtag, 5 of each at most.
-
-Hard rules under test: a store sees only its own things; a query that looks like a phone number
-searches nothing (numbers are checked in Vérifier, never found through an order); no buyer
-contact in the answer."""
-
 from datetime import timedelta
 from decimal import Decimal
 
@@ -57,9 +50,6 @@ async def plain_product(session, w, name: str, **kw) -> Product:
     )
 
 
-# ---------- the gate and the query ----------
-
-
 async def test_only_the_verified_store_owner_searches(api, session, signup):
     assert (await api.get(SEARCH, params={"q": "robe"})).status_code == 401
     headers, _ = await buyer(session, signup)
@@ -73,9 +63,6 @@ async def test_a_query_needs_two_characters(api, w):
         assert r.status_code == 422, q
     assert (await search(api, w, "ro")).status_code == 200
     assert code(await search(api, w, "r")) in ("query_too_short", "invalid_input")
-
-
-# ---------- orders ----------
 
 
 async def test_an_order_is_found_by_its_reference_or_part_of_it(api, session, w):
@@ -93,7 +80,6 @@ async def test_an_order_is_found_by_its_reference_or_part_of_it(api, session, w)
     got = whole["orders"][0]
     assert got["id"] == str(order.id) and got["status"] == "pending_confirmation"
     assert got["first_product_name"] == "Robe lin beige" and got["created_at"]
-    # a part of it, whatever the case
     part = await found(api, w, order.reference[4:8].lower())
     assert order.reference in [o["reference"] for o in part["orders"]]
     assert [o["reference"] for o in (await found(api, w, "zz999"))["orders"]] == ["ORD-ZZZ999"]
@@ -101,7 +87,7 @@ async def test_an_order_is_found_by_its_reference_or_part_of_it(api, session, w)
 
 async def test_orders_come_newest_first_five_at_most(api, session, w):
     made = []
-    for hours in range(8, 0, -1):  # created 8 h ago ... 1 h ago
+    for hours in range(8, 0, -1):
         made.append(
             await make_market_order(
                 session,
@@ -126,7 +112,6 @@ async def test_an_order_book_order_shows_its_first_item(api, session, w):
     )
     await session.commit()
     [got] = (await found(api, w, book.reference))["orders"]
-    # (a Marché order's lines are the order lines; an order-book order's are its items)
     assert got["first_product_name"] in ("Sac cuir", "Robe lin beige")
 
 
@@ -143,9 +128,6 @@ async def test_another_stores_order_is_never_found(api, session, signup, verifie
     assert (await found(api, w, theirs.reference))["orders"] == []
 
 
-# ---------- products ----------
-
-
 async def test_a_product_is_found_by_name_or_hashtag(api, session, w):
     soldes = await plain_product(session, w, "Chemise en lin blanc", hashtags=["soldes"])
     await plain_product(session, w, "Sac de plage", hashtags=["plage"])
@@ -156,10 +138,9 @@ async def test_a_product_is_found_by_name_or_hashtag(api, session, w):
     assert got["id"] == str(soldes.id) and got["status"] == "published"
     assert Decimal(got["price"]) == Decimal("89.000")
 
-    for q in ("soldes", "#Soldes"):  # a hashtag is a whole key, with or without the #
+    for q in ("soldes", "#Soldes"):
         by_tag = await found(api, w, q)
         assert [p["name"] for p in by_tag["products"]] == ["Chemise en lin blanc"], q
-    # a hashtag is never a part of a word
     assert (await found(api, w, "sold"))["products"] == []
 
 
@@ -206,11 +187,7 @@ async def test_five_products_at_most_in_name_order(api, session, w):
     assert len((await found(api, w, "sac"))["products"]) == 2
 
 
-# ---------- a number is not searched ----------
-
-
 async def test_a_phone_looking_query_searches_nothing(api, session, w):
-    # even an order whose reference holds the digits, and a product named after a number
     await make_market_order(
         session,
         store_profile_id=w.shop.profile.id,
@@ -222,7 +199,6 @@ async def test_a_phone_looking_query_searches_nothing(api, session, w):
     await plain_product(session, w, "Lot 22123456")
     for q in ("22123456", "+216 22 123 456", "22 123 456", "0021622123456", "21622123456"):
         assert await found(api, w, q) == {"orders": [], "products": []}, q
-    # a short run of digits can still be the end of a reference
     assert [o["reference"] for o in (await found(api, w, "ORD-221"))["orders"]] == ["ORD-22123456"]
 
 

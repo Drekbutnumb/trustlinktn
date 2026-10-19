@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The sign-in page, part A (docs/design/signin-desktop.dc.html): the frame, the card and its
- * tabs, the password tab (detection, Caps Lock, neutral errors, the rate-limit countdown),
- * the success view and the redirect. `POST /auth/login` and `GET /me` are mocked; builder B's
- * SMS tab and reset flow and the demo box are stand-ins that expose their callbacks.
- */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +39,6 @@ vi.mock("@/lib/api/auth", async (importOriginal) => ({
   ...api,
 }));
 
-// Builder B's screens: stand-ins with the agreed props.
 const fillCode = vi.hoisted(() => vi.fn());
 vi.mock("../components/sms/SmsTab", () => ({
   SmsTab: ({
@@ -78,7 +71,6 @@ vi.mock("../components/forgot/ForgotFlow", () => ({
   ),
 }));
 
-// The demo box talks to the dev API: a stand-in that shows what it is given.
 const demo = vi.hoisted(() => ({
   props: null as null | {
     phone: string | null;
@@ -325,7 +317,6 @@ describe("password tab", () => {
     expect(password()).toHaveValue("");
     expect(password()).toHaveFocus();
     expect(identifier()).toHaveAttribute("aria-invalid", "true");
-    // Typing again clears the error.
     fireEvent.change(password(), { target: { value: "x" } });
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -343,7 +334,6 @@ describe("password tab", () => {
     expect(alert).toHaveTextContent(
       "Attendez la fin du compte à rebours, ou connectez-vous par code SMS.",
     );
-    // The way out is one click: "connectez-vous par code SMS" opens the SMS tab.
     expect(within(alert).getByRole("button", { name: "connectez-vous par code SMS" })).toBeTruthy();
     expect(submit()).toHaveTextContent("Réessayer dans 1:05");
     expect(submit()).toHaveAttribute("aria-disabled", "true");

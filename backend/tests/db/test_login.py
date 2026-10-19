@@ -1,5 +1,3 @@
-"""Password sign-in (phone or e-mail) and password reset by SMS code."""
-
 import pytest
 
 from tests.signup_flow import SIGNUP_PASSWORD, bearer, signup_flow
@@ -54,7 +52,6 @@ async def test_unknown_account_and_wrong_password_look_the_same(api, sms):
 
 
 async def test_account_without_password_uses_sms(api, sms, session):
-    """Accounts from before the sign-up form have no password: same neutral error."""
     from sqlalchemy import update
 
     from app.models.users import User
@@ -71,12 +68,11 @@ async def test_too_many_failures_lock_the_identifier_with_a_countdown(api, sms):
     for _ in range(5):
         r = await login(api, EMAIL, "wrong-password-xx")
         assert r.status_code == 401
-    r = await login(api, EMAIL)  # even the right password waits for the lock to end
+    r = await login(api, EMAIL)
     assert r.status_code == 429
     assert r.json()["error"]["code"] == "rate_limited"
     assert 0 < r.json()["error"]["retry_after_seconds"] <= 300
     assert r.headers.get("retry-after")
-    # The lock is per identifier: another account is not affected.
     await account(api, sms, "+21622300401", "other.user@exemple.tn")
     assert (await login(api, "other.user@exemple.tn")).status_code == 200
 
@@ -113,14 +109,12 @@ async def test_password_reset_by_sms_signs_other_sessions_out(api, sms):
     assert r.status_code == 200, r.text
     fresh = r.json()
 
-    # The token is single use; the new password works, the old one no longer does.
     r = await api.post(
         f"{API}/password/reset", json={"reset_token": token, "password": "other-Jasmin-2026"}
     )
     assert r.json()["error"]["code"] == "reset_token_invalid"
     assert (await login(api, EMAIL, "new-Jasmin-2026")).status_code == 200
     assert (await login(api, EMAIL)).json()["error"]["code"] == "invalid_credentials"
-    # Every older session is signed out; the reset one works.
     for old in (first, other):
         assert (await api.get("/api/v1/me", headers=bearer(old))).status_code == 401
     assert (await api.get("/api/v1/me", headers=bearer(fresh))).status_code == 200
@@ -128,7 +122,7 @@ async def test_password_reset_by_sms_signs_other_sessions_out(api, sms):
 
 async def test_reset_does_not_reveal_numbers_before_the_code(api, sms):
     r = await api.post(f"{API}/password/reset/start", json={"phone": "22 777 666"})
-    assert r.status_code == 202  # same answer: no account behind this number
+    assert r.status_code == 202
     r = await api.post(
         f"{API}/password/reset/verify", json={"phone": "22 777 666", "code": sms.last_code()}
     )

@@ -1,17 +1,7 @@
-/**
- * Vérifier (docs/design/verify-desktop.dc.html, build map section 4), against the real backend and the
- * demo seed: a store's report (public, `?q=` opens it), a number's report (private: an account), and
- * the reader's own checks. Words are the app's French messages.
- *
- * Holes filled 2026-10-16: the suggestion list under the box, "Nouveau scan" (N), a short link that
- * can't be matched, the store report's drawn blocks and share card, a proof of purchase
- * (`POST /ratings` with a receipt photo), the buyer report of a verified store.
- */
 import { crc32, deflateSync } from "node:zlib";
 
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
-/** A tiny PNG whose pixel is random: each run sends a file never used for a rating before. */
 function uniquePng(): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const head = Buffer.alloc(4);
@@ -24,8 +14,8 @@ function uniquePng(): Buffer {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(1, 0);
   ihdr.writeUInt32BE(1, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 2; // truecolour
+  ihdr[8] = 8;
+  ihdr[9] = 2;
   const pixel = Buffer.from([
     0,
     ...Array.from({ length: 3 }, () => Math.floor(Math.random() * 256)),
@@ -84,7 +74,6 @@ test("the box suggests: a store link, a delivery company, words that are not che
 }) => {
   await page.goto("/check");
   const box = page.getByRole("combobox", { name: "Lien de boutique ou numéro" });
-  // the page's keys work once it is hydrated (a dev server takes a moment after "load")
   await expect(async () => {
     await page.keyboard.press("/");
     await expect(box).toBeFocused({ timeout: 500 });
@@ -111,7 +100,6 @@ test("'Nouveau scan' (N) clears the report and focuses the box", async ({ page }
   await page.goto(`/check?q=${encodeURIComponent(demo.stores.corroborated)}`);
   await expect(page.getByTestId("store-report")).toBeVisible();
   await expect(page.getByTestId("scan-strip")).toContainText(demo.stores.corroborated);
-  // the key works outside a field: nothing focused
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("n");
   await expect(page.getByTestId("store-report")).toBeHidden();
@@ -205,13 +193,11 @@ test("a reader who follows the store sees 'Suivie' from the start, in Arabic the
   request,
 }) => {
   await requireDevTools(request);
-  // Amira follows Chic Store in the seed: the report says so before she clicks anything
   await signInAs(page, demo.personas.buyer);
   await page.goto(`/check?q=${encodeURIComponent(demo.stores.resolved)}`);
   const report = page.getByTestId("store-report");
   const follow = report.getByRole("button", { name: "Suivie" });
   await expect(follow).toHaveAttribute("aria-pressed", "true");
-  // the finished orders: received by the buyers, the same count as the store page's
   await expect(report).toContainText("commandes reçues par des acheteurs");
   await page.goto(`/ar/check?q=${encodeURIComponent(demo.stores.resolved)}`);
   await expect(page.getByTestId("store-report")).toContainText("بالمختصر");

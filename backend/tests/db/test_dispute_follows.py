@@ -1,7 +1,3 @@
-"""Following a public dispute (THR-5, build map section 5): a reader who is not a party follows a
-dispute against a store, finds it in their list and hears when it moves, at most once a day. Only
-public disputes can be followed: a person, a number, a buyer or an agent is never public."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -66,43 +62,37 @@ async def test_follow_list_and_unfollow(api, signup, session, verified_stores):
     assert await followed(api, w.reader) == []
     r = await api.put(follow_url(w.case), headers=w.reader)
     assert r.status_code == 200 and r.json() == {"case_number": w.case, "following": True}
-    assert (await api.put(follow_url(w.case), headers=w.reader)).status_code == 200  # idempotent
+    assert (await api.put(follow_url(w.case), headers=w.reader)).status_code == 200
 
     [item] = await followed(api, w.reader)
     assert item["case_number"] == w.case and item["moved"] is False and item["seen_at"] is None
     assert item["followed_at"] and item["respondent"]["kind"] == "store"
-    assert (
-        item["claimant"]["kind"] == "buyer" and "claim_id" not in item
-    )  # the buyer stays anonymous
+    assert item["claimant"]["kind"] == "buyer" and "claim_id" not in item
     c = (await api.get(f"{API}/me/claims/counts", headers=w.reader)).json()
     assert c["followed"] == 1 and c["moved_since_visit"] == 0
 
     r = await api.delete(follow_url(w.case), headers=w.reader)
     assert r.json() == {"case_number": w.case, "following": False}
-    assert (
-        await api.delete(follow_url(w.case), headers=w.reader)
-    ).status_code == 200  # twice: fine
+    assert (await api.delete(follow_url(w.case), headers=w.reader)).status_code == 200
     assert await followed(api, w.reader) == []
     rows = (await session.scalars(select(DisputeFollow))).all()
-    assert len(rows) == 1 and rows[0].removed_at is not None  # the history stays
-    assert (await api.put(follow_url(w.case), headers=w.reader)).status_code == 200  # again
+    assert len(rows) == 1 and rows[0].removed_at is not None
+    assert (await api.put(follow_url(w.case), headers=w.reader)).status_code == 200
     assert len(await followed(api, w.reader)) == 1
 
 
 async def test_only_a_public_dispute_and_not_a_party(api, signup, session, verified_stores):
     w = await world(api, signup, session, verified_stores)
-    for headers in (w.buyer, w.owner):  # the reporter, the store: it is already theirs
+    for headers in (w.buyer, w.owner):
         r = await api.put(follow_url(w.case), headers=headers)
         assert r.status_code == 409 and r.json()["error"]["code"] == "party_cannot_follow"
     assert (await api.put(follow_url("TL-2026-9999"), headers=w.reader)).status_code == 404
     assert (await api.put(follow_url(w.case))).status_code == 401
     assert (await api.get(f"{API}/me/followed-disputes")).status_code == 401
-    # a private claim has no case number, so there is nothing to follow
     ids = await evidence_ids(api, w.buyer, *DIFFERENT_PRODUCT)
     phone = claim_body(ids, target={"type": "phone", "value": "55123123"})
     private = (await api.post(f"{API}/claims", json=phone, headers=w.buyer)).json()
     assert private["case_number"] is None
-    # a dispute pulled back from the public list leaves "Suivis", and can still be unfollowed
     await api.put(follow_url(w.case), headers=w.reader)
     await session.execute(
         update(Claim).where(Claim.id == uuid.UUID(w.claim_id)).values(visibility="private")
@@ -120,20 +110,18 @@ async def test_followers_hear_when_it_moves_at_most_once_a_day(
     reader_b, _ = await signup(READER_B)
     await api.put(follow_url(w.case), headers=w.reader)
     await api.put(follow_url(w.case), headers=reader_b)
-    await api.delete(follow_url(w.case), headers=reader_b)  # B stopped following: hears nothing
+    await api.delete(follow_url(w.case), headers=reader_b)
     assert await moved_notices(session) == []
 
     assert (await reply(api, w.owner, w.claim_id, "response")).status_code == 201
     [notice] = await moved_notices(session)
-    assert notice.payload == {"case_number": w.case, "move": "response"}  # a code, no text, no id
+    assert notice.payload == {"case_number": w.case, "move": "response"}
     assert (await followed(api, w.reader))[0]["moved"] is True
 
-    # the buyer answers at once: a second move the same day, no second notice
     assert (await reply(api, w.buyer, w.claim_id, "rebuttal")).status_code == 201
     assert len(await moved_notices(session)) == 1
-    assert (await followed(api, w.reader))[0]["moved"] is True  # but the list shows it
+    assert (await followed(api, w.reader))[0]["moved"] is True
 
-    # a day later the next move is told
     await session.execute(
         update(DisputeFollow).values(last_notified_at=datetime.now(UTC) - timedelta(hours=25))
     )
@@ -172,7 +160,7 @@ async def test_an_outcome_is_a_move_a_proposal_is_not(api, signup, session, veri
         headers=w.owner,
     )
     assert r.status_code == 201, r.text
-    assert len(await moved_notices(session)) == 1  # a proposal is not an outcome yet
+    assert len(await moved_notices(session)) == 1
     accepted = await api.post(
         f"{API}/claims/{w.claim_id}/resolutions/{r.json()['id']}/accept", headers=w.buyer
     )
@@ -185,7 +173,6 @@ async def test_an_outcome_is_a_move_a_proposal_is_not(api, signup, session, veri
 
 async def test_the_moderators_final_review_is_a_move(api, signup, session, verified_stores):
     w = await world(api, signup, session, verified_stores)
-    # a second claim, published by the automatic checks ("Non vérifié"), waiting for a moderator
     other, _ = await signup(READER_B)
     ids = await evidence_ids(api, other, *DIFFERENT_PRODUCT)
     body = claim_body(ids, target={"type": "profile", "value": w.store.url}, title="Another parcel")
@@ -220,12 +207,11 @@ async def test_seen_and_mark_all_clear_what_moved(api, signup, session, verified
 
     assert (await reply(api, w.buyer, w.claim_id, "rebuttal")).status_code == 201
     assert (await followed(api, w.reader))[0]["moved"] is True
-    r = await api.post(f"{API}/me/claims/seen", headers=w.reader)  # "tout marquer comme vu"
+    r = await api.post(f"{API}/me/claims/seen", headers=w.reader)
     assert r.json()["marked"] == 1
     assert (await followed(api, w.reader))[0]["moved"] is False
     c = (await api.get(f"{API}/me/claims/counts", headers=w.reader)).json()
     assert (c["moved_since_visit"], c["followed"]) == (0, 1)
-    # not a dispute you follow: unknown
     other, _ = await signup(READER_B)
     assert (
         await api.post(f"{API}/me/followed-disputes/{w.case}/seen", headers=other)

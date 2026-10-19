@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("card") };
 }
 
-/** A store's trust card (api map 3.3): its link, QR code and story image open it. */
 export default async function Page({ params }: PageProps) {
   const { locale, slug } = await params;
   setRequestLocale(locale);

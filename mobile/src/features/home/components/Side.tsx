@@ -1,9 +1,3 @@
-/**
- * The website's right column of the Litiges view, as sections of the phone's one column: what is
- * due ("VOS ÉCHÉANCES"), "MES LITIGES", the followed stores (a horizontal strip), the platform's
- * week and the footer links. Parts that need the reader appear only when signed in. (The welcome
- * card and the home tour became the guide "Premiers pas", `@/features/guide`.)
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -29,9 +23,6 @@ import {
 import { useFollowedStores } from "../web/components/FollowedStores";
 import { Dot, Section, useLoad } from "./parts";
 
-/* ---------------------------------------------------------------- VOS ÉCHÉANCES */
-
-/** The next seven days, a dot on each day something is due; a day tapped shows that day only. */
 export function Agenda({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations("home.agenda");
   const format = useFormatter();
@@ -45,7 +36,6 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
   const items = data.days
     .filter((d) => picked === null || d.date === picked)
     .flatMap((d) => d.items.map((it) => ({ ...it, date: d.date })));
-  // a whole-day item (the parcels to hand over today) shows its day without an hour
   const when = (date: string, it: DeadlineItem) => {
     const dayWord = date === data.from ? t("today") : day(date, { weekday: "short" });
     if (it.all_day) return dayWord;
@@ -133,7 +123,6 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
                   key={i}
                   accessibilityRole="link"
                   testID={`agenda-item-${it.kind}`}
-                  // the page where it is done: a dispute, an order, "Ma boutique › Commandes"
                   onPress={() => router.push(it.link as Href)}
                   style={({ pressed }) => ({
                     flexDirection: "row",
@@ -147,7 +136,6 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
                 >
                   <Dot tone={it.mine ? "red" : "lineHi"} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    {/* two lines: "La boutique confirme la commande" stays whole beside its hour */}
                     <Text weight={700} size={13} numberOfLines={2}>
                       {t(`kind.${it.kind}`, { mine: it.mine ? "yes" : "no", n: it.count ?? 0 })}
                     </Text>
@@ -188,9 +176,6 @@ export function Agenda({ refreshKey }: { refreshKey: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- MES LITIGES */
-
-/** "MES LITIGES": what waits for the reader, in four numbers (the full list is Mes litiges). */
 export function MineTiles({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations("home.side.mine");
   const theme = useTheme();
@@ -209,7 +194,6 @@ export function MineTiles({ refreshKey }: { refreshKey: number }) {
         <Pressable
           accessibilityRole="link"
           onPress={open}
-          // drawn as high as the section's label, 44 px to the finger
           hitSlop={{ top: 7, bottom: 7 }}
           style={{
             minHeight: 30,
@@ -291,18 +275,8 @@ export function MineTiles({ refreshKey }: { refreshKey: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- BOUTIQUES SUIVIES */
-
 type NewsItem = StoreNewsOut["items"][number];
 
-/**
- * "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows, as a strip (their
- * public disputes, their products put online, a new price, back in stock, their finished orders:
- * facts only), and under it verified stores to follow (the opt-in directory: never a ranking,
- * never paid). With nothing followed yet the section is "BOUTIQUES VÉRIFIÉES" with the directory
- * only; a guest opens a store's report instead of following it. A follow here is the cards' follow
- * too (one list for the home).
- */
 export function StoreNews({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations("home.news");
   const sug = useTranslations("home.side.suggested");
@@ -333,12 +307,10 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
       title={items.length ? t("title") : sug("title")}
       testID="side-news"
       action={
-        // "Tout voir": the whole directory of verified stores (both kinds, neutral order)
         <Pressable
           accessibilityRole="link"
           testID="side-news-all"
           onPress={() => router.push(ROUTES.stores as Href)}
-          // drawn as high as the section's label, 44 px to the finger
           hitSlop={{ top: 7, bottom: 7 }}
           style={{
             minHeight: 30,
@@ -363,7 +335,6 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
             <ScalePressable
               key={i}
               testID={`store-news-${n.kind}`}
-              // a fact without a page (a store without a page here) is a plain row
               accessibilityRole={n.link ? "link" : "text"}
               disabled={!n.link}
               onPress={() => (n.link ? router.push(n.link as Href) : undefined)}
@@ -416,8 +387,6 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
           ))}
         </ScrollRow>
       ) : null}
-      {/* one row of chips; the directory's note ("nothing paid, nothing ranked") is the label's
-          hint, as the website keeps it in the label's title */}
       {directory.length ? (
         <ScrollRow gap={6} padY={4}>
           <Text size={11.5} tone="faint" accessibilityHint={sug("note")}>
@@ -437,7 +406,6 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
                     return;
                   }
                   tick();
-                  // the home's list of follows changes at once, and comes back on a failure
                   void follow(s.profile_id, !on).catch(() => undefined);
                 }}
                 hitSlop={hitSlopFor(36)}
@@ -470,9 +438,6 @@ export function StoreNews({ refreshKey }: { refreshKey: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- CETTE SEMAINE */
-
-/** "CETTE SEMAINE SUR TRUSTLINKTN": filed, answered in time, resolved, and the days. */
 export function WeekStats({ refreshKey }: { refreshKey: number }) {
   const t = useTranslations("home.week");
   const format = useFormatter();
@@ -604,16 +569,9 @@ export function WeekStats({ refreshKey }: { refreshKey: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- footer */
-
-/**
- * The footer line (website LitigesSide's FooterLinks): "Comment on vérifie" (the app's own page of
- * the landing section), the fact pages ("Aide" follows `helpHref`) and the copyright line.
- */
 export function FooterLinks() {
   return (
     <View style={{ paddingTop: 4 }} testID="home-footer">
-      {/* the drawing's footer: Comment on vérifie · Règles des litiges · Confidentialité · Aide */}
       <FactLinks withHow withCopy />
     </View>
   );

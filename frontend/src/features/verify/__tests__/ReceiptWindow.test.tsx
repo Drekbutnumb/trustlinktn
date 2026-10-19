@@ -61,7 +61,7 @@ function fillIn() {
   fireEvent.change(screen.getByTestId("receipt-file"), { target: { files: [file] } });
   for (const name of ["Conforme à l'annonce", "Délai de livraison", "Communication", "Emballage"]) {
     const group = screen.getByRole("radiogroup", { name });
-    fireEvent.click(group.querySelectorAll("button")[3]); // 4 sur 5
+    fireEvent.click(group.querySelectorAll("button")[3]);
   }
 }
 

@@ -1,12 +1,3 @@
-"""Print the measurable facts of docs/report/numbers.md. Read-only.
-
-Imports the app (never connects to the database, never starts the WSL services):
-
-    cd backend
-    TRUSTLINK_AUTOSTART=0 uv run python ../docs/report/scripts/report_numbers.py
-
-Tests are counted separately (pytest --collect-only, see numbers.md).
-"""
 
 import os
 import sys

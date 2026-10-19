@@ -1,11 +1,3 @@
-/**
- * The recorder on the phone, in the website's steps (`recorderStep`, synced): the camera asked
- * first (a refusal wastes no session), then the session the server opens with its own time and a
- * one-time nonce, the phone's camera films (stopped by itself at `max_seconds` when it can), then
- * the upload asked within `max_seconds` + `grace_seconds` (`video/mp4`), the PUT (tried once more
- * when it drops) and the server's completion (its sha256, its two times). Each API refusal keeps
- * its code (`recording_too_late`, `recording_expired`, `order_state_invalid`...) for the words.
- */
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { fileMime, toApiError, toUploadSource } from "@/lib/api";
@@ -16,7 +8,6 @@ import { recordingMime } from "../logic";
 import { RECORDER_START, busyRecording, recorderStep, type RecorderPhase } from "../web/rules";
 
 export interface RecorderTarget {
-  /** A key of `recording_kinds` (unboxing, packing). */
   purpose: string;
   orderId?: string | null;
   purchaseId?: string | null;
@@ -45,7 +36,6 @@ export function useRecorder(target: RecorderTarget, onDone?: (done: RecordingDon
     if (alive.current) dispatch({ type: "fail", reason });
   }, []);
 
-  /** "Commencer l'enregistrement" (or "Réessayer", "Filmer à nouveau"): the whole run, once. */
   const film = useCallback(async () => {
     if (running.current) return;
     running.current = true;

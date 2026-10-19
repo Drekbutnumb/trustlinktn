@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import { getCatalogue, type Catalogue } from "../api";
 
-// One request for the whole visit: the catalogue's names change with a deploy, not with a decision.
 let asked: Promise<Catalogue> | null = null;
 
 function load(): Promise<Catalogue> {
@@ -18,15 +17,12 @@ function load(): Promise<Catalogue> {
 
 type Named = { code: string; name: { fr: string; ar: string; en: string } };
 
-/** Names of the catalogue's codes in the reader's language (a code it doesn't know reads as itself). */
 export interface CatalogueNames {
   ready: boolean;
   category: (code: string) => string;
   type: (code: string | null | undefined) => string | null;
   condition: (code: string) => string;
-  /** Sensitive categories are checked by a moderator before they go online. */
   sensitive: (code: string) => boolean;
-  /** What the Marché never sells (the moderator's reminder). */
   forbidden: string[];
 }
 

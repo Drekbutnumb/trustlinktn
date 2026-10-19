@@ -12,16 +12,9 @@ type Lines = (key: string, values?: Record<string, string | number>) => string;
 
 const PREVIEW_CUT = 260;
 
-/**
- * Step 4 · Avant d'envoyer (the website's part 4 and its right column): the dispute card exactly as
- * it will be published (a store, a delivery company), or the private report's card (a number, a
- * buyer, an agent: never public); who will see what, what happens next, "J'ai compris qui verra
- * quoi" (sending waits for it); then the checklist, where a check still to do opens its screen.
- */
 export function ReviewStep({ form, onGo }: { form: ClaimForm; onGo: (step: StepId) => void }) {
   const t = useTranslations("claim");
   const theme = useTheme();
-  // the lines come from data arrays (web/data.ts): the website's tests check their words
   const tx = t as unknown as Lines;
   const set = form.isPrivate ? "private" : "public";
   const values = { party: t(`party.${form.party}`), who: form.privateSet, days: form.days };
@@ -29,7 +22,6 @@ export function ReviewStep({ form, onGo }: { form: ClaimForm; onGo: (step: StepI
   return (
     <View style={{ gap: 16 }}>
       {form.isPrivate ? (
-        // its own kicker says it ("SIGNALEMENT PRIVÉ"); "QUI VERRA QUOI" follows right under it
         <PrivateCard form={form} />
       ) : (
         <>
@@ -170,7 +162,6 @@ export function ReviewStep({ form, onGo }: { form: ClaimForm; onGo: (step: StepI
         <View style={{ marginTop: 6 }}>
           {form.checks.map((c) => {
             const done = c.state === "ok";
-            // the consent is given just above, on this screen: its line only says it
             const opens = !done && CHECK_STEP[c.key] !== "review";
             return (
               <Pressable
@@ -210,7 +201,6 @@ export function ReviewStep({ form, onGo }: { form: ClaimForm; onGo: (step: StepI
   );
 }
 
-/** The dispute card as the public will read it: the numbers of the story masked, the facts. */
 function PublicCard({ form }: { form: ClaimForm }) {
   const t = useTranslations("claim");
   const theme = useTheme();
@@ -334,7 +324,6 @@ function PublicCard({ form }: { form: ClaimForm }) {
   );
 }
 
-/** "SIGNALEMENT PRIVÉ · Pas de version publique", with who sees what (a number, a buyer, an agent). */
 function PrivateCard({ form }: { form: ClaimForm }) {
   const t = useTranslations("claim");
   const theme = useTheme();

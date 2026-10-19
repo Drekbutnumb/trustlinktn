@@ -1,12 +1,3 @@
-/**
- * "Contacter un modérateur" on the phone (website: shell/tickets/TicketWindow, the same four
- * questions and the same rules, shared in `../shell/tickets/`): the subject, which one (things met
- * recently, or a pasted link), the reason, what happened with the proofs. The slip on the website's
- * left becomes the bar of four marks at the top. A problem with an order is a dispute: the sheet
- * says so. The reported side never learns who wrote. Phone touch: a screenshot from the gallery,
- * a photo from the camera, "Autre fichier" from the phone's files (a PDF, a picture, a video: the
- * website's `accept` of that button).
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -39,20 +30,11 @@ import {
 
 type Proof = { id: string; name: string; key: string };
 
-/**
- * What a ticket opens on (the website's `openTicket(preset)`): a subject, and the thing it is about.
- * With a subject it starts at question 2; with the thing too, at question 3 (a reported message).
- */
 export interface TicketPreset {
   subject?: string;
   targetType?: string;
   targetId?: string;
-  /** How the thing reads on the slip ("Un message de la commande ORD-…"). */
   targetLabel?: string;
-  /**
-   * The thing's link instead of an id: a public dispute is named by its public page (no claim id
-   * is public), and the server makes the link that dispute.
-   */
   targetUrl?: string;
 }
 
@@ -67,7 +49,6 @@ export function TicketSheet({
   onSent?: () => void;
   preset?: TicketPreset;
 }) {
-  // a fresh ticket each time the sheet opens (closed, the window is gone once it went down)
   return (
     <Presence open={open}>
       <TicketWindow onClose={onClose} onSent={onSent} preset={preset ?? {}} />
@@ -115,7 +96,6 @@ function TicketWindow({
     return () => c.abort();
   }, []);
 
-  // the things met recently, once a subject that points at something is chosen
   useEffect(() => {
     if (!subject) return;
     const c = new AbortController();
@@ -126,7 +106,6 @@ function TicketWindow({
     return () => c.abort();
   }, [subject]);
 
-  // label words in the text, a little after typing stops
   useEffect(() => {
     const value = text.trim();
     const c = new AbortController();
@@ -145,7 +124,6 @@ function TicketWindow({
 
   const subj = ref?.subjects.find((s) => s.code === subject) ?? null;
   const name = (n: unknown) => (n as Record<string, string> | null)?.[locale] ?? "";
-  // what the slip calls the thing: the one picked, or the preset link's own label
   const targetName =
     target?.name || (preset.targetUrl && link === preset.targetUrl ? preset.targetLabel : "") || "";
   const reasonName = name(subj?.reasons.find((r) => r.code === reason)?.name);
@@ -300,7 +278,6 @@ function TicketWindow({
         </View>
       }
     >
-      {/* the slip: four marks fill while she answers */}
       <View style={{ gap: 6 }} testID="ticket-slip">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1 }}>

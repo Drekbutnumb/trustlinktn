@@ -69,7 +69,6 @@ async def test_not_a_store_link(api, signup):
 
 
 async def notified(session, user_id) -> list[tuple[str, str]]:
-    """The owner's notifications about the store: (kind, challenge id)."""
     rows = await session.scalars(
         select(Notification)
         .where(Notification.user_id == uuid.UUID(str(user_id)), Notification.kind.like("store.%"))
@@ -208,7 +207,7 @@ async def test_owner_answers_claims_against_the_store(api, signup, session):
 
     await session.execute(
         update(Claim)
-        .where(Claim.id == uuid.UUID(claim_id))  # UUID: keeps the in-session claim in sync
+        .where(Claim.id == uuid.UUID(claim_id))
         .values(status="awaiting_response", visibility="public")
     )
     await session.commit()
@@ -241,9 +240,9 @@ async def test_verified_store_can_report_buyers(api, signup, session):
 
 async def test_fresh_store_cannot_check_buyers_yet(api, signup, session):
     owner, _ = await signup(OWNER)
-    await verify_by_screenshot(api, signup, session, owner)  # verified just now
+    await verify_by_screenshot(api, signup, session, owner)
     r = await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=owner)
-    assert r.json()["buyer_report"] is None  # needs 7 days of verified ownership
+    assert r.json()["buyer_report"] is None
 
     await session.execute(
         update(OwnershipPeriod).values(started_at=OwnershipPeriod.started_at - timedelta(days=8))
@@ -287,9 +286,6 @@ async def test_unused_codes_expire(api, signup, session):
     assert ch.status == "expired"
 
 
-# ---------- moderator review, audit, store changing hands ----------
-
-
 async def decide(api, mod, challenge_id, decision="approve"):
     return await api.post(
         f"/api/v1/moderation/ownership/{challenge_id}/decision",
@@ -322,8 +318,8 @@ async def test_approval_never_takes_a_valid_store_from_its_owner(api, signup, se
     owner, _ = await signup(OWNER)
     other, _ = await signup(OTHER)
     first = (await start(api, other)).json()["challenge"]
-    await screenshot(api, other, first["id"])  # waiting for a moderator...
-    await verify_by_screenshot(api, signup, session, owner)  # ...owner verified meanwhile
+    await screenshot(api, other, first["id"])
+    await verify_by_screenshot(api, signup, session, owner)
 
     mod = await make_staff(signup, session)
     [item] = (await api.get("/api/v1/moderation/ownership", headers=mod)).json()
@@ -342,7 +338,7 @@ async def test_store_changing_hands_unlinks_previous_owner(api, signup, session)
     await session.execute(update(OwnershipPeriod).values(valid_until=OwnershipPeriod.started_at))
     await session.commit()
 
-    buyer_new, new_id = await signup(OTHER)  # the store was sold
+    buyer_new, new_id = await signup(OTHER)
     await verify_by_screenshot(api, signup, session, buyer_new)
 
     identity = IdentityService(session, get_crypto())

@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * The ending of a store born here (drawing: signup-desktop, "Confirmez votre e-mail"): its
- * verification is the account's e-mail, so the card shows where the link went (masked address,
- * "Renvoyer"), "J'ai ouvert le lien" reads the account again, and once the e-mail is confirmed
- * the store is verified on TrustLinkTN. "Plus tard" and "Continuer vers ma boutique" go to the
- * set-up page.
- */
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -28,14 +21,10 @@ const SECONDARY_CLASS =
   "flex h-[58px] shrink-0 items-center rounded-md border border-line-hi px-[22px] text-[16px] font-bold";
 
 export interface NativeStoreEndingProps {
-  /** The store's name, as the API created it. */
   name: string;
-  /** The account's e-mail (shown masked only). */
   email: string;
-  /** A confirmation link left with the sign-up. */
   emailSent: boolean;
   check: EmailCheck;
-  /** "J'ai ouvert le lien". */
   onCheck: () => void;
 }
 
@@ -58,7 +47,6 @@ export function NativeStoreEnding({
     </bdi>
   );
 
-  // A new link was just sent (or is on its way): no second one from this screen.
   const resendBusy = resendStatus === "sending" || resendStatus === "sent";
 
   let notice: ReactNode = null;
@@ -193,7 +181,6 @@ export function NativeStoreEnding({
   );
 }
 
-/** The order cap from the server's settings (read once; no note until it answers). */
 function useNativeStoreLimits(): NativeStoreLimits | null {
   const [limits, setLimits] = useState<NativeStoreLimits | null>(null);
   useEffect(() => {
@@ -202,9 +189,7 @@ function useNativeStoreLimits(): NativeStoreLimits | null {
       .then((value) => {
         if (live) setLimits(value);
       })
-      .catch(() => {
-        /* the note is left out */
-      });
+      .catch(() => {});
     return () => {
       live = false;
     };

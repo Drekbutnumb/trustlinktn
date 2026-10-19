@@ -17,11 +17,6 @@ import { useListKeys } from "../useListKeys";
 import { useLoad } from "../useLoad";
 import { ModelDetail } from "./ModelDetail";
 
-/**
- * "IA › Modèles": the internal models that learn from moderators' decisions. Each one with its
- * versions and their metrics, a place to try a text, the examples staff taught it; retraining and
- * activating a version are admin decisions (confirmed).
- */
 export function ModelsPart({
   round,
   handoff,
@@ -39,7 +34,6 @@ export function ModelsPart({
   const names = list.map((m) => m.name);
   const id = q.get("id");
   const tab = modelTabOf(q.get("tab"));
-  // desktop: the first model is open when none is named; a phone shows the list first
   const shown = id && names.includes(id) ? id : (names[0] ?? null);
   const [focus, setFocus] = useState<string | null>(null);
   const open = (name: string | null) => {

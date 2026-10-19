@@ -20,7 +20,6 @@ describe("Input", () => {
     expect(input.className).toContain("font-sans");
     expect(input).not.toHaveAttribute("aria-invalid");
 
-    // The wrapper exists so an overlay (the typewriter) can be positioned over the field.
     const wrapper = container.firstElementChild as HTMLElement;
     expect(wrapper).toHaveAttribute("data-slot", "input-wrapper");
     expect(wrapper.className).toContain("relative");
@@ -54,7 +53,6 @@ describe("Input", () => {
     rerender(<Input aria-label="Code" invalid={false} />);
     expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
 
-    // A caller that sets the ARIA attribute itself is respected.
     rerender(<Input aria-label="Code" aria-invalid="true" />);
     expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
   });
@@ -78,10 +76,8 @@ describe("Input", () => {
     const trailing = container.querySelector('[data-slot="input-trailing"]') as HTMLElement;
     expect(leading.contains(screen.getByTestId("lead"))).toBe(true);
     expect(trailing.querySelectorAll('[data-slot="kbd"]')).toHaveLength(2);
-    // Slots never catch the pointer: a click on them reaches the field.
     expect(leading.className).toContain("pointer-events-none");
     expect(trailing.className).toContain("pointer-events-none");
-    // Logical paddings, so the slots swap sides in Arabic.
     expect(input.className).toContain("ps-12");
     expect(input.className).toContain("pe-[92px]");
     expect(leading.className).toContain("start-3.5");

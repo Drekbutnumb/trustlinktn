@@ -1,20 +1,15 @@
-% The cover (no number). Every line sits on the baseline measured on the reference's cover (distances from the
-% top edge of the page, in points), so the two covers match exactly.
 \begin{titlepage}
 \thispagestyle{empty}
-\pagenumbering{Alph}% the cover's own page anchor (no clash with the front matter's roman numbers)
+\pagenumbering{Alph}%
 \begin{tikzpicture}[remember picture,overlay]
   \newcommand{\at}[1]{($(current page.north)+(0,-#1)$)}
-  % the school
   \node[anchor=base] at \at{82.8pt} {\fontsize{14.35}{17}\selectfont Private Higher School of Management of Tunis};
   \node[anchor=base] at \at{100.8pt} {\normalsize Esprit School of Business};
-  % the two logos: the school on the left margin, the host company on the right one
   \node[anchor=north west,inner sep=0] at ($(current page.north west)+(71.5pt,-134.4pt)$)
     {\includegraphics[width=105pt]{logos/esprit}};
   \node[anchor=north east,inner sep=0] at ($(current page.north east)+(-84.3pt,-140pt)$)
     {\IfFileExists{figures/logos/company.png}{\includegraphics[width=115pt]{logos/company}}%
       {\fbox{\parbox[c][30pt][c]{110pt}{\centering\small\placeholder{Company logo}}}}};
-  % the report's kind
   \node[anchor=base] at \at{260.8pt}
     {\fontsize{39.85}{44}\selectfont\bfseries\color{coverred}INTERNSHIP REPORT};
   \draw[line width=0.4pt] ($(current page.north)+(-199pt,-288.7pt)$) -- ++(398pt,0);
@@ -23,12 +18,10 @@
   \node[anchor=base] at \at{348.6pt}
     {\fontsize{17.22}{21}\selectfont\bfseries Business Information Systems Program};
   \draw[line width=0.4pt] ($(current page.north)+(-199pt,-373pt)$) -- ++(398pt,0);
-  % the project
   \node[anchor=base] at \at{428.3pt}
     {\fontsize{14.35}{17}\selectfont\itshape ``Design and Development of TrustLinkTN -- A Cross-Platform Trust};
   \node[anchor=base] at \at{450.5pt}
     {\fontsize{14.35}{17}\selectfont\itshape Verification System for Informal E-Commerce''};
-  % who, when
   \node[anchor=base east] at ($(current page.north)+(4pt,-509.5pt)$) {\textbf{Defended on:}};
   \node[anchor=base west] at ($(current page.north)+(10.7pt,-509.5pt)$) {\placeholder{Month Year}};
   \node[anchor=base east] at ($(current page.north)+(4pt,-545.4pt)$) {\textbf{Prepared by:}};

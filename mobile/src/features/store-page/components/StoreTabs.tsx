@@ -9,7 +9,6 @@ import { InfosTab } from "./tabs/InfosTab";
 import { PostsTab } from "./tabs/PostsTab";
 import { ProductsTab } from "./tabs/ProductsTab";
 
-/** The store's tabs after "Vitrine" (one file each under `tabs/`), each loading its own pages. */
 export function StoreTabs({
   tab,
   page,
@@ -27,14 +26,10 @@ export function StoreTabs({
   q: string;
   onQ: (q: string) => void;
   searchRef: RefObject<TextInput | null>;
-  /** The store's owner, in her own view: "Ajouter un produit", "Écrire", her numbers, her tools. */
   owner: boolean;
-  /** "Modifier": her words edited in place (À propos, retours). */
   editing: boolean;
   layout: Layout;
-  /** A pull to refresh: every list reads its first page again. */
   refreshKey: number;
-  /** The page changed (her words): read it again. */
   onSaved: () => void;
 }) {
   if (tab === "products")

@@ -1,13 +1,3 @@
-"""A product's delivery terms as a reader sees them (section 9c, the product window's
-"Livraison"): the preparation delay, free delivery, exchange, and the store's own delivery and
-pick-up for this product.
-
-The two modes are resolved against the store: a product says `null` (as the store), `true` (this
-product too: only possible while the store has the mode) or `false` (not for this product). A reader
-is told `true` only when the store has the mode now and the product does not say no. The checkout
-offers a delivery mode by the same rule (`modes_for` below).
-"""
-
 import uuid
 from collections.abc import Iterable, Sequence
 from typing import Any
@@ -22,13 +12,11 @@ from app.models.stores import StoreDelivery
 from app.services.catalogue.lookups import lookup_rows
 from app.services.settings import get_setting
 
-OWN, PICKUP = "own", "pickup"  # the delivery modes a product can say no to
-DEFAULT_DELAY = "h24"  # the column default of `products.preparation_code`
+OWN, PICKUP = "own", "pickup"
+DEFAULT_DELAY = "h24"
 
 
 def modes_for(store_modes: Iterable[str], products: Sequence[Product]) -> list[str]:
-    """The store's delivery modes that every one of these products allows: `own` goes unless a
-    product says `own_delivery: false`, `pickup` unless one says `shop_pickup: false`."""
     out = []
     for mode in store_modes:
         if mode == OWN and any(p.own_delivery is False for p in products):
@@ -40,13 +28,10 @@ def modes_for(store_modes: Iterable[str], products: Sequence[Product]) -> list[s
 
 
 def resolve_mode(product_says: bool | None, store_has: bool) -> bool:
-    """One product's answer for one mode: the store has it and the product does not say no."""
     return store_has and product_says is not False
 
 
 def preparation_of(row: Any) -> MarketPreparationOut:
-    """A preparation delay as a reader sees it (`row`: a `PreparationDelay`, or its plain row from
-    `lookups.lookup_rows`)."""
     return MarketPreparationOut(
         code=row.code,
         hours=row.hours,
@@ -57,7 +42,6 @@ def preparation_of(row: Any) -> MarketPreparationOut:
 async def terms_of(
     session: AsyncSession, products: Sequence[Product]
 ) -> dict[uuid.UUID, MarketTermsOut]:
-    """The terms of each product: a fixed number of queries for any number of products."""
     if not products:
         return {}
     delays = {d.code: d for d in await lookup_rows(session, PreparationDelay)}

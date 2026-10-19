@@ -13,12 +13,6 @@ import { ClaimsPill, StatsGrid } from "./parts";
 
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; items: Company[] };
 
-/**
- * Every active delivery company with its published facts (`GET /lookup/carriers`): one pill with
- * the claims against it (reviewed by a moderator, waiting; the same counts as its page), its two
- * delivery rates from confirmed orders, or one line while there is not enough data. In name order:
- * nothing is ranked. One card opens the company (`/delivery?company=<code>`).
- */
 export function CompanyList() {
   const t = useTranslations("delivery");
   const locale = useLocale();
@@ -71,7 +65,7 @@ export function CompanyList() {
     <ul
       aria-label={t("list.label")}
       data-testid="delivery-companies"
-      className="m-0 grid tl-loaded list-none grid-cols-1 gap-3.5 p-0 sm:grid-cols-2 lg:grid-cols-3"
+      className="m-0 grid list-none grid-cols-1 gap-3.5 p-0 tl-loaded sm:grid-cols-2 lg:grid-cols-3"
     >
       {byName(state.items, locale).map((company) => (
         <li key={company.code} className="flex">

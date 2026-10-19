@@ -13,8 +13,6 @@ import { personasResource } from "../api";
 import { DemoBox, type DemoBoxProps } from "../components/DemoBox";
 import { INBOX_POLL_MS, PROBE_RETRY_MS, STORAGE_KEY } from "../data";
 
-// The feature's calls (`../api`): the HTTP side of `@/lib/api/dev.ts` is covered by
-// dev-api.test.ts; here the box's behaviour on each answer.
 const api = vi.hoisted(() => ({
   devPersonas: vi.fn<() => Promise<DevPersona[] | null>>(),
   readInbox: vi.fn<(options: { limit?: number; signal?: AbortSignal }) => Promise<DevMessage[]>>(),
@@ -29,7 +27,6 @@ vi.mock("../api", async () => {
   };
 });
 
-// The i18n router pushes through Next's; outside the app router we watch the calls.
 const router = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
@@ -75,7 +72,6 @@ const sms = (text: string, at = "2026-09-30T10:00:00Z", to = PHONE): DevMessage 
 const apiError = (status: number, code: string) =>
   new ApiError({ status, code, message: `msg ${code}` });
 
-/** The backend with its demo tools on: the personas answer, the inbox holds `inbox`. */
 function serve(inbox: DevMessage[] = []) {
   api.devPersonas.mockResolvedValue(PERSONAS);
   api.readInbox.mockImplementation(async () => inbox);
@@ -102,7 +98,6 @@ function renderBox(props: Partial<DemoBoxProps> = {}, locale: "fr" | "ar" = "fr"
 beforeEach(() => {
   personasResource.reset();
   window.localStorage.clear();
-  // most tests read the open card: a viewer who opened it once (a first visit starts folded)
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ open: true, corner: "bs" }));
   api.devPersonas.mockReset();
   api.readInbox.mockReset();
@@ -132,7 +127,6 @@ describe("DemoBox: only with the backend's demo tools", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(container.firstElementChild).toBeEmptyDOMElement();
 
-    // The backend was still starting: the probe is tried again and the box appears.
     api.devPersonas.mockResolvedValue(PERSONAS);
     await act(() => vi.advanceTimersByTimeAsync(PROBE_RETRY_MS));
     expect(screen.getByRole("complementary", { name: "Outils de démo" })).toBeInTheDocument();
@@ -150,7 +144,6 @@ describe("DemoBox: only with the backend's demo tools", () => {
     expect(within(card).getByRole("button", { name: /Déplacer la démo/ })).toBeInTheDocument();
     const fold = within(card).getByRole("button", { name: "Replier la démo" });
     expect(fold).toHaveAttribute("aria-expanded", "true");
-    // No "Tester les erreurs" switches: real errors come from the real API.
     expect(within(card).queryByText(/Tester les erreurs/)).toBeNull();
   });
 });
@@ -262,7 +255,6 @@ describe("DemoBox: last SMS", () => {
   });
 });
 
-/** The persona list is folded by default: open it, return its group. */
 async function openPersonas() {
   fireEvent.click(await screen.findByRole("button", { name: /Se connecter en tant que/ }));
   return screen.getByRole("group", { name: /Se connecter en tant que/ });
@@ -294,7 +286,6 @@ describe("DemoBox: reset and personas", () => {
     const group = await openPersonas();
     fireEvent.click(within(group).getByRole("button", { name: "Amira" }));
 
-    // While the call runs: the chip is busy and the others wait.
     expect(api.loginAs).toHaveBeenCalledWith("buyer_amira");
     expect(within(group).getByRole("button", { name: "Amira" })).toHaveAttribute(
       "aria-busy",
@@ -406,7 +397,6 @@ describe("DemoBox: drag and corners", () => {
     fireEvent.keyDown(within(arCard).getByRole("button", { name: /نقل العرض التجريبي/ }), {
       key: "ArrowLeft",
     });
-    // Bottom start is bottom-right in Arabic: left is the inline end.
     expect(arCard).toHaveAttribute("data-corner", "be");
   });
 

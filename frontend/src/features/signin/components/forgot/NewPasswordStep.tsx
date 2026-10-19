@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * Step 3 of "Mot de passe oublié" (drawing: "Un nouveau mot de passe"): the new password with
- * its padlock and eye toggle, the strength bar, the three rules and "Enregistrer et me connecter"
- * (`POST /auth/password/reset`). A password the server refuses shows its reason under the
- * field; the CTA looks disabled until every local rule passes.
- */
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState, type FormEvent } from "react";
 
@@ -18,9 +12,7 @@ import { ErrorLine } from "../sms/ErrorLine";
 import styles from "../sms-forgot.module.css";
 
 export interface NewPasswordStepProps {
-  /** National digits of the account's number (rules; the password manager's username). */
   phone: string;
-  /** E.164 of the same number. */
   e164: string;
   saving: boolean;
   error: string | null;
@@ -57,7 +49,6 @@ export function NewPasswordStep({
 
   return (
     <form noValidate onSubmit={submit} className="flex tl-up flex-col gap-3">
-      {/* The account's number, for the password manager that saves the new password. */}
       <input
         type="text"
         autoComplete="username"
@@ -81,7 +72,6 @@ export function NewPasswordStep({
           id={inputId}
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
-          // Arrives right after the code was accepted: ready to type.
           autoFocus
           placeholder={t("passwordPlaceholder")}
           value={password}
@@ -102,7 +92,6 @@ export function NewPasswordStep({
           aria-label={showPassword ? tp("hide") : tp("show")}
           aria-pressed={showPassword}
           data-slot="password-toggle"
-          // Keep the caret in the field when the eye is clicked.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setShowPassword((shown) => !shown)}
           className="absolute end-[3px] top-[3px] flex size-11 items-center justify-center rounded-sm border-0 bg-transparent text-muted"

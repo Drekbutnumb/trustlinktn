@@ -1,5 +1,3 @@
-// Scene 13: Ma boutique (demo-script steps 40, 43, 44 and 45), as chic_owner: Aujourd'hui, Analyse, Marché, Stock.
-// The stock reception for the beige XL tells the readers who wait for it (one real change, as in the script).
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {

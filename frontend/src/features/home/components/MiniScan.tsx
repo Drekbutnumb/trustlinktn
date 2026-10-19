@@ -9,18 +9,12 @@ import { Icon } from "@/components/ui";
 
 import litiges from "../litiges.module.css";
 
-/** Puts text into the hub's own field as if typed (the hub keeps its state, nothing is copied). */
 function fill(input: HTMLInputElement, value: string): void {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
   setter?.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/**
- * The scan box follows the feed (drawing: "once the big one is out of sight, a small one stays at
- * the top of the feed"): the hub's words (or its invitation), "Coller", back to the top. A click
- * brings the big box back and puts the cursor in it; nothing is checked from the small one.
- */
 export function MiniScan({ hub }: { hub: RefObject<HTMLElement | null> }) {
   const t = useTranslations("home.mini");
   const reduced = usePrefersReducedMotion();
@@ -31,7 +25,6 @@ export function MiniScan({ hub }: { hub: RefObject<HTMLElement | null> }) {
     const box = hub.current;
     if (!box || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) =>
-      // out of sight above the screen (scrolled past), not below it
       setStuck(!entry.isIntersecting && entry.boundingClientRect.bottom < 0),
     );
     observer.observe(box);

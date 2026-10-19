@@ -1,13 +1,3 @@
-"""Evidence upload: the client uploads straight to storage with a presigned URL.
-
-1. create_upload: validate kind/type/size, create a `pending_upload` row, return a URL.
-2. complete: copy the object to a key no upload URL can write (so the bytes can't be
-   swapped later), check its size, that the file really is the declared type (magic
-   bytes, not the client's word), compute sha256 server-side, flag if the same file
-   was already submitted by someone else.
-3. an outbox job hands it to the worker (metadata, fingerprint, blur suggestions).
-"""
-
 import asyncio
 import contextlib
 import hashlib
@@ -26,7 +16,6 @@ from app.models.claims import Evidence, EvidenceKind
 from app.models.system import OutboxJob
 from app.services.settings import get_setting
 
-# mime -> (size setting, magic-bytes check)
 ALLOWED_MIME = {
     "image/jpeg": "evidence_max_image_mb",
     "image/png": "evidence_max_image_mb",
@@ -34,14 +23,12 @@ ALLOWED_MIME = {
     "image/heic": "evidence_max_image_mb",
     "video/mp4": "evidence_max_video_mb",
     "video/quicktime": "evidence_max_video_mb",
-    # what a browser's camera recorder writes (Chrome, Firefox: WebM; Safari: MP4)
     "video/webm": "evidence_max_video_mb",
     "application/pdf": "evidence_max_pdf_mb",
 }
 
 
 def sniff_matches(mime: str, head: bytes) -> bool:
-    """Does the file start like the type it claims to be?"""
     match mime:
         case "image/jpeg":
             return head.startswith(b"\xff\xd8\xff")
@@ -54,7 +41,7 @@ def sniff_matches(mime: str, head: bytes) -> bool:
         case "image/heic" | "video/mp4" | "video/quicktime":
             return head[4:8] == b"ftyp"
         case "video/webm":
-            return head.startswith(b"\x1a\x45\xdf\xa3")  # the EBML header (Matroska / WebM)
+            return head.startswith(b"\x1a\x45\xdf\xa3")
     return False
 
 
@@ -126,8 +113,6 @@ class EvidenceService:
         if ev.status != "pending_upload":
             raise AppError("evidence was rejected", code="evidence_rejected")
 
-        # Freeze the bytes: copy them to a key no upload URL points to, and only ever
-        # read that copy (the presigned PUT stays valid a while after this call).
         raw_key, frozen_key = ev.storage_key, f"evidence/{ev.id}"
         try:
             await asyncio.to_thread(
@@ -150,7 +135,7 @@ class EvidenceService:
                 "file content doesn't match its type", code="invalid_file_type"
             )
 
-        ev.storage_key = frozen_key  # allowed while the row is still pending_upload
+        ev.storage_key = frozen_key
         ev.sha256 = digest
         ev.duplicate_of_id = await self.s.scalar(
             select(Evidence.id)
@@ -164,7 +149,6 @@ class EvidenceService:
         )
         ev.status = "uploaded"
         ev.uploaded_at = datetime.now(UTC)
-        # Metadata, fingerprint, blur suggestions: in the worker, same transaction.
         self.s.add(OutboxJob(job_type="evidence.uploaded", payload={"evidence_id": str(ev.id)}))
         await self.s.flush()
         await asyncio.to_thread(self._discard, raw_key)
@@ -172,7 +156,6 @@ class EvidenceService:
 
     def _discard(self, *keys: str) -> None:
         for key in keys:
-            # A stray object is harmless; never fail the request for it.
             with contextlib.suppress(ClientError):
                 self.s3.delete_object(Bucket=self.bucket, Key=key)
 

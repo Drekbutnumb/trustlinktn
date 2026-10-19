@@ -1,12 +1,3 @@
-"""Text similarity over claims and community posts (TF-IDF cosine, in memory).
-
-The index of a kind is rebuilt only when its content changed (count + newest creation /
-edit time), in a thread; searching it is one sparse product (~1 ms for thousands of
-items). Texts are normalized (derja.py) so Arabizi, Arabic script and French spellings
-of the same words meet. Used for "similar claims" (moderators), the price fact of store
-posts (similar store posts) and duplicates.
-"""
-
 import asyncio
 import uuid
 from dataclasses import dataclass, field
@@ -34,7 +25,7 @@ class _Index:
     titles: list[str]
     metas: list[dict[str, Any]]
     vectorizer: Any = None
-    matrix: Any = None  # L2-normalized rows: cosine = dot product
+    matrix: Any = None
     kinds: np.ndarray = field(default_factory=lambda: np.array([], dtype=object))
 
 
@@ -90,7 +81,6 @@ async def _signature(session: AsyncSession, kind: str, cap: int) -> tuple:
 async def _rows(
     session: AsyncSession, kind: str, cap: int
 ) -> list[tuple[uuid.UUID, str, str, dict]]:
-    """(id, title, full text, meta), newest first."""
     if kind == "posts":
         result = await session.execute(
             select(
@@ -171,7 +161,7 @@ def _build(signature: tuple, rows: list[tuple[uuid.UUID, str, str, dict]]) -> _I
         try:
             index.matrix = _l2(vec.fit_transform(texts).tocsr())
             index.vectorizer = vec
-        except ValueError:  # empty vocabulary
+        except ValueError:
             index.matrix = None
     index.kinds = np.array([m.get("post_kind") for m in index.metas], dtype=object)
     return index
@@ -235,5 +225,4 @@ async def search(
 
 
 def reset() -> None:
-    """Tests: forget the indexes."""
     _indexes.clear()

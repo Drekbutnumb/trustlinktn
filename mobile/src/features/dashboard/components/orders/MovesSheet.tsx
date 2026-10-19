@@ -19,13 +19,6 @@ import {
 import { DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../../orders/data";
 import { PillRow } from "../parts";
 
-/**
- * "⋯" on a card: every move the store may make on this order now, from the order's own rules (the
- * server's `actions`), with the words and reasons of the order page (`orders.todo`): confirm or
- * decline (why), ship with the tracking number (only what a carrier takes: a pickup or the store's
- * own delivery is handed over, as on the website's order page) or hand it over, cancel (why),
- * delivered, came back (why), refused at the door, not picked up, how it went.
- */
 export function MovesSheet({
   order,
   onClose,

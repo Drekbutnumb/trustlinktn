@@ -1,8 +1,3 @@
-/**
- * The kit's pure rules (components/ui/rules.ts): which icons mirror in Arabic, the 44 px tap
- * target, the space under a screen's footer, the scroll that shows a focused field above the
- * keyboard, and the tier chip's ink token (which must exist in both themes).
- */
 import { describe, expect, it } from "@jest/globals";
 
 import {
@@ -45,10 +40,10 @@ describe("mirrorsInRtl", () => {
 describe("hitSlopFor", () => {
   it("grows a small control to the 44 px tap target, top and bottom", () => {
     expect(TAP_TARGET).toBe(44);
-    expect(hitSlopFor(34)).toEqual({ top: 5, bottom: 5 }); // Button sm
-    expect(hitSlopFor(42)).toEqual({ top: 1, bottom: 1 }); // Button md
-    expect(hitSlopFor(32)).toEqual({ top: 6, bottom: 6 }); // Segmented option
-    expect(hitSlopFor(36)).toEqual({ top: 4, bottom: 4 }); // a section of "Ma boutique"
+    expect(hitSlopFor(34)).toEqual({ top: 5, bottom: 5 });
+    expect(hitSlopFor(42)).toEqual({ top: 1, bottom: 1 });
+    expect(hitSlopFor(32)).toEqual({ top: 6, bottom: 6 });
+    expect(hitSlopFor(36)).toEqual({ top: 4, bottom: 4 });
   });
 
   it("grows the width too when it is given (the sheet's X, the search clear)", () => {
@@ -76,8 +71,8 @@ describe("footerInset", () => {
 
   it("keeps a pushed screen's footer above the home indicator / navigation bar", () => {
     expect(footerInset(base)).toBe(34);
-    expect(footerInset({ ...base, bottomInset: 48 })).toBe(48); // 3-button Android
-    expect(footerInset({ ...base, tabBarHeight: 0 })).toBe(34); // a hidden tab bar
+    expect(footerInset({ ...base, bottomInset: 48 })).toBe(48);
+    expect(footerInset({ ...base, tabBarHeight: 0 })).toBe(34);
   });
 
   it("adds nothing when the screen already keeps clear of the bottom", () => {
@@ -94,7 +89,6 @@ describe("footerInset", () => {
     expect(footerInset({ ...base, edges: ["top", "bottom"], tabBarHeight: 60, raise: 28 })).toBe(
       28,
     );
-    // no tab bar under the screen (a pushed screen, the hidden bar of Réclamer): the raise is moot
     expect(footerInset({ ...base, tabBarHeight: 0, raise: 28 })).toBe(34);
   });
 
@@ -109,15 +103,14 @@ describe("footerInset", () => {
 });
 
 describe("fieldScrollTarget", () => {
-  const view = { offset: 100, height: 400 }; // shows 100..500 of the content
+  const view = { offset: 100, height: 400 };
 
   it("leaves a field that already shows whole", () => {
     expect(fieldScrollTarget({ y: 200, height: 46 }, view)).toBeNull();
-    expect(fieldScrollTarget({ y: 438, height: 46 }, view)).toBeNull(); // 438 + 46 + 16 = 500
+    expect(fieldScrollTarget({ y: 438, height: 46 }, view)).toBeNull();
   });
 
   it("scrolls a field under the keyboard up to just above it, with a margin", () => {
-    // bottom 600 + 46 + 16 = 662 -> offset 262 shows 262..662
     expect(fieldScrollTarget({ y: 600, height: 46 }, view)).toBe(262);
     expect(fieldScrollTarget({ y: 600, height: 46 }, view, 0)).toBe(246);
   });
@@ -140,7 +133,7 @@ describe("tierInkToken", () => {
     for (const look of Object.values(TIER_LOOK)) {
       const token = tierInkToken(look.ink);
       expect(dark.colors[token]).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(light.colors[token]).toBe(dark.colors[token]); // the tier fills are theme-free too
+      expect(light.colors[token]).toBe(dark.colors[token]);
     }
   });
 

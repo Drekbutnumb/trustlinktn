@@ -20,12 +20,6 @@ import {
 import { BIO_MAX, NICK_MAX, TINTS, type Tint } from "../web/data";
 import { cleanNick, nickChangeOpen, tintOf } from "../web/rules";
 
-/**
- * "Modifier le profil" (the website's edit box, as a sheet): her nickname (changed once every 30
- * days, its own button), one line about her and her colour. The line and the colour save by
- * themselves, as on the website: the colour on a tap, the line when she leaves the field or closes
- * the sheet. The screen mounts it afresh (a new `key`) each time it opens.
- */
 export function EditSheet({
   open,
   onClose,
@@ -37,7 +31,6 @@ export function EditSheet({
   onClose: () => void;
   mine: MyProfile | null;
   onSaved: (m: MyProfile) => void;
-  /** Her nickname now (her profile's address). */
   nickname: string;
 }) {
   const t = useTranslations("profile");
@@ -154,11 +147,6 @@ export function EditSheet({
   );
 }
 
-/**
- * "PSEUDO" (drawing profile-desktop, edit view): her public, unique name, the sign-up's rules,
- * checked as she types (`GET /auth/nickname-available`), changed once every 30 days (the
- * settings' change: `PATCH /me/settings`). Her profile then lives at its new address.
- */
 function NickField({ current, onRenamed }: { current: string; onRenamed: () => void }) {
   const t = useTranslations("profile.nick");
   const format = useFormatter();
@@ -182,7 +170,6 @@ function NickField({ current, onRenamed }: { current: string; onRenamed: () => v
   }, []);
 
   const state = nickStateOf(draft, current, checked);
-  // ask the server only for a draft its own rules let through, a little after typing stops
   const ask = state === "checking";
   useEffect(() => {
     if (!ask) return;
@@ -292,7 +279,6 @@ function NickField({ current, onRenamed }: { current: string; onRenamed: () => v
   );
 }
 
-/** One of the six colours: a round swatch (44 px to tap), ringed when chosen. */
 function TintDot({
   tint,
   on,

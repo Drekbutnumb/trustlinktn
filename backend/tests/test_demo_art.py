@@ -1,7 +1,3 @@
-"""The demo's pictures made from its real photos (app/demo/art.py) and the live claim's files
-(app/demo/live_claim.py): copies stay the same photo for the reverse-image check, the live files
-are pictures of their own."""
-
 import io
 from datetime import date
 
@@ -21,7 +17,6 @@ def _hash(data: bytes) -> int:
 
 
 def test_copies_of_chics_photos_are_still_its_photos():
-    # BestDeals' copies and Promo Nabeul's repost must match Chic Store's registered originals
     for i in range(len(CHIC_ORIGINALS)):
         original = chic_original(i)
         for copy in (art.copied(original), art.reposted(original)):
@@ -47,12 +42,10 @@ def test_the_live_files_are_pictures_of_their_own():
     assert [f.kind for f in files] == ["chat_screenshot", "payment_receipt"]
     chat, paid = (f.data for f in files)
     sizes = {Image.open(io.BytesIO(d)).size for d in (chat, paid)}
-    assert len(sizes) == 2  # never "two versions of the same picture"
+    assert len(sizes) == 2
     assert hamming64(_hash(chat), _hash(paid)) > MATCH
-    # nor close to a drawn paper receipt of the seed
     receipt = art.receipt_photo("D17", f"{PRICE}.000", "D17-00001")
     assert hamming64(_hash(paid), _hash(receipt)) > MATCH
-    # the payment went through a photo editor: a sign the checks note, not a proof
     meta = extract_metadata(Image.open(io.BytesIO(paid)))
     assert "snapseed" in str(meta.get("exif", {}).get("Software", "")).lower()
-    assert AMOUNT == PRICE + 7  # typed: the order with its delivery, shown in no file
+    assert AMOUNT == PRICE + 7

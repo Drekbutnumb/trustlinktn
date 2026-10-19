@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * "Régler gouvernorat par gouvernorat": the 24 governorates, each with its switch (served or
- * not) and its fee in DT (the row of the drawing dashboard-desktop "Zones et frais": switch,
- * name, fee, "DT"). A fee is kept while it is typed and goes up when the field is left (or on
- * Enter); a field left empty or with something that is not a price goes back to the last fee, so
- * a served governorate always has one (server `fee_required`).
- */
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 

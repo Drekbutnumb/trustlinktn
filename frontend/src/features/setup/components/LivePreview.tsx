@@ -17,14 +17,12 @@ export interface LivePreviewProps {
   delivery: DeliveryDraft;
   name: string;
   done: number;
-  /** The step open on the left: its part of the page lights up. */
   openStep: StepKey | null;
   opening: boolean;
   openError: string | null;
   onOpen: () => void;
 }
 
-/** A fee as written on the page: "7", "7,5" (no trailing zeros). */
 function feeNumber(value: number | string | null | undefined, locale: string): string {
   const n = Number(value);
   if (value === null || value === undefined || Number.isNaN(n)) return "";
@@ -33,12 +31,6 @@ function feeNumber(value: number | string | null | undefined, locale: string): s
   }).format(n);
 }
 
-/**
- * The right column while the store gets ready (drawing start-desktop, stage 2): the shop front
- * whose shutter rises step by step, a live copy of the store's public page built from what the
- * owner types (empty parts stay as grey lines), and "Lever le rideau", off until the four steps
- * are done.
- */
 export function LivePreview({
   store,
   reference,
@@ -61,7 +53,6 @@ export function LivePreview({
   const tagline = details.tagline.trim();
   const place = details.has_shop ? details.shop_address.trim() : "";
   const hours = hoursPresetOf(details.shop_hours);
-  // drawing: "the address · the opening hours"
   const placeLine = hours ? `${place} · ${tHours(hours)}` : place;
 
   const shipsFrom = reference.governorates.find((g) => g.code === delivery.ships_from);
@@ -101,7 +92,6 @@ export function LivePreview({
         </div>
         <div className={styles.cover} />
 
-        {/* 1 · l'enseigne */}
         <div className={styles.part} data-lit={openStep === "identity"}>
           <div className="-mt-[30px] flex items-center gap-2.5">
             <span
@@ -166,7 +156,6 @@ export function LivePreview({
           ) : null}
         </div>
 
-        {/* 2 · la livraison */}
         <div className={styles.part} data-lit={openStep === "delivery"}>
           {stepDone("delivery") ? (
             <div className={cn(styles.rise, "flex items-center gap-[9px]")}>
@@ -188,7 +177,6 @@ export function LivePreview({
           )}
         </div>
 
-        {/* 3 · les retours */}
         <div className={styles.part} data-lit={openStep === "returns"}>
           {stepDone("returns") ? (
             <span className={cn(styles.stamp, styles.rise)}>
@@ -202,7 +190,6 @@ export function LivePreview({
           )}
         </div>
 
-        {/* 4 · un premier produit (the product window comes with the catalogue) */}
         <div className={styles.part} data-lit={openStep === "first_product"}>
           <div className={styles.ghostRow} aria-hidden="true">
             <span className={styles.ghostShot}>

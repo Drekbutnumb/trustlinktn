@@ -8,7 +8,6 @@ import { REVEAL_DURATION, REVEAL_EASE, REVEAL_STEP, REVEAL_Y } from "../timing";
 import { stubInView, stubReducedMotion } from "./helpers";
 
 beforeEach(() => {
-  // Off screen unless a test says otherwise.
   stubInView(false);
 });
 
@@ -18,7 +17,6 @@ afterEach(() => {
 });
 
 const hidden = (element: HTMLElement) => element.style.opacity === "0";
-/** Final state without motion: no inline opacity or transform was ever written. */
 const untouched = (element: HTMLElement) =>
   element.style.opacity === "" && element.style.transform === "";
 

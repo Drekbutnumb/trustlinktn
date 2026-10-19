@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * "Vous êtes": the two account-type cards of step 3 (Acheteur / Boutique). A radio group:
- * one tab stop, arrows switch, the picked card gets the neutral selected look of the drawing
- * (2px text-coloured border, panel2, shadow; never red) and the filled radio dot.
- */
 import { useTranslations } from "next-intl";
 import { useRef, type KeyboardEvent } from "react";
 
@@ -19,7 +14,6 @@ interface AccountTypeOption {
   icon: IconName;
 }
 
-/** The cards, in order (strings under `signup.profile.accountType.<id>`). */
 export const ACCOUNT_TYPES: readonly AccountTypeOption[] = [
   { id: "buyer", icon: "bag" },
   { id: "store", icon: "store" },
@@ -66,7 +60,6 @@ export function ChoiceCards({ value, onChange }: ChoiceCardsProps) {
             className={cn(
               "flex items-start gap-3 rounded-strip text-start font-sans text-text",
               "transition-[border-color,background-color,box-shadow] duration-normal ease-[ease]",
-              // 2px border when picked: 1px less padding so the content does not move.
               selected
                 ? "border-2 border-text bg-panel2 p-[15px] shadow-md"
                 : "border border-line bg-transparent p-4 hover:border-line-hi",

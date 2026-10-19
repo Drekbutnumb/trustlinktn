@@ -27,17 +27,9 @@ import { useErrorText } from "./parts";
 const KICKER = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] uppercase";
 const CHIP =
   "inline-flex h-6 items-center rounded-xs border border-line px-2 text-[11.5px] font-bold whitespace-nowrap";
-/** How often, and how many times, a running page check is read again. */
 const POLL_MS = 2500;
 const POLL_MAX = 12;
 
-/**
- * "Vérification de la boutique" (drawing settings-desktop, shop section; kept by TrustLinkTN): the
- * pages whose ownership the account proved (GET /stores/mine), each with how long it stays
- * verified ("Vérifiée jusqu'au …", "Revérifier" near the end or once it lapsed); the pages being
- * proved, or refused (with "Faire appel"); and "Ajouter un compte", which runs the same proof: a
- * code to put on the page, then "Vérifier maintenant".
- */
 export function StoreAccounts() {
   const t = useTranslations("settings.accounts");
   const format = useFormatter();
@@ -263,11 +255,6 @@ export function StoreAccounts() {
   );
 }
 
-/**
- * One proof running: the code to put on the page, "Vérifier maintenant" (a job reads the page; the
- * answer is read again until it comes), and when the platform hides the page, a screenshot of the
- * bio for a moderator.
- */
 function OwnershipFlow({
   challenge: first,
   name,

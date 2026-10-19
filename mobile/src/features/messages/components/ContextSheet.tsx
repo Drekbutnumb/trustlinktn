@@ -1,9 +1,3 @@
-/**
- * The website's context column, as a sheet (drawing `.ms-ctx`): the order slip or the product, the
- * other side's facts, who sees what. A buyer sees the store's tag and facts; a store sees the buyer's
- * record only inside a confirmed order (logged), and the buyer's phone and address masked until
- * "Afficher" (each display logged, and shown to the buyer). A question stays anonymous.
- */
 import { router, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Linking, View } from "react-native";
@@ -159,7 +153,6 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
           <Perf inset={16} notch="paper" />
           <Label tone="faint">{t("ctx.contactK")}</Label>
           <View style={{ height: 6 }} />
-          {/* "+216 23 510 102", grouped like the order page's, left to right in Arabic too */}
           <Kv
             k={t("ctx.phone")}
             v={contactPhone(contact?.phone)}
@@ -231,7 +224,6 @@ function OrderSlip({ conv, go }: { conv: Conv; go: (href: string) => void }) {
           block
           variant="subtle"
           label={t("composer.openDispute")}
-          // from the order's box: the claim window reads this order and fills the claim in
           onPress={() => go(disputeFrom(conv))}
         />
       </View>
@@ -243,7 +235,6 @@ function ProductCard({ conv, go }: { conv: Conv; go: (href: string) => void }) {
   const t = useTranslations("messages");
   const locale = useLocale();
   const p = conv.product!;
-  // the store's sheet, or the buyer's "Commander" / "Voir le produit" (the phone's product page)
   const links = productLinks(p, conv.side === "store");
   return (
     <Box testID="conversation-product">
@@ -430,7 +421,6 @@ function Party({ conv, go }: { conv: Conv; go: (href: string) => void }) {
   );
 }
 
-/** "Qui voit quoi" (drawing: the foot of the context column). */
 function Rules({ side }: { side: "buyer" | "store" }) {
   const t = useTranslations("messages");
   return (

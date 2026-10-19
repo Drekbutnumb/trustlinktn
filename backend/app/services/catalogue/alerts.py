@@ -1,19 +1,3 @@
-"""Alerts, "me prévenir quand il revient" (CAT-9): a reader waits for a sold-out product, or for one
-size or colour of it, and is told once when it is back.
-
-- The alert is the reader's own: `PUT /market/products/{id}/alert {options}` (one option as
-  `{"size_clothes": "xl"}`, or null for any), `DELETE` takes it back. An alert only makes sense for
-  what is sold out now (`409 in_stock` otherwise); a reader keeps at most `product_alerts_max`
-  alerts; a store does not wait for its own product.
-- When the store's stock of a cell goes from 0 to something, the catalogue writes the outbox job
-  `product.back_in_stock {product_id, options}` (in the same transaction as the stock); its handler
-  (`notify_back_in_stock`) tells every live alert that matches (`product.back_in_stock`, payload
-  `product_id` and the `options` of the cell that came back) and sets `notified_at`, so nobody is
-  told twice.
-- The store sees how many readers wait for each option, never who (`counts_for_store`): buyers are
-  never listed or ranked.
-"""
-
 import uuid
 from collections import Counter
 from datetime import UTC, datetime
@@ -40,14 +24,12 @@ KIND_BACK_IN_STOCK = "product.back_in_stock"
 
 
 def clean_options(options: dict[str, Any] | None) -> dict[str, str] | None:
-    """The options of an alert as stored: text pairs, or None for "any" (an empty set is "any")."""
     if not options:
         return None
     return {str(k): str(v) for k, v in options.items()}
 
 
 def matches(wanted: dict[str, str] | None, cell: dict[str, Any] | None) -> bool:
-    """An alert on `wanted` (None = any) is about this cell when every pair it names is its own."""
     if not wanted:
         return True
     return all((cell or {}).get(axis) == code for axis, code in wanted.items())
@@ -80,7 +62,6 @@ class AlertService:
     async def put(
         self, user: User, product_id: uuid.UUID, options: dict[str, Any] | None
     ) -> MarketAlertsOut:
-        """Waits for this product (or one option of it) to come back. Idempotent."""
         product = await get_public_product(self.s, product_id)
         if await owns_store(self.s, user, product.profile_id):
             raise ConflictError("this is your own product", code="own_product")
@@ -120,8 +101,6 @@ class AlertService:
     async def remove(
         self, user: User, product_id: uuid.UUID, options: dict[str, Any] | None = None
     ) -> MarketAlertsOut:
-        """Stops waiting: the one alert on these options, or every alert of the reader on the
-        product when no options are given. Idempotent (a product no longer shown can be left)."""
         wanted = clean_options(options)
         rows = await self.s.scalars(
             select(ProductAlert).where(
@@ -135,10 +114,7 @@ class AlertService:
         await self.s.flush()
         return await self.mine(user, product_id)
 
-    # ---------- the store ----------
-
     async def counts_for_store(self, user: User, product_id: uuid.UUID) -> MarketAlertCountsOut:
-        """How many readers wait for each option of the store's own product: counts only."""
         product = await self.s.get(Product, product_id)
         if (
             product is None
@@ -162,14 +138,9 @@ class AlertService:
             by_options=[MarketAlertCountOut(options=by_key[k], count=n) for k, n in ordered],
         )
 
-    # ---------- the worker ----------
-
     async def notify_back_in_stock(
         self, product_id: uuid.UUID, options: dict[str, Any] | None
     ) -> int:
-        """Outbox job `product.back_in_stock`: tells the readers whose alert matches the cell that
-        came back (an alert on the whole product matches any cell), once each. A product the
-        Marché does not show now tells nobody (the alerts keep waiting). How many were told."""
         product = await self.s.get(Product, product_id)
         if product is None:
             return 0

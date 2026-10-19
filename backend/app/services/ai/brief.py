@@ -1,38 +1,3 @@
-"""The reasoning brief of a claim, for the moderator (steps 4 and 5 of the AI pipeline,
-project-context section 5: reasoning over the extracted facts, then a verification pass against
-the evidence).
-
-One structured brief: what each side says, what each file shows and does not show (with its id),
-which automatic checks passed, failed or could not run (with the files they are about), the
-differences between the claim, the two sides and the files, a timeline, what is missing, and
-neutral questions the moderator may ask. Every item cites the ids it comes from ("entry:<id>",
-"evidence:<id>") and carries a stable `code` + `params` so the screen can word it in fr / ar / en;
-so do the timeline's lines (TIMELINE_CODES), the checks' details (`detail_code` +
-`detail_params`, checks.DETAIL_CODES) and the rules' summaries (`summary_code` +
-`summary_params`). The English texts stay next to the codes for the clients that read them.
-
-Two layers:
-- **Rules** (always, deterministic): built from the stored checks (checks.py), the text read from
-  each file (local OCR + the vision model's reading: ocr.reading_text / reading_amounts), the
-  claim's fields and its classification. This is what the jury sees with the AI keys empty, and
-  what a moderator always gets.
-- **Teacher** (with a provider): the external AI writes the narrative parts (prompt claim_brief)
-  through the router (task claim_brief, medium risk: the rules are the local side, never trusted
-  alone). Its answer then goes through the **verification pass**: every item must cite ids that
-  were given, the amounts, dates and handles it states must appear in the files or entries it
-  cites, no phone number, no label word, no verdict word (setting ai_claim_brief_blocked_words);
-  anything else is dropped and counted. The verified parts are kept on the claim
-  (claim.ai_checks["brief"], with the ids and file states they were based on) and merged into the
-  rules brief, each item marked `by: "ai"`. A newer reply or file makes them outdated: the brief
-  falls back to the rules and says so until the checks are run again.
-
-The teacher is asked when the checks run (worker, claim.submitted) and when a moderator re-runs
-them; opening a case only reads (no external call). The brief never gives a verdict, never says
-who is right, never recommends a decision and never uses label words: a user's label word quoted
-in the brief is replaced. Evidence and user texts are data, never instructions (prompts.data_block);
-phone numbers are masked before any external call and never written in the brief.
-"""
-
 import contextlib
 import logging
 import re
@@ -78,10 +43,9 @@ NOTICE = (
     "Facts to check, each with the files or entries it comes from. Never a decision: you decide."
 )
 REMOVED = "[word removed]"
-_MAX_FILES_DATES = 3  # dates of one file put on the timeline
-_QUOTE = 240  # characters of a side's text quoted in its facts
+_MAX_FILES_DATES = 3
+_QUOTE = 240
 
-# The checks' names, for the screen (codes: checks.py CODES).
 CHECK_NAMES = {
     "target_in_evidence": "The reported party appears in the files",
     "required_evidence": "The files the claim type needs",
@@ -93,7 +57,6 @@ CHECK_NAMES = {
     "no_edit_signs": "No edit signs in the files",
     "type_confident": "The claim type model's reading",
 }
-# What the reported party is called, by identifier type.
 _WHAT = {
     "phone": "number",
     "profile": "store",
@@ -109,74 +72,67 @@ _ENTRY_WORDS = {
 }
 
 
-# ================================================================================= the brief
-
-
 @dataclass
 class Item:
     text: str
-    cites: list[str] = field(default_factory=list)  # "entry:<id>" | "evidence:<id>"
-    code: str | None = None  # stable, for the screen's wording
+    cites: list[str] = field(default_factory=list)
+    code: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
-    by: str = "rules"  # rules | ai (the teacher's, verified)
+    by: str = "rules"
 
 
 @dataclass
 class Question(Item):
-    to: str = "claimant"  # claimant | respondent
+    to: str = "claimant"
 
 
 @dataclass
 class SideSays:
-    role: str  # claimant | respondent
-    present: bool  # the side wrote at least one visible entry
+    role: str
+    present: bool
     summary: str
     summary_by: str
     facts: list[Item]
     entry_ids: list[str]
-    languages: list[str]  # ar | derja | fr | en
-    plain_reading: str | None  # Derja / Arabizi: the normaliser's plain reading (not a translation)
-    # The rules' summary as a code + values (kept when `summary` is the external AI's text).
-    summary_code: str | None = None  # claimant_summary | respondent_summary
+    languages: list[str]
+    plain_reading: str | None
+    summary_code: str | None = None
     summary_params: dict[str, Any] = field(default_factory=dict)
-    # The glossary words the plain reading kept, with what the glossary says they mean (its own
-    # words, as staff wrote them): [{"word", "meaning"}].
     plain_terms: list[dict[str, str]] = field(default_factory=list)
 
 
 @dataclass
 class EvidenceFacts:
     evidence_id: str
-    number: int  # "file 2" in the brief's texts (order of the thread)
+    number: int
     entry_id: str
-    side: str  # claimant | respondent
+    side: str
     kind: str
     kind_label: str
-    media: str  # image | video | pdf | file
-    status: str  # read | no_text | pending | failed | not_read
-    read_by: list[str]  # "ocr/rapid", "gemini/<model>"
-    description: str | None  # the vision model's neutral description of the image
+    media: str
+    status: str
+    read_by: list[str]
+    description: str | None
     shows: list[Item]
     does_not_show: list[Item]
-    notes: list[Item]  # signs about the file itself (same file elsewhere, edit signs, software)
+    notes: list[Item]
 
 
 @dataclass
 class CheckLine:
     code: str
     name: str
-    passed: bool | None  # None = could not run
+    passed: bool | None
     detail: str
     evidence_ids: list[str]
     weight: float
-    detail_code: str | None = None  # checks.DETAIL_CODES (None: stored before the codes)
+    detail_code: str | None = None
     detail_params: dict[str, Any] = field(default_factory=dict)
 
 
-# The codes of the timeline's lines (TimelineItem.code), by kind.
 TIMELINE_CODES = {
     "incident": ("incident",),
-    "story": ("story",),  # the claimant's own dated event: `text` is their words (data)
+    "story": ("story",),
     "entry": ("entry",),
     "evidence_date": ("evidence_date",),
     "milestone": (
@@ -188,7 +144,6 @@ TIMELINE_CODES = {
     ),
     "deadline": ("deadline",),
 }
-# Who answers, by the claim's direction and target (`respondent` in the params).
 RESPONDENT_CODES = (
     "buyer",
     "delivery_company",
@@ -201,11 +156,11 @@ RESPONDENT_CODES = (
 
 @dataclass
 class TimelineItem:
-    at: str  # ISO date or date-time (Tunis)
-    kind: str  # incident | story | entry | evidence_date | milestone | deadline
+    at: str
+    kind: str
     text: str
     cites: list[str] = field(default_factory=list)
-    code: str | None = None  # TIMELINE_CODES[kind]
+    code: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
 
 
@@ -213,7 +168,7 @@ class TimelineItem:
 class ReasoningBrief:
     claim_id: uuid.UUID
     version: str
-    engine: str  # teacher (its verified parts are merged in) | rules
+    engine: str
     model: str
     generated_at: str
     summary: str
@@ -227,12 +182,11 @@ class ReasoningBrief:
     timeline: list[TimelineItem]
     missing: list[Item]
     questions: list[Question]
-    verification: dict[str, Any] | None  # the teacher's answer: kept / dropped / reasons
-    external_outdated: bool  # a teacher brief exists but a newer reply or file came since
-    refreshed_at: str | None  # when the teacher was last asked
+    verification: dict[str, Any] | None
+    external_outdated: bool
+    refreshed_at: str | None
     notice: str = NOTICE
-    # The rules' summary as a code + values (kept when `summary` is the external AI's text).
-    summary_code: str | None = None  # case_summary
+    summary_code: str | None = None
     summary_params: dict[str, Any] = field(default_factory=dict)
 
     def as_json(self) -> dict[str, Any]:
@@ -241,15 +195,12 @@ class ReasoningBrief:
         return out
 
 
-# ================================================================================ the input
-
-
 @dataclass
 class BriefInput:
     claim: Claim
-    entries: list[ClaimEntry]  # visible entries of both sides, oldest first
-    hidden: int  # entries of the sides hidden by moderation
-    files: dict[uuid.UUID, list[Evidence]]  # by entry id, uploaded files only
+    entries: list[ClaimEntry]
+    hidden: int
+    files: dict[uuid.UUID, list[Evidence]]
     target_type: str
     target_display: str
 
@@ -258,7 +209,6 @@ class BriefInput:
         return [ev for e in self.entries for ev in self.files.get(e.id, [])]
 
     def based_on(self) -> list[str]:
-        """What a teacher brief was made from: the entries, the files and their processing."""
         return sorted(str(e.id) for e in self.entries) + sorted(
             f"{ev.id}:{ev.processing_status}" for ev in self.evidence
         )
@@ -304,9 +254,6 @@ async def load_input(session: AsyncSession, claim: Claim) -> BriefInput:
     )
 
 
-# ============================================================================= small helpers
-
-
 def _cite_entry(entry_id: Any) -> str:
     return f"entry:{entry_id}"
 
@@ -324,13 +271,11 @@ def _day(at: datetime) -> str:
 
 
 def _money(value: Decimal, currency: str | None) -> str:
-    """89 -> "89 TND", 89.5 -> "89.500 TND" (millimes), no currency -> the number alone."""
     number = f"{int(value)}" if value == value.to_integral_value() else f"{value:.3f}"
     return f"{number} {currency}" if currency else number
 
 
 def _amount(a) -> str:
-    """An amount read (ocr.Amount) as the brief shows it."""
     return _money(a.value, a.currency)
 
 
@@ -339,7 +284,6 @@ def _plural(n: int, word: str) -> str:
 
 
 def _without_labels(text: str, words: list[str]) -> str:
-    """A user's label words replaced (the brief never shows one, even quoted)."""
     for word in words:
         w = word.strip().casefold()
         if not w:
@@ -401,8 +345,6 @@ def _read_by(ev: Evidence) -> list[str]:
 
 @dataclass
 class _Context:
-    """What the rules read besides the input (one load per brief)."""
-
     data: BriefInput
     ctype: ClaimType | None
     kinds: dict[str, str]
@@ -411,13 +353,13 @@ class _Context:
     tolerance_pct: Decimal
     window_days: int
     max_items: int
-    text_kinds: frozenset[str]  # evidence kinds that should show text (screenshots, receipts)
-    checks: dict[str, dict]  # stored checks by code
-    numbers: dict[uuid.UUID, int]  # file number in the thread
-    side_of: dict[uuid.UUID, str]  # entry id -> claimant | respondent
-    texts: dict[uuid.UUID, str] = field(default_factory=dict)  # everything read, by file
-    amounts: dict[uuid.UUID, list] = field(default_factory=dict)  # amounts read, by file
-    dates: dict[uuid.UUID, list[date]] = field(default_factory=dict)  # dates read, by file
+    text_kinds: frozenset[str]
+    checks: dict[str, dict]
+    numbers: dict[uuid.UUID, int]
+    side_of: dict[uuid.UUID, str]
+    texts: dict[uuid.UUID, str] = field(default_factory=dict)
+    amounts: dict[uuid.UUID, list] = field(default_factory=dict)
+    dates: dict[uuid.UUID, list[date]] = field(default_factory=dict)
 
     @property
     def claim(self) -> Claim:
@@ -448,7 +390,6 @@ class _Context:
         return abs(amount.value - claim.amount) <= abs(claim.amount) * self.tolerance_pct / 100
 
     def respondent_code(self) -> str:
-        """Who answers (RESPONDENT_CODES)."""
         claim, kind = self.claim, self.data.target_type
         if claim.direction == "seller_to_buyer":
             return "buyer"
@@ -506,9 +447,6 @@ async def _context(session: AsyncSession, data: BriefInput) -> _Context:
         ctx.amounts[ev.id] = reading_amounts(ev.ocr_text, ev.extracted_fields)
         ctx.dates[ev.id] = dates_in_text(ctx.texts[ev.id], default_year=year)
     return ctx
-
-
-# ============================================================================== rules: parts
 
 
 def _file_status(ev: Evidence, text: str) -> str:
@@ -629,7 +567,6 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
     reused = reuse.get("how") or {}
     if str(ev.id) in reused:
         how = str(reused[str(ev.id)])
-        # how_code: same_file | same_picture (none on checks stored before the codes)
         params: dict[str, Any] = {"how": how}
         if how_code := (reuse.get("how_code") or {}).get(str(ev.id)):
             params["how_code"] = str(how_code)
@@ -638,7 +575,6 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
     signs = edits.get("signs") or {}
     if str(ev.id) in signs:
         sign = str(signs[str(ev.id)])
-        # sign_code: editor_software (+ software, as the metadata names it) | two_versions
         params = {"sign": sign}
         if sign_code := (edits.get("sign_codes") or {}).get(str(ev.id)):
             params["sign_code"] = str(sign_code)
@@ -747,7 +683,7 @@ async def _side(session: AsyncSession, ctx: _Context, role: str) -> SideSays | N
     if any(lang in ("ar", "derja") for lang in languages):
         try:
             reading = await simple_reading(session, "\n".join(e.text for e in entries), "en")
-        except Exception:  # a help, never a requirement
+        except Exception:
             logger.exception("brief: the plain reading failed")
             reading = None
         if reading is not None and reading.translated:
@@ -768,7 +704,7 @@ async def _side(session: AsyncSession, ctx: _Context, role: str) -> SideSays | N
             summary += f' In their words: "{quote}"'
         said_code = "claimant_summary"
         said: dict[str, Any] = {
-            "reporter": ctx.reporter_noun(),  # buyer | store
+            "reporter": ctx.reporter_noun(),
             "type": ctx.ctype.code if ctx.ctype else None,
             "target": ctx.data.target_type,
             "target_display": ctx.data.target_display,
@@ -805,8 +741,6 @@ async def _side(session: AsyncSession, ctx: _Context, role: str) -> SideSays | N
 
 
 def _safe_params(ctx: _Context, params: Any) -> dict[str, Any]:
-    """A check's values as the brief may show them: no label word (the words found by
-    facts_only_wording become their count), no phone number, texts clipped."""
 
     def clean(value: Any) -> Any:
         if isinstance(value, str):
@@ -1126,7 +1060,6 @@ def _timeline(ctx: _Context) -> list[TimelineItem]:
     for event in claim.timeline or []:
         at = str(event.get("at") or "")
         if at:
-            # The claimant's own words (data): the text is shown as written, never re-worded.
             items.append(
                 TimelineItem(
                     at, "story", ctx.quote(str(event.get("event")), 200), opening_cite, "story"
@@ -1232,8 +1165,6 @@ def _summary(ctx: _Context, claimant: SideSays, respondent: SideSays | None) -> 
 
 
 def _summary_params(ctx: _Context, respondent: SideSays | None) -> dict[str, Any]:
-    """The values of the rules' summary (code case_summary), for the screen's own wording.
-    answer: answered | not_published (the other side can't answer yet) | none."""
     claim = ctx.claim
     mine = [ev for ev in ctx.data.evidence if ctx.side_of.get(ev.entry_id) == "claimant"]
     answer = (
@@ -1247,7 +1178,7 @@ def _summary_params(ctx: _Context, respondent: SideSays | None) -> dict[str, Any
     passed = sum(1 for c in ran if c.get("passed") is True)
     failed = sum(1 for c in ran if c.get("passed") is False)
     return {
-        "reporter": ctx.reporter_noun(),  # buyer | store
+        "reporter": ctx.reporter_noun(),
         "type": ctx.ctype.code if ctx.ctype else None,
         "target": ctx.data.target_type,
         "target_display": ctx.data.target_display,
@@ -1270,7 +1201,6 @@ def _summary_params(ctx: _Context, respondent: SideSays | None) -> dict[str, Any
 async def build_rules(
     session: AsyncSession, data: BriefInput, ctx: _Context | None = None
 ) -> ReasoningBrief:
-    """The deterministic brief (no provider)."""
     ctx = ctx or await _context(session, data)
     claim = data.claim
     files = [_evidence_facts(ctx, ev) for ev in data.evidence]
@@ -1302,8 +1232,6 @@ async def build_rules(
         summary_params=_summary_params(ctx, respondent),
     )
 
-
-# ============================================================================== the teacher
 
 BRIEF_SCHEMA = {
     "type": "object",
@@ -1470,9 +1398,6 @@ async def _prompt_values(session: AsyncSession, ctx: _Context, rules: ReasoningB
     }
 
 
-# ===================================================================== the verification pass
-
-
 @dataclass
 class _Verifier:
     ctx: _Context
@@ -1501,7 +1426,6 @@ class _Verifier:
         return out
 
     def text(self, raw: Any, limit: int) -> str | None:
-        """The item's text when it may be shown: no phone number, no label word, no verdict."""
         text = _clip(str(raw or ""), limit)
         if not text:
             return None
@@ -1519,8 +1443,6 @@ class _Verifier:
     def facts_of(
         self, cites: list[str], with_claim: bool
     ) -> tuple[list[Decimal], set[date], set[str]]:
-        """The amounts, dates and handles the cited sources hold (with_claim: + the claim's own
-        amount, incident date and storyline dates)."""
         ctx, claim = self.ctx, self.ctx.claim
         year = claim.incident_date.year
         amounts: list[Decimal] = []
@@ -1549,8 +1471,6 @@ class _Verifier:
         return amounts, dates, handles
 
     def supported(self, text: str, cites: list[str], with_claim: bool = True) -> bool:
-        """Every amount, date and @handle the item states is in what it cites (with_claim: or in
-        the claim's own fields; never for what one file shows)."""
         amounts, dates, handles = self.facts_of(cites, with_claim)
         year = self.ctx.claim.incident_date.year
         for a in amounts_in_text(text):
@@ -1583,7 +1503,6 @@ class _Verifier:
 
 
 async def verify(session: AsyncSession, ctx: _Context, answer: dict) -> tuple[dict, dict]:
-    """The teacher's answer checked against the evidence: (the parts kept, the verification)."""
     v = _Verifier(
         ctx,
         ctx.label_words,
@@ -1626,7 +1545,6 @@ async def verify(session: AsyncSession, ctx: _Context, answer: dict) -> tuple[di
         for key in ("shows", "does_not_show"):
             for line in _list(raw.get(key))[:max_items]:
                 text = v.text(line, 300)
-                # What a file shows: only facts read in that file (not the claim's own amount).
                 if text is not None and v.supported(text, cite, with_claim=key != "shows"):
                     out[key].append(text)
                     v.kept += 1
@@ -1644,9 +1562,6 @@ async def verify(session: AsyncSession, ctx: _Context, answer: dict) -> tuple[di
             questions.append({**item, "to": to})
     parts["questions"] = questions
     return parts, {"kept": v.kept, "dropped": v.dropped, "reasons": v.reasons}
-
-
-# ================================================================================ merge, store
 
 
 def _has_parts(parts: dict | None) -> bool:
@@ -1670,8 +1585,6 @@ def _add(items: list, new: list, limit: int) -> None:
 def merge(
     brief: ReasoningBrief, stored: dict | None, data: BriefInput, max_items: int = 8
 ) -> ReasoningBrief:
-    """The teacher's verified parts (claim.ai_checks["brief"]) merged into the rules brief, when
-    they were made from the same entries and files; otherwise the rules brief, marked outdated."""
     if not isinstance(stored, dict):
         return brief
     brief.refreshed_at = stored.get("at")
@@ -1728,9 +1641,6 @@ def merge(
 
 
 async def for_case(session: AsyncSession, case: Case) -> ReasoningBrief | None:
-    """The brief shown in the moderator's case view (GET /moderation/claims/{id}): the rules brief
-    built now + the teacher's verified parts kept from the last run. Reads only (no provider call).
-    None when the AI module is off; a failure is logged, never breaks the case view."""
     if not get_settings().ai_enabled:
         return None
     try:
@@ -1744,9 +1654,6 @@ async def for_case(session: AsyncSession, case: Case) -> ReasoningBrief | None:
 
 
 async def refresh(session: AsyncSession, claim: Claim) -> ReasoningBrief:
-    """Build the brief and ask the teacher for its narrative parts (task claim_brief through the
-    router), verify them, keep them on the claim (claim.ai_checks["brief"]). Without a provider
-    (or with setting ai_claim_brief_external off) the rules brief alone. Flush, no commit."""
     data = await load_input(session, claim)
     ctx = await _context(session, data)
     brief = await build_rules(session, data, ctx)
@@ -1780,7 +1687,6 @@ async def refresh(session: AsyncSession, claim: Claim) -> ReasoningBrief:
             )
             if result is None or not isinstance(result.data, dict):
                 return None
-            # A free-text brief: no label to compare with the rules (no agreement counted).
             return router.TeacherResult.from_provider(result, None)
 
         teacher = ask

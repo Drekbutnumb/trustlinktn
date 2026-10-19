@@ -1,6 +1,5 @@
 @startuml
 !include ../style.iuml
-' Included and extending use cases are written "base <.. other" so that they sit in the second column.
 left to right direction
 skinparam linetype polyline
 skinparam nodesep 26

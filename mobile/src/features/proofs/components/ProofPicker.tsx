@@ -1,9 +1,3 @@
-/**
- * "Depuis mes preuves" on the phone (the website's `ProofPicker` / `FromLocker`; no drawing): the
- * files of the locker a claim, a reply or a proof of purchase may still take, grouped by purchase,
- * the claim's order first. The same files are sent (no re-upload); once part of a claim a file is
- * no longer offered. A sheet (over a sheet when the form is one).
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View, type ViewStyle } from "react-native";
@@ -22,22 +16,15 @@ import { FileFacts, FileThumb, useKindName } from "./parts";
 export interface ProofPickerProps {
   open: boolean;
   onClose: () => void;
-  /** The files picked (the same evidence: pass their `evidence.id`, no re-upload). */
   onPick: (files: PickableFile[]) => void;
-  /** Only these evidence kinds (Vérifier's proof of purchase: `rating_proof_kinds`). */
   kinds?: readonly string[];
-  /** Only pictures. */
   images?: boolean;
-  /** At most this many at once (1: one file, as a proof of purchase). */
   max?: number;
-  /** The claim's order: its purchase comes first. */
   orderId?: string | null;
-  /** Evidence ids already in the form (not offered again). */
   exclude?: readonly string[];
 }
 
 export function ProofPicker(props: ProofPickerProps) {
-  // a fresh pick each time it opens, kept while it closes
   return (
     <Presence open={props.open}>
       <PickerBody {...props} />
@@ -254,7 +241,6 @@ function PickerBody({
   );
 }
 
-/** The "Depuis mes preuves" button and its sheet, for a form that takes evidence. */
 export function FromLocker({
   label,
   style,

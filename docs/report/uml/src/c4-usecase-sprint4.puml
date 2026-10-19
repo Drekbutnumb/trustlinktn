@@ -1,7 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 4: AI assistance and moderation support (chapter 4, figure fig:c4-usecase-s4).
-' Left to right: the people on the left, the external AI provider on the right.
 skinparam linetype polyline
 left to right direction
 

@@ -18,16 +18,8 @@ import { ConversationList } from "./ConversationList";
 import { ConversationView } from "./ConversationView";
 import styles from "./Messages.module.css";
 
-/** How often the open page looks for new messages (paused while the tab is hidden). */
 const LIST_POLL_MS = 30_000;
 
-/**
- * "Messages" (docs/design/messages-desktop.dc.html; build map MSG-1…6): conversations exist only
- * around a product (a question) or an order. Three columns: the list (search, filters, one row per
- * conversation with its kind as a coloured edge), the conversation (its head is the ticket of the
- * order or of the product; the order's events inside), the context (the order slip or the product,
- * the other side's facts, who sees what). `?c=<id>` opens one conversation.
- */
 export function MessagesScreen() {
   const t = useTranslations("messages");
   return (
@@ -64,7 +56,6 @@ function Messages() {
     };
   }, [filter, q, tick]);
 
-  // New messages: the list refreshes now and then while the page is in view.
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") setTick((n) => n + 1);
@@ -78,8 +69,6 @@ function Messages() {
   );
   const refreshList = useCallback(() => setTick((n) => n + 1), []);
 
-  // "Voir plus": the older conversations, page by page, kept under the first page that the
-  // polling refreshes (a new filter or search starts again from the first page)
   const listKey = `${filter}|${q}`;
   const [more, setMore] = useState<{
     key: string;
@@ -100,7 +89,6 @@ function Messages() {
         cursor: next.next_cursor,
       });
     } catch {
-      // the button stays: one more click tries again
     } finally {
       setLoadingMore(false);
     }

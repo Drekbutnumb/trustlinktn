@@ -15,7 +15,6 @@ type Entry =
   | { kind: "message"; at: string; m: ThreadMessage }
   | { kind: "step"; at: string; h: HistoryStep; first: boolean };
 
-/** Messages and status steps in time order; at the same instant the message comes first. */
 function entriesOf(ticket: Ticket): Entry[] {
   const all: Entry[] = [
     ...ticket.messages.map((m) => ({ kind: "message" as const, at: m.at, m })),
@@ -28,10 +27,6 @@ function entriesOf(ticket: Ticket): Entry[] {
   );
 }
 
-/**
- * The thread: what the author wrote with the proof files, the reported conversation when there is
- * one, then the answers and the status steps (with their internal notes) as they happened.
- */
 export function CaseThread({
   ticket,
   statuses,
@@ -132,7 +127,6 @@ function Bubble({
   );
 }
 
-/** A status step, as a dashed system line: the status, who moved it, when, the internal note. */
 function Step({
   h,
   first,

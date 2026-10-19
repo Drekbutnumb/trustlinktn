@@ -1,9 +1,3 @@
-"""Section 9c, A1: a product's delivery terms (the product window's "Livraison"): the preparation
-delay from the lookup, free delivery, exchange, the store's own delivery and pick-up for one
-product. The store writes them, the Marché reads them resolved against the store's modes, and the
-checkout follows them: free delivery for every line means no fee, a mode a line says no to is not
-offered."""
-
 import uuid
 
 import pytest
@@ -42,9 +36,6 @@ async def set_modes(session, shop, modes: list[str]) -> None:
     await session.commit()
 
 
-# ---------- the lookup ----------
-
-
 async def test_the_catalogue_reference_lists_the_preparation_delays(api):
     r = await api.get(f"{API}/reference/catalogue")
     assert r.status_code == 200
@@ -52,9 +43,6 @@ async def test_the_catalogue_reference_lists_the_preparation_delays(api):
     assert [d["code"] for d in delays] == ["h24", "h48", "h72", "made_to_order"]
     assert [d["hours"] for d in delays] == [24, 48, 72, None]
     assert delays[3]["name"] == {"fr": "Sur commande", "ar": "حسب الطلب", "en": "Made to order"}
-
-
-# ---------- the store writes them ----------
 
 
 async def test_a_new_product_starts_with_the_default_terms(api, chic):
@@ -82,9 +70,8 @@ async def test_the_terms_are_saved_and_read_back(api, session, chic):
     assert r.status_code == 200, r.text
     again = await get_product(api, chic.headers, product["id"])
     assert again["shop_pickup"] is False and again["own_delivery"] is None
-    assert again["preparation_code"] == "h72"  # not sent: not changed
+    assert again["preparation_code"] == "h72"
 
-    # null goes back to the defaults
     r = await patch(
         api, chic.headers, product["id"], preparation_code=None, free_delivery=None, exchange=None
     )
@@ -110,30 +97,22 @@ async def test_an_unknown_preparation_delay_is_refused(api, chic):
 
 
 async def test_a_mode_the_store_does_not_offer_cannot_be_said_yes_to(api, session, chic):
-    # the store only has a carrier
     product = await draft(api, chic.headers)
     for field, mode in (("own_delivery", "own"), ("shop_pickup", "pickup")):
         r = await patch(api, chic.headers, product["id"], **{field: True})
         assert r.status_code == 409, field
         assert err(r)["code"] == "delivery_mode_off"
         assert err(r)["field"] == field and err(r)["mode"] == mode
-    # nothing was written by the refused calls
     again = await get_product(api, chic.headers, product["id"])
     assert again["own_delivery"] is None and again["shop_pickup"] is None
-    # "no" and "as the store" are always fine
     r = await patch(api, chic.headers, product["id"], own_delivery=False, shop_pickup=None)
     assert r.status_code == 200, r.text
-    # one refused field refuses the whole call
     r = await patch(api, chic.headers, product["id"], preparation_code="h48", own_delivery=True)
     assert r.status_code == 409
     assert (await get_product(api, chic.headers, product["id"]))["preparation_code"] == "h24"
-    # once the store turns the mode on, it works
     await set_modes(session, chic, ["carrier", "own"])
     r = await patch(api, chic.headers, product["id"], own_delivery=True)
     assert r.status_code == 200 and r.json()["own_delivery"] is True
-
-
-# ---------- the Marché reads them ----------
 
 
 async def test_the_product_and_its_cards_carry_the_terms_resolved_against_the_store(
@@ -163,16 +142,15 @@ async def test_the_product_and_its_cards_carry_the_terms_resolved_against_the_st
         "free_delivery": True,
         "exchange": True,
         "exchange_days": 7,
-        "own_delivery": False,  # the product says no
+        "own_delivery": False,
         "shop_pickup": True,
     }
     r = await api.get(f"{API}/market/products/{plain.id}")
     terms = r.json()["terms"]
     assert terms["preparation"]["code"] == "h24" and terms["preparation"]["hours"] == 24
     assert terms["free_delivery"] is False and terms["exchange"] is False
-    assert terms["own_delivery"] is True and terms["shop_pickup"] is True  # as the store
+    assert terms["own_delivery"] is True and terms["shop_pickup"] is True
 
-    # a card carries the same terms (the list, and "other products" under a product)
     page = (await api.get(f"{API}/market/products")).json()["items"]
     by_name = {c["name"]: c for c in page}
     assert by_name["Robe sur mesure"]["terms"]["preparation"]["code"] == "made_to_order"
@@ -189,7 +167,7 @@ async def test_a_mode_the_store_turned_off_is_false_even_if_the_product_said_yes
         session, chic.profile.id, chic.user_id, own_delivery=True, shop_pickup=True
     )
     terms = (await api.get(f"{API}/market/products/{product.id}")).json()["terms"]
-    assert terms["own_delivery"] is True and terms["shop_pickup"] is False  # no pickup mode
+    assert terms["own_delivery"] is True and terms["shop_pickup"] is False
     await set_modes(session, chic, ["carrier"])
     terms = (await api.get(f"{API}/market/products/{product.id}")).json()["terms"]
     assert terms["own_delivery"] is False and terms["shop_pickup"] is False
@@ -203,17 +181,14 @@ async def test_the_exchange_days_come_from_the_setting(api, session, chic):
     assert terms["exchange_days"] == 14
 
 
-# ---------- the card's excerpt ----------
-
-
 def test_the_excerpt_is_cut_at_a_word():
     text = "Robe droite en lin lavé, légère et opaque. Fermeture invisible au dos."
     assert excerpt_of(text, 120) == text
-    assert excerpt_of(text, 20) == "Robe droite en lin"  # "lavé," would be cut in two
+    assert excerpt_of(text, 20) == "Robe droite en lin"
     assert excerpt_of("  ", 120) == "" and excerpt_of(None, 120) == ""
-    assert excerpt_of("Robe  droite\n en   lin", 120) == "Robe droite en lin"  # one line
-    assert excerpt_of("abcdefghijkl", 5) == "abcde"  # no space to cut at: cut in the word
-    assert excerpt_of("Robe droite", 5) == "Robe"  # the cut falls just after a word
+    assert excerpt_of("Robe  droite\n en   lin", 120) == "Robe droite en lin"
+    assert excerpt_of("abcdefghijkl", 5) == "abcde"
+    assert excerpt_of("Robe droite", 5) == "Robe"
     assert excerpt_of("Robe droite", 0) == ""
 
 
@@ -225,10 +200,7 @@ async def test_a_card_has_an_excerpt_of_the_description(api, session, chic):
     assert cards["Vide"]["excerpt"] == ""
     excerpt = cards["Longue"]["excerpt"]
     assert 100 <= len(excerpt) <= 120 and long.startswith(excerpt)
-    assert not excerpt.endswith(" ") and excerpt.split()[-1] in long.split()  # a whole word
-
-
-# ---------- the checkout follows them ----------
+    assert not excerpt.endswith(" ") and excerpt.split()[-1] in long.split()
 
 
 async def test_free_delivery_for_every_line_means_no_fee(api, session, signup, chic):
@@ -239,7 +211,6 @@ async def test_free_delivery_for_every_line_means_no_fee(api, session, signup, c
     headers, user_id = await buyer(session, signup)
     await unlock(session, user_id, chic)
 
-    # a card to the buyer's governorate: the fee is 0, the total is the price
     card = next(
         c
         for c in (await api.get(f"{API}/market/products", params={"governorate": "tunis"})).json()[
@@ -252,7 +223,6 @@ async def test_free_delivery_for_every_line_means_no_fee(api, session, signup, c
     out = await put_order(api, headers, order_body(chic, free))
     assert out["fee"] == "0.000" and out["total"] == "89.000" and out["subtotal"] == "89.000"
 
-    # one line that is not free: the usual fee for the whole order
     body = order_body(chic, free)
     body["lines"].append(order_body(chic, paid)["lines"][0])
     out = await put_order(api, headers, body)
@@ -298,13 +268,11 @@ async def test_a_mode_a_line_says_no_to_is_not_offered(api, session, signup, chi
 
     assert await refused(no_own, "own") == ("mode_not_offered", "mode")
     assert await refused(no_pickup, "pickup") == ("mode_not_offered", "mode")
-    # the other modes of those products, and every mode of the open one, still work
     out = await put_order(api, headers, order_body(chic, no_own, mode="carrier"))
     assert out["delivery"]["mode"] == "carrier"
     out = await put_order(api, headers, order_body(chic, open_, mode="own"))
     assert out["delivery"]["mode"] == "own"
 
-    # the basket lists the modes every line allows
     for product in (open_, no_own):
         r = await api.put(
             f"{API}/me/basket/lines",
@@ -316,11 +284,10 @@ async def test_a_mode_a_line_says_no_to_is_not_offered(api, session, signup, chi
         )
         assert r.status_code == 200, r.text
     modes = [m["code"] for m in r.json()["groups"][0]["modes"]]
-    assert modes == ["carrier", "pickup"]  # `own` is out: one line says no
+    assert modes == ["carrier", "pickup"]
 
 
 async def test_delivery_terms_are_only_ever_read_from_the_columns(session, chic):
-    # a product made without terms has the column defaults (the migration's)
     product = await make_product(session, chic.profile.id, chic.user_id)
     row = await session.scalar(
         select(Product)

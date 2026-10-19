@@ -1,10 +1,3 @@
-"""Helpers of the saved-alerts tests (build map 8c, SAV-3 / SAV-4): saving a product the way the
-saved page does (a `save` reaction + a `saved_details` row), moving a price with its history, and
-running the outbox rows the daily run writes through the worker functions.
-
-Products come from `tests/db/catalogue_factory.make_product`, stores and buyers from
-`tests/db/market_world`."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -39,8 +32,6 @@ async def save_product(
     saved_at: datetime | None = None,
     detail: bool = True,
 ) -> None:
-    """The member saves the product (a `save` reaction) and, with `detail`, keeps the price when
-    saved and her price alert (the row the saved page writes)."""
     session.add(
         Reaction(
             user_id=uid(user_id),
@@ -64,7 +55,6 @@ async def save_product(
 
 
 async def change_price(session, product: Product, new: str, *, when: datetime | None = None):
-    """The store changes the real price (and the history says so, as the catalogue does)."""
     old = product.price
     await session.execute(
         update(Product).where(Product.id == product.id).values(price=Decimal(new))
@@ -82,7 +72,6 @@ async def change_price(session, product: Product, new: str, *, when: datetime | 
 
 
 async def start_promo(session, product: Product, promo_price: str, days: int = 5) -> None:
-    """A promotion starts (the history says so)."""
     await session.execute(
         update(Product)
         .where(Product.id == product.id)
@@ -132,8 +121,6 @@ async def rows_of(session, job_type: str) -> list[OutboxJob]:
 
 
 async def drain(engine, session) -> list[str]:
-    """The outbox dispatcher, with the worker's saved-alerts functions run at once (each in its own
-    session, as the worker does). Returns the names of the functions it ran."""
     factory = async_sessionmaker(engine, expire_on_commit=False)
     functions = {f.__name__: f for f in saved_jobs.FUNCTIONS}
     ran: list[str] = []

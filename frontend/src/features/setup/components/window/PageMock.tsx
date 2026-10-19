@@ -1,13 +1,5 @@
 "use client";
 
-/**
- * The small copy of the store's own page, on the right of the window (drawing `ob-mock`).
- * A page elsewhere: its header (platform, handle), the bio, a post, the description; the code
- * shows where the store said it would put it, dashed while waiting, read by the scanner beam,
- * green with a ✓ once found, and the seal lands on the page. A store born here: its page on
- * TrustLinkTN, "badge à venir" until the e-mail is confirmed, then the tag and the seal.
- * What the window cannot know of the page (its posts, its description) is drawn as grey bars.
- */
 import { useTranslations } from "next-intl";
 
 import { Icon, Mono } from "@/components/ui";
@@ -28,7 +20,6 @@ export interface PageMockProps {
   details: DetailsDraft;
   name: string;
   place: PlaceId;
-  /** The code to show on the page (null: none known). */
   code: string | null;
 }
 
@@ -88,8 +79,6 @@ export function PageMock({ kind, view, store, details, name, place, code }: Page
     </div>
   );
 }
-
-/* ---------- a page elsewhere ---------- */
 
 function PageCopy({ store, details, name, view, place, code }: Omit<PageMockProps, "kind">) {
   const t = useTranslations("setup.window.mock");
@@ -171,8 +160,6 @@ function CodeChip({
     </Mono>
   );
 }
-
-/* ---------- a store born here ---------- */
 
 function HereCopy({ details, name, done }: { details: DetailsDraft; name: string; done: boolean }) {
   const t = useTranslations("setup.window");

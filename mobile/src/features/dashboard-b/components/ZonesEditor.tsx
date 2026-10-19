@@ -25,12 +25,6 @@ import { Choice } from "./parts";
 const isDescribed = (code: string): code is DescribedMode =>
   (DESCRIBED_MODES as readonly string[]).includes(code);
 
-/**
- * "Modifier les zones et les frais" (website: Livraison › Zones, the set-up's own delivery editor,
- * open question 65): where the store ships from, its delivery modes, the fee plan, and governorate
- * by governorate (served or not, its fee). The same fields as in /setup, saved the same way (the
- * website's `useStoreSetup`: one PUT after each change).
- */
 export function ZonesEditor() {
   const setup = useStoreSetup();
   const t = useTranslations("setup.steps.delivery");
@@ -59,7 +53,6 @@ export function ZonesEditor() {
   const errorText = (code?: string) =>
     code ? (errorsT.has(code as never) ? errorsT(code as never) : code) : null;
 
-  /** The fee plan's words ("7 DT partout"), as the website's `useFeePlanLabel`. */
   const feeLabel = (code: string): string => {
     if (isPricedPlan(code)) {
       const fees = planFees(delivery, reference);
@@ -203,10 +196,6 @@ function FieldError({ text }: { text: string | null }) {
   );
 }
 
-/**
- * A fee kept while it is typed and saved when the field is left (or on "OK"); a field left empty
- * or with something that is not a price goes back to the last fee (website ZonesGrid).
- */
 function FeeInput({
   value,
   disabled,

@@ -1,15 +1,5 @@
 "use client";
 
-/**
- * The assistant conversation: messages, sending, feedback, restore, and the
- * module detection: the module is probed once per session (`assistantModule`,
- * `GET /ai/help/topics`) before the bubble is offered, and a 404 on any later
- * call (`POST /ai/assistant`, restore) hides it as well.
- *
- * Pure state lives in `chatReducer` (tested alone); the async flow around it
- * uses the closures of the latest render, so a suggestion chip clicked right
- * after an answer already carries the new conversation id.
- */
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import {
@@ -42,16 +32,10 @@ import type {
 import { readStoredConversationId, storeConversationId } from "./conversationStorage";
 
 export interface ChatState {
-  /**
-   * false once a call of this chat answered 404 (module off). The session probe
-   * (`assistantModule`) is combined with it in the hook, not here.
-   */
   available: boolean;
   status: ChatStatus;
-  /** Continues the same thread on the backend; kept per tab. */
   conversationId: string | null;
   messages: ChatMessage[];
-  /** The last failed send, shown under the messages with "Réessayer". */
   error: ChatError | null;
 }
 
@@ -161,34 +145,20 @@ function errorKind(error: ApiError): ChatErrorKind {
 }
 
 export interface UseAssistantChatOptions {
-  /** Current app path; the client reduces it to the route (never a number or a link). */
   pathname: string;
-  /**
-   * Answer language (`assistantLanguage(locale)`); `null` = a locale the assistant does not
-   * speak: the backend then answers in the account's language or the message's.
-   */
   language: AssistantLanguage | null;
-  /** Signed in: an earlier thread of this tab can be restored (its owner only). */
   canRestore?: boolean;
 }
 
 export interface AssistantChat {
-  /**
-   * true only once the session probe confirmed the AI module and no call answered
-   * 404 since: nothing is offered before the probe answers, nothing after a 404.
-   */
   readonly available: boolean;
   readonly status: ChatStatus;
   readonly conversationId: string | null;
   readonly messages: readonly ChatMessage[];
   readonly error: ChatError | null;
-  /** Sends a message (trimmed, cut at 1000 characters); ignored while busy or empty. */
   send(text: string): Promise<void>;
-  /** Sends the failed message again. */
   retry(): Promise<void>;
-  /** The thumbs under an answer; a second click with the same value does nothing. */
   sendFeedback(id: string, helpful: boolean): Promise<void>;
-  /** Loads the tab's earlier thread once (signed in, nothing shown yet). */
   restore(): Promise<void>;
 }
 
@@ -203,8 +173,6 @@ export function useAssistantChat({
 }: UseAssistantChatOptions): AssistantChat {
   const [state, dispatch] = useReducer(chatReducer, undefined, initState);
   const controllerRef = useRef<AbortController | null>(null);
-  // Once per session (module singleton): idle on the server and until mounted, then
-  // loading, then ready with `data` = module on. The bubble stays hidden meanwhile.
   const probe = useResource(assistantModule);
 
   useEffect(() => {
@@ -231,7 +199,6 @@ export function useAssistantChat({
           answer = await ask(conversationId);
         } catch (first) {
           const firstError = toApiError(first);
-          // A thread the backend no longer knows (or not ours): start a new one, once.
           if (conversationId && firstError.is(ApiErrorCode.conversationNotFound)) {
             storeConversationId(null);
             dispatch({ type: "conversation_dropped" });

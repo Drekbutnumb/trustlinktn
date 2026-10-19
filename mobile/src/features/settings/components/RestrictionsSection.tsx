@@ -1,11 +1,3 @@
-/**
- * Restrictions et recours (website: RestrictionsSection; frontend-api-map 5.5; no drawing, built in
- * the look of the other sections): what limits her account now and before (kind, what it stops,
- * reason, dates, origin; never who decided), "Faire appel" on a restriction in force, and "Mes
- * recours": every appeal she made (a dispute's outcome, a refused store verification, a
- * restriction) with the answer of the moderator who decided it. Facts only. Phone touch: the
- * appeal opens in a sheet; pull to refresh reads both lists again.
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -35,7 +27,6 @@ export function RestrictionsSection() {
   const windowDays = Number(
     (reference?.limits as Record<string, unknown> | undefined)?.appeal_window_days ?? 0,
   );
-  // a failed read shows as empty, as on the website
   const rows = sanctions.data ?? (sanctions.error ? [] : null);
   const mine = appeals.data ?? (appeals.error ? [] : null);
   if (!rows) return <Loading rows={4} />;
@@ -94,7 +85,6 @@ export function RestrictionsSection() {
   );
 }
 
-/** The band of a limited account: what each restriction in force stops, what she can still do. */
 function LimitedBand({ kinds }: { kinds: string[] }) {
   const t = useTranslations("settings.restrictions");
   const theme = useTheme();
@@ -144,7 +134,6 @@ function NoLimits() {
   );
 }
 
-/** One restriction, now or before: kind, what it stops, reason, dates, origin, its appeal. */
 function SanctionCard({ s, onAppeal }: { s: MySanction; onAppeal: () => void }) {
   const t = useTranslations("settings.restrictions");
   const format = useFormatter();
@@ -215,7 +204,6 @@ function SanctionCard({ s, onAppeal }: { s: MySanction; onAppeal: () => void }) 
   );
 }
 
-/** A fact of a restriction: its name, then its value. */
 function Line({ k, v, mono = false }: { k: string; v: string; mono?: boolean }) {
   return (
     <View style={{ flexDirection: "row", gap: 10 }}>
@@ -229,7 +217,6 @@ function Line({ k, v, mono = false }: { k: string; v: string; mono?: boolean }) 
   );
 }
 
-/** One appeal of hers: what was appealed, when, its state, her words and the moderator's answer. */
 function AppealCard({ a }: { a: MyAppeal }) {
   const t = useTranslations("settings.restrictions");
   const format = useFormatter();

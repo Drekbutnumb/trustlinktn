@@ -23,7 +23,6 @@ import {
 } from "../api";
 import { SideSection } from "./LitigesSide";
 
-/** "POUR VOUS ICI": what moved for the reader, a number, what it is, one click to see it (COM-5). */
 export function ForYou({ onPick }: { onPick: (slug: string) => void }) {
   const t = useTranslations("home.side.forYou");
   const { isSignedIn } = useMe();
@@ -64,7 +63,6 @@ export function ForYou({ onPick }: { onPick: (slug: string) => void }) {
         {shown.map((r) => {
           const inner = (
             <>
-              {/* drawing: what answers the reader in red, the rest neutral */}
               <span
                 className={cn(
                   "flex size-[38px] shrink-0 items-center justify-center rounded-[11px] border bg-input font-mono text-[16px] font-semibold",
@@ -114,7 +112,6 @@ export function ForYou({ onPick }: { onPick: (slug: string) => void }) {
   );
 }
 
-/** "VOS COMMUNAUTÉS": each as a pulse (the week's posts as bars) and what is new since the last visit. */
 export function Pulse({ onPick }: { onPick: (slug: string) => void }) {
   const t = useTranslations("home.side.pulse");
   const { isSignedIn } = useMe();
@@ -185,7 +182,6 @@ export function Pulse({ onPick }: { onPick: (slug: string) => void }) {
   );
 }
 
-/** "Il manque une communauté ?": a member proposes, an admin decides with a reason (COM-1). */
 export function ProposeCommunity() {
   const t = useTranslations("home.side.propose");
   const errors = useTranslations("errors.codes");
@@ -295,10 +291,6 @@ const PROPOSAL_TONE: Record<Proposal["status"], string> = {
   refused: "border-line-hi text-text",
 };
 
-/**
- * "Mes propositions": what she proposed, where it stands, and once decided the admin's written
- * reason and the community that was created (decisions "Communities proposed by members").
- */
 function MyProposals() {
   const t = useTranslations("home.side.propose.mine");
   const format = useFormatter();
@@ -354,7 +346,6 @@ function MyProposals() {
   );
 }
 
-/** "SUJETS DE LA SEMAINE": what people talk about (never a store, never a person). */
 export function Subjects({ community }: { community: string | null }) {
   const t = useTranslations("home.side.subjects");
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -365,7 +356,6 @@ export function Subjects({ community }: { community: string | null }) {
     return () => controller.abort();
   }, [community]);
   if (subjects.length === 0) return null;
-  // drawing: the size says how much people talk about it (relative to the week's top subject)
   const top = Math.max(1, ...subjects.map((s) => s.posts));
   const size = (n: number) =>
     n >= top * 0.75
@@ -377,7 +367,6 @@ export function Subjects({ community }: { community: string | null }) {
     <SideSection id="side-subjects" title={t("title")}>
       <div className="mt-[11px] flex flex-wrap items-center gap-1.5">
         {subjects.map((s) => (
-          // a click shows only that subject's posts (open question 9)
           <Link
             key={s.key}
             href={

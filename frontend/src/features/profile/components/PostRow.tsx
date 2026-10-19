@@ -19,7 +19,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const obj = (v: unknown) => (v && typeof v === "object" ? (v as Row) : {});
 
-/** A post of the profile's lists (her public posts, and her own list with a moderation stamp). */
 export function PostRow({ r, extra }: { r: Row; extra?: React.ReactNode }) {
   const t = useTranslations("profile");
   const format = useFormatter();
@@ -91,6 +90,5 @@ export function PostRow({ r, extra }: { r: Row; extra?: React.ReactNode }) {
 const toolCls =
   "inline-flex h-[30px] items-center gap-[5px] rounded-pill border border-line bg-transparent px-[9px] text-[12px] font-bold whitespace-nowrap text-muted";
 
-/** The small stamps of the profile ("achats vérifiés", "Masquée par un modérateur"). */
 export const stampCls =
   "inline-flex h-[22px] shrink-0 items-center rounded-xs border-[1.5px] border-current px-2 font-mono text-[9.5px] font-bold tracking-[0.09em] whitespace-nowrap uppercase";

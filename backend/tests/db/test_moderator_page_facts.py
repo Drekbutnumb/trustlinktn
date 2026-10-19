@@ -1,7 +1,3 @@
-"""Small facts the moderator pages need (slice 10): who removed a comment (its author's delete is
-its own fact and is never restored), the ticket history's own notes as codes, when a review photo
-was sent for checking, and the list of staff members a ticket can be given to. Invented people."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -46,9 +42,6 @@ async def kinds(session, user_id) -> list[str]:
     return list(rows)
 
 
-# ---------- a comment under a product: who removed it ----------
-
-
 @pytest.fixture
 async def market(api, session, signup, verified_stores):
     shop = await open_store(session, signup, verified_stores, name="Chic Store")
@@ -84,7 +77,6 @@ async def test_a_comment_its_author_deleted_is_its_own_fact_and_never_restored(
     item = (await api.get(f"{case}/{deleted}", headers=m.mod)).json()
     assert (item["status"], item["removed_by"], item["author_deleted"]) == ("visible", None, False)
 
-    # The author deletes one: removed, by its author.
     assert (await api.delete(f"{API}/market/comments/{deleted}", headers=m.author)).is_success
     item = (await api.get(f"{case}/{deleted}", headers=m.mod)).json()
     assert (item["status"], item["removed_by"], item["author_deleted"]) == (
@@ -95,10 +87,8 @@ async def test_a_comment_its_author_deleted_is_its_own_fact_and_never_restored(
     listed = (await api.get(f"{API}/moderation/market", headers=m.mod)).json()["items"]
     assert {i["target_id"]: i["removed_by"] for i in listed} == {deleted: "author", removed: None}
 
-    # Restoring would publish what the author deleted: refused.
     r = await api.post(f"{case}/{deleted}/decision", json={"action": "restore"}, headers=m.mod)
     assert r.status_code == 409 and code(r) == "not_restorable"
-    # Hiding it makes no sense either; removing it takes the removal over (the author is told).
     r = await api.post(
         f"{case}/{deleted}/decision", json={"action": "hide", "reason": "Publicité"}, headers=m.mod
     )
@@ -124,7 +114,6 @@ async def test_a_comment_its_author_deleted_is_its_own_fact_and_never_restored(
     )
     assert r.status_code == 409 and code(r) == "not_visible"
 
-    # A moderator's own removal: by a moderator, and it can be restored.
     r = await api.post(
         f"{case}/{removed}/decision",
         json={"action": "remove", "reason": "Un numéro de téléphone."},
@@ -137,7 +126,6 @@ async def test_a_comment_its_author_deleted_is_its_own_fact_and_never_restored(
     assert r.status_code == 200 and r.json()["status"] == "visible"
     item = (await api.get(f"{case}/{removed}", headers=m.mod)).json()
     assert (item["status"], item["removed_by"], item["author_deleted"]) == ("visible", None, False)
-    # a product has no such fact
     await report(api, m.reporter, "product", m.veste.id)
     item = (await api.get(f"{API}/moderation/market/product/{m.veste.id}", headers=m.mod)).json()
     assert (item["removed_by"], item["author_deleted"]) == (None, False)
@@ -149,17 +137,14 @@ async def test_the_comment_status_keeps_who_removed_it_and_its_other_flags(sessi
     assert await set_comment_status(session, row, "removed", by="author")
     assert row.flags == {"pay_first": True, "removed_by": "author", "author_deleted": True}
     assert (removed_by(row), author_deleted(row)) == ("author", True)
-    assert not await set_comment_status(session, row, "removed", by="moderator")  # no change
+    assert not await set_comment_status(session, row, "removed", by="moderator")
     assert await set_comment_status(session, row, "visible")
     assert row.flags == {"pay_first": True}
     assert (removed_by(row), author_deleted(row)) == (None, False)
     assert await set_comment_status(session, row, "hidden")
     assert removed_by(row) is None and row.flags == {"pay_first": True}
-    assert await set_comment_status(session, row, "removed")  # an older caller: who is unknown
+    assert await set_comment_status(session, row, "removed")
     assert (removed_by(row), author_deleted(row)) == (None, False)
-
-
-# ---------- a community comment: who removed it ----------
 
 
 async def _member(signup, session, role=None):
@@ -212,7 +197,6 @@ async def test_a_community_comment_says_who_removed_it(api, session, signup):
         str(deleted.id): "author",
         str(removed.id): None,
     }
-    # The moderator takes the removal over: by a moderator now, still deleted by its author.
     r = await api.post(
         f"{case}/{deleted.id}/decision",
         json={"action": "remove", "reason": "Un numéro de téléphone."},
@@ -225,7 +209,6 @@ async def test_a_community_comment_says_who_removed_it(api, session, signup):
     assert [(i["removed_by"], i["author_deleted"]) for i in done.json()["items"]] == [
         ("moderator", True)
     ]
-    # A moderator's own removal can be restored.
     r = await api.post(
         f"{case}/{removed.id}/decision",
         json={"action": "remove", "reason": "Un numéro de téléphone."},
@@ -234,9 +217,6 @@ async def test_a_community_comment_says_who_removed_it(api, session, signup):
     assert r.status_code == 200, r.text
     item = (await api.get(f"{case}/{removed.id}", headers=mod_h)).json()
     assert (item["removed_by"], item["author_deleted"]) == ("moderator", False)
-
-
-# ---------- the ticket history: the platform's own notes as codes ----------
 
 
 async def test_a_first_answer_note_is_a_code_worded_by_the_page(api, session, signup):
@@ -256,7 +236,6 @@ async def test_a_first_answer_note_is_a_code_worded_by_the_page(api, session, si
         f"{staff_url}/status", json={"status": "handled", "note": "Numéro changé"}, headers=mod
     )
     assert r.status_code == 200, r.text
-    # An older entry kept the English words only: it reads back as the same code.
     audit(
         session,
         mod_id,
@@ -273,9 +252,6 @@ async def test_a_first_answer_note_is_a_code_worded_by_the_page(api, session, si
         ("handled", "Numéro changé", None, {}),
         ("in_progress", "first answer", "first_answer", {}),
     ]
-
-
-# ---------- a review photo: when it was sent for checking ----------
 
 
 async def test_a_review_photo_says_since_when_it_waits(api, session, signup, verified_stores):
@@ -305,7 +281,6 @@ async def test_a_review_photo_says_since_when_it_waits(api, session, signup, ver
     assert r.status_code == 201, r.text
     [item] = (await api.get(f"{API}/moderation/review-photos", headers=mod)).json()
     assert item["waiting_since"] and item["waiting_since"] == item["written_at"]
-    # photos are sent with their review: an older review's photo waits since then
     when = datetime.now(UTC) - timedelta(hours=30)
     await session.execute(
         update(StoreRating)
@@ -315,9 +290,6 @@ async def test_a_review_photo_says_since_when_it_waits(api, session, signup, ver
     await session.commit()
     [item] = (await api.get(f"{API}/moderation/review-photos", headers=mod)).json()
     assert datetime.fromisoformat(item["waiting_since"]) == when
-
-
-# ---------- the staff members a ticket can be given to ----------
 
 
 async def test_the_staff_list_is_for_staff_and_shows_no_phone(api, session, signup):
@@ -333,17 +305,15 @@ async def test_the_staff_list_is_for_staff_and_shows_no_phone(api, session, sign
     rows = r.json()
     by_id = {row["id"]: row for row in rows}
     assert set(by_id) >= {str(mod_id), str(admin_id)}
-    assert str(away_id) not in by_id and str(plain_id) not in by_id  # suspended, not staff
+    assert str(away_id) not in by_id and str(plain_id) not in by_id
     assert by_id[str(mod_id)]["role"] == "moderator" and by_id[str(admin_id)]["role"] == "admin"
     assert all(set(row) == {"id", "nickname", "role"} for row in rows)
     names = [row["nickname"].lower() for row in rows]
     assert names == sorted(names)
     assert by_id[str(mod_id)]["nickname"] == member_name(await session.get(User, mod_id))
     assert "+216" not in r.text and "phone" not in r.text
-    # only staff
     assert (await api.get(f"{API}/admin/staff", headers=plain)).status_code == 403
     assert (await api.get(f"{API}/admin/staff")).status_code == 401
-    # a listed member can be given a ticket
     headers, _ = await buyer(session, signup)
     created = (await api.post(f"{API}/me/tickets", json=ACCOUNT_TICKET, headers=headers)).json()
     r = await api.post(

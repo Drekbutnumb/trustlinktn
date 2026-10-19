@@ -1,11 +1,3 @@
-/**
- * Notifications (website: NotificationsSection; drawing: a mixing desk, one strip per channel;
- * quiet hours on a 24-hour dial). The channels: the bell, WhatsApp, e-mail and the phone app's
- * notifications (`push`). A dispute always shows in the app: that switch is locked on. During
- * quiet hours WhatsApp, e-mail and the phone's notifications wait until the morning; the bell does
- * not. A store also gets "Un résumé chaque matin". Each tap saves at once ("enregistré"), and
- * "Annuler" puts it back for five seconds.
- */
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -31,7 +23,6 @@ import { Block, Fact, Loading, Toggle, useLoad } from "./parts";
 import { DailySummaryRow } from "./StoreSections";
 import { useUndo } from "./undo";
 
-/** One channel's column: four fit next to the group's name on a 375 px phone (44 px touch). */
 const COL = 46;
 
 type Body = Parameters<typeof saveNotifications>[0];
@@ -44,7 +35,6 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const { data, setData } = useLoad(getNotifications);
   const [saved, setSaved] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // the guide "Premiers pas" lights the groups up
   const anchor = useGuideAnchor("notifications");
   if (!data) return <Loading rows={6} />;
   const d = data as {
@@ -57,7 +47,6 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   const available = (c: Channel) => d.channels?.find((x) => x.code === c)?.available !== false;
   const quiet = d.quiet_hours ?? null;
   const store = d.audience === "store";
-  // `undo`: the body that puts back what was there (offered for five seconds)
   const save = async (body: Body, undo?: Body) => {
     try {
       setData((await saveNotifications(body)) as NotificationSettings);
@@ -67,9 +56,7 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
       if (undo) {
         offerUndo(async () => setData((await saveNotifications(undo)) as NotificationSettings));
       }
-    } catch {
-      // the switch goes back with the next read
-    }
+    } catch {}
   };
   const saveQuiet = (next: { start: number; end: number } | null) =>
     void save({ quiet_hours: next }, { quiet_hours: quiet });
@@ -89,7 +76,6 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
             {saved ? <Fact tone="green" label={t("saved")} stamp /> : null}
           </View>
 
-          {/* the strips' heads: each channel, and its "tout" switch */}
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, marginTop: 12 }}>
             <View style={{ flex: 1 }} />
             {CHANNELS.map((c) => {
@@ -365,7 +351,6 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
                       tick();
                       saveQuiet({ start: s, end: e });
                     }}
-                    // 36 px high pills; the touch reaches 44 px
                     hitSlop={{ top: 4, bottom: 4 }}
                     style={{
                       minHeight: 36,
@@ -401,7 +386,6 @@ export function NotificationsSection({ isStore }: { isStore: boolean }) {
   );
 }
 
-/** The 24-hour dial: the night side from `start` to `end`. */
 function Dial({ start, end }: { start: number; end: number }) {
   const theme = useTheme();
   const r = 52;

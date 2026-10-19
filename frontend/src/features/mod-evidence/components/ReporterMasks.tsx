@@ -9,11 +9,6 @@ import { REPORTER_COLOR } from "../data";
 import { Eyebrow, KeyHint, StatusChip } from "./bits";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-/**
- * The zones the reporter hid on their own screenshot before sending: a proposal only. Adopt them
- * (each becomes a confirmed zone of yours, still open to "left visible") or dismiss them; the file
- * is not published before one of the two.
- */
 export function ReporterMasks({
   masks,
   ask,

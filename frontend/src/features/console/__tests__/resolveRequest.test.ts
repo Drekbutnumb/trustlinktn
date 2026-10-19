@@ -26,7 +26,6 @@ describe("resolveRequest: the hero's detection is used as is", () => {
   });
 
   it("does not detect again: a given kind wins even when the text says otherwise", () => {
-    // A retry of an unknown input keeps its verdict; a missing platform is null.
     expect(resolveRequest({ input: "instagram.com/x", kind: "unknown" }, "buyer")).toEqual({
       input: "instagram.com/x",
       display: "instagram.com/x",

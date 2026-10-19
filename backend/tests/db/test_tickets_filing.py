@@ -1,7 +1,3 @@
-"""TKT-1: the lists the ticket window is built from, "Lequel, exactement ?", and sending a ticket:
-reason and subject, which one, the text (no label words), proof, content reports, a message only by
-a side of its conversation, the number, the daily limit. Facts only: no label ever comes back."""
-
 import re
 import uuid
 
@@ -71,11 +67,8 @@ def about_store(shop, proof: str, **fields) -> dict:
     }
 
 
-# ---------- the lists the window is built from ----------
-
-
 async def test_the_reference_lists_subjects_with_reasons_and_statuses(api):
-    r = await api.get(f"{API}/reference/tickets")  # no sign-in
+    r = await api.get(f"{API}/reference/tickets")
     assert r.status_code == 200, r.text
     ref = r.json()
     subjects = {s["code"]: s for s in ref["subjects"]}
@@ -117,13 +110,10 @@ async def test_the_reference_keeps_active_rows_only(api, session):
         subjects = {s["code"]: s for s in r.json()["subjects"]}
         assert "idea" not in subjects
         assert "store_off_site" not in [x["code"] for x in subjects["store"]["reasons"]]
-    finally:  # lookup rows are shared by every test of this database
+    finally:
         await session.execute(update(TicketReason).values(active=True))
         await session.execute(update(TicketSubject).values(active=True))
         await session.commit()
-
-
-# ---------- "Lequel, exactement ?" ----------
 
 
 async def test_targets_need_a_signed_in_account_and_a_known_subject(api, session, signup):
@@ -133,7 +123,7 @@ async def test_targets_need_a_signed_in_account_and_a_known_subject(api, session
     assert r.status_code == 422 and code(r) == "invalid_subject"
     assert await targets(api, headers, "account") == []
     assert await targets(api, headers, "idea") == []
-    assert await targets(api, headers, "store") == []  # nothing met yet
+    assert await targets(api, headers, "store") == []
 
 
 async def test_product_targets_are_what_the_account_met_newest_first(api, session, signup, shop):
@@ -160,11 +150,10 @@ async def test_product_targets_are_what_the_account_met_newest_first(api, sessio
         "Sandales",
         "Sac cuir",
         "Robe lin",
-    ]  # not removed, not draft
+    ]
     assert [i["via"] for i in items] == ["comment", "basket", "order"]
     assert all(i["type"] == "product" and i["sub"] == "Mode Sfax" for i in items)
     assert items[2]["id"] == str(cheap.id)
-    # the store's own products are never offered to the store
     session.add(ProductComment(product_id=bag.id, author_user_id=shop.user_id, body="Merci !"))
     await session.commit()
     assert await targets(api, shop.headers, "product") == []
@@ -202,7 +191,6 @@ async def test_store_targets_are_orders_follows_and_checks_but_never_my_own(
         ("Mode Sfax", "order"),
     ]
     assert items[0]["type"] == "store" and items[0]["id"] == str(checked.profile.id)
-    # a store account does not get its own store offered
     session.add(StoreFollow(user_id=followed.user_id, profile_id=followed.profile.id))
     session.add(StoreFollow(user_id=followed.user_id, profile_id=ordered.profile.id))
     await session.commit()
@@ -227,7 +215,6 @@ async def test_buyer_targets_are_nicknames_of_orders_and_commenters(api, session
     }
     assert all(i["type"] == "user" for i in items)
     assert str(shop.user_id) not in str(items)
-    # an account without a verified store only gets the people who commented under its posts
     assert await targets(api, amira, "buyer") == []
     mine = await add_post(session, amira_id, "Mon avis sur Sfax")
     await add_comment(session, mine, karim_id, "Pas d'accord")
@@ -256,7 +243,7 @@ async def test_post_targets_are_posts_around_the_account_and_comments_under_its_
         ("comment", "Voici ma réponse détaillée."),
     }
     assert {i["id"] for i in items if i["type"] == "comment"} == {str(under_mine.id)}
-    assert str(mine.id) not in {i["id"] for i in items}  # not my own post
+    assert str(mine.id) not in {i["id"] for i in items}
 
 
 async def test_review_targets_are_reviews_on_my_store_and_my_own(
@@ -295,7 +282,7 @@ async def test_message_targets_are_the_last_message_of_the_other_side(api, sessi
     assert [(i["id"], i["type"], i["name"], i["sub"]) for i in items] == [
         (str(rows[1].id), "message", order.reference, "Mode Sfax")
     ]
-    mine = await targets(api, shop.headers, "message")  # the store: the buyer's last message
+    mine = await targets(api, shop.headers, "message")
     assert [i["id"] for i in mine] == [str(rows[2].id)]
     assert mine[0]["sub"] is not None and str(uid) not in str(mine)
     assert await targets(api, (await buyer(session, signup))[0], "message") == []
@@ -312,10 +299,7 @@ async def test_delivery_targets_are_the_companies_of_my_orders(api, session, sig
         ("Intigo", "delivery_company"),
         ("Aramex", "delivery_company"),
     ]
-    assert items[1]["id"] == str(carrier_ref_id("aramex"))  # a stable id derived from the code
-
-
-# ---------- sending: reason, subject ----------
+    assert items[1]["id"] == str(carrier_ref_id("aramex"))
 
 
 async def test_a_ticket_is_sent_and_numbered(api, session, signup):
@@ -337,7 +321,7 @@ async def test_a_ticket_is_sent_and_numbered(api, session, signup):
 
 async def test_the_reason_must_belong_to_the_subject(api, session, signup):
     headers, uid = await buyer(session, signup)
-    r = await send(api, headers, reason="store_pay_first")  # a reason of "store"
+    r = await send(api, headers, reason="store_pay_first")
     assert r.status_code == 422 and code(r) == "reason_mismatch"
     assert code(await send(api, headers, reason="no_such_reason")) == "invalid_reason"
     assert code(await send(api, headers, subject="no_such_subject")) == "invalid_subject"
@@ -346,14 +330,11 @@ async def test_the_reason_must_belong_to_the_subject(api, session, signup):
     )
     await session.commit()
     try:
-        assert code(await send(api, headers)) == "invalid_subject"  # a switched-off subject
+        assert code(await send(api, headers)) == "invalid_subject"
     finally:
         await session.execute(update(TicketSubject).values(active=True))
         await session.commit()
     assert await tickets_of(session, uid) == []
-
-
-# ---------- sending: which one ----------
 
 
 async def test_a_subject_with_a_kind_needs_a_target_or_a_link(api, session, signup, shop):
@@ -368,7 +349,6 @@ async def test_a_subject_with_a_kind_needs_a_target_or_a_link(api, session, sign
         TICKETS, json={**about_store(shop, proof), "target_id": None}, headers=headers
     )
     assert code(r) == "target_required"
-    # my account and a bug point at nothing: a target is refused there
     r = await send(api, headers, target_id=str(shop.profile.id))
     assert r.status_code == 422 and code(r) == "invalid_target"
     assert (
@@ -386,17 +366,16 @@ async def test_the_target_must_exist_and_be_of_the_right_kind(api, session, sign
     def about(target_id, **extra):
         return {**base, "target_id": str(target_id), **extra}
 
-    for wrong in (uuid.uuid4(), shop.profile.id, draft.id):  # unknown, a store's id, a draft
+    for wrong in (uuid.uuid4(), shop.profile.id, draft.id):
         r = await api.post(TICKETS, json=about(wrong), headers=headers)
         assert r.status_code == 422 and code(r) == "invalid_target", wrong
     r = await api.post(TICKETS, json=about(product.id, target_type="store"), headers=headers)
-    assert code(r) == "invalid_target"  # a product is not a store
+    assert code(r) == "invalid_target"
     r = await api.post(TICKETS, json=about(product.id), headers=shop.headers)
-    assert code(r) == "invalid_target"  # the store's own product
+    assert code(r) == "invalid_target"
     r = await api.post(TICKETS, json=about(product.id), headers=headers)
     assert r.status_code == 201, r.text
     assert r.json()["target_label"] == "Robe lin"
-    # a post or a comment needs to say which of the two it is
     post = await add_post(session, shop.user_id)
     body = {"subject": "post", "reason": "post_insult", "body": BODY, "target_id": str(post.id)}
     assert code(await api.post(TICKETS, json=body, headers=headers)) == "invalid_target"
@@ -454,12 +433,9 @@ async def test_a_ticket_about_my_own_store_or_myself_is_refused(api, session, si
     assert code(await api.post(TICKETS, json=body, headers=headers)) == "invalid_target"
     _, other_id = await buyer(session, signup)
     r = await api.post(TICKETS, json={**body, "target_id": str(other_id)}, headers=headers)
-    assert r.status_code == 201, r.text  # a buyer: with proof
+    assert r.status_code == 201, r.text
     nickname = await session.scalar(select(User.nickname).where(User.id == other_id))
     assert r.json()["target_label"] == nickname
-
-
-# ---------- sending: the text ----------
 
 
 async def test_the_text_needs_enough_words_and_no_label(api, session, signup):
@@ -476,14 +452,10 @@ async def test_the_text_needs_enough_words_and_no_label(api, session, signup):
     assert err["suggest"] == "file_claim" and err["field"] == "body"
     assert "arnaqueur" in err["label_words"] and err["spans"]
     assert await tickets_of(session, uid) == []
-    # a phone number is allowed here: only the moderators read a ticket
     r = await send(api, headers, body="Le commentaire donne le numéro 22 123 456 pour commander.")
     assert r.status_code == 201, r.text
     await set_setting(session, "ticket_body_min_chars", 5)
     assert (await send(api, headers, body="Court ok")).status_code == 201
-
-
-# ---------- sending: proof ----------
 
 
 async def test_a_store_a_buyer_and_a_delivery_company_need_a_proof(api, session, signup, shop):
@@ -508,7 +480,6 @@ async def test_a_store_a_buyer_and_a_delivery_company_need_a_proof(api, session,
         r = await api.post(TICKETS, json=body, headers=headers)
         assert r.status_code == 201, r.text
     assert len(await tickets_of(session, uid)) == 3
-    # a product ticket does not need one, but may carry some
     product = await make_product(session, shop.profile.id, shop.user_id)
     body = {
         "subject": "product", "reason": "product_counterfeit", "target_id": str(product.id),
@@ -536,7 +507,7 @@ async def test_a_proof_must_be_the_authors_own_uploaded_and_unused(api, session,
         json={"kind": "chat_screenshot", "mime": "image/jpeg", "size_bytes": 100},
         headers=headers,
     )
-    pending = r.json()["evidence"]["id"]  # never completed
+    pending = r.json()["evidence"]["id"]
     for bad in (theirs, pending, str(uuid.uuid4())):
         r = await api.post(
             TICKETS, json=about_store(shop, mine, evidence_ids=[bad]), headers=headers
@@ -545,15 +516,13 @@ async def test_a_proof_must_be_the_authors_own_uploaded_and_unused(api, session,
     r = await api.post(
         TICKETS, json=about_store(shop, mine, evidence_ids=[mine, theirs]), headers=headers
     )
-    assert code(r) == "evidence_invalid"  # one bad file refuses the lot
+    assert code(r) == "evidence_invalid"
     assert await tickets_of(session, uid) == []
     assert (
         await api.post(TICKETS, json=about_store(shop, mine), headers=headers)
     ).status_code == 201
-    # used by a ticket already: not twice
     r = await api.post(TICKETS, json=about_store(shop, mine), headers=headers)
     assert code(r) == "evidence_invalid"
-    # a duplicated id in one request is one file
     again = await upload_proof(api, headers)
     r = await api.post(
         TICKETS, json=about_store(shop, again, evidence_ids=[again, again]), headers=headers
@@ -596,9 +565,6 @@ async def test_too_many_proofs_are_refused(api, session, signup, shop):
     assert r.status_code == 201, r.text
 
 
-# ---------- content reports ----------
-
-
 async def test_a_ticket_about_a_comment_files_a_content_report_and_links_it(
     api, session, signup, shop
 ):
@@ -629,7 +595,6 @@ async def test_a_ticket_about_a_comment_files_a_content_report_and_links_it(
         "user",
     )
     assert report.note == BODY
-    # the same thing again, another reason: the member's earlier report stays the one
     r = await api.post(
         TICKETS,
         json={
@@ -725,10 +690,7 @@ async def test_my_own_content_cannot_be_reported_and_costs_nothing(api, session,
         )  # fmt: skip
         assert r.status_code == 403 and code(r) == "own_content"
     assert await tickets_of(session, uid) == []
-    assert (await send(api, headers)).status_code == 201  # the refusals did not use the day's quota
-
-
-# ---------- messages ----------
+    assert (await send(api, headers)).status_code == 201
 
 
 async def test_a_message_ticket_is_for_a_side_of_the_conversation_only(api, session, signup, shop):
@@ -747,9 +709,9 @@ async def test_a_message_ticket_is_for_a_side_of_the_conversation_only(api, sess
         }  # fmt: skip
 
     r = await api.post(TICKETS, json=about(rows[1]), headers=outsider)
-    assert r.status_code == 404 and code(r) == "not_found"  # not a side: nothing revealed
+    assert r.status_code == 404 and code(r) == "not_found"
     r = await api.post(TICKETS, json=about(rows[0]), headers=headers)
-    assert r.status_code == 422 and code(r) == "invalid_target"  # my own message
+    assert r.status_code == 422 and code(r) == "invalid_target"
     r = await api.post(
         TICKETS,
         json={
@@ -760,12 +722,11 @@ async def test_a_message_ticket_is_for_a_side_of_the_conversation_only(api, sess
         },
         headers=headers,
     )
-    assert code(r) == "target_required"  # a message can only be named, never linked
+    assert code(r) == "target_required"
     assert (await api.post(TICKETS, json=about(rows[1]), headers=shop.headers)).status_code == 422
     r = await api.post(TICKETS, json=about(rows[1]), headers=headers)
     assert r.status_code == 201, r.text
     assert r.json()["target_label"] == order.reference
-    # the store reports the buyer's message the same way
     r = await api.post(TICKETS, json=about(rows[0], reason="message_insult"), headers=shop.headers)
     assert r.status_code == 201, r.text
     ghost = await api.post(
@@ -774,16 +735,10 @@ async def test_a_message_ticket_is_for_a_side_of_the_conversation_only(api, sess
     assert ghost.status_code == 404
 
 
-# ---------- the number, the limit, who may send ----------
-
-
 async def test_numbers_are_one_sequence(api, session, signup):
-    """The first ticket is T-1001, each next one follows the highest number given, the demo's
-    seeded ones included (the rehearsal: a live "T-60408" next to the seeded T-1975…T-2055)."""
     headers, uid = await buyer(session, signup)
     assert (await send(api, headers)).json()["number"] == "T-1001"
     assert (await send(api, headers)).json()["number"] == "T-1002"
-    # numbers written by the seed (the drawing's), and a row of another shape (not counted)
     for number in ("T-2055", "T-1975", "X-99999"):
         session.add(
             Ticket(
@@ -805,7 +760,7 @@ async def test_a_number_taken_at_the_same_moment_is_tried_again(api, session, si
     assert (await send(api, headers)).json()["number"] == "T-1001"
     real, calls = filing.next_number, []
 
-    async def racing(s):  # another ticket took the number between the read and the insert
+    async def racing(s):
         calls.append(1)
         return "T-1001" if len(calls) == 1 else await real(s)
 
@@ -826,7 +781,7 @@ async def test_tickets_per_day_is_limited_and_refusals_cost_nothing(api, session
     assert r.status_code == 429 and code(r) == "rate_limited"
     assert r.json()["error"]["retry_after_seconds"] > 0
     other, _ = await buyer(session, signup)
-    assert (await send(api, other)).status_code == 201  # per account
+    assert (await send(api, other)).status_code == 201
 
 
 async def test_the_defaults_are_the_contracts(session):
@@ -845,7 +800,7 @@ async def test_signing_in_is_needed_and_a_suspended_account_can_still_write(api,
     r = await send(
         api, headers, reason="account_contest", body="Je conteste la restriction sur mon compte."
     )
-    assert r.status_code == 201, r.text  # to contest a decision
+    assert r.status_code == 201, r.text
     r = await api.get(TICKETS, headers=headers)
     assert r.status_code == 200 and len(r.json()["items"]) == 1
 

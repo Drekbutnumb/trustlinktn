@@ -1,17 +1,9 @@
-"""same account edge reason
-
-Revision ID: 0012
-Revises: 0011
-Create Date: 2026-09-28 21:28:18.985474
-
-"""
 from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
 
 
-# revision identifiers, used by Alembic.
 revision: str = '0012'
 down_revision: Union[str, Sequence[str], None] = '0011'
 branch_labels: Union[str, Sequence[str], None] = None

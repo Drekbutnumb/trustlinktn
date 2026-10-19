@@ -1,6 +1,3 @@
-"""Community API contract: OpenAPI (names, summaries, who may call, errors), no N+1
-queries on the feed / post / comment paths, and never a phone number in a response."""
-
 import re
 import uuid
 from contextlib import contextmanager
@@ -19,7 +16,6 @@ from app.services.community.ranking import hot_score
 from app.services.settings import drop_settings_cache
 
 API = "/api/v1"
-# Every route says who may call it first (the typed client shows it as the doc).
 WHO = re.compile(r"^(Public|Signed-in|Admin only|Moderator or admin|The author|The uploader)")
 
 
@@ -32,9 +28,6 @@ def community_routes() -> list[APIRoute]:
         for r in module.router.routes
         if isinstance(r, APIRoute)
     ]
-
-
-# ---------- OpenAPI ----------
 
 
 def test_openapi_names_summaries_and_errors():
@@ -53,7 +46,7 @@ def test_openapi_names_summaries_and_errors():
         assert WHO.match(route.description or ""), f"{route.name}: who can call it"
         if route.status_code != 204:
             assert route.response_model is not None, f"{route.name}: response_model"
-    assert len(ops) == len(routes)  # unique operation ids
+    assert len(ops) == len(routes)
     for name in (
         "listCommunities",
         "getCommunity",
@@ -82,19 +75,14 @@ def test_openapi_names_summaries_and_errors():
         "getCommunityReference",
     ):
         assert name in ops, name
-    # The text rules' errors are documented where text is published.
     for name in ("createPost", "editPost", "createComment", "editComment"):
         text = ops[name]["description"]
         assert "phone_number_not_allowed" in text and "accusation_not_allowed" in text
     assert "file_claim" in ops["createPost"]["description"]
-    # One schema per model name (no module-prefixed duplicates like ReasonOut).
     schemas = spec["components"]["schemas"]
     assert not [n for n in schemas if n.startswith("app__")]
     assert {"FeedReasonOut", "ReportReasonOut"} <= set(schemas)
     assert "POST /api/v1/lookup/store" in schemas["MentionOut"]["description"]
-
-
-# ---------- helpers ----------
 
 
 @pytest.fixture(autouse=True)
@@ -137,16 +125,15 @@ def count_queries(engine):
 
 
 async def queries_for(api, session, engine, url: str, headers, **params) -> tuple[int, dict]:
-    """SQL statements one request runs, from a cold session (nothing cached)."""
     session.expunge_all()
-    drop_settings_cache(session)  # a request has its own session in production
+    drop_settings_cache(session)
     with count_queries(engine) as statements:
         r = await api.get(url, params=params, headers=headers)
     assert r.status_code == 200, r.text
     return len(statements), r.json()
 
 
-OWNERS: dict[uuid.UUID, uuid.UUID] = {}  # store profile id -> owner user id
+OWNERS: dict[uuid.UUID, uuid.UUID] = {}
 
 
 def media_for(uploader: uuid.UUID, **target) -> list[Media]:
@@ -172,8 +159,6 @@ def media_for(uploader: uuid.UUID, **target) -> list[Media]:
 
 
 async def add_posts(session, c: Community, authors, stores, viewer: uuid.UUID, n: int):
-    """n posts: every other one posted as a verified store, each with pictures, a store
-    mention, and the viewer's reactions."""
     now = datetime.now(UTC)
     for i in range(n):
         author = authors[i % len(authors)]
@@ -209,7 +194,6 @@ async def add_posts(session, c: Community, authors, stores, viewer: uuid.UUID, n
 
 
 async def add_thread(session, post: Post, authors, stores, viewer: uuid.UUID, roots: int):
-    """roots top-level comments, each with a reply (as a store) and a reply to that."""
     for i in range(roots):
         root = Comment(post_id=post.id, depth=0, author_user_id=authors[i % len(authors)], body="Q")
         session.add(root)
@@ -244,9 +228,6 @@ async def add_thread(session, post: Post, authors, stores, viewer: uuid.UUID, ro
     await session.commit()
 
 
-# ---------- no N+1 ----------
-
-
 async def test_feed_post_and_comment_queries_do_not_grow_with_the_page(
     api, session, engine, signup, verified_stores
 ):
@@ -261,7 +242,6 @@ async def test_feed_post_and_comment_queries_do_not_grow_with_the_page(
     session.add(c)
     await session.commit()
 
-    # Small page: 2 authors, 2 stores; big page: 6 authors, 4 stores, 6x the posts.
     await add_posts(session, c, authors[:2], stores[:2], viewer, 2)
     small = {}
     for tab in ("latest", "for_you", "hot"):
@@ -269,7 +249,7 @@ async def test_feed_post_and_comment_queries_do_not_grow_with_the_page(
             api, session, engine, f"{API}/feed", viewer_h, tab=tab, limit=50
         )
         assert len(body["items"]) == 2
-        assert small[tab] > 5  # the counter sees the queries
+        assert small[tab] > 5
     await add_posts(session, c, authors, stores, viewer, 10)
     for tab in ("latest", "for_you", "hot"):
         n, body = await queries_for(
@@ -280,14 +260,12 @@ async def test_feed_post_and_comment_queries_do_not_grow_with_the_page(
     card = body["items"][0]
     assert card["media_count"] == 2 and card["mentions"] and card["viewer"]["saved"]
 
-    # Saved posts and my posts: same presenter, same fixed number of queries.
     n_saved, body = await queries_for(api, session, engine, f"{API}/me/saved", viewer_h, limit=2)
     n_saved_big, body = await queries_for(
         api, session, engine, f"{API}/me/saved", viewer_h, limit=12
     )
     assert n_saved == n_saved_big and len(body["items"]) == 12
 
-    # Comment tree: 1 thread vs 6 threads (3 levels, stores and members, pictures).
     posts = [(await session.get(Post, uuid.UUID(i["id"]))) for i in body["items"][:2]]
     await add_thread(session, posts[0], authors[:2], stores[:2], viewer, 1)
     await add_thread(session, posts[1], authors, stores, viewer, 6)
@@ -302,8 +280,6 @@ async def test_feed_post_and_comment_queries_do_not_grow_with_the_page(
     assert n_one == n_six, f"comment tree: {n_one} queries for 1 thread, {n_six} for 6"
 
 
-# ---------- never a phone number ----------
-
 OWNER, MEMBER, MOD = "22700101", "22700102", "22700103"
 
 
@@ -314,8 +290,6 @@ def phone_forms(local: str) -> list[str]:
 def no_phone_keys(value, path="") -> None:
     if isinstance(value, dict):
         for key, inner in value.items():
-            # The one exception: the number a verified store chose to publish (user
-            # decision 2026-09-30). Personal numbers never appear (checked by value below).
             if key == "business_phone":
                 assert inner is None or isinstance(inner, str), f"key {path}.{key}"
                 continue
@@ -384,7 +358,6 @@ async def test_no_phone_number_in_any_community_response(api, session, signup, v
     )
     assert r.status_code == 201, r.text
 
-    # Refused texts don't echo the number back.
     r = await api.post(
         f"{API}/posts",
         json={"community": "phones", "title": "Call me", "body": f"call {OWNER} now"},
@@ -394,7 +367,6 @@ async def test_no_phone_number_in_any_community_response(api, session, signup, v
     assert OWNER not in r.text and r.json()["error"]["suggest"] == "remove_phone"
     r = await api.post(f"{API}/content-check", json={"text": f"tel {MEMBER}"}, headers=member_h)
     assert r.status_code == 200 and r.json()["allowed"] is False and MEMBER not in r.text
-    # A number typed in search is never searched (hint: use the phone lookup).
     r = await api.get(f"{API}/search", params={"q": OWNER}, headers=member_h)
     body = r.json()
     assert body["hint"] == "lookup_phone"
@@ -435,7 +407,6 @@ async def test_no_phone_number_in_any_community_response(api, session, signup, v
         for form in forbidden:
             assert form not in r.text, (url, form)
         no_phone_keys(r.json(), url)
-    # The store answered as the store: its owner never shows.
     r = await api.get(f"{API}/comments/{qid}")
     [reply] = r.json()["replies"]
     assert reply["author"]["kind"] == "store" and reply["author"]["user_id"] is None

@@ -45,14 +45,6 @@ import { More, Seg } from "./parts";
 type ProductsPage = ListPage<Any> & { groups?: Any[] | null; categories?: Any[] };
 const VIEW_KEYS = PRODUCT_VIEWS.map((v) => v.key);
 
-/**
- * "Produits" (drawing store-desktop) on the phone: search inside the store, the categories, "En
- * stock", the neutral sorts (a sheet), and four ways to show them, the reader's choice kept on this
- * phone: Grille (two sizes of cards), Fil (by the month they went online), Liste, Lookbook. The
- * "Catalogue" layout adds the price bands under the categories (the website's rail). "Voir plus"
- * goes on; the month line stays under the newest first. Its owner sees "Ajouter un produit" and,
- * under each card, who waits for it, "Modifier" and "Publier".
- */
 export function ProductsTab({
   page,
   q,
@@ -91,7 +83,6 @@ export function ProductsTab({
     choiceOf(s, CARD_SIZES, "large"),
   );
   const catalogue = layout === "catalogue";
-  // "Fil" is the products by the month they went online: newest first, always
   const order: Sort = view === "time" ? "new" : sort;
   const pages = usePages<Any, ProductsPage>(
     (cursor, signal) =>
@@ -129,7 +120,6 @@ export function ProductsTab({
     isMonth(m) ? format.dateTime(monthDate(m), { month: "long", year: "numeric" }) : tv("undated");
 
   const cols = columnsOf(view, size);
-  // the lookbook's tall photos in both sizes (as on the website); three a row take the small card
   const look: CardLook = view === "look" ? "look" : cols >= 3 ? "sm" : "md";
   let body;
   if (first && items.length === 0 && !owner) {
@@ -191,7 +181,6 @@ export function ProductsTab({
       </View>
     );
   } else {
-    // owner: the first tile adds a product (drawing store-desktop, owner view)
     const tiles: (Any | "add")[] = [...(owner ? (["add"] as const) : []), ...items];
     body = (
       <View
@@ -251,7 +240,6 @@ export function ProductsTab({
         ))}
       </ScrollView>
       {catalogue ? (
-        // the Catalogue's rail on the phone: the price bands under the categories
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -373,7 +361,6 @@ export function ProductsTab({
   );
 }
 
-/** One product of "Fil": a dot on the line, what happened and when, then the card. */
 function TimeItem({
   it,
   names,
@@ -426,7 +413,6 @@ function TimeItem({
   );
 }
 
-/** Drawing store-desktop, owner view: a tile adds a product (the product window in Ma boutique). */
 function AddTile({ wide, small }: { wide?: boolean; small?: boolean }) {
   const t = useTranslations("store.products");
   const theme = useTheme();
@@ -473,11 +459,6 @@ function AddTile({ wide, small }: { wide?: boolean; small?: boolean }) {
   );
 }
 
-/**
- * Under each of the owner's cards (drawing store-desktop, owner view): how many buyers wait for
- * it to come back ("Me prévenir quand il revient": a count, never who), "Modifier" (its product
- * window in Ma boutique) and "Publier" (the store's post, in a category community).
- */
 function OwnerProductTools({ product }: { product: Any }) {
   const t = useTranslations("store.owner");
   const theme = useTheme();

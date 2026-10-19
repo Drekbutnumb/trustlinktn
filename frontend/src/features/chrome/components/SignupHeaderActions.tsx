@@ -11,13 +11,6 @@ import { cn, focusRing } from "@/lib/utils";
 
 import { UserMenu } from "./UserMenu";
 
-/**
- * The right side of the desktop header on the sign-up page (docs/design/signup-desktop.dc.html):
- * "Retour au scan", the FR · ع · EN pill, the sun / moon toggle, then "Déjà un compte ?" and
- * the soft red "Se connecter" link (light red tint, thin red border, red text; stronger on
- * hover: the drawing's `.tl-soft`). Once the account exists (last step of the flow) the
- * account menu takes the place of the sign-in pair, as everywhere else.
- */
 export function SignupHeaderActions() {
   const t = useTranslations("header");
   const { user, isSignedIn } = useAuth();
@@ -41,7 +34,6 @@ export function SignupHeaderActions() {
       ) : (
         <>
           <span className="ps-1.5 text-[14.5px] text-muted">{t("signup.haveAccount")}</span>
-          {/* 46px outside: the drawing's link is 44px of content plus its 1px border. */}
           <Link
             href={ROUTES.signIn}
             data-slot="signup-sign-in"

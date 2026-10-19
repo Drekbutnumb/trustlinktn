@@ -199,7 +199,6 @@ describe("the zones", () => {
     expect(boxTag({ kind: "other", label: "email" })).toBe("email");
     expect(boxTag({ kind: "face", label: null })).toBe("face");
     expect(boxTag({ kind: "unknown", label: null })).toBe("other");
-    // a person's name proposed from the words (source "ai") and one a moderator drew
     expect(boxTag({ kind: "name", label: "name" })).toBe("name");
     expect(boxTag({ kind: "name", label: null })).toBe("name");
   });

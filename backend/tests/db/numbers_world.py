@@ -1,8 +1,3 @@
-"""Data for the tests of section 9c, part B (the category bench and the fold of old product views):
-open verified stores with invented names, finished Marché orders with a known delivery time and
-"comme sur la photo" answer, a conversation whose store reply took a known time, and views written
-as the recorder leaves them. People and stores are invented."""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -38,10 +33,6 @@ BENCH = f"{API}/me/store/market/bench"
 
 @dataclass
 class Sale:
-    """One finished Marché order of a store: days from placed to delivered, the buyer's answer to
-    "comme sur la photo ?" (shown on both sides, or None: no answer), minutes the store took to
-    answer the buyer's first message (None: no conversation), and days since the buyer received."""
-
     days: float = 2.0
     answer: bool | None = None
     wait: int | None = None
@@ -62,8 +53,6 @@ async def bench_store(
     status: str = "open",
     products: int = 1,
 ) -> Shop:
-    """An open verified store with `products` published products in `category` and one finished
-    order per sale (each with its conversation when it has a wait)."""
     shop = await open_store(session, signup, verified_stores, name=name, status=status)
     made = [
         await make_product(
@@ -100,7 +89,6 @@ async def bench_store(
 
 
 async def talk(session, shop: Shop, buyer_id, order, wait_minutes: int, at: datetime) -> None:
-    """The conversation of an order: the buyer writes, the store answers `wait_minutes` later."""
     conversation = Conversation(
         kind_code="order",
         buyer_user_id=buyer_id,
@@ -133,7 +121,6 @@ async def talk(session, shop: Shop, buyer_id, order, wait_minutes: int, at: date
 
 
 async def unverify(session, shop: Shop) -> None:
-    """The store's ownership ended: it is not verified any more."""
     await session.execute(
         update(OwnershipPeriod)
         .where(OwnershipPeriod.profile_id == shop.profile.id)
@@ -169,7 +156,6 @@ async def views_on(
     governorate: str | None = None,
     opened: int = 0,
 ) -> None:
-    """One view of the product per key at `day`, the first `opened` of them opened its window."""
     for i, key in enumerate(keys):
         session.add(
             ProductView(

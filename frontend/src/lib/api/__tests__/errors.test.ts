@@ -77,7 +77,6 @@ describe("parseErrorEnvelope", () => {
   });
 
   it("a 5xx without the envelope is the proxy speaking: the API was not reached", () => {
-    // What the Next rewrite answers when nothing listens on API_ORIGIN.
     const proxied = parseErrorEnvelope(500, "Internal Server Error");
     expect(proxied.code).toBe(ApiErrorCode.networkError);
     expect(proxied.isNetworkError).toBe(true);
@@ -125,7 +124,6 @@ describe("errorFromResponse", () => {
     const error = await errorFromResponse(response);
     expect(error.code).toBe("duplicate_claim");
     expect(error.details.claim_id).toBe("c1");
-    // The body is still readable by the caller.
     await expect(response.json()).resolves.toMatchObject({ error: { code: "duplicate_claim" } });
   });
 

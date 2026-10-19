@@ -1,8 +1,3 @@
-/**
- * The words of the store's response record (`labels.ts`), for the shapes of the demo seed and
- * in the three languages: a settlement is named next to the replies, nothing is counted out
- * of zero, and the share text lists the tiles in the tiles' order.
- */
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
@@ -20,8 +15,6 @@ type Locale = keyof typeof catalogs;
 function translator(locale: Locale): ConsoleT {
   return createTranslator({
     locale,
-    // Cast: next-intl types `messages` as the fr.json shape (messages/__tests__/keys.test.ts
-    // checks the three catalogs have the same keys).
     messages: catalogs[locale] as unknown as typeof fr,
     namespace: "console",
     onError: (error) => {
@@ -75,7 +68,6 @@ describe("compactFacts (phone card)", () => {
       "1 signalement examiné · 0 réponse · 1 réglé à l'amiable",
     );
     expect(compactFacts(t, mapLookup(DISPUTED), SEP)).toBe("2 signalements examinés · 2 réponses");
-    // Nothing reviewed: no "0 réponse" about claims that are not reviewed yet.
     expect(compactFacts(t, mapLookup(UNDER_FINAL_REVIEW), SEP)).toBe("1 signalement en examen");
     expect(compactFacts(t, mapLookup(UNKNOWN_STORE), SEP)).toBe("aucun signalement");
   });
@@ -89,7 +81,6 @@ describe("tileLabel", () => {
     expect(tileLabel(t, "replies", 0, mapLookup(RESOLVED), SEP)).toBe(
       "réponses de la boutique · 1 réglé à l'amiable",
     );
-    // Nothing reviewed: the tile's 0 counts reviewed reports, not replies.
     expect(tileLabel(t, "replies", 0, mapLookup(UNDER_FINAL_REVIEW), SEP)).toBe(
       "signalement examiné",
     );
@@ -116,7 +107,6 @@ describe("every language formats the response record", () => {
       ].join(SEP);
       expect(text).not.toBe("");
       expect(text).not.toContain("/0");
-      // A missing key would come back as its path.
       expect(text).not.toMatch(/console\.|report\.|compact\./);
     }
   });

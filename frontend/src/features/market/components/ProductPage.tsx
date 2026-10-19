@@ -14,7 +14,6 @@ import { ProductWindow } from "./ProductWindow";
 
 type Governorate = { code: string; name: { fr: string; ar: string; en: string } };
 
-/** One product as a page of its own (a shared link, `/products/<id>`): the same window, in place. */
 export function ProductPage({ id }: { id: string }) {
   const t = useTranslations("market.window");
   const locale = useLocale();

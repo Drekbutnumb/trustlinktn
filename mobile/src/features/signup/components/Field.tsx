@@ -1,9 +1,3 @@
-/**
- * One field of the profile pages (website profile/Field.tsx): the label row with its privacy pill
- * ("privé" filled grey + padlock, "public" outlined + eye), the 50 px input with its leading icon
- * (or the mono "@" of the nickname), an optional trailing part (eye toggle, match check) and the
- * line under it (hint, live status or error). The border follows the field's state.
- */
 import { useState, type ReactNode, type Ref } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 
@@ -14,10 +8,6 @@ import { fontFamily } from "@/theme/fonts";
 
 export type Privacy = "private" | "public";
 
-/**
- * Border of a field: `ok` green, `warn` amber (a format the server would refuse), `error` red
- * (taken, refused by the server), `bad` the softer red of a password that does not pass yet.
- */
 export type FieldTone = "neutral" | "ok" | "warn" | "error" | "bad";
 
 function borderOf(t: Theme, tone: FieldTone, focused: boolean): string {
@@ -70,16 +60,11 @@ export function PrivacyPill({ privacy }: { privacy: Privacy }) {
 export interface FieldProps extends Omit<TextInputProps, "style"> {
   label: string;
   privacy?: Privacy;
-  /** Leading icon, or `"at"` for the nickname's mono "@", or nothing. */
   lead?: IconName | "at";
   tone?: FieldTone;
-  /** JetBrains Mono (nickname, passwords, store link). */
   mono?: boolean;
-  /** Drawn over the input's end (eye toggle, match check): leaves room for it. */
   trailing?: ReactNode;
-  /** The line(s) under the input (hint, status, error). */
   note?: ReactNode;
-  /** Reading direction of the value: links, nicknames and passwords stay left to right. */
   ltr?: boolean;
   inputRef?: Ref<TextInput>;
   testID?: string;
@@ -119,7 +104,6 @@ export function Field({
         </Text>
         {privacy ? <PrivacyPill privacy={privacy} /> : null}
       </View>
-      {/* A link, a nickname or a password reads left to right in every language: "@" first. */}
       <View
         style={{
           position: "relative",
@@ -154,7 +138,6 @@ export function Field({
             paddingEnd: trailing ? 50 : 14,
             textAlign: leftToRight ? "left" : rtl ? "right" : "left",
             writingDirection: leftToRight ? "ltr" : rtl ? "rtl" : "ltr",
-            // the browser preview draws its own focus ring over the field's border
             outlineWidth: 0,
           }}
           {...input}
@@ -186,7 +169,6 @@ export function Field({
   );
 }
 
-/** The grey hint under a field. */
 export function FieldHint({ children }: { children: ReactNode }) {
   return (
     <Text size={12.5} tone="muted">
@@ -195,7 +177,6 @@ export function FieldHint({ children }: { children: ReactNode }) {
   );
 }
 
-/** A server (or format) error under a field: announced when it appears. */
 export function FieldError({ children }: { children: ReactNode }) {
   return (
     <Text

@@ -1,9 +1,5 @@
 "use client";
 
-/**
- * "Publiez ce code sur votre page." (drawing `w.isCode`): the sentence, the code ticket, where to
- * put it (a pick moves the code on the page copy) and the note about removing it afterwards.
- */
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 

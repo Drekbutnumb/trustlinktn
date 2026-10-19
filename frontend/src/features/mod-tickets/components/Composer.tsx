@@ -10,11 +10,6 @@ import type { Ticket } from "../api";
 import { ANSWER, READY_REPLIES, type ReadyReplyId } from "../data";
 import styles from "./tickets.module.css";
 
-/**
- * The answer box: ready replies (pick one, then edit it), the text, "Envoyer" (Ctrl + Enter) and
- * "Envoyer et marquer traité" (the answer, then the status dialog). The author is told of every
- * answer; the box says so.
- */
 export function Composer({
   ticket,
   open,

@@ -33,7 +33,6 @@ describe("KeyValueList + KeyValue", () => {
 
     const rows = slots(container, "key-value");
     expect(rows).toHaveLength(2);
-    // Valid <dl> content: each pair sits in a <div> holding one <dt> and one <dd>.
     for (const row of rows) {
       expect(row.tagName).toBe("DIV");
       expect(row.parentElement).toBe(list);
@@ -94,7 +93,6 @@ describe("KeyValueList + KeyValue", () => {
     expect(row.className).toContain("flex-col");
     expect(row.className).not.toContain("justify-between");
     expect(slot(row, "key-value-value")?.className).toContain("text-start");
-    // The label keeps its full width when stacked.
     expect(slot(row, "key-value-label")?.className).not.toContain("max-w-[55%]");
   });
 
@@ -208,7 +206,6 @@ describe("DataRow", () => {
       </DataRow>,
     );
     const links = container.querySelectorAll("a");
-    // One link only: an <a> inside an <a> is invalid HTML and a hydration error.
     expect(links).toHaveLength(1);
     const link = links[0];
     expect(container.firstElementChild).toBe(link);
@@ -220,7 +217,6 @@ describe("DataRow", () => {
     expect(slot(link, "data-row-title")).toHaveTextContent("Vous avez commandé ici ?");
     expect(slot(link, "data-row-text")).toHaveTextContent("Ajoutez votre reçu");
     expect(slot(link, "data-row-arrow")).not.toBeNull();
-    // The link is named by its title and text; the decorative arrow stays out of the name.
     expect(screen.getByRole("link")).toHaveAccessibleName(
       /^Vous avez commandé ici \?\s*Ajoutez votre reçu$/,
     );

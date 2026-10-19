@@ -63,9 +63,6 @@ def claim_body(ids, target=None, **extra):
     }
 
 
-# ---------- evidence ----------
-
-
 async def test_upload_verified_and_fingerprinted(api, signup, session):
     headers, _ = await signup(BUYER)
     r = await upload(api, headers)
@@ -131,9 +128,6 @@ async def test_other_users_evidence_is_hidden(api, signup):
     assert r.status_code == 404
 
 
-# ---------- filing ----------
-
-
 async def test_file_claim(api, signup, session):
     headers, _ = await signup(BUYER)
     ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
@@ -142,8 +136,8 @@ async def test_file_claim(api, signup, session):
     body = r.json()
     assert body["status"] == "submitted"
     assert body["direction"] == "buyer_to_seller"
-    assert body["platform"] == "facebook"  # taken from the store link
-    assert body["visibility"] == "private"  # every claim starts private
+    assert body["platform"] == "facebook"
+    assert body["visibility"] == "private"
     assert (body["public_state"], body["case_number"]) == (None, None)
     assert body["viewer_role"] == "claimant"
     [entry] = body["entries"]
@@ -197,7 +191,6 @@ async def test_one_active_claim_per_target_cluster(api, signup):
 
 
 async def test_old_account_files_private_too(api, signup, session):
-    """No "established reporters" any more: the automatic checks or a moderator publish."""
     headers, user_id = await signup(BUYER)
     await session.execute(
         update(User)
@@ -227,15 +220,12 @@ async def test_free_form_claim_still_needs_evidence(api, signup):
 
 
 async def test_a_claim_needs_a_photo(api, signup):
-    """A PDF or a video alone is not enough: at least one photo or screenshot (setting
-    claim_min_photos, user 2026-10-05)."""
     headers, _ = await signup(BUYER)
     pdf = b"%PDF-1.4\n" + os.urandom(64)
     r = await upload(api, headers, kind="delivery_slip", data=pdf, mime="application/pdf")
     only_pdf = r.json()["id"]
     r = await api.post("/api/v1/claims", json=claim_body([only_pdf], type=None), headers=headers)
     assert r.status_code == 422 and r.json()["error"]["code"] == "photo_required"
-    # With a screenshot next to it, the same claim goes through.
     shot = (await upload(api, headers, kind="chat_screenshot")).json()["id"]
     body = claim_body([only_pdf, shot], type=None)
     assert (await api.post("/api/v1/claims", json=body, headers=headers)).status_code == 201
@@ -244,7 +234,7 @@ async def test_a_claim_needs_a_photo(api, signup):
 async def test_picked_type_must_fit_direction(api, signup):
     headers, _ = await signup(BUYER)
     ids = await evidence_ids(api, headers, "chat_screenshot", "delivery_slip")
-    body = claim_body(ids, type="refused_on_delivery")  # a seller-side type, filed as buyer
+    body = claim_body(ids, type="refused_on_delivery")
     r = await api.post("/api/v1/claims", json=body, headers=headers)
     assert r.json()["error"]["code"] == "invalid_direction"
 
@@ -279,7 +269,6 @@ async def test_future_date_rejected(api, signup):
 
 
 async def test_date_is_the_tunisian_day(api, signup, monkeypatch):
-    """00:30 in Tunisia is still yesterday in UTC: today's claim must be accepted."""
     import app.core.tz as tz
 
     class Clock(datetime):
@@ -302,9 +291,6 @@ async def test_date_is_the_tunisian_day(api, signup, monkeypatch):
     assert r.json()["error"]["code"] == "invalid_date"
 
 
-# ---------- reading ----------
-
-
 async def test_read_access_and_self_check(api, signup, session):
     buyer, _ = await signup(BUYER)
     ids = await evidence_ids(api, buyer, *DIFFERENT_PRODUCT)
@@ -321,7 +307,6 @@ async def test_read_access_and_self_check(api, signup, session):
     assert r.status_code == 200
     seen = r.json()
     assert seen["viewer_role"] == "respondent"
-    # Content hidden until moderation: no entries, storyline, title or amount.
     assert seen["entries"] == [] and seen["content_hidden"] is True
     assert (seen["title"], seen["amount"], seen["timeline"]) == ("Claim under review", None, None)
     assert seen["allowed_entry_types"] == [] and seen["can_propose_resolution"] is False
@@ -334,7 +319,6 @@ async def test_read_access_and_self_check(api, signup, session):
     mine = (await api.get("/api/v1/me/claims", headers=buyer)).json()
     assert [(c["id"], c["title"]) for c in mine] == [(claim_id, "Bag not as shown")]
 
-    # Once a moderator made it public, the respondent sees it and when to answer.
     await session.execute(
         update(Claim)
         .where(Claim.id == uuid.UUID(str(claim_id)))
@@ -357,7 +341,7 @@ async def test_refused_attempts_do_not_use_the_daily_limit(api, signup, session)
     headers, _ = await signup(BUYER)
     ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
     me = {"type": "phone", "value": BUYER}
-    for _ in range(2):  # refused twice (self claim)
+    for _ in range(2):
         r = await api.post("/api/v1/claims", json=claim_body(ids, target=me), headers=headers)
         assert r.json()["error"]["code"] == "self_claim"
     r = await api.post("/api/v1/claims", json=claim_body(ids), headers=headers)
@@ -406,7 +390,6 @@ async def test_sold_store_claims_stay_with_the_previous_owner(
         await api.post("/api/v1/claims", json=claim_body(ids, target=target), headers=buyer)
     ).json()["id"]
 
-    # The store is sold: the old period ends, a new owner verifies.
     new_owner, new_id = await signup("55123456")
     now = datetime.now(UTC)
     period = await session.scalar(
@@ -487,11 +470,7 @@ async def test_claimant_answers_a_request_for_more_evidence(api, signup, session
     body = r.json()
     assert body["status"] == "submitted" and body["more_evidence_request"] is None
     assert [e["entry_type"] for e in body["entries"]] == ["opening", "correction"]
-    # Answered: no second correction until a moderator asks again.
     assert body["allowed_entry_types"] == []
-
-
-# ---------- DB-level rules ----------
 
 
 @pytest.fixture
@@ -543,7 +522,6 @@ async def test_entries_are_immutable(session, filed):
         session, "UPDATE claim_entries SET text = 'edited' WHERE id = :id", {"id": entry_id}
     )
     await expect_db_error(session, "DELETE FROM claim_entries WHERE id = :id", {"id": entry_id})
-    # Moderation may hide an entry.
     await session.execute(
         text("UPDATE claim_entries SET status = 'hidden_by_moderation' WHERE id = :id"),
         {"id": entry_id},

@@ -19,13 +19,10 @@ import {
   type Tone,
 } from "../data";
 
-/** A section's small mono key (as on the Messages page and "Ma boutique"). */
 export const LABEL =
   "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
-/** A facts card (the Messages page's context boxes). */
 export const CARD = "rounded-xl border border-line bg-bg px-4 py-3.5";
 
-/** "now", ticking once a minute so ages stay true while the page is open. */
 export function useNow(stepMs = 60_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -35,7 +32,6 @@ export function useNow(stepMs = 60_000): number {
   return now;
 }
 
-/** The API's error envelope in words: this page's own codes, then `errors.codes`, then generic. */
 export function useErrorText(): (e: unknown) => string {
   const t = useTranslations("modTickets");
   const errors = useTranslations("errors.codes");
@@ -52,10 +48,6 @@ export function useErrorText(): (e: unknown) => string {
   );
 }
 
-/**
- * A status step's note in words (null: none): a note the platform wrote itself (`code`) worded
- * here, a moderator's note as written (a code this page doesn't know: the API's English default).
- */
 export function useNoteText(): (h: {
   note?: string | null;
   code?: string | null;
@@ -71,7 +63,6 @@ export function useNoteText(): (h: {
   );
 }
 
-/** Copy a value (an id, a number) with a toast that says so. */
 export function CopyButton({
   value,
   label,
@@ -106,7 +97,6 @@ export function CopyButton({
   );
 }
 
-/** An id in short mono form with its copy button. */
 export function IdLine({ id, label }: { id: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1">
@@ -118,10 +108,8 @@ export function IdLine({ id, label }: { id: string; label: string }) {
   );
 }
 
-/** The look of a status: a neutral outline, its text and a 6 px dot (green once finished). */
 export const OUTLINE_CHIP = "border-line-hi bg-transparent text-text";
 
-/** A status as a chip: the dot says whether the ticket is still open (facts, no verdict). */
 export function StatusChip({
   name,
   open,
@@ -145,7 +133,6 @@ export function StatusChip({
   );
 }
 
-/** "il y a 2 j" in muted mono (the red word "en retard" says when it is late). */
 export function Age({ at, tone, now }: { at: string; tone: Tone; now: number }) {
   const format = useFormatter();
   return (
@@ -162,7 +149,6 @@ export function Age({ at, tone, now }: { at: string; tone: Tone; now: number }) 
   );
 }
 
-/** A date and time in mono ("06/10 · 05:37"). */
 export function When({ at, withYear = false }: { at: string; withYear?: boolean }) {
   const format = useFormatter();
   const d = new Date(at);
@@ -179,7 +165,6 @@ export function When({ at, withYear = false }: { at: string; withYear?: boolean 
   );
 }
 
-/** A staff member or an author: @nickname linking to the account page of moderation. */
 export function PersonLink({
   person,
   className,
@@ -197,7 +182,6 @@ export function PersonLink({
   );
 }
 
-/** A key hint next to a button. */
 export function KeyHint({ id, className }: { id: ShortcutId; className?: string }) {
   return (
     <Kbd className={cn("ms-1 hidden px-1 py-0 text-[10px] md:inline-flex", className)}>
@@ -206,7 +190,6 @@ export function KeyHint({ id, className }: { id: ShortcutId; className?: string 
   );
 }
 
-/** One fact line: a muted key and its value (end-aligned), hairline above. */
 export function Fact({
   k,
   children,
@@ -229,7 +212,6 @@ export function Fact({
   );
 }
 
-/** Which ends of a scrolling row hide chips (physical sides, so RTL works): a CSS mask fades them. */
 export function useFadeMask(ref: RefObject<HTMLElement | null>): string | undefined {
   const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
@@ -257,10 +239,6 @@ export function useFadeMask(ref: RefObject<HTMLElement | null>): string | undefi
   return `linear-gradient(to right, ${edges.left ? "transparent" : "black"} 0, black 24px, black calc(100% - 24px), ${edges.right ? "transparent" : "black"} 100%)`;
 }
 
-/**
- * The empty state of the moderator pages (as on "Réclamations"): the viewfinder corners, a 24 px
- * title, one sentence, the red "open the oldest ↵" when there is one, the keys of the list.
- */
 export function EmptyCase({
   icon,
   title,

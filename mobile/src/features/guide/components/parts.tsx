@@ -1,14 +1,3 @@
-/**
- * The guide's small pieces (the website's guide/components/parts.tsx, on the phone):
- *
- * - `GuideButton`: `primary` the flag red, flat (with the ring, the only red of the guide);
- *   `secondary` a line; `text` a quiet word. 44 px high (the tap target); the primary one gives a
- *   light tap under the finger;
- * - `StepList`: "L'ESSENTIEL · 6 ÉTAPES · 3 MIN" over the numbered steps (mono number, title,
- *   lines between rows, no fills), the rows arriving one after the other;
- * - `Segments`: the thin progress line in segments;
- * - `GuideKicker`: the small mono capitals over a title.
- */
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, View, type ViewStyle } from "react-native";
 
@@ -34,11 +23,8 @@ export function GuideButton({
   label: string;
   onPress: () => void;
   variant?: GuideButtonVariant;
-  /** After the label ("Commencer ›", "Terminer ✓"). */
   iconEnd?: IconName;
-  /** The whole width (the phone's stacked footers). */
   wide?: boolean;
-  /** A row's own button ("Commencer ›" of a chapter): 34 px drawn, 44 px to touch. */
   small?: boolean;
   disabled?: boolean;
   testID?: string;
@@ -100,7 +86,6 @@ export function GuideButton({
   );
 }
 
-/** The small mono capitals over a window's or a step's title. */
 export function GuideKicker({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
     <Text caps size={10.5} weight={600} tone="faint" testID={testID}>
@@ -109,7 +94,6 @@ export function GuideKicker({ children, testID }: { children: ReactNode; testID?
   );
 }
 
-/** The thin progress line: `done` segments in the text's colour, the others a line. */
 export function Segments({ total, done }: { total: number; done: number }) {
   const t = useTheme();
   return (
@@ -133,7 +117,6 @@ export function Segments({ total, done }: { total: number; done: number }) {
   );
 }
 
-/** "L'ESSENTIEL · 6 ÉTAPES · 3 MIN" above a numbered list of steps: mono number, title, lines. */
 export function StepList({
   steps,
   label,
@@ -141,7 +124,6 @@ export function StepList({
 }: {
   steps: readonly GuideStep[];
   label: string;
-  /** The rows arrive one after the other (a window opening; never with reduced motion). */
   animate: boolean;
 }) {
   const t = useTranslations("guide.steps");

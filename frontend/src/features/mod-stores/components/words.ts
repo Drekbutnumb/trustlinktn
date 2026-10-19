@@ -8,7 +8,6 @@ import { apiErrorText } from "../kit/errors";
 import type { OriginalWord } from "../kit/OriginalImage";
 import type { StaffUserWord } from "../kit/StaffUserCard";
 
-/** An API error in words: the app's `errors.codes`, then this page's own, else a general line. */
 export function useErrorText() {
   const t = useTranslations("modStores");
   const codes = useTranslations("errors.codes");
@@ -30,7 +29,6 @@ export function useErrorText() {
   );
 }
 
-/** The kit's words, from this page's messages. */
 export function useKitWords() {
   const t = useTranslations("modStores");
   const user = useCallback(

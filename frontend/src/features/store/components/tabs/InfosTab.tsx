@@ -14,14 +14,6 @@ import { saveWords, showBusinessPhone, storeReference, type StorePage } from "..
 import { DAYS, PICKUP_MODE } from "../../data";
 import { deliveryTable, label, replyBars } from "../../rules";
 
-/**
- * "Infos" (drawing store-desktop): on the left, "À propos", "Le magasin" (the address the store
- * declared, its days, copy the address, Maps), "Livraison · depuis …" (every governorate by region:
- * served or not, the fee, the days) and what people ask most; on the right, how it was verified
- * (kept by TrustLinkTN), returns, "Quand elle répond" (the reply time day by day, a fact of its
- * answers) and the contact: its SMS-confirmed business number only, never a person's, and
- * whether a pick-up is possible. Its owner edits "À propos" and the returns in place.
- */
 export function InfosTab({
   page,
   owner,
@@ -147,8 +139,6 @@ export function InfosTab({
   );
 }
 
-/** One of her texts edited in place: saved when she leaves the box (the community's rules: no
- * number, no label word). */
 function Words({
   field,
   value,
@@ -210,7 +200,6 @@ function Words({
   );
 }
 
-/** "Le magasin": the address the store declared, its days, copy the address, Maps. */
 function ShopBox({
   page,
   govName,
@@ -326,7 +315,6 @@ function ShopBox({
   );
 }
 
-/** "Livraison · depuis …": every governorate by region, served or not, with the store's fees. */
 function DeliveryBox({
   page,
   reference,
@@ -407,7 +395,6 @@ function DeliveryBox({
   );
 }
 
-/** "Quand elle répond": the reply time day by day (a high bar is a quick answer). */
 function ReplyWeek({ page }: { page: Any }) {
   const t = useTranslations("store.infos.reply");
   const bars = replyBars(page.reply_week as { day: string; hours: number | null }[] | null);
@@ -472,7 +459,6 @@ function ReplyWeek({ page }: { page: Any }) {
   );
 }
 
-/** "Contact": the store's SMS-confirmed business number (never a person's), and the pick-up. */
 function Contact({ page, govName }: { page: Any; govName: (code: string) => string }) {
   const t = useTranslations("store.infos.contact");
   const locale = useLocale();

@@ -11,10 +11,8 @@ import { GUARD_TONE, useComposer } from "../composer";
 import { MAX_CHARS } from "../data";
 import styles from "./Messages.module.css";
 
-/** The id of the order page's message field ("Écrire un message" elsewhere on the page focuses it). */
 export const ORDER_MESSAGE_FIELD_ID = "order-message";
 
-/** What the box needs of the order's conversation (null: none yet, the first message opens it). */
 export interface OrderConversationRef {
   id: string;
   closed: boolean;
@@ -24,23 +22,13 @@ export interface OrderConversationRef {
 
 export interface OrderMessageBoxProps {
   orderId: string;
-  /** Who writes: the order's buyer or its store. */
   side: "buyer" | "store";
   conversation: OrderConversationRef | null;
-  /** The field's words, the order page's own ("Un message à la boutique, sur cette commande."). */
   placeholder: string;
   hint: string;
-  /** A message left: its stream item and its conversation (new when this was the first one). */
   onSent: (item: StreamItem, conversationId: string) => void;
 }
 
-/**
- * The message box inside an order (drawing orders-desktop, "Messages avec …"): the same
- * conversation and the same guards as the Messages page (`useComposer`: a label word held back, a
- * number that will be masked, a store asking to be paid first warned), text only (a photo and the
- * ready replies stay on the Messages page). The order's conversation opens with its first message;
- * a closed one shows that it is closed and stays readable.
- */
 export function OrderMessageBox({
   orderId,
   side,
@@ -51,7 +39,6 @@ export function OrderMessageBox({
 }: OrderMessageBoxProps) {
   const t = useTranslations("messages");
   const format = useFormatter();
-  // the conversation the last message went to (opened by the first one)
   const sentTo = useRef<string | null>(null);
   const { draft, setDraft, guards, canSend, sending, error, closed, send } = useComposer({
     side,

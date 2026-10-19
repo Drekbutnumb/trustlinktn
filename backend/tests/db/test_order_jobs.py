@@ -1,7 +1,3 @@
-"""The timers of a Marché order (ORD-3, REV-2): unconfirmed orders cancel, silent buyers count as
-received, unclaimed pickups close, unanswered "how it went" shows. Each rule moves what it should,
-leaves the rest, and can run twice."""
-
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 
@@ -41,16 +37,11 @@ async def last_event(session, order: Order) -> OrderEvent:
 
 
 async def delivered(session, w: World, ago: timedelta, **fields) -> Order:
-    """A delivered order (every step `ago` before now) with columns set the way the buyer left
-    them (`buyer_received_at=...`)."""
     order = await place(session, w, steps=("confirmed", "shipped", "delivered"), step_ago=ago)
     if fields:
         await session.execute(update(Order).where(Order.id == order.id).values(**fields))
         await session.commit()
     return order
-
-
-# ---------- not confirmed in time ----------
 
 
 async def test_an_unconfirmed_order_cancels_itself_and_gives_its_stock_back(session, world):
@@ -65,13 +56,13 @@ async def test_an_unconfirmed_order_cancels_itself_and_gives_its_stock_back(sess
     assert late.status == "cancelled" and late.cancelled_at is not None
     assert (await last_event(session, late)).note == "not confirmed in time"
     assert (await last_event(session, late)).actor_user_id is None
-    assert await stock(session, w.product, M) == 28  # the two robes are back on sale
+    assert await stock(session, w.product, M) == 28
     assert (await fresh(session, fresh_order)).status == "pending_confirmation"
     assert (await fresh(session, confirmed)).status == "confirmed"
     expected = [{"order_id": str(late.id), "reason": "not_confirmed_in_time"}]
     assert await told(session, w.buyer_id, "order.expired") == expected
     assert await told(session, w.shop.user_id, "order.expired") == expected
-    assert await order_jobs.cancel_unconfirmed(session) == 0  # twice: nothing moves again
+    assert await order_jobs.cancel_unconfirmed(session) == 0
     assert await stock(session, w.product, M) == 28
 
 
@@ -103,9 +94,6 @@ async def test_the_order_book_has_no_timers(api, session, world):
     }
 
 
-# ---------- received by itself ----------
-
-
 async def test_a_silent_buyer_counts_as_received_after_the_days(session, world):
     w = world
     silent = await delivered(session, w, 4 * DAY)
@@ -120,7 +108,7 @@ async def test_a_silent_buyer_counts_as_received_after_the_days(session, world):
     assert event.status == "delivered" and event.actor_user_id is None
     assert "received by itself" in event.note and "3 days" in event.note
     assert (await fresh(session, recent)).buyer_received_at is None
-    assert (await fresh(session, said_no)).buyer_received_at is None  # a "not received" stays
+    assert (await fresh(session, said_no)).buyer_received_at is None
     assert (await fresh(session, said_yes)).buyer_received_at is not None
     payload = [{"order_id": str(silent.id)}]
     assert await told(session, w.buyer_id, "order.auto_received") == payload
@@ -137,9 +125,6 @@ async def test_received_by_itself_asks_the_store_how_it_went(api, session, world
     todo = await listing(api, w, tab="to_do")
     assert [i["id"] for i in todo["items"]] == [str(order.id)]
     assert todo["items"][0]["next_action"] == "answer_how_it_went"
-
-
-# ---------- pickups ----------
 
 
 async def test_a_pickup_nobody_came_for_closes_and_the_stock_goes_back(session, world):
@@ -159,15 +144,12 @@ async def test_a_pickup_nobody_came_for_closes_and_the_stock_goes_back(session, 
     assert event.actor_user_id is None and "3 days" in event.note
     assert await stock(session, w.product, M) == 28
     assert (await fresh(session, young)).status == "confirmed"
-    assert (await fresh(session, carrier)).status == "confirmed"  # only pickups wait at the store
+    assert (await fresh(session, carrier)).status == "confirmed"
     expected = [{"order_id": str(old.id), "auto": True}]
     assert await told(session, w.buyer_id, "order.not_picked_up") == expected
     assert await told(session, w.shop.user_id, "order.not_picked_up") == expected
     assert await order_jobs.release_pickups(session) == 0
-    assert await stock(session, w.product, M) == 28  # given back once
-
-
-# ---------- how it went ----------
+    assert await stock(session, w.product, M) == 28
 
 
 async def claim_on(session, w: World, order: Order) -> None:
@@ -217,18 +199,18 @@ async def test_an_unanswered_side_becomes_went_well_and_both_show(session, world
     assert silent.as_pictured is True and silent.store_went_well is True
     assert silent.went_well_auto is True and silent.outcome_shown_at is not None
     answered = await fresh(session, answered)
-    assert answered.store_went_well is False  # the store's own answer stays
+    assert answered.store_went_well is False
     assert answered.as_pictured is True and answered.outcome_shown_at is not None
     both = await fresh(session, both)
-    assert both.as_pictured is False and both.went_well_auto is False  # already shown: untouched
+    assert both.as_pictured is False and both.went_well_auto is False
     assert (await fresh(session, recent)).outcome_shown_at is None
     problem = await fresh(session, problem)
-    assert problem.outcome_shown_at is None and problem.as_pictured is None  # a claim: left alone
+    assert problem.outcome_shown_at is None and problem.as_pictured is None
     shown = sorted(
         [{"order_id": str(o.id), "auto": True} for o in (silent, answered)],
         key=lambda p: p["order_id"],
     )
-    for user_id in (w.buyer_id, w.shop.user_id):  # both sides are told, once per order
+    for user_id in (w.buyer_id, w.shop.user_id):
         got = await told(session, user_id, "order.outcome_shown")
         assert sorted(got, key=lambda p: p["order_id"]) == shown
     assert await order_jobs.show_outcomes(session) == 0
@@ -241,9 +223,6 @@ async def test_the_outcome_days_are_a_setting(session, world):
     await session.commit()
     assert await order_jobs.show_outcomes(session) == 0
     assert (await fresh(session, order)).outcome_shown_at is None
-
-
-# ---------- the worker ----------
 
 
 async def test_the_worker_runs_the_four_rules(session, world):

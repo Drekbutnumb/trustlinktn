@@ -1,9 +1,3 @@
-/**
- * Sign-in page (docs/design/signin-desktop.dc.html) against the real backend: password (phone or
- * e-mail), the neutral error, SMS code sign-in and the forgot-password flow. Every test creates
- * its own account through the real sign-up API (code read from the dev inbox), so the demo
- * personas' passwords are never changed and the tests can run again without re-seeding.
- */
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import { API_ORIGIN, expect, requireBackend, requireDevTools, test } from "./fixtures";
@@ -11,7 +5,6 @@ import { API_ORIGIN, expect, requireBackend, requireDevTools, test } from "./fix
 const PASSWORD = "quiet-Harbor-lamp-73";
 
 function freshPhone(seed: number): string {
-  // random part: the chromium and phone projects run at the same time with the same seeds
   const salt = Math.floor(Math.random() * 1e7);
   return `2${String((Date.now() + seed * 7919 + salt) % 1e7).padStart(7, "0")}`;
 }
@@ -22,9 +15,7 @@ async function lastCode(request: APIRequestContext, digits: string): Promise<str
     try {
       const res = await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`);
       items = (await res.json()) as typeof items;
-    } catch {
-      // A dropped connection on a busy machine: try again.
-    }
+    } catch {}
     const sms = items.find(
       (item) => item.channel === "sms" && item.to.replace(/\D/g, "").endsWith(digits),
     );
@@ -35,7 +26,6 @@ async function lastCode(request: APIRequestContext, digits: string): Promise<str
   throw new Error(`no SMS for +216${digits} in the dev inbox`);
 }
 
-/** A real account made through the sign-up API: returns its phone digits, e-mail, nickname. */
 async function createAccount(request: APIRequestContext, seed: number) {
   const digits = freshPhone(seed);
   const nickname = `e2e${(Date.now() + seed).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -113,7 +103,6 @@ test.describe("sign-in", () => {
     await page.getByRole("tab", { name: "Code SMS" }).click();
     await page.getByLabel("Numéro de téléphone").fill(account.digits);
     await page.getByRole("button", { name: "Recevoir le code" }).click();
-    // Read the inbox only once the new code was sent (the sign-up code is older).
     await expect(page.getByText(/Code envoyé au/)).toBeVisible();
     const code = await lastCode(request, account.digits);
     await page.getByRole("textbox", { name: "Code reçu par SMS" }).fill(code);
@@ -126,7 +115,6 @@ test.describe("sign-in", () => {
     await page.getByRole("button", { name: "Mot de passe oublié ?" }).click();
     await page.getByLabel("Numéro de téléphone du compte").fill(account.digits);
     await page.getByRole("button", { name: "Recevoir un code" }).click();
-    // The reset code is the newest SMS for this number (the sign-up one came before).
     await expect(page.getByRole("heading", { name: "Le code reçu par SMS" })).toBeVisible();
     const code = await lastCode(request, account.digits);
     await page.getByRole("textbox", { name: "Code reçu par SMS" }).fill(code);

@@ -20,13 +20,6 @@ import {
 import { RESTORE_GONE } from "../data";
 import { DashedNote } from "./parts";
 
-/**
- * One community open in the feed (website `CommunityHeader`, drawing "one community picked"): what
- * it is, who animates it, its week in numbers and what is new since the last visit; then a line per
- * post hidden while a moderator decides (no text, no author), which the animateur who hid it may
- * take back ("Annuler le masquage") until a moderator decided. Opening it counts as a visit. The
- * phone adds "Rejoindre" / "Membre" here (the website has it on the post page and in "À découvrir").
- */
 export function CommunityHeader({
   community,
   refreshKey,
@@ -34,7 +27,6 @@ export function CommunityHeader({
 }: {
   community: Community;
   refreshKey: number;
-  /** The community after joining or leaving it. */
   onChange: (next: Community) => void;
 }) {
   const t = useTranslations("home.community.open");
@@ -50,7 +42,6 @@ export function CommunityHeader({
     const controller = new AbortController();
     getCommunityWeek(community.slug, controller.signal).then(setWeek, () => undefined);
     getHiddenPosts(community.slug, controller.signal).then(setHidden, () => undefined);
-    // The visit is recorded after the "new since" numbers were read, so they show once.
     const visit =
       isSignedIn && following
         ? setTimeout(() => void visitCommunity(community.slug).catch(() => undefined), 1500)
@@ -149,7 +140,6 @@ export function CommunityHeader({
   );
 }
 
-/** A post hidden while a moderator decides: one line, no text, no author; its animateur may undo. */
 function HiddenLine({ line, onRestored }: { line: HiddenPost; onRestored: () => void }) {
   const t = useTranslations("home.community.open");
   const [canRestore, setCanRestore] = useState(line.can_restore);

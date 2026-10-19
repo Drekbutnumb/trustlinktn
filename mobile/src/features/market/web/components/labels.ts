@@ -1,10 +1,3 @@
-// SYNCED FROM frontend/src/features/market/components/labels.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * Names of the catalogue's codes (categories, option values, conditions…) in the reader's language,
- * from `GET /reference/catalogue` (labels fr / ar / en in the rows). A code the reference doesn't
- * know reads as itself, so a new row never breaks a card.
- */
 import type { CatalogueReference } from "../api";
 
 export interface Labels {

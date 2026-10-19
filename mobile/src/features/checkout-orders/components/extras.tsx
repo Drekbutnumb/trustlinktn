@@ -1,9 +1,3 @@
-/**
- * The orders' and the ordering page's newer pieces on the phone (website `orders/components/extras.tsx`
- * and the checkout's store line): a side kicker, the time that moves for a countdown, the words of
- * what is left, the store's level dot and its name that opens its page, the store's "Reçu PDF", the
- * buyer's "Mon reçu", the store's private "Note pour vous", the shop's hours for a pick-up.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, View } from "react-native";
@@ -21,7 +15,6 @@ import { leftWordsOf, tokenKey } from "../logic";
 import { issueReceipt, myReceipt, setNote } from "../orders/api";
 import { Dot } from "./parts";
 
-/** A side section's kicker with its fading rule (drawing: `.dp-k` + `.dp-rule`). */
 export function SideKicker({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
@@ -32,7 +25,6 @@ export function SideKicker({ children }: { children: ReactNode }) {
   );
 }
 
-/** The time now, moving every `every` ms (a deadline counts down on the screen). */
 export function useNow(every = COUNTDOWN_MS): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -42,7 +34,6 @@ export function useNow(every = COUNTDOWN_MS): number {
   return now;
 }
 
-/** "14 h", "2 h 05 min", "35 min": what is left, in the reader's words. */
 export function useLeftWords(): (left: { hours: number; minutes: number }) => string {
   const t = useTranslations("orders.left");
   return (left) => {
@@ -51,13 +42,10 @@ export function useLeftWords(): (left: { hours: number; minutes: number }) => st
   };
 }
 
-/* ---------------------------------------------------------------- the store's name and level */
-
 function isTier(code: string | null | undefined): code is Tier {
   return !!code && code in TIER_LOOK;
 }
 
-/** The store's level as a dot in its tier colour (the evidence state, never a verdict). */
 export function LevelDot({ tier, size = 7 }: { tier?: string | null; size?: number }) {
   const tiers = useTranslations("tiers");
   const theme = useTheme();
@@ -70,7 +58,6 @@ export function LevelDot({ tier, size = 7 }: { tier?: string | null; size?: numb
   );
 }
 
-/** "Propriétaire vérifié" or "Vérifiée sur TrustLinkTN": only verified stores sell here. */
 export function VerifiedTick({
   kind,
   size = 13,
@@ -87,11 +74,6 @@ export function VerifiedTick({
   );
 }
 
-/**
- * The store's name with its tick and its level, opening its page when it has one (website
- * `StoreName` / `StoreLink`; the website opens a new tab, the phone pushes the page over this one,
- * so coming back finds the order as it was).
- */
 export function StoreLine({
   store,
   tier,
@@ -139,8 +121,6 @@ export function StoreLine({
   );
 }
 
-/* ---------------------------------------------------------------- the receipts */
-
 function useFailText() {
   const t = useTranslations("orders.receipt");
   const errors = useTranslations("errors.codes");
@@ -148,15 +128,12 @@ function useFailText() {
     e instanceof ApiError && errors.has(e.code as never) ? errors(e.code as never) : t("failed");
 }
 
-/** Opens a link an API call answers with (the PDF, the public check): the phone's browser. */
 async function openFrom(get: () => Promise<string | null>): Promise<void> {
   const url = await get();
   if (!url) throw new Error("no link");
   await Linking.openURL(url);
 }
 
-/** "Reçu PDF" (drawing dashboard-desktop: "Un reçu PDF est prêt"): the store issues the numbered
- * receipt of a confirmed order, with a QR code to check it; the same number when issued again. */
 export function StoreReceipt({ orderId, number }: { orderId: string; number: string | null }) {
   const t = useTranslations("orders.receipt");
   const failText = useFailText();
@@ -209,7 +186,6 @@ export function StoreReceipt({ orderId, number }: { orderId: string; number: str
   );
 }
 
-/** "Mon reçu": the receipt the store issued, for the buyer (the PDF, or its public check). */
 export function MyReceipt({
   orderId,
   number,
@@ -228,8 +204,6 @@ export function MyReceipt({
     setError(null);
     try {
       const out = await myReceipt(orderId);
-      // the PDF in the phone's viewer; without a file, the public check of its number, the app's
-      // own page for the receipt's QR code (`/r/<number>`, the website's `verify_url`)
       if (out.pdf_url) await Linking.openURL(out.pdf_url);
       else router.push(receiptHref(out.receipt_number) as Href);
     } catch (e) {
@@ -267,10 +241,6 @@ export function MyReceipt({
   );
 }
 
-/* ---------------------------------------------------------------- the store's private note */
-
-/** "Note pour vous" (drawing dashboard-desktop, the order drawer): the store's private note, saved
- * when the box is left; an empty box clears it. The buyer never sees it. */
 export function OrderNote({ orderId, note }: { orderId: string; note: string | null }) {
   const t = useTranslations("orders.note");
   const [text, setText] = useState(note ?? "");
@@ -316,15 +286,11 @@ export function OrderNote({ orderId, note }: { orderId: string; note: string | n
   );
 }
 
-/* ---------------------------------------------------------------- the shop, for a pick-up */
-
 type ShopHoursValue = { days?: unknown; appointment?: boolean | null } | null | undefined;
 
-/** "Lun.–sam. 10:00–18:00 · sur rendez-vous": the shop's week, its days in the reader's language. */
 export function ShopHours({ hours }: { hours: ShopHoursValue }) {
   const t = useTranslations("checkout.pickup");
   const format = useFormatter();
-  // 5 January 2026 is a Monday: the week's days in order, named by the reader's locale
   const dayName = (d: Day) =>
     format.dateTime(new Date(2026, 0, 5 + WEEK.indexOf(d), 12), { weekday: "short" });
   const groups = hoursGroups((hours?.days ?? {}) as Partial<Record<Day, string[][]>>);

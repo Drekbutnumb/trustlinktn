@@ -45,12 +45,6 @@ import { StoreGate } from "./StoreGate";
 
 type Any = Record<string, unknown>;
 
-/**
- * "Ma boutique › Réglages" (drawing dashboard-desktop, tab settings; build map ACC-8, STO-5): the
- * shop's words and address, the automatic rules (they apply: confirm by itself, a message at
- * shipping, a reminder to call, a photo before sending), the alerts (Paramètres › Notifications),
- * the ready replies.
- */
 export function SettingsTabScreen() {
   return (
     <StoreGate>
@@ -84,11 +78,8 @@ function SettingsTab() {
   );
 }
 
-// The returns are the set-up's own editor (a ready rule or the store's words, saved by itself): a
-// plain box here showed nothing for a ready rule and its words collided with it.
 const SHOP_FIELDS = ["description"] as const;
 
-/** "La boutique" (left card) and "Vos pages et votre numéro" (right card), as drawn. */
 function Shop() {
   const t = useTranslations("dashboard.settings.shop");
   const errors = useTranslations("errors.codes");
@@ -185,7 +176,6 @@ function Shop() {
   );
 }
 
-/** "Vos pages et votre numéro": each page proved by its code (or still to prove), the number. */
 function Pages() {
   const t = useTranslations("dashboard.settings.shop");
   const words = useLookupWords();
@@ -210,7 +200,6 @@ function Pages() {
     );
     return () => c.abort();
   }, []);
-  // one line per page: the newest challenge of each page counts
   const seen = new Set<string>();
   const rows = pages.filter((p) => {
     const key = p.store.url;
@@ -225,7 +214,6 @@ function Pages() {
       </p>
       <ul className="m-0 list-none divide-y divide-line2 p-0">
         {rows.map((p) => {
-          // a store born here has its page on TrustLinkTN, verified by its e-mail, not by a code
           const bornHere = p.store.platform === "trustlinktn";
           return (
             <li
@@ -455,7 +443,6 @@ function Replies() {
   );
 }
 
-/** One ready reply: "Modifier" in place (the same guards as a new one), "Retirer". */
 function ReplyRow({
   reply,
   onChanged,
@@ -560,7 +547,6 @@ function ReplyRow({
   );
 }
 
-/** A switch as drawn in Réglages (role switch, the green when on). */
 function Switch({
   on,
   label,
@@ -598,7 +584,6 @@ function Switch({
   );
 }
 
-/** A card's head as drawn: the tab's dot, the mono kicker, a rule fading out. */
 function Head({ children }: { children: ReactNode }) {
   return (
     <div className="mb-1 flex items-center gap-2.5">
@@ -611,12 +596,6 @@ function Head({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * "Ouverture" (drawing dashboard-desktop, Réglages › Règles, left card; holes 2026-10-16): the pause
- * switch, the night reply (one automatic answer per conversation and night, never counted as the
- * store's answer) and "Congés prévus": the store pauses itself on the first day and reopens after
- * the last; the orders already placed go on.
- */
 function OpeningBox() {
   const t = useTranslations("dashboard.settings.opening");
   const errors = useTranslations("errors.codes");
@@ -778,11 +757,6 @@ const chipOf = (on: boolean) =>
     on ? "border-text bg-text text-bg" : "border-line bg-transparent text-text",
   );
 
-/**
- * "Le résumé du lundi" (drawing dashboard-desktop, Réglages › Alertes, right card): the switch and
- * "Ce que vous recevrez lundi à 9 h", the five lines as the summary words them, with the numbers of
- * the last whole week. Facts only.
- */
 function MondayBox() {
   const t = useTranslations("dashboard.settings.monday");
   const tr = useTranslations("dashboard.settings.rules");
@@ -879,8 +853,6 @@ function nameOf(name: unknown, locale: string): string {
   return n[locale] ?? n.fr ?? "";
 }
 
-/** Questions asked at least 3 times in 30 days about my products: answer once, it becomes a line of
- * my FAQ (shown on my page); or ignore it for 90 days. */
 function FaqProposals() {
   const t = useTranslations("dashboard.settings");
   const [items, setItems] = useState<FaqProposal[]>([]);
@@ -940,8 +912,6 @@ function FaqProposals() {
   );
 }
 
-/** "Délai de préparation" (drawn in La boutique): the delay a new product starts with; each product
- * can still say its own in its window. Saved at once (the store's rules). */
 function PrepDelay() {
   const t = useTranslations("dashboard.settings.shop");
   const locale = useLocale();

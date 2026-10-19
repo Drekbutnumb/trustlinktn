@@ -1,8 +1,3 @@
-/**
- * The <meta name="theme-color"> mirror (src/styles/theme-color.ts) must equal `--bg` of
- * src/styles/tokens.css for both themes: a token change without the mirror would leave the
- * phone's browser chrome in the old colour.
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -15,7 +10,6 @@ const tokensCss = readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), 
   "",
 );
 
-/** `--bg` declared in the first block whose selector list contains `selectorPart`. */
 function backgroundOf(selectorPart: string): string {
   const blockRe = /([^{}]+)\{([^{}]*)\}/g;
   let m: RegExpExecArray | null;

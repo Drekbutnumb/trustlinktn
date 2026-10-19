@@ -1,7 +1,3 @@
-"""Community safety: content reports, the live text check, posting limits and the
-moderators' content queue. Logic lives in app.services.community.{filters, limits,
-moderation}; these routes only translate."""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -33,12 +29,7 @@ Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
 TargetType = Literal["post", "comment"]
 
 
-# ---------- members: report, text check, limits ----------
-
-
 class ContentReportIn(BaseModel):
-    # post | comment (communities); pcomment = a comment under a product, product = a product of
-    # the Marché (CAT-8): reports never touch a store's level, facts or ratings.
     target_type: Literal["post", "comment", "pcomment", "product"]
     target_id: uuid.UUID
     reason: str = Field(
@@ -52,9 +43,8 @@ class ContentReportOut(BaseModel):
     target_type: str
     target_id: uuid.UUID
     reason: str
-    status: str  # open | actioned | dismissed
+    status: str
     created_at: datetime
-    # This report was the one too many: the content is hidden until a moderator decides.
     content_hidden: bool
 
 
@@ -64,7 +54,7 @@ class TextCheckIn(BaseModel):
 
 class SpanOut(BaseModel):
     start: int
-    end: int  # exclusive, like JS String.slice
+    end: int
 
 
 class CheckMentionOut(BaseModel):
@@ -76,23 +66,22 @@ class CheckMentionOut(BaseModel):
     handle: str | None
     url: str
     verified: bool
-    # How: "social" (a code on its page elsewhere) | "native" (born on TrustLinkTN, e-mail).
     verification_kind: Literal["social", "native"] | None = None
 
 
 class TextCheckOut(BaseModel):
     allowed: bool
-    blocked_code: str | None  # phone_number_not_allowed | accusation_not_allowed
+    blocked_code: str | None
     message: str | None
-    suggest: str | None  # file_claim | remove_phone
-    spans: list[SpanOut]  # parts to highlight
-    label_words: list[str]  # found even when allowed ("warn" mode)
+    suggest: str | None
+    spans: list[SpanOut]
+    label_words: list[str]
     mentions: list[CheckMentionOut]
 
 
 class ActionLimitsOut(BaseModel):
-    action: str  # post | comment | reaction
-    per_hour: int | None  # null = no limit (staff)
+    action: str
+    per_hour: int | None
     per_day: int | None
     used_hour: int
     used_day: int
@@ -104,9 +93,9 @@ class PostingLimitsOut(BaseModel):
     can_post: bool
     can_comment: bool
     can_react: bool
-    reason: str | None  # account_suspended | posting_paused | rate_limited
-    paused_until: datetime | None  # after several removals by moderators
-    new_account: bool  # stricter limits until new_account_until
+    reason: str | None
+    paused_until: datetime | None
+    new_account: bool
     new_account_until: datetime | None
     actions: list[ActionLimitsOut]
 
@@ -137,7 +126,6 @@ async def report_content(
     hide it until a moderator decides (`content_hidden` true). `pcomment` (a comment under a
     product) works the same way; `product` (a published product of the Marché) is only queued
     for the moderators: a product is never hidden by reports.
-
     Errors: `404 not_found` (unknown or not visible), `403 own_content`, `409
     already_reported`, `422 invalid_reason`, `note_required` (reason "other"),
     `invalid_target`; `429 rate_limited`."""
@@ -167,12 +155,11 @@ async def check_content_text(
     refused, with `suggest` = `file_claim` (accusations belong in a claim with
     evidence) or `remove_phone`, and `spans` to highlight. Store links / @handles
     become mentions. Always 200: the verdict is in `allowed`.
-
     Errors: `429 rate_limited`."""
     limit = int(await get_setting(session, "community_text_checks_per_user_per_hour"))
     await hit(redis, f"community:textcheck:{user.id}", limit, 3600)
     check = await check_text(session, body.text)
-    if get_settings().ai_enabled:  # AI task label_hint (low risk): counted on the dashboard
+    if get_settings().ai_enabled:
         from app.services.ai import router as ai_router
 
         await ai_router.record_local(
@@ -228,19 +215,16 @@ async def get_my_posting_limits(
     )
 
 
-# ---------- moderators: content queue ----------
-
-
 class ModAuthorOut(BaseModel):
     """The account behind the content (moderators only). Never a phone number."""
 
     user_id: uuid.UUID
     display_name: str
     role: str
-    status: str  # active | suspended | deleted
+    status: str
     joined_at: datetime
-    recent_removals: int  # content removed by moderators within the removal window
-    store: StoreRefOut | None = None  # posted as this store
+    recent_removals: int
+    store: StoreRefOut | None = None
 
 
 class ReasonCountOut(BaseModel):
@@ -253,9 +237,9 @@ class ModReportOut(BaseModel):
     """One report. The reporter's identity is not shown."""
 
     id: uuid.UUID
-    source: str  # user | ai | animateur (an animateur hid the content until a moderator decides)
+    source: str
     reason: str
-    note: str | None  # a person's own words, or the AI's line in plain English (word note_code)
+    note: str | None
     note_code: str | None = Field(
         default=None,
         description="an AI report's note as a code (services/ai/community_ai.py AI_NOTE_CODES): "
@@ -266,58 +250,52 @@ class ModReportOut(BaseModel):
         description="reads_as: label (accusation | insult), confidence (null: the external AI's "
         "answer), words; photo_*: count, where (the store page, platform and handle, or null)",
     )
-    status: str  # open | actioned | dismissed
+    status: str
     created_at: datetime
     decided_at: datetime | None
     decision_note: str | None
 
 
 def _note_parts(source: str, note: str | None) -> dict[str, Any]:
-    """note_code + note_params of an AI report's note (a person's note stays words only)."""
     parts = ai_note_parts(note) if source == "ai" else None
     return {"note_code": parts.code, "note_params": parts.params} if parts else {}
 
 
 class ModContentOut(BaseModel):
-    kind: str  # comment, or the post kind (discussion | question | store_post)
-    title: str  # the post's title (for a comment: the post it belongs to)
-    body: str  # preview in the queue, full in GET /moderation/content/{type}/{id}
+    kind: str
+    title: str
+    body: str
     price: Decimal | None = None
     currency: str | None = None
     media: list[MediaOut]
     mentions: list[dict[str, Any]]
-    ai_facts: dict[str, Any] | None  # AI facts and flags (staff see all of them)
+    ai_facts: dict[str, Any] | None
     created_at: datetime
     edited_at: datetime | None
     removal_reason: str | None
 
 
 class ModerationItemOut(BaseModel):
-    target_type: str  # post | comment
+    target_type: str
     target_id: uuid.UUID
     post_id: uuid.UUID
     community: CommunityRefOut
-    status: str  # visible | hidden | removed
-    auto_hidden: bool  # hidden by member reports or by an animateur, waiting for a decision
-    # Who hid it: reports | animateur | moderator; null when it is not hidden.
+    status: str
+    auto_hidden: bool
     hidden_by: Literal["reports", "animateur", "moderator"] | None = None
-    # Who removed it: author (a delete, or the account's deletion) | moderator; null when it is
-    # not removed.
     removed_by: Literal["author", "moderator"] | None = None
-    # The author deleted it, even if a moderator's removal took it over since: it can't be
-    # restored (`409 not_restorable`).
     author_deleted: bool = False
     content: ModContentOut
     author: ModAuthorOut | None
-    reasons: list[ReasonCountOut]  # most frequent first
-    report_count: int  # reports from members
-    ai_flagged: bool  # the AI filed a report too
+    reasons: list[ReasonCountOut]
+    report_count: int
+    ai_flagged: bool
     reports: list[ModReportOut]
     first_reported_at: datetime | None
     last_reported_at: datetime | None
     decided_at: datetime | None
     can_decide: bool
-    cannot_decide_reason: str | None  # own_content
+    cannot_decide_reason: str | None
 
 
 class ModerationStatsOut(BaseModel):
@@ -465,7 +443,6 @@ async def list_content_queue(
     actioned / dismissed: history, latest decision first. source=ai: AI flags only;
     source=animateur: content an animateur hid until a moderator decides.
     `can_decide` false on your own content.
-
     Errors: `403 forbidden`, `422 invalid_cursor`."""
     items, next_cursor = await ContentModerationService(session).queue(
         moderator,
@@ -532,7 +509,6 @@ async def decide_content(
     required) | restore | dismiss (the reports). Closes the open reports, notifies the
     author (`content.removed` / `content.hidden` / `content.restored`) and the
     reporters, audited.
-
     Errors: `403 forbidden`, `403 own_content`, `404 not_found`, `409 not_visible`,
     `not_restorable`, `no_open_reports`, `conflict`; `422 reason_required`,
     `invalid_action`."""

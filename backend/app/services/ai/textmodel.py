@@ -1,16 +1,3 @@
-"""Text classifiers, pure ML (no database, no storage): build, train, measure, predict,
-explain. Used by training.py (fit) and registry.py (loaded models).
-
-Model: TF-IDF on the normalized text (derja.py), character 2-5-grams inside words (robust
-to Arabizi / French spelling variants) + words and word pairs, then a logistic
-regression calibrated by temperature scaling (probabilities that mean something, the
-ranking unchanged). CPU only, tiny RAM, a few ms per prediction.
-
-Explanation = the words of the text that pushed most towards the predicted class
-(coefficient x tf-idf of every n-gram, character n-grams credited to the words that
-contain them), shown in the user's own spelling.
-"""
-
 import io
 import re
 import time
@@ -30,11 +17,10 @@ from sklearn.pipeline import FeatureUnion, Pipeline
 from app.services.ai.derja import NORMALIZER_VERSION, Glossary, normalize_derja
 
 ALGO = "tfidf(char2-5+word1-2)+logreg+temperature(3-fold ensemble)@1"
-CONFIDENT = 0.7  # the dashboard reports how often the model is right at this confidence
+CONFIDENT = 0.7
 ARTIFACT_FORMAT = 1
 RANDOM_STATE = 42
 _SENTENCES = re.compile("[.!?؟\n]+|\\s[-–]\\s")  # noqa: RUF001 (sentence ends, dashes)
-# Never shown as a reason (normalized forms; the model itself still sees them).
 _STOPWORDS = frozenset(
     " ".join(
         [
@@ -49,16 +35,16 @@ _STOPWORDS = frozenset(
 
 
 class TrainingError(Exception):
-    """Not enough data to train (too few classes / examples)."""
+    pass
 
 
 @dataclass
 class Sample:
-    text: str  # as written (kept for explanations and the fingerprint)
+    text: str
     label: str
-    source: str  # seed | real (gold: people) | silver (the external "teacher" AI)
+    source: str
     weight: float = 1.0
-    norm: str = ""  # normalized text (filled by training)
+    norm: str = ""
 
 
 def build_pipeline(min_class_count: int) -> Pipeline:
@@ -88,9 +74,6 @@ def build_pipeline(min_class_count: int) -> Pipeline:
             ),
         ]
     )
-    # One regression per fold, each calibrated on its left-out part, averaged
-    # (measured on the seeds: a 0.7 confidence is right ~90% of the time; a single
-    # refit model calibrated this way is overconfident).
     folds = max(2, min(3, min_class_count))
     classifier = CalibratedClassifierCV(
         LogisticRegression(C=10.0, max_iter=3000, class_weight="balanced"),
@@ -117,8 +100,6 @@ def _fit(samples: list[Sample]) -> Pipeline:
 def train(
     samples: list[Sample], *, holdout_fraction: float, min_per_class: int
 ) -> tuple[Pipeline, dict[str, Any]]:
-    """Measure on a stratified holdout, then refit on everything for serving.
-    Returns (pipeline, metrics)."""
     started = time.perf_counter()
     counts: dict[str, int] = defaultdict(int)
     for s in samples:
@@ -164,23 +145,19 @@ def train(
             float(f1_score(truth, predicted, labels=labels, average="macro", zero_division=0)), 4
         ),
         "mean_confidence": round(float(confidence.mean()), 4),
-        # share of holdout texts predicted with >= 0.7 confidence, and how often those are right
         "confident_share": round(float(sure.mean()), 4),
         "confident_accuracy": round(float(right[sure].mean()), 4) if sure.any() else None,
         "classes": len(labels),
         "holdout": len(test_part),
         "samples_seed": sum(1 for s in kept if s.source == "seed"),
-        "samples_real": sum(1 for s in kept if s.source == "real"),  # gold: people
-        "samples_silver": sum(1 for s in kept if s.source == "silver"),  # the teacher AI
+        "samples_real": sum(1 for s in kept if s.source == "real"),
+        "samples_silver": sum(1 for s in kept if s.source == "silver"),
         "skipped_classes": skipped,
         "per_class": per_class,
         "features": len(final.named_steps["features"].get_feature_names_out()),
         "train_seconds": round(time.perf_counter() - started, 2),
     }
     return final, metrics
-
-
-# ---------- artifacts ----------
 
 
 def dump_artifact(
@@ -205,19 +182,15 @@ def dump_artifact(
 
 
 def load_artifact(data: bytes) -> dict[str, Any]:
-    """Only ever called on our own bucket's files (joblib = pickle)."""
     artifact = joblib.load(io.BytesIO(data))
     if not isinstance(artifact, dict) or artifact.get("format") != ARTIFACT_FORMAT:
         raise ValueError("unknown model artifact format")
     return artifact
 
 
-# ---------- a loaded model ----------
-
-
 @dataclass
 class LoadedModel:
-    row_id: Any  # ai_models.id
+    row_id: Any
     name: str
     version: int
     pipeline: Pipeline
@@ -248,18 +221,16 @@ class LoadedModel:
 
     def _explainer(self) -> tuple[np.ndarray, np.ndarray]:
         if self._coef is None or self._names is None:
-            # Average of the fold models' coefficients, aligned on the final classes.
             fold_models = [
                 c.estimator for c in self.pipeline.named_steps["clf"].calibrated_classifiers_
             ]
             coef = None
             for lr in fold_models:
                 rows = np.asarray(lr.coef_, dtype=np.float32)
-                if rows.shape[0] == 1:  # binary: one row for the positive class
+                if rows.shape[0] == 1:
                     rows = np.vstack([-rows[0], rows[0]])
                 full = np.zeros((len(self.labels), rows.shape[1]), dtype=np.float32)
                 for i, c in enumerate(lr.classes_):
-                    # fold models are fitted on encoded labels (0..n-1 = final classes)
                     at = int(c) if isinstance(c, (int, np.integer)) else self.labels.index(str(c))
                     full[at] = rows[i]
                 coef = full if coef is None else coef + full
@@ -275,8 +246,6 @@ class LoadedModel:
         chunked: bool = False,
         explain_terms: int = 5,
     ) -> tuple[str, float, dict[str, float], list[str]] | None:
-        """(label, confidence, scores best first, explanation) or None when no class
-        is allowed or the text is empty once normalized."""
         keep = [i for i, lb in enumerate(self.labels) if allowed is None or lb in allowed]
         if not keep:
             return None
@@ -293,7 +262,6 @@ class LoadedModel:
         sums = proba.sum(axis=1, keepdims=True)
         proba = np.divide(proba, sums, out=np.zeros_like(proba), where=sums > 0)
         labels = [self.labels[i] for i in keep]
-        # Several pieces: the one that is most "not neutral" decides (or most confident).
         if "neutral" in labels and len(labels) > 1:
             neutral = labels.index("neutral")
             row = int(np.argmax(1.0 - proba[:, neutral]))
@@ -316,7 +284,7 @@ class LoadedModel:
         contrib = coef[cls, x.indices] * x.data
         words = norm.split()
         grams_of: dict[str, list[str]] = defaultdict(list)
-        for w in set(words):  # char_wb n-grams live inside " word "
+        for w in set(words):
             padded = f" {w} "
             seen: set[str] = set()
             for n in range(2, 6):
@@ -354,12 +322,11 @@ class LoadedModel:
         return chosen
 
     def _surface_forms(self, text: str) -> dict[str, str]:
-        """normalized word -> how the user wrote it ("فلوس" for "flous")."""
         raw = [t.strip(".,;:!?؟،()[]{}\"'«»") for t in text.split()]
         raw = [t for t in raw if t]
         out: dict[str, str] = {}
         for i in range(len(raw)):
-            for span in (raw[i : i + 2], raw[i : i + 1]):  # glossary phrases first
+            for span in (raw[i : i + 2], raw[i : i + 1]):
                 written = " ".join(span)
                 n = self.normalize(written)
                 if n and " " not in n:

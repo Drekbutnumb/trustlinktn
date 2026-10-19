@@ -64,13 +64,6 @@ interface Row {
   todo: Todo | null;
 }
 
-/**
- * "Mes litiges" (docs/design/disputes-desktop.dc.html, build map 2.6): the four numbers (each one
- * filters the list), what moved since the last visit, then my disputes (filed by me, about me)
- * grouped: à vous, en cours, terminés; drafts with what they still miss; the public disputes I
- * follow. A row unfolds its details right under it (what comes next, with its buttons) and opening
- * it marks it as seen. A private claim stays private here too: only its parties see it.
- */
 export function MyDisputesScreen() {
   const t = useTranslations("myDisputes");
   return (
@@ -101,7 +94,6 @@ function Loaded() {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [seenAll, setSeenAll] = useState(false);
-  // rows opened on this page: their "moved" dot goes, the count of moved ones with it
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
   const [seenMoved, setSeenMoved] = useState(0);
   const [followed, setFollowed] = useState<FollowedDispute[] | null>(null);
@@ -148,7 +140,6 @@ function Loaded() {
     return () => controller.abort();
   }, [round]);
 
-  /** A row was opened: mark it seen once (an own claim by id, a followed one by case). */
   const markOpened = (key: string, moved: boolean, send: () => Promise<void>) => {
     if (seen.has(key)) return;
     setSeen((prev) => new Set(prev).add(key));
@@ -159,14 +150,12 @@ function Loaded() {
 
   const all = rows ?? [];
   const inTab = all.filter((r) => tab === "all" || (tab === "filed" ? r.mine : !r.mine));
-  // the search: the store's (or company's) name, the title, the case number
   const shown = inTab.filter((r) =>
     matches(q, r.claim.title, r.claim.case_number, r.mine ? r.claim.target?.name : null),
   );
   const inGroup = (g: "due" | "open" | "done") =>
     showsGroup(filter, g) ? shown.filter((r) => groupOf(r.claim.status, !!r.todo) === g) : [];
   const groups = { due: inGroup("due"), open: inGroup("open"), done: inGroup("done") };
-  // the numbers count my disputes with the list's own rule (the server's counts until it loads)
   const tiles: Record<string, number | undefined> = {
     ...(rows ? groupCounts(all.map((r) => ({ status: r.claim.status, todo: !!r.todo }))) : counts),
     drafts: counts?.drafts ?? drafts.length,
@@ -196,7 +185,6 @@ function Loaded() {
   const pickTile = (picked: Exclude<Filter, "all">) => {
     const next = nextFilter(filter, picked);
     setFilter(next);
-    // the numbers are about my own disputes (and the drafts belong to no tab)
     if (next !== "all" && (tab === "followed" || next === "drafts")) setTab("all");
   };
 
@@ -400,7 +388,6 @@ function Loaded() {
   );
 }
 
-/** Each empty list says why in its own words; a new account gets the two ways in. */
 function EmptyCard({ which, query }: { which: EmptyKey; query: string }) {
   const t = useTranslations("myDisputes");
   const title =
@@ -494,7 +481,6 @@ function DisputeRow({
             <span>·</span>
             {row.mine ? t("byMe") : t("aboutMe")}
             {row.mine && claim.target?.name ? (
-              // who it is about: a store or a company (a person is never named in a list)
               <strong className="text-text">· {claim.target.name}</strong>
             ) : null}
             {claim.case_number ? <span className="font-mono">· {claim.case_number}</span> : null}
@@ -545,7 +531,6 @@ function DisputeRow({
   );
 }
 
-/** A draft (drawing disputes-desktop): a click shows "CE QUI MANQUE ENCORE", Reprendre, Supprimer. */
 function DraftRow({
   draft,
   format,
@@ -563,7 +548,6 @@ function DraftRow({
   const [open, setOpen] = useState(false);
   const data = (draft.data ?? {}) as DraftData;
   const about = draftAbout(data);
-  // a store link or a company may be named here; a number (a person) never is, even to its writer
   const named = about === "store" || about === "company" ? (data.targetInput ?? "").trim() : "";
   const photos = (draft.evidence ?? []).filter((e) => e.mime?.startsWith("image/")).length;
   const checks = draftChecks(data, photos, minPhotos, today);
@@ -679,10 +663,6 @@ function DraftRow({
   );
 }
 
-/**
- * "Suivis" (drawing disputes-desktop): public disputes I follow, masked like every public page. A
- * row unfolds its state and last events, with "Ne plus suivre"; opening it marks it as seen.
- */
 function Followed({
   rows,
   format,
@@ -859,9 +839,6 @@ function initialsOf(name: string): string {
     .join("");
 }
 
-/** A row unfolded (drawing disputes-desktop): its state and turn, the facts, both sides, the last
- * events, the proofs, and what comes next with its buttons (Répliquer, Accepter / Refuser).
- * Read when unfolded (`GET /claims/{id}`). */
 function RowDetails({
   claimId,
   mine,
@@ -1035,7 +1012,6 @@ const NEXT_LOOK: Record<NextStep["tone"], { color: string }> = {
   ending: { color: "var(--green)" },
 };
 
-/** "What comes next" (drawing disputes-desktop): who acts and until when, with its buttons. */
 function NextBox({
   step,
   claimId,

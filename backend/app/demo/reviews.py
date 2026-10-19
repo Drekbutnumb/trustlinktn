@@ -1,20 +1,3 @@
-"""The demo's reviews as drawn (build map REV-1, section 9c, E6): stars, "comme annoncé", a text and
-photos, on Chic Store's two finished Marché orders of the category bench (one answered "comme sur la
-photo: oui", one "non").
-
-- **The "oui" order**: five stars, "comme annoncé: oui", a text of facts and one photo a moderator
-  already checked (it shows on the store page and in the dashboard's reviews).
-- **The "non" order**: two stars, "pas comme annoncé", a text of facts, the store's single
-  answer and one photo no moderator checked yet (only the buyer sees it: it waits in the
-  moderators' queue, `GET /moderation/review-photos`).
-- A few "utile" votes by other demo buyers (never the author, never the store).
-- The older four-criteria ratings of Chic Store (step 8) stay: both shapes live together.
-
-The reviews are rows written the way the app writes them (a finished order, the review published at
-once, each photo waiting until a moderator checks it); the dates are real past dates, so the 30-day
-window is not applied. Invented people and stores only.
-"""
-
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -26,9 +9,6 @@ from app.services.community.media import MediaService
 from app.services.ratings import RatingService
 from app.services.reviews.useful import ReviewVotes
 
-# (the order's answer to "comme sur la photo ?", stars, "comme annoncé", the text, the buyer's
-# photo (her own shot of the item: Chic's real product photo framed and lit otherwise), whether a
-# moderator already checked the photo, the store's answer, who found it useful)
 REVIEWS = [
     (
         True,
@@ -47,7 +27,6 @@ REVIEWS = [
         False,
         "La couleur est plus claire que sur les photos. La coupe est correcte et le colis est "
         "arrivé à la date annoncée.",
-        # lighter than the store's photo, as her text says
         lambda: art.own_shot(art.real_photo("chemise") or b"", crop=0.12, light=1.22),
         False,
         "Merci pour votre retour. La lumière de nos photos éclaircit un peu le blanc : nous "

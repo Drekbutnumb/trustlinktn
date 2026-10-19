@@ -1,19 +1,3 @@
-"""A verified store's public business number.
-
-The store owner picks a number to show publicly (store lookup, trust card) and
-confirms it by SMS code. It is separate from the owner's own phone, which stays
-private. One active number per store; replacing or removing it keeps the old row
-(removed_at + removed_reason), so the history is never lost.
-
-The number is linked to the store in the identity graph (edge reason
-`business_phone`, auto-cluster): claims against the number and the store meet in
-one cluster, like the owner's phone does (owner_linked). The edge is removed when
-the number is replaced or removed, or when the store changes hands.
-
-Shown publicly only while the owner who added it holds a valid ownership period:
-a lapsed verification hides it (re-verifying shows it again), a new owner ends it.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -31,19 +15,17 @@ from app.services.auth import AuthService, ForbiddenError
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
 
-PURPOSE = "business_phone"  # OTP purpose (codes of other purposes don't work here)
+PURPOSE = "business_phone"
 EDGE_REASON = "business_phone"
 
 
 def format_phone(e164: str) -> str:
-    """+21622123456 -> "+216 22 123 456"."""
     return phonenumbers.format_number(
         phonenumbers.parse(e164), phonenumbers.PhoneNumberFormat.INTERNATIONAL
     )
 
 
 def _valid_period_of_adder():
-    """The row's adder still holds a valid ownership period of the store."""
     return (
         select(OwnershipPeriod.id)
         .where(
@@ -64,8 +46,6 @@ class BusinessPhoneService:
         self.crypto = crypto
         self.auth = auth
         self.identity = IdentityService(session, crypto)
-
-    # ---------- owner ----------
 
     async def _owned_store(
         self, user: User, profile_id: uuid.UUID, *, allow_lapsed: bool = False
@@ -93,7 +73,6 @@ class BusinessPhoneService:
         return phone
 
     async def start(self, user: User, profile_id: uuid.UUID, raw_phone: str, ip: str | None) -> int:
-        """Text a code to the number. Returns seconds the code is valid."""
         assert self.auth is not None
         await self._owned_store(user, profile_id)
         _, ttl = await self.auth.send_phone_code(raw_phone, PURPOSE, ip, tunisian_only=True)
@@ -102,7 +81,6 @@ class BusinessPhoneService:
     async def verify(
         self, user: User, profile_id: uuid.UUID, raw_phone: str, code: str
     ) -> tuple[StoreBusinessPhone, str]:
-        """Check the code, make the number the store's public one. Returns (row, E.164)."""
         assert self.auth is not None
         profile = await self._owned_store(user, profile_id)
         self._tunisian(raw_phone)
@@ -112,14 +90,11 @@ class BusinessPhoneService:
     async def confirmed(
         self, user: User, profile: Profile, phone: str, verified_at: datetime | None = None
     ) -> StoreBusinessPhone:
-        """The owner confirmed this number (E.164) by its code: it becomes the store's public
-        one (the earlier one ends as "replaced"). `verify` once the code is right; the demo seed
-        for the number its world says was confirmed (`verified_at`)."""
         ident, _ = await self.identity.add("phone", phone, source="business_phone")
 
         current = await self._active_row(profile.id, lock=True)
         if current is not None and current.identifier_id == ident.id:
-            return current  # same number again: nothing changes
+            return current
         if current is not None:
             await self._end(current, profile, "replaced", actor_id=user.id)
 
@@ -129,7 +104,6 @@ class BusinessPhoneService:
         )
         self.s.add(row)
         await self.s.flush()
-        # Owner's explicit, SMS-confirmed decision: re-creates a link removed earlier.
         await self.identity.add_edge(
             profile.identifier_id,
             ident.id,
@@ -143,7 +117,6 @@ class BusinessPhoneService:
         return row
 
     async def remove(self, user: User, profile_id: uuid.UUID) -> None:
-        """The owner takes the number off the store (also after the verification lapsed)."""
         profile = await self._owned_store(user, profile_id, allow_lapsed=True)
         row = await self._active_row(profile.id, lock=True)
         if row is None:
@@ -152,21 +125,15 @@ class BusinessPhoneService:
         audit(self.s, user.id, "business_phone.removed", "store_business_phone", row.id)
         await self.s.flush()
 
-    # ---------- ownership hook ----------
-
     async def end_for_store(
         self, profile_id: uuid.UUID, reason: str, actor_id: uuid.UUID | None = None
     ) -> None:
-        """The ownership period ended (store changed hands): the number goes with the
-        previous owner."""
         row = await self._active_row(profile_id, lock=True)
         if row is None:
             return
         profile = await self.s.get_one(Profile, profile_id)
         await self._end(row, profile, reason, actor_id=actor_id)
         await self.s.flush()
-
-    # ---------- reading ----------
 
     async def _active_row(
         self, profile_id: uuid.UUID, lock: bool = False
@@ -179,12 +146,9 @@ class BusinessPhoneService:
         return await self.s.scalar(query)
 
     async def owner_view(self, profile_id: uuid.UUID) -> StoreBusinessPhone | None:
-        """The active row (the owner sees it even while the verification lapsed)."""
         return await self._active_row(profile_id)
 
     async def public_identifier(self, profile_ids: list[uuid.UUID]) -> Identifier | None:
-        """The number shown publicly for these profiles (the first one preferred:
-        the looked-up store, then its earlier handles). None = nothing to show."""
         if not profile_ids:
             return None
         rows = list(
@@ -205,14 +169,11 @@ class BusinessPhoneService:
         return preferred[0] if preferred else rows[0][1]
 
     async def public_number(self, profile_ids: list[uuid.UUID]) -> str | None:
-        """Formatted business number ("+216 22 123 456") or None."""
         ident = await self.public_identifier(profile_ids)
         return self.display(ident) if ident else None
 
     def display(self, ident: Identifier) -> str:
         return format_phone(self.identity.reveal(ident))
-
-    # ---------- internals ----------
 
     async def _end(
         self,
@@ -233,7 +194,7 @@ class BusinessPhoneService:
                 IdentifierEdge.status != "removed",
             )
         )
-        if edge is not None:  # splits the cluster if nothing else links them
+        if edge is not None:
             await self.identity.remove_edge(
                 edge.id, reason=f"business number {reason}", actor_id=actor_id
             )

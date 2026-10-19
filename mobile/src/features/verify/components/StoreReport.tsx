@@ -50,14 +50,6 @@ import { ReportErrorSheet } from "./ReportErrorSheet";
 import { StoreHome } from "./StoreHome";
 import { ShareSheet } from "./ShareSheet";
 
-/**
- * A store's report as cards (drawing "3 · the report: the page itself"): the state of the evidence
- * and why, the timeline, the reviewed reports (each public one opens its thread) and their counts by
- * type, status and outcome, identity, the store's answers, photos, orders and ratings — never mixed
- * into one score. Facts only. Its actions ("Déposer une réclamation", "Ajouter une preuve d'achat")
- * sit in the screen's footer. A pasted listing whose public page names its seller (`resolved_from`)
- * says so on top ("Annonce de …"): the report and the share card are then the seller's own page.
- */
 export function StoreReport({
   result,
   input,
@@ -65,8 +57,6 @@ export function StoreReport({
 }: {
   result: StoreLookup;
   input: string;
-  /** Whether her checks say she follows it (`followsStore`), when the report has no `viewer`
-   * (read before the session came back); `null` = unknown. */
   follows?: boolean | null;
 }) {
   const t = useTranslations("verify.report");
@@ -77,8 +67,6 @@ export function StoreReport({
   const theme = useTheme();
   const { isSignedIn } = useMe();
   const [why, setWhy] = useState(false);
-  // her own tap wins; until then the report's own state (`viewer.following`: "Suivie" when she
-  // already follows it), then what her checks say
   const [tapped, setTapped] = useState<boolean | null>(null);
   const followed = followedOf(tapped, result, follows);
   const [sharing, setSharing] = useState(false);
@@ -88,7 +76,6 @@ export function StoreReport({
   const { reviewed, under, answered, settled } = reportCounts(result);
   const name = storeName(result);
   const initials = initialsOf(name);
-  // a pasted listing: the seller's own page is what is shared (and rated, and reported)
   const resolved = result.resolved_from ?? null;
   const link = reportLink(result, input);
   const month = (iso: string) => format.dateTime(new Date(iso), { month: "long", year: "numeric" });
@@ -135,7 +122,6 @@ export function StoreReport({
   return (
     <View style={{ gap: 14 }} testID="store-report">
       {resolved ? <ListingFrom from={resolved} seller={name} /> : null}
-      {/* header */}
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <Mark text={initials} />
@@ -188,7 +174,6 @@ export function StoreReport({
         </View>
       </View>
 
-      {/* a · the state of the evidence, and why */}
       <Block k={t("briefK")} sub={t("briefSub")} testID="report-brief">
         <View style={{ gap: 6 }}>
           {briefLines(result).map((line) => (
@@ -266,7 +251,6 @@ export function StoreReport({
         ) : null}
       </Block>
 
-      {/* b · timeline */}
       {result.timeline && result.timeline.length > 0 ? (
         <Block k={t("timelineK")}>
           <View style={{ gap: 10 }}>
@@ -286,7 +270,6 @@ export function StoreReport({
         </Block>
       ) : null}
 
-      {/* c · the reports */}
       <Block k={t("reportsK")} sub="Chkoun 9al chnowa ?" testID="report-reports">
         <TileGrid
           tiles={[
@@ -354,7 +337,6 @@ export function StoreReport({
         </Text>
       </Block>
 
-      {/* d · identity, then the store's answers */}
       {store ? (
         <>
           <Block k={t("identityK")} sub="Esm el boutique tbaddel ?">
@@ -408,10 +390,8 @@ export function StoreReport({
         </>
       ) : null}
 
-      {/* e · photos */}
       {result.photos ? <Photos photos={result.photos} /> : null}
 
-      {/* f · orders and ratings */}
       {result.commerce ? (
         <Commerce commerce={result.commerce} profileId={store?.profile_id} />
       ) : null}
@@ -434,7 +414,6 @@ export function StoreReport({
   );
 }
 
-/** Orders and ratings (drawing block f): confirmed orders, buyers, ratings by criterion, "Voir les avis". */
 function Commerce({
   commerce,
   profileId,
@@ -448,7 +427,6 @@ function Commerce({
   const [slug, setSlug] = useState<string | null>(null);
   const rated = ratedCriteria(commerce.ratings.averages);
 
-  // Its page shows the reviews: only a store with a page (verified, open) has a short name.
   useEffect(() => {
     if (!profileId || commerce.ratings.count === 0) return;
     const c = new AbortController();
@@ -505,7 +483,6 @@ function Commerce({
   );
 }
 
-/** Photos: the summary line, indexed / also elsewhere / originals; each example opens side by side. */
 function Photos({ photos }: { photos: NonNullable<StoreLookup["photos"]> }) {
   const t = useTranslations("verify.report.photos");
   const theme = useTheme();

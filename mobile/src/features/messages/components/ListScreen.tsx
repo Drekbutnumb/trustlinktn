@@ -28,15 +28,6 @@ import { FILTERS, type Filter } from "../web/data";
 import { otherName, railOf, withMore } from "../web/rules";
 import { MiniRail, PartyBadge, SignedOut, Thumb } from "./parts";
 
-/**
- * "Messages" on the phone (drawing messages-desktop, the list column; website `MessagesScreen` +
- * `ConversationList`): conversations exist only around a product (a question) or an order. The
- * head says what conversations are for and how they stand (unread, for a store those to answer, or
- * "tout est lu"), a search, the filters with their counts, one row per conversation (its kind in
- * plain words; the red edge and count only when unread). Pull to refresh, older rows at
- * the end ("Voir plus", kept under the first page), a new look at the first page every 30 s while on
- * screen. A row opens the conversation (`/messages/<id>`).
- */
 export function MessagesListScreen() {
   const { me, isSignedIn, loading } = useMe();
   if (!isSignedIn) return loading ? <Loading /> : <SignedOut />;
@@ -88,18 +79,14 @@ function Messages({ isStore }: { isStore: boolean }) {
   const app = useTranslations("app.messages");
   const theme = useTheme();
   const { reload: reloadCounters } = useCounters();
-  // the guide "Premiers pas" lights the first conversation up (or the empty state)
   const anchor = useGuideAnchor("messages");
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState<ConversationPage | null>(null);
-  // the first rows fade in as they replace the skeletons (the motion language)
   const fresh = useReveal(page !== null);
   const [tick, setTick] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  // "Voir plus": the older conversations, page by page, kept under the first page that the 30 s
-  // look refreshes (a new filter or search starts again from the first page)
   const listKey = `${filter}|${query}`;
   const [more, setMore] = useState<{
     key: string;
@@ -109,7 +96,6 @@ function Messages({ isStore }: { isStore: boolean }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const firstFocus = useRef(true);
 
-  // the search waits a little after the last letter (website: 250 ms)
   useEffect(() => {
     const id = setTimeout(() => setQuery(q.trim()), q ? SEARCH_DEBOUNCE_MS : 0);
     return () => clearTimeout(id);
@@ -127,7 +113,6 @@ function Messages({ isStore }: { isStore: boolean }) {
     return () => c.abort();
   }, [filter, query, tick]);
 
-  // back from a conversation: the list again (read marks, a new last message); then every 30 s
   useFocusEffect(
     useCallback(() => {
       if (firstFocus.current) firstFocus.current = false;
@@ -143,12 +128,10 @@ function Messages({ isStore }: { isStore: boolean }) {
     setRefreshing(true);
     try {
       const p = await listConversations({ filter, q: query });
-      // pulled down: the list starts again from its first page
       setMore(null);
       setPage(p);
       void reloadCounters().catch(() => undefined);
     } catch {
-      // keeps the rows it has
     } finally {
       setRefreshing(false);
     }
@@ -167,7 +150,6 @@ function Messages({ isStore }: { isStore: boolean }) {
         cursor: next.next_cursor,
       });
     } catch {
-      // the button stays: one more tap (or scroll) tries again
     } finally {
       setLoadingMore(false);
     }
@@ -190,10 +172,7 @@ function Messages({ isStore }: { isStore: boolean }) {
         lead={<Icon name="chat" size={22} tone="muted" />}
         title={t("title")}
       />
-      {/* what conversations are for, then how they stand: unread ones (red, as their badges), the
-          ones a store has to answer, or "tout est lu" */}
       <Text size={13} tone="muted" testID="messages-heads">
-        {/* the sentence loses its full stop when the state follows it ("… commande · tout est lu") */}
         {page ? t("sub").replace(/[.。]s*$/, "") : t("sub")}
         {page ? (
           <>
@@ -344,7 +323,6 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
   const step = order ? railOf(order.status, false) : -1;
   const last = c.last;
   const mine = !!last && last.side === c.side;
-  // "Vous : " then the words in their own direction (a photo says so in the app's words)
   const lastWho = last && mine ? t("you").trim() : null;
   const lastWords = last ? last.text || t("photo") : "";
   const seed = store ? partySeed(c.other, c.id) : c.id;
@@ -473,7 +451,6 @@ function Row({ c, onOpen }: { c: ConversationRow; onOpen: () => void }) {
   );
 }
 
-/** No conversation yet (website `NoConversation`): how one starts, and where to start one. */
 function NoConversation({ isStore, anchor }: { isStore: boolean; anchor: GuideAnchorProps }) {
   const t = useTranslations("messages");
   return (

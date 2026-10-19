@@ -1,13 +1,3 @@
-/**
- * The sign-up flow on the phone: the website's one state + actions (frontend/src/features/signup/
- * hooks/useSignupFlow.tsx), every call to the real API, nothing simulated. Server errors come
- * back as codes: per field (`fieldErrors`), per step (`phoneError`, `formError`) or as code states
- * (`wrong` with `attemptsLeft`, `locked`, `accountExists`).
- *
- * The phone adds the page of the profile (one screen per part) and a focus request: a field the
- * server refused opens its page and takes the focus. The screenshot of a store comes from the
- * phone's photos (`pickFiles`) instead of a file input.
- */
 import * as Haptics from "expo-haptics";
 import {
   createContext,
@@ -84,22 +74,16 @@ export interface SignupActions {
   setFocus: (focus: FocusTarget) => void;
   submit: () => Promise<void>;
   verifyStore: () => Promise<void>;
-  /** Store born here: "J'ai ouvert le lien" (reads `GET /me`: is the e-mail confirmed?). */
   checkEmail: () => Promise<void>;
-  /** Store with a page: a screenshot was picked on the phone; it is imported for real. */
   chooseShot: (asset: PickedAsset) => void;
-  /** "Retirer": the screenshot is dropped (nothing was sent to a moderator yet). */
   removeShot: () => void;
-  /** "Continuer" with a screenshot: hand it to the moderators. `true` once it went. */
   submitShot: () => Promise<boolean>;
   reset: () => void;
 }
 
-/** The phone's own part: the profile page shown, and a field that should take the focus. */
 export interface SignupPages {
   page: number;
   setPage: (page: number) => void;
-  /** Set when a page must focus a field (a server refusal, a missing field). */
   focusRequest: { field: SignupField; at: number } | null;
   requestFocus: (field: SignupField) => void;
 }
@@ -133,7 +117,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const patch = useCallback((p: Partial<SignupState>) => dispatch({ type: "patch", patch: p }), []);
 
-  // ---------- the phone's pages ----------
   const [page, setPageState] = useState(0);
   const [focusRequest, setFocusRequest] = useState<SignupPages["focusRequest"]>(null);
   const setPage = useCallback((next: number) => {
@@ -145,7 +128,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
   }, []);
   const derived = useMemo(() => deriveSignup(state), [state]);
 
-  // ---------- live nickname check (debounced, stale answers dropped) ----------
   const nickname = state.fields.nickname;
   useEffect(() => {
     if (!nickname) {
@@ -182,7 +164,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     };
   }, [nickname, patch]);
 
-  // ---------- actions ----------
   const sendCode = useCallback(async () => {
     const s = stateRef.current;
     if (!isValidPhone(s.phone) || s.sending) return;
@@ -219,7 +200,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         const res = await signupVerifyPhone(toE164(s.phone), code);
         buzz(Haptics.NotificationFeedbackType.Success);
         patch({ codeState: "ok", signupToken: res.signup_token });
-        // The profile opens on its first page.
         later(() => {
           setPageState(0);
           dispatch({ type: "go", step: "profile", transition: "profile" });
@@ -299,8 +279,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         ...storeBody(s),
         language: locale,
       });
-      // The menus switch to the account once /me is loaded: a transient failure must not leave a
-      // freshly created account looking signed out.
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
           await getMe();
@@ -334,7 +312,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       const field = fieldOfError(e.code, e.details.field, s.storeKind);
       buzz(Haptics.NotificationFeedbackType.Error);
       if (e.code === "signup_token_invalid") {
-        // Back to the phone step first: "go" clears formError, the code must survive it.
         dispatch({ type: "go", step: "phone", transition: null });
         patch({
           submitting: false,
@@ -360,7 +337,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
               }
             : {}),
         });
-        // The phone: the refused field's page opens and the field takes the focus.
         requestFocus(field);
       } else {
         patch({ submitting: false, formError: e.code });
@@ -385,10 +361,8 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
           : current.status === "pending_review"
             ? "pending_review"
             : "failed";
-      // Still "checking" after ~1 min of polling: stop spinning, let the owner retry.
       const message =
         current.status === "checking" ? "check_timeout" : (current.last_check_message ?? null);
-      // Verified: the account is now a verified store (its menu and badge follow).
       if (status === "verified") await getMe().catch(() => undefined);
       buzz(
         status === "failed"
@@ -401,7 +375,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     }
   }, [patch]);
 
-  // ---------- native store: "J'ai ouvert le lien" ----------
   const checkEmail = useCallback(async () => {
     if (stateRef.current.emailCheck.status === "checking") return;
     patch({ emailCheck: { status: "checking", error: null } });
@@ -414,14 +387,11 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     }
   }, [patch]);
 
-  // ---------- page store: the screenshot import ----------
-  /** Bumped on every choose / remove: the answer of an import dropped meanwhile is ignored. */
   const shotRun = useRef(0);
   const shotAbort = useRef<AbortController | null>(null);
   useEffect(() => () => shotAbort.current?.abort(), []);
 
   const removeShot = useCallback(() => {
-    // Being handed to the moderators: too late to take it back.
     if (stateRef.current.shot.status === "sending") return;
     shotRun.current += 1;
     shotAbort.current?.abort();
@@ -513,7 +483,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       },
       setAccountType: (accountType) => patch({ accountType }),
       setStoreKind: (storeKind) => {
-        // The refusal of the field that goes away would stay on screen under nothing.
         const fieldErrors = { ...stateRef.current.fieldErrors };
         delete fieldErrors.storeUrl;
         delete fieldErrors.storeName;
@@ -562,7 +531,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
   return <SignupFlowContext.Provider value={flow}>{children}</SignupFlowContext.Provider>;
 }
 
-/** The first missing field of the whole form (the last page sends the reader back to it). */
 export function firstMissing(derived: SignupDerived): SignupField | null {
   return firstField(derived.missing);
 }

@@ -16,11 +16,6 @@ import { outOfTen, rawCounts } from "../../rules";
 
 type ReviewsPage = ListPage<Any> & { summary?: Any };
 
-/**
- * "Acheteurs": reviews of verified purchases only, with "comme sur la photo" and how it went on
- * top, the filters and sorts of the drawing, a page at a time. A reviewer's nickname opens her
- * public profile (people are reached by their nickname only, never listed elsewhere).
- */
 export function BuyersTab({ slug }: { slug: string }) {
   const t = useTranslations("store.buyers");
   const [filter, setFilter] = useState<ReviewFilter>("all");
@@ -129,7 +124,6 @@ export function BuyersTab({ slug }: { slug: string }) {
                   aria-label={t("stars", { n: num(r.stars) })}
                 >
                   {[1, 2, 3, 4, 5].map((i) => (
-                    // filled for the rating, an outline for the rest (as in the facts record)
                     <Icon
                       key={i}
                       name="star"
@@ -159,7 +153,6 @@ export function BuyersTab({ slug }: { slug: string }) {
               {list(r.photos).length ? (
                 <div className="mt-2 flex gap-2">
                   {list(r.photos).map((ph) => (
-                    // checked by a moderator before it shows (presigned storage URL)
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       key={str(ph.url)}
@@ -186,7 +179,6 @@ export function BuyersTab({ slug }: { slug: string }) {
   );
 }
 
-/** "Utile" (drawing store-desktop, Avis): one vote per reader, never on tiers or facts. */
 function Useful({ id, count, mine }: { id: string; count: number; mine: boolean }) {
   const t = useTranslations("store.buyers");
   const [on, setOn] = useState(mine);

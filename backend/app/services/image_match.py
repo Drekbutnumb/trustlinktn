@@ -1,12 +1,3 @@
-"""Finding the same (or visually the same) image anywhere in the index.
-
-Match kinds:
-- identical: same file (sha256)
-- same_photo: perceptual hash within a few bits (resized, recompressed, screenshotted)
-- similar: CLIP cosine similarity above a threshold (cropped, filtered, watermarked)
-Thresholds are settings (calibrate on real photos).
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -24,9 +15,9 @@ from app.services.settings import get_setting
 @dataclass
 class Match:
     image: Image
-    kind: str  # identical | same_photo | similar
-    distance: int | None  # phash bits
-    similarity: float | None  # CLIP cosine
+    kind: str
+    distance: int | None
+    similarity: float | None
 
 
 async def find_matches(
@@ -37,7 +28,6 @@ async def find_matches(
     limit: int = 20,
     sources: tuple[str, ...] | None = None,
 ) -> list[Match]:
-    """sources: only match images of these sources (e.g. ("original",))."""
     max_bits = int(await get_setting(session, "image_phash_max_distance"))
     min_sim = float(
         await get_setting(
@@ -104,9 +94,6 @@ async def find_matches_many(
     limit: int = 20,
     sources: tuple[str, ...] | None = None,
 ) -> dict[uuid.UUID, list[Match]]:
-    """`find_matches` for many images at once, by image id: the same matches in the same order for
-    each one, with three queries (the perceptual hash, the CLIP vectors, the matched images) instead
-    of three per image."""
     out: dict[uuid.UUID, list[Match]] = {image.id: [] for image in images}
     if not images:
         return out
@@ -196,25 +183,20 @@ async def cluster_profile_ids(session: AsyncSession, cluster_id: uuid.UUID) -> l
 
 
 MAX_EXAMPLES = 4
-EXAMPLE_URL_TTL = 3600  # seconds; the public page links our stored copies
+EXAMPLE_URL_TTL = 3600
 
 
 @dataclass
 class PhotoFacts:
     photos_indexed: int = 0
-    # Of those, how many another store had registered as its original before we saw
-    # them here.
     also_on_other_stores: int = 0
     originals_registered: int = 0
-    # Up to MAX_EXAMPLES side by side: {"match", "photo_url", "other_photo_url",
-    # "other_store": {"platform", "handle", "url"}, "other_first_seen"}. Store photos
-    # and registered originals only, never evidence.
     examples: list[dict] = field(default_factory=list)
 
 
 @lru_cache
 def _public_s3():
-    from app.storage import create_s3_client  # boto3 client, created once
+    from app.storage import create_s3_client
 
     return create_s3_client(public=True)
 
@@ -222,11 +204,6 @@ def _public_s3():
 async def photo_facts(
     session: AsyncSession, cluster_id: uuid.UUID | None, *, s3_public=None, bucket=None
 ) -> PhotoFacts:
-    """Public fact for a store: how many of its photos another store had registered as
-    its original before we saw them here. Registration is the only proof of who had a
-    photo first: crawl order isn't (reported stores get crawled first), so two
-    unregistered stores sharing a photo count for neither (moderators still see the
-    match). The victim of a copy is never flagged. Strong matches only."""
     if cluster_id is None:
         return PhotoFacts()
     return await profiles_photo_facts(
@@ -277,7 +254,6 @@ async def profiles_photo_facts(
     all_matches = await find_matches_many(session, photos, public=True, sources=("original",))
     for photo in photos:
         matches = all_matches[photo.id]
-        # The store's own registered original: the photo is theirs, whoever copied it.
         if any(m.image.profile_id in own_profiles for m in matches):
             continue
         earlier = [
@@ -289,7 +265,7 @@ async def profiles_photo_facts(
             continue
         facts.also_on_other_stores += 1
         if len(facts.examples) < MAX_EXAMPLES:
-            other = earlier[0].image  # best match first
+            other = earlier[0].image
             store = await session.get(Profile, other.profile_id)
             facts.examples.append(
                 {

@@ -11,7 +11,6 @@ jest.mock("expo-screen-capture", () => ({
   disableAppSwitcherProtectionAsync: jest.fn(() => Promise.resolve()),
 }));
 
-// a screen's focus: here the mount (the screens' tests mock expo-router the same way)
 jest.mock("expo-router", () => ({}));
 
 const sc = ScreenCapture as unknown as Record<
@@ -42,7 +41,6 @@ describe("useNoScreenCapture", () => {
     expect(sc.preventScreenCaptureAsync).toHaveBeenCalledTimes(1);
     const key = sc.preventScreenCaptureAsync.mock.calls[0][0] as string;
     expect(key).toMatch(/^no-capture-/);
-    // iOS (the tests' platform): the app switcher shows the screen blurred meanwhile
     expect(sc.enableAppSwitcherProtectionAsync).toHaveBeenCalledTimes(1);
 
     await view.rerender(<Guarded active={false} />);

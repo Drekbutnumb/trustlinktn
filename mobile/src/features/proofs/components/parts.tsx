@@ -1,8 +1,3 @@
-/**
- * The locker's small pieces (the website's `components/parts.tsx`, on the phone): a kind's name,
- * the picture of a kept file, what is known about it (its level, "Filmé ici", the server's times
- * and its fingerprint, its claim), the video icon, a text link with its chevron.
- */
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
@@ -19,13 +14,11 @@ import { useTheme, type ThemeColors } from "@/theme";
 import type { KeptFile } from "../api";
 import { clockLabel, shortHash } from "../web/rules";
 
-/** An evidence kind's name (the lookup's words, else the code made readable). */
 export function useKindName(): (code: string) => string {
   const lookups = useLookupWords();
   return (code) => lookups.kind(code) ?? code.replace(/_/g, " ");
 }
 
-/** A storage link as the phone can load it (a relative one goes to the API's origin). */
 export function absolute(url: string | null | undefined): string | null {
   if (!url) return null;
   return /^(https?:|data:|blob:|file:)/.test(url)
@@ -33,7 +26,6 @@ export function absolute(url: string | null | undefined): string | null {
     : `${apiOrigin()}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
-/** The website's video icon (lucide "Video"): the recorder's buttons and a video's picture. */
 export function VideoIcon({
   size = 16,
   tone = "text",
@@ -59,7 +51,6 @@ export function VideoIcon({
   );
 }
 
-/** The picture of a kept file: the image itself (a short-lived link), else its type's icon. */
 export function FileThumb({
   file,
   height,
@@ -129,7 +120,6 @@ export function FileThumb({
   );
 }
 
-/** What is known about a kept file: its level, filmed here with the server's times, its claim. */
 export function FileFacts({ file, linkClaim = true }: { file: KeptFile; linkClaim?: boolean }) {
   const t = useTranslations("proofs.file");
   const format = useFormatter();
@@ -210,7 +200,6 @@ export function FileFacts({ file, linkClaim = true }: { file: KeptFile; linkClai
   );
 }
 
-/** A bold text link with its chevron ("Voir la commande ›"); 44 px to the finger. */
 export function LinkText({
   children,
   onPress,
@@ -227,7 +216,6 @@ export function LinkText({
   tone?: keyof ThemeColors;
   testID?: string;
   disabled?: boolean;
-  /** "›" after the words (a link elsewhere); none for an action on the page. */
   chevron?: boolean;
   role?: "link" | "button";
 }) {
@@ -252,7 +240,6 @@ export function LinkText({
   );
 }
 
-/** A small mono kicker with its fading line, as on the order page ("MES PREUVES"). */
 export function SideTitle({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
@@ -265,7 +252,6 @@ export function SideTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/** "Filmer le déballage / l'emballage": an outline button with the video icon. */
 export function FilmButton({
   label,
   onPress,
@@ -276,7 +262,6 @@ export function FilmButton({
   label: string;
   onPress: () => void;
   testID?: string;
-  /** 42 px high with bigger words (the pack mode), else 34 px as a small button. */
   big?: boolean;
   style?: ViewStyle;
 }) {

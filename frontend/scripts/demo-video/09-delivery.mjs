@@ -1,6 +1,3 @@
-// Scene 9: delivery companies and the private agent rule (demo-script step 11).
-// Signed out for the company's public report; chic_owner (a verified store) for the agent's private report;
-// buyer_amira, who sees nothing for the same number. The agent's number is the seed's ColisExpress agent (no account).
 import { runIfMain } from "./lib.mjs";
 
 const AGENT = "53 700 301";

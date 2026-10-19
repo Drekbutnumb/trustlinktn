@@ -8,15 +8,9 @@ import styles from "../setup.module.css";
 export interface ShopFrontProps {
   name: string;
   stage: Stage;
-  /** Steps of the set-up done (0-4). */
   done: number;
 }
 
-/**
- * The closed shop front (drawing `ob-front`): the sign, the awning in the store's tint, the
- * window with three goods and the shutter. Locked: shutter down and a padlock; then the shutter
- * rises 22 % per step done, the sign lights up when all four are done, and it is up once open.
- */
 export function ShopFront({ name, stage, done }: ShopFrontProps) {
   const t = useTranslations("setup.front");
   const isOpen = stage === 3;

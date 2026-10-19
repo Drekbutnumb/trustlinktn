@@ -34,23 +34,14 @@ type BriefSide = NonNullable<Brief["respondent"]>;
 type BriefLine = Brief["timeline"][number];
 
 interface Ctx {
-  /** The words of one item: the page's own for a known code, else the API's text. */
   word: (group: BriefGroup, item: BriefItem) => string;
-  /** The words of one timeline line: the page's own for a known code, else the API's text. */
   line: (item: BriefLine) => string;
   files: string[];
   entries: string[];
 }
 
-/** The parts of the claim's facts the rules' summary gives (`summary_params`). */
 const SUMMARY_FACTS = ["incident", "amount", "platform"] as const;
 
-/**
- * The reasoning brief (`CaseOut.ai_brief`): what each side says, what each file shows and does
- * not show, the differences, what is missing and neutral questions, every fact with the files or
- * entries it cites. Information for the moderator, never a decision; the checks themselves are in
- * the "Vérifications automatiques" part. Shown only when the API gives a brief (AI module on).
- */
 export function BriefPart({ c }: { c: ClaimCase }) {
   const t = useTranslations("modClaims.brief");
   const tc = useTranslations("modClaims");
@@ -125,7 +116,6 @@ export function BriefPart({ c }: { c: ClaimCase }) {
     entries: splitEntries(c).thread.map((e) => e.id),
   };
 
-  // The rules' summary in the page's words (null: a brief built before the codes).
   const sp = (b.summary_params ?? {}) as Record<string, unknown>;
   const typeCode = typeof sp.type === "string" ? sp.type : null;
   const summary = summaryLines(b.summary_code, sp, {
@@ -277,7 +267,6 @@ export function BriefPart({ c }: { c: ClaimCase }) {
   );
 }
 
-/** Written by the external AI (checked against the files it cites). */
 function AiMark() {
   const t = useTranslations("modClaims.brief");
   return (
@@ -291,7 +280,6 @@ function AiMark() {
   );
 }
 
-/** One fact with its icon and what it cites. */
 function ItemRow({
   text,
   item,
@@ -318,7 +306,6 @@ function ItemRow({
   );
 }
 
-/** What one side says: its facts (title, type, the facts given, each entry...). */
 function SideBlock({
   side,
   role,
@@ -357,11 +344,6 @@ function SideBlock({
   );
 }
 
-/**
- * A Derja / Arabizi / Arabic side's plain reading: its own words with unified spellings (the
- * normaliser's, not a translation, so the same in every language of the page) and the glossary's
- * words with what the glossary says they mean (staff's words). Nothing is translated here.
- */
 function PlainReading({ side }: { side: BriefSide }) {
   const t = useTranslations("modClaims.brief");
   const terms = side.plain_terms ?? [];
@@ -391,7 +373,6 @@ function PlainReading({ side }: { side: BriefSide }) {
   );
 }
 
-/** The timeline: dated facts in order (the incident, the story, entries, dates read, milestones). */
 function TimelineBlock({ items, ctx }: { items: BriefLine[]; ctx: Ctx }) {
   const t = useTranslations("modClaims.brief");
   const format = useFormatter();
@@ -432,7 +413,6 @@ function TimelineBlock({ items, ctx }: { items: BriefLine[]; ctx: Ctx }) {
   );
 }
 
-/** One file: P<n>, its kind and reading state, what it shows, does not show, and notes. */
 function FileBlock({ f, ctx }: { f: BriefFile; ctx: Ctx }) {
   const t = useTranslations("modClaims.brief");
   const labels = useLabels();
@@ -488,7 +468,6 @@ function FileBlock({ f, ctx }: { f: BriefFile; ctx: Ctx }) {
   );
 }
 
-/** The differences, or what is missing (an empty list says so). */
 function ListBlock({
   title,
   empty,
@@ -529,7 +508,6 @@ function ListBlock({
   );
 }
 
-/** A neutral question the moderator may ask, and to whom. */
 function QuestionRow({ q, ctx }: { q: BriefQuestion; ctx: Ctx }) {
   const t = useTranslations("modClaims.brief");
   const cites = q.cites.map(parseCite).filter((x) => x !== null);

@@ -1,12 +1,3 @@
-"""The phones of the app that get push notifications (Expo): register this one, stop it.
-
-The phone sends its Expo push token once signed in (and again at every start: it says "still
-here"); the token belongs to that sign-in and stops with it (the sign-out, signing the device out,
-signing the others out, an account deletion asked for). What is pushed follows the notification
-choices (`push` channel of `GET /me/notification-settings`, quiet hours included). Logic lives in
-`app.services.push`; these routes only translate.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Response, status
@@ -36,7 +27,6 @@ async def register_push_device(
     same token again answers `200` with `created: false` (it refreshes `last_seen_at`); a new
     registration answers `201`. A token another sign-in had (the phone signed in to another
     account) moves here; a new token of this sign-in replaces its previous one.
-
     Errors: `422 invalid_push_token` (not `ExponentPushToken[...]` / `ExpoPushToken[...]`),
     `422 invalid_input`."""
     device, created = await devices.register(
@@ -72,7 +62,6 @@ async def unregister_push_device(
 ) -> None:
     """Signed-in user (a suspended account too). The phone stops getting pushes (its row is kept,
     stopped). Saying it again is fine. No body.
-
     Errors: `404 push_device_not_found` (no phone of hers with that token or id),
     `422 invalid_push_token`."""
     await devices.unregister(session, user.id, key)

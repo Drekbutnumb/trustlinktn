@@ -16,11 +16,6 @@ export interface ViewerProof {
   at: string;
 }
 
-/**
- * The proof viewer, the page's only modal (drawing "the proof viewer"): one proof large, the
- * previous / next ones, "Comparer avec" another proof side by side, and for a party the switch
- * between the original and the public (masked) copy.
- */
 export function ProofViewer({
   proofs,
   index,
@@ -31,11 +26,9 @@ export function ProofViewer({
   onAsPublic,
 }: {
   proofs: ViewerProof[];
-  /** The open proof (position in `proofs`), null when closed. */
   index: number | null;
   onIndex: (index: number) => void;
   onClose: () => void;
-  /** A party may switch between the original and the public copy. */
   party: boolean;
   asPublic: boolean;
   onAsPublic: (asPublic: boolean) => void;
@@ -185,7 +178,6 @@ function Pane({ item }: { item: ViewerProof }) {
         {proof.src && proof.file === "video" ? (
           <video src={proof.src} controls preload="metadata" className="size-full bg-screen" />
         ) : proof.src && proof.file === "document" ? (
-          // a PDF: opened in its own tab (the browser's reader), never drawn as a broken picture
           <a
             href={proof.src}
             target="_blank"
@@ -197,7 +189,6 @@ function Pane({ item }: { item: ViewerProof }) {
             {t("viewer.openFile")}
           </a>
         ) : proof.src ? (
-          // A signed, short-lived URL from the evidence view: next/image can't optimise it.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={proof.src}

@@ -1,9 +1,3 @@
-"""HMAC (searchable) + AES-256-GCM (reversible) protection for identifier values.
-
-Phone numbers in Tunisia are 8 digits, so a plain hash is brute-forceable in seconds.
-HMAC with a secret key isn't, and still lets us look values up by exact match.
-"""
-
 import base64
 import hashlib
 import hmac
@@ -51,7 +45,6 @@ class IdentifierCrypto:
         self._active = active_key_id
 
     def hmac(self, type_code: str, normalized: str) -> bytes:
-        # Type is part of the input, so the same string under two types never collides.
         msg = f"{type_code}\x00{normalized}".encode()
         return hmac.new(self._hmac_key, msg, hashlib.sha256).digest()
 

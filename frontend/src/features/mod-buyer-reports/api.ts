@@ -1,8 +1,3 @@
-/**
- * "Modération › Rapports acheteurs" (`/api/v1/moderation/buyer-reports/*`): trace the code printed
- * on a buyer report, revoke or give back a store's buyer reports, the accounts whose buyer checks
- * far exceed their orders. The code travels in the request body, never in the address.
- */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 
@@ -32,7 +27,6 @@ export const clearFlag = (flagId: string, reason: string) =>
     }),
   );
 
-/** The account's checks show the store side only, never a buyer report, until given back. */
 export const revokeReports = (userId: string, reason: string, flagId?: string | null) =>
   unwrap(
     api.POST("/api/v1/moderation/buyer-reports/accounts/{user_id}/revoke", {

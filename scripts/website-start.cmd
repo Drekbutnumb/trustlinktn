@@ -1,7 +1,4 @@
 @echo off
-rem The website for the demo (called by demo-start.cmd): build it, then start it on :3000.
-rem The build needs no internet (the fonts are in frontend\public\fonts). If it fails anyway, the
-rem last build is started instead.
 cd /d "%~dp0..\frontend"
 call pnpm build
 if errorlevel 1 (

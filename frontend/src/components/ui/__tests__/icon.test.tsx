@@ -31,7 +31,6 @@ describe("Icon", () => {
     expect(svg.querySelectorAll("path")).toHaveLength(shape.d ? 1 : 0);
     expect(svg.querySelectorAll("circle")).toHaveLength(shape.circles?.length ?? 0);
     expect(svg.querySelectorAll("rect")).toHaveLength(shape.rects?.length ?? 0);
-    // Something is drawn.
     expect(svg.children.length).toBeGreaterThan(0);
   });
 

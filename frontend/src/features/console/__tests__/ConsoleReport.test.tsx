@@ -1,18 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The report states the store's response record as the API gives it, for every shape of the
- * demo seed and not only the drawn one ("0 réponse sur 3", all claims closed as not answered):
- *
- * - chic.store.demo: one claim settled by agreement without a thread reply (answered 0,
- *   settled 1). The settlement is named wherever the replies are, and nothing says the store
- *   "can still reply" (a late reply only reopens a claim closed as not answered);
- * - montres.sousse.demo: nothing reviewed yet. Nothing is counted "out of 0";
- * - mode.sfax.demo: every claim answered (already disputed);
- * - bestdeals.tn.demo: the drawn case.
- *
- * Also here: the history row "Renommée : old → new", whose two handles are separate
- * left-to-right isolates so the Arabic sentence reads old, arrow, new in its own direction.
- */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -32,7 +18,6 @@ import {
   UNDER_FINAL_REVIEW,
 } from "./fixtures";
 
-// The report links with next-intl's Link: pretend we are on the landing page.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return { ...actual, usePathname: () => "/", useParams: () => ({ locale: "fr" }) };
@@ -83,12 +68,10 @@ describe("ConsoleReport: a claim settled by agreement (chic.store.demo)", () => 
   it("names the settlement next to the replies: tile, share text and replies tab", () => {
     const { container } = renderReport(RESOLVED, "instagram.com/chic.store.demo");
 
-    // Tile: the replies as the API counts them, and the settled claim in the label.
     const replies = tile(container, "replies");
     expect(replies).toHaveAttribute("data-value", "0/1");
     expect(replies).toHaveTextContent("réponses de la boutique · 1 réglé à l'amiable");
 
-    // Share text: the four tiles in order, the settlement after the replies.
     expect(shareText()).toContain(
       "Résolu à l'amiable · 0/1 réponses · 1 réglé à l'amiable · 4 commandes reçues · " +
         "0 changement de nom · 0/6 photos vues sur d'autres boutiques",
@@ -101,7 +84,6 @@ describe("ConsoleReport: a claim settled by agreement (chic.store.demo)", () => 
     ).toBeInTheDocument();
     expect(screen.getByText("1 · résolu à l'amiable")).toBeInTheDocument();
     expect(screen.getByText("1 · résolu : remboursé")).toBeInTheDocument();
-    // No claim is closed as not answered: nothing a late reply could reopen.
     expect(screen.queryByText(/peut encore répondre/)).not.toBeInTheDocument();
     expect(container.querySelector("[data-slot='late-reply']")).toBeNull();
     expectNoLabels();
@@ -112,7 +94,6 @@ describe("ConsoleReport: nothing reviewed yet (montres.sousse.demo)", () => {
   it("never counts out of zero: tile, share text and replies tab", () => {
     const { container } = renderReport(UNDER_FINAL_REVIEW, "instagram.com/montres.sousse.demo");
 
-    // The replies tile counts the reviewed reports (0): there is nothing to answer yet.
     const replies = tile(container, "replies");
     expect(replies).toHaveAttribute("data-value", "0");
     expect(replies).toHaveTextContent("signalement examiné");
@@ -120,7 +101,6 @@ describe("ConsoleReport: nothing reviewed yet (montres.sousse.demo)", () => {
     expect(tile(container, "photos")).toHaveAttribute("data-value", "0");
     expect(container.querySelector("[data-value$='/0']")).toBeNull();
 
-    // Share text: no replies fact, no photos fact (nothing reviewed, nothing indexed).
     const text = shareText();
     expect(text).toContain("En examen final · 0 commande reçue · 0 changement de nom · ");
     expect(text).not.toContain("0/0");
@@ -164,7 +144,6 @@ describe("ConsoleReport: replies tab, other shapes", () => {
   });
 
   it("the reply window is the one of the reviewed claim types, a range when they differ", () => {
-    // Same window for every reviewed type: "pour chaque signalement" is true.
     renderReport(CORROBORATED, "tiktok.com/@bestdeals.tn.demo");
     fireEvent.click(screen.getByRole("tab", { name: "Réponses" }));
     expect(
@@ -172,7 +151,6 @@ describe("ConsoleReport: replies tab, other shapes", () => {
     ).toBeInTheDocument();
     cleanup();
 
-    // Types with their own window: a range, never one number for all.
     const mixed: Reference = {
       ...REFERENCE,
       claim_types: [
@@ -187,7 +165,6 @@ describe("ConsoleReport: replies tab, other shapes", () => {
     ).toBeInTheDocument();
     cleanup();
 
-    // `GET /reference` has not answered: no number the console cannot know.
     renderReport(CORROBORATED, "tiktok.com/@bestdeals.tn.demo", { reference: null });
     fireEvent.click(screen.getByRole("tab", { name: "Réponses" }));
     expect(screen.getByText("0 réponse sur 3")).toBeInTheDocument();
@@ -205,7 +182,6 @@ describe("ConsoleReport: history tab", () => {
     const row = container.querySelector<HTMLElement>("[data-history='renamed']");
     if (!row) throw new Error("no 'renamed' row in the history tab");
     expect(row).toHaveTextContent("Renommée : bestdeals.demo → bestdeals.tn.demo");
-    // The cell itself is not mono any more: only the run "old → new" is.
     const cell = within(row).getByText(/Renommée/);
     expect(cell).not.toHaveClass("font-mono");
     const run = within(row).getByText("→");
@@ -224,8 +200,6 @@ describe("ConsoleReport: history tab", () => {
     if (!row) throw new Error("no 'renamed' row in the history tab");
     expect(row).toHaveTextContent("تغيير الاسم : bestdeals.demo ← bestdeals.tn.demo");
 
-    // Two isolates, never one Latin run "old ← new" (it would display left-to-right with a
-    // left-pointing arrow: new -> old). The arrow sits between them, in the page direction.
     const from = within(row).getByText("bestdeals.demo");
     const to = within(row).getByText("bestdeals.tn.demo");
     expect(from).toHaveAttribute("dir", "ltr");

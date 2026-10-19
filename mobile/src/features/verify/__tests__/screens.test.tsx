@@ -1,10 +1,3 @@
-/**
- * Vérifier's new parts with the app's words (the website's PhoneReport and ReceiptWindow tests, on
- * the phone): a verified store's buyer report (tiles, rows, "Tout afficher", the watermark with the
- * code and @nickname), one's own number, and "Ajouter une preuve d'achat" (a store not on record,
- * the photo and the four marks, a PDF from the phone's files and a video refused, the moderator's
- * wait, a receipt already used).
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
@@ -37,12 +30,10 @@ jest.mock("@/lib/api", () => {
   const actual = jest.requireActual<typeof import("@/lib/api")>("@/lib/api");
   return {
     ...actual,
-    // no reference yet: the fallback kinds and the app's own words
     useReference: () => ({ data: null, error: null, loading: false, reload: () => undefined }),
     pickFiles: jest.fn(() =>
       Promise.resolve([{ uri: "file:///recu.jpg", fileName: "recu.jpg", mimeType: "image/jpeg" }]),
     ),
-    // "Choisir un fichier": a PDF by default (a test may give something else)
     pickDocuments: jest.fn(() =>
       Promise.resolve([
         { uri: "file:///cache/recu.pdf", fileName: "recu.pdf", mimeType: "application/pdf" },
@@ -160,7 +151,6 @@ describe("a number's report", () => {
 
     await fireEvent.press(screen.getByText("Tout afficher (8)"));
     expect(screen.getAllByTestId("private-row")).toHaveLength(8);
-    // the watermark is hidden from screen readers, never from the eye
     expect(
       screen.getAllByText("LK-7F3A · @sami", { includeHiddenElements: true }).length,
     ).toBeGreaterThan(1);

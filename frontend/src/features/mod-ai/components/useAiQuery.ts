@@ -5,10 +5,6 @@ import { useCallback, useMemo } from "react";
 
 import { usePathname, useRouter } from "@/i18n";
 
-/**
- * The section's state lives in the address (`?part=watcher&id=…&status=open`) so a link opens the
- * same part, filter and case. `set` changes some keys (null removes one) and keeps the others.
- */
 export function useAiQuery() {
   const params = useSearchParams();
   const router = useRouter();

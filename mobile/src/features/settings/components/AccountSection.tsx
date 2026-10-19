@@ -1,10 +1,3 @@
-/**
- * Compte (website: AccountSection): nickname, full name (hidden until she taps "Voir"), e-mail,
- * phone and password, each change confirmed by a code or her password. Phone touch: each change
- * opens in a sheet, the result comes back as a toast. The phone's own preferences (language of
- * the app, dark mode, fewer animations) live in Profil: this section links there, and keeps the
- * account's language (the one of the e-mails and SMS) in step with the app's.
- */
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -43,7 +36,6 @@ export function AccountSection({
   const [showName, setShowName] = useState(false);
   const a = (s.data ?? {}) as Record<string, unknown>;
 
-  // the mail's link opens this page with ?email_token=: confirm it once
   const tried = useRef(false);
   useEffect(() => {
     if (!emailToken || tried.current) return;
@@ -97,7 +89,6 @@ export function AccountSection({
           {unconfirmed ? <Fact tone="warn" label={t("email.toConfirm")} /> : null}
           <View style={{ flex: 1 }} />
           {unconfirmed ? (
-            // the code is in the mail already sent: "Confirmer" opens the box for it
             <Button size="sm" label={t("confirm")} onPress={() => setOpen("emailCode")} />
           ) : (
             <Button
@@ -272,7 +263,6 @@ function EmailSheet({
 }: {
   mode: "new" | "code" | null;
   canChange: boolean;
-  /** Her address is not confirmed yet (the sign-up's mail, or a change). */
   unconfirmed: boolean;
   onMode: (m: Open) => void;
   onDone: (text: string) => void;
@@ -284,8 +274,6 @@ function EmailSheet({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // A change of address started here waits for its own code (`/me/email/confirm`); with none, the
-  // code to type is the one of the sign-up's mail (`/auth/email/verify-code`).
   const [sent, setSent] = useState(false);
   const [resent, setResent] = useState(false);
   const submit = async () => {

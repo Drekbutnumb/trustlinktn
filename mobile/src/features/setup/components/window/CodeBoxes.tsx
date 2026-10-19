@@ -7,16 +7,11 @@ import { digitsOf } from "../../web/components/window/view";
 export interface CodeBoxesProps {
   value: string;
   onChange: (value: string) => void;
-  /** The sixth digit is in: the parent confirms. */
   onComplete: (value: string) => void;
   readOnly?: boolean;
   invalid?: boolean;
 }
 
-/**
- * The six boxes of the e-mail code (drawing `ob-boxes`): the kit's code boxes in the window's own
- * colour, small. Only digits go in; the parent sends the code at the sixth digit.
- */
 export function CodeBoxes({
   value,
   onChange,

@@ -1,7 +1,3 @@
-/**
- * A reply with files kept in "Mes preuves" (the website's `postEntry(..., kept)`): the picked files
- * are uploaded, the kept ones go as their evidence ids (no re-upload), in the same entry.
- */
 import { describe, expect, it, jest } from "@jest/globals";
 
 import { publishEntry } from "../api";

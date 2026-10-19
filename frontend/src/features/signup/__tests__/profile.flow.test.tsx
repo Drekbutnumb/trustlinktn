@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * Part B end to end with the real flow (useSignupFlow) and the API calls mocked at the API
- * layer: number and code confirmed through the flow's own actions, then the profile form is
- * filled by typing, the live nickname check answers, "Créer mon compte" sends the form and the
- * ending card shows; a nickname taken meanwhile comes back under its field.
- */
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,7 +34,6 @@ vi.mock("@/lib/api/auth", async (importOriginal) => ({
 
 const flowRef: { current: SignupFlow | null } = { current: null };
 
-/** Shows step 3 or the ending, like the step stack does. */
 function Harness() {
   const value = useSignupFlow();
   useEffect(() => {

@@ -24,12 +24,6 @@ const SORTS = ["best", "new"] as const;
 type Filter = (typeof FILTERS)[number];
 type Sort = (typeof SORTS)[number];
 
-/**
- * A product's thread (decision "Marché v3"): comments, questions and buyers' words in one list,
- * filters Tous / Questions / Acheteurs, "les plus utiles / les plus récents". The store answers in its
- * colour. A message asking to pay first stays, with a warning under it; comments never change a
- * store's level.
- */
 export function Thread({
   productId,
   signedIn,
@@ -39,7 +33,6 @@ export function Thread({
   productId: string;
   signedIn: boolean;
   isOwner: boolean;
-  /** The store takes questions privately (ACC-8): only the store writes here. */
   publicQuestions?: boolean;
 }) {
   const t = useTranslations("market.thread");
@@ -106,7 +99,6 @@ export function Thread({
     setCursor(page.next_cursor ?? null);
   };
 
-  /** A comment changed (edited, deleted): in place, a reply inside its comment. */
   const replace = (next: Comment) =>
     setItems((prev) =>
       prev.map((x) =>

@@ -1,10 +1,3 @@
-"""Products for the tests of section 6 (both sides use it: the store's catalogue and the Marché).
-
-`make_product` writes the rows directly (no service), so a buyer-side test does not depend on the
-store-side service. Variants: `stock` maps an options tuple (in the order of `axes`) to its stock;
-no axes = one variant with empty options.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal

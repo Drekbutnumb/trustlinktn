@@ -39,17 +39,11 @@ import {
   type TicketStep,
 } from "./rules";
 
-/** What a "Signaler" button already knows (the subject and the thing reported). */
 export interface TicketPreset {
   subject?: string;
   targetType?: string;
   targetId?: string;
-  /** How the thing reads on the slip ("Un message de la commande #CS-1048"). */
   targetLabel?: string;
-  /**
-   * The thing's link instead of an id: a public dispute is named by its public page (no claim id
-   * is public), and the server makes the link that dispute.
-   */
   targetUrl?: string;
 }
 
@@ -59,12 +53,10 @@ interface TicketWindowApi {
 
 const TicketContext = createContext<TicketWindowApi>({ openTicket: () => undefined });
 
-/** Opens the ticket window from anywhere inside the app frame ("Signaler", the account menu). */
 export function useTicketWindow(): TicketWindowApi {
   return useContext(TicketContext);
 }
 
-/** One ticket window for the whole site (the frame mounts it). */
 export function TicketProvider({ children }: { children: ReactNode }) {
   const [preset, setPreset] = useState<TicketPreset | null>(null);
   const api = useMemo<TicketWindowApi>(
@@ -83,12 +75,6 @@ export function TicketProvider({ children }: { children: ReactNode }) {
 
 type Proof = { id: string; name: string; key: string };
 
-/**
- * "Contacter un modérateur" (docs/design/settings-desktop.dc.html, the ticket window; build map
- * TKT-1): four questions (the subject, which one, the reason, what happened with the proofs) and,
- * on the left, the ticket slip that fills itself. A problem with an order is a dispute: the
- * window says so. The reported side never learns who wrote.
- */
 function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () => void }) {
   const t = useTranslations("shell.tickets");
   const errors = useTranslations("errors.codes");
@@ -122,7 +108,6 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
     return () => c.abort();
   }, []);
 
-  // the things met recently, once a subject that points at something is chosen
   useEffect(() => {
     if (!subject) return;
     const c = new AbortController();
@@ -133,7 +118,6 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
     return () => c.abort();
   }, [subject]);
 
-  // label words in the text, a little after typing stops
   useEffect(() => {
     const value = text.trim();
     const c = new AbortController();
@@ -150,7 +134,6 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
     };
   }, [text]);
 
-  // Esc closes; the focus starts in the window
   useEffect(() => {
     box.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -162,7 +145,6 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
 
   const subj = ref?.subjects.find((s) => s.code === subject) ?? null;
   const name = (n: unknown) => (n as Record<string, string> | null)?.[locale] ?? "";
-  // what the slip calls the thing: the one picked, or the preset link's own label
   const targetName =
     target?.name || (preset.targetUrl && link === preset.targetUrl ? preset.targetLabel : "") || "";
   const reasonName = name(subj?.reasons.find((r) => r.code === reason)?.name);
@@ -291,7 +273,6 @@ function TicketWindow({ preset, onClose }: { preset: TicketPreset; onClose: () =
             {t("title", { total: q.total })}
           </div>
           <ol className="m-0 mt-3.5 list-none p-0">
-            {/* a subject with nothing to point at has no "Lequel": three questions, numbered 1 to 3 */}
             {(["subject", "target", "reason", "details"] as const)
               .map((k, i) => ({ k, i }))
               .filter(({ k }) => !(k === "target" && draft.subject && !draft.needsTarget))

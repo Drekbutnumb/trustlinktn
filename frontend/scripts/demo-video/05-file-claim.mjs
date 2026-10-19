@@ -1,8 +1,3 @@
-// Scene 5: filing a claim (demo-script step 23, "To see it go public live").
-// Persona: buyer_amira. The store, the type, the amount and the day are the seed's cheat sheet line
-// "Step 23: a live claim that goes public at once"; the two files are in data/demo-live/ (written by the seed).
-// The order's day is six days before the seed's day (backend/app/demo/live_claim.py ORDERED_DAYS_AGO); override
-// with DEMO_LIVE_DATE=dd/mm/yyyy, DEMO_LIVE_STORE, DEMO_LIVE_AMOUNT if the seed changes.
 import { join } from "node:path";
 
 import { DEMO_LIVE, runIfMain } from "./lib.mjs";
@@ -57,8 +52,6 @@ export const scene = {
     await s.type(win.getByLabel(/Montant/), AMOUNT, { delay: 120 });
     await s.hold(500);
     await s.click(win.getByText("Payé, rien reçu", { exact: true }).first(), { after: 900 });
-    // The evidence: the claim type asks for a conversation and a proof of payment; "Ajouter" opens the file
-    // picker for that kind (a click on the big drop zone would scroll the whole window, see README "Product bugs").
     const wanted = win.getByTestId("claim-wanted");
     for (const [kind, file] of [
       ["Conversation", "1-conversation-bijoux-hammamet.jpg"],

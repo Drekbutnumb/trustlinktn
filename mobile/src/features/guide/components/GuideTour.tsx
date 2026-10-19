@@ -1,17 +1,3 @@
-/**
- * One step of a chapter on its real screen (contract section 3, the website's GuideSpotlight on
- * the phone): the screen dims (`guideDim`) except the part (`useGuideAnchor`), cut out with an SVG
- * path (a rounded hole), a 1px red ring with one soft pulse on arrival; the overlay holds the
- * touches. The card docks at the bottom, at the top when the part sits low (`place()` of the
- * website, phone mode), never over the part.
- *
- * Moving between steps opens the step's screen (`router.navigate`, the card says "Ouverture de la
- * page…"), lets it settle, waits for the part, brings it into view (`reveal`), then the cut-out
- * opens there; on the same screen the cut-out glides from one part to the next. Every frame the
- * part is measured again (`measureInWindow`): the cut-out follows a list that scrolls or loads.
- * No part: the card shows with a line saying so, never stuck. The phone's back button is the quit
- * question; reduced motion: no glide, no pulse, no fades.
- */
 import { router, usePathname, type Href } from "expo-router";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import {
@@ -47,13 +33,9 @@ import { PHONE_EDGE, place, type Rect } from "../web/placement";
 import { guideStore } from "../web/store";
 import { GuideButton, GuideKicker, Segments } from "./parts";
 
-/** The glide's time constant (ms): about 3 × this to arrive (the website's). */
 const GLIDE_TAU = 70;
-/** The lit part's corners (the cards' radius family). */
 const HOLE_RADIUS = 12;
-/** The pulse's first value: 0 is its rest (invisible, its own size). */
 const PULSE_START = 0.001;
-/** The card's height before it is measured. */
 const CARD_GUESS = 230;
 
 export type TourPhase = "moving" | "looking" | "shown" | "missing";
@@ -63,9 +45,7 @@ export interface GuideTourProps {
   chapter: ChapterKey;
   step: string;
   quitting: boolean;
-  /** The tour is going away (fades out, lets the touches through, does nothing more). */
   leaving?: boolean;
-  /** Faded out. */
   onGone?: () => void;
 }
 
@@ -103,16 +83,13 @@ export function GuideTour({
   const foundRef = useRef<number | null>(null);
   const rootRef = useRef<View>(null);
   const origin = useRef({ x: 0, y: 0 });
-  /** The part as last measured (overlay pixels, with its room), `null` when not shown. */
   const target = useRef<Rect | null>(null);
   const geo = useRef<{
     open: boolean;
     gliding: boolean;
     pulse: boolean;
     cardY: number;
-    /** Where the card docks (`dockBottom` / `dockTop`). */
     side: string;
-    /** Where the cut-out is now (it glides towards the part), and where it was last drawn. */
     hole: Rect | null;
     drawn: Rect | null;
   }>({
@@ -144,7 +121,6 @@ export function GuideTour({
     setPhase(next);
   };
 
-  // ---- the overlay fades in, and out when the tour goes ----
   useEffect(() => {
     const anim = Animated.timing(fade, {
       toValue: leaving ? 0 : 1,
@@ -158,7 +134,6 @@ export function GuideTour({
     return () => anim.stop();
   }, [leaving, fade, reduced, onGone, theme.easings.out]);
 
-  // ---- go to the step's screen, wait for the part, show it ----
   useEffect(() => {
     if (leaving) return;
     let cancelled = false;
@@ -170,9 +145,7 @@ export function GuideTour({
         foundRef.current = null;
         try {
           router.navigate(path as Href);
-        } catch {
-          // the navigator is not ready: the wait below gives up and the step shows anyway
-        }
+        } catch {}
         if (!(await waitFor(() => isAtPath(pathRef.current, path), NAV_WAIT_MS, isCancelled)))
           return;
         if (!(await sleep(GUIDE_SETTLE_MS, isCancelled))) return;
@@ -202,11 +175,9 @@ export function GuideTour({
     return () => {
       cancelled = true;
     };
-    // `ctx` follows `server`; a new step, or a part lost, runs it again
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step.key, lost, leaving]);
 
-  // ---- the part went away (its screen drew it again): look again, in place ----
   useEffect(
     () =>
       anchors.subscribe(() => {
@@ -221,7 +192,6 @@ export function GuideTour({
     [],
   );
 
-  // ---- every frame: where the part is, where the card goes, glide or follow ----
   useEffect(() => {
     let alive = true;
     let frame = 0;
@@ -237,7 +207,6 @@ export function GuideTour({
       const { box: view, cardH: ch, rtl: isRtl, insets: safe, reduced: still } = live.current;
       if (view.w === 0) return;
 
-      // measure the part (its answer is used from the next frame on)
       const id = phaseRef.current === "shown" ? foundRef.current : null;
       const part = id !== null ? anchors.get(id) : null;
       if (part?.view) {
@@ -253,7 +222,6 @@ export function GuideTour({
         target.current = null;
       }
 
-      // where the card docks and what the cut-out shows (the website's maths, phone mode)
       const lit = id !== null ? target.current : null;
       const room = { w: view.w, h: Math.max(0, view.h - safe.top - safe.bottom) };
       const p = place({
@@ -265,8 +233,6 @@ export function GuideTour({
       });
       const want = p.hole ? insideScreen({ ...p.hole, y: p.hole.y + safe.top }, view.w) : null;
 
-      // the card: placed at once the first time, then it slides when it changes side; while a
-      // screen opens it keeps its side (docked at the bottom, it follows its own height)
       const waiting = phaseRef.current === "moving" || phaseRef.current === "looking";
       const first = Number.isNaN(g.cardY);
       let y = p.y + safe.top;
@@ -292,8 +258,6 @@ export function GuideTour({
           }).start();
       }
 
-      // the cut-out: opens where the part is (nothing to glide from), glides between parts of
-      // the same screen, follows a scroll at once, closes in place
       if (want && !g.open) {
         g.open = true;
         g.gliding = false;
@@ -337,7 +301,6 @@ export function GuideTour({
         g.gliding = false;
         if (g.pulse && !still) {
           g.pulse = false;
-          // one wave outwards, then back to rest (invisible, its own size)
           pulse.setValue(PULSE_START);
           Animated.timing(pulse, {
             toValue: 1,
@@ -348,7 +311,6 @@ export function GuideTour({
         } else if (still) g.pulse = false;
       }
       g.hole = next;
-      // drawn again only when it moved (half a pixel), and exactly where it lands
       if (!sameRect(g.drawn, next) || (next === want && g.drawn !== want)) {
         g.drawn = next;
         setHole(next);
@@ -369,7 +331,6 @@ export function GuideTour({
     theme.easings.out,
   ]);
 
-  // ---- the phone's back button: the quit question (and back to the step from it) ----
   useEffect(() => {
     if (leaving) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -377,11 +338,8 @@ export function GuideTour({
       return true;
     });
     return () => sub.remove();
-    // added again on every screen and step, so it stays the first one asked
   }, [quitting, leaving, pathname, step.key]);
 
-  // ---- the browser build: the website's keys (→ / Enter next, ← back, flipped in Arabic; Esc
-  // the quit question) ----
   const waitingNow = phase === "moving" || phase === "looking";
   useEffect(() => {
     if (Platform.OS !== "web" || leaving || typeof window === "undefined") return;
@@ -408,12 +366,10 @@ export function GuideTour({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [leaving, quitting, waitingNow, rtl, n]);
 
-  // ---- say the step once it shows ----
   const title = t(`steps.${step.key}.title` as "steps.check.title");
   useEffect(() => {
     if (phase === "shown" || phase === "missing")
       AccessibilityInfo.announceForAccessibility(t("tour.aria", { n, total, title }));
-    // once per step shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, step.key]);
 
@@ -447,14 +403,11 @@ export function GuideTour({
         left: 0,
         right: 0,
         zIndex: 90,
-        // nothing of the guide ever makes the screen wider (the pulse's wave stays inside)
         overflow: "hidden",
-        // physical pixels: the measures are; the card's words turn right to left themselves
         direction: "ltr",
         opacity: fade,
       }}
     >
-      {/* the dimmed screen with its hole, the hole's cover (it closes and opens), the ring */}
       <View
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         importantForAccessibility="no-hide-descendants"
@@ -531,10 +484,8 @@ export function GuideTour({
         ) : null}
       </View>
 
-      {/* the phase, for the flow tests of the browser build (`guide-phase-shown`...) */}
       <View testID={`guide-phase-${phase}`} pointerEvents="none" style={{ position: "absolute" }} />
 
-      {/* the card (once the screen's width is known: at 0 px wide its words would stack up) */}
       {box.w > 0 ? (
         <Animated.View
           testID="guide-popover"
@@ -578,7 +529,6 @@ export function GuideTour({
   );
 }
 
-/** The card's words and buttons (drawn again only when they change, never per frame). */
 const Card = memo(function Card({
   rtl,
   quitting,
@@ -619,7 +569,6 @@ const Card = memo(function Card({
         overflow: "hidden",
       }}
     >
-      {/* the website's thin highlight on the top edge */}
       <View
         style={{
           position: "absolute",
@@ -703,7 +652,6 @@ const Card = memo(function Card({
   );
 });
 
-/** The quit question, in place of the step (the website's QuitBody). */
 function QuitBody() {
   const t = useTranslations("guide.quit");
   return (
@@ -743,7 +691,6 @@ function QuitBody() {
   );
 }
 
-/** A step's words arriving (a 3px rise and a fade; nothing with reduced motion). */
 function Swap({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
   const [shown] = useState(() => new Animated.Value(theme.reducedMotion ? 1 : 0));
@@ -770,7 +717,6 @@ function Swap({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** "Ouverture de la page…" and a thin line with a light sweeping along it. */
 function Loading() {
   const t = useTranslations("guide.tour");
   const theme = useTheme();

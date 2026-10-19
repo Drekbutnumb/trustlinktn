@@ -199,7 +199,6 @@ describe("lookup lists", () => {
       required_evidence: [["chat_screenshot"]],
     };
     expect(claimTypeProblems(ok)).toEqual([]);
-    // every language is needed
     expect(claimTypeProblems({ ...ok, name: { ...ok.name, ar: " " } })).toEqual(["name"]);
     expect(claimTypeProblems({ ...ok, descriptions: { ...ok.descriptions, fr: "" } })).toEqual([
       "description",
@@ -307,7 +306,6 @@ describe("lookup lists", () => {
       expect(
         wordRowPatch(before, { ...before, name: { ...before.name, fr: " Espèces " } }),
       ).toEqual({ name: { fr: "Espèces" } });
-      // spaces around a word are not a change
       expect(
         wordRowPatch(before, { ...before, descriptions: { ...words("Paid"), en: "Paid " } }),
       ).toEqual({});
@@ -318,7 +316,6 @@ describe("lookup lists", () => {
           active: false,
         }),
       ).toEqual({ descriptions: { ar: "مدفوع" }, active: false });
-      // a list without a flag never sends one
       const role = { name: words("Admin"), descriptions: null, active: null };
       expect(wordRowPatch(role, { ...role, name: { ...role.name, en: "Administrator" } })).toEqual({
         name: { en: "Administrator" },
@@ -429,7 +426,6 @@ describe("log and keyboard", () => {
     const jobs = shortcutsFor("jobs").map((s) => s.action);
     expect(jobs).toContain("retry");
     expect(jobs).not.toContain("reset");
-    // R (refresh) is the toolbar's on every moderator page: a job is retried with T
     expect(shortcutsFor("jobs").find((s) => s.action === "retry")?.keys).toEqual(["T"]);
     expect(SHORTCUTS.some((s) => s.keys.includes("R") || s.keys.includes("U"))).toBe(false);
     expect(shortcutsFor("settings").map((s) => s.action)).toContain("reset");

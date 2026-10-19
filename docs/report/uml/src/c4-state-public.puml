@@ -1,9 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 3: the public states of a dispute against a store or a delivery company
-' (services/public_disputes.py public_state, services/moderation.py approve / fast_track /
-' publish_unverified / final_review). Figure fig:c4-state-public.
-' Left to right: no crossing lines. Confirmer and Retirer are the moderator's final review.
 skinparam linetype polyline
 hide empty description
 left to right direction

@@ -113,7 +113,6 @@ describe("FeedCard", () => {
       </NextIntlClientProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Plus d'options" }));
-    // followed already: the menu offers to stop, and asks the home to change its list
     fireEvent.click(screen.getByRole("menuitem", { name: "Ne plus suivre la boutique" }));
     expect(follow).toHaveBeenCalledWith("p-1", false);
 

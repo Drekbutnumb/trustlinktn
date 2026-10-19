@@ -1,4 +1,3 @@
-/** Shared fakes for the API tests: JSON responses, the error envelope, a routed fetch. */
 import { vi } from "vitest";
 
 import type { components } from "../schema";
@@ -102,10 +101,6 @@ export const STORE_LOOKUP: components["schemas"]["LookupOut"] = {
 
 export type Responder = (request: Request, hit: number) => Response | Promise<Response>;
 
-/**
- * A fetch mock routed by pathname. Each responder gets how many times its route
- * was hit so far (1-based). Unknown paths answer `404 not_found`.
- */
 export function routedFetch(routes: Record<string, Responder>) {
   const hits = new Map<string, number>();
   const calls: Request[] = [];

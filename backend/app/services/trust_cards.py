@@ -1,17 +1,3 @@
-"""Seller trust card: a public page (link + QR) a verified store shares with buyers.
-
-Opt-in by the owner, but not curatable: claims, outcomes, tier, ratings, confirmed
-orders and photo facts come straight from the data. Live (generated on every view).
-"Check it's really them": a buyer types the number or link they're talking to and
-learns match / no match (the store's links, the other pages its owner verified, its
-business number; never the owner's own number), never which one. This counters
-scammers who send a real store's card while chatting from another number. The card
-shows the store's business number (published by the owner, SMS-confirmed) in full;
-the owner's own phone never appears.
-The card also exists as an Instagram-story image (1080x1920 PNG, QR to the live card) and as a
-square post image (1080x1080 PNG, the same facts and QR).
-"""
-
 import io
 import secrets
 import uuid
@@ -50,8 +36,8 @@ class CardView:
     card: TrustCard
     store: Profile
     verified_since: datetime
-    valid_until: datetime  # NATIVE_VALID_UNTIL for a store born here (never expires)
-    business_phone: str | None  # the store's public number, formatted; None = none
+    valid_until: datetime
+    business_phone: str | None
     other_stores: list[Profile]
     name_changes: int
     claims: SideFacts
@@ -59,7 +45,7 @@ class CardView:
     commerce: StoreCommerce
     generated_at: datetime
     recent_ratings: list[StoreRating] = field(default_factory=list)
-    verification_kind: str = "social"  # social | native (a store born here)
+    verification_kind: str = "social"
 
 
 def card_url(slug: str) -> str:
@@ -130,10 +116,10 @@ class TrustCardService:
                 OwnershipPeriod.valid_until > datetime.now(UTC),
             )
         )
-        if period is None:  # ownership expired or store changed hands: card stops working
+        if period is None:
             raise NotFoundError("card not found")
         owner = await self.s.get_one(User, card.owner_user_id)
-        if owner.status != "active":  # suspended owner: hidden until the suspension ends
+        if owner.status != "active":
             raise NotFoundError("card not found")
         return card, await self.s.get_one(Profile, card.profile_id), period
 
@@ -178,8 +164,6 @@ class TrustCardService:
         )
 
     async def check(self, slug: str, value: str) -> bool | None:
-        """Is this number / link one of this store's? Never reveals which.
-        None = not a number or link we can read (a typo must never read as "not them")."""
         card, store, _ = await self._active(slug)
         try:
             type_code, key = _as_identifier(value)
@@ -227,8 +211,6 @@ class TrustCardService:
 
 
 def _as_identifier(value: str) -> tuple[str, str]:
-    """A phone number ("22 123 456", "(+216) 22-123-456", pasted from WhatsApp with
-    invisible marks...) or a store / wa.me link."""
     if not any(ch.isalpha() for ch in value):
         return "phone", normalize_phone("".join(c for c in value if c.isdigit() or c == "+"))
     parsed = parse_profile_url(value)
@@ -237,9 +219,7 @@ def _as_identifier(value: str) -> tuple[str, str]:
     return "profile", parsed.key
 
 
-# ---------- Instagram story image ----------
-
-TIER_WORDS = {  # facts about the evidence, never about the person
+TIER_WORDS = {
     "no_reports": "No reports from buyers",
     "under_review": "Reports under review",
     "under_final_review": "Reports under final review",
@@ -255,7 +235,7 @@ _BG, _INK, _MUTED, _ACCENT = (247, 245, 240), (28, 32, 38), (96, 104, 114), (22,
 def _font(size: int):
     try:
         return ImageFont.load_default(size=size)
-    except TypeError:  # very old Pillow
+    except TypeError:
         return ImageFont.load_default()
 
 
@@ -264,7 +244,6 @@ def _n(count: int, word: str) -> str:
 
 
 def render_story(v: CardView) -> bytes:
-    """1080x1920 PNG for an Instagram story: store, badge, facts, QR to the live card."""
     img = Image.new("RGB", (1080, 1920), _BG)
     d = ImageDraw.Draw(img)
 
@@ -285,7 +264,6 @@ def render_story(v: CardView) -> bytes:
     center(250, handle[:28], 86, bold=True)
     center(360, v.store.platform_code.capitalize(), 40, _MUTED)
 
-    # Badge (facts: an owner who proved control of the account; never "trusted").
     d.rounded_rectangle((250, 450, 830, 540), radius=45, fill=_ACCENT)
     center(472, "Owner verified", 44, (255, 255, 255), bold=True)
     center(570, f"since {v.verified_since:%m/%Y}", 36, _MUTED)
@@ -319,8 +297,6 @@ def render_story(v: CardView) -> bytes:
 
 
 def _facts_of(v: CardView) -> list[str]:
-    """The card's facts as the images word them (the same everywhere): the evidence-state tier,
-    confirmed deliveries, ratings with a proof of purchase, name changes."""
     facts = [TIER_WORDS.get(v.claims.tier, v.claims.tier.replace("_", " ").capitalize())]
     delivered = v.commerce.orders_delivered_confirmed
     if delivered:
@@ -336,8 +312,6 @@ def _facts_of(v: CardView) -> list[str]:
 
 
 def render_post(v: CardView) -> bytes:
-    """1080x1080 PNG for a square post on the store's page (holes 2026-10-16): the same store,
-    badge and facts as the story, and the QR to the live card. Facts, never a verdict."""
     img = Image.new("RGB", (1080, 1080), _BG)
     d = ImageDraw.Draw(img)
 
@@ -351,7 +325,7 @@ def render_post(v: CardView) -> bytes:
             stroke_fill=fill,
         )
 
-    d.rectangle((0, 0, 14, 1080), fill=_ACCENT)  # the card's edge
+    d.rectangle((0, 0, 14, 1080), fill=_ACCENT)
     left(80, 80, "TrustLinkTN", 40, _ACCENT, bold=True)
     handle = f"@{v.store.current_handle}" if v.store.current_handle else v.store.url
     left(80, 150, handle[:24], 72, bold=True)

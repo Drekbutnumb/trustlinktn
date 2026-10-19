@@ -14,49 +14,16 @@ import type { AssistantChat } from "../hooks/useAssistantChat";
 
 export interface AssistantPanelProps {
   id: string;
-  /** `false` while it closes (`<Presence>` keeps it on screen for its exit). Default true. */
   present?: boolean;
   chat: AssistantChat;
   onClose: () => void;
-  /**
-   * Called when the panel opens, with the element that had the focus just before the
-   * composer took it (the round button, or the Menu button on phones): where the focus may
-   * go back when the panel closes. `null` when nothing had the focus.
-   */
   onOpenedFrom?: (opener: HTMLElement | null) => void;
 }
 
-/**
- * Where the panel is a bottom sheet behind a scrim: below Tailwind's `md` (the `max-md:`
- * classes of the panel; Tailwind writes the same `width < 48rem`). There the sheet is modal.
- */
 export const ASSISTANT_SHEET_QUERY = "(width < 48rem)";
 
-/** The composer's field, when it can take the focus (it is disabled while the module is off). */
 const COMPOSER_FIELD = "[data-slot='assistant-composer'] input:not([disabled])";
 
-/**
- * The small glass panel above the button (360px, `--r-xl`, `--shadow-lg`, top hairline
- * like the cards). On phones (below `md`, where there is no round button and the menu
- * sheet opens the panel) it becomes a full-width bottom sheet behind a scrim.
- * Escape or the X closes it; rendered inside `<Presence>` (it grows out of the round button
- * from `md` up, the sheet slides up below it: globals.css "Windows").
- *
- * Two behaviours, one element:
- * - from `md` up: a non-modal dialog (the page stays usable next to the panel);
- * - below `md` (the sheet): a modal dialog, because the scrim covers the page. It runs on
- *   the shared overlay core of `Dialog` / `Sheet` (`useFocusTrap` + `useScrollLock` from
- *   `@/components/ui`): `aria-modal`, Tab / Shift+Tab stay inside, the page behind does not
- *   scroll. It takes the hooks and not `ModalLayer` so the panel is one element at every
- *   width: nothing is remounted when the width crosses `md` (a phone turned on its side),
- *   the thread and the text being typed stay.
- *
- * Escape is handled twice on purpose: on the panel (the focus is inside it) and on the
- * document (the focus is elsewhere: on `<body>` after a click on a control that changed,
- * or on the page behind, when the dialog is not modal). The document listener yields to
- * another modal layer above the panel (a sheet or a dialog closes itself and marks the
- * event handled) and to the panel's own handler, so one Escape closes one thing.
- */
 export function AssistantPanel({
   id,
   present = true,
@@ -71,7 +38,6 @@ export function AssistantPanel({
   const openerRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const sheet = useMediaQuery(ASSISTANT_SHEET_QUERY);
-  // False while the exit runs: the trap and the scroll lock are released at once.
   const isPresent = present;
   const modal = sheet && isPresent;
 
@@ -84,13 +50,8 @@ export function AssistantPanel({
     [],
   );
   useScrollLock(modal);
-  // The focus is given back by hand (below): when the trap starts, the composer already
-  // holds the focus, so the trap cannot know the opener.
   useFocusTrap(panelRef, modal, layerId, { initialFocus: composerField, returnFocus: false });
 
-  // Closing the sheet: the bubble gives the focus back to the opener while the trap is still
-  // on, and the trap pulls it back in. The trap is off now (its cleanup ran first): do it
-  // for good.
   useEffect(() => {
     if (isPresent || !sheet) return;
     const opener = openerRef.current;
@@ -100,7 +61,6 @@ export function AssistantPanel({
   useEffect(() => {
     const onDocumentKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      // The sheet is itself `aria-modal`: only another modal layer takes the key.
       const panel = panelRef.current;
       const layers = Array.from(document.querySelectorAll('[aria-modal="true"]'));
       if (layers.some((layer) => layer !== panel)) return;
@@ -118,10 +78,6 @@ export function AssistantPanel({
     }
   };
 
-  // `document.activeElement` is read directly (not a focus event's `relatedTarget`): it is
-  // right even when the window itself is not focused and no focus event fires. An element of
-  // the panel itself is not an opener (React's development double mount runs the composer's
-  // effect twice: the second time the field already has the focus).
   const onBeforeAutoFocus = (previous: Element | null) => {
     if (previous?.closest("[data-slot='assistant-panel']")) return;
     const opener = previous instanceof HTMLElement && previous !== document.body ? previous : null;
@@ -134,7 +90,7 @@ export function AssistantPanel({
       <div
         aria-hidden="true"
         data-slot="assistant-scrim"
-        className="fixed inset-0 z-[6] tl-backdrop bg-black/40 md:hidden"
+        className="fixed inset-0 z-[6] bg-black/40 tl-backdrop md:hidden"
         onClick={onClose}
       />
       <section
@@ -146,9 +102,8 @@ export function AssistantPanel({
         data-slot="assistant-panel"
         onKeyDown={onKeyDown}
         className={cn(
-          "fixed z-[7] flex tl-popover tl-origin-bottom-end flex-col overflow-clip border border-line bg-panel text-text shadow-lg tl-glass max-md:tl-sheet",
+          "fixed z-[7] flex tl-popover flex-col overflow-clip border border-line bg-panel text-text shadow-lg tl-glass tl-origin-bottom-end max-md:tl-sheet",
           "before:pointer-events-none before:absolute before:inset-x-[14px] before:top-0 before:h-px before:rounded-[1px] before:bg-[linear-gradient(90deg,transparent,var(--hi),transparent)]",
-          // Above the round button, which itself moves up over the tab bar below `xl`.
           "md:end-7 md:bottom-[calc(90px+var(--assistant-offset,0px))] md:max-h-[min(640px,calc(100dvh-120px-var(--assistant-offset,0px)))] md:w-[360px] md:rounded-(--r-xl)",
           "max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[85dvh] max-md:rounded-t-(--r-xl) max-md:pb-[env(safe-area-inset-bottom,0px)]",
         )}
@@ -165,7 +120,6 @@ export function AssistantPanel({
             title={t("close")}
             className={cn(
               "inline-flex size-8 cursor-pointer items-center justify-center rounded-(--r-sm) text-muted transition-colors duration-200 hover:bg-panel2 hover:text-text",
-              // 32px as drawn; an invisible hit zone makes it a 44px touch target in the sheet.
               "relative max-md:before:absolute max-md:before:-inset-1.5",
               focusRing,
             )}

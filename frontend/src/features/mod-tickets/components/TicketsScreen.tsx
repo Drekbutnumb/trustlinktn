@@ -37,14 +37,6 @@ import { TicketCase, type Decision } from "./TicketCase";
 import { TicketQueue } from "./TicketQueue";
 import { useShortcuts } from "./useShortcuts";
 
-/**
- * Moderation › Tickets, two cards as on "Réclamations": the queue (filters with the API's counts,
- * oldest waiting first with its age) and the opened ticket (its thread, the answer box with ready
- * replies, the decisions bar, its facts beside it when the card is wide enough, else in a sheet).
- * The opened ticket is in the URL (/moderation/tickets/<id>), so a link opens the same case; the
- * filters are in the query. On a phone: the queue, then the case.
- */
-/** Both cards: the screen's height under the frame (the thread and the queue scroll inside). */
 const HEIGHT = "h-[calc(100dvh-300px)] min-h-[560px] max-lg:h-[calc(100dvh-200px)]";
 
 export function TicketsScreen({ ticketId = null }: { ticketId?: string | null }) {
@@ -94,7 +86,6 @@ export function TicketsScreen({ ticketId = null }: { ticketId?: string | null })
     [list.items, q, locale],
   );
 
-  /** The URL says what is shown: the case in the path, the filters in the query. */
   const writeUrl = useCallback(
     (next: { view?: ViewId; status?: string; subject?: string | null; id?: string | null }) => {
       const v = next.view ?? view;
@@ -136,7 +127,6 @@ export function TicketsScreen({ ticketId = null }: { ticketId?: string | null })
     void list.reload();
   };
 
-  /** After a decision: the fact in a toast, the list again, the next case when this one closed. */
   const decided = (d: Decision) => {
     refreshModCounts();
     const nextId = d.closed ? nextOpenId(shown, openId, isOpen) : null;

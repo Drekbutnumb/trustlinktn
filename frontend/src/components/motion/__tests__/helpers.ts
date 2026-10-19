@@ -1,20 +1,11 @@
-/**
- * Shared by the motion render tests (not collected by Vitest: no `.test` in the name).
- *
- * `src/test/setup.ts` installs neutral stubs before every test (`matchMedia` never matches,
- * `IntersectionObserver` never fires). These helpers replace them for one test; call
- * `vi.unstubAllGlobals()` in `afterEach`.
- */
 import { vi } from "vitest";
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
 export interface ReducedMotionStub {
-  /** Flip the preference live, as the OS setting would, and notify the listeners. */
   set(matches: boolean): void;
 }
 
-/** `prefers-reduced-motion: reduce` answers `matches`; every other query answers false. */
 export function stubReducedMotion(matches: boolean): ReducedMotionStub {
   let reduced = matches;
   const listeners = new Set<() => void>();
@@ -45,16 +36,8 @@ export function stubReducedMotion(matches: boolean): ReducedMotionStub {
   };
 }
 
-/** What the controlled observer answers; one flag for the file, set by `stubInView`. */
 let inView = false;
 
-/**
- * Reports each element as intersecting at the moment it is observed, when the flag is on.
- *
- * It reads the flag at `observe()` time, not at construction, on purpose: motion's
- * `whileInView` keeps ONE observer per root + options for the whole module lifetime, so the
- * observer created by the first test of a file is reused by all the following ones.
- */
 class ControlledIntersectionObserver {
   readonly root = null;
   readonly rootMargin = "0px";
@@ -87,11 +70,6 @@ class ControlledIntersectionObserver {
   }
 }
 
-/**
- * Decide what `whileInView` / `useInView` see: every element on screen (`true`) or none
- * (`false`). Call it in `beforeEach` (with `false`) in every file that uses it, so that the
- * observer motion caches is always this one; a test then turns it on before rendering.
- */
 export function stubInView(visible: boolean): void {
   inView = visible;
   vi.stubGlobal("IntersectionObserver", ControlledIntersectionObserver);

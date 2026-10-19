@@ -1,13 +1,7 @@
-/**
- * Background jobs and the audit log as data (re-exported by data.ts): the job filters with the
- * counter that counts each, the age thresholds, the ids of a payload that open a page, the ready
- * action filters of the log, where a target opens, the icon of an action.
- */
 import type { IconName } from "@/components/ui";
 
 import { WORD_LISTS, type ListId } from "./lists-data";
 
-/** Where a link inside the page goes: a moderator section or a public page. */
 export type LinkTarget =
   | "claims"
   | "evidence"
@@ -19,9 +13,6 @@ export type LinkTarget =
   | "post"
   | "dispute";
 
-/* ---- jobs ---- */
-
-/** The job filters (API `state`), each with the counter of `GET /admin/stats` that counts it. */
 export const JOB_STATES = [
   { id: "failing", stat: "jobs_failing", order: "oldest" },
   { id: "waiting", stat: "jobs_waiting", order: "oldest" },
@@ -34,10 +25,8 @@ export function jobStateOf(value: string | null | undefined): JobState {
   return JOB_STATES.some((s) => s.id === value) ? (value as JobState) : "failing";
 }
 
-/** How many jobs one list asks for (the API's maximum). */
 export const JOB_LIMIT = 200;
 
-/** A job turns amber, then red, after this many minutes without reaching the worker. */
 export const AGE_THRESHOLDS = {
   jobs: { warnMinutes: 10, redMinutes: 60 },
 } as const;
@@ -61,7 +50,6 @@ export const AGE_CLASS: Record<AgeTone, string> = {
   red: "text-red-text",
 };
 
-/** Oldest first where something waits; newest first for "all". */
 export function sortJobs<T extends { created_at: string }>(
   jobs: readonly T[],
   state: JobState,
@@ -71,7 +59,6 @@ export function sortJobs<T extends { created_at: string }>(
   return order === "oldest" ? sorted : sorted.reverse();
 }
 
-/** A job's state from its own fields (the chip of a row in "all"). */
 export function jobStatus(job: {
   dispatched_at: string | null;
   last_error: string | null;
@@ -80,7 +67,6 @@ export function jobStatus(job: {
   return job.dispatched_at ? "sent" : "waiting";
 }
 
-/** Ids inside a job's payload that open a page (field -> where). */
 export const PAYLOAD_LINKS: readonly { field: string; to: LinkTarget }[] = [
   { field: "claim_id", to: "claims" },
   { field: "evidence_id", to: "evidence" },
@@ -102,7 +88,6 @@ export function payloadLinks(
   });
 }
 
-/** The job types of a list with how many of each (the type chips, most first). */
 export function jobTypeCounts(
   jobs: readonly { job_type: string }[],
 ): { type: string; n: number }[] {
@@ -113,9 +98,6 @@ export function jobTypeCounts(
     .sort((a, b) => b.n - a.n || a.type.localeCompare(b.type));
 }
 
-/* ---- audit log ---- */
-
-/** Ready action filters (the API's `action` is a prefix); a typed prefix works too. */
 export const AUDIT_PREFIXES = [
   "claim.",
   "setting.",
@@ -138,10 +120,8 @@ export const AUDIT_PREFIXES = [
   "whatsapp.",
 ] as const;
 
-/** Rows of one page of the log. */
 export const AUDIT_PAGE = 50;
 
-/** The next page starts before the last row's time (keyset); `null` = the end. */
 export function auditCursor(
   items: readonly { created_at: string }[],
   limit: number,
@@ -152,10 +132,6 @@ export function auditCursor(
 export type AuditTargetLink =
   { section: LinkTarget } | { part: "settings" | "lists" | "carriers" | "jobs"; list?: ListId };
 
-/**
- * Where a row's target opens: another moderator section, a public page, or a part of this one. A
- * word of the other lists is logged with its list as the target type (`lookup.update`).
- */
 export const AUDIT_TARGETS: Readonly<Record<string, AuditTargetLink>> = {
   ...Object.fromEntries(WORD_LISTS.map((list) => [list, { part: "lists", list } as const])),
   user: { section: "users" },
@@ -172,7 +148,6 @@ export const AUDIT_TARGETS: Readonly<Record<string, AuditTargetLink>> = {
   outbox: { part: "jobs" },
 };
 
-/** The icon of an action, by its family (the words before the first dot). */
 export const ACTION_ICONS: Readonly<Record<string, IconName>> = {
   claim: "claims",
   setting: "sliders",

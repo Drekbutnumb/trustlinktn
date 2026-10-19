@@ -42,7 +42,6 @@ const NO_MARKS: Marks = {
   packaging: null,
 };
 
-/** The kinds a proof of purchase may be: the reference's list (the backend's setting), active ones only. */
 export function receiptKinds(
   reference: { rating_proof_kinds?: string[]; evidence_kinds: { code: string }[] } | null,
 ): string[] {
@@ -52,13 +51,6 @@ export function receiptKinds(
   return listed.filter((code) => active.has(code));
 }
 
-/**
- * "Ajouter une preuve d'achat" (drawing verify-desktop, the report's sticky bar; no window is drawn,
- * built in the look of the other windows): a store bought from outside the Marché. The reader sends
- * a photo of the receipt, the delivery slip or the parcel label, with the four marks of how it went
- * (`POST /ratings` with the receipt's `evidence_id`). It waits for a moderator, who checks that the
- * store, the amount and the date match; the photo stays private. One file backs one rating only.
- */
 export function ReceiptWindow({
   open,
   onOpenChange,
@@ -68,10 +60,8 @@ export function ReceiptWindow({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The store link of the report (`store_url`). */
   input: string;
   storeName: string;
-  /** The store is on record (`store.profile_id`): a rating needs it. */
   known: boolean;
 }) {
   const t = useTranslations("verify.receipt");
@@ -85,7 +75,6 @@ export function ReceiptWindow({
   const kinds = useMemo(() => receiptKinds(reference.data ?? null), [reference.data]);
   const [kind, setKind] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  // or a receipt already kept in "Mes preuves" (the same file, no re-upload)
   const [kept, setKept] = useState<PickableFile | null>(null);
   const [over, setOver] = useState(false);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
@@ -93,7 +82,6 @@ export function ReceiptWindow({
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Rating | null>(null);
-  // The uploaded file, kept for a retry with the same file and kind (each file is usable once).
   const uploaded = useRef<{ file: File; kind: string; evidence: Evidence } | null>(null);
 
   const chosenKind = kind && kinds.includes(kind) ? kind : (kinds[0] ?? null);
@@ -174,7 +162,6 @@ export function ReceiptWindow({
       setDone(rating);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "network_error";
-      // The same bytes already back a rating: this file can't be used again.
       if (code === "receipt_reused" || code === "already_rated") {
         uploaded.current = null;
         setKept(null);
@@ -246,7 +233,6 @@ export function ReceiptWindow({
           </DialogBody>
         ) : (
           <DialogBody className="flex flex-col gap-4">
-            {/* 1 · the proof */}
             <fieldset className="m-0 border-0 p-0">
               <legend className={cn(styles.k, "mb-2 p-0")}>{t("proofK")}</legend>
               <div role="radiogroup" aria-label={t("kindAria")} className="flex flex-wrap gap-1.5">
@@ -330,7 +316,6 @@ export function ReceiptWindow({
               <p className="mt-2 mb-0 text-[12px] leading-[1.5] text-faint">{t("private")}</p>
             </fieldset>
 
-            {/* 2 · how it went */}
             <fieldset className="m-0 border-0 p-0">
               <legend className={cn(styles.k, "mb-2 p-0")}>{t("marksK")}</legend>
               <div className="flex flex-col gap-2">

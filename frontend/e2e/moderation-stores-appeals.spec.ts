@@ -1,11 +1,3 @@
-/**
- * "Modération › Boutiques" and "Modération › Recours", against the real backend and the demo seed.
- * Other specs share the database: every test reads what the page lists instead of expecting one
- * exact item. The only real decision is taken on a verification the test makes itself (an invented
- * Instagram page, its bio screenshot sent through the API by `buyer_mehdi`), so it can run again and
- * again; the seeded verifications, top tiers and appeals only open their dialogs, which are
- * cancelled. Words are the app's French messages.
- */
 import type { APIRequestContext } from "@playwright/test";
 
 import {
@@ -32,13 +24,8 @@ const PNG_1X1 = Buffer.from(
   "base64",
 );
 
-/** The persona who asks for the verifications this spec makes (a buyer: any account may ask). */
 const REQUESTER = "buyer_mehdi";
 
-/**
- * A store verification of this run, waiting for a moderator: a new invented Instagram page, the
- * screenshot of its bio sent as the user would (start, upload, complete, hand over).
- */
 async function ownVerification(
   request: APIRequestContext,
 ): Promise<{ id: string; handle: string; code: string }> {
@@ -74,10 +61,9 @@ async function ownVerification(
     data: PNG_1X1,
   });
   expect(put.ok(), `PUT the screenshot: ${put.status()}`).toBe(true);
-  const done = await request.post(
-    `${API_ORIGIN}/api/v1/evidence/${ticket.evidence.id}/complete`,
-    { headers },
-  );
+  const done = await request.post(`${API_ORIGIN}/api/v1/evidence/${ticket.evidence.id}/complete`, {
+    headers,
+  });
   expect(done.status(), await done.text()).toBe(200);
 
   const sent = await request.post(
@@ -100,7 +86,6 @@ test.describe("Boutiques", () => {
     await expect(page.getByTestId("mod-sub-ownership")).toHaveAttribute("aria-pressed", "true");
     const first = page.getByTestId("queue-row").first();
     await expect(first).toBeVisible();
-    // the first row (the oldest) is the case opened beside the list
     const handle = (await first.locator("strong").first().innerText()).trim();
     expect(handle).toMatch(/^@/);
     const kase = page.getByTestId("ownership-case");
@@ -136,7 +121,6 @@ test.describe("Boutiques", () => {
     await page.goto("/moderation/stores");
     await expect(page.getByTestId("ownership-case")).toBeVisible();
 
-    // Refuse (key R): nothing written, then too short, then a ready reason with the code in it.
     await page.keyboard.press("r");
     const dialog = page.getByTestId("ownership-dialog");
     await expect(dialog).toBeVisible();
@@ -151,7 +135,6 @@ test.describe("Boutiques", () => {
     await dialog.getByRole("button", { name: "Annuler" }).click();
     await expect(dialog).toBeHidden();
 
-    // Approve: a reason is not enough, the moderator ticks "I saw the code on the page".
     const approve = page.getByTestId("ownership-approve");
     test.skip(await approve.isDisabled(), "the first store is verified by another account");
     await approve.click();
@@ -186,7 +169,6 @@ test.describe("Boutiques", () => {
     await expect(page.getByText(`@${own.handle}`).first()).toBeHidden();
     await expect(page.getByTestId("queue-list")).not.toContainText(own.handle);
 
-    // Its link now says it left the queue.
     await page.goto(`/moderation/stores/${own.id}`);
     await expect(page.getByTestId("case-gone")).toBeVisible();
   });
@@ -249,7 +231,6 @@ test.describe("Recours", () => {
     await expect(kase.getByTestId("appellant")).toBeVisible();
     await expectNoLabels(page);
 
-    // The seeded appeal of the Mode Sfax claim, when it is still open, shows the claim's files.
     const modeSfax = page.getByTestId("queue-row").filter({ hasText: "vidéo d'ouverture" });
     if ((await modeSfax.count()) > 0) {
       await modeSfax.first().click();

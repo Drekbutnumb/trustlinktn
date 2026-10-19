@@ -1,8 +1,3 @@
-/**
- * The Marché and a product's window (docs/design/home-desktop.dc.html, feed = market; build map
- * section 6), against the real backend and the demo seed: public listing, totals for a governorate,
- * the search that understands words, the window with its thread. Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -15,7 +10,6 @@ test("a guest browses the Marché: cards, totals for a governorate, the product 
   await page.goto("/market");
   const market = page.getByTestId("market");
   await expect(market.getByTestId("market-card").first()).toBeVisible();
-  // the count is never a page size passed for a total: while "Voir plus" has more, it says so
   if (await market.getByTestId("market-more").isVisible())
     await expect(market.getByTestId("market-count")).toContainText("plus de");
   const text = (await market.innerText()).toLowerCase();
@@ -49,7 +43,6 @@ test("a card says what buyers received, links its store and has its menu", async
   await page.goto("/market");
   const card = page.getByTestId("market").getByTestId("market-card").first();
   await expect(card).toBeVisible();
-  // "reçu comme sur la photo": a number from 3 answers, else "pas encore assez de commandes"
   await expect(card.getByTestId("as-pictured")).toContainText(
     /Reçu comme sur la photo|Pas encore assez de commandes/,
   );
@@ -73,10 +66,8 @@ test("the window walks the shown products, shares and shows the store", async ({
     .click();
   const win = page.getByTestId("product-window");
   await expect(win).toBeVisible();
-  // the window is named after its product once it has loaded
   await expect(win).not.toHaveAttribute("aria-label", "Chargement…");
   const first = await win.getAttribute("aria-label");
-  // → is the next product of the list (decision "Marché v2"), ← comes back
   await page.keyboard.press("ArrowRight");
   await expect(win).not.toHaveAttribute("aria-label", first ?? "");
   await page.keyboard.press("ArrowLeft");
@@ -103,7 +94,6 @@ test("the filter panel grows, its chips can be removed, the search answers while
   await page.getByTestId("filters-button").click();
   const panel = page.getByTestId("market-filters");
   await expect(panel).toBeVisible();
-  // delivery filters need "Livré à"
   await expect(panel.getByRole("button", { name: "en 48 h ou moins" })).toBeDisabled();
   await page.getByTestId("market-governorate").selectOption("sfax");
   await panel.getByRole("button", { name: "en 48 h ou moins" }).click();

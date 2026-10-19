@@ -1,5 +1,3 @@
-"""One helper for the append-only audit log (who did what, to what, why)."""
-
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession

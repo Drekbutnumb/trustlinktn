@@ -1,16 +1,4 @@
 // @vitest-environment node
-/**
- * `@/lib/api` is imported by server components (`serverApi`, `unwrap`: README "Server
- * components"). Next refuses to compile a server module whose import graph reaches a file
- * that uses client-only React APIs (`useEffect`, `useSyncExternalStore`, `createContext`...)
- * unless a `"use client"` file stands in between ("You're importing a module that depends on
- * `useEffect` into a React Server Component module").
- *
- * This walks the barrel's real import graph the way the compiler does (value imports and
- * re-exports only, stopping at each `"use client"` boundary) and fails on the first plain
- * module that imports such an API, so the mistake shows up in `pnpm test`, not on the first
- * server page with data.
- */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +9,6 @@ import { describe, expect, it } from "vitest";
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const BARREL = path.join(SRC, "lib/api/index.ts");
 
-/** What Next rejects in a server module (its `react` / `react-dom` lists). */
 const CLIENT_ONLY_APIS: Record<string, ReadonlySet<string>> = {
   react: new Set([
     "Component",
@@ -43,14 +30,11 @@ const CLIENT_ONLY_APIS: Record<string, ReadonlySet<string>> = {
   ]),
   "react-dom": new Set(["flushSync", "unstable_batchedUpdates", "useFormState", "useFormStatus"]),
 };
-/** Packages a server module may not import at all. */
 const CLIENT_ONLY_PACKAGES = new Set(["client-only", "react-dom/client"]);
 
 interface ValueImport {
   readonly from: string;
-  /** Imported names (`useEffect`), as written in the source module. */
   readonly names: readonly string[];
-  /** Local name of a default / namespace import (`React`), to catch `React.useEffect`. */
   readonly namespace: string | null;
 }
 
@@ -76,7 +60,7 @@ function scan(file: string): ScannedModule {
       const from = statement.moduleSpecifier.text;
       const clause = statement.importClause;
       if (!clause) {
-        imports.push({ from, names: [], namespace: null }); // import "x";
+        imports.push({ from, names: [], namespace: null });
         continue;
       }
       if (clause.isTypeOnly) continue;
@@ -91,7 +75,6 @@ function scan(file: string): ScannedModule {
         bindings && ts.isNamespaceImport(bindings)
           ? bindings.name.text
           : (clause.name?.text ?? null);
-      // `import { type A } from "x"` is erased like `import type`.
       if (names.length === 0 && namespace === null) continue;
       imports.push({ from, names, namespace });
     } else if (
@@ -108,14 +91,13 @@ function scan(file: string): ScannedModule {
           .map((element) => (element.propertyName ?? element.name).text);
         if (names.length > 0) imports.push({ from, names, namespace: null });
       } else {
-        imports.push({ from, names: [], namespace: null }); // export * from "x";
+        imports.push({ from, names: [], namespace: null });
       }
     }
   }
   return { isClient, text, imports };
 }
 
-/** A source file of this app, or `null` for a package / a declaration file. */
 function resolveLocal(fromFile: string, specifier: string): string | null {
   let base: string;
   if (specifier.startsWith("@/")) base = path.join(SRC, specifier.slice(2));
@@ -154,7 +136,6 @@ function clientOnlyUses(module: ScannedModule): string[] {
 
 const rel = (file: string) => path.relative(SRC, file).replaceAll("\\", "/");
 
-/** Every module a server component pulls in by importing `entry`. */
 function walkServerGraph(entry: string) {
   const serverModules: string[] = [];
   const clientBoundaries: string[] = [];
@@ -166,7 +147,6 @@ function walkServerGraph(entry: string) {
     seen.add(file);
     const scanned = scan(file);
     if (scanned.isClient) {
-      // The compiler swaps the file for client references: nothing behind it runs on the server.
       clientBoundaries.push(rel(file));
       continue;
     }
@@ -191,7 +171,6 @@ describe("@/lib/api barrel", () => {
   });
 
   it("keeps the plain modules plain and the hooks behind their boundary", () => {
-    // Guards the walk itself: it must really follow the barrel.
     expect(graph.serverModules).toEqual(
       expect.arrayContaining([
         "lib/api/index.ts",

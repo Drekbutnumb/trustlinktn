@@ -1,9 +1,3 @@
-/**
- * The proof viewer (website `ProofViewer`, drawing "the proof viewer"), as a sheet: one proof
- * large, the previous / next ones, "Comparer avec" another proof under it, and for a party the
- * switch between the original and the public (masked) copy. The phone's own touch (`ZoomFrame`):
- * pinch or double tap to zoom into a proof, swipe sideways to the previous / next one.
- */
 import { Image } from "expo-image";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -34,7 +28,6 @@ export function ProofViewer({
   srcOf,
 }: {
   proofs: ViewerProof[];
-  /** The open proof (position in `proofs`), null when closed. */
   index: number | null;
   onIndex: (index: number) => void;
   onClose: () => void;
@@ -205,7 +198,6 @@ function Pane({
 }: {
   item: ViewerProof;
   srcOf: (src: string | null) => string | null;
-  /** The main proof swipes to the previous / next one; a compared proof only zooms. */
   onSwipe?: (step: 1 | -1) => void;
   testID?: string;
 }) {
@@ -272,7 +264,6 @@ function Pane({
     <View style={{ gap: 8 }}>
       {src ? (
         <ZoomFrame
-          // a new proof, or the other version of it, starts unzoomed
           key={`${proof.number}:${src}`}
           testID={testID}
           label={alt}

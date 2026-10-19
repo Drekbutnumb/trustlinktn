@@ -23,7 +23,6 @@ vi.mock("../api", () => api);
 const STORE = { kind: "page", steps: [] } as unknown as StoreSetup;
 const EMPTY = deliveryDraftOf(null);
 
-/** A promise the test resolves by hand (an answer still on its way). */
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => {
@@ -61,9 +60,7 @@ describe("saving the delivery", () => {
         flat_fee: 7,
       }),
     );
-    // the second and third changes wait for the first answer...
     expect(api.saveStoreDelivery).toHaveBeenCalledTimes(1);
-    // ...and the old answer never replaces what is on screen
     await act(async () => first.resolve({ ...EMPTY, ships_from: "tunis" } as StoreDelivery));
     await waitFor(() => expect(api.saveStoreDelivery).toHaveBeenCalledTimes(2));
     expect(api.saveStoreDelivery).toHaveBeenLastCalledWith(
@@ -82,7 +79,7 @@ describe("saves and the read after them", () => {
     const { result } = renderHook(() => useStoreSetup());
     await waitFor(() => expect(result.current.load.status).toBe("ready"));
     const reading = deferred<StoreSetup>();
-    api.getMyStore.mockReturnValueOnce(reading.promise); // the read after the first save hangs
+    api.getMyStore.mockReturnValueOnce(reading.promise);
 
     await act(async () => result.current.changeDelivery({ ...EMPTY, modes: ["own"] }));
     await waitFor(() => expect(api.getMyStore).toHaveBeenCalledTimes(2));

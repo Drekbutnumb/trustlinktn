@@ -1,8 +1,3 @@
-/**
- * One saved thing, on the phone: a row (photo or kind tile, title, line, price, news, note) or a
- * card of the two-column grid (photo with its price tag on top). A tap opens the thing; the
- * "..." button (or a long press) opens its sheet: alert, list, note, share, remove.
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -34,13 +29,10 @@ import { AlertToggle, KindKicker, NewsChips, PhotoPrice, PriceBars, Ribbon } fro
 export interface SavedItemProps {
   it: Any;
   layout: Layout;
-  /** Her lists (the name of the one it is in). */
   lists: Any[];
-  /** A grid card's width (two a row). */
   width?: number;
   onMore: (it: Any) => void;
   onAlert: (it: Any) => void;
-  /** A saved search's "Alerte nouveautés" on / off. */
   onAlertNew: (it: Any) => void;
   onNote: (it: Any) => void;
 }
@@ -204,7 +196,6 @@ export function SavedItem({
           />
         ) : null}
         {type === "search" && !missing && it.available !== false ? (
-          // "alerte nouveautés": told once a day at most when it has new results
           <AlertToggle
             on={it.alert_new === true}
             onPress={() => onAlertNew(it)}
@@ -253,7 +244,6 @@ export function SavedItem({
           onPress={open}
           onLongPress={() => onMore(it)}
           disabled={!href}
-          // a card stretched to its row's height keeps its foot at the bottom
           style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.9 : 1 })}
         >
           {type === "product" ? (

@@ -1,6 +1,3 @@
-// Scene 4: check a phone number as a buyer, then a store checks a buyer before shipping (demo-script steps 2 and 4).
-// Persona: buyer_amira, then chic_owner. Numbers are the seed's demo numbers (the parcel-label number of BestDeals,
-// the buyer with two refused parcels); the store's own order is never sent.
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {
@@ -28,7 +25,6 @@ export const scene = {
       hold: 2200,
     });
 
-    // Now the store's side.
     await s.card(
       "Now: the store, before it ships",
       "A verified store enters the buyer's number. The report is logged.",

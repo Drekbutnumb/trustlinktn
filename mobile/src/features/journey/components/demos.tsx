@@ -1,10 +1,3 @@
-/**
- * The mini demos at the top of the five step cards (website `components/demos/*`): illustrations
- * only, hidden from screen readers (the card's title and text say it all). The values drawn in them
- * are the website's illustrative ones (`../web/facts`), never live data or real evidence. Motion is
- * small and stops with reduced motion: the scan beam of the AI step and the flipping chip of the
- * public step.
- */
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Animated, Platform, View, type DimensionValue, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -16,7 +9,6 @@ import { useTheme } from "@/theme";
 import type { JourneyStepId } from "../data";
 import { JOURNEY_DEMO } from "../web/facts";
 
-/** The drawing's 118 px frame (input colour, thin border, clipped). */
 const FRAME_HEIGHT = 118;
 
 function DemoFrame({ children, style }: { children: ReactNode; style?: ViewStyle }) {
@@ -43,7 +35,6 @@ function DemoFrame({ children, style }: { children: ReactNode; style?: ViewStyle
   );
 }
 
-/** Tiny uppercase caption of a mock document ("CAPTURE CHAT", "REÇU"). */
 function Caption({ children }: { children: string }) {
   return (
     <Text
@@ -59,7 +50,6 @@ function Caption({ children }: { children: string }) {
   );
 }
 
-/** A greyed text line of a mock document. */
 function Bar({
   width,
   thin = false,
@@ -82,7 +72,6 @@ function Bar({
   );
 }
 
-/** A value the AI pulled out of the screenshot: mono, on a red tint, always left to right. */
 function Extracted({ children, end = false }: { children: string; end?: boolean }) {
   const t = useTheme();
   return (
@@ -101,9 +90,6 @@ function Extracted({ children, end = false }: { children: string; end?: boolean 
   );
 }
 
-/* ---------------------------------------------------------------- 1. evidence */
-
-/** "Preuves obligatoires": a chat capture, a receipt over it with the total, the "obligatoire" chip. */
 function EvidenceDemo() {
   const t = useTranslations("journey.demo");
   const theme = useTheme();
@@ -160,9 +146,6 @@ function EvidenceDemo() {
   );
 }
 
-/* ---------------------------------------------------------------- 2. AI */
-
-/** The red beam going down the mock screenshot (website `ScanBeam`); still with reduced motion. */
 function ScanBeam({ height }: { height: number }) {
   const theme = useTheme();
   const [v] = useState(() => new Animated.Value(0));
@@ -199,10 +182,6 @@ function ScanBeam({ height }: { height: number }) {
   );
 }
 
-/**
- * "L'IA lit et vérifie": a mini screenshot with the number, amount and date picked out; next to
- * it the Derja quote, the claim type it maps to, the three ticked checks and the confidence bar.
- */
 function AiDemo() {
   const t = useTranslations("journey.demo");
   const theme = useTheme();
@@ -268,9 +247,6 @@ function AiDemo() {
   );
 }
 
-/* ---------------------------------------------------------------- 3. review */
-
-/** The "Dossier IA reçu" shield: the shield in the text colour, its tick in green. */
 function ShieldTick() {
   const theme = useTheme();
   return (
@@ -278,7 +254,6 @@ function ShieldTick() {
       <Icon name="shield" size={40} strokeWidth={1.6} />
       <View style={{ position: "absolute", top: 0, start: 0 }}>
         <Svg width={40} height={40} viewBox="0 0 24 24">
-          {/* the tick of the kit's `shieldCheck` icon */}
           <Path
             d="M9 12l2 2 4-4"
             fill="none"
@@ -293,7 +268,6 @@ function ShieldTick() {
   );
 }
 
-/** One of the moderator's two choices (a chip as tall as a button, as in the drawing). */
 function Choice({ label, ok }: { label: string; ok: boolean }) {
   const theme = useTheme();
   return (
@@ -317,10 +291,6 @@ function Choice({ label, ok }: { label: string; ok: boolean }) {
   );
 }
 
-/**
- * "Une personne examine": the AI file lands (the shield with its tick), its facts next to it, and
- * the moderator's two choices: confirm, or ask for more evidence.
- */
 function ReviewDemo() {
   const t = useTranslations("journey.demo");
   return (
@@ -344,9 +314,6 @@ function ReviewDemo() {
   );
 }
 
-/* ---------------------------------------------------------------- 4. reply */
-
-/** One chat bubble, its tail on the speaker's side in either text direction. */
 function Bubble({ children, mine }: { children: ReactNode; mine: boolean }) {
   const theme = useTheme();
   const r = theme.radii.md;
@@ -373,7 +340,6 @@ function Bubble({ children, mine }: { children: ReactNode; mine: boolean }) {
   );
 }
 
-/** "Droit de réponse": the buyer's bubble, the store's reply with its proof, the "preuve jointe" chip. */
 function ReplyDemo() {
   const t = useTranslations("journey.demo");
   return (
@@ -395,13 +361,6 @@ function ReplyDemo() {
   );
 }
 
-/* ---------------------------------------------------------------- 5. public */
-
-/**
- * "Public : des faits": the level chip turns from "En cours d'examen" to the red "Signalements
- * corroborés" and back (the drawing's flip), over the two facts that go with it: the count with
- * the claim type, and the padlock (the evidence stays private). Still with reduced motion.
- */
 function PublicDemo() {
   const t = useTranslations("journey.demo");
   const theme = useTheme();
@@ -497,7 +456,6 @@ function PublicDemo() {
   );
 }
 
-/** Each step's demo (a step without one here would be a type error). */
 export const DEMOS: Record<JourneyStepId, ComponentType> = {
   evidence: EvidenceDemo,
   ai: AiDemo,

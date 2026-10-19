@@ -6,10 +6,6 @@ import { useTheme } from "@/theme";
 
 import { TunisiaFlag } from "./TunisiaFlag";
 
-/**
- * The two-links mark (the website's `LogoMark`): a red link and a link in the text colour.
- * Decorative; the wordmark or the button around it carries the name.
- */
 export function LogoMark({
   size = 22,
   strokeWidth = 2.8,
@@ -42,7 +38,6 @@ export function LogoMark({
   );
 }
 
-/** "TrustLink" + red "TN" + the flag (the website's Logo, without its mark). */
 export function Wordmark({ size = 19, flag = 18 }: { size?: number; flag?: number }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }} accessibilityRole="header">
@@ -59,10 +54,6 @@ export function Wordmark({ size = 19, flag = 18 }: { size?: number; flag?: numbe
 
 const CRESCENT = "M168 60a92 92 0 1 0 0 180a74 74 0 1 1 0-180z";
 
-/**
- * The crescent of the sign-in drawing: alone (the pale one in a corner, the theme button) or with
- * its ring (the big faint one behind the card). `mirror` turns it for Arabic, as the website does.
- */
 export function Crescent({
   size,
   fill,
@@ -72,7 +63,6 @@ export function Crescent({
   mirror = false,
 }: {
   size: number;
-  /** A theme colour (`t.colors.text`). */
   fill: string;
   fillOpacity: number;
   ring?: string;

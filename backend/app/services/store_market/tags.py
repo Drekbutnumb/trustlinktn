@@ -1,18 +1,3 @@
-"""DSH-6, "Hashtags": the hashtags of the store and the ones buyers search, in numbers.
-
-A hashtag is a search key (never a page): a buyer who searches "lin" finds the products that carry
-#lin. For each hashtag listed:
-
-- `mine`: my published products that carry it;
-- `market`: every product the Marché shows that carries it;
-- `trend`: the searches whose words carry it, the last 7 days against the 7 before (every spelling
-  of a hashtag is the same key: "kattan", "كتان" and "lin" count together).
-
-The list is my hashtags (on my products, and the ones of my shop) plus the hashtags buyers searched
-in the last 14 days that some product carries, the most searched first, then mine, then the
-market's. Counts only: nobody who searched is behind a number.
-"""
-
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
@@ -31,8 +16,6 @@ TREND_DAYS = 7
 
 
 async def search_keys(session: AsyncSession, now: datetime) -> tuple[Counter, Counter]:
-    """(searches in the last 7 days, in the 7 before) per hashtag key: each word of each logged
-    search read as a hashtag key."""
     cut = now - timedelta(days=TREND_DAYS)
     recent = func.sum(case((MarketSearch.created_at >= cut, 1), else_=0))
     before = func.sum(case((MarketSearch.created_at < cut, 1), else_=0))
@@ -52,7 +35,6 @@ async def search_keys(session: AsyncSession, now: datetime) -> tuple[Counter, Co
 
 
 async def market_counts(session: AsyncSession, keys: set[str]) -> Counter:
-    """How many products the Marché shows carry each of these hashtag keys."""
     if not keys:
         return Counter()
     wanted = sorted(keys)
@@ -68,7 +50,6 @@ async def market_counts(session: AsyncSession, keys: set[str]) -> Counter:
 
 
 async def my_counts(session: AsyncSession, ref: MyStoreRef) -> tuple[Counter, set[str]]:
-    """(published products of mine per hashtag key, the keys of my shop's own hashtags)."""
     counts: Counter = Counter()
     lists = await session.scalars(
         select(Product.hashtags).where(
@@ -86,7 +67,6 @@ async def my_counts(session: AsyncSession, ref: MyStoreRef) -> tuple[Counter, se
 
 
 def percent(current: int, previous: int) -> int | None:
-    """The change in percent; None when there was nothing before."""
     return None if previous <= 0 else round((current - previous) * 100 / previous)
 
 

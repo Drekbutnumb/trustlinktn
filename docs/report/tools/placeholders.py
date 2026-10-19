@@ -1,7 +1,3 @@
-"""Makes a grey placeholder PNG for every \\includegraphics target that does not exist yet (screenshots still
-to capture, logos still to fetch), so the report builds at any time. A placeholder is replaced by the real file
-later; real files are never overwritten. Run: uv run python docs/report/tools/placeholders.py"""
-
 import re
 from pathlib import Path
 
@@ -9,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SEARCH = [ROOT / "figures", ROOT / "uml" / "out"]
-MARK = ROOT / "figures" / ".placeholders"  # the list of files that are placeholders
+MARK = ROOT / "figures" / ".placeholders"
 
 
 def targets() -> set[str]:
@@ -34,7 +30,7 @@ def main() -> None:
         if exists(name) or name.startswith("uml/"):
             continue
         out = ROOT / "figures" / f"{name}.png"
-        if name.count("/") == 0:  # a UML name without its diagram yet
+        if name.count("/") == 0:
             out = ROOT / "uml" / "out" / f"{name}.png"
         out.parent.mkdir(parents=True, exist_ok=True)
         logo = name.startswith("logos/")
@@ -46,7 +42,14 @@ def main() -> None:
             font = ImageFont.truetype("arial.ttf", 34 if not logo else 30)
         except OSError:
             font = ImageFont.load_default()
-        d.text((w // 2, h // 2), f"to capture:\n{name}", fill=(110, 110, 110), font=font, anchor="mm", align="center")
+        d.text(
+            (w // 2, h // 2),
+            f"to capture:\n{name}",
+            fill=(110, 110, 110),
+            font=font,
+            anchor="mm",
+            align="center",
+        )
         im.save(out)
         made.append(str(out.relative_to(ROOT)))
     MARK.parent.mkdir(parents=True, exist_ok=True)

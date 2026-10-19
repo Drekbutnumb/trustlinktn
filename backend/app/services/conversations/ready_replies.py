@@ -1,13 +1,3 @@
-"""A store's ready replies (MSG-5): short texts it sends in two clicks, with the variables
-`{pseudo}` (the buyer's nickname), `{commande}` (the order reference) and `{jour}` (a day): they
-stay as typed, the page fills them in when the store picks a reply.
-
-A store that never had one starts with the defaults of `data/ready_replies.json` (French, Arabic and
-English; the owner's language is the one written): they become its own rows the first time it lists
-them, so it can change or remove each one. Removed replies are kept (`removed_at`); a store that
-removed them all has none (it chose so).
-"""
-
 import json
 import uuid
 from datetime import UTC, datetime
@@ -33,7 +23,6 @@ TITLE_MAX = 64
 
 @lru_cache
 def default_replies() -> list[dict[str, Any]]:
-    """The replies a new store starts with: [{key, title: {fr, ar, en}, body: {fr, ar, en}}]."""
     return list(json.loads(DATA.read_text(encoding="utf-8"))["replies"])
 
 
@@ -51,10 +40,7 @@ class ReadyReplyService:
         )
 
     async def listing(self, user: User, profile_id: uuid.UUID) -> list[ReadyReply]:
-        """The store's replies, in its order. A store with none ever gets the defaults (kept as its
-        own rows: the caller commits)."""
         if not await self._ever(profile_id):
-            # One writer at a time per store, so two first reads do not both write the defaults.
             await self.s.scalar(
                 select(Profile.id).where(Profile.id == profile_id).with_for_update()
             )
@@ -73,7 +59,6 @@ class ReadyReplyService:
         return await self._live(profile_id)
 
     async def _ever(self, profile_id: uuid.UUID) -> bool:
-        """The store has had at least one reply (removed ones count: it chose to have none)."""
         return (
             await self.s.scalar(
                 select(func.count())
@@ -90,8 +75,6 @@ class ReadyReplyService:
         return reply
 
     async def _clean(self, title: str | None, body: str | None) -> tuple[str | None, str | None]:
-        """Trimmed, and without a label word (it could never be sent). `422 invalid_ready_reply`
-        for an empty or too long text."""
         limit = int(await get_setting(self.s, "message_max_chars"))
         out: list[str | None] = []
         for name, text, cap in (("title", title, TITLE_MAX), ("body", body, limit)):

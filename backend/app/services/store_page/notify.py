@@ -1,16 +1,3 @@
-"""Followers who asked to hear of new products (SPG-3).
-
-A follower of a store can switch on "me prévenir des nouveaux produits" (`PUT /stores/{id}/follow
-{notify_products: true}`). When the store puts a product online for the first time, the catalogue
-writes the outbox job `store.new_product {profile_id, product_id}` in the same transaction
-(`catalogue/common.go_live`); its handler, here, adds one notification `store.new_product` for each
-of those followers. Once per product, whatever happens to the job: a follower who already has the
-notice for that product is never told twice, so a retried job tells nobody again. Payload ids only.
-
-A product the Marché does not show when the job runs (the store closed meanwhile, the product
-removed) tells nobody: there would be nothing to open.
-"""
-
 import uuid
 
 from sqlalchemy import select
@@ -29,7 +16,6 @@ KIND = "store.new_product"
 async def notify_new_product(
     session: AsyncSession, profile_id: uuid.UUID, product_id: uuid.UUID
 ) -> int:
-    """Tells the followers who asked, once each; how many were told."""
     shown = await session.scalar(
         select(Product.id).where(
             Product.id == product_id, Product.profile_id == profile_id, public_clause()

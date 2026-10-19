@@ -1,8 +1,3 @@
-/**
- * "Comparer" (the website's Compare.tsx, drawing home-desktop): up to three products of the grid,
- * the tray at the bottom while picking (a thumbnail tapped takes it off, "Vider", "Comparer"), then
- * their facts side by side in a sheet: one column per product, one row per fact. Nothing is ranked.
- */
 import { Pressable, View } from "react-native";
 
 import { ProductPhoto } from "@/components/brand";
@@ -17,7 +12,6 @@ import { COMPARE_MAX } from "../web/rules";
 import type { Labels } from "../web/components/labels";
 import { useLevelName } from "./StoreLine";
 
-/** The tray (the Marché's footer while products are picked). */
 export function CompareTray({
   cards,
   onRemove,
@@ -78,7 +72,6 @@ export function CompareTray({
   );
 }
 
-/** The table, in a sheet: the photos and names, then each fact's row, "Voir le produit". */
 export function CompareSheet({
   open,
   cards,

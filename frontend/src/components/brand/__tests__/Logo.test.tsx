@@ -39,7 +39,6 @@ describe("Logo", () => {
     const logo = container.firstElementChild as HTMLElement;
     expect(logo.tagName).toBe("SPAN");
     expect(logo.textContent).toBe("TrustLinkTN");
-    // Header size of the drawing: 34px mark, 22px text, 28px flag.
     expect(logo.querySelector('svg[aria-hidden="true"]')?.getAttribute("width")).toBe("34");
     expect(logo.style.getPropertyValue("--tl-logo-fs")).toBe("22px");
     expect(logo.style.getPropertyValue("--tl-logo-gap")).toBe("12px");

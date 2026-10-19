@@ -1,5 +1,3 @@
-"""Background worker. Run with:  uv run arq app.workers.main.WorkerSettings"""
-
 import asyncio
 import logging
 import uuid
@@ -42,12 +40,10 @@ async def startup(ctx: dict) -> None:
     ctx["session_factory"] = SessionLocal
     ctx["s3"] = create_s3_client()
     ctx["bucket"] = get_settings().s3_bucket_evidence
-    # Load the image model now, so a missing model shows at startup, not mid-demo.
     if not await asyncio.to_thread(embeddings.warm_up):
         logger.warning(
             "image model unavailable: run `uv run python -m app.services.embeddings` once online"
         )
-    # Same for OCR: the first evidence would otherwise pay the model load (~1 s).
     try:
         await asyncio.to_thread(_warm_up_ocr)
     except Exception as exc:
@@ -112,7 +108,6 @@ async def recompute_all_scores(ctx: dict) -> int:
 async def recompute_clusters_job(
     ctx: dict, cluster_ids: list[str], dropped: list[str] | None = None
 ) -> int:
-    """Identity merge/split: scores follow the claims to their new clusters."""
     async with ctx["session_factory"]() as session:
         n = await TrustScoreService(session).recompute_clusters(cluster_ids, dropped or [])
         await session.commit()
@@ -157,9 +152,6 @@ async def send_email_verification_job(ctx: dict, user_id: str) -> str:
         return result
 
 
-# Email job types ("email.verify": first confirmation link, written at sign-up).
-
-
 async def dispatch_outbox(ctx: dict) -> int:
     async with ctx["session_factory"]() as session:
         sent = await outbox.dispatch(session, ctx["redis"].enqueue_job)
@@ -189,9 +181,6 @@ async def alert_overdue_turns(ctx: dict) -> int:
 
 
 async def order_timers(ctx: dict) -> int:
-    """Marché orders: unconfirmed ones cancel, silent buyers count as received, unclaimed pickups
-    close, unanswered "how it went" shows, the conversation of a finished order closes
-    (services/order_jobs.py). Returns the orders and conversations moved."""
     async with ctx["session_factory"]() as session:
         moved = await order_jobs.run_order_timers(session)
         await session.commit()
@@ -262,7 +251,7 @@ class WorkerSettings:
         cron(expire_pending_uploads, minute={7}),
         cron(expire_ownership_challenges, minute={17}),
         cron(end_expired_suspensions, minute={27}),
-        cron(recompute_all_scores, hour={3}, minute={0}),  # daily: age decay
+        cron(recompute_all_scores, hour={3}, minute={0}),
         *community_jobs.CRONS,
         *catalogue_jobs.CRONS,
         *saved_alerts_jobs.CRONS,

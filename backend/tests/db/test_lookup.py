@@ -69,7 +69,7 @@ async def test_unknown_store_is_all_zeros(api):
 
 async def test_private_claim_is_invisible(api, signup, session):
     headers, user_id = await signup(BUYER)
-    await age(session, user_id)  # every claim starts private, even an old account's
+    await age(session, user_id)
     await file(api, headers, {"type": "profile", "value": STORE})
     assert (await store_lookup(api))["claims_by_buyers"]["under_review"] == 0
 
@@ -78,16 +78,14 @@ async def test_under_review_then_reviewed(api, signup, session):
     headers, user_id = await signup(BUYER)
     await age(session, user_id)
     claim_id = await file(api, headers, {"type": "profile", "value": STORE})
-    await published_unverified(session, claim_id)  # "Non vérifié": counts as under review
+    await published_unverified(session, claim_id)
 
-    body = await store_lookup(api, "fb.com/FAKE.STORE.TN")  # other format, same store
+    body = await store_lookup(api, "fb.com/FAKE.STORE.TN")
     assert body["claims_by_buyers"]["under_review"] == 1
-    # Under review: count + type only, no details, no verdict.
     assert body["claims_by_buyers"]["under_review_by_type"] == {"different_product": 1}
     assert body["claims_by_buyers"]["by_type"] == {}
     assert body["claims_by_buyers"]["tier"] == "under_review"
 
-    # A moderator's final review confirms it ("Vérifié": a reviewed claim).
     await session.execute(
         update(Claim)
         .where(Claim.id == uuid.UUID(str(claim_id)))
@@ -104,7 +102,7 @@ async def test_under_review_then_reviewed(api, signup, session):
         "by_type": {"different_product": 1},
         "by_status": {"awaiting_response": 1},
         "by_outcome": {},
-        "tier": "single_report",  # score not computed yet in this test: fallback tier
+        "tier": "single_report",
     }
 
 
@@ -146,7 +144,7 @@ async def store_reports_buyer(api, signup, session, verified_stores) -> str:
     )
     r = await api.post("/api/v1/claims", json=body, headers=seller)
     assert r.status_code == 201, r.text
-    await published_unverified(session, r.json()["id"])  # under review (weight 0)
+    await published_unverified(session, r.json()["id"])
     return r.json()["id"]
 
 
@@ -168,14 +166,12 @@ async def test_store_gets_buyer_report(api, signup, session, verified_stores):
         r = await api.post("/api/v1/lookup/phone", json={"phone": phone}, headers=checker)
         return r.json()
 
-    # Not reviewed yet -> not found, and the tier doesn't hint at the pending claim.
     body = await check(BUYER)
     assert body["claims_by_sellers"] is None
     report = body["buyer_report"]
     assert report["reported"] is False and report["items"] == []
     assert report["tier"] == "no_reports"
     assert len(report["watermark"]) == 8
-    # One code per lookup: the agent report carries the same (logged) watermark.
     agent = body["delivery_agent_report"]
     assert agent["watermark"] == report["watermark"]
     assert set(agent) == {"reported", "total", "distinct_reporters", "items", "tier", "watermark"}
@@ -213,7 +209,6 @@ async def test_dismissed_claims_never_reach_stores(api, signup, session, verifie
     await verified_stores.add(checker_id)
     r = await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=checker)
     assert r.json()["buyer_report"]["reported"] is False
-    # The buyer still sees it in their self-check.
     buyer, _ = await signup(BUYER)
     against = (await api.get("/api/v1/me/claims-against", headers=buyer)).json()
     assert [c["outcome"] for c in against] == ["dismissed"]
@@ -255,7 +250,6 @@ async def test_phone_lookup_rate_limit(api, signup, session):
         assert r.status_code == 200
     r = await api.post("/api/v1/lookup/phone", json={"phone": SELLER}, headers=headers)
     assert r.status_code == 429
-    # Checking your own number is never limited.
     r = await api.post("/api/v1/lookup/phone", json={"phone": BUYER}, headers=headers)
     assert r.status_code == 200
 
@@ -267,7 +261,6 @@ async def test_store_lookup_rate_limit(api, session):
         await store_lookup(api)
     r = await api.post("/api/v1/lookup/store", json={"url": STORE})
     assert r.status_code == 429
-    # The scanner shows a countdown: the wait is in the body and the standard header.
     err = r.json()["error"]
     assert err["code"] == "rate_limited"
     assert 0 < err["retry_after_seconds"] <= 3600
@@ -276,16 +269,14 @@ async def test_store_lookup_rate_limit(api, session):
 
 
 async def test_per_ip_limits_are_wider_with_the_demo_tools(session, monkeypatch):
-    """One laptop (web proxy, e2e, rehearsal, jury) = one IP: the demo default keeps the
-    scanner open; a settings row still wins; production keeps the real default."""
     key = "store_lookups_per_ip_per_hour"
-    assert set(DEMO_DEFAULTS) <= set(DEFAULTS)  # same keys, no invented setting
+    assert set(DEMO_DEFAULTS) <= set(DEFAULTS)
     assert DEMO_DEFAULTS[key] > DEFAULTS[key] == 60
     for demo, expected in ((True, DEMO_DEFAULTS[key]), (False, DEFAULTS[key])):
         conf = get_settings().model_copy(update={"app_env": "dev", "demo_tools": demo})
         monkeypatch.setattr(settings_module, "get_settings", lambda conf=conf: conf)
         assert await get_setting(session, key) == expected
-        assert await get_setting(session, "phone_lookups_per_user_per_day") == 30  # not per IP
+        assert await get_setting(session, "phone_lookups_per_user_per_day") == 30
     session.add(Setting(key=key, value=2))
     await session.commit()
     assert await get_setting(session, key) == 2
@@ -293,7 +284,7 @@ async def test_per_ip_limits_are_wider_with_the_demo_tools(session, monkeypatch)
 
 async def test_share_link_is_flagged_unresolved(api):
     body = await store_lookup(api, "https://www.facebook.com/share/1AbCdEf/")
-    assert body["link_unresolved"] is True  # the UI asks for the page address
+    assert body["link_unresolved"] is True
     assert (await store_lookup(api))["link_unresolved"] is False
 
 
@@ -303,7 +294,6 @@ async def test_stale_stored_tier_never_contradicts_the_facts(api, signup, sessio
     await published_unverified(
         session, await file(api, headers, {"type": "profile", "value": STORE})
     )
-    # A row left over from before (e.g. a split moved the claims away).
     identity = IdentityService(session, get_crypto())
     cluster_id = await identity.cluster_id_of((await identity.find("profile", STORE)).id)
     session.add(
@@ -322,15 +312,13 @@ async def test_stale_stored_tier_never_contradicts_the_facts(api, signup, sessio
 
 
 async def test_fast_tracked_claim_shows_under_final_review(api, signup, session):
-    """AI fast-tracked, no moderator yet: count + type only, not a reviewed claim, same
-    tier as the trust score; a moderator's final review turns it into reviewed facts."""
     reporters = []
     for phone in (BUYER, OTHER):
         headers, user_id = await signup(phone)
         await age(session, user_id)
         reporters.append(await file(api, headers, {"type": "profile", "value": STORE}))
     pending, fast = reporters
-    await published_unverified(session, pending)  # "Non vérifié": under review
+    await published_unverified(session, pending)
     await fast_tracked(session, fast)
     body = await store_lookup(api)
     side = body["claims_by_buyers"]
@@ -360,7 +348,6 @@ async def test_fast_tracked_claim_shows_under_final_review(api, signup, session)
     assert side["under_review"] == 1 and side["tier"] == "single_report"
     assert body["store"]["reviewed_claims"] == 1
 
-    # Pulled back at the final review: gone from the public facts.
     r = await api.post(
         f"/api/v1/moderation/claims/{pending}/final-review",
         json={"decision": "pull_back", "reason": "The store in the chat is another one."},
@@ -375,7 +362,6 @@ async def test_store_fact_sheet(api, signup, session, verified_stores):
     owner, owner_id = await signup(SELLER)
     store = await verified_stores.add(owner_id)
     old_handle = store.current_handle
-    # The same account renamed: new handle, same_account link, name history.
     identity = IdentityService(session, get_crypto())
     renamed, _ = await identity.add("profile", "https://www.instagram.com/new_name_tn/")
     await identity.add_edge(store.identifier_id, renamed.id, "same_account")
@@ -405,7 +391,6 @@ async def test_store_fact_sheet(api, signup, session, verified_stores):
     assert body["claims_by_buyers"]["reviewed_total"] == 1
     assert body["photos"]["examples"] == []
 
-    # A store merely linked to the same owner never inherits the badge.
     other, _ = await identity.add("profile", "https://www.instagram.com/owner_other_shop/")
     phone = await identity.find("phone", SELLER)
     await identity.add_edge(phone.id, other.id, "owner_linked")

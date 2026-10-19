@@ -1,8 +1,3 @@
-"""A store's Analyse and Audience to test against (section 9b, DSH-4 and DSH-5): an open verified
-store, its products, product views written directly as the recorder leaves them (a keyed hash per
-person, a place, a governorate, an hour), and the orders of tests/db/store_page_world.py and
-tests/db/store_board_world.py. No lookup row is changed. People and stores are invented."""
-
 import itertools
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -38,7 +33,6 @@ _KEYS = itertools.count(1)
 
 
 def people_keys(n: int) -> list[str]:
-    """`n` different people, as the keyed hash the recorder keeps (64 hex characters)."""
     return [f"{next(_KEYS):064x}" for _ in range(n)]
 
 
@@ -54,8 +48,6 @@ async def views(
     at: datetime | None = None,
     store_profile_id: uuid.UUID | None = None,
 ) -> None:
-    """One view of the product per key (the first `opened` of them opened its window), `ago` before
-    now (or at `at`)."""
     when = at or (datetime.now(UTC) - ago)
     for i, key in enumerate(keys):
         session.add(

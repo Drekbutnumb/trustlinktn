@@ -1,7 +1,3 @@
-"""A saved search on the saved page (SAV-1 with SAV-3): its card says whether "alerte nouveautés" is
-on, so the page can switch it, rename it and note it without a second list. Private to the
-member."""
-
 import pytest
 
 from tests.db.catalogue_factory import make_product

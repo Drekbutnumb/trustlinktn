@@ -8,15 +8,6 @@ import { cn } from "@/lib/utils";
 import type { ClaimCase } from "../api";
 import { decisionsFor, targetNounOf, type DecisionDef, type DecisionId } from "../data";
 
-/**
- * The decisions, always in reach at the bottom of the case, in one row: only those the API
- * accepts for this claim now (data.ts `DECISIONS`), each with its key. Approving needs the
- * moderator's confirmation that the reported number / store appears in the evidence (hard rule):
- * the box sits right before "Approuver", which stays disabled until it is ticked (pre-ticked
- * when the automatic check read the target; the window asks again). The main decision is written
- * out; the others are compact buttons with their icon and their key in a box (the words in the
- * tooltip), written out too when there is no main decision.
- */
 export function DecisionBar({
   c,
   aiBusy,
@@ -67,7 +58,6 @@ export function DecisionBar({
       aria-label={t("decisionsAria")}
       className={cn(
         "sticky bottom-[calc(var(--assistant-offset,0px)+12px)] z-20 flex min-h-14 flex-wrap items-center gap-1.5 rounded-xl border border-line-hi bg-pop px-3 py-2.5 shadow-lg backdrop-blur-md",
-        // the help button floats at the bottom-right below 1440 px: keep the bar's end clear
         "pe-20 max-md:pe-3 min-[1440px]:pe-3",
       )}
       data-testid="mod-claim-decisions"
@@ -140,7 +130,6 @@ export function DecisionBar({
   );
 }
 
-/** The key of a compact button, in a small box under its icon. */
 function KeyBox({ children }: { children: string }) {
   return (
     <span

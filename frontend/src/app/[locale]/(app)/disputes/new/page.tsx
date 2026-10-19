@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/**
- * "Déposer une réclamation" (docs/design/claim-desktop.dc.html, build map section 5): signed in only;
- * `?about=store|number|company|buyer` picks who, `?draft=<id>` resumes a draft.
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

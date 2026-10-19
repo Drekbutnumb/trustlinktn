@@ -1,25 +1,4 @@
-# Arabic letters here are intended (not look-alikes of Latin ones):
-# ruff: noqa: RUF001, RUF002, RUF003
-"""Tunisian text normalization: Derja (Arabic script), Arabizi, French, mixed.
-
-`normalize_derja(text)` gives one canonical form so that the same words written in
-different ways meet in the models and in similarity search:
-
-- lowercase, accents and Arabic diacritics / tatweel removed, hamza forms unified
-  (أ إ آ ٱ -> ا, ى -> ي, ة -> ه, ؤ -> و, ئ -> ي), Arabic-Indic digits -> 0-9;
-- Arabizi digits inside Latin words become letters (3 -> a, 7 -> h, 9 -> q, 5 -> kh,
-  8 -> gh, 2 -> a): "ma3andich" -> "maandich"; real numbers ("150dt", "42", "d17",
-  phone numbers) are kept;
-- letters repeated 3+ times collapse to one ("barchaaaa" -> "barcha", digits kept);
-- the glossary (table derja_terms, starter list in data/derja_glossary.json) maps
-  spelling variants, Arabic script included, to one canonical word:
-  "فلوس", "flouss", "flws" -> "flous"; "الكولي", "coli" -> "colis".
-
-Pure functions, no I/O except `refresh_glossary` (reads the table, cached 60 s) and `meanings`.
-Trained
-models keep the glossary they were trained with (see training.py), so a glossary edit
-never shifts a running model; it applies from the next training.
-"""
+# ruff: noqa: RUF001
 
 import json
 import re
@@ -38,10 +17,9 @@ from app.models.ai import DerjaTerm
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 GLOSSARY_FILE = DATA_DIR / "derja_glossary.json"
-NORMALIZER_VERSION = 1  # bump when the rules below change (models record it)
+NORMALIZER_VERSION = 1
 GLOSSARY_TTL_SECONDS = 60
 
-# Arabizi: digits standing for Arabic letters.
 _ARABIZI = {"2": "a", "3": "a", "5": "kh", "7": "h", "8": "gh", "9": "q"}
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _LETTER_MAP = str.maketrans(
@@ -49,40 +27,36 @@ _LETTER_MAP = str.maketrans(
         "ٱ": "ا",
         "ى": "ي",
         "ة": "ه",
-        "ی": "ي",  # Persian yeh
-        "ک": "ك",  # Persian kaf
-        "ڨ": "ق",  # Tunisian "g"
+        "ی": "ي",
+        "ک": "ك",
+        "ڨ": "ق",
         "گ": "ق",
-        "ڤ": "ف",  # "v"
+        "ڤ": "ف",
         "پ": "ب",
-        "ـ": "",  # tatweel
+        "ـ": "",
         "،": ",",
         "؛": ";",
         "؟": "?",
     }
 )
-# A number with a unit or a size is a number, not Arabizi: "150dt", "3kg", "2eme".
 _NUMBER_WITH_UNIT = re.compile(
     r"^\d+(?:[.,]\d+)?(?:dt|d|tnd|dinars?|mil|millimes?|m|kg|g|gr|km|cm|mm|ml|l|x|xs|xl|xxl|"
     r"eme|er|ere|e|h|min|mn|j|jours?|ans?|mois|k|p|pcs|go|gb|mo|mb)?$"
 )
 _LATIN = re.compile(r"[a-z]")
 _TOKEN = re.compile(r"[^\W_]+|[@+]", re.UNICODE)
-_REPEATS = re.compile(r"([^\W\d_])\1{2,}")  # letters only: "1000" stays
-# Arabic clitics tried when a word isn't in the glossary as written ("والكولي" -> "كولي").
+_REPEATS = re.compile(r"([^\W\d_])\1{2,}")
 _AR_PREFIXES = ("وال", "بال", "فال", "كال", "لل", "ال", "و", "ب")
 _LATIN_PREFIXES = ("el", "l")
 
 
 def _arabizi_token(token: str) -> str:
-    """Digits inside a Latin word become letters when they touch a letter (or another
-    Arabizi digit that does): "3andi" -> "aandi", "a99" -> "aqq"; "d17" stays."""
     if not _LATIN.search(token) or _NUMBER_WITH_UNIT.match(token):
         return token
     chars = list(token)
     convert = [False] * len(chars)
     changed = True
-    while changed:  # grow from letters through runs of Arabizi digits
+    while changed:
         changed = False
         for i, c in enumerate(chars):
             if convert[i] or c not in _ARABIZI:
@@ -97,14 +71,10 @@ def _arabizi_token(token: str) -> str:
 
 
 def base_normalize(text: str) -> str:
-    """Everything except the glossary. Deterministic, cheap (~10 µs per short text)."""
     if not text:
         return ""
     text = unicodedata.normalize("NFKD", text.translate(_LETTER_MAP))
-    # Drop combining marks: French accents, Arabic tashkeel and hamza marks (أ -> ا).
     text = "".join(c for c in text if not unicodedata.combining(c))
-    # Elongation first ("barchaaaa"), then Arabizi: "ma3andich" -> "maaandich" keeps
-    # its letters (collapsing after would merge them).
     text = _REPEATS.sub(r"\1", text.casefold().translate(_ARABIC_DIGITS))
     return " ".join(_arabizi_token(t) for t in _TOKEN.findall(text))
 
@@ -115,8 +85,6 @@ def tokens(text: str) -> list[str]:
 
 @dataclass(frozen=True)
 class Glossary:
-    """Variant (normalized, may be several words) -> canonical word."""
-
     phrases: dict[tuple[str, ...], str] = field(default_factory=dict)
     max_len: int = 1
     version: str = "empty"
@@ -126,7 +94,7 @@ class Glossary:
         phrases: dict[tuple[str, ...], str] = {}
         for term, canonical in pairs:
             key = tuple(tokens(term))
-            canon = "".join(tokens(canonical))  # one token, so it can't be re-split
+            canon = "".join(tokens(canonical))
             if key and canon and key not in phrases:
                 phrases[key] = canon
         max_len = max((len(k) for k in phrases), default=1)
@@ -170,24 +138,17 @@ class Glossary:
 
 
 def normalize_derja(text: str, glossary: Glossary | None = None) -> str:
-    """Canonical form of a Tunisian text (see module doc). `glossary`: a model's own
-    snapshot; default = the current glossary (table, else the starter file)."""
     g = glossary if glossary is not None else current_glossary()
     return " ".join(g.apply(tokens(text)))
 
 
-# ---------- starter glossary (file) and live glossary (table) ----------
-
-
 @lru_cache
 def seed_entries() -> tuple[dict, ...]:
-    """[{canonical, meaning, category, variants: [...]}, ...] from the data file."""
     data = json.loads(GLOSSARY_FILE.read_text(encoding="utf-8"))
     return tuple(data["terms"])
 
 
 def seed_rows() -> list[dict]:
-    """One row per written variant (the table's primary key is the term as written)."""
     rows: dict[str, dict] = {}
     for entry in seed_entries():
         for variant in [entry["canonical"], *entry["variants"]]:
@@ -218,7 +179,6 @@ def current_glossary() -> Glossary:
 
 
 async def load_glossary(session: AsyncSession) -> Glossary:
-    """The active table terms (the starter file while the table is empty)."""
     rows = (
         await session.execute(
             select(DerjaTerm.term, DerjaTerm.normalized).where(DerjaTerm.active.is_(True))
@@ -231,7 +191,6 @@ async def load_glossary(session: AsyncSession) -> Glossary:
 
 
 async def refresh_glossary(session: AsyncSession, *, force: bool = False) -> Glossary:
-    """Reload the live glossary from the table (at most every 60 s unless forced)."""
     global _live, _live_loaded_at
     if force or _live is None or time.monotonic() - _live_loaded_at > GLOSSARY_TTL_SECONDS:
         _live = await load_glossary(session)
@@ -240,11 +199,8 @@ async def refresh_glossary(session: AsyncSession, *, force: bool = False) -> Glo
 
 
 async def seed_table_if_empty(session: AsyncSession) -> int:
-    """First training: copy the starter glossary into derja_terms (admins edit it
-    there afterwards). Returns the number of rows added."""
     if await session.scalar(select(DerjaTerm.term).limit(1)) is not None:
         return 0
-    # Two first uses at once (dashboard + training): one copies, the other waits.
     await session.execute(text("SELECT pg_advisory_xact_lock(hashtext('derja_terms:seed'))"))
     if await session.scalar(select(DerjaTerm.term).limit(1)) is not None:
         return 0
@@ -255,9 +211,6 @@ async def seed_table_if_empty(session: AsyncSession) -> int:
 
 
 async def suggest_terms(session: AsyncSession, terms: Iterable[dict]) -> int:
-    """Terms the external AI found in a text ({term, normalized, meaning?, category?}):
-    added as pending (active=false, added_by null) for staff to confirm on the dashboard.
-    Known terms are never changed. Returns how many were added. Caller commits."""
     added = 0
     for t in terms:
         term = " ".join(str(t.get("term") or "").casefold().split())[:64]
@@ -280,8 +233,6 @@ async def suggest_terms(session: AsyncSession, terms: Iterable[dict]) -> int:
 
 
 async def meanings(session: AsyncSession, canonicals: Iterable[str]) -> dict[str, str]:
-    """canonical word -> what it means (the table's active terms, the starter file for the
-    words the table does not explain), for the words asked; only the ones that have a meaning."""
     wanted = set(canonicals)
     if not wanted:
         return {}
@@ -304,6 +255,5 @@ async def meanings(session: AsyncSession, canonicals: Iterable[str]) -> dict[str
 
 
 def invalidate_glossary() -> None:
-    """After an edit: the next refresh_glossary() reloads the table."""
     global _live_loaded_at
     _live_loaded_at = 0.0

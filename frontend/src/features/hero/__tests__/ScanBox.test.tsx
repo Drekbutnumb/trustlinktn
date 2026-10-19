@@ -10,7 +10,6 @@ function input(): HTMLInputElement {
   return screen.getByLabelText(LABEL);
 }
 
-/** Types like a visitor: one character per change event. */
 function type(text: string) {
   const field = input();
   for (const char of text) {
@@ -125,7 +124,6 @@ describe("ScanBox", () => {
     const onScan = vi.fn();
     renderHero(<ScanBox onScan={onScan} />, { provider: { defaultMode: "store" } });
     expect(screen.getByRole("button", { name: "Vérifier" })).toBeInTheDocument();
-    // The store helper has no short phone variant: the same text sits in both spans.
     expect(
       screen.getAllByText(
         "Boutiques vérifiées · connexion requise · numéro complet exact · rapport privé et filigrané",
@@ -173,7 +171,6 @@ describe("ScanBox", () => {
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(button.querySelector('[data-slot="spinner"]')).toBeNull();
     expect(button.innerHTML).toBe(idleMarkup);
-    // Blocked, but not dimmed: the drawing's button looks the same during a scan.
     expect(button.className).toContain("data-[disabled]:opacity-100");
     expect(button.className).not.toContain("data-[disabled]:opacity-60");
   });

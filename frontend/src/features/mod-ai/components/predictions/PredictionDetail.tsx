@@ -31,10 +31,6 @@ import {
   Words,
 } from "./OutputView";
 
-/**
- * One AI answer as logged: what it proposed and how sure it was, the words behind it, the evidence
- * it cites and its target. Information for the moderator, never a decision.
- */
 export function PredictionDetail({
   p,
   onTry,

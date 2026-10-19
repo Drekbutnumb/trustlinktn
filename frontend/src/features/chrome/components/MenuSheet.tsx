@@ -22,32 +22,11 @@ import { AccountName, accountName } from "./UserMenu";
 export interface MenuSheetProps {
   id: string;
   open: boolean;
-  /** Stable callback (useCallback): sets `open` to false (Escape, the X button, every link). */
   onClose: () => void;
-  /**
-   * The menu button: the overlay core gives it the focus back once the sheet closes (do not
-   * focus it from `onClose`: while the sheet is open its focus trap would pull focus back in).
-   */
   returnFocusTo?: RefObject<HTMLElement | null>;
-  /**
-   * Extra rows under the links, given by the layout (the assistant on phones, which has no
-   * floating button there). Buttons or links in the style of the rows above; a click on one
-   * of them closes the sheet, like the links.
-   */
   extra?: ReactNode;
 }
 
-/**
- * Phone menu: a full-screen sheet with the same links as the desktop pill nav, the account
- * links (or sign-in / sign-up), the language pill and the theme toggle. Every link closes
- * the sheet on click.
- *
- * Built on the shared overlay core (`ModalRoot` + `ModalLayer` from `@/components/ui`), so
- * it behaves like every Dialog / Sheet of the app: portal, `role="dialog"` + `aria-modal`,
- * focus moves to the close button (`data-autofocus`), Tab wraps inside, focus returns on
- * close, Escape closes the top-most layer only, and the page behind cannot scroll (body
- * lock + Lenis stopped, reference counted across nested layers).
- */
 export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheetProps) {
   const t = useTranslations("header");
   const pathname = usePathname();
@@ -55,7 +34,6 @@ export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheet
   const modules = useModules();
   const { signOut, busy } = useSignOut(onClose);
 
-  // Controlled root: the header owns the open state; the core only ever asks to close.
   const onOpenChange = useCallback(
     (next: boolean) => {
       if (!next) onClose();
@@ -75,7 +53,6 @@ export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheet
         focus={returnFocusTo ? { returnFocusTo } : undefined}
       >
         <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-line2 px-4">
-          {/* 44px high, like the header's logo link: the 28px logo alone is too short to tap. */}
           <Link
             href={ROUTES.landing}
             aria-label={t("home")}
@@ -97,7 +74,6 @@ export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheet
 
         <nav aria-label={t("primaryNav")} className="flex flex-col gap-1 px-4 pt-4">
           {NAV_ITEMS.map((item) => {
-            // A switchable module's link shows only once the module answered (404 = off).
             if (itemState(item, modules) !== "on") return null;
             const active = isNavActive(item, pathname);
             return (
@@ -121,9 +97,6 @@ export function MenuSheet({ id, open, onClose, returnFocusTo, extra }: MenuSheet
         </nav>
 
         {extra ? (
-          // The click comes from a real button or link inside (keyboard included); the wrapper
-          // only closes the sheet. The 4px row gap is a margin on each entry, so the block takes
-          // no room while its entries render nothing or are not displayed.
           <div data-slot="menu-extra" className="flex flex-col px-4 *:mt-1" onClick={onClose}>
             {extra}
           </div>

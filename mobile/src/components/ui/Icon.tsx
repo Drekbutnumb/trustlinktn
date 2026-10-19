@@ -11,22 +11,13 @@ import { mirrorsInRtl } from "./rules";
 export interface IconProps {
   name: IconName;
   size?: number;
-  /** A colour token; default `text`. Or a raw colour from the theme (`color`). */
   tone?: keyof ThemeColors;
   color?: string;
   strokeWidth?: number;
-  /** Filled icons (the star of a review). */
   fill?: boolean;
-  /**
-   * Mirror in Arabic. By default the icons that point along the reading direction (`FLIPS`:
-   * arrowRight, arrowLeft, chevronRight) mirror by themselves, so pass the left-to-right name
-   * ("arrowRight" = forward) and never pick by `rtl`. `true` mirrors any other icon, `false`
-   * keeps a directional one as drawn.
-   */
   flipRtl?: boolean;
 }
 
-/** The website's 24 x 24 stroke icons (src/components/ui/icons.ts, synced), in a theme colour. */
 export function Icon({
   name,
   size = 18,

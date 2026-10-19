@@ -1,15 +1,3 @@
-/*
- * Sign-in page (docs/design/signin-desktop.dc.html). Colours come from src/styles/tokens.css
- * only: the drawing's own sign-in variables (--card, --card-sheen, --spot, --moon...) have no
- * token, so each one is rebuilt below from existing tokens with color-mix(), per theme, as the
- * sign-up monitor does (--m-*). Radii and easing are tokens; timings and keyframes are the
- * drawing's (a module renames keyframe names, so they are local). The global reduced-motion
- * switch of globals.css stops every animation and transition here; the mouse parallax and the
- * cursor spotlight are also switched off in JavaScript.
- */
-
-/* ---------- the drawing's sign-in variables, from tokens ---------- */
-
 .page {
   --si-glow: color-mix(in srgb, var(--red) 16%, transparent);
   --si-drift: color-mix(in srgb, var(--red) 10%, transparent);
@@ -23,12 +11,9 @@
   --si-grain-opacity: 0.035;
   --si-spot: color-mix(in srgb, var(--text) 6%, transparent);
   --si-card-moon: color-mix(in srgb, var(--text) 3.5%, transparent);
-  /* --screen is the near-black of the sign-up monitor, the same in both themes */
   --si-shadow-sm: 0 4px 12px color-mix(in srgb, var(--screen) 35%, transparent);
-  /* the parallax offset of the big crescent, written by the page's pointer handler */
   --si-mx: 0;
   --si-my: 0;
-  /* +1 left to right, -1 right to left: the slide-ins come from the reading start */
   --si-dir: 1;
 
   background-color: var(--bg);
@@ -55,9 +40,6 @@
   --si-dir: -1;
 }
 
-/* ---------- page background ---------- */
-
-/* The red glow drifting slowly behind the card (drawing .tl-drift). */
 .drift {
   position: absolute;
   left: 50%;
@@ -71,7 +53,6 @@
   animation: drift 18s ease-in-out infinite;
 }
 
-/* The big faint crescent bottom right: breathes, and moves against the mouse. */
 .moon {
   position: absolute;
   right: -120px;
@@ -82,8 +63,6 @@
   transition: transform 0.6s ease-out;
   animation: breathe 5s ease-in-out infinite;
 }
-
-/* ---------- top frame ---------- */
 
 .back {
   transition:
@@ -99,7 +78,6 @@
   }
 }
 
-/* The shared theme button, as drawn on this page: 40px, on the panel colour. */
 .themeToggle {
   background: var(--panel);
 }
@@ -117,7 +95,6 @@
   }
 }
 
-/* The logo of this page is drawn a size under the header's (mark 32, wordmark 21, flag 26). */
 .logo > svg:first-child {
   width: 32px;
   height: 32px;
@@ -127,8 +104,6 @@
   width: 26px;
   height: auto;
 }
-
-/* ---------- the card ---------- */
 
 .rise {
   animation: rise 0.7s var(--ease-out) both;
@@ -141,7 +116,6 @@
     var(--shadow-lg),
     0 50px 90px -40px color-mix(in srgb, var(--red) 50%, transparent);
   backdrop-filter: blur(16px) saturate(1.15);
-  /* the gradient border sits 1px outside the padding box: keep it inside the clip */
   overflow: hidden;
   overflow: clip;
   overflow-clip-margin: 1px;
@@ -151,9 +125,6 @@
     height 0.38s var(--ease-out);
 }
 
-/* A refused sign-in: while an error box marked `data-card-error` is shown, the border flashes
-   red and the card shakes once (drawing .tl-card.err + .tl-shake). Each new error box starts
-   the shake again. */
 .card:has([data-card-error]) {
   border-color: color-mix(in srgb, var(--red) 75%, transparent);
   box-shadow:
@@ -162,7 +133,6 @@
   animation: shake 0.45s ease both;
 }
 
-/* Success: the gradient border turns green (drawing .tl-gb.ok). */
 .gbOk {
   background: linear-gradient(
     135deg,
@@ -172,7 +142,6 @@
   );
 }
 
-/* One light running along the top edge at the entrance (drawing .tl-edge). */
 .edge {
   position: absolute;
   top: -1px;
@@ -211,7 +180,6 @@
     1px 2px;
 }
 
-/* The cursor spotlight: --spot-x / --spot-y written by the card's pointer handler. */
 .spot {
   opacity: 0;
   transition: opacity 0.35s ease;
@@ -239,7 +207,6 @@
   transform: scaleX(-1);
 }
 
-/* Success: a green wash rising from the bottom (drawing .tl-okwash). */
 .okWash {
   background: radial-gradient(
     400px 260px at 50% 100%,
@@ -248,8 +215,6 @@
   );
   animation: okwash 1.4s ease both;
 }
-
-/* ---------- tabs ---------- */
 
 .pill {
   background: var(--paper);
@@ -262,8 +227,6 @@
 .pill[data-tab="sms"] {
   transform: translateX(calc(var(--si-dir) * 100%));
 }
-
-/* ---------- fields and small parts ---------- */
 
 .up {
   animation: up 0.45s ease both;
@@ -287,7 +250,6 @@
     border-color 0.2s ease;
 }
 
-/* The drawing's text link: a thick red underline, red text on hover (.tl-link). */
 .link {
   text-decoration: underline;
   text-decoration-color: var(--red);
@@ -302,7 +264,6 @@
   }
 }
 
-/* "Créer un compte": the soft red button under the card (drawing .tl-soft). */
 .soft {
   background: color-mix(in srgb, var(--red) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--red) 38%, transparent);
@@ -327,8 +288,6 @@
   background: color-mix(in srgb, var(--red) 20%, transparent);
 }
 
-/* ---------- success ---------- */
-
 .doneCheck {
   box-shadow: 0 0 0 10px color-mix(in srgb, var(--mint) 14%, transparent);
 }
@@ -345,8 +304,6 @@
 :global([dir="rtl"]) .bar {
   transform-origin: right;
 }
-
-/* ---------- keyframes (the sign-in drawing's) ---------- */
 
 @keyframes rise {
   0% {
@@ -463,7 +420,6 @@
   }
 }
 
-/* width 0 -> 100% in the drawing; scaleX draws the same bar without a layout per frame */
 @keyframes bar {
   from {
     transform: scaleX(0);

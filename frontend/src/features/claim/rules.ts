@@ -1,9 +1,3 @@
-/**
- * The claim window's rules (pure, tested in `__tests__/rules.test.ts`): what the checklist "Avant
- * l'envoi" says, whether the claim can be sent, which proofs are asked for, and what a masking or
- * a storyline sends. The server decides for real; these only guide.
- */
-
 import type { CompanyTarget } from "./data";
 
 export type About = "store" | "number" | "company" | "buyer";
@@ -12,26 +6,20 @@ export interface ProofState {
   id: string;
   kind: string;
   image: boolean;
-  /** The automatic check found something personal to mask (a number, a face). */
   toMask: boolean;
-  /** The reporter went through the masking (drew or accepted masks, then "Terminé"). */
   masked: boolean;
 }
 
 export interface ClaimDraftState {
   about: About;
-  /** The target is recognised (a store link, a number, a company picked). */
   targetOk: boolean;
   title: string;
   text: string;
   incidentDate: string;
-  /** Label words the helper or the filters found ("arnaqueur"…). */
   labels: string[];
-  /** Evidence kinds the chosen type asks for (groups: one of each group). */
   required: string[][];
   proofs: ProofState[];
   minPhotos: number;
-  /** "J'ai compris qui verra quoi" (part 4): sending waits for it. */
   consent: boolean;
 }
 
@@ -41,18 +29,12 @@ export type CheckKey =
 export interface Check {
   key: CheckKey;
   state: "ok" | "todo" | "warn";
-  /** For "masking": how many captures still show something personal. */
   n?: number;
 }
 
 const TITLE_MIN = 8;
 const TEXT_MIN = 30;
 
-/**
- * "Avant l'envoi": the drawing's checks, in its order (the photo rule is a hard rule). A check
- * about something not there yet stays open: no tick for "des faits" before a word is written, nor
- * for the proofs and their masking before a proof is added.
- */
 export function checklist(s: ClaimDraftState, today: string): Check[] {
   const kinds = new Set(s.proofs.map((p) => p.kind));
   const photos = s.proofs.filter((p) => p.image).length;
@@ -74,18 +56,15 @@ export function checklist(s: ClaimDraftState, today: string): Check[] {
         anyProof && s.required.every((group) => group.some((k) => kinds.has(k))) ? "ok" : "todo",
     },
     { key: "photo", state: photos >= s.minPhotos ? "ok" : "todo" },
-    // Masking never blocks: a moderator checks it before anything is public.
     { key: "masking", state: unmasked > 0 ? "warn" : anyProof ? "ok" : "todo", n: unmasked },
     { key: "consent", state: s.consent ? "ok" : "todo" },
   ];
 }
 
-/** Ready to send: every check is ok, or only warns about masking (a moderator does it). */
 export function canSend(checks: Check[]): boolean {
   return checks.every((c) => c.state === "ok" || c.key === "masking");
 }
 
-/** The API's direction for who the claim is about. */
 export function directionOf(about: About): "buyer_to_seller" | "seller_to_buyer" | "to_delivery" {
   return about === "company"
     ? "to_delivery"
@@ -94,7 +73,6 @@ export function directionOf(about: About): "buyer_to_seller" | "seller_to_buyer"
       : "buyer_to_seller";
 }
 
-/** Who a pre-filled claim (`ClaimDraftOut.direction`, `?direction=`) is about. */
 export function aboutOf(direction: string | null | undefined): About | null {
   if (direction === "to_delivery") return "company";
   if (direction === "seller_to_buyer") return "buyer";
@@ -102,43 +80,28 @@ export function aboutOf(direction: string | null | undefined): About | null {
   return null;
 }
 
-/**
- * A report that is never public (hard rule): a number or a wallet, a buyer, a delivery agent.
- * Stores and delivery companies are public disputes, masked.
- */
 export function isPrivateTarget(about: About, companyTarget: CompanyTarget): boolean {
   return (
     about === "number" || about === "buyer" || (about === "company" && companyTarget === "agent")
   );
 }
 
-/** A Tunisian number in a story (a hint only: the server masks for real). */
 const PHONE = /(?:\+?216[\s.-]?)?\b[2-9]\d[\s.-]?\d{3}[\s.-]?\d{3}\b/g;
 
 export function numbersIn(text: string): string[] {
   return Array.from(new Set(text.match(PHONE) ?? [])).slice(0, 4);
 }
 
-/** A number as the window names it: never in full ("•• ••• 107"), as drawn. */
 export function maskNational(national: string): string {
   return `•• ••• ${national.slice(-3)}`;
 }
 
-/* ------------------------------------------------------------------ */
-/* Proofs                                                              */
-/* ------------------------------------------------------------------ */
-
-/** One line of "CE QUI EST DEMANDÉ": kinds that answer it (any one), asked for or advised. */
 export interface WantedRow {
   kinds: string[];
   required: boolean;
   ok: boolean;
 }
 
-/**
- * The picked type's groups (`required_evidence`, each "requis"), then the advised kinds no group
- * already asks for ("recommandé"). A row is ticked once one of its kinds is among the proofs.
- */
 export function wantedRows(
   required: readonly (readonly string[])[],
   recommended: readonly string[],
@@ -159,7 +122,6 @@ export function wantedRows(
   return rows;
 }
 
-/** The kind of a row a file is sent as: a video goes to the row's video kind when it has one. */
 export function kindForFile(kinds: readonly string[], mime: string): string {
   const video = mime.startsWith("video/");
   return (
@@ -170,7 +132,6 @@ export function kindForFile(kinds: readonly string[], mime: string): string {
   );
 }
 
-/** Why a file was not added: its format, its size (with the cap, in MB), or anything else. */
 export interface Refusal {
   reason: "format" | "size" | "other";
   maxMb?: number;
@@ -187,11 +148,6 @@ export function refusalOf(code: string, details?: Record<string, unknown> | null
   return { reason: "other" };
 }
 
-/* ------------------------------------------------------------------ */
-/* Masking                                                             */
-/* ------------------------------------------------------------------ */
-
-/** A zone as shares of the image (0..1): top left corner, then size. */
 export interface Box {
   x: number;
   y: number;
@@ -210,17 +166,12 @@ function sameBox(a: Box, b: Box): boolean {
   );
 }
 
-/**
- * The saved masks (`boxes` of `GET /evidence/{id}/mask-suggestions`) read back against the
- * proposed zones: which proposals are hidden, and the zones drawn by hand.
- */
 export function readMasks(saved: readonly Box[], suggestions: readonly Box[]) {
   const hidden = suggestions.map((s) => saved.some((b) => sameBox(b, s)));
   const drawn = saved.filter((b) => !suggestions.some((s) => sameBox(b, s)));
   return { hidden, drawn: drawn.map((b) => ({ ...b })) };
 }
 
-/** What "Terminé" sends (`POST /evidence/{id}/reporter-masks`): hidden proposals + drawn zones. */
 export function masksToSave(
   suggestions: readonly Box[],
   hidden: readonly boolean[],
@@ -232,7 +183,6 @@ export function masksToSave(
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-/** A zone drawn between two points (shares), kept inside the image; null when too small. */
 export function boxBetween(ax: number, ay: number, bx: number, by: number, min = 0.01): Box | null {
   const x = clamp(Math.min(ax, bx), 0, 1);
   const y = clamp(Math.min(ay, by), 0, 1);
@@ -241,14 +191,9 @@ export function boxBetween(ax: number, ay: number, bx: number, by: number, min =
   return w >= min && h >= min ? { x, y, w, h } : null;
 }
 
-/** A zone moved by (dx, dy) shares, kept inside the image. */
 export function moveBox(b: Box, dx: number, dy: number): Box {
   return { ...b, x: clamp(b.x + dx, 0, 1 - b.w), y: clamp(b.y + dy, 0, 1 - b.h) };
 }
-
-/* ------------------------------------------------------------------ */
-/* The storyline of a delivery report                                  */
-/* ------------------------------------------------------------------ */
 
 export interface StoryLine {
   date: string;
@@ -256,7 +201,6 @@ export interface StoryLine {
   text: string;
 }
 
-/** `ClaimIn.timeline`: the lines with a day and a text, to the minute (no hour = 00:00). */
 export function timelineOf(lines: readonly StoryLine[]): { at: string; event: string }[] | null {
   const out = lines
     .filter((l) => /^\d{4}-\d{2}-\d{2}$/.test(l.date) && l.text.trim())
@@ -267,16 +211,10 @@ export function timelineOf(lines: readonly StoryLine[]): { at: string; event: st
   return out.length > 0 ? out : null;
 }
 
-/* ------------------------------------------------------------------ */
-/* The daily limit                                                     */
-/* ------------------------------------------------------------------ */
-
-/** "Limite du jour atteinte" (`GET /me/claims/counts`): sending waits for the next window. */
 export function limitReached(counts: { filed_today: number; claims_per_user_per_day: number }) {
   return counts.claims_per_user_per_day > 0 && counts.filed_today >= counts.claims_per_user_per_day;
 }
 
-/** The incident day of an order (its last step, else the day it was placed), never in the future. */
 export function orderDay(lastEventAt: string | null | undefined, createdAt: string, today: string) {
   const day = (lastEventAt ?? createdAt).slice(0, 10);
   return day > today ? today : day;

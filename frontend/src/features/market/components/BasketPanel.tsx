@@ -14,15 +14,8 @@ import { getBasket, getProducts, removeBasketLine, setBasketQuantity, type Baske
 import type { Labels } from "./labels";
 import { LevelDot, StoreName, VerifiedTick } from "./StoreLine";
 
-/** The most of one line (the API's own limit). */
 const QUANTITY_MAX = 99;
 
-/**
- * The basket (decision "The basket, and the ordering page in its own tab"): grouped by store, each
- * store with its level, its total for the delivery person and its own "Commander chez <boutique>"
- * (one store = one order; the ordering page opens in a new tab). Only the first store's button is
- * filled red. Each line: "−" / "+", "Ouvrir le produit", "Retirer".
- */
 export function BasketPanel({
   governorate,
   labels,
@@ -34,7 +27,6 @@ export function BasketPanel({
   labels: Labels;
   onClose: () => void;
   onChange: (count: number) => void;
-  /** Opens a product's window (the panel closes first). */
   onOpenProduct: (id: string) => void;
 }) {
   const t = useTranslations("market.basket");
@@ -42,7 +34,6 @@ export function BasketPanel({
   const locale = useLocale();
   const [basket, setBasket] = useState<Basket | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  // each store's level (the basket answer names the store; its card carries the evidence tier)
   const [tiers, setTiers] = useState<Record<string, string>>({});
   const storeIds = (basket?.groups ?? []).map((g) => g.store.profile_id).join(",");
   useEffect(() => {
@@ -241,7 +232,6 @@ export function BasketPanel({
                   {g.blocked === "first_order_pending" ? (
                     <p className="m-0 mt-2 text-[12px] text-warn-text">{t("firstOrder")}</p>
                   ) : g.blocked === "store_paused" || g.blocked === "store_closed" ? (
-                    // a paused or closed store: its products stay in the basket, nobody can order
                     <p
                       className="m-0 mt-2 text-[12px] text-warn-text"
                       data-testid="basket-store-off"

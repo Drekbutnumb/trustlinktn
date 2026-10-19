@@ -27,7 +27,6 @@ interface Item {
   id: string;
 }
 
-/** A fake list API: pages of 2, `next_cursor` = index of the next item, `null` at the end. */
 function fakeList(ids: string[]): {
   fetchPage: ReturnType<typeof vi.fn<FetchPage<Item>>>;
   calls: (string | null)[];
@@ -59,7 +58,6 @@ describe("createPager", () => {
     expect(pager.getSnapshot()).toMatchObject({ cursor: null, hasMore: false, loadingMore: false });
     expect(calls).toEqual([null, "2", "4"]);
 
-    // At the end, loadMore is a no-op.
     await pager.loadMore();
     expect(fetchPage).toHaveBeenCalledTimes(3);
   });
@@ -140,8 +138,8 @@ describe("createPager", () => {
     );
     const pager = createPager(fetchPage);
     await pager.ensure();
-    const more = pager.loadMore(); // in flight
-    await pager.reload(); // supersedes it
+    const more = pager.loadMore();
+    await pager.reload();
     release();
     await more;
     expect(pager.getSnapshot().items.map((i) => i.id)).toEqual(["fresh"]);

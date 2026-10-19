@@ -11,12 +11,6 @@ import { useOnce } from "../web/hooks/useOnce";
 import { isKnownStatus, linkFailure, storeLinkHref } from "../web/rules";
 import { Failure, Hint, LinkShell, Loading, Notice, Rows, StoreHead, Ticket } from "./parts";
 
-/**
- * `/r/<number>` (api map 3.5, the website's ReceiptScreen): the QR code printed on a receipt.
- * `GET /public/receipts/{number}` answers `valid: false` for an unknown number (not a 404). A real
- * one shows the store (with a way to it), the date, the total, the item count and the order's
- * state; never the buyer.
- */
 export function ReceiptScreen({ number }: { number: string }) {
   const t = useTranslations("publicLinks.receipt");
   const common = useTranslations("publicLinks.common");

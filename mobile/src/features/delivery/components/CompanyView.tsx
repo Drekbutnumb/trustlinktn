@@ -37,14 +37,6 @@ type Disputes =
   | { status: "error" }
   | { status: "ready"; items: DisputeCard[]; next: string | null };
 
-/**
- * One delivery company (website `/delivery?company=<code>`): its name, the evidence state of the
- * claims against it as a delivery company and their counts (`POST /lookup/carrier`), its delivery
- * stats from orders the buyers confirmed (or "not enough data yet"), and its public disputes
- * (masked copies only, the claimant is "Acheteur" or "Boutique"), more on reaching the end.
- * "Signaler cette société" (the screen's main action) opens the claim window on a company.
- * Never an agent: individual delivery agents are not public.
- */
 export function CompanyView({ code }: { code: string }) {
   const t = useTranslations("delivery");
   const theme = useTheme();
@@ -98,7 +90,6 @@ export function CompanyView({ code }: { code: string }) {
     }
   };
 
-  /** Pull to refresh: the facts and the first page of disputes again, kept on screen meanwhile. */
   const refresh = useCallback(async () => {
     setRefreshing(true);
     await Promise.all([
@@ -195,7 +186,6 @@ export function CompanyView({ code }: { code: string }) {
           backgroundColor: theme.colors.panel,
         }}
       >
-        {/* the company's name is the screen's title, above */}
         <Text caps size={11} weight={700} tone="redText">
           {t("company.eyebrow")}
         </Text>
@@ -293,7 +283,6 @@ export function CompanyView({ code }: { code: string }) {
   );
 }
 
-/** The claims against the company as a delivery company: tier, counts, by type, by outcome. */
 function ClaimsFacts({ claims }: { claims: NonNullable<CompanyLookup["claims_as_delivery"]> }) {
   const t = useTranslations("delivery");
   const theme = useTheme();
@@ -379,7 +368,6 @@ function Rows({
   );
 }
 
-/** One public dispute about the company: its state and status, its masked title, facts. */
 function DisputeRow({ dispute }: { dispute: DisputeCard }) {
   const t = useTranslations("delivery.disputes");
   const format = useFormatter();

@@ -1,18 +1,4 @@
-# The multiplication sign of the dimensions is intended (French typography):
 # ruff: noqa: RUF001
-"""The demo Marché (build map section 6): invented stores with their products, a few comments, one
-store answer that asks to be paid first (flagged), one waiting list, saves and three products shared
-in the category communities.
-
-Data first: `MARKET_STORES` and `DEMO_PRODUCTS` are plain rows, so a new store or product is one
-more row (a new store also needs one line in app/demo/personas.py). `build_market(seeder)` writes
-them: the products as rows (like the factory of the tests: no photo needed, the page shows tinted
-placeholders), everything else through the services (comments, alerts, shared posts), so counters,
-flags and notifications are the ones the app makes.
-
-Stores are invented ("Dar Rayhana", "Atelier Bois Sousse", "Tech Monastir"); the three existing demo
-stores (Chic Store, Mode Sfax, Promo Nabeul) sell too. Never a real person or a real store.
-"""
 
 import uuid
 from dataclasses import dataclass, field
@@ -40,8 +26,6 @@ RAYHANA = "https://www.facebook.com/dar.rayhana.demo"
 BOIS = "https://www.instagram.com/atelier.bois.sousse.demo/"
 TECH = "https://www.facebook.com/tech.monastir.demo"
 
-# A store with a real shop (declared by the store, never verified): address, governorate, hours. Its
-# buyers can pick the order up there (the delivery mode "pickup").
 SHOPS = {
     RAYHANA: (
         "Souk des parfumeurs, local 14, Nabeul",
@@ -50,12 +34,8 @@ SHOPS = {
     ),
 }
 
-# Which product category each demo category community is tied to (a store shares its products
-# there: COM-4); the help communities have none.
 COMMUNITY_CATEGORIES = {"fashion": "fashion", "electronics": "electronics", "beauty": "beauty"}
 
-# url, owner persona, name, tagline, store type, categories, shop hashtags, tint, ships from,
-# returns, fee plan + fees, parcel supplements, days verified
 MARKET_STORES = (
     (
         RAYHANA,
@@ -114,12 +94,8 @@ Facts = list[tuple[str | None, str, str]]
 
 @dataclass
 class DemoProduct:
-    """A demo product. `stock`: options (in the order of `axes`) -> stock; `promo`: (price, days
-    left); `drop`: (old price, new price, days ago); `status` review = a sensitive category waiting
-    for a moderator."""
-
     key: str
-    store: str  # persona key of the owner
+    store: str
     name: str
     price: str
     category: str
@@ -138,7 +114,6 @@ class DemoProduct:
     drop: tuple[str, str, int] | None = None
     status: str = "published"
     excluded: list[str] = field(default_factory=list)
-    # delivery terms (section 9c): preparation delay code, free delivery, exchange
     prep: str = "h24"
     free_delivery: bool = False
     exchange: bool = False
@@ -147,7 +122,6 @@ class DemoProduct:
 SIZES = ("s", "m", "l", "xl")
 
 DEMO_PRODUCTS = [
-    # ----- Chic Store: fashion with colours x sizes -----
     DemoProduct(
         "robe",
         "chic_owner",
@@ -227,7 +201,6 @@ DEMO_PRODUCTS = [
         prep="made_to_order",
         exchange=True,
     ),
-    # ----- Mode Sfax: the jean jacket (a store that asks to be paid first, flagged) -----
     DemoProduct(
         "veste",
         "mode_owner",
@@ -261,7 +234,6 @@ DEMO_PRODUCTS = [
         hashtags=["jean", "sfax"],
         facts=[("material", "Matière", "denim brut 13 oz")],
     ),
-    # ----- Promo Nabeul: home, one product sold out (a reader waits for it) -----
     DemoProduct(
         "panier",
         "promo_owner",
@@ -294,7 +266,6 @@ DEMO_PRODUCTS = [
         facts=[("material", "Matière", "olivier"), ("dimensions", "Dimensions", "40 × 28 cm")],
         parcel="medium",
     ),
-    # ----- Dar Rayhana: a cosmetics store (a moderator checks it before it goes online) -----
     DemoProduct(
         "parfum",
         "darrayhana_owner",
@@ -346,7 +317,6 @@ DEMO_PRODUCTS = [
         facts=[("weight_volume", "Contenance", "100 ml"), ("origin", "Origine", "fait en Tunisie")],
         status="review",
     ),
-    # ----- Atelier Bois Sousse: furniture (bulky parcel, not delivered to the far South) -----
     DemoProduct(
         "table",
         "boissousse_owner",
@@ -384,7 +354,6 @@ DEMO_PRODUCTS = [
         facts=[("material", "Matière", "chêne massif"), ("dimensions", "Dimensions", "60 × 20 cm")],
         parcel="medium",
     ),
-    # ----- Tech Monastir: a reconditioned phone (12 months of shop warranty) -----
     DemoProduct(
         "samsung",
         "techmonastir_owner",
@@ -438,8 +407,6 @@ DEMO_PRODUCTS = [
         condition="refurbished",
         warranty=(6, "store"),
     ),
-    # ----- two more linen dresses under 80 DT: what Amira's saved search "robe lin" finds new
-    # (build map 8c, app/demo/saved_alerts.py) -----
     DemoProduct(
         "robe_rayee",
         "chic_owner",
@@ -470,7 +437,6 @@ DEMO_PRODUCTS = [
         hashtags=["lin", "robe", "ete", "sfax"],
         facts=[("material", "Matière", "100 % lin")],
     ),
-    # Safa Créations, a store born on TrustLinkTN: the same Marché as the others
     DemoProduct(
         "pochette",
         "safa_owner",
@@ -511,7 +477,6 @@ DEMO_PRODUCTS = [
     ),
 ]
 
-# (product key, who, kind, text, hours ago, store answer (text, hours ago) or None, "useful" from)
 DEMO_TALK = [
     (
         "robe",
@@ -565,8 +530,6 @@ DEMO_TALK = [
     ),
 ]
 
-# (community slug, who, product key, card, text, hours ago): shared products. A store posts its own
-# as the store (one a day per community). All older than the newest demo post (3 hours).
 DEMO_SHARES = [
     (
         "fashion",
@@ -589,7 +552,6 @@ DEMO_SHARES = [
 
 
 async def _open_store(seeder, row) -> None:
-    """A verified store, open, with its details and its delivery (what the set-up leaves)."""
     url, key, name, tagline, kind, cats, tags, tint, ships, policy, plan, supplements, days = row
     owner = seeder.users[key]
     profile = await seeder.verified_store(owner, url, days_ago=days)
@@ -683,7 +645,6 @@ async def _product(seeder, spec: DemoProduct, profiles: dict[str, uuid.UUID]) ->
     if published:
         events.append(("published", at, {}))
     if spec.drop:
-        # the price changed after the product came online (its first price is the "old" one)
         old, new, days = spec.drop
         changed = max(at + (now - at) / 2, now - timedelta(days=days))
         events.append(("price_changed", changed, {"old": old, "new": new}))
@@ -698,7 +659,6 @@ async def _product(seeder, spec: DemoProduct, profiles: dict[str, uuid.UUID]) ->
     return product
 
 
-# persona -> its store's cover (app/demo/photos/cover_*.jpg): a store born here gets one too
 COVERS = {
     "chic_owner": "cover_chic",
     "mode_owner": "cover_mode",
@@ -711,7 +671,6 @@ COVERS = {
 
 
 async def _covers(seeder, profiles: dict[str, uuid.UUID]) -> None:
-    """Each open store's cover picture, uploaded by its owner (as the store settings do)."""
     s = seeder.s
     media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
     for key, cover in COVERS.items():
@@ -726,9 +685,6 @@ async def _covers(seeder, profiles: dict[str, uuid.UUID]) -> None:
 
 
 async def _photo(seeder, product: Product, spec: DemoProduct) -> None:
-    """The product's real photo (app/demo/photos/<key>.jpg, open licences: credits.json),
-    uploaded and attached the way a store does it, and indexed as that store's photo (each
-    store has its own pictures: a photo shown by two stores is a fact the index records)."""
     data = art.real_photo(spec.key)
     if data is None:
         return
@@ -743,13 +699,10 @@ async def _photo(seeder, product: Product, spec: DemoProduct) -> None:
 
 
 SAFA_NAME = "Safa Créations"
-SAFA_INSTAGRAM = "https://www.instagram.com/safa.creations.demo/"  # its page elsewhere, linked
+SAFA_INSTAGRAM = "https://www.instagram.com/safa.creations.demo/"
 
 
 async def _open_native_store(seeder) -> str:
-    """A store born on TrustLinkTN (verified by its owner's confirmed e-mail: "Vérifiée sur
-    TrustLinkTN"), open like the others: the same Marché, the same tools (decided 2026-10-16:
-    one rule for both kinds of store). Returns its page url."""
     owner = seeder.users["safa_owner"]
     born = await NativeStoreService(seeder.s, seeder.crypto).create(owner, SAFA_NAME)
     opened = datetime.now(UTC) - timedelta(days=40)
@@ -774,8 +727,6 @@ async def _open_native_store(seeder) -> str:
             default_delay_days=2,
         )
     )
-    # verified at birth, 45 days ago (its e-mail), then it linked its Instagram with a code like
-    # any store: the page leads to this store (Vérifier, its page's confirmed accounts)
     await seeder.s.execute(
         update(OwnershipPeriod)
         .where(OwnershipPeriod.profile_id == born.profile.id)
@@ -787,9 +738,6 @@ async def _open_native_store(seeder) -> str:
 
 
 async def build_market(seeder, existing_stores: dict[str, str]) -> None:
-    """Writes the demo Marché (see the module docstring). Runs after the communities and the
-    stores' set-up (scene_community, scene_store_setup): it needs their open stores and category
-    communities. `existing_stores`: persona key -> page url of the demo stores that already sell."""
     s = seeder.s
     now = datetime.now(UTC)
     for row in MARKET_STORES:
@@ -812,7 +760,7 @@ async def build_market(seeder, existing_stores: dict[str, str]) -> None:
         )
 
     media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
-    comments = ProductCommentService(s, None, media)  # no Redis: no posting limits while seeding
+    comments = ProductCommentService(s, None, media)
     flagged = 0
     made: list[ProductComment] = []
     for key, who, kind, text, hours, answer, useful in DEMO_TALK:
@@ -833,7 +781,6 @@ async def build_market(seeder, existing_stores: dict[str, str]) -> None:
             await comments.upvote(seeder.who(name), asked.id, True)
     await s.flush()
 
-    # A reader waits for the sold-out basket; saves (their own lists, nothing public).
     await AlertService(s).put(seeder.who("karim"), products["panier"].id, None)
     for who, key in (("amira", "robe"), ("salma", "sac"), ("karim", "samsung"), ("ines", "creme")):
         s.add(
@@ -861,12 +808,12 @@ async def build_market(seeder, existing_stores: dict[str, str]) -> None:
             ),
         )
         post.created_at = post.last_activity_at = now - timedelta(hours=hours)
-        rescore_post(post, weights)  # the hot score depends on the age
+        rescore_post(post, weights)
         shared[key] = post.id
     await s.flush()
 
     orders = await build_market_orders(seeder, products)
-    await build_conversations(seeder, products, orders)  # section 7b: Messages, on the orders
+    await build_conversations(seeder, products, orders)
 
     in_review = [spec.name for spec in DEMO_PRODUCTS if spec.status == "review"]
     seeder.report.append(

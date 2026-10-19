@@ -1,9 +1,3 @@
-/**
- * The post page's rules (pure, tested in `__tests__/rules.test.ts`): how old a line is, which tags a
- * comment wears, when a "moi aussi" gets the nudge to file a claim, when "Traduire" is offered, and
- * how many people took part.
- */
-
 export const REPORT_REASONS = ["accusation", "personal_info", "spam", "offensive"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
@@ -34,7 +28,6 @@ export interface TagInput {
   pinned: boolean;
 }
 
-/** The small chips after a name, in the drawing's order. */
 export function tagsOf(c: TagInput): Tag[] {
   const tags: Tag[] = [];
   if (c.accepted) tags.push("accepted");
@@ -46,7 +39,6 @@ export function tagsOf(c: TagInput): Tag[] {
   return tags;
 }
 
-/** "Moi aussi" in the languages people write: such a comment counts for nothing without proof. */
 const ME_TOO =
   /\b(moi aussi|pareil pour moi|me too|same here|ena zeda|ana zeda|7atta ana)\b|حتى أنا|أنا زادة/i;
 
@@ -54,7 +46,6 @@ export function isMeToo(text: string): boolean {
   return ME_TOO.test(text);
 }
 
-/** Arabic script, or Arabizi (digits used as letters inside words): "Traduire" is offered. */
 const ARABIC = /[؀-ۿ]/;
 const ARABIZI = /\b[a-z]*[a-z][2379][a-z]+\b|\b[2379][a-z]{2,}\b/i;
 
@@ -63,14 +54,10 @@ export function looksForeign(text: string, locale: string): boolean {
   return ARABIC.test(text) || ARABIZI.test(text);
 }
 
-/** Distinct people who took part (the post's author included), from what is loaded. */
 export function peopleOf(postAuthor: string, names: string[]): number {
   return new Set([postAuthor, ...names]).size;
 }
 
-// ---------- the composers' shared rules ----------
-
-/** What `GET /me/posting-limits` says for one action, as the composer shows it. */
 export type LimitState =
   | { kind: "suspended" }
   | { kind: "paused"; until: string | null }
@@ -93,7 +80,6 @@ export interface LimitsIn {
   }[];
 }
 
-/** "En pause jusqu'au…", "limite atteinte", or what is left today (null: no daily limit). */
 export function limitState(limits: LimitsIn, action: "post" | "comment"): LimitState {
   if (limits.reason === "account_suspended") return { kind: "suspended" };
   if (limits.paused_until) return { kind: "paused", until: limits.paused_until };
@@ -106,12 +92,10 @@ export function limitState(limits: LimitsIn, action: "post" | "comment"): LimitS
   return { kind: "ok", left, newUntil: limits.new_account ? limits.new_account_until : null };
 }
 
-/** Sending is off while paused, suspended or over the limit. */
 export function isBlocked(state: LimitState | null): boolean {
   return state !== null && state.kind !== "ok";
 }
 
-/** The words the live check refused, as the writer typed them (label words, then numbers). */
 export function refusedWords(
   check: { label_words: string[]; spans: { start: number; end: number }[] },
   text: string,
@@ -122,13 +106,8 @@ export function refusedWords(
   return [...new Set([...check.label_words, ...fromSpans])];
 }
 
-/** A piece of a reply: plain text, or an `@nickname` the server kept as a member mention. */
 export type TextPiece = { kind: "text"; text: string } | { kind: "member"; nickname: string };
 
-/**
- * Splits a text on the `@nickname` mentions the server recognised (`member_mentions`): only those
- * become links to the member's profile; any other "@word" stays plain text.
- */
 export function mentionPieces(text: string, nicknames: readonly string[]): TextPiece[] {
   const known = new Set(nicknames.map((n) => n.replace(/^@/, "").toLowerCase()));
   if (known.size === 0) return text ? [{ kind: "text", text }] : [];
@@ -147,10 +126,6 @@ export function mentionPieces(text: string, nicknames: readonly string[]): TextP
   return out;
 }
 
-/**
- * Who the "@" button may cite: the names already on the page (the post's author, the animateurs,
- * the store of a shared dispute), never a suggestion of other people; the writer types any other.
- */
 export function citableNames(names: readonly (string | null | undefined)[], me: string): string[] {
   const mine = me.replace(/^@/, "").toLowerCase();
   const out: string[] = [];

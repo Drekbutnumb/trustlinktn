@@ -1,8 +1,3 @@
-/**
- * API shapes for the console tests (facts of the demo seed, docs/demo-script.md).
- * `display` is what the backend sends (`ParsedProfile.display`): `<platform>: @<handle>`,
- * or `<platform>: <url>` for a share link it could not open.
- */
 import type { Reference, SideFacts, StoreLookup } from "@/lib/api";
 
 export function side(overrides: Partial<SideFacts> = {}): SideFacts {
@@ -42,7 +37,6 @@ function base(overrides: Partial<StoreLookup> = {}): StoreLookup {
   };
 }
 
-/** `tiktok.com/@bestdeals.tn.demo`: 3 independent buyers, not answered, 4/4 photos elsewhere, renamed once. */
 export const CORROBORATED: StoreLookup = base({
   display: "tiktok: @bestdeals.tn.demo",
   claims_by_buyers: side({
@@ -74,7 +68,6 @@ export const CORROBORATED: StoreLookup = base({
   },
 });
 
-/** A store outside the seed: all zeros (the API never confirms existence). */
 export const UNKNOWN_STORE: StoreLookup = base({
   photos: { photos_indexed: 0, also_on_other_stores: 0, originals_registered: 0, examples: [] },
   commerce: {
@@ -84,7 +77,6 @@ export const UNKNOWN_STORE: StoreLookup = base({
   },
 });
 
-/** `instagram.com/montres.sousse.demo`: one claim published by the AI fast-track. */
 export const UNDER_FINAL_REVIEW: StoreLookup = base({
   display: "instagram: @montres.sousse.demo",
   claims_by_buyers: side({
@@ -108,11 +100,6 @@ export const UNDER_FINAL_REVIEW: StoreLookup = base({
   },
 });
 
-/**
- * `instagram.com/chic.store.demo`: resolved by agreement, owner verified, confirmed orders.
- * The real answer of the seed: the claim was settled (`settled` 1) without a thread reply
- * (`answered` 0), so the report must never read "the store answered nothing".
- */
 export const RESOLVED: StoreLookup = base({
   display: "instagram: @chic.store.demo",
   claims_by_buyers: side({
@@ -144,7 +131,6 @@ export const RESOLVED: StoreLookup = base({
   },
 });
 
-/** `facebook.com/mode.sfax.demo`: two reviewed claims, both answered with evidence. */
 export const DISPUTED: StoreLookup = base({
   display: "facebook: @mode.sfax.demo",
   claims_by_buyers: side({
@@ -175,7 +161,6 @@ export const DISPUTED: StoreLookup = base({
   },
 });
 
-/** A share link the backend could not open. */
 export const UNRESOLVED: StoreLookup = base({
   display: "tiktok: https://vm.tiktok.com/ZMabc123",
   link_unresolved: true,
@@ -273,7 +258,6 @@ export const REFERENCE: Reference = {
   },
 };
 
-/** The wording hard rule, checked on rendered text (mirrors e2e/fixtures.ts). */
 export const LABEL_WORDS = [
   /\barnaqu(e|eur|euse)s?\b/i,
   /\bescroc(s|querie)?\b/i,

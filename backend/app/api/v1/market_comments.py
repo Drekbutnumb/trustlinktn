@@ -1,12 +1,3 @@
-"""The thread under a product (CAT-8): comments, questions, the store's answers, "Utile".
-
-Reading needs no account; writing does. The product's own store answers as the store. Same text
-rules as communities (no phone numbers, no label words); a store's message that asks to be paid
-before delivery keeps its place and gets a warning (`warning: "pay_first"`), never blocked.
-Reports: `POST /content-reports` with `target_type` `pcomment` (a comment) or `product`. Comments
-never touch a store's level, facts or ratings.
-"""
-
 import uuid
 from typing import Annotated, Literal
 
@@ -63,7 +54,6 @@ async def list_market_comments(
     three tabs. A removed comment that still has replies is a placeholder. `ordered` is null until
     orders exist. A store's answer has `author.kind` "store"; `warning: "pay_first"` marks a
     store's message that asks to be paid before delivery (the message stays).
-
     Errors: `404 product_not_found`, `422 invalid_cursor`."""
     roots, replies, next_cursor = await svc.thread(
         product_id, viewer, filter=filter, sort=sort, cursor=cursor, limit=limit
@@ -97,7 +87,6 @@ async def create_market_comment(
     communities. A store's message that asks to be paid first is flagged (`flags.pay_first`,
     `warning`), never blocked. Tells the product's owner (`product.comment`) or the author of the
     comment answered (`product.reply`).
-
     Errors: `404 product_not_found`, `comment_not_found` (parent), `422
     phone_number_not_allowed` / `accusation_not_allowed` (+ `suggest`, `field`, `spans`),
     `invalid_body`, `invalid_kind` (a store does not ask), `too_many_media`, `media_invalid`,
@@ -130,7 +119,6 @@ async def edit_market_comment(
     pres: Pres,
 ) -> MarketCommentOut:
     """The author only. Edits the text (sets `edited_at`); same text rules as when writing.
-
     Errors: `404 comment_not_found`, `409 comment_not_editable` (hidden), `422
     phone_number_not_allowed` / `accusation_not_allowed`, `invalid_body`."""
     comment = await svc.edit(user, comment_id, body.body)
@@ -181,7 +169,6 @@ async def upvote_market_comment(
     counted (your own comment or your store's, an account younger than the setting, another
     account on the same device already counted). Sorts the thread only: it never touches a
     store's level, facts or ratings.
-
     Errors: `404 comment_not_found`, `429 rate_limited`."""
     comment, counted = await svc.upvote(user, comment_id, True, session_id=claims.session_id)
     await svc.s.commit()

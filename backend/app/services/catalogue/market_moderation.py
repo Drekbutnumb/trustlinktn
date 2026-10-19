@@ -1,19 +1,3 @@
-"""Moderators' queue of reported Marché content (CAT-8): comments under a product (`pcomment`) and
-products (`product`), the same rules as the community's content queue.
-
-- One item per target, oldest report first (open) or latest decision first (history); the reporter
-  is never shown. Reports (and removals) never touch a store's level, facts or ratings.
-- A comment can be removed, hidden, restored or its reports dismissed: a written reason for remove
-  and hide, every decision closes the open reports, is audited, tells the author (`content.removed`,
-  `content.hidden`, `content.restored`) and the reporters (`content.report_decided`).
-- A comment its author deleted (`removed_by` author, catalogue/comments.py) is never restored; a
-  moderator's removal takes it over (the author is told), as in the communities.
-- A product's reports can be dismissed here. Taking a product down is the catalogue's own tool
-  (`POST /admin/products/{id}/remove`: reason, event, the store told): `409 use_product_removal`
-  here. That tool closes the reports with `close_reports`.
-- Nobody decides on their own content.
-"""
-
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -51,10 +35,10 @@ _NOTE_MIN = 5
 @dataclass
 class MarketReportItem:
     target_type: str
-    target: Any  # ProductComment | Product
+    target: Any
     product: Product
     store_name: str
-    author: User | None  # who wrote the comment (a product: its owner)
+    author: User | None
     reports: list[ContentReport]
     reasons: list[ReasonCount]
     can_decide: bool = True
@@ -91,8 +75,6 @@ async def close_reports(
     reason: str | None,
     ref: dict[str, str],
 ) -> int:
-    """Closes the open reports on a target (a decision was made) and tells the reporters, once each.
-    How many reports were closed."""
     open_reports = list(
         await session.scalars(
             select(ContentReport)
@@ -130,8 +112,6 @@ class MarketReportsService:
         if not is_staff(user):
             raise ForbiddenError("moderators only")
 
-    # ---------- the queue ----------
-
     async def queue(
         self,
         viewer: User,
@@ -167,7 +147,6 @@ class MarketReportsService:
         return await self._items(viewer, [(x.target_type, x.target_id) for x in rows]), next_cursor
 
     async def item(self, viewer: User, target_type: str, target_id: uuid.UUID) -> MarketReportItem:
-        """One target with all its reports (any status): the moderator's case view."""
         self._staff(viewer)
         await self._load(target_type, target_id)
         return (await self._items(viewer, [(target_type, target_id)], any_status=True))[0]
@@ -253,8 +232,6 @@ class MarketReportsService:
             )
         return items
 
-    # ---------- deciding ----------
-
     async def decide(
         self,
         moderator: User,
@@ -263,7 +240,6 @@ class MarketReportsService:
         action: Action,
         reason: str | None,
     ) -> tuple[Any, str, int]:
-        """(the target, its status before, reports closed)."""
         self._staff(moderator)
         target = await self._load(target_type, target_id, lock=True)
         if _owner(target) == moderator.id:
@@ -302,8 +278,6 @@ class MarketReportsService:
             match action:
                 case "remove" | "hide":
                     status = "removed" if action == "remove" else "hidden"
-                    # The author's own delete doesn't escape a removal: the moderator takes it
-                    # over (who/why), and the author is told, as in the communities.
                     if previous == "removed" and not (action == "remove" and by_author):
                         raise ConflictError("this comment is already removed", code="not_visible")
                     if by_author:
@@ -330,7 +304,7 @@ class MarketReportsService:
                     await notify_user(self.s, target.author_user_id, "content.restored", ref)
                     outcome = "dismissed"
                 case "dismiss":
-                    if previous == "hidden":  # hidden by reports: back, the reports were wrong
+                    if previous == "hidden":
                         await set_comment_status(self.s, target, "visible")
                         await notify_user(self.s, target.author_user_id, "content.restored", ref)
                     outcome = "dismissed"

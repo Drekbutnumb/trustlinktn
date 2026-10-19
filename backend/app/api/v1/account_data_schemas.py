@@ -1,6 +1,3 @@
-"""Request and answer shapes of the hidden accounts, "Mes données" and the account deletion
-(`account_data.py`)."""
-
 import uuid
 from datetime import datetime
 from typing import Literal

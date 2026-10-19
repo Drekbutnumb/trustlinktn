@@ -1,8 +1,3 @@
-"""The basket on the server (ORD-1): lines grouped by store, merging, the stock limit, the options
-still to choose, delivery to the reader's governorate and the modes a store offers, and `blocked`
-(first order, not delivered, options missing, out of stock). Hard rules: no exact stock in an error,
-the account's phone only masked, a product the Marché does not show cannot be added."""
-
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -37,7 +32,6 @@ async def chic(session, signup, verified_stores):
 
 @pytest.fixture
 async def amira(session, signup):
-    """A buyer with a finished order already (no limit), so the basket tests are not about it."""
     headers, user_id = await buyer(session, signup)
     return headers, user_id
 
@@ -101,7 +95,7 @@ async def test_the_basket_is_grouped_by_store_with_delivery_and_modes(
 
     assert out["count"] == 2
     assert out["phone_masked"].startswith("+216 •• ••• ") and len(out["phone_masked"]) == 15
-    first, second = out["groups"]  # the stores in the order they were first added
+    first, second = out["groups"]
     assert (
         first["store"]["name"] == "Chic Store" and first["store"]["verification_kind"] == "social"
     )
@@ -113,7 +107,6 @@ async def test_the_basket_is_grouped_by_store_with_delivery_and_modes(
     assert line["missing_options"] == [] and line["in_stock"] is True
     assert line["product"]["name"] == "Robe lin beige" and line["product"]["sold_out"] is False
     assert first["subtotal"] == "178.000"
-    # Delivery to Sfax: the fee and the total given to the delivery person (no money here).
     assert first["delivery"] == {
         "governorate": "sfax",
         "delivered": True,
@@ -134,17 +127,15 @@ async def test_the_basket_is_grouped_by_store_with_delivery_and_modes(
     assert second["pickup_address"] == "8 rue Ibn Khaldoun, Sfax"
     assert first["can_order"] and second["can_order"]
     assert first["blocked"] is None and second["blocked"] is None
-    # Nothing leaks: the exact stock, the owner.
     assert "stock" not in str(out).replace("in_stock", "").replace("sold_out", "")
     assert str(chic.user_id) not in str(out)
 
-    # Without a governorate: no totals, the modes' fees are not known.
     no_gov = await basket(api, headers)
     assert no_gov["groups"][0]["delivery"] is None
     assert no_gov["groups"][0]["modes"] == [
         {"code": "carrier", "fee": None, "delivered": None, "delay_days": None}
     ]
-    assert no_gov["groups"][1]["modes"][1]["fee"] == "0.000"  # pickup is known without one
+    assert no_gov["groups"][1]["modes"][1]["fee"] == "0.000"
 
 
 async def test_the_governorate_kept_on_the_account_is_the_default(api, session, signup, chic):
@@ -181,7 +172,6 @@ async def test_options_may_wait_and_are_flagged(api, session, signup, chic):
     group = (await basket(api, headers))["groups"][0]
     assert group["lines"][0]["missing_options"] == ["size_clothes"]
     assert group["can_order"] is False and group["blocked"] == "options_missing"
-    # choosing the size completes it
     line_id = group["lines"][0]["id"]
     r = await api.patch(
         f"{API}/me/basket/lines/{line_id}", json={"options": BEIGE_M}, headers=headers
@@ -194,20 +184,16 @@ async def test_options_may_wait_and_are_flagged(api, session, signup, chic):
 async def test_what_cannot_be_added(api, session, signup, chic):
     robe = await make_product(session, chic.profile.id, chic.user_id)
     headers, _ = await free_buyer(session, signup, chic)
-    # an option the product does not have, or a value no cell has
     r = await add(api, headers, robe, {"material": "lin"})
     assert r.status_code == 422 and code(r) == "invalid_options"
     r = await add(api, headers, robe, {"colour": "chartreuse"})
     assert r.status_code == 422 and code(r) == "invalid_options"
-    # not on the Marché: a draft, a paused store
     draft = await make_product(session, chic.profile.id, chic.user_id, status="draft")
     r = await add(api, headers, draft)
     assert r.status_code == 404 and code(r) == "product_not_found"
     assert (await add(api, headers, SimpleNamespace(id=uuid.uuid4()))).status_code == 404
-    # the store's owner does not buy from their own store
     r = await add(api, chic.headers, robe, BEIGE_M)
     assert r.status_code == 403 and code(r) == "own_store"
-    # signed out
     assert (await api.get(f"{API}/me/basket")).status_code == 401
     assert (await basket(api, headers))["count"] == 0
 
@@ -215,15 +201,14 @@ async def test_what_cannot_be_added(api, session, signup, chic):
 async def test_the_quantity_stays_within_the_stock_and_the_stock_is_never_told(
     api, session, signup, chic
 ):
-    robe = await make_product(session, chic.profile.id, chic.user_id)  # beige m: 3, beige l: 1
+    robe = await make_product(session, chic.profile.id, chic.user_id)
     headers, _ = await free_buyer(session, signup, chic)
     r = await add(api, headers, robe, BEIGE_M, 4)
     assert r.status_code == 409 and code(r) == "quantity_exceeds_stock"
-    assert "3" not in r.text.replace(str(robe.id), "")  # not even the number left
+    assert "3" not in r.text.replace(str(robe.id), "")
     assert (await add(api, headers, robe, BEIGE_M, 3)).status_code == 200
-    again = await add(api, headers, robe, BEIGE_M, 1)  # 3 + 1 > 3
+    again = await add(api, headers, robe, BEIGE_M, 1)
     assert again.status_code == 409 and code(again) == "quantity_exceeds_stock"
-    # a choice that is sold out
     await session.execute(
         update(ProductVariant)
         .where(
@@ -252,7 +237,7 @@ async def test_a_line_whose_stock_fell_blocks_its_group(api, session, signup, ch
     await session.commit()
     group = (await basket(api, headers))["groups"][0]
     assert group["lines"][0]["in_stock"] is False and group["blocked"] == "out_of_stock"
-    assert group["lines"][0]["product"]["sold_out"] is False  # one cell still holds one
+    assert group["lines"][0]["product"]["sold_out"] is False
 
 
 async def test_a_product_taken_off_the_marche_stays_in_the_basket_unavailable(
@@ -270,7 +255,6 @@ async def test_a_product_taken_off_the_marche_stays_in_the_basket_unavailable(
 async def test_a_store_that_does_not_deliver_there_blocks_its_group_unless_pickup_only(
     api, session, signup, verified_stores, chic
 ):
-    # chic: per-governorate plan that serves Tunis only
     await session.execute(
         update(StoreDelivery)
         .where(StoreDelivery.profile_id == chic.profile.id)
@@ -316,7 +300,6 @@ async def test_a_store_that_does_not_deliver_there_blocks_its_group_unless_picku
         "delay_days": None,
     }
     assert chic_group["can_order"] is False and chic_group["blocked"] == "not_delivered"
-    # a store that offers pickup only is not blocked by the governorate; pickup is free
     assert pickup_group["blocked"] is None
     assert pickup_group["modes"] == [
         {"code": "pickup", "fee": "0.000", "delivered": True, "delay_days": 1}
@@ -325,7 +308,6 @@ async def test_a_store_that_does_not_deliver_there_blocks_its_group_unless_picku
     assert (
         north["groups"][0]["blocked"] is None and north["groups"][0]["delivery"]["fee"] == "6.000"
     )
-    # a product the store does not deliver to that governorate is not delivered there either
     await session.execute(
         update(Product).where(Product.id == robe.id).values(excluded_governorates=["tunis"])
     )
@@ -343,15 +325,13 @@ async def test_a_new_account_can_order_from_one_store_at_a_time(
     bougie = await make_product(
         session, other.profile.id, other.user_id, name="Bougie", axes=(), stock={(): 4}
     )
-    headers, user_id = await buyer(session, signup)  # no finished order
+    headers, user_id = await buyer(session, signup)
     await add(api, headers, robe, BEIGE_M)
     await add(api, headers, bougie)
     first, second = (await basket(api, headers))["groups"]
-    # only the first group that could be ordered is open; the other waits in the basket
     assert first["blocked"] is None and first["can_order"] is True
     assert second["blocked"] == "first_order_pending" and second["can_order"] is False
 
-    # with an open order, every group waits
     open_order = Order(
         reference="ORD-OPEN01",
         store_profile_id=chic.profile.id,
@@ -370,7 +350,6 @@ async def test_a_new_account_can_order_from_one_store_at_a_time(
     groups = (await basket(api, headers))["groups"]
     assert [g["blocked"] for g in groups] == ["first_order_pending", "first_order_pending"]
 
-    # a finished order frees the account
     open_order.status, open_order.buyer_received_at = "delivered", datetime.now(UTC)
     await session.commit()
     assert [g["blocked"] for g in (await basket(api, headers))["groups"]] == [None, None]
@@ -389,7 +368,6 @@ async def test_change_and_remove_a_line_only_your_own(api, session, signup, chic
 
     r = await api.patch(f"{API}/me/basket/lines/{m_id}", json={"quantity": 3}, headers=headers)
     assert r.json()["groups"][0]["lines"][0]["quantity"] == 3
-    # the size changes into the other line's: the two merge, quantities add up
     r = await api.patch(
         f"{API}/me/basket/lines/{m_id}",
         json={"options": {"colour": "beige", "size_clothes": "l"}},
@@ -398,10 +376,8 @@ async def test_change_and_remove_a_line_only_your_own(api, session, signup, chic
     assert r.status_code == 200, r.text
     merged = r.json()["groups"][0]["lines"]
     assert len(merged) == 1 and merged[0]["quantity"] == 5 and merged[0]["id"] == l_id
-    # too many is refused, nothing changes
     r = await api.patch(f"{API}/me/basket/lines/{l_id}", json={"quantity": 6}, headers=headers)
     assert r.status_code == 409 and code(r) == "quantity_exceeds_stock"
-    # someone else's line does not exist for you
     r = await api.patch(
         f"{API}/me/basket/lines/{l_id}", json={"quantity": 1}, headers=other_headers
     )
@@ -414,7 +390,6 @@ async def test_change_and_remove_a_line_only_your_own(api, session, signup, chic
         "phone_masked": r.json()["phone_masked"],
         "groups": [],
     }
-    # a removed line stays in the history, and the same choice can be added again
     row = await session.scalar(select(BasketLine).where(BasketLine.id == uuid.UUID(l_id)))
     assert row.removed_at is not None
     assert (
@@ -435,5 +410,4 @@ async def test_the_basket_is_limited_in_lines(api, session, signup, chic):
     ).status_code == 200
     r = await add(api, headers, robe, {"colour": "beige"})
     assert r.status_code == 409 and code(r) == "basket_full"
-    # adding to a line that is already there is not a new line
     assert (await add(api, headers, robe, BEIGE_M)).status_code == 200

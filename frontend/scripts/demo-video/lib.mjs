@@ -1,9 +1,3 @@
-// Shared helpers of the backup video (see README.md in this folder).
-//
-// A scene file exports `scene` ({ num, slug, title, line, persona?, mode?, run(stage) }) and can be run alone
-// (`node 01-store-check.mjs`); `record-all.mjs` runs them all. `recordScene()` below opens a browser, signs the
-// persona in, draws the cursor, records the page, then cuts and encodes "title card + the recording" into
-// `data/demo-video/NN-slug.mp4` with ffmpeg.
 import { chromium, request as playwrightRequest } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,21 +9,14 @@ export const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(HERE, "../../..");
 export const OUT = process.env.DEMO_VIDEO_OUT ?? join(REPO, "data", "demo-video");
 export const WORK = join(OUT, "_work");
-/** The website (production build, e2e copy). */
 export const BASE = process.env.DEMO_BASE_URL ?? "http://127.0.0.1:3100";
-/** The phone app (Expo web). */
 export const APP_BASE = process.env.DEMO_APP_URL ?? "http://localhost:8081";
-/** The e2e backend the phone app talks to. */
 export const APP_API = process.env.DEMO_APP_API ?? "http://127.0.0.1:8001";
 export const DEMO_LIVE = join(REPO, "data", "demo-live");
 export const CARD_SECONDS = 2.5;
 export const SESSION_HINT_KEY = "tl_session_hint";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// ---------------------------------------------------------------------------------------------------------------
-// ffmpeg
-// ---------------------------------------------------------------------------------------------------------------
 
 function findFfmpeg() {
   if (process.env.FFMPEG_PATH && existsSync(process.env.FFMPEG_PATH))
@@ -61,17 +48,12 @@ export function durationOf(file) {
   return Number.parseFloat(res.stdout.trim());
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Title cards
-// ---------------------------------------------------------------------------------------------------------------
-
 export function cardUrl(params) {
   const url = pathToFileURL(join(HERE, "card.html"));
   for (const [k, v] of Object.entries(params)) if (v) url.searchParams.set(k, v);
   return url.href;
 }
 
-/** Renders a card to a PNG with the browser. */
 async function renderCard(browser, params, file) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -85,7 +67,6 @@ async function renderCard(browser, params, file) {
   await context.close();
 }
 
-/** A card as a ready MP4 (white fade in and out). */
 export async function makeCardClip(browser, params, file, seconds = CARD_SECONDS) {
   mkdirSync(dirname(file), { recursive: true });
   const png = file.replace(/\.mp4$/, ".png");
@@ -120,10 +101,6 @@ export async function makeCardClip(browser, params, file, seconds = CARD_SECONDS
 export function todayLabel() {
   return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// The visible cursor (injected before every page script; survives navigations through sessionStorage)
-// ---------------------------------------------------------------------------------------------------------------
 
 /** @param {{touch?: boolean}} opts */
 function installCursor(opts) {
@@ -171,7 +148,6 @@ function installCursor(opts) {
     } catch {}
     place();
     setInterval(() => {
-      // Keep the cursor above a dialog or popover opened after it (the top layer keeps the order of opening).
       const top = document.querySelectorAll("dialog:modal, [popover]:popover-open").length;
       if (top !== lastTop) {
         lastTop = top;
@@ -223,10 +199,6 @@ function installCursor(opts) {
   document.addEventListener("DOMContentLoaded", mount);
 }
 
-/**
- * Init script of every page: turns the bridge cookies into the browser-side session (the website's hint, the
- * app's refresh token) once per sign-in and tab. A cleared cookie signs the tab out the same way.
- */
 function sessionBridge() {
   const get = (name) => {
     const hit = document.cookie.split("; ").find((c) => c.startsWith(name + "="));
@@ -247,10 +219,6 @@ function sessionBridge() {
   } catch {}
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Sign-in (the website's fixtures.ts signInAs(): POST /dev/login-as, then the session hint)
-// ---------------------------------------------------------------------------------------------------------------
-
 async function loginRequest(context, persona, base, client) {
   const res = await context.request.post(`${base}/api/v1/dev/login-as`, {
     data: { key: persona },
@@ -261,7 +229,6 @@ async function loginRequest(context, persona, base, client) {
   return await res.json();
 }
 
-/** A separate API session (own cookie jar) for reading ids at run time. */
 export async function apiAs(persona, base = BASE) {
   const ctx = await playwrightRequest.newContext({
     baseURL: base,
@@ -295,10 +262,6 @@ export async function apiAs(persona, base = BASE) {
   };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// The Stage: what a scene drives
-// ---------------------------------------------------------------------------------------------------------------
-
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 export class Stage {
@@ -323,7 +286,6 @@ export class Stage {
     return this.mode === "phone" ? 812 : 900;
   }
 
-  /** Makes `page` the one on screen: closes the current video segment and opens a new one. */
   adopt(page, createdAt = Date.now()) {
     if (this.cur) this.cur.to = Date.now();
     this.page = page;
@@ -342,7 +304,6 @@ export class Stage {
     }
   }
 
-  /** Starts the part of the video that is kept (called once the first page is loaded and settled). */
   mark() {
     if (this.cur && this.cur.from === null) this.cur.from = Date.now();
   }
@@ -357,9 +318,6 @@ export class Stage {
     return a;
   }
 
-  // -- loading -----------------------------------------------------------------------------------------------
-
-  /** Opens a path (or a full URL) and waits for fonts, the network and a short settle. */
   async goto(path, { settle = 700, wait = "domcontentloaded", ready } = {}) {
     const url = /^https?:|^file:/.test(path) ? path : this.base + path;
     await this.page.goto(url, { waitUntil: wait });
@@ -383,7 +341,6 @@ export class Stage {
     await sleep(ms);
   }
 
-  /** A mid-scene card (for example "Now: the store's owner"), shown in the recording itself. */
   async card(title, line, ms = 2200) {
     const back = this.page.url();
     await this.page.goto(cardUrl({ kind: "scene", title, line }));
@@ -392,15 +349,10 @@ export class Stage {
     return back;
   }
 
-  /** Signs the context out (the refresh cookie and the bridge cookie); the next page load removes the browser-side hint. */
   async signOut() {
     await this.context.clearCookies();
   }
 
-  /**
-   * Signs a persona in without any sign-in screen: POST /dev/login-as (the refresh cookie, or the token for the app),
-   * then a bridge cookie that the init script of every page turns into the browser-side session hint.
-   */
   async switchTo(persona) {
     const phone = this.mode === "phone";
     const body = await loginRequest(
@@ -415,8 +367,6 @@ export class Stage {
     if (phone) cookies.push({ name: "demo_rt", value: body.refresh_token, url: this.base });
     await this.context.addCookies(cookies);
   }
-
-  // -- the mouse ---------------------------------------------------------------------------------------------
 
   locator(target) {
     return typeof target === "string" ? this.page.locator(target) : target;
@@ -439,7 +389,6 @@ export class Stage {
     return box;
   }
 
-  /** The real mouse glides to (x, y): about 15-40 steps, eased, a small arc, one move every ~16 ms. */
   async glide(x, y, { ms } = {}) {
     const from = { ...this.pos };
     const dx = x - from.x;
@@ -462,7 +411,6 @@ export class Stage {
     this.pos = { x, y };
   }
 
-  /** Scrolls with the wheel in small steps until the target is comfortably inside the window. */
   async reveal(target, { top = 130, bottom = 70 } = {}) {
     const loc = this.locator(target).first();
     await loc.waitFor({ state: "visible", timeout: 15000 });
@@ -479,15 +427,13 @@ export class Stage {
       await sleep(180);
       const after = await loc.boundingBox();
       if (after && Math.abs(after.y - box.y) < 4) {
-        // The wheel did nothing (a window whose scroll area does not take wheel input): glide its own scroll area.
         await this.scrollAreaBy(loc, delta, 650);
         const again = await loc.boundingBox();
-        if (again && Math.abs(again.y - box.y) < 4) return; // nothing scrolls: the target stays where it is
+        if (again && Math.abs(again.y - box.y) < 4) return;
       }
     }
   }
 
-  /** Smoothly scrolls the nearest scrollable ancestor of a target by dy pixels (eased, in the page). */
   async scrollAreaBy(target, dy, ms = 700) {
     const loc = this.locator(target).first();
     await loc.evaluate(
@@ -520,7 +466,6 @@ export class Stage {
     await sleep(120);
   }
 
-  /** Scrolls down in small steps until the target exists and is visible; returns whether it was found. */
   async scrollUntil(target, { steps = 16, step = 420 } = {}) {
     const loc = this.locator(target).first();
     for (let i = 0; i < steps; i++) {
@@ -531,7 +476,6 @@ export class Stage {
     return await loc.isVisible().catch(() => false);
   }
 
-  /** Smooth wheel scroll of `dy` pixels (negative = up). */
   async scroll(dy, { perStep = 40, every = 24, at } = {}) {
     if (at) await this.glide(at.x, at.y);
     const n = Math.max(1, Math.round(Math.abs(dy) / perStep));
@@ -557,13 +501,11 @@ export class Stage {
     await sleep(opts.hold ?? 500);
   }
 
-  /** Glide to the target, a short pause, then a real mouse click. */
   async click(target, opts = {}) {
     let { x, y } = await this.moveTo(target, opts);
     await sleep(opts.pause ?? 220);
     const isPoint = target && typeof target === "object" && "x" in target && !("waitFor" in target);
     for (let i = 0; i < 3 && !isPoint; i++) {
-      // The page may have moved while the pointer glided (an animation, a preview that grew): follow the target.
       const b = await this.boxOf(target).catch(() => null);
       if (!b) break;
       const nx = b.x + b.width * (opts.fx ?? 0.5);
@@ -578,7 +520,6 @@ export class Stage {
     await sleep(opts.after ?? 450);
   }
 
-  /** Click a field, then type like a person (35-60 ms a key). */
   async type(target, text, { delay = 48, clear = false, click = true } = {}) {
     if (click) await this.click(target, { after: 250 });
     if (clear) {
@@ -589,7 +530,6 @@ export class Stage {
     await sleep(350);
   }
 
-  /** Long text is pasted in one go. */
   async paste(target, text) {
     await this.click(target, { after: 200 });
     await this.locator(target).first().fill(text);
@@ -601,7 +541,6 @@ export class Stage {
     await sleep(after);
   }
 
-  /** Waits for text to show; throws a clear error. */
   async waitText(text, { timeout = 20000 } = {}) {
     await this.page
       .getByText(text, { exact: false })
@@ -609,10 +548,6 @@ export class Stage {
       .waitFor({ state: "visible", timeout });
   }
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Recording one scene
-// ---------------------------------------------------------------------------------------------------------------
 
 function encodeScene({ card, segments, mode, out }) {
   const inputs = [];
@@ -701,23 +636,18 @@ export async function recordScene(scene, { browser: sharedBrowser } = {}) {
     locale: scene.locale ?? "fr-FR",
     timezoneId: "Africa/Tunis",
     colorScheme: "light",
-    // Playwright's recorder takes the screencast frames at the viewport's CSS size (375x812 for the phone, whatever
-    // the device scale factor), and pads a larger video size with grey: the phone is recorded at 375x812 (the page
-    // itself renders at scale 2) and scaled to 397x860 on the canvas by encodeScene().
     recordVideo: {
       dir: work,
       size: phone ? { width: 375, height: 812 } : { width: 1440, height: 900 },
     },
   });
-  // Light theme forced before load (the website stores the choice in localStorage "tl-theme").
   await context.addInitScript(() => {
     try {
-      localStorage.setItem("tl-theme", "light"); // the website
-      localStorage.setItem("tl_theme", "light"); // the phone app (src/lib/storage.ts KEYS.theme)
+      localStorage.setItem("tl-theme", "light");
+      localStorage.setItem("tl_theme", "light");
     } catch {}
   });
   if (phone) {
-    // The app's dev-only persona switch ("Comptes de démo", Profil) is a demo tool, never part of the film.
     await context.addInitScript(() => {
       const add = () => {
         if (!document.documentElement || document.getElementById("demo-hide-dev")) return;
@@ -736,7 +666,6 @@ export async function recordScene(scene, { browser: sharedBrowser } = {}) {
   try {
     if (scene.persona) await stage.switchTo(scene.persona);
     context.on("page", (p) => {
-      // Any page opened later (a link in its own tab) is adopted by the scene through stage.adopt().
       stage.created.set(p, Date.now());
     });
     const createdAt = Date.now();
@@ -792,7 +721,6 @@ export async function recordScene(scene, { browser: sharedBrowser } = {}) {
   }
 }
 
-/** Lets a scene file run on its own: `node 01-store-check.mjs`. */
 export async function runIfMain(importMetaUrl, scene) {
   if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === importMetaUrl) {
     await recordScene(scene);
@@ -800,7 +728,6 @@ export async function runIfMain(importMetaUrl, scene) {
 }
 
 export function launchBrowser() {
-  // --lang makes the native date field read dd/mm/yyyy, as a French user sees it.
   return chromium.launch({ args: ["--lang=fr-FR"] });
 }
 

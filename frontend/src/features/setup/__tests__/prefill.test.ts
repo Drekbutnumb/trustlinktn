@@ -11,7 +11,6 @@ import {
   unreadReason,
 } from "../prefill";
 
-/** A proposal as `GET /me/store/prefill` answers it (Jasmin Déco's page in the demo). */
 function proposalOf(patch: Partial<StorePrefill> = {}): StorePrefill {
   return {
     state: "ready",
@@ -62,7 +61,6 @@ describe("what the page's proposal fills (the drawing's rules)", () => {
     expect(plan.patch).toEqual({
       tagline: "Coussins, nappes et rideaux brodés à la main à Sousse.",
       categories: ["fashion", "home"],
-      // the store's own first, the page's after them, up to the limit of 5
       hashtags: ["sousse", "deco", "jasmin", "faitmain", "broderie"],
     });
     expect(plan.fields).toEqual(["tagline", "categories", "hashtags"]);

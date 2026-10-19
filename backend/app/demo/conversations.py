@@ -1,18 +1,4 @@
-# The multiplication sign of the dimensions is intended (French typography):
 # ruff: noqa: RUF001
-"""The demo's conversations (build map section 7b): what the Messages page shows, for Amira (the
-buyer of the demo) and for chic_owner (the store): the conversation of Amira's order at Chic Store
-with the order's own steps inside it, a photo and a number masked; questions about products, one
-answered in Derja (the "Traduire" button), one where Mode Sfax asks to be paid first (flagged: the
-buyer reads a warning), one waiting for the store ("à répondre"), a few answered ones that give
-Chic Store its reply time; and one closed conversation (an order finished 8 days ago: readable,
-nobody can write in it).
-
-Data first: `TALKS` is plain rows, so one more conversation is one more row. `build_conversations`
-writes them through the real service (`ConversationService.open` / `send` / `mark_read`), so the
-guards, the unread counts, the notifications and the closing are the ones the app has; only the
-dates are in the past (`at`). Invented people and stores only: no real number is used.
-"""
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -34,10 +20,6 @@ from app.services.orders import new_reference
 
 @dataclass
 class Say:
-    """One message: who writes it (`buyer` | `store`), how many hours ago, what, and a picture when
-    it carries one: "parcel:<photo key>", the order packed for the courier (art.packed_parcel, the
-    item a real photo of app/demo/photos, the label the order's)."""
-
     side: str
     ago: float
     text: str | None
@@ -46,20 +28,15 @@ class Say:
 
 @dataclass
 class Talk:
-    """One demo conversation. `about`: ("product", product key) or ("order", order key).
-    `buyer_read` / `store_read`: hours ago each side last read (None: as writing left it)."""
-
     key: str
-    buyer: str  # a buyer persona key of the seed (WHO)
-    store: str  # persona key of the store's account
+    buyer: str
+    store: str
     about: tuple[str, str]
     says: list[Say] = field(default_factory=list)
     buyer_read: float | None = None
     store_read: float | None = None
 
 
-# Chic Store's ready replies (the Messages drawing's three, and one with the variables): French,
-# whatever the demo account's language, so the demo reads well.
 CHIC_REPLIES = [
     ("Disponible", "Oui, disponible."),
     ("Délai d'envoi", "Envoi sous 24 h, livraison en 2 à 3 jours."),
@@ -71,8 +48,6 @@ CHIC_REPLIES = [
 ]
 
 TALKS = [
-    # Amira's order at Chic Store (placed 22 h ago, confirmed 20 h ago): the order's steps sit
-    # between the messages. Her number is masked as she writes it; the store sends a photo.
     Talk(
         "amira_chic_order",
         "amira",
@@ -93,9 +68,8 @@ TALKS = [
                 photo="parcel:sac",
             ),
         ],
-        buyer_read=19.5,  # she read the confirmation; the photo of the parcel is new
+        buyer_read=19.5,
     ),
-    # Amira asked before ordering the perfume: the store answers in Derja ("Traduire").
     Talk(
         "amira_rayhana",
         "amira",
@@ -123,7 +97,6 @@ TALKS = [
         ],
         buyer_read=27,
     ),
-    # Mode Sfax asks to be paid first: flagged, the buyer reads a warning (never blocked).
     Talk(
         "youssef_mode",
         "youssef",
@@ -139,7 +112,6 @@ TALKS = [
             ),
         ],
     ),
-    # Waiting for chic_owner: the buyer wrote last ("à répondre"), one unread.
     Talk(
         "salma_chic",
         "salma",
@@ -147,8 +119,6 @@ TALKS = [
         ("product", "robe"),
         [Say("buyer", 5, "Bonjour, elle existe en taille XL ? Et la longueur fait combien ?")],
     ),
-    # Three answered questions of the last week: with Amira's order they give Chic Store its
-    # reply time (the median of the waits, about 2 h).
     Talk(
         "karim_chic",
         "karim",
@@ -182,8 +152,6 @@ TALKS = [
         ],
         buyer_read=140,
     ),
-    # Ines's order of the order book at Tech Monastir, finished 8 days ago: its conversation is
-    # closed (still readable, nobody can write).
     Talk(
         "ines_tech_closed",
         "ines",
@@ -201,9 +169,6 @@ TALKS = [
 
 
 async def _book_order(seeder, products: dict[str, Product], now: datetime) -> Order:
-    """Ines's order of the order book at Tech Monastir (typed by the store, confirmed by the buyer
-    on WhatsApp): delivered 10 days ago. The buyer says "received" later, once the conversation has
-    its messages (a finished order would refuse them: they are written in the past)."""
     s = seeder.s
     ines, owner = seeder.who("ines"), seeder.users["techmonastir_owner"]
     product = products["ecouteurs"]
@@ -259,8 +224,6 @@ async def _book_order(seeder, products: dict[str, Product], now: datetime) -> Or
 
 
 def _picture(spec: str, order: Order | None, store: str | None) -> bytes:
-    """The picture of a message (Say.photo): "parcel:<photo key>" = the order packed for the
-    courier, its label with the store's name, the order's reference and where it goes."""
     kind, _, key = spec.partition(":")
     item = art.real_photo(key)
     assert kind == "parcel" and item is not None and order is not None, spec
@@ -271,8 +234,6 @@ def _picture(spec: str, order: Order | None, store: str | None) -> bytes:
         "Payé à la livraison" if order.payment_method == "cod" else "",
     ]
     lines = [line for line in label if line]
-    # a real photo of a parcel being taped, the order's label on it (photos/colis.jpg); the drawn
-    # box with the item inside only when that photo is missing
     parcel = art.real_photo("colis")
     return art.labelled_parcel(parcel, lines) if parcel else art.packed_parcel(item, lines)
 
@@ -280,8 +241,6 @@ def _picture(spec: str, order: Order | None, store: str | None) -> bytes:
 async def build_conversations(
     seeder, products: dict[str, Product], orders: dict[str, Order]
 ) -> dict[str, Conversation]:
-    """Writes the demo conversations (see the module docstring); returns them by key. Runs after
-    the demo orders: it needs them, the stores' products and their open state."""
     s = seeder.s
     now = datetime.now(UTC)
     orders = {**orders, "ines_book": await _book_order(seeder, products, now)}
@@ -298,7 +257,7 @@ async def build_conversations(
             {"product_id": products[key].id} if kind == "product" else {"order_id": orders[key].id}
         )
         conv, _ = await svc.open(buyer, **target)
-        for say in sorted(talk.says, key=lambda m: -m.ago):  # oldest first
+        for say in sorted(talk.says, key=lambda m: -m.ago):
             who = buyer if say.side == "buyer" else store
             photo = None
             if say.photo:
@@ -317,8 +276,6 @@ async def build_conversations(
             await svc.mark_read(store, conv.id, at=now - timedelta(hours=talk.store_read))
         made[talk.key] = conv
 
-    # The buyer of the order book says "received" 8.5 days ago: 7 days later the conversation
-    # closes (the order timers do it every few minutes; here it is done once, at once).
     book = orders["ines_book"]
     book.buyer_received_at = now - timedelta(hours=8.5 * 24)
     s.add(
@@ -380,7 +337,6 @@ async def build_conversations(
 
 
 async def _read_bell(session) -> None:
-    """A `message.new` line is read when its recipient read the conversation after it."""
     reads = {}
     for conv in await session.scalars(select(Conversation)):
         reads[(str(conv.id), conv.buyer_user_id)] = conv.buyer_read_at

@@ -52,7 +52,6 @@ describe("lookup words", () => {
   it("names every code, inactive ones included, in the locale", () => {
     expect(lookupName(ref, "claimTypes", "parcel_lost", "fr")).toBe("Colis perdu");
     expect(lookupName(ref, "outcomes", "dismissed", "ar")).toBe("حفظها الإشراف");
-    // not worded yet in that language, an unknown code, no code, no reference yet
     expect(lookupName(ref, "claimTypes", "new_type", "fr")).toBeNull();
     expect(lookupName(ref, "claimTypes", "new_type", "ar")).toBeNull();
     expect(lookupName(ref, "evidenceKinds", "voice_note", "fr")).toBeNull();
@@ -71,9 +70,7 @@ describe("lookup words", () => {
     expect(lookupName(ref, "paymentMethods", "cod", "ar")).toBe("الدفع عند الاستلام");
     expect(lookupName(ref, "platforms", "facebook", "ar")).toBe("فيسبوك");
     expect(lookupName(ref, "reportReasons", "spam", "fr")).toBe("Publicité ou spam");
-    // not worded yet in Arabic: the feature's own word or the API's label takes over
     expect(lookupName(ref, "reportReasons", "spam", "ar")).toBeNull();
-    // a list the reference does not carry yet (an older backend)
     expect(lookupName(ref, "roles", "admin", "fr")).toBeNull();
   });
 

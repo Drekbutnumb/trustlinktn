@@ -1,9 +1,3 @@
-"""Identity core: identifiers are graph nodes, edges link them, clusters are components.
-
-Types, platforms and edge reasons are lookup tables (not DB enums) so new ones are
-a data change, not a schema change.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Any
@@ -28,8 +22,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 from app.models.base import CreatedAt, Named, Timestamps, UUIDPk, Worded
 
-# ---------- lookup tables ----------
-
 
 class IdentifierType(Worded, Base):
     __tablename__ = "identifier_types"
@@ -52,12 +44,8 @@ class EdgeReason(Worded, Base):
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
     description: Mapped[str] = mapped_column(Text)
-    # False = edge is only a suggestion (e.g. similar names) and never merges clusters.
     auto_cluster: Mapped[bool] = mapped_column(Boolean)
     default_weight: Mapped[float] = mapped_column(Float, server_default=text("1.0"))
-
-
-# ---------- graph ----------
 
 
 class Identifier(UUIDPk, CreatedAt, Base):
@@ -82,8 +70,6 @@ class Cluster(UUIDPk, Timestamps, Base):
 
 
 class IdentifierLink(UUIDPk, CreatedAt, Base):
-    """Identifier membership in a cluster. History kept: old links get removed_at."""
-
     __tablename__ = "identifier_links"
     __table_args__ = (
         Index(
@@ -109,7 +95,6 @@ class IdentifierLink(UUIDPk, CreatedAt, Base):
 class IdentifierEdge(UUIDPk, CreatedAt, Base):
     __tablename__ = "identifier_edges"
     __table_args__ = (
-        # Store each pair once, in a fixed order.
         CheckConstraint("identifier_a_id < identifier_b_id", name="ordered_pair"),
         CheckConstraint("status IN ('active', 'suggested', 'removed')", name="status"),
         Index(
@@ -121,7 +106,6 @@ class IdentifierEdge(UUIDPk, CreatedAt, Base):
             postgresql_where=text("status <> 'removed'"),
         ),
         Index("ix_identifier_edges_b", "identifier_b_id"),
-        # the moderators' suggestions queue, newest first
         Index(
             "ix_identifier_edges_suggested",
             "created_at",
@@ -134,26 +118,19 @@ class IdentifierEdge(UUIDPk, CreatedAt, Base):
     reason_code: Mapped[str] = mapped_column(ForeignKey("edge_reasons.code"))
     status: Mapped[str] = mapped_column(String(16))
     weight: Mapped[float] = mapped_column(Float)
-    # What produced the edge (a claim, a listing, a moderator action...).
     source_type: Mapped[str | None] = mapped_column(String(32))
     source_id: Mapped[str | None] = mapped_column(String(64))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     removed_reason: Mapped[str | None] = mapped_column(Text)
-    # What the edge was when it was removed (migration 0053): active = a link a moderator took
-    # away (maybe a split), suggested = a suggestion refused. Null on older removed edges.
     removed_from: Mapped[str | None] = mapped_column(String(16))
-    # A suggestion a moderator promoted to a link (status active), with the written reason.
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     confirm_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class ClusterAction(UUIDPk, CreatedAt, Base):
-    """Append-only log of every merge / split, and of every staff decision on a link (link,
-    unlink, confirm, reject: services/identity/staff.py), even when no cluster changed."""
-
     __tablename__ = "cluster_actions"
     __table_args__ = (
         CheckConstraint(
@@ -171,17 +148,12 @@ class ClusterAction(UUIDPk, CreatedAt, Base):
 
 
 class IdentifierPeriod(UUIDPk, CreatedAt, Base):
-    """Ownership periods: a recycled number or sold store starts a new period."""
-
     __tablename__ = "identifier_periods"
 
     identifier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("identifiers.id"), index=True)
     period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reason: Mapped[str] = mapped_column(String(32))
-
-
-# ---------- profiles ----------
 
 
 class Profile(UUIDPk, Timestamps, Base):

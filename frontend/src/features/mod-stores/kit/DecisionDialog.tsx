@@ -19,17 +19,14 @@ import { reasonValid } from "./logic";
 import { ErrorLine } from "./parts";
 
 export interface ReasonSpec {
-  /** Ready reasons: one click fills the text, which stays editable. */
   ready: readonly { id: string; text: string }[];
   limits: { min: number; max: number };
   labels: {
     ready: string;
     field: string;
     placeholder: string;
-    /** "12 / 1000" style counter. */
     count: (n: number, max: number) => string;
     tooShort: (min: number) => string;
-    /** Who reads the reason ("shown to the requester"). */
     shownTo?: string;
   };
 }
@@ -39,28 +36,19 @@ export interface DecisionDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: React.ReactNode;
-  /** What changes once confirmed, said as a fact. */
   effect?: React.ReactNode;
   tone?: "primary" | "neutral";
   reason?: ReasonSpec;
-  /** A box the moderator must tick first (e.g. "the code is on the page"). */
   check?: string;
   confirmLabel: string;
   cancelLabel: string;
   closeLabel: string;
-  /** Runs the decision; a thrown error is shown in the dialog. */
   onConfirm: (reason: string) => Promise<void>;
   errorText: (e: unknown) => string;
-  /** "Ctrl + Enter" hint words. */
   sendHint?: string;
   testId?: string;
 }
 
-/**
- * The confirmation before anything that cannot be undone from here: what will change, the written
- * reason (ready reasons, then edited), an optional box to tick, the API's refusal in words.
- * Give it a new `key` each time it opens, so the text starts empty.
- */
 export function DecisionDialog(props: DecisionDialogProps) {
   const { open, onOpenChange, title, closeLabel, testId } = props;
   return (

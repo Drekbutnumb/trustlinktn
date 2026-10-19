@@ -7,7 +7,6 @@ import { Icon } from "@/components/ui";
 import { useGuide } from "../hooks";
 import { GuideButton } from "./parts";
 
-/** Paramètres › Aide: "Guide de démarrage", "Revoir le guide" (from its first step again). */
 export function GuideSettingsRow() {
   const t = useTranslations("guide.settings");
   const tg = useTranslations("guide");

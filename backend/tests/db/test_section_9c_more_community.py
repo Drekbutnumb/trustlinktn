@@ -1,6 +1,3 @@
-"""Section 9c, part D2: the subjects of the week filter the community feed (`GET /feed?subject=`).
-A subject is a key of `GET /communities/subjects`; only the posts that carry it come back."""
-
 import uuid
 
 from sqlalchemy import update
@@ -40,7 +37,7 @@ async def test_a_subject_of_the_week_keeps_only_its_posts(api, session, signup):
     await new_post(api, w.a, "Encore en retard ce matin")
     await new_post(api, w.a, "Un conseil", body="Filmez le colis #astuces")
     await new_post(api, w.b, "Un autre conseil", body="Toujours #Astuces avant de payer")
-    await new_post(api, w.a, "Bonjour tout le monde")  # no subject at all
+    await new_post(api, w.a, "Bonjour tout le monde")
 
     everything = await feed(api)
     assert len(everything) == 7
@@ -49,7 +46,6 @@ async def test_a_subject_of_the_week_keeps_only_its_posts(api, session, signup):
         "Retard de livraison depuis cinq jours",
         "Encore en retard ce matin",
     }
-    # a hashtag subject is found by its key
     assert titles(await feed(api, subject="astuces")) == {"Un conseil", "Un autre conseil"}
 
 
@@ -64,7 +60,6 @@ async def test_it_works_on_every_tab_and_with_the_other_filters(api, session, si
         got = await feed(api, tab=tab, subject="sizes")
         assert titles(got) <= {"Les tailles, encore", "Taille unique ?"}, tab
     assert titles(await feed(api, subject="sizes", kind="question")) == {"Les tailles, encore"}
-    # inside one community: only that community's subject posts
     assert titles(await feed(api, subject="late_delivery", community="livraison")) == {
         "Un retard de livraison",
         "Encore un retard de livraison",
@@ -74,10 +69,10 @@ async def test_it_works_on_every_tab_and_with_the_other_filters(api, session, si
 
 async def test_a_key_the_week_does_not_list_finds_nothing(api, session, signup):
     w = await world(api, session, signup)
-    await new_post(api, w.a, "Taille unique ?")  # one post: not a subject (needs two)
+    await new_post(api, w.a, "Taille unique ?")
     await new_post(api, w.a, "Un mot seul", body="#unique")
-    await new_post(api, w.a, "Un autre", body="#unique")  # a hashtag: a subject now
-    assert await feed(api, subject="sizes") == []  # a lone post makes no subject
+    await new_post(api, w.a, "Un autre", body="#unique")
+    assert await feed(api, subject="sizes") == []
     assert titles(await feed(api, subject="unique")) == {"Un mot seul", "Un autre"}
     for key in ("nope", "0612345678", "arnaqueur", "  "):
         got = await feed(api, subject=key)
@@ -85,7 +80,6 @@ async def test_a_key_the_week_does_not_list_finds_nothing(api, session, signup):
 
 
 async def test_what_the_rules_forbid_is_never_a_subject_to_filter_on(api, session, signup):
-    """A phone number or a label word hidden in a hashtag is not a subject, so it cannot filter."""
     w = await world(api, session, signup)
     for tag in ("#arnaqueur", "#tel22123456"):
         for i in range(2):
@@ -103,14 +97,12 @@ async def test_old_posts_and_hidden_ones_are_not_in_the_week(api, session, signu
     fresh = await new_post(api, w.a, "Taille unique ?")
     third = await new_post(api, w.b, "Quelle taille choisir ?")
     await stamp(session, Post, old, at(10))
-    # two fresh posts keep the subject alive; the old one is outside the week
     assert titles(await feed(api, subject="sizes")) == {fresh["title"], third["title"]}
-    # a hidden post leaves the feed and the subject with it
     await session.execute(
         update(Post).where(Post.id == uuid.UUID(third["id"])).values(status="hidden")
     )
     await session.commit()
-    assert await feed(api, subject="sizes") == []  # one post left: no longer a subject
+    assert await feed(api, subject="sizes") == []
 
 
 async def test_the_window_is_a_setting(api, session, signup):
@@ -120,7 +112,7 @@ async def test_the_window_is_a_setting(api, session, signup):
     await stamp(session, Post, first, at(3))
     assert len(await feed(api, subject="sizes")) == 2
     await set_setting(session, "community_subject_feed_days", 1)
-    assert await feed(api, subject="sizes") == []  # the subject needs two posts inside one day
+    assert await feed(api, subject="sizes") == []
 
 
 async def test_the_cursor_follows_the_subject(api, session, signup):
@@ -130,7 +122,6 @@ async def test_the_cursor_follows_the_subject(api, session, signup):
     page = await api.get(f"{API}/feed", params={"tab": "latest", "subject": "sizes", "limit": 2})
     assert page.status_code == 200 and len(page.json()["items"]) == 2
     cursor = page.json()["next_cursor"]
-    # the same subject: the next page; another subject (or none): the cursor is refused
     nxt = await api.get(
         f"{API}/feed", params={"tab": "latest", "subject": "sizes", "limit": 2, "cursor": cursor}
     )

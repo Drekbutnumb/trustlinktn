@@ -7,18 +7,11 @@ import { usePathname, useRouter } from "@/i18n";
 
 import { moveCursor } from "./logic";
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Loading                                                                                         */
-/* ---------------------------------------------------------------------------------------------- */
-
 export interface Loaded<T> {
-  /** The last answer for this key (kept while it reloads after a decision). */
   data: T | undefined;
   error: unknown;
-  /** True until the first answer for this key (or its reload) arrived. */
   loading: boolean;
   reload: () => void;
-  /** Change the kept answer in place (e.g. after a refreshed link). */
   setData: (fn: (data: T | undefined) => T | undefined) => void;
 }
 
@@ -29,10 +22,6 @@ interface LoadState<T> {
   error?: unknown;
 }
 
-/**
- * Load something for a key (`null` = nothing to load). A new key starts empty; `reload()` keeps the
- * shown answer until the new one arrives, so a queue never blinks after a decision.
- */
 export function useLoad<T>(
   key: string | null,
   fetcher: (signal: AbortSignal) => Promise<T>,
@@ -70,10 +59,6 @@ export function useLoad<T>(
   };
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* The URL: the part and the opened case live there, so a link opens the same case                 */
-/* ---------------------------------------------------------------------------------------------- */
-
 export function useUrlParams() {
   const params = useSearchParams();
   const router = useRouter();
@@ -94,18 +79,12 @@ export function useUrlParams() {
   return { get, set };
 }
 
-/* ---------------------------------------------------------------------------------------------- */
-/* Keyboard                                                                                        */
-/* ---------------------------------------------------------------------------------------------- */
-
-/** One key of a decision (the letter is case-insensitive). */
 export interface KeyAction {
   key: string;
   run: () => void;
   disabled?: boolean;
 }
 
-/** The attribute a queue row carries, so J / K can find and focus it. */
 export const ROW_ATTR = "data-queue-row";
 
 function typing(target: EventTarget | null): boolean {
@@ -122,10 +101,6 @@ function rowOf(id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[${ROW_ATTR}="${CSS.escape(id)}"]`);
 }
 
-/**
- * The queue's keys: J / K move through the list (the row takes the focus), Enter opens it, Esc goes
- * back to the list on a phone, and one letter per decision. Silent while typing or in a dialog.
- */
 export function useQueueKeys({
   ids,
   current,
@@ -160,7 +135,6 @@ export function useQueueKeys({
       return;
     }
     if (key === "enter") {
-      // A focused button or link answers Enter itself.
       if (e.target instanceof HTMLElement && e.target.closest("button, a")) return;
       const id = ids[at];
       if (id) {
@@ -187,7 +161,6 @@ export function useQueueKeys({
   }, [enabled]);
 }
 
-/** A clock that ticks (for ages and link countdowns); stops when the page is hidden. */
 export function useNow(everyMs = 30_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

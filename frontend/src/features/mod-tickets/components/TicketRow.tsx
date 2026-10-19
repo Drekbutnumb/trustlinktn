@@ -9,12 +9,6 @@ import type { TicketRow as Row } from "../api";
 import { nameIn, toneOf } from "../data";
 import { Age, StatusChip } from "./parts";
 
-/**
- * One ticket of the queue, in three lines: its number, status and "en retard" (red: late answers
- * only); subject · reason on one line; who wrote it, its messages and proofs, who has it, and its
- * age at the end (muted). The red bar on the start side marks the opened ticket only; the J / K
- * highlight is a ring.
- */
 export function TicketRow({
   row,
   icon,
@@ -26,13 +20,11 @@ export function TicketRow({
   onOpen,
 }: {
   row: Row;
-  /** The icon of what the subject points at (from the reference). */
   icon: IconName;
   open: boolean;
   current: boolean;
   cursor: boolean;
   now: number;
-  /** The signed-in moderator: a ticket they took says "pris par vous". */
   meId: string | null;
   onOpen: () => void;
 }) {

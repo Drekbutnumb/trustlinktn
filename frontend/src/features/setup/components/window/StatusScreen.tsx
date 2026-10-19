@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * The states the drawing shows on the page's hero, shown in the window too with the same words
- * (start-desktop `tape`): a screenshot with a moderator (`review`), a page already verified by
- * someone else (`taken`); and the two that need a new code: a moderator's refusal with its reason
- * (`refused`), a code past its 48 h or not there yet (`renew`, `start`).
- */
 import { useTranslations } from "next-intl";
 
 import { Icon } from "@/components/ui";
@@ -18,9 +12,7 @@ export type StatusView = "review" | "taken" | "refused" | "renew" | "start";
 
 export interface StatusScreenProps {
   view: StatusView;
-  /** A moderator's reason (`refused_reason`). */
   reason?: string | null;
-  /** The refused verification (`challenge_id`): "Faire appel" under the reason. */
   challengeId?: string | null;
   onPage?: boolean;
 }

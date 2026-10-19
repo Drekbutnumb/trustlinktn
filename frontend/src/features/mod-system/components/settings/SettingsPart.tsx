@@ -22,11 +22,6 @@ import { useKeys, useLoad, useQueryState } from "../hooks";
 import { ListRow, PickHint, SearchField, ShortcutBar, SplitView } from "../layout";
 import { SettingEditor } from "./SettingEditor";
 
-/**
- * Réglages: every setting of the platform, editable without code. Areas as chips (with how many
- * and how many changed), a search over the keys, the list grouped by prefix; the opened one
- * (`?id=<key>`) on the right with the right input, its default and its history.
- */
 export function SettingsPart() {
   const t = useTranslations("modSystem.settings");
   const q = useQueryState();

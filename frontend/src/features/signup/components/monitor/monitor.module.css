@@ -1,13 +1,3 @@
-/*
- * The sign-up monitor (docs/design/signup-desktop.dc.html, the right-hand <aside>).
- * Colours from src/styles/tokens.css only: the screen is dark in both themes (--screen-*),
- * translucent whites are --screen-text mixed with transparent, red tints mix --red / --red-hi.
- * Timings and keyframes are the drawing's (tl-led, tl-flow, tl-fly, tl-print, tl-shake,
- * tl-flash, tl-sweep, tl-beam, tl-l1..3 of the sign-up drawing differ from the landing's).
- */
-
-/* ---------- glass frame ---------- */
-
 .frame {
   background: linear-gradient(180deg, var(--frame-sheen), transparent 38%), var(--frame);
   box-shadow:
@@ -15,15 +5,11 @@
     var(--shadow-lg),
     0 40px 80px -40px color-mix(in srgb, var(--red) 45%, transparent);
   backdrop-filter: blur(10px) saturate(1.15);
-  /* --tilt-x / --tilt-y / --glare-x are written by the mouse handler (Monitor.tsx) */
   transform: perspective(1400px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform 0.25s ease-out;
 }
 
-/* ---------- the screen ---------- */
-
 .screen {
-  /* screen-only tints without a token of their own */
   --m-red-soft: color-mix(in srgb, var(--red-hi) 80%, var(--screen-text));
   --m-soft-text: color-mix(in srgb, var(--screen-text) 62%, var(--screen-muted));
   --m-caption: color-mix(in srgb, var(--screen-faint) 92%, var(--screen));
@@ -35,7 +21,6 @@
     inset 0 20px 60px color-mix(in srgb, var(--screen) 75%, transparent);
 }
 
-/* red glow top right + scan lines */
 .overlay {
   background:
     radial-gradient(
@@ -50,7 +35,6 @@
     );
 }
 
-/* the glass reflection, following the tilt */
 .glare {
   position: absolute;
   top: -20%;
@@ -74,7 +58,6 @@
   animation: led 1.2s ease-in-out infinite;
 }
 
-/* wrong code: red flash over the whole screen */
 .flash {
   background: radial-gradient(
     circle at 50% 45%,
@@ -87,8 +70,6 @@
 .shake {
   animation: shake 0.45s ease both;
 }
-
-/* ---------- scenes ---------- */
 
 .phoneFocus {
   box-shadow: 0 0 24px color-mix(in srgb, var(--red) 18%, transparent);
@@ -108,7 +89,6 @@
   animation: fly 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
-/* the drawing's sign-up tl-pop starts after .1s (the landing's after .2s) */
 .pop {
   animation: pop 0.45s 0.1s var(--ease-pop) both;
 }
@@ -121,7 +101,6 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--screen-text) 18%, transparent);
 }
 
-/* a privacy row while its field has the focus: red tint + red edge on the start side */
 .rowActive {
   background: color-mix(in srgb, var(--red) 10%, transparent);
   box-shadow: inset 3px 0 0 var(--red-hi);
@@ -155,8 +134,6 @@
   animation: beam 1.6s linear infinite;
 }
 
-/* ---------- system log ---------- */
-
 .sweep {
   background: linear-gradient(
     180deg,
@@ -176,8 +153,6 @@
 .l3 {
   animation: up 0.3s 0.8s ease both;
 }
-
-/* ---------- keyframes (the sign-up drawing's) ---------- */
 
 @keyframes led {
   0%,
@@ -288,10 +263,6 @@
   }
 }
 
-/* ---------- reduced motion ---------- */
-
-/* No tilt, no moving glare (the global kill-switch in globals.css stops the animations; the
-   flash then stays visible, still, while the wrong code is on screen). */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="on"]) {
     .frame,

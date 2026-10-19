@@ -1,8 +1,3 @@
-"""A world for the saved page tests (build map 8c, Part A): a member, an open store with a few
-products, a second store, a community with a post, and small helpers to save, read the page and
-move things in time (a product's price, its stock, a comment) the way the store and the others do.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -23,14 +18,14 @@ ITEMS = f"{API}/me/saved/items"
 class SavedWorld:
     member: dict[str, str]
     member_id: uuid.UUID
-    other: dict[str, str]  # a second member: never sees the first one's saves
+    other: dict[str, str]
     other_id: uuid.UUID
     shop: Shop
-    robe: Product  # 89 DT, in stock
-    jupe: Product  # 58 DT, in stock
-    panier: Product  # sold out
+    robe: Product
+    jupe: Product
+    panier: Product
     community: Community
-    post: Post  # a discussion by the other member
+    post: Post
 
 
 async def build(session, signup, verified_stores) -> SavedWorld:
@@ -81,9 +76,6 @@ async def build(session, signup, verified_stores) -> SavedWorld:
     return SavedWorld(member, member_id, other, other_id, shop, robe, jupe, panier, community, post)
 
 
-# ---------- the page ----------
-
-
 async def page(api, headers, **params) -> dict:
     r = await api.get(ITEMS, params=params, headers=headers)
     assert r.status_code == 200, r.text
@@ -95,7 +87,6 @@ async def keys(api, headers, **params) -> list[str]:
 
 
 async def item(api, headers, key: str) -> dict:
-    """The one item with this key, from the whole page."""
     found = [i for i in (await page(api, headers, limit=60))["items"] if i["key"] == key]
     assert len(found) == 1, f"{key}: {found}"
     return found[0]
@@ -120,15 +111,11 @@ async def put(api, headers, type_: str, ident, **body):
     return await api.put(f"{ITEMS}/{type_}/{ident}", json=body, headers=headers)
 
 
-# ---------- moving things in time ----------
-
-
 def hours_ago(n: float) -> datetime:
     return datetime.now(UTC) - timedelta(hours=n)
 
 
 async def age_save(session, user_id, target_type: str, target_id, hours: float) -> None:
-    """The save happened `hours` ago (the page measures "since" from the day it was saved)."""
     await session.execute(
         update(Reaction)
         .where(
@@ -143,7 +130,6 @@ async def age_save(session, user_id, target_type: str, target_id, hours: float) 
 
 
 async def set_seen(session, user_id, target_type: str, target_id, hours: float | None) -> None:
-    """The member's last look at it, `hours` ago (None: never)."""
     await session.execute(
         update(SavedDetail)
         .where(
@@ -157,7 +143,6 @@ async def set_seen(session, user_id, target_type: str, target_id, hours: float |
 
 
 async def change_price(session, product: Product, new: str, *, hours: float = 0.0) -> None:
-    """The store changes the price (the price and its history, as the catalogue does)."""
     old = product.price
     product.price = Decimal(new)
     session.add(
@@ -172,7 +157,6 @@ async def change_price(session, product: Product, new: str, *, hours: float = 0.
 
 
 async def set_stock(session, product: Product, stock: int, *, event: str | None, hours=0.0) -> None:
-    """Every cell of the grid holds `stock`; `event` writes sold_out / back_in_stock."""
     from sqlalchemy import select
 
     for cell in await session.scalars(

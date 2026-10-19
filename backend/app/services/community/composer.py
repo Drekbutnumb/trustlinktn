@@ -1,17 +1,3 @@
-"""Help while writing a post (AI, low risk: shown at once, never blocks or decides):
-
-- communities where similar posts live (task `community_suggest`), so a post lands in
-  the right place;
-- similar posts already written, answered ones first (task `similar_question`: "a
-  similar question was already answered").
-
-The local TF-IDF similarity (app.services.ai.internal.similar) answers; each hint set
-goes through the AI router (app.services.ai.router: logged in ai_predictions, counted in
-the dashboard; no teacher call, the user is typing). Only visible posts of active
-communities; posts are content, never people. Without the AI module or with too short
-a text: no hints (engine "rules").
-"""
-
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -21,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.community import Community, Post
 
-SIMILAR_POOL = 20  # similar posts looked at to rank communities
+SIMILAR_POOL = 20
 MIN_TEXT_CHARS = 12
 MODEL = "similarity@tfidf"
 
@@ -29,14 +15,14 @@ MODEL = "similarity@tfidf"
 @dataclass
 class CommunityHint:
     community: Community
-    score: float  # share of the similar posts' similarity found in this community
+    score: float
 
 
 @dataclass
 class ComposerHints:
     communities: list[CommunityHint] = field(default_factory=list)
     similar: list[Post] = field(default_factory=list)
-    engine: str = "rules"  # local = the internal similarity answered; rules = nothing to show
+    engine: str = "rules"
 
 
 async def composer_hints(
@@ -48,7 +34,6 @@ async def composer_hints(
     communities_limit: int = 3,
     similar_limit: int = 5,
 ) -> ComposerHints:
-    """The caller commits (the router logs in the session)."""
     from app.services.ai import internal, router
 
     text = f"{title}\n{body}".strip()

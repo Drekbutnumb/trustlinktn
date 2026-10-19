@@ -1,15 +1,3 @@
-"""Nicknames: the public name of an account (shown in communities, replies...).
-
-Stored lowercase, 3-20 characters from [a-z0-9._], unique. Refused:
-- `nickname_invalid`: wrong length or characters;
-- `nickname_reserved`: a reserved name (settings `nickname_reserved`), exactly or as a
-  prefix, dots and underscores ignored ("ad.min", "admin_tn");
-- `nickname_not_allowed`: a phone number (the display-name rule) or a label word
-  (settings `label_words`), as a word ("scammer_tn") or glued inside ("tunisiascammer"
-  for label words of 5+ letters; shorter ones only as words, "familiar" stays fine);
-- `nickname_taken` (409): someone has it.
-"""
-
 import re
 from collections.abc import Sequence
 
@@ -23,7 +11,7 @@ from app.services.community.present import check_display_name
 from app.services.settings import get_setting
 
 NICKNAME_RE = re.compile(r"^[a-z0-9._]{3,20}$")
-_GLUED_LABEL_MIN = 5  # label words this long are refused even glued to other letters
+_GLUED_LABEL_MIN = 5
 
 
 class NicknameTakenError(AppError):
@@ -42,7 +30,6 @@ def _squash(value: str) -> str:
 def nickname_problem(
     nickname: str, reserved: Sequence[str], label_words: Sequence[str]
 ) -> tuple[str, str] | None:
-    """(code, message) for the first rule the (normalized) nickname breaks, or None."""
     if not NICKNAME_RE.fullmatch(nickname):
         return (
             "nickname_invalid",
@@ -75,7 +62,6 @@ async def is_taken(session: AsyncSession, nickname: str) -> bool:
 
 
 async def check_nickname(session: AsyncSession, raw: str) -> str:
-    """Normalized nickname, or raise the rule's error (422, or 409 nickname_taken)."""
     nickname = normalize_nickname(raw)
     problem = nickname_problem(nickname, *await _rules(session))
     if problem:
@@ -86,7 +72,6 @@ async def check_nickname(session: AsyncSession, raw: str) -> str:
 
 
 async def availability(session: AsyncSession, raw: str) -> str | None:
-    """None if the nickname can be taken now, else the reason code."""
     nickname = normalize_nickname(raw)
     problem = nickname_problem(nickname, *await _rules(session))
     if problem:

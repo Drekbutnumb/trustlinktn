@@ -1,5 +1,3 @@
-"""Shapes of a store's own settings (build map ACC-8, section 8b-2; drawing `settings-desktop`)."""
-
 import uuid
 from datetime import date, datetime
 from typing import Literal

@@ -7,8 +7,6 @@ import { cn } from "@/lib/utils";
 
 import { dayParts, progressOf, STEPS, type OrderLike } from "../rules";
 
-/** One moment of an order, the same way everywhere on its page: "jeu. 15/10" and "19:35" (the
- * app's time zone, the page's language). */
 export function useStamp() {
   const format = useFormatter();
   return (iso: string) => {
@@ -20,11 +18,9 @@ export function useStamp() {
   };
 }
 
-/** The icon of a step not reached yet (drawing orders-desktop: the parcel, the seal, the truck, home). */
 const STEP_ICONS: IconName[] = ["orders", "verify", "orders", "truck", "home"];
 const KEY = ["pending_confirmation", "confirmed", "shipped", "delivered", "received"];
 
-/** The five steps of the route line (solid = done, the current one in red, dots = left). */
 export function RouteLine({
   order,
   times,
@@ -32,11 +28,8 @@ export function RouteLine({
   due,
 }: {
   order: OrderLike;
-  /** When each step happened (status → ISO), when known. */
   times?: Record<string, string | null | undefined>;
-  /** The one-order page: bigger nodes with their icons, the full times, the moving dashes. */
   big?: boolean;
-  /** The expected day (ISO date), written under the last step while it is not reached. */
   due?: string | null;
 }) {
   const t = useTranslations("orders.steps");
@@ -95,8 +88,6 @@ export function RouteLine({
   );
 }
 
-/** The route of the one-order page (drawing orders-desktop): a dashed line for what is left, a solid
- * one for what is done, moving dashes where the parcel is; each node with its icon, its time under. */
 function BigRoute({
   order,
   times,
@@ -183,7 +174,6 @@ function BigRoute({
             >
               {t(s)}
             </span>
-            {/* the day and the time on two lines: side by side, five steps' dates ran together */}
             <span className="min-h-[14px] font-mono text-[10.5px] leading-[1.3] text-faint">
               {typeof when === "string" ? (
                 when
@@ -201,7 +191,6 @@ function BigRoute({
   );
 }
 
-/** The big day on the parcel label ("LIVRÉ ? 01 JEU. oct."). */
 export function DayStub({
   iso,
   label,
@@ -210,9 +199,7 @@ export function DayStub({
 }: {
   iso: string | null | undefined;
   label: string;
-  /** The one-order page: the big day beside the dashed tear line. */
   big?: boolean;
-  /** The kicker's colour (drawing: red while the parcel moves, amber to answer, faint after). */
   tone?: "warn" | "red" | "faint";
 }) {
   const format = useFormatter();

@@ -1,10 +1,3 @@
-"""The account's security (ACC-3 password, ACC-6 devices and the alert on a new sign-in).
-
-Hard rules under test: a password is argon2id and follows the sign-up's strength rules; changing it
-needs the current one and signs the other devices out at once (their access AND refresh tokens);
-a device is named by browser and system, never by address or token; the alert fires only for a
-device never seen on an account that has another one, and only while it is on."""
-
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -41,7 +34,6 @@ async def change_password(api, headers, current, new=NEW_PASSWORD):
 
 
 async def status_of(api, body: dict) -> int:
-    """What this sign-in's access token gets from an endpoint that needs a signed-in account."""
     return (await api.get(f"{API}/settings", headers=bearer(body))).status_code
 
 
@@ -56,9 +48,6 @@ async def alerts_of(session, user_id) -> list[Notification]:
         .order_by(Notification.created_at)
     )
     return list(rows)
-
-
-# ---------- password ----------
 
 
 async def test_a_new_password_replaces_the_old_one_argon2id(api, sms, session):
@@ -100,7 +89,7 @@ async def test_the_new_password_follows_the_signup_rules(api, sms):
         "short1": "password_too_short",
         "123456789": "password_too_common",
         a.nickname + "-xyz-2026": "password_contains_personal",
-        "my-22300400-pass": "password_contains_personal",  # the phone's digits
+        "my-22300400-pass": "password_contains_personal",
         "x" * 129: "password_too_long",
         SIGNUP_PASSWORD: "password_unchanged",
     }
@@ -109,7 +98,7 @@ async def test_the_new_password_follows_the_signup_rules(api, sms):
         assert r.status_code == 422, (new, r.text)
         assert code(r) == expected, new
     ok = await api.post(f"{AUTH}/login", json={"identifier": PHONE, "password": SIGNUP_PASSWORD})
-    assert ok.status_code == 200  # nothing was written
+    assert ok.status_code == 200
 
 
 async def test_the_other_devices_are_signed_out_and_this_one_stays(api, sms):
@@ -118,17 +107,17 @@ async def test_the_other_devices_are_signed_out_and_this_one_stays(api, sms):
     tablet = await sign_in_again(api, a, device="tablet")
     r = await change_password(api, a.headers, SIGNUP_PASSWORD)
     assert r.status_code == 200 and r.json()["other_sessions_revoked"] == 2
-    assert await status_of(api, a.body) == 200  # this one stays
+    assert await status_of(api, a.body) == 200
     for other in (phone, tablet):
-        assert await status_of(api, other) == 401  # the access token dies now
-        assert (await refresh(api, other)).status_code == 401  # and so does the refresh token
+        assert await status_of(api, other) == 401
+        assert (await refresh(api, other)).status_code == 401
     assert len((await sessions_of(api, a.headers))["items"]) == 1
 
 
 async def test_an_access_token_from_before_a_refresh_is_signed_out_too(api, sms):
     a = await make_account(api, sms)
     phone = await sign_in_again(api, a, device="phone")
-    r = await refresh(api, phone)  # the token rotates: the first access token is from an old row
+    r = await refresh(api, phone)
     assert r.status_code == 200
     rotated = r.json()
     assert await status_of(api, phone) == 200 and await status_of(api, rotated) == 200
@@ -157,7 +146,7 @@ async def test_guessing_the_current_password_is_limited(api, sms, session):
     await session.commit()
     for _ in range(3):
         assert (await change_password(api, a.headers, "guess-number-1")).status_code == 400
-    r = await change_password(api, a.headers, SIGNUP_PASSWORD)  # even the right one waits
+    r = await change_password(api, a.headers, SIGNUP_PASSWORD)
     assert r.status_code == 429 and code(r) == "rate_limited"
     assert r.json()["error"]["retry_after_seconds"] > 0
 
@@ -165,9 +154,6 @@ async def test_guessing_the_current_password_is_limited(api, sms, session):
 async def test_a_password_change_needs_a_signed_in_account(api):
     r = await api.post(f"{API}/password", json={"current": "x", "new": NEW_PASSWORD})
     assert r.status_code == 401
-
-
-# ---------- the devices ----------
 
 
 async def test_the_list_names_each_device_and_marks_the_one_in_use(api, sms):
@@ -179,13 +165,13 @@ async def test_the_list_names_each_device_and_marks_the_one_in_use(api, sms):
     assert len(items) == 2
     assert all(set(i) == ITEM_KEYS for i in items)
     assert all(set(i["device"]) == {"platform", "browser", "system"} for i in items)
-    here, other = items  # the device making the request comes first
+    here, other = items
     assert here["current"] is True and other["current"] is False
     assert here["device"] == {"platform": "web", "browser": "Chrome", "system": "Android"}
     assert other["device"] == {"platform": "web", "browser": "Chrome", "system": "Windows"}
     assert here["id"] != other["id"]
 
-    out = await sessions_of(api, a.headers)  # from the laptop
+    out = await sessions_of(api, a.headers)
     assert [i["current"] for i in out["items"]] == [True, False]
     assert out["items"][0]["device"]["system"] == "Windows"
 
@@ -217,7 +203,7 @@ async def test_the_dates_say_when_the_device_came_and_when_it_was_last_used(api,
     assert abs(datetime.fromisoformat(item["first_seen"]) - long_ago) < timedelta(minutes=1)
     assert abs(datetime.fromisoformat(item["last_used_at"]) - long_ago) < timedelta(minutes=1)
 
-    assert (await refresh(api, phone)).status_code == 200  # used again: its token rotates now
+    assert (await refresh(api, phone)).status_code == 200
     item = phone_item((await sessions_of(api, a.headers))["items"])
     assert abs(datetime.fromisoformat(item["first_seen"]) - long_ago) < timedelta(minutes=1)
     assert datetime.now(UTC) - datetime.fromisoformat(item["last_used_at"]) < timedelta(minutes=1)
@@ -229,7 +215,6 @@ async def test_a_sign_in_without_a_device_key_is_named_by_the_request_agent_when
     out = await sessions_of(api, bearer(nameless), agent=FIREFOX_WINDOWS)
     here = next(i for i in out["items"] if i["current"])
     assert here["device"] == {"platform": "web", "browser": "Firefox", "system": "Windows"}
-    # seen from the laptop, the nameless one is a device the account cannot describe
     other = next(i for i in (await sessions_of(api, a.headers))["items"] if not i["current"])
     assert other["device"] == {"platform": "other", "browser": None, "system": None}
 
@@ -241,9 +226,8 @@ async def test_the_sign_in_keeps_one_id_while_its_refresh_token_rotates(api, sms
     phone_id = next(i["id"] for i in before if not i["current"])
     rotated = (await refresh(api, phone)).json()
     after = (await sessions_of(api, bearer(rotated)))["items"]
-    assert len(after) == 2  # one sign-in is one row, not one per token
+    assert len(after) == 2
     assert next(i["id"] for i in after if i["current"]) == phone_id
-    # the access token from before the refresh still belongs to the same sign-in
     old = (await sessions_of(api, bearer(phone)))["items"]
     assert next(i["id"] for i in old if i["current"]) == phone_id
 
@@ -264,7 +248,7 @@ async def test_signed_out_and_expired_sign_ins_are_not_listed(api, sms, session)
     )
     await session.commit()
     items = (await sessions_of(api, a.headers))["items"]
-    assert len(items) == 1 and items[0]["current"] is True  # only the laptop is left
+    assert len(items) == 1 and items[0]["current"] is True
 
 
 async def test_each_account_lists_only_its_own_devices(api, sms):
@@ -284,11 +268,11 @@ async def test_one_device_is_signed_out_at_once(api, sms):
     assert await status_of(api, phone) == 200
     r = await api.delete(f"{API}/sessions/{phone_id}", headers=a.headers)
     assert r.status_code == 204 and r.content == b""
-    assert await status_of(api, phone) == 401  # the access token stops now
-    assert (await refresh(api, phone)).status_code == 401  # and no new one can be made
+    assert await status_of(api, phone) == 401
+    assert (await refresh(api, phone)).status_code == 401
     items = (await sessions_of(api, a.headers))["items"]
     assert len(items) == 1 and items[0]["current"] is True
-    assert await status_of(api, a.body) == 200  # the laptop is untouched
+    assert await status_of(api, a.body) == 200
 
 
 async def test_a_device_whose_token_rotated_is_signed_out_whole(api, sms):
@@ -299,7 +283,7 @@ async def test_a_device_whose_token_rotated_is_signed_out_whole(api, sms):
         i["id"] for i in (await sessions_of(api, a.headers))["items"] if not i["current"]
     )
     assert (await api.delete(f"{API}/sessions/{phone_id}", headers=a.headers)).status_code == 204
-    for body in (phone, rotated):  # the token before the rotation and the one after
+    for body in (phone, rotated):
         assert await status_of(api, body) == 401
     assert (await refresh(api, rotated)).status_code == 401
 
@@ -319,7 +303,7 @@ async def test_an_unknown_foreign_or_ended_device_is_a_404(api, sms):
     foreign = (await sessions_of(api, b.headers))["items"][0]["id"]
     r = await api.delete(f"{API}/sessions/{foreign}", headers=a.headers)
     assert r.status_code == 404 and code(r) == "session_not_found"
-    assert await status_of(api, b.body) == 200  # not touched
+    assert await status_of(api, b.body) == 200
     r = await api.delete(f"{API}/sessions/{uuid.uuid4()}", headers=a.headers)
     assert r.status_code == 404 and code(r) == "session_not_found"
     r = await api.delete(f"{API}/sessions/not-an-id", headers=a.headers)
@@ -328,7 +312,7 @@ async def test_an_unknown_foreign_or_ended_device_is_a_404(api, sms):
         i["id"] for i in (await sessions_of(api, a.headers))["items"] if not i["current"]
     )
     assert (await api.delete(f"{API}/sessions/{phone_id}", headers=a.headers)).status_code == 204
-    r = await api.delete(f"{API}/sessions/{phone_id}", headers=a.headers)  # already out
+    r = await api.delete(f"{API}/sessions/{phone_id}", headers=a.headers)
     assert r.status_code == 404 and code(r) == "session_not_found"
     assert await status_of(api, phone) == 401
 
@@ -346,7 +330,7 @@ async def test_every_other_device_is_signed_out_and_this_one_stays(api, sms):
     items = (await sessions_of(api, a.headers))["items"]
     assert len(items) == 1 and items[0]["current"] is True
     r = await api.post(f"{API}/sessions/revoke-others", headers=a.headers)
-    assert r.json() == {"revoked": 0}  # nothing left to sign out
+    assert r.json() == {"revoked": 0}
 
 
 async def test_signing_the_others_out_never_touches_another_account(api, sms):
@@ -377,13 +361,10 @@ async def test_a_suspended_account_can_still_sign_its_devices_out(api, sms, sess
     assert await status_of(api, phone) == 401
 
 
-# ---------- the alert on a new sign-in ----------
-
-
 async def test_the_alert_is_on_until_she_turns_it_off(api, sms, session):
     a = await make_account(api, sms)
     user = await session.get_one(User, a.user_id)
-    assert await alert_enabled(session, user) is True  # nothing chosen: the default
+    assert await alert_enabled(session, user) is True
     r = await api.put(f"{API}/security", json={"alert_new_sign_in": False}, headers=a.headers)
     assert r.status_code == 200 and r.json() == {"alert_new_sign_in": False}
     assert (await sessions_of(api, a.headers))["alert_new_sign_in"] is False
@@ -416,8 +397,8 @@ async def test_the_default_is_a_setting_until_she_chooses(api, sms, session):
     await api.put(f"{API}/security", json={"alert_new_sign_in": True}, headers=b.headers)
     session.add(Setting(key="security_alert_new_sign_in_default", value=False))
     await session.commit()
-    assert (await settings_of(api, a.headers))["protection"]["alert"] is False  # the default
-    assert (await settings_of(api, b.headers))["protection"]["alert"] is True  # her choice wins
+    assert (await settings_of(api, a.headers))["protection"]["alert"] is False
+    assert (await settings_of(api, b.headers))["protection"]["alert"] is True
 
 
 async def test_the_choice_must_be_a_yes_or_a_no(api, sms):
@@ -429,21 +410,21 @@ async def test_the_choice_must_be_a_yes_or_a_no(api, sms):
 
 async def test_a_device_never_seen_tells_her(api, sms, session):
     a = await make_account(api, sms)
-    assert await alerts_of(session, a.user_id) == []  # the sign-up's own device: nothing to tell
+    assert await alerts_of(session, a.user_id) == []
     await sign_in_again(api, a, device="phone", agent=CHROME_ANDROID)
     rows = await alerts_of(session, a.user_id)
     assert len(rows) == 1
     assert rows[0].payload == {
         "device": {"platform": "web", "browser": "Chrome", "system": "Android"}
     }
-    assert rows[0].read_at is None  # in the bell
+    assert rows[0].read_at is None
 
 
 async def test_it_tells_once_per_device_not_at_every_sign_in(api, sms, session):
     a = await make_account(api, sms)
     await sign_in_again(api, a, device="phone")
-    await sign_in_again(api, a, device="phone")  # the same device again
-    await sign_in_again(api, a, device="laptop")  # the device she signed up on
+    await sign_in_again(api, a, device="phone")
+    await sign_in_again(api, a, device="laptop")
     assert len(await alerts_of(session, a.user_id)) == 1
     await sign_in_again(api, a, device="tablet", agent=FIREFOX_WINDOWS)
     rows = await alerts_of(session, a.user_id)
@@ -457,7 +438,7 @@ async def test_it_tells_once_per_device_not_at_every_sign_in(api, sms, session):
 
 async def test_a_sign_in_that_cannot_be_recognised_does_not_alert(api, sms, session):
     a = await make_account(api, sms)
-    await sign_in_again(api, a, device=None)  # no device key: nothing to recognise it by
+    await sign_in_again(api, a, device=None)
     assert await alerts_of(session, a.user_id) == []
 
 
@@ -468,13 +449,12 @@ async def test_it_stays_quiet_while_it_is_off(api, sms, session):
     assert await alerts_of(session, a.user_id) == []
     await api.put(f"{API}/security", json={"alert_new_sign_in": True}, headers=a.headers)
     await sign_in_again(api, a, device="tablet")
-    assert len(await alerts_of(session, a.user_id)) == 1  # on again: told for the next one
+    assert len(await alerts_of(session, a.user_id)) == 1
 
 
 async def test_an_account_whose_first_device_is_new_is_not_alerted(api, sms, session):
-    """A device key is per account: the same key on a second account is that account's first."""
     a = await make_account(api, sms)
-    b = await make_account(api, sms, SECOND_PHONE)  # the same `laptop` key as a
+    b = await make_account(api, sms, SECOND_PHONE)
     assert await alerts_of(session, a.user_id) == [] and await alerts_of(session, b.user_id) == []
 
 

@@ -6,22 +6,15 @@ import { toApiError, type ApiError } from "@/lib/api";
 
 import { shortcutFor, type KeyAction, type Part } from "./data";
 
-/** A queue the API returns whole (no cursor): its rows, its error, when it was loaded. */
 export interface Queue<T> {
   rows: T[] | null;
   error: ApiError | null;
   loading: boolean;
-  /** `Date.now()` of the last answer: ages are counted from it. */
   at: number;
   reload: () => void;
-  /** Takes a decided row out at once (the API confirmed it), before the reload answers. */
   drop: (test: (row: T) => boolean) => void;
 }
 
-/**
- * Loads a list once, again on `reload()`. The answer carries the round it answers, so "loading"
- * is derived (no state set inside the effect) and a late answer never replaces a newer one.
- */
 export function useQueue<T>(
   fetchAll: (signal: AbortSignal) => Promise<T[]>,
   enabled = true,
@@ -72,7 +65,6 @@ export function useQueue<T>(
   };
 }
 
-/** Typing in a field, a modifier held, or a dialog open: the queue keys stay quiet. */
 function ignored(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return true;
   const el = e.target as HTMLElement | null;
@@ -80,13 +72,11 @@ function ignored(e: KeyboardEvent): boolean {
     const tag = el.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable)
       return true;
-    // Enter on a focused button or link keeps its own meaning
     if (e.key === "Enter" && (tag === "BUTTON" || tag === "A")) return true;
   }
   return !!document.querySelector('[aria-modal="true"]');
 }
 
-/** The section's keys (listed in data.ts `SHORTCUTS`): one handler per action. */
 export function useQueueKeys(part: Part, handlers: Partial<Record<KeyAction, () => void>>): void {
   const ref = useRef(handlers);
   useEffect(() => {

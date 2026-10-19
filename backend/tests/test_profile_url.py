@@ -19,13 +19,12 @@ def parse(url) -> ParsedProfile:
         "https://www.facebook.com/100012345678",
         "https://www.facebook.com/marketplace/profile/100012345678/",
         "https://web.facebook.com/marketplace/profile/100012345678/?ref=share",
-        # Pages/profiles without a username: /p/<Name>-<id>/ and legacy forms.
         "https://www.facebook.com/p/Chic-Store-100012345678/",
         "https://www.facebook.com/p/Chic-Store-100012345678/?ref=share",
         "https://www.facebook.com/pages/category/Clothing-Store/Chic-Store-100012345678/",
         "https://www.facebook.com/pages/Chic-Store/100012345678",
         "https://www.facebook.com/Chic-Store-100012345678/",
-        "https://www.facebook.com/profile.php?id=١٠٠٠١٢٣٤٥٦٧٨",  # Arabic-Indic digits
+        "https://www.facebook.com/profile.php?id=١٠٠٠١٢٣٤٥٦٧٨",
     ],
 )
 def test_facebook_internal_id(url):
@@ -48,7 +47,6 @@ def test_facebook_p_links_of_different_stores_never_share_a_key():
         "https://web.facebook.com/myshop.tn/?ref=page",
         "http://m.facebook.com/MYSHOP.TN/",
         "fb.com/myshop.tn",
-        # Facebook ignores dots in usernames: same page.
         "https://www.facebook.com/myshoptn",
         "https://www.facebook.com/my.shop.tn",
         "https://www.facebook.com/pg/myshop.tn/posts/",
@@ -86,7 +84,7 @@ def test_instagram_keeps_dots_in_key():
         "https://www.facebook.com/friends",
         "https://www.facebook.com/gaming/abc",
         "https://www.facebook.com/notifications",
-        "https://www.facebook.com/abc",  # shorter than Facebook's 5-character minimum
+        "https://www.facebook.com/abc",
         "https://www.facebook.com/share/",
         "https://www.instagram.com/p/Cxyz123/",
         "https://www.instagram.com/reel/abc/",
@@ -99,7 +97,7 @@ def test_instagram_keeps_dots_in_key():
         "https://www.tayara.tn/ads/c/Immobilier",
         "https://www.tayara.tn/item/no-id-here/",
         "https://example.com/shop",
-        "[abc",  # urlsplit raises ValueError on this
+        "[abc",
         "http://[::1",
     ],
 )

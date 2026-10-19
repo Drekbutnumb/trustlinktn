@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * The sign-in page's own minimal frame (the site header is hidden on this page): logo + flag
- * (home), a thin divider and "← Retour" top left; the language pill and the theme button top
- * right. Positioned as drawn from md up; a plain row on phones (the mark alone, "Retour" as an
- * icon), so nothing scrolls sideways at 375px.
- */
 import { useTranslations } from "next-intl";
 
 import { Logo, LogoMark, type CSSVarStyle } from "@/components/brand";
@@ -18,11 +12,9 @@ import { cn, focusRing } from "@/lib/utils";
 
 import styles from "../../signin.module.css";
 
-/** Drawing: wordmark 21px on this page (the header's is 22px). */
 const LOGO_VARS: CSSVarStyle = { "--tl-logo-fs": "21px" };
 
 export interface TopBarProps {
-  /** Where "Retour" goes: the `?next=` path, else the home page. */
   backHref: string;
 }
 
@@ -40,8 +32,6 @@ export function TopBar({ backHref }: TopBarProps) {
           <span className="hidden sm:flex">
             <Logo size="md" flagLabel={t("flag")} className={styles.logo} style={LOGO_VARS} />
           </span>
-          {/* A wrapper carries the breakpoint: the brand module's own `display` wins over a
-              utility put on the mark itself. */}
           <span className="flex sm:hidden">
             <LogoMark size={32} />
           </span>

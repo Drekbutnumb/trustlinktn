@@ -1,10 +1,3 @@
-/**
- * From a photo, screenshot or video picked on the phone (expo-image-picker), or a file chosen in the
- * phone's files ("Choisir un fichier", expo-document-picker: a PDF, a receipt from the downloads), to
- * what the shared upload helpers take (`UploadSource`: a Blob with a name and a type,
- * frontend/src/lib/api/uploads.ts). Both come out as a `PickedAsset`, so every caller sends them the
- * same way (`toUploadSource`, then `uploadEvidence` / `uploadMedia`).
- */
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 
@@ -25,7 +18,6 @@ const EXT_MIME: Record<string, string> = {
   pdf: "application/pdf",
 };
 
-/** The picked file as a Blob with its name and type (read from the phone's own storage). */
 export async function toUploadSource(asset: PickedAsset): Promise<UploadSource> {
   const name = asset.fileName ?? asset.uri.split("/").pop() ?? "file";
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -36,22 +28,16 @@ export async function toUploadSource(asset: PickedAsset): Promise<UploadSource> 
 }
 
 export interface PickOptions {
-  /** Several files at once (proofs of a claim). */
   multiple?: boolean;
-  /** Photos only, or photos and videos (a video is a proof too, never alone). */
   videos?: boolean;
-  /** Take a photo with the camera instead of choosing one. */
   camera?: boolean;
 }
 
-/** A permission of the phone that the reader refused (the camera, for a photo taken now). */
 export interface PermissionDenied {
   readonly permission: "camera";
-  /** The phone may still ask (Android before "don't ask again"); else only its settings can. */
   readonly canAskAgain: boolean;
 }
 
-/** How a pick ended: files, nothing chosen, or the permission it needs refused. */
 export type PickResult =
   | { readonly status: "picked"; readonly assets: PickedAsset[] }
   | { readonly status: "cancelled" }
@@ -59,11 +45,6 @@ export type PickResult =
 
 const deniedListeners = new Set<(denied: PermissionDenied) => void>();
 
-/**
- * Hears every refused permission of `pickFiles()` (the app frame's notice, mounted once in
- * app/_layout.tsx, says it with a way to the phone's settings, so no caller has to). Returns the
- * function that stops listening.
- */
 export function onPermissionDenied(listener: (denied: PermissionDenied) => void): () => void {
   deniedListeners.add(listener);
   return () => {
@@ -71,7 +52,6 @@ export function onPermissionDenied(listener: (denied: PermissionDenied) => void)
   };
 }
 
-/** Pick screenshots / photos (or take one), asking the permission it needs; says how it ended. */
 export async function pickFilesResult(options: PickOptions = {}): Promise<PickResult> {
   const mediaTypes: ImagePicker.MediaType[] = options.videos ? ["images", "videos"] : ["images"];
   if (options.camera) {
@@ -97,10 +77,6 @@ function picked(r: ImagePicker.ImagePickerResult): PickResult {
     : { status: "picked", assets: r.assets };
 }
 
-/**
- * Pick screenshots / photos (or take one): asks the permission it needs; `[]` when cancelled or
- * refused. A refusal is never silent: the frame's notice tells it (`onPermissionDenied`).
- */
 export async function pickFiles(options: PickOptions = {}): Promise<PickedAsset[]> {
   const result = await pickFilesResult(options);
   if (result.status === "denied") {
@@ -113,15 +89,6 @@ export async function pickFiles(options: PickOptions = {}): Promise<PickedAsset[
   return result.status === "picked" ? result.assets : [];
 }
 
-/* ------------------------------------------------------------------ "Choisir un fichier" */
-
-/**
- * The mime types of a place's `accept` list, for the phone's file picker: the website's own list
- * for that place (`EVIDENCE_ACCEPT`, `RECEIPT_ACCEPT`, the reply's `file_mimes`...). Extensions
- * (".heic") are left out (the phone filters by type), duplicates and blanks too.
- *
- * `"image/jpeg,.heic,application/pdf"` -> `["image/jpeg", "application/pdf"]`
- */
 export function documentTypes(accept: string | readonly string[]): string[] {
   const list = typeof accept === "string" ? accept.split(",") : accept;
   const out: string[] = [];
@@ -133,7 +100,6 @@ export function documentTypes(accept: string | readonly string[]): string[] {
   return out;
 }
 
-/** Whether `mime` is one of `types` (`image/*` takes any image). An empty mime never is. */
 export function acceptsMime(types: readonly string[], mime: string | null | undefined): boolean {
   const m = (mime ?? "").toLowerCase().trim();
   if (!m) return false;
@@ -145,7 +111,6 @@ export function acceptsMime(types: readonly string[], mime: string | null | unde
   });
 }
 
-/** A file's type: the one the phone gave, else a guess from its name's extension. */
 function mimeOfFile(name: string, given: string | null | undefined): string {
   const own = (given ?? "").toLowerCase().trim();
   if (own && own !== "application/octet-stream") return own;
@@ -153,17 +118,11 @@ function mimeOfFile(name: string, given: string | null | undefined): string {
   return EXT_MIME[ext] ?? own;
 }
 
-/** What the file picker gives for one file (`DocumentPickerAsset`; a test builds its own). */
 export type ChosenDocument = Pick<
   DocumentPicker.DocumentPickerAsset,
   "uri" | "name" | "mimeType" | "size" | "file"
 >;
 
-/**
- * A file chosen in the phone's files, in the shape of a picked photo: `toUploadSource` and every
- * caller take both. A picture keeps `type: "image"` (a video `"video"`); a PDF has no picture
- * (`isDocumentAsset`), so lists show it as a file, never as an image. No width / height (0).
- */
 export function fromDocument(doc: ChosenDocument): PickedAsset {
   const name = doc.name || doc.uri.split("/").pop() || "file";
   const mime = mimeOfFile(name, doc.mimeType);
@@ -179,7 +138,6 @@ export function fromDocument(doc: ChosenDocument): PickedAsset {
   };
 }
 
-/** A picked file that is neither a picture nor a video (a PDF): shown by its name, not drawn. */
 export function isDocumentAsset(
   asset: Pick<PickedAsset, "uri" | "fileName" | "mimeType">,
 ): boolean {
@@ -189,29 +147,16 @@ export function isDocumentAsset(
 }
 
 export interface DocumentPickOptions {
-  /**
-   * The place's accepted types (the website's `accept` list or mime types, `image/*` too): the
-   * picker shows those. Some apps (a cloud drive) ignore the filter, so the caller still checks the
-   * file with the place's own rule (`checkEvidenceFile`, `acceptsMime`) and says why it is refused.
-   */
   types: string | readonly string[];
-  /** Several files at once (the proofs of a claim). */
   multiple?: boolean;
 }
 
-/**
- * "Choisir un fichier": files from the phone's storage (Files, Downloads, a drive), next to the
- * photos of `pickFiles`. Needs no permission; `[]` when cancelled. Works in Expo Go and in the
- * browser preview (a file input) too. The file is copied into the app's cache first, so the upload
- * reads it at once.
- */
 export async function pickDocuments(options: DocumentPickOptions): Promise<PickedAsset[]> {
   const types = documentTypes(options.types);
   const r = await DocumentPicker.getDocumentAsync({
     type: types.length > 0 ? types : "*/*",
     multiple: options.multiple ?? false,
     copyToCacheDirectory: true,
-    // the browser preview: the file itself is enough (no base64 copy of it in memory)
     base64: false,
   });
   if (r.canceled || !r.assets?.length) return [];

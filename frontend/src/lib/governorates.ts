@@ -1,9 +1,3 @@
-/**
- * The 24 governorates in the seven groups the drawings use (Livraison, the product's delivery, "Livré
- * à"). The names come from the API (`GET /reference/stores` governorates, labels fr / ar / en); this
- * only orders them. A code the list doesn't know goes to the last group, so a new row is never lost.
- */
-
 export const GOVERNORATE_GROUPS = [
   { key: "grandTunis", codes: ["tunis", "ariana", "ben_arous", "manouba"] },
   { key: "northEast", codes: ["nabeul", "zaghouan", "bizerte"] },
@@ -16,7 +10,6 @@ export const GOVERNORATE_GROUPS = [
 
 export type GovernorateGroup = (typeof GOVERNORATE_GROUPS)[number]["key"];
 
-/** Codes in group order; unknown codes keep their order at the end of the last group. */
 export function groupGovernorates<T extends { code: string }>(
   rows: T[],
 ): { key: GovernorateGroup; rows: T[] }[] {

@@ -1,11 +1,3 @@
-/**
- * The guide's windows on the phone (the website's dialogs become sheets): the page dims, the sheet
- * rises from the bottom with its kicker, title, text and content, and the buttons stacked at the
- * bottom (the main one first). A press beside the sheet does nothing and it cannot be dragged
- * away (a decision, with its buttons, as on the website); the phone's back button (Escape in the
- * browser build) is the window's "Plus tard". It opens and closes as every window of the app (the
- * kit's `Window`), keeping its words while it goes.
- */
 import { useEffect, type ReactNode } from "react";
 import { AccessibilityInfo, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,13 +10,11 @@ import { GuideKicker } from "./parts";
 
 export interface GuideSheetProps {
   open: boolean;
-  /** The phone's back button / Escape. */
   onEscape: () => void;
   kicker: ReactNode;
   title: string;
   text: string;
   children?: ReactNode;
-  /** The buttons, stacked (the main one first). */
   footer: ReactNode;
   testID?: string;
 }
@@ -43,7 +33,6 @@ export function GuideSheet({
   const { rtl } = useAppLocale();
   const insets = useSafeAreaInsets();
 
-  // the title is announced when the window opens, not when its words change
   useEffect(() => {
     if (open) AccessibilityInfo.announceForAccessibility(title);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +59,6 @@ export function GuideSheet({
         paddingBottom: insets.bottom + 12,
       }}
     >
-      {/* the website's thin highlight on the top edge, and the sheet's handle */}
       <View
         style={{
           position: "absolute",

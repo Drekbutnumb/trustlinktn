@@ -1,8 +1,3 @@
-"""Marché orders to test against (the buyer's side, section 7a): a verified open store with a
-product, buyers, and helpers that write the rows an order leaves behind (a finished order that frees
-a new account, a missed delivery). People and stores are invented.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -25,7 +20,6 @@ DELIVERY = {
 
 
 def order_body(shop, product, options=None, quantity=1, **delivery) -> dict:
-    """A request to place an order for one product of the shop (a complete choice by default)."""
     return {
         "store_profile_id": str(shop.profile.id),
         "lines": [
@@ -53,8 +47,6 @@ async def _phone_identifier(session, user_id: uuid.UUID) -> uuid.UUID:
 
 
 async def unlock(session, user_id: uuid.UUID, store) -> Order:
-    """A finished order of the account (the buyer said received): it may now have several open
-    orders. `store` is any shop with a profile and a user id."""
     order = Order(
         reference=f"ORD-{uuid.uuid4().hex[:6].upper()}",
         store_profile_id=store.profile.id,
@@ -78,7 +70,6 @@ async def unlock(session, user_id: uuid.UUID, store) -> Order:
 async def missed_order(
     session, user_id: uuid.UUID, store, status: str = "returned", contested: bool = False
 ) -> Order:
-    """An order of the account that came back (returned, refused, not picked up)."""
     now = datetime.now(UTC)
     order = Order(
         reference=f"ORD-{uuid.uuid4().hex[:6].upper()}",

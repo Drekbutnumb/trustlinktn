@@ -24,42 +24,26 @@ import type {
   Translation,
 } from "../types";
 
-/** The thread card's "⋯" menu (drawing: copy the link, a visible personal detail, how we verify). */
 export interface ThreadMenu {
-  /** The link "Copier le lien" copies (null: not offered). */
   copyUrl: string | null;
-  /** "Signaler une info personnelle visible" (null: not offered, e.g. a private claim). */
   onReportPersonal: (() => void) | null;
 }
 
 export interface ThreadProps {
   view: ThreadView;
-  /** A party looks at the public (masked) version. */
   asPublic: boolean;
   onOpenProof: (proof: Proof) => void;
   onAnswerProposal: ((accept: boolean) => void) | null;
-  /** "Traduire" an entry (null when the AI module is off: not offered). */
   onTranslate: ((entry: Entry) => Promise<Translation | null>) | null;
   menu?: ThreadMenu;
-  /** "Signaler la société de livraison" under the claim (null: not offered). */
   deliveryHref?: string | null;
-  /** The composer, the last block of the thread (null when the reader can't write). */
   composer: ReactNode;
-  /** The block that closes the thread (null while it is open). */
   ending: ReactNode;
-  /** The card's footer line (status, fact, case number). */
   footer: ReactNode;
 }
 
-/** The side's colour (a token). */
 const SIDE_TONE = { buyer: "var(--buyer)", seller: "var(--seller)" } as const;
 
-/**
- * The thread (drawing "the thread"): the reported store, who is who on the line, then every block
- * in order on one line — the parts' rules (VÉRIFICATION, TOUR n, ISSUE), the small system lines,
- * the two parties' entries with their proofs (P1, P2…), the proposals — then the reader's composer
- * and the ending.
- */
 export function Thread(props: ThreadProps) {
   const { view, asPublic } = props;
   const t = useTranslations("dispute.thread");
@@ -172,7 +156,7 @@ export function Thread(props: ThreadProps) {
               {...menu.props}
               role="menu"
               className={cn(
-                "absolute end-0 top-11 z-20 w-[290px] tl-popover tl-origin-top-end rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg backdrop-blur-md",
+                "absolute end-0 top-11 z-20 w-[290px] tl-popover rounded-tile border border-line-hi bg-pop p-1.5 shadow-lg backdrop-blur-md tl-origin-top-end",
               )}
             >
               {copyUrl ? (
@@ -325,7 +309,6 @@ function MenuItem({
   );
 }
 
-/** The thread's rail: the avatar (or icon) and the line under it, in the speaker's colour. */
 function Rail({
   children,
   line,
@@ -349,7 +332,6 @@ function Rail({
   );
 }
 
-/** A labelled line between the parts of the dispute (VÉRIFICATION, TOUR n, ISSUE). */
 function RuleLine({ label, turn }: { label: "check" | "turn" | "end"; turn?: number }) {
   const t = useTranslations("dispute.thread.rule");
   const note =
@@ -384,13 +366,11 @@ const SYSTEM_TONE: Record<
   neutral: { color: "var(--muted)", icon: "info" },
 };
 
-/** The public state a published line shows as its tag (drawing: "Revue finale"). */
 const SYSTEM_TAG: Partial<Record<string, PublicState>> = {
   publishedUnverified: "unverified",
   publishedFinal: "final_review",
 };
 
-/** A compact node's head (drawing `sys`): who in small bold, its tag, its date. */
 function CompactHead({ children }: { children: ReactNode }) {
   return <div className="flex min-h-7 flex-wrap items-center gap-2">{children}</div>;
 }
@@ -399,10 +379,6 @@ function SmallTag({ children }: { children: ReactNode }) {
   return <span className={cn(styles.chip, "h-[21px] text-[11px]")}>{children}</span>;
 }
 
-/**
- * A small system line (drawing `sys`: checks, a publication, a moderator's step, a deadline):
- * smaller than the parties' entries. The automatic checks fold their list behind "n sur n".
- */
 function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
   const t = useTranslations("dispute.system");
   const tb = useTranslations("dispute.band");
@@ -501,19 +477,16 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
   );
 }
 
-/** Whether the thread ends on "waiting for the other side" (drawing `waitNode`), and its TOUR 1. */
 function blocksTail(view: ThreadView, composer: ReactNode): { rule: boolean } | null {
   const turn = view.turn;
   if (composer || view.ending || !turn?.awaited || turn.canWrite) return null;
   if (view.state === "private" || view.status === "unanswered") return null;
-  // The reader's own side is awaited: the composer (or its absence) says it, not a wait line.
   if (view.viewer === "reporter" && turn.awaited === "buyer") return null;
   if (view.viewer === "store" && turn.awaited === "seller") return null;
   if (view.blocks.some((b) => b.type === "proposal" && b.proposal.state === "open")) return null;
   return { rule: !view.blocks.some((b) => b.type === "rule" && b.label === "turn") };
 }
 
-/** The last line while the other side has the turn (drawing `waitNode`). */
 function WaitRow({ view }: { view: ThreadView }) {
   const t = useTranslations("dispute.thread.wait");
   const format = useFormatter();
@@ -561,7 +534,6 @@ function WaitRow({ view }: { view: ThreadView }) {
   );
 }
 
-/** A party's entry: who, the turn, the text (masked spans for the public), the proofs. */
 function EntryRow(props: {
   entry: Entry;
   view: ThreadView;
@@ -575,7 +547,6 @@ function EntryRow(props: {
   const t = useTranslations("dispute");
   const format = useFormatter();
   const tone = SIDE_TONE[entry.side];
-  // "Traduire": read once, then shown or hidden under the original (null = being read)
   const [translation, setTranslation] = useState<Translation | null | undefined>(undefined);
   const [shown, setShown] = useState(false);
   const translate = props.onTranslate;
@@ -665,7 +636,6 @@ function EntryRow(props: {
           ) : null}
         </div>
         {entry.title ? (
-          // the party's words keep their own direction (a French story on the Arabic page, and back)
           <h2
             className="m-0 mt-1 font-display text-[23px] leading-[1.22] font-bold tracking-[-0.02em]"
             dir="auto"
@@ -696,7 +666,6 @@ function EntryRow(props: {
   );
 }
 
-/** An entry read in the reader's language, under the original (never instead of it). */
 function TranslationBox({ translation }: { translation: Translation | null }) {
   const t = useTranslations("dispute.thread");
   return (
@@ -719,7 +688,6 @@ function TranslationBox({ translation }: { translation: Translation | null }) {
   );
 }
 
-/** The reporter's dated storyline (claims.timeline), read-only: masked for the public. */
 function Storyline({ events }: { events: StoryEvent[] }) {
   const t = useTranslations("dispute.thread.story");
   const format = useFormatter();
@@ -768,7 +736,6 @@ function Storyline({ events }: { events: StoryEvent[] }) {
   );
 }
 
-/** A party of a dispute about a parcel on its way: the delivery company is reported apart. */
 function DeliveryReport({ href }: { href: string }) {
   const t = useTranslations("dispute.thread.delivery");
   return (
@@ -789,7 +756,6 @@ function DeliveryReport({ href }: { href: string }) {
   );
 }
 
-/** The claim's facts row under its title (type, amount, date, case). */
 function ClaimFacts({ view }: { view: ThreadView }) {
   const t = useTranslations("dispute.folded");
   const format = useFormatter();
@@ -798,7 +764,6 @@ function ClaimFacts({ view }: { view: ThreadView }) {
   const amount = view.amount ? `${view.amount} ${view.currency}` : "—";
   const short = (iso: string) =>
     format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
-  // An order placed here tells its own facts (drawing: paid at delivery, ordered, received).
   const facts: [string, string][] = view.order
     ? [
         [view.order.cod ? t("paidAtDelivery") : t("amount"), amount],
@@ -824,7 +789,6 @@ function ClaimFacts({ view }: { view: ThreadView }) {
   );
 }
 
-/** Text with masked spans: a dark bar the public never sees through ("Numéro masqué"). */
 export function Segments({ segments }: { segments: Segment[] }) {
   const t = useTranslations("dispute.mask");
   return (
@@ -846,7 +810,6 @@ export function Segments({ segments }: { segments: Segment[] }) {
   );
 }
 
-/** The entry's proofs in one sunken rail (PREUVES · P1 À P4), each opens the proof viewer. */
 function ProofRail({ proofs, onOpen }: { proofs: Proof[]; onOpen: (proof: Proof) => void }) {
   const t = useTranslations("dispute.proofs");
   const first = proofs[0].number;
@@ -871,7 +834,6 @@ function ProofRail({ proofs, onOpen }: { proofs: Proof[]; onOpen: (proof: Proof)
           >
             <div className="relative h-24 bg-panel2">
               {proof.src && proof.file !== "image" ? (
-                // a PDF or a video: a file to open, never a broken picture
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted">
                   <Icon
                     name={proof.file === "video" ? "image" : "clipboard"}
@@ -918,7 +880,6 @@ function ProofRail({ proofs, onOpen }: { proofs: Proof[]; onOpen: (proof: Proof)
   );
 }
 
-/** A settlement proposal: its own block, the other side accepts or refuses. */
 function ProposalRow(props: {
   proposal: Proposal;
   view: ThreadView;
@@ -995,10 +956,6 @@ function ProposalRow(props: {
   );
 }
 
-/**
- * An outcome's words (outcomes are a lookup table): the database's name in the page's locale,
- * else the page's own word, else "other".
- */
 export function useOutcomeWords(): (code: string) => string {
   const t = useTranslations("dispute.outcome");
   const lookups = useLookupWords();

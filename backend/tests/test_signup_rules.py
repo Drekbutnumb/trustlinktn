@@ -18,24 +18,24 @@ def problem(raw: str) -> str | None:
     ("raw", "code"),
     [
         ("amira.shop", None),
-        ("  Amira_Shop ", None),  # stored lowercase, trimmed
+        ("  Amira_Shop ", None),
         ("sami2024", None),
-        ("liar.no", "nickname_not_allowed"),  # a label word as a word
-        ("familiar", None),  # short label words only as words
+        ("liar.no", "nickname_not_allowed"),
+        ("familiar", None),
         ("ab", "nickname_invalid"),
         ("a" * 21, "nickname_invalid"),
         ("amira shop", "nickname_invalid"),
         ("amira-shop", "nickname_invalid"),
         ("amîra", "nickname_invalid"),
         ("admin", "nickname_reserved"),
-        ("admin_tn", "nickname_reserved"),  # reserved prefix
-        ("ad.min", "nickname_reserved"),  # separators don't dodge it
+        ("admin_tn", "nickname_reserved"),
+        ("ad.min", "nickname_reserved"),
         ("TrustLinkTN", "nickname_reserved"),
         ("support.team", "nickname_reserved"),
-        ("22123456", "nickname_not_allowed"),  # a phone number
+        ("22123456", "nickname_not_allowed"),
         ("amira22123456", "nickname_not_allowed"),
         ("scammer_tn", "nickname_not_allowed"),
-        ("tunisiascammer", "nickname_not_allowed"),  # glued label word
+        ("tunisiascammer", "nickname_not_allowed"),
         ("arnaqueur.tn", "nickname_not_allowed"),
         ("nassab", "nickname_not_allowed"),
     ],

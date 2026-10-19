@@ -30,14 +30,6 @@ import { chip, Empty, list, More, num, SEG, segButton, str, TOOL, type Any } fro
 type ProductsPage = ListPage<Any> & { groups?: Any[] | null; categories?: Any[] };
 const VIEW_KEYS = PRODUCT_VIEWS.map((v) => v.key);
 
-/**
- * "Produits" (drawing store-desktop): search inside the store, categories, "En stock", the neutral
- * sorts, and four ways to show them, the reader's choice kept on this device: Grille (two sizes of
- * cards), Fil (by the month they went online), Liste, Lookbook. The "Catalogue" layout puts the
- * categories and the price bands in a rail. "Voir plus" goes on; the month line stays under the
- * newest first. Its owner sees "Ajouter un produit" and, under each card, who waits for it,
- * "Modifier" and "Publier".
- */
 export function ProductsTab({
   page,
   q,
@@ -67,7 +59,6 @@ export function ProductsTab({
     choiceOf(s, CARD_SIZES, "large"),
   );
   const rail = layout === "catalogue";
-  // "Fil" is the products by the month they went online: newest first, always
   const order: Sort = view === "time" ? "new" : sort;
   const pages = usePages<Any, ProductsPage>(
     (cursor, signal) =>
@@ -388,7 +379,6 @@ function RailButton({
   );
 }
 
-/** Drawing store-desktop, owner view: the first tile adds a product (the product window). */
 function AddTile() {
   const t = useTranslations("store.products");
   return (
@@ -406,11 +396,6 @@ function AddTile() {
   );
 }
 
-/**
- * Under each of the owner's cards (drawing store-desktop, owner view): how many buyers wait for
- * it to come back ("Me prévenir quand il revient": a count, never who), "Modifier" (its product
- * window in Ma boutique) and "Publier" (the store's post, in a category community).
- */
 function OwnerTools({ product }: { product: Any }) {
   const t = useTranslations("store.owner");
   const id = str(product.id);
@@ -452,7 +437,6 @@ function OwnerTools({ product }: { product: Any }) {
   );
 }
 
-/** The product ids a products answer shows (flat list or month groups). */
 function idsOf(d: unknown): string[] {
   const o = (d ?? {}) as { items?: unknown[]; groups?: { items?: unknown[] }[] };
   const items = [...(o.items ?? []), ...(o.groups ?? []).flatMap((g) => g.items ?? [])];

@@ -22,12 +22,6 @@ import { FactList, InfoPage, InfoSection, TextLink } from "./parts";
 
 const id = (section: string) => `rules-${section}`;
 
-/**
- * "Règles des litiges" (`/rules`, website `info/components/RulesScreen.tsx`): how a dispute goes,
- * as facts. Every deadline and threshold is read from `GET /reference` (settings an admin can
- * change), the outcomes and their words from its `claim_outcomes`; until it answers, a rule is
- * said without its number.
- */
 export function RulesScreen() {
   const t = useTranslations("info.rules");
   const info = useTranslations("info");
@@ -170,7 +164,6 @@ export function RulesScreen() {
                     <View
                       key={o.code}
                       accessible
-                      // the website's tooltip: the outcome's description, read with its name
                       accessibilityHint={words.description("outcomes", o.code) ?? undefined}
                       style={{
                         minHeight: 28,

@@ -1,9 +1,3 @@
-/**
- * The store page and the buyer profile (docs/design/store-desktop, profile-desktop; build map section
- * 8a), against the real backend and the demo seed: a store's page is public with its facts record
- * kept by TrustLinkTN; its owner arranges the showcase; a buyer's record is hers, and a store sees it
- * only inside a confirmed order, watermarked. Words are the app's French messages.
- */
 import {
   API_ORIGIN,
   demo,
@@ -31,7 +25,6 @@ test("a store's page is public: facts kept by TrustLinkTN, showcase, products, n
   const facts = page.getByTestId("store-facts");
   await expect(facts).toContainText("Fiche de faits");
   await expect(facts).toContainText("La boutique ne peut ni modifier ni cacher cette fiche.");
-  // two buyers answered "comme sur la photo": the two counts, never a score out of ten
   await expect(facts).toContainText("sur 2");
   await expect(facts).toContainText("2 acheteurs ont répondu");
   await expect(facts).not.toContainText("sur 10");
@@ -64,7 +57,6 @@ test("the owner arranges the showcase from 'Affichage'", async ({ page, request 
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("La fiche de faits n'est pas ici");
   await expect(panel.getByTestId("store-pin").first()).toBeVisible();
-  // a tint is one click, saved at once
   await panel.getByRole("radiogroup", { name: "La teinte" }).getByRole("radio").nth(3).click();
   await expect(panel.getByRole("status").first()).toHaveText("Enregistré.");
 });
@@ -79,7 +71,6 @@ test("the store's disputes show their masked story, their state and 'Lire le fil
   await expect(tab).toContainText("Résolus avec l'acheteur");
   const cards = page.getByTestId("store-dispute");
   const none = tab.getByText("Aucun litige public sur cette boutique.");
-  // the list loads after the facts: wait for cards or the empty line before choosing
   await expect(cards.first().or(none)).toBeVisible();
   if ((await cards.count()) === 0) {
     await expect(tab).toContainText("Aucun litige public sur cette boutique.");
@@ -90,7 +81,6 @@ test("the store's disputes show their masked story, their state and 'Lire le fil
   await expect(first.getByTestId("store-dispute-state")).toHaveText(
     /Non vérifié|Revue finale|Vérifié par un modérateur/,
   );
-  // the title is never empty: the masked public text, not "[object Object]"
   expect((await first.locator("strong").first().innerText()).trim().length).toBeGreaterThan(2);
   expect(await tab.innerText()).not.toContain("[object Object]");
   await expectNoLabels(page);
@@ -107,7 +97,6 @@ test("the products show as a grid, a timeline, a list or a lookbook, and the cho
   await expect(page.getByTestId("store-products-time")).toBeVisible();
   await page.getByTestId("store-view-list").click();
   await expect(page.getByTestId("store-products-list")).toBeVisible();
-  // the reader's choice is kept on this device
   await page.reload();
   await page.getByTestId("store-tab-products").click();
   await expect(page.getByTestId("store-products-list")).toBeVisible();
@@ -138,7 +127,6 @@ test("the owner edits in place and sees her page as a buyer", async ({ page, req
   await expect(page.getByTestId("store-edit-tagline")).toBeVisible();
   await page.getByTestId("store-tab-infos").click();
   await expect(page.getByTestId("store-edit-description")).toBeVisible();
-  // "Vue acheteur": no owner tool, and the way back
   await page.getByTestId("store-mode-buyer").click();
   await expect(page.getByTestId("store-buyer-view")).toContainText(
     "Vous voyez votre page comme un acheteur",
@@ -148,7 +136,6 @@ test("the owner edits in place and sees her page as a buyer", async ({ page, req
   await page.getByTestId("store-back-to-mine").click();
   await expect(page.getByTestId("store-buyer-view")).toHaveCount(0);
   await expect(page.getByTestId("store-owner-add")).toBeVisible();
-  // her products carry her tools
   await page.getByTestId("store-tab-products").click();
   await expect(page.getByTestId("store-product-tools").first()).toContainText("Modifier");
 });
@@ -165,7 +152,6 @@ test("the owner picks a layout: 'Journal' opens on the posts", async ({
   await page.getByTestId("store-layout-journal").click();
   await expect(page.getByTestId("store-tab-posts")).toHaveText(/Journal/);
   await expect(page.getByTestId("store-tab-showcase")).toHaveCount(0);
-  // back to the demo's layout
   await page.getByTestId("store-layout-vitrine").click();
   await expect(page.getByTestId("store-tab-showcase")).toBeVisible();
 });
@@ -205,7 +191,6 @@ test("a store sees her record inside its confirmed order, watermarked", async ({
   request,
 }) => {
   await requireDevTools(request);
-  // the store's confirmed order with Amira (the seed's)
   const login = await request.post(`${API_ORIGIN}/api/v1/dev/login-as`, {
     data: { key: demo.personas.verifiedStoreOwner },
   });
@@ -244,12 +229,10 @@ test("her own profile: her posts and comments with their status, the nickname, t
   await expect(page.getByTestId("profile-tabs")).toContainText(
     "Cette liste n'est visible que par vous",
   );
-  // the public's eyes do not see her own lists
   await page.getByTestId("eye-public").click();
   await expect(page.getByTestId("profile-tab-myPosts")).toHaveCount(0);
   await page.getByTestId("eye-me").click();
   await expect(page.getByTestId("profile-guide")).toContainText("Guide de démarrage");
-  // the nickname field, with the 30-day rule
   await page.getByTestId("profile-edit").click();
   await expect(page.getByTestId("profile-nick")).toHaveValue("amira");
   await expect(page.getByTestId("profile-nick-note")).toContainText(/30 jours|changer à nouveau/);

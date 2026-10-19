@@ -40,21 +40,11 @@ import {
 import { OriginalsBlock } from "./OriginalsBlock";
 import { ProductEditor } from "./ProductEditor";
 
-/** The dashboard's tabs that exist so far (drawing: nine; the others come with build map slice 9). */
 const STATUS_FILTERS = ["all", "published", "draft", "sold_out"] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 
-/** The products whose switch "en vente" can flip (pause / resume over the existing routes). */
 const SWITCHABLE = ["published", "paused"];
 
-/**
- * "Ma boutique › Produits" (docs/design/dashboard-desktop.dc.html, tab products; build map section 6):
- * the catalogue as cards, filters by state and category, "+ Produit". `?product=new|<id>` opens the
- * product window over the page (`&name=&tags=` fill a new one: "Créer ce produit" of the Marché
- * tab). Each product can be ticked for the bulk bar, paused or put back on sale, duplicated or
- * deleted (soft: the orders in progress keep it). Under the list, the store's original photos.
- * A verified store only (the gate is `has_verified_store`).
- */
 export function CatalogueScreen() {
   const t = useTranslations("catalogue");
   return (
@@ -93,10 +83,8 @@ function Catalogue() {
   const [asked, setAsked] = useState("");
   const [layout, setLayout] = useState<"cards" | "table">("cards");
   const [round, setRound] = useState(0);
-  // The categories this store sells (from the unfiltered list): the chips show only those.
   const [used, setUsed] = useState<string[]>([]);
   const [loaded, setLoaded] = useState("");
-  // The bulk bar: the ticked products, what the last action did.
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [note, setNote] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -169,7 +157,6 @@ function Catalogue() {
     });
   const chosen = rows.filter((r) => selected.has(r.id));
 
-  /** One bulk action over the ticked products, one call each (the existing routes). */
   const runBulk = async (action: BulkAction) => {
     const plan = planOf(action, chosen);
     setWorking(true);
@@ -184,9 +171,7 @@ function Catalogue() {
         else if (step.move === "resume") await pause(step.id, false);
         else if (step.move === "pause") await pause(step.id, true);
         done += 1;
-      } catch {
-        // counted below: the sheet is not complete, or its state does not allow it
-      }
+      } catch {}
     }
     const failed = chosen.length - done;
     setNote(
@@ -199,7 +184,6 @@ function Catalogue() {
     reload();
   };
 
-  /** "Dupliquer": a draft with the same fields, options and hashtags (no photo, stock at 0). */
   const duplicate = async (id: string) => {
     setNote(null);
     try {
@@ -230,7 +214,6 @@ function Catalogue() {
     }
   };
 
-  /** The switch "en vente": a published product pauses, a paused one goes back on sale. */
   const flip = async (row: ProductRow) => {
     setNote(null);
     try {
@@ -531,7 +514,6 @@ interface Actions {
   onFlip: (row: ProductRow) => void;
 }
 
-/** The tick of the bulk bar (drawn on the photo's corner). */
 function Tick({
   on,
   label,
@@ -565,7 +547,6 @@ function Tick({
   );
 }
 
-/** "Dupliquer", "Supprimer" (asked first) and the switch "en vente" of one product. */
 function RowActions({
   row,
   onDuplicate,
@@ -636,7 +617,6 @@ function RowActions({
   );
 }
 
-/** One product of the catalogue (drawing: photo with its price tag and a state badge, the facts). */
 function ProductCard({
   row,
   catName,

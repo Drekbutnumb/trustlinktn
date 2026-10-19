@@ -1,8 +1,3 @@
-/**
- * Small pieces shared by the "Ma boutique" tabs of this feature: loading a tab's data (each loader
- * joins the tab's pull to refresh), the website's pills, card heads, bars, figures and links,
- * drawn from the theme's tokens.
- */
 import { router, type Href } from "expo-router";
 import {
   createContext,
@@ -32,17 +27,10 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { barWidth } from "../logic";
 
-/* ---------------------------------------------------------------- data */
-
 type Reload = () => Promise<unknown>;
 
-/** The tab's pull to refresh: every loader below registers its reload here. */
 const PullContext = createContext<((reload: Reload) => () => void) | null>(null);
 
-/**
- * The pull to refresh of a tab: `<DashboardFrame onRefresh={pull.onRefresh}>` and the tab's content
- * inside `<pull.Provider>`; the frame waits until every loader has its answer.
- */
 export function usePullHub() {
   const all = useRef(new Set<Reload>());
   const register = useCallback((reload: Reload) => {
@@ -68,14 +56,9 @@ export function PullProvider({
 export interface Loaded<T> {
   data: T | null;
   failed: boolean;
-  /** Read again (after an action, or pulled down). */
   reload: () => Promise<void>;
 }
 
-/**
- * One call of a tab: loads on mount and when `key` changes; `reload` reads again without hiding
- * what is on screen (pull to refresh, after an action).
- */
 export function useLoad<T>(
   load: (signal: AbortSignal) => Promise<T>,
   key: unknown = null,
@@ -108,14 +91,10 @@ export function useLoad<T>(
   return { data, failed, reload };
 }
 
-/** Opens an app page (the website's URL). */
 export function go(href: string) {
   router.push(href as Href);
 }
 
-/* ---------------------------------------------------------------- states */
-
-/** While a tab's data loads: grey blocks; when it failed: the retry. */
 export function LoadState({
   failed,
   onRetry,
@@ -146,7 +125,6 @@ export function LoadState({
   );
 }
 
-/** A quiet sentence when a list is empty (the website's muted line). */
 export function Quiet({ children }: { children: ReactNode }) {
   return (
     <Text size={14} tone="muted">
@@ -155,9 +133,6 @@ export function Quiet({ children }: { children: ReactNode }) {
   );
 }
 
-/* ---------------------------------------------------------------- pieces */
-
-/** The website's filter pills: one row that scrolls sideways; the chosen one is filled (the kit's pills). */
 export function Pills<T extends string>({
   options,
   value,
@@ -191,7 +166,6 @@ export function Pills<T extends string>({
   );
 }
 
-/** A card's head as drawn: the tab's dot, the mono kicker, the rule (the kit's section label). */
 export function CardHead({
   tint,
   children,
@@ -210,7 +184,6 @@ export function CardHead({
   );
 }
 
-/** A thin bar (0-100), its fill in the tab's colour. */
 export function Bar({
   value,
   tint,
@@ -247,7 +220,6 @@ export function Bar({
   );
 }
 
-/** A row "label · bar · value" of an answer, with its note (bold, in the text colour). */
 export function BarLine({
   k,
   v,
@@ -281,7 +253,6 @@ export function BarLine({
   );
 }
 
-/** A grid of big figures (2 per row on the phone), as the website's `dl` of tiles. */
 export function Figures({
   items,
   testID,
@@ -339,7 +310,6 @@ export function Figures({
   );
 }
 
-/** A text link of a card ("Voir ma page ›"), a 44 px tap target. */
 export function LinkText({
   label,
   onPress,
@@ -375,7 +345,6 @@ export function LinkText({
   );
 }
 
-/** A plain list card: rows split by thin lines (the website's `divide-y` lists). */
 export function ListCard({
   children,
   testID,
@@ -398,7 +367,6 @@ export function ListCard({
   );
 }
 
-/** The mono reference of an order, tappable (opens the order). */
 export function RefLink({ reference, onPress }: { reference: string; onPress: () => void }) {
   return (
     <Pressable
@@ -414,12 +382,10 @@ export function RefLink({ reference, onPress }: { reference: string; onPress: ()
   );
 }
 
-/** A small outlined state tag ("prouvée", "à prouver", "confirmé"): the kit's outlined chip in capitals. */
 export function StateTag({ label, tone }: { label: string; tone: keyof ThemeColors }) {
   return <OutlineChip size="sm" caps label={label} tone={tone} border={tone} />;
 }
 
-/** The width a chart can draw on (measured once laid out). */
 export function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   const [w, setW] = useState(0);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
@@ -429,7 +395,6 @@ export function useWidth(): [number, (e: LayoutChangeEvent) => void] {
   return [w, onLayout];
 }
 
-/** A pill that is a radio choice (a governorate, a fee plan, a delay): the kit's pill. */
 export function Choice({
   label,
   on,

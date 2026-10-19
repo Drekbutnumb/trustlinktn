@@ -12,8 +12,8 @@ describe("newer disputes (N nouveaux litiges)", () => {
         [
           { caseNumber: "TL-3", at: "2026-10-16T10:05:00Z" },
           { caseNumber: "TL-4", at: "2026-10-16T11:00:00Z" },
-          { caseNumber: "TL-1", at: "2026-10-16T11:30:00Z" }, // on screen already, it moved
-          { caseNumber: "TL-0", at: "2026-10-16T09:00:00Z" }, // older: further down, not new
+          { caseNumber: "TL-1", at: "2026-10-16T11:30:00Z" },
+          { caseNumber: "TL-0", at: "2026-10-16T09:00:00Z" },
         ],
         shown,
       ),
@@ -67,7 +67,6 @@ describe("the claim menu's draft", () => {
   it("says the Tunisian day it was saved", () => {
     expect(draftDay("2026-10-16T08:00:00Z", now)).toBe("today");
     expect(draftDay("2026-10-15T08:00:00Z", now)).toBe("yesterday");
-    // 23:30 UTC on the 15th is already the 16th in Tunis
     expect(draftDay("2026-10-15T23:30:00Z", now)).toBe("today");
     expect(draftDay("2026-10-02T08:00:00Z", now)).toBe("date");
   });

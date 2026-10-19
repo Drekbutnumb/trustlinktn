@@ -1,13 +1,3 @@
-/**
- * "Faire appel" next to "Contacter un modérateur" on a refusal by a moderator (website:
- * RefusalAppeal; `POST /appeals` with `target_type: "ownership_rejection"`): a short text (20
- * characters at least) that another moderator reads; afterwards, the appeal's state and the
- * answer. Nothing shows for a refusal that cannot be appealed (a page verified by someone else,
- * the window passed). The same appeal is listed in Paramètres › Restrictions et recours.
- *
- * Phone touch: in the hero, the form opens in a sheet; inside the verification sheet (a sheet
- * already), it unfolds in place.
- */
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -26,7 +16,6 @@ export function RefusalAppeal({
   place,
 }: {
   challengeId: string | null;
-  /** `hero`: under the hero's text; `window`: under the verification sheet's refusal box. */
   place: "hero" | "window";
 }) {
   const t = useTranslations("setup.appeal");
@@ -90,7 +79,6 @@ export function RefusalAppeal({
   );
 }
 
-/** The text, its count, and who reads it; `send` files it (errors in the website's words). */
 function useAppealDraft(state: RefusalAppealState, onDone: () => void) {
   const t = useTranslations("setup.appeal");
   const errors = useTranslations("errors.codes");
@@ -145,7 +133,6 @@ function Fields({ draft }: { draft: ReturnType<typeof useAppealDraft> }) {
   );
 }
 
-/** In the hero: the form in its own sheet, "Envoyer le recours" at its foot. */
 function AppealSheet({ state, onClose }: { state: RefusalAppealState; onClose: () => void }) {
   const t = useTranslations("setup.appeal");
   const draft = useAppealDraft(state, onClose);
@@ -173,7 +160,6 @@ function AppealSheet({ state, onClose }: { state: RefusalAppealState; onClose: (
   );
 }
 
-/** Inside the verification sheet: the form unfolds in place. */
 function AppealForm({
   state,
   onDone,

@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import type { AiModel } from "../../api";
 import { useLabelWords } from "../names";
 
-/** A labelled native select in the app's input look. */
 export function SelectField({
   label,
   value,
@@ -35,7 +34,6 @@ export function SelectField({
   );
 }
 
-/** The model's classes in words (code), else code — the API's description. */
 export function LabelSelect({
   model,
   value,

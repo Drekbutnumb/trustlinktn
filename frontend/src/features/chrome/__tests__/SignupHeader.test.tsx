@@ -6,7 +6,6 @@ import { renderChrome, settleCommunities, signIn } from "./helpers";
 import { MobileTabBar } from "../components/MobileTabBar";
 import { SiteHeader } from "../components/SiteHeader";
 
-// The header reads the current path from Next; outside the app router we choose it per test.
 const nav = vi.hoisted(() => ({ pathname: "/sign-up" }));
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -14,10 +13,8 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useParams: () => ({ locale: "fr" }),
 }));
 
-// No network: the sign-out call is the feature's only API call.
 vi.mock("../api", () => ({ logout: vi.fn(() => Promise.resolve()) }));
 
-// The communities probe (`GET /community/reference`) answers from the test (see helpers).
 vi.mock("@/lib/api/reference", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/reference")>()),
   getCommunityReference: vi.fn(),
@@ -38,7 +35,6 @@ describe("SiteHeader on the sign-up page (signup-desktop drawing)", () => {
 
     expect(screen.queryByRole("navigation", { name: "Navigation principale" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Créer un compte" })).toBeNull();
-    // Logo + flag stay, linked home.
     expect(screen.getAllByRole("link", { name: "TrustLinkTN — accueil" })[0]).toHaveAttribute(
       "href",
       "/",
@@ -65,7 +61,6 @@ describe("SiteHeader on the sign-up page (signup-desktop drawing)", () => {
     expect(signInLink).toHaveAttribute("data-slot", "signup-sign-in");
     expect(signInLink.querySelector('[data-icon="arrowRight"]')).not.toBeNull();
 
-    // In the drawing's order.
     const order = [back, within(right).getByText("Déjà un compte ?"), signInLink];
     expect(
       order[0]!.compareDocumentPosition(order[1]!) & Node.DOCUMENT_POSITION_FOLLOWING,

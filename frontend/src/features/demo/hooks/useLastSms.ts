@@ -15,12 +15,6 @@ interface Found {
 
 const same = (a: LastSms, b: LastSms) => a.at === b.at && a.text === b.text;
 
-/**
- * The last SMS code the app sent to `phone`, read from `GET /dev/inbox` every 2 s while
- * `active` and the number is complete. Changing `wake` (the page reaching its code step)
- * reads again at once, so "Remplir le code" never offers the code of an older request for
- * long. A failed read keeps what was found before.
- */
 export function useLastSms(phone: string | null, active: boolean, wake?: unknown): LastSms | null {
   const e164 = phone ? (parseTunisianPhone(phone)?.e164 ?? null) : null;
   const [found, setFound] = useState<Found | null>(null);
@@ -45,7 +39,6 @@ export function useLastSms(phone: string | null, active: boolean, wake?: unknown
           return { phone: e164, sms };
         });
       } catch {
-        // Offline or the backend restarting: keep the last code, the next tick tries again.
       } finally {
         busy = false;
       }

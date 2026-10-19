@@ -95,11 +95,6 @@ describe("viewOf", () => {
   });
 });
 
-/**
- * The backend's groups file lists every kind it sends (a group, a fixed kind or `bell_only`):
- * each one must have its sentence here, so no row reads "Mise à jour." Skipped when the backend
- * checkout is not beside the frontend.
- */
 describe("the kinds the backend sends", () => {
   const groupsPath = resolve(
     process.cwd(),
@@ -222,7 +217,7 @@ describe("groupByDate", () => {
     const groups = groupByDate(
       [
         at("2026-10-16T09:00:00Z", "a"),
-        at("2026-10-15T23:30:00Z", "b"), // 00:30 on the 16th in Tunis
+        at("2026-10-15T23:30:00Z", "b"),
         at("2026-10-15T12:00:00Z", "c"),
         at("2026-10-12T12:00:00Z", "d"),
         at("2026-10-12T08:00:00Z", "e"),
@@ -238,10 +233,9 @@ describe("groupByDate", () => {
 });
 
 describe("dayGroup", () => {
-  const now = new Date("2026-10-03T10:00:00Z"); // 11:00 in Tunis
+  const now = new Date("2026-10-03T10:00:00Z");
   it("groups by the Tunisian day", () => {
     expect(dayGroup(new Date("2026-10-03T00:30:00Z"), now)).toBe("today");
-    // 23:30 UTC on the 2nd is 00:30 on the 3rd in Tunis.
     expect(dayGroup(new Date("2026-10-02T23:30:00Z"), now)).toBe("today");
     expect(dayGroup(new Date("2026-10-02T12:00:00Z"), now)).toBe("yesterday");
     expect(dayGroup(new Date("2026-09-30T12:00:00Z"), now)).toBe("earlier");

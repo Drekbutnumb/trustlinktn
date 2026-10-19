@@ -40,7 +40,6 @@ describe("the store page", () => {
   it("reads the facts' small instruments", () => {
     expect(outOfTen(87, 96)).toBe(9);
     expect(outOfTen(0, 0)).toBeNull();
-    // below the setting's minimum of answers: the two counts, never "5 sur 10" made of 2 answers
     expect(outOfTen(1, 2, 5)).toBeNull();
     expect(rawCounts(1, 2, 5)).toEqual({ yes: 1, answered: 2 });
     expect(outOfTen(4, 5, 5)).toBe(8);
@@ -68,7 +67,6 @@ describe("the store page", () => {
     expect(layoutOf("journal")).toBe("journal");
     expect(layoutOf(null)).toBe("vitrine");
     expect(layoutOf("neon")).toBe("vitrine");
-    // "Journal" opens on the posts and has no Vitrine; "Catalogue" opens on the products
     expect(shownTab(null, "journal")).toBe("posts");
     expect(shownTab("showcase", "journal")).toBe("posts");
     expect(shownTab(null, "catalogue")).toBe("products");
@@ -141,7 +139,6 @@ describe("the store page", () => {
         days: "1–2",
       },
       { region: "centre", govs: [{ code: "sfax", served: true }], fee: "9", days: "3" },
-      // not listed = not served: no fee, no delay
       { region: "south", govs: [{ code: "tataouine", served: false }], fee: null, days: null },
     ]);
   });
@@ -152,13 +149,10 @@ describe("offersNumberOnClick", () => {
     expect(offersNumberOnClick({ business_phone: null, has_business_phone: true }, false)).toBe(
       true,
     );
-    // Chic Store without a number: no dead button
     expect(offersNumberOnClick({ business_phone: null, has_business_phone: false }, false)).toBe(
       false,
     );
-    // an older answer without the flag: no button either
     expect(offersNumberOnClick({ business_phone: null }, false)).toBe(false);
-    // shown without a click already, or the owner's own page
     expect(
       offersNumberOnClick({ business_phone: "+216 71 000 000", has_business_phone: true }, false),
     ).toBe(false);

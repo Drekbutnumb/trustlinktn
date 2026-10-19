@@ -6,13 +6,6 @@ import { Link } from "@/i18n/navigation";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/**
- * Unknown page under a valid locale (reached through src/app/[locale]/[...rest]/page.tsx or `notFound()`).
- *
- * Server component, so the link takes the Button primitive's classes (`buttonVariants`) instead of
- * `<Button asChild>`: `Slot` hands its child a ref callback, and a function cannot cross from a
- * server component to the client `Link`. Same look as the "back home" button of error.tsx.
- */
 export default async function NotFound() {
   const t = await getTranslations("errors.notFound");
   const tActions = await getTranslations("common.actions");

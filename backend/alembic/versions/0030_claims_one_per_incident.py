@@ -1,16 +1,3 @@
-"""Claims (build map CLM-1): one open claim per reporter, target AND incident.
-
-Until now a reporter could keep only one open claim per target. Another incident on the same target
-(another day, or another order) is a new claim: the index now includes the incident date and the order
-(none counts as one value). The same incident twice stays refused (a double).
-
-Downgrade: back to one open claim per target. It fails if the data now holds two open claims of one
-reporter on one target (close one first).
-
-Revision ID: 0030
-Revises: 0029
-Create Date: 2026-10-05
-"""
 
 from collections.abc import Sequence
 

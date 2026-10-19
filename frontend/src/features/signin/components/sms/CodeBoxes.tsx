@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * The six code boxes (drawing: `scode` / `fcode`), drawn over one transparent input: typing,
- * pasting and the phone's one-time-code autofill all land in the same field, and the flow
- * sends the code by itself at the 6th digit. Same parts and states as the sign-up page's code
- * step (red on a wrong code with a shake, green once accepted), at the sign-in drawing's size.
- */
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -22,7 +16,6 @@ export interface CodeBoxesProps {
   code: string;
   codeState: CodeState;
   onChange: (value: string) => void;
-  /** Nothing more can be typed (checking, accepted, locked, no account). */
   readOnly: boolean;
   describedBy?: string;
 }
@@ -75,7 +68,6 @@ export function CodeBoxes({
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
-          // The SMS was just sent: the field is ready to type or paste into.
           autoFocus
           value={code}
           readOnly={readOnly}

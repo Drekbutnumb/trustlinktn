@@ -1,18 +1,3 @@
-"""What a store may do with an order and where the order sits on its list (build map ORD-5, ORD-7).
-
-One place for the rules, in two forms that must agree: Python on one order (`next_action`,
-`actions`, `data_open`) and SQL predicates on the `orders` table (`TO_DO`, `ON_THE_WAY`, `DONE`) for
-the tabs and the counts. A test runs both on the same orders.
-
-- **Where an order sits.** `to_do`: something waits for the store (confirm, ship, hand over,
-  answer "how it went"). `done`: closed (declined, cancelled, returned, refused, not picked up) or
-  delivered with nothing left (a book order, or both "how it went" answers shown). `on_the_way`: the
-  rest of the open orders (the courier or the buyer has the turn).
-- **The buyer's data.** The phone, the address and the buyer's record are open to the store of the
-  order only once it is confirmed, never for a declined or cancelled order, and until `access_until`
-  (the delivery or the end of the order + `order_contact_access_days`).
-"""
-
 from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, and_, func, or_
@@ -22,18 +7,14 @@ from app.services.order_flow import CLOSED
 
 CARRIER, OWN, PICKUP = "carrier", "own", "pickup"
 OPEN_STATES = ("pending_confirmation", "confirmed", "shipped", "delivered")
-NO_DATA = ("pending_confirmation", "cancelled", "declined")  # the buyer's data stay closed
-
-# ---------- one order, in Python ----------
+NO_DATA = ("pending_confirmation", "cancelled", "declined")
 
 
 def mode_of(order: Order) -> str:
-    """The delivery mode (a book order has none: its store sends it with a carrier)."""
     return order.delivery_mode_code or CARRIER
 
 
 def waits_for_answer(order: Order) -> bool:
-    """The buyer received it and the store has not said how it went (REV-2)."""
     return (
         order.source == "market"
         and order.status == "delivered"
@@ -43,7 +24,6 @@ def waits_for_answer(order: Order) -> bool:
 
 
 def next_action(order: Order) -> str | None:
-    """What the store does next: confirm | ship | hand_over | answer_how_it_went | None."""
     mode = mode_of(order)
     if order.source == "market" and order.status == "pending_confirmation":
         return "confirm"
@@ -57,13 +37,10 @@ def next_action(order: Order) -> str | None:
 
 
 def pickup_hold_over(order: Order, now: datetime, hold_days: int) -> bool:
-    """A pickup order waits `hold_days` after its confirmation before it can be called not picked
-    up (a buyer's miss is a fact kept on the account: never marked at once)."""
     return order.confirmed_at is not None and now >= order.confirmed_at + timedelta(days=hold_days)
 
 
 def actions(order: Order, now: datetime, hold_days: int) -> list[str]:
-    """The moves the store may make on this order now (the codes of its action routes)."""
     market, mode, status = order.source == "market", mode_of(order), order.status
     out: list[str] = []
     if market and status == "pending_confirmation":
@@ -75,9 +52,9 @@ def actions(order: Order, now: datetime, hold_days: int) -> list[str]:
             out.append("delivered")
         if market and mode == PICKUP and pickup_hold_over(order, now, hold_days):
             out.append("not_picked_up")
-        out.append("cancel")  # the store cancels it with a reason, until it is shipped (D5)
+        out.append("cancel")
     elif status == "shipped":
-        out += ["delivered", "returned", "refused"]  # "refused": the buyer refused it (D6)
+        out += ["delivered", "returned", "refused"]
     elif status == "delivered":
         out.append("returned")
         if waits_for_answer(order):
@@ -86,15 +63,12 @@ def actions(order: Order, now: datetime, hold_days: int) -> list[str]:
 
 
 def confirm_deadline(order: Order, confirm_hours: int) -> datetime | None:
-    """When an unconfirmed Marché order cancels itself."""
     if order.source == "market" and order.status == "pending_confirmation":
         return order.created_at + timedelta(hours=confirm_hours)
     return None
 
 
 def access_deadline(order: Order, access_days: int) -> datetime | None:
-    """When the store's access to this buyer's data ends: `access_until`, else the delivery (or the
-    end of the order) + the setting; None while the order is still open."""
     if order.access_until is not None:
         return order.access_until
     base = order.delivered_at or order.closed_at
@@ -102,7 +76,6 @@ def access_deadline(order: Order, access_days: int) -> datetime | None:
 
 
 def data_open(order: Order, now: datetime, access_days: int) -> bool:
-    """The buyer's data (phone, address, record) may be read by the store of this order."""
     confirmed = (
         order.confirmed_at is not None
         if order.source == "market"
@@ -113,8 +86,6 @@ def data_open(order: Order, now: datetime, access_days: int) -> bool:
     end = access_deadline(order, access_days)
     return end is None or now <= end
 
-
-# ---------- many orders, in SQL ----------
 
 _MODE = func.coalesce(Order.delivery_mode_code, CARRIER)
 _MARKET = Order.source == "market"

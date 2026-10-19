@@ -1,11 +1,3 @@
-"""Staff: the claim review queue and case decisions.
-
-Outcomes (dismissals with a reason, contested outcomes): POST /moderation/claims/{id}/outcome.
-AI fast-track: stage final_review lists claims published after automatic evidence checks;
-POST /moderation/claims/{id}/final-review confirms or pulls them back. Every case shows
-the AI evidence checks (facts about the evidence, never a verdict).
-"""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -39,11 +31,11 @@ class AiCheckOut(BaseModel):
     """One automatic evidence check. passed null = it couldn't run (no text read, no
     model yet, type unknown...)."""
 
-    code: str  # target_in_evidence | required_evidence | evidence_not_reused | ...
+    code: str
     passed: bool | None
     weight: float
-    detail: str  # plain English for the moderator (word it from detail_code)
-    evidence_ids: list[str]  # the files the check is about
+    detail: str
+    evidence_ids: list[str]
     data: dict = {}
     detail_code: str | None = Field(
         default=None,
@@ -61,7 +53,7 @@ class AiCheckOut(BaseModel):
 class AiTypeSuggestionOut(BaseModel):
     code: str
     confidence: float
-    explanation: list[str]  # the words that drove the model
+    explanation: list[str]
     model: str
 
 
@@ -75,7 +67,7 @@ class AiRouteOut(BaseModel):
         description="a stable code (services/ai/router.py REASONS): low_risk | no_local_answer | "
         "local_trusted | local_not_trusted | teacher_unavailable | high_risk | no_answer"
     )
-    teacher_label: str | None  # the external AI's answer, when it gave one
+    teacher_label: str | None
 
 
 class AiReasonOut(BaseModel):
@@ -99,9 +91,9 @@ class AiChecksOut(BaseModel):
     """AI evidence checks of a claim: facts about the evidence, never a verdict."""
 
     version: str
-    confidence: float | None  # weighted share of passed checks (of those that ran)
-    decision: str | None  # fast_tracked | left_for_moderator | rechecked
-    reasons: list[str]  # why it wasn't fast-tracked (plain English: word reason_codes)
+    confidence: float | None
+    decision: str | None
+    reasons: list[str]
     reason_codes: list[AiReasonOut] = Field(
         default_factory=list,
         description="`reasons` as codes, same order (empty: checked before the codes, or "
@@ -111,7 +103,7 @@ class AiChecksOut(BaseModel):
     type_suggestion: AiTypeSuggestionOut | None
     evidence_pending: int
     evaluated_at: datetime | None
-    route: AiRouteOut | None = None  # who answered (null: checked before the router)
+    route: AiRouteOut | None = None
 
     @classmethod
     def of(cls, claim: Claim) -> "AiChecksOut | None":
@@ -144,8 +136,8 @@ class AiChecksOut(BaseModel):
 
 
 class FastTrackOut(BaseModel):
-    fast_tracked_at: datetime | None  # published by the AI fast-track at
-    final_review_pending: bool  # no moderator has confirmed it yet
+    fast_tracked_at: datetime | None
+    final_review_pending: bool
     ai_confidence: float | None
 
 
@@ -169,13 +161,11 @@ class QueueItemOut(BaseModel):
     reused_evidence: int
     unprocessed_evidence: int
     other_claims_on_target: int
-    # Words like "scammer" in the claim's texts: facts only, ask for a rewording.
     label_words_found: list[str]
     more_evidence_note: str | None
     more_evidence_requested_at: datetime | None
-    # AI evidence checks (null = not run yet) and the fast-track state.
     fast_track: FastTrackOut
-    ai_failed_checks: list[str]  # codes of the checks that didn't pass
+    ai_failed_checks: list[str]
 
 
 class ReporterOut(BaseModel):
@@ -364,17 +354,14 @@ class CaseOut(BaseModel):
     claim: ClaimSummaryOut
     response_deadline: datetime | None
     outcome_reason: str | None
-    entries: list[EntryOut]  # includes hidden entries and staff notes
+    entries: list[EntryOut]
     reporter: ReporterOut
     target: TargetOut
-    timeline: list[dict] | None  # the reporter's storyline
-    linked_claims: list[ClaimSummaryOut]  # same incident, other side
+    timeline: list[dict] | None
+    linked_claims: list[ClaimSummaryOut]
     label_words_found: list[str]
     more_evidence_note: str | None
     more_evidence_requested_at: datetime | None
-    # AI evidence checks (null = not run yet), fast-track state, and the value to
-    # pre-fill approve's target_confirmed with (the reported number / store was found
-    # in the evidence text; the moderator still confirms it).
     ai_checks: AiChecksOut | None
     fast_track: FastTrackOut
     suggested_target_confirmed: bool
@@ -388,8 +375,6 @@ class CaseOut(BaseModel):
     def of(
         cls, c: Case, viewer_id: uuid.UUID | None = None, brief: dict | None = None
     ) -> "CaseOut":
-        """viewer_id: the moderator (staff, not a party: every file is viewable).
-        brief: the reasoning brief (ReasoningBrief.as_json()), if built."""
         viewer = EvidenceViewer(viewer_id, staff=True, claim_status=c.claim.status)
         ai = AiChecksOut.of(c.claim)
         target_check = next(
@@ -419,8 +404,6 @@ class CaseOut(BaseModel):
 class ApproveIn(BaseModel):
     type: str | None = Field(default=None, max_length=32, description="classify at the same time")
     note: str | None = Field(default=None, max_length=2000, description="private staff note")
-    # Required (422 confirm_target otherwise): the reported number or store appears in
-    # the evidence. The reported side then sees the claim and its evidence.
     target_confirmed: bool = False
 
 
@@ -456,7 +439,6 @@ async def moderation_queue(
     submitted: waiting for review; evidence_requested: waiting for the claimant's extra
     evidence; disputed: both sides answered (record an outcome); final_review: published
     by the AI fast-track, waiting for your final review (`finalReviewClaim`).
-
     Errors: `403 forbidden`, `422 invalid_input` (unknown stage)."""
     return [
         QueueItemOut(
@@ -486,7 +468,6 @@ async def open_claim_case(claim_id: uuid.UUID, mod: Staff, svc: Service) -> Case
     questions you may ask; refreshed with the external AI when the checks run). Opening a
     claim waiting for review assigns it to you for a while (setting
     `moderation_assignment_minutes`).
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `409
     assigned_to_other` (another moderator is on it)."""
     case = await svc.open_case(mod, claim_id)
@@ -505,7 +486,6 @@ async def approve_claim(
     response window starts, both sides are notified and the reported side can open the
     claim and its evidence. Needs `target_confirmed=true` (the reported number / store
     appears in the evidence; `CaseOut.suggested_target_confirmed` pre-fills it).
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     claim_not_open` (already reviewed), `409 assigned_to_other`, `422 confirm_target`,
     `422 invalid_type`, `422 invalid_direction`."""
@@ -527,7 +507,6 @@ async def request_claim_evidence(
     """Moderator or admin (not a party). Instead of dismissing: the note (shown to the
     claimant) says what is missing. The claim waits in the evidence_requested stage until
     they add a correction with evidence.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     claim_not_open` (already reviewed), `409 assigned_to_other`."""
     claim = await svc.request_evidence(mod, claim_id, body.note)
@@ -543,7 +522,6 @@ async def classify_claim(
 ) -> ClaimSummaryOut:
     """Moderator or admin (not a party). Sets the claim type (free-form claims are
     classified later; `classified_by` becomes moderator). Types: GET /reference.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `422
     invalid_type`, `422 invalid_direction` (the type doesn't fit who reported whom)."""
     claim = await svc.classify(mod, claim_id, body.type)
@@ -552,7 +530,7 @@ async def classify_claim(
 
 
 class NoteCreatedOut(BaseModel):
-    id: uuid.UUID  # the note's entry id
+    id: uuid.UUID
 
 
 @router.post(
@@ -566,7 +544,6 @@ async def add_claim_note(
 ) -> NoteCreatedOut:
     """Moderator or admin (not a party). Private note, visible to staff only (never to
     the parties). Returns its id.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
     entry = await svc.add_note(mod, claim_id, body.text)
     await svc.s.commit()
@@ -598,7 +575,6 @@ async def final_review_claim(
     the trust score; public "under final review" becomes reviewed facts). pull_back:
     unpublished with a written reason, both sides told; not a dismissal (the reporter's
     credibility is untouched).
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     not_in_final_review` (not fast-tracked, or already reviewed), `400 claim_not_open`
     (pull_back on a closed claim: confirm it or record an outcome), `422
@@ -619,13 +595,12 @@ async def rerun_claim_ai_checks(claim_id: uuid.UUID, mod: Staff, svc: Service) -
     evidence, never a verdict; never fast-tracks (you are reviewing it). Also proposes the
     name boxes of new screenshots and refreshes the reasoning brief (the external AI when one
     answers): open the case again to read it. Audited.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     ai_disabled` (the AI module is turned off)."""
     claim = await svc.recheck(mod, claim_id)
     await svc.s.commit()
     out = AiChecksOut.of(claim)
-    assert out is not None  # just stored
+    assert out is not None
     return out
 
 
@@ -634,7 +609,6 @@ async def hide_claim_entry(entry_id: uuid.UUID, body: HideIn, mod: Staff, svc: S
     """Moderator or admin (not a party). Hides an abusive reply with a reason: it stays
     stored, immutable and visible to staff. A disputed claim whose only answer is hidden
     waits for an answer again (at least 48 h).
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     cannot_hide_opening` (dismiss the claim instead)."""
     await svc.hide_entry(mod, entry_id, body.reason)

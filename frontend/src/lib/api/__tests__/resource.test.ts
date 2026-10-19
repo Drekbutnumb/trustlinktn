@@ -16,7 +16,7 @@ describe("createResource", () => {
     expect(load).toHaveBeenCalledTimes(1);
     expect(a).toBe(b);
     expect(resource.getSnapshot()).toEqual({ status: "ready", data: a, error: null });
-    expect(listener).toHaveBeenCalledTimes(2); // loading, ready
+    expect(listener).toHaveBeenCalledTimes(2);
 
     await resource.ensure();
     expect(load).toHaveBeenCalledTimes(1);

@@ -10,13 +10,6 @@ import { ROUTES } from "@/lib/routes";
 
 import { InfoPage, InfoSection } from "./parts";
 
-/**
- * "Aide" for everyone (`/help`, website `info/components/HelpScreen.tsx`): the help topics of
- * Paramètres › Aide (`topics`: the route passes them in; they answer even when the AI is off), then
- * who to ask: a moderator through a ticket (signed in: the ticket window, as everywhere on the
- * phone), a dispute for a problem with an order. Signed in, "Aide" itself opens Paramètres › Aide
- * (`helpHref()`).
- */
 export function HelpScreen({ topics }: { topics: ReactNode }) {
   const t = useTranslations("info.help");
   const { isSignedIn } = useMe();

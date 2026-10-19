@@ -6,12 +6,6 @@ import { Icon, Mono } from "@/components/ui";
 import { DemoTag } from "./DemoTag";
 import { ROLE_DEMO_FACTS } from "../../data";
 
-/**
- * "Acheteurs" mini demo: a WhatsApp-style chat from an unknown number, with the red
- * "Scanner ce numéro" chip nudging up and down (drawing: `.tl-nudge`, 2.2 s).
- * Decorative: the card's title and link carry the meaning. The "démo" tag sits in the free
- * bottom-start corner (the nudge chip owns the bottom-end one).
- */
 export function BuyerDemo() {
   const t = useTranslations("roles.buyers.demo");
 

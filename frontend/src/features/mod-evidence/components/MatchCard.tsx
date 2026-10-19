@@ -11,15 +11,8 @@ import { canWebSearch, shortId } from "../data";
 import { useErrorText } from "../hooks";
 import { Out, Refused, Since, StatusChip } from "./bits";
 
-/** How close a match is, as a dot (facts, never red: the same file reads amber, a look-alike faint). */
 const KIND_DOT = { identical: "todo", same_photo: "todo", similar: "idle" } as const;
 
-/**
- * One image that looks like the file: where it is (another claim's file, a store's photo, a
- * registered original), how close (pixels apart, or the share alike), when it was seen, the store
- * it belongs to. A file opens here; any match opens its own matches; a public photo can be
- * searched on the web (the API's automatic search, at most 15 results).
- */
 export function MatchCard({
   match,
   busy,
@@ -61,7 +54,6 @@ export function MatchCard({
       <div className="flex gap-2.5">
         <span className="relative grid size-[64px] shrink-0 place-items-center overflow-hidden rounded-md border border-line bg-panel2 text-muted">
           {match.view_url ? (
-            // A short-lived link to our copy of a public photo.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={match.view_url} alt="" className="absolute inset-0 size-full object-cover" />
           ) : (
@@ -147,7 +139,6 @@ function WebResults({ results }: { results: WebResult[] }) {
         <li key={`${r.link ?? i}`} className="flex items-center gap-2">
           <span className="relative size-9 shrink-0 overflow-hidden rounded-sm border border-line bg-panel2">
             {r.thumbnail ? (
-              // A thumbnail the web search returned (another site's image).
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={r.thumbnail}

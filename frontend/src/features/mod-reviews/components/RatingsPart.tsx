@@ -30,14 +30,8 @@ import { RatingCase } from "./RatingCase";
 import { RatingQueue } from "./RatingQueue";
 import type { ReceiptState } from "./ReceiptPanel";
 
-/** Errors after which the queue is out of date: it reloads by itself. */
 const STALE = new Set(["not_found"]);
 
-/**
- * "Avis avec reçu": ratings proved by a receipt photo, waiting for a check
- * (GET /moderation/ratings). The moderator opens the receipt (staff view, the access is logged),
- * then publishes or rejects with a written reason (POST /moderation/ratings/{id}/decision).
- */
 export function RatingsPart({
   queue,
   selected,
@@ -58,7 +52,6 @@ export function RatingsPart({
   const [q, setQ] = useState("");
   const [asking, setAsking] = useState<DecisionId | null>(null);
   const [large, setLarge] = useState(false);
-  // receipts opened during this visit, by rating id (opening one again is not logged again)
   const [receipts, setReceipts] = useState<Record<string, ReceiptState>>({});
 
   const rows = queue.rows ?? [];

@@ -18,14 +18,6 @@ import { PhotosPart } from "./PhotosPart";
 import { RatingsPart } from "./RatingsPart";
 import { ShortcutsDialog } from "./Shortcuts";
 
-/**
- * Moderation › Avis (no drawing: built like the other queues of the app). Two parts on the job
- * line, kept in the address (`?part=photos|ratings`), the opened item too (`?id=`), so a link
- * opens the same case:
- * - "Photos d'avis": buyers' review photos, shown once their masking is checked, or hidden with a
- *   written reason;
- * - "Avis avec reçu": ratings proved by a receipt photo, published or rejected with a reason.
- */
 export function ReviewsScreen() {
   const t = useTranslations("modReviews");
   const params = useSearchParams();

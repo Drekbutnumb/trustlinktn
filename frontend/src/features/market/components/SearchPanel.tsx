@@ -16,17 +16,10 @@ import { chipsOf } from "../rules";
 import type { Labels } from "./labels";
 import { initialsOf, LevelDot } from "./StoreLine";
 
-/** Words shorter than this wait (one letter finds everything). */
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 450;
 const PRODUCTS_SHOWN = 4;
 
-/**
- * The answers of the search box while typing (drawing home-desktop, the Marché search): COMPRIS
- * (what the words become: a price, a size…), PRODUITS and BOUTIQUES; empty and focused, VOS
- * RECHERCHES (the saved ones). The answers while typing are never logged for the stores' demand
- * (`typeahead`). Enter shows everything, Escape closes.
- */
 export function SearchPanel({
   id,
   q,
@@ -41,7 +34,6 @@ export function SearchPanel({
   query: ListQuery;
   signedIn: boolean;
   labels: Labels;
-  /** A saved search: its words go into the box and run. */
   onPick: (words: string) => void;
   onOpen: (productId: string) => void;
 }) {

@@ -25,7 +25,6 @@ const PHONE_POP: Size = { w: 374, h: 240 };
 const at = (part: Rect | null, dir: "ltr" | "rtl" = "ltr", view = VIEW, popover = POP) =>
   place({ part, popover, viewport: view, dir, phone: false });
 
-/** The popover's box. */
 const box = (p: Placement, size = POP): Rect => ({ x: p.x, y: p.y, w: size.w, h: size.h });
 
 function overlaps(a: Rect, b: Rect): boolean {

@@ -11,7 +11,6 @@ import { compactValue, shortId } from "../../data";
 import { Ago, ErrorLine, Label } from "../common";
 import { useAccountNames, useLoad } from "../hooks";
 
-/** What the log says about one setting: who changed it, from what to what, when. */
 export function SettingHistory({ settingKey, version }: { settingKey: string; version: number }) {
   const t = useTranslations("modSystem.settings");
   const log = useLoad(

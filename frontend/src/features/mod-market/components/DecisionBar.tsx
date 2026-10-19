@@ -7,10 +7,6 @@ import { cn } from "@/lib/utils";
 
 import type { CaseFacts, DecisionDef } from "../data";
 
-/**
- * The case's decisions, sticky at the bottom while the case scrolls (above the phone's tab bar):
- * one button per decision open on this case, each with its key. Nothing to decide says why.
- */
 export function DecisionBar({
   facts,
   defs,

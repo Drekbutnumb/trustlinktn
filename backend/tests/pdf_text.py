@@ -1,15 +1,10 @@
-"""The text of a PDF the app writes with fpdf2 (receipts, order records): each drawn cell, glyph
-by glyph in drawing order. Embedded Unicode fonts are read through their ToUnicode map (their text
-is glyph numbers in the page), standard fonts as Latin-1. Streams may be compressed."""
-
 import re
 import zlib
 
-MISSING = "�"  # a drawn glyph with no Unicode value (Arabic dots and joins drawn apart)
+MISSING = "�"
 
 
 def _objects(data: bytes) -> dict[int, tuple[bytes, bytes | None]]:
-    """Object number -> (dictionary, decompressed stream or None)."""
     starts = list(re.finditer(rb"(?m)^(\d+) 0 obj\s", data))
     out: dict[int, tuple[bytes, bytes | None]] = {}
     for i, m in enumerate(starts):
@@ -46,8 +41,6 @@ def _unescape(s: bytes) -> bytes:
 
 
 def read_cells(data: bytes) -> tuple[list[str], set[str]]:
-    """The text of each drawn cell, glyph by glyph in drawing (visual) order, and the fonts used.
-    Embedded fonts are decoded through their ToUnicode map, standard fonts as Latin-1."""
     objs = _objects(data)
     fonts: dict[str, tuple[str, dict[int, str] | None]] = {}
     contents: list[int] = []
@@ -71,10 +64,9 @@ def read_cells(data: bytes) -> tuple[list[str], set[str]]:
             fonts[name.decode()] = (base, cmap)
     cells: list[str] = []
     used: set[str] = set()
-    # A string, a font choice, a cell (BT), or saving / restoring the state with the font (q / Q).
     token = re.compile(rb"\(((?:\\.|[^\\)])*)\)|/(\w+) [\d.]+ Tf|\bBT\b|\bq\b|\bQ\b", re.S)
     for number in contents:
-        current: list[str | None] = [None]  # the font, one level per q
+        current: list[str | None] = [None]
         for m in token.finditer(objs[number][1]):
             if m.group(0) == b"BT":
                 cells.append("")
@@ -98,5 +90,4 @@ def read_cells(data: bytes) -> tuple[list[str], set[str]]:
 
 
 def pdf_text(data: bytes) -> str:
-    """Every cell's text, one per line."""
     return "\n".join(read_cells(data)[0])

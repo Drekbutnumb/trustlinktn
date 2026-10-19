@@ -1,13 +1,3 @@
-"""The last message and the unread count of an order's conversation, for the rows of the order lists
-(section 9c, ORD-7: "Mes commandes" and the store's orders).
-
-One conversation per order (`uq_conversations_order`). Built for a whole page at once (two queries),
-never one query per order. The text is the message as saved (label words refused, phone numbers
-masked at writing), cut to one short line; a message a moderator removed counts for nothing. The
-unread count is the other side's messages written after my last read (every one of them when I never
-read), the same rule as the Messages page (`queries.unread`).
-"""
-
 import uuid
 from collections.abc import Sequence
 
@@ -20,14 +10,12 @@ from app.models.messaging import Conversation, ConversationMessage
 from app.services.conversations.common import BUYER, other_side
 from app.services.conversations.present import preview
 
-ORDER_PREVIEW = 80  # characters of the last message on an order row
+ORDER_PREVIEW = 80
 
 
 async def order_message_facts(
     session: AsyncSession, order_ids: Sequence[uuid.UUID], my_side: str
 ) -> dict[uuid.UUID, tuple[OrderLastMessageOut | None, int]]:
-    """For each order that has a conversation: (its last message, how many are unread for me).
-    `my_side` is `buyer` or `store`; an order with no conversation is left out."""
     if not order_ids:
         return {}
     convs = {

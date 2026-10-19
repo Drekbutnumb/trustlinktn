@@ -1,9 +1,5 @@
 "use client";
 
-/**
- * A finished step, folded into a green strip (drawing: 54px, green check, the step's name and
- * what was given). The phone strip adds the "chiffré" pill and "Modifier" through `children`.
- */
 import type { ReactNode } from "react";
 
 import { Icon } from "@/components/ui";

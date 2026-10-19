@@ -17,7 +17,6 @@ import {
 } from "../api";
 import { deviceLabel, SESSIONS_SHOWN } from "../rules";
 
-/** Sécurité: her devices on a time line, "déconnecter partout ailleurs", the new-sign-in alert. */
 export function SecuritySection({
   s,
   onChanged,
@@ -25,7 +24,6 @@ export function SecuritySection({
 }: {
   s: Settings | null;
   onChanged: () => void;
-  /** a store: its sensitive actions always ask an SMS code (drawn as a locked row) */
   store?: boolean;
 }) {
   const t = useTranslations("settings.security");
@@ -48,7 +46,6 @@ export function SecuritySection({
     alertOn ??
     ((s as { protection?: { alert?: boolean } } | null)?.protection?.alert ?? true) === true;
   const current = (rows ?? []).find((r) => (r as { current?: boolean }).current);
-  // the current device first, then the newest: a long list (scripts, old sign-ins) folds
   const ordered = [...(rows ?? [])].sort(
     (a, b) =>
       Number(!!(b as { current?: boolean }).current) -

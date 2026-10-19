@@ -1,20 +1,3 @@
-"""A store's reputation page (DSH-9; drawing `dashboard-desktop`, tab Réputation).
-
-Exactly what the public sees, kept apart from any number the platform computes for itself:
-- `public`: the public tier (what the evidence says, never a mark) and the facts record the public
-  store page shows (`store_page.facts.facts`: one function, so the two never disagree);
-- `months`: the last months in orders and disputes, as counts;
-- `disputes`: the public disputes about the store as the public reads them (masked; the section 2
-  projection), with the deadline of the store's turn;
-- `reviews`: its published reviews of verified purchases, as buyers wrote them (the Avis tab: a
-  filter and a sort, `reviews_page` for the next pages, the count of each filter);
-- `cards`: its trust cards.
-
-Hard rules: no field is the trust score; the store can neither edit, hide nor curate a dispute or a
-review (it may answer, in the thread or under the review); only public disputes, masked; a
-buyer's name, phone or address is never here (a review has no author).
-"""
-
 import uuid
 from datetime import datetime
 
@@ -66,7 +49,7 @@ class ReputationService:
     ) -> ReputationOut:
         ref = await require_my_verified_store(self.s, user)
         profile = ref.profile
-        keys = await store_keys(self.s, profile)  # read once, handed to every part
+        keys = await store_keys(self.s, profile)
         ids = keys.profile_ids
         record = await facts(self.s, profile.id, redis=self.redis, keys=keys)
         rows_max = await self._int("store_reputation_rows_max")
@@ -80,14 +63,9 @@ class ReputationService:
             cards=await self._cards(user, profile.id),
         )
 
-    # ---------- month by month ----------
-
     async def _months(
         self, profile_ids: list[uuid.UUID], identifier_ids: list[uuid.UUID]
     ) -> list[ReputationMonthOut]:
-        """The last months, oldest first, zeros included. The orders are counted in the month the
-        buyer received them (the facts record counts the same way), the disputes in the month they
-        were published."""
         keys = month_keys(datetime.now(TUNIS).date(), await self._int("store_reputation_months"))
         received = tunis_month(Order.buyer_received_at)
         orders = {
@@ -152,13 +130,9 @@ class ReputationService:
             )
         return out
 
-    # ---------- the public disputes ----------
-
     async def _disputes(
         self, disputes: PublicDisputes, profile_id: uuid.UUID, limit: int
     ) -> list[ReputationDisputeOut]:
-        """The store's public disputes, newest activity first: the masked card of section 2, and
-        whose turn it is (the store's own deadline when the turn is its)."""
         page = await disputes.of_store(profile_id, None, limit)
         if not page.items:
             return []
@@ -192,8 +166,6 @@ class ReputationService:
             )
         return out
 
-    # ---------- the reviews ----------
-
     async def reviews_page(
         self,
         user: User,
@@ -203,8 +175,6 @@ class ReputationService:
         cursor: str | None = None,
         limit: int | None = None,
     ) -> ReputationReviewsPageOut:
-        """The Avis tab: a page of the store's published reviews (filter, sort, cursor) and the
-        count of each filter. The counts ignore the filter that is on."""
         ref = await require_my_verified_store(self.s, user)
         ids = await profile_ids_of(self.s, ref.profile)
         size = max(1, min(limit or await self._int("store_reputation_reviews_page_size"), 50))
@@ -221,9 +191,6 @@ class ReputationService:
         sort: str = "newest",
         cursor: str | None = None,
     ) -> tuple[list[ReputationReviewOut], str | None]:
-        """Published reviews of verified purchases, in the order asked, as buyers wrote them. A
-        text or an answer with a label word stays hidden (the marks stay), as on the public
-        page."""
         rows, next_cursor = await listing.page(
             self.s,
             select(StoreRating, Order.reference).outerjoin(Order, Order.id == StoreRating.order_id),
@@ -234,7 +201,6 @@ class ReputationService:
             size=limit,
         )
         words = [str(w) for w in await get_setting(self.s, "label_words")]
-        # the owner never votes: no viewer
         shapes = await shape_extras(self.s, [r for r, _ in rows])
         out = []
         for rating, reference in rows:
@@ -257,10 +223,7 @@ class ReputationService:
             )
         return out, next_cursor
 
-    # ---------- the trust cards ----------
-
     async def _cards(self, user: User, profile_id: uuid.UUID) -> list[CardOut]:
-        """The store's live trust cards, as `GET /stores/cards` gives them."""
         rows = await self.s.scalars(
             select(TrustCard)
             .where(

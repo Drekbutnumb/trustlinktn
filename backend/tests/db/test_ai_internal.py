@@ -1,7 +1,3 @@
-"""Internal AI models (a2): first-use training, predictions + log, direction filter,
-accusation detector, help intents, similarity, real labels, the learning loop, the
-external AI as teacher (silver labels, agreement, quota saving) and the dashboard API."""
-
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -26,7 +22,6 @@ AI = "/api/v1/ai/admin"
 
 @pytest.fixture(autouse=True)
 def model_store(test_bucket):
-    """Models go to the test bucket; no model or index survives from another test."""
     registry.use_store(bucket=test_bucket)
     registry.reset_caches()
     similarity.reset()
@@ -44,13 +39,11 @@ async def as_role(signup, session, phone: str, role: str) -> tuple[dict, str]:
     _, user_id = await signup(phone)
     await session.execute(update(User).where(User.id == user_id).values(role_code=role))
     await session.commit()
-    headers, _ = await signup(phone)  # new token with the role
+    headers, _ = await signup(phone)
     return headers, user_id
 
 
 async def delivery_types(session, role: str | None = None) -> set[str]:
-    """Types a delivery report may have: to_delivery ones + "either" ones (like the
-    claims service and the moderation form)."""
     rows = (
         await session.execute(
             select(ClaimType.code, ClaimType.reporter_roles).where(
@@ -59,9 +52,6 @@ async def delivery_types(session, role: str | None = None) -> set[str]:
         )
     ).all()
     return {c for c, roles in rows if role is None or roles is None or role in roles}
-
-
-# ---------- the models ----------
 
 
 async def test_first_use_trains_predicts_and_logs(session, test_bucket):
@@ -76,7 +66,7 @@ async def test_first_use_trains_predicts_and_logs(session, test_bucket):
     assert pred is not None
     assert (pred.model, pred.label) == ("claim_type@v1", "paid_not_received")
     assert 0.5 < pred.confidence <= 1 and next(iter(pred.scores)) == pred.label
-    assert pred.explanation and "D17" in pred.explanation  # the user's own words
+    assert pred.explanation and "D17" in pred.explanation
 
     row = await session.scalar(select(AiModel).where(AiModel.name == "claim_type"))
     assert row.active and row.version == 1 and row.samples > 400
@@ -84,8 +74,7 @@ async def test_first_use_trains_predicts_and_logs(session, test_bucket):
     assert m["classes"] == 17 and m["samples_seed"] > 400 and m["samples_real"] == 0
     assert 0.4 < m["macro_f1"] <= 1 and m["fingerprint"] and m["per_class"]
     assert row.notes.startswith("first use")
-    create_s3_client().head_object(Bucket=test_bucket, Key=row.storage_key)  # stored
-    # The starter glossary went into the table at the first training.
+    create_s3_client().head_object(Bucket=test_bucket, Key=row.storage_key)
     assert await session.scalar(select(func.count()).select_from(DerjaTerm)) > 500
 
     log = await session.get(AiPrediction, pred.prediction_id)
@@ -93,7 +82,6 @@ async def test_first_use_trains_predicts_and_logs(session, test_bucket):
     assert (log.target_type, log.target_id) == ("claim", target)
     assert log.output["label"] == pred.label and log.output["input_preview"].startswith("Khal")
 
-    # Loaded once, then fast (the contract: well under 50 ms; loose bound for CI).
     started = time.perf_counter()
     again = await internal.classify_claim_type(
         session, "Commandit sabbat pointure 42 jani 40", log=False
@@ -107,7 +95,7 @@ async def test_claim_type_follows_direction_and_reporter_role(session):
     pred = await internal.classify_claim_type(session, text, direction="to_delivery")
     delivery = await delivery_types(session)
     assert pred.label in delivery and set(pred.scores) <= delivery
-    assert abs(sum(pred.scores.values()) - 1) < 0.01  # renormalized on the allowed types
+    assert abs(sum(pred.scores.values()) - 1) < 0.01
 
     pred = await internal.classify_claim_type(
         session,
@@ -124,9 +112,8 @@ async def test_claim_type_follows_direction_and_reporter_role(session):
         reporter_role="buyer",
     )
     assert set(pred.scores) == await delivery_types(session, "buyer")
-    assert "cod_not_remitted" not in pred.scores  # a store-only type
+    assert "cod_not_remitted" not in pred.scores
 
-    # A deactivated type is never suggested (even by a model trained with it).
     await session.execute(
         update(ClaimType).where(ClaimType.code == "fake_listing").values(active=False)
     )
@@ -161,7 +148,6 @@ async def test_accusation_detector(session):
     pred = await internal.detect_accusation(session, "ya bhim ma tefhem chay")
     assert pred.label == "insult" and pred.flagged
 
-    # One accusing sentence in a long friendly post still counts.
     pred = await internal.detect_accusation(
         session,
         "Bonjour à tous. J'ai commandé une robe la semaine dernière. La livraison a pris "
@@ -170,7 +156,6 @@ async def test_accusation_detector(session):
     )
     assert pred.flagged and pred.score("accusation") > pred.score("neutral")
 
-    # Arabic script, never seen as written in the seeds.
     pred = await internal.detect_accusation(session, "صاحب الصفحة هذا نصاب و سارق")
     assert pred.label == "accusation"
 
@@ -183,9 +168,9 @@ async def test_help_intent_and_normalizer(session):
     assert pred.label == "privacy"
     intents = internal.help_intents()
     assert {"check_store", "file_claim", "delivery", "greeting"} <= set(intents)
-    assert all(intents.values())  # every intent has a description
+    assert all(intents.values())
     assert internal.normalize_derja("Ma3andich FLOUSS!!!") == "maaandich flous"
-    assert await internal.help_intent(session, "   ") is None  # nothing to classify
+    assert await internal.help_intent(session, "   ") is None
 
 
 async def test_similar_posts(api, signup, session):
@@ -227,7 +212,6 @@ async def test_similar_posts(api, signup, session):
     assert found[0].meta["price"] == 180.0 and found[0].meta["post_kind"] == "store_post"
     assert await internal.similar(session, "posts", "frigo") == []
 
-    # A new post changes the index (rebuilt on the next search).
     nike3 = post("Nike Air Force blanc neuve")
     await session.commit()
     found = await internal.similar(session, "posts", "nike air force blanc", post_kind="store_post")
@@ -248,19 +232,14 @@ async def test_similar_claims(api, signup, session):
     assert again == []
 
 
-# ---------- learning from real labels ----------
-
-
 async def test_real_labels_feed_training(api, signup, session):
     buyer, buyer_id = await signup(BUYER)
     claim_id = await file(api, buyer, type=None, title="Paid by D17, nothing came")
-    # A moderator classifies the free-form claim.
     await session.execute(
         update(Claim)
         .where(Claim.id == uuid.UUID(claim_id))
         .values(claim_type_code="paid_not_received", classified_by="moderator")
     )
-    # Community content: removed for accusation / kept after a report.
     community = Community(slug="general", name="General")
     session.add(community)
     await session.flush()
@@ -293,7 +272,6 @@ async def test_real_labels_feed_training(api, signup, session):
             ),
         ]
     )
-    # The assistant: a helpful answer for "check_store".
     conv, asked = uuid.uuid4(), datetime.now(UTC) - timedelta(minutes=5)
     question = AssistantMessage(
         conversation_id=conv,
@@ -345,10 +323,9 @@ async def test_warm_and_nightly_jobs(engine, session):
     assert set(warmed.values()) == {"first version"}, warmed
     assert (await training.warm_models_job(ctx)) == {n: "already active" for n in warmed}
 
-    nightly = await training.retrain_models_job(ctx)  # nothing new since v1
+    nightly = await training.retrain_models_job(ctx)
     assert nightly == {n: "no new data since the active version" for n in warmed}
 
-    # The new version must win whatever the new holdout split gives (tested elsewhere).
     session.add(Setting(key="ai_activation_tolerance", value=1.0))
     session.add(
         AiFeedback(
@@ -368,9 +345,6 @@ async def test_warm_and_nightly_jobs(engine, session):
     versions = await registry.versions(session, "accusation")
     assert [v.version for v in versions] == [2, 1] and versions[0].active
     assert versions[0].metrics["samples_real"] == 1
-
-
-# ---------- the dashboard API ----------
 
 
 async def test_dashboard_access_and_overview(api, signup, session):
@@ -399,7 +373,6 @@ async def test_dashboard_retrain_activate_and_playground(api, signup, session):
     mod, _ = await as_role(signup, session, MOD, "moderator")
     admin, admin_id = await as_role(signup, session, ADMIN, "admin")
 
-    # Playground on a never-trained model: trained on first use, then logged.
     r = await api.post(
         f"{AI}/models/accusation/predict", json={"text": "hetha nassab!"}, headers=mod
     )
@@ -415,7 +388,6 @@ async def test_dashboard_retrain_activate_and_playground(api, signup, session):
     assert r.json()["activated"] and r.json()["version"]["version"] == 2
     assert r.json()["version"]["trained_by"] == admin_id
 
-    # A version that does worse than the active one is kept inactive.
     v2 = await session.scalar(
         select(AiModel).where(AiModel.name == "accusation", AiModel.version == 2)
     )
@@ -428,7 +400,6 @@ async def test_dashboard_retrain_activate_and_playground(api, signup, session):
     r = await api.get(f"{AI}/models/accusation/versions", headers=mod)
     assert [(v["version"], v["active"]) for v in r.json()] == [(3, False), (2, True), (1, False)]
 
-    # Try the inactive version (dry run), then activate it.
     r = await api.post(
         f"{AI}/models/accusation/predict", json={"text": "ya kalb", "version": 3}, headers=mod
     )
@@ -454,7 +425,6 @@ async def test_dashboard_retrain_activate_and_playground(api, signup, session):
 async def test_dashboard_examples_predictions_and_glossary(api, signup, session):
     mod, mod_id = await as_role(signup, session, MOD, "moderator")
 
-    # Teach: labels must be classes of the model.
     r = await api.post(
         f"{AI}/models/help_intent/examples",
         json={"text": "win nchouf el QR?", "label": "nope"},
@@ -472,7 +442,6 @@ async def test_dashboard_examples_predictions_and_glossary(api, signup, session)
     r = await api.get(f"{AI}/models/help_intent", headers=mod)
     assert r.json()["real_labels"] == 1
 
-    # Predictions log, newest first, cursor pagination without duplicates.
     for text in ("aslema", "merci barcha", "kifech nverifi page?"):
         await internal.help_intent(
             session, text, target_type="assistant_message", target_id=uuid.uuid4()
@@ -482,7 +451,7 @@ async def test_dashboard_examples_predictions_and_glossary(api, signup, session)
     r = await api.get(f"{AI}/predictions", params={"task": "help_intent", "limit": 3}, headers=mod)
     page1 = r.json()
     assert len(page1["items"]) == 3 and page1["next_cursor"]
-    assert "22 123" not in page1["items"][0]["input_preview"]  # numbers masked
+    assert "22 123" not in page1["items"][0]["input_preview"]
     r = await api.get(
         f"{AI}/predictions",
         params={"task": "help_intent", "limit": 3, "cursor": page1["next_cursor"]},
@@ -496,7 +465,6 @@ async def test_dashboard_examples_predictions_and_glossary(api, signup, session)
     r = await api.get(f"{AI}/predictions", params={"cursor": "garbage!"}, headers=mod)
     assert r.status_code == 422
 
-    # Glossary: seeded on first open, searchable, editable (audited).
     r = await api.get(f"{AI}/glossary", params={"q": "flous", "limit": 500}, headers=mod)
     terms = {t["term"]: t["normalized"] for t in r.json()["items"]}
     assert terms["فلوس"] == "flous" and terms["flws"] == "flous"
@@ -506,7 +474,7 @@ async def test_dashboard_examples_predictions_and_glossary(api, signup, session)
         headers=mod,
     )
     assert r.status_code == 200 and r.json()["term"] == "sda9" and r.json()["added_by"] == mod_id
-    assert derja.normalize_derja("sda9") == "sdaq"  # live glossary refreshes at most every 60 s
+    assert derja.normalize_derja("sda9") == "sdaq"
     glossary = await derja.refresh_glossary(session, force=True)
     assert derja.normalize_derja("sda9", glossary) == "sadaq"
     r = await api.post(
@@ -533,9 +501,6 @@ async def test_preview_masks_numbers():
     assert internal.preview("x" * 500, 160) == "x" * 160
 
 
-# ---------- the external AI as teacher ----------
-
-
 async def test_teacher_labels_train_the_student(api, signup, session):
     buyer, _ = await signup(BUYER)
     claim_id = uuid.UUID(await file(api, buyer, type=None, title="Paid by D17, nothing came"))
@@ -543,8 +508,7 @@ async def test_teacher_labels_train_the_student(api, signup, session):
     agreed = await internal.record_teacher(
         session, "claim_type", text, "paid_not_received", provider="gemini"
     )
-    assert agreed is True  # the local model already says the same
-    # The teacher reads the filed claim differently; a moderator decides later.
+    assert agreed is True
     local = await internal.classify_claim_type(
         session, "Paid by D17", target_type="claim", target_id=claim_id
     )
@@ -561,7 +525,6 @@ async def test_teacher_labels_train_the_student(api, signup, session):
         )
         is False
     )
-    # Unknown labels and unknown models are ignored.
     assert await internal.record_teacher(session, "claim_type", text, "nope", provider="x") is None
     assert await internal.record_teacher(session, "nope", text, "x", provider="x") is None
     await session.commit()
@@ -575,7 +538,6 @@ async def test_teacher_labels_train_the_student(api, signup, session):
     assert (await teacher.agreement(session, "claim_type", 30)).rate == 0.5
     assert await training.count_labels(session, "claim_type") == (0, 2)
 
-    # Gold (a moderator's classification) beats silver on the same claim.
     await session.execute(
         update(Claim)
         .where(Claim.id == claim_id)
@@ -593,7 +555,6 @@ async def test_teacher_labels_train_the_student(api, signup, session):
     result = await training.train_model(session, "claim_type", notes="test")
     await session.commit()
     assert (result.row.metrics["samples_real"], result.row.metrics["samples_silver"]) == (1, 1)
-    # The local model's first answer on the claim vs the moderator's decision.
     gold = await teacher.gold_accuracy(session, "claim_type", 30)
     assert gold.items == 1 and gold.agreed == (local.label == "paid_not_received")
 
@@ -608,7 +569,7 @@ async def test_trust_local_saves_external_calls(session):
     await session.commit()
     confident = await internal.detect_accusation(session, "hetha nassab w sarrak, rod belkom")
     assert confident.confidence >= 0.8
-    assert await internal.trust_local(session, "accusation", confident) is False  # no history
+    assert await internal.trust_local(session, "accusation", confident) is False
     teacher.reset()
     for text in ("hetha nassab", "ya bhim", "el colis wsel behi"):
         await internal.record_teacher(
@@ -635,7 +596,7 @@ async def test_teacher_numbers_on_dashboard_and_pending_terms(api, signup, sessi
         session,
         [
             {"term": "Mnayek", "normalized": "mnayek", "meaning": "insult", "category": "insult"},
-            {"term": "flous", "normalized": "argent"},  # known: never changed
+            {"term": "flous", "normalized": "argent"},
             {"term": "", "normalized": "x"},
         ],
     )
@@ -655,8 +616,6 @@ async def test_teacher_numbers_on_dashboard_and_pending_terms(api, signup, sessi
 
 
 async def test_model_predictions_run_off_the_event_loop(api, signup, session, monkeypatch):
-    """prereview #13: predict (and the explainer built on first use) runs in a worker
-    thread, for the live path and the playground's dry run of a given version."""
     import threading
 
     from app.services.ai.textmodel import LoadedModel
@@ -675,7 +634,7 @@ async def test_model_predictions_run_off_the_event_loop(api, signup, session, mo
         return real(self, *args, **kwargs)
 
     monkeypatch.setattr(LoadedModel, "predict", spy)
-    registry.reset_caches()  # the explainer is built again on this first call
+    registry.reset_caches()
     for body in ({"text": "ya kalb"}, {"text": "ya kalb", "version": 1}):
         r = await api.post(f"{AI}/models/accusation/predict", json=body, headers=mod)
         assert r.status_code == 200 and r.json()["prediction"], r.text

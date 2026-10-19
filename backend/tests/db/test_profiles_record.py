@@ -1,11 +1,3 @@
-"""The buyer's record and "Qui a regardé" (ACC-2).
-
-Hard rules under test: the record is facts over her orders in every store, never a score; it is
-private (she reads it, and a store reads it only through her profile inside an order confirmed with
-her, watermarked, each display logged and shown to her); the numbers a store reads are the ones she
-reads (one function with the order page); only reports a moderator reviewed count; she sees every
-store that looked, from every log."""
-
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -40,7 +32,7 @@ from tests.db.test_lookup import store_reports_buyer
 from tests.db.test_moderation import staff
 from tests.db.test_threads import reply
 
-BUYER = "22111111"  # the phone seller-to-buyer claims target
+BUYER = "22111111"
 
 
 @pytest.fixture
@@ -59,12 +51,8 @@ def ago(**kw) -> datetime:
 
 
 async def stamp(session, row, at: datetime) -> None:
-    """Move a log row to a known time (so the order of the lists is exact)."""
     await session.execute(update(type(row)).where(type(row).id == row.id).values(created_at=at))
     await session.commit()
-
-
-# ---------- the numbers ----------
 
 
 async def test_a_new_buyers_record_is_all_zeros(api, w):
@@ -111,10 +99,10 @@ async def test_the_record_counts_her_orders_in_every_store_as_facts(
     other_shop = await open_store(session, signup, verified_stores, name="Autre Boutique")
     stranger = World(w.shop, *(await buyer(session, signup)), "x", w.product)
 
-    await place(session, w)  # placed, nobody answered yet
-    await place(session, w, "cancelled")  # placed, never confirmed
-    await place(session, w, "confirmed")  # in progress
-    await place(session, w, "confirmed", "shipped")  # in progress
+    await place(session, w)
+    await place(session, w, "cancelled")
+    await place(session, w, "confirmed")
+    await place(session, w, "confirmed", "shipped")
     e = await deliver(
         session, await place(session, w, "confirmed"), received_after=timedelta(hours=4)
     )
@@ -127,42 +115,41 @@ async def test_the_record_counts_her_orders_in_every_store_as_facts(
     g = await deliver(
         session, await place(session, w, "confirmed"), received_after=timedelta(hours=72)
     )
-    await note(session, g, "received by itself, no answer after 3 days")  # the timer, not her
+    await note(session, g, "received by itself, no answer after 3 days")
     h = await place(session, w, "confirmed", "shipped", "returned")
     await note(session, h, f"{CONTEST_NOTE}: je n'étais pas là")
     await place(session, w, "confirmed", "shipped", "refused")
     await place(session, w, "confirmed", "not_picked_up", mode="pickup")
-    await deliver(  # delivered, she has not answered yet (nor has the store)
+    await deliver(
         session,
         await place(session, w, "confirmed"),
         received_after=None,
         as_pictured=None,
         went_well=None,
     )
-    old = await deliver(  # another store, long ago
+    old = await deliver(
         session,
         await place(session, w, "confirmed", shop=other_shop),
         delivered_ago=timedelta(days=100),
         received_after=timedelta(hours=20),
     )
-    await deliver(session, await place(session, stranger, "confirmed"))  # not hers
+    await deliver(session, await place(session, stranger, "confirmed"))
 
     rec = await record(api, w.buyer_headers)
     orders = rec["orders"]
     assert {k: v for k, v in orders.items() if k != "by_month"} == {
         "placed": 12,
         "confirmed": 10,
-        "in_progress": 3,  # confirmed, shipped, delivered without her answer
-        "finished": 4,  # e, f, g, old: she said "reçu" and how it went is shown
+        "in_progress": 3,
+        "finished": 4,
         "received": 4,
-        "said_received_median_hours": 20.0,  # 4h, 20h, 30h: the timer's 72h is not hers
+        "said_received_median_hours": 20.0,
         "returned_or_refused": 2,
         "not_picked_up": 1,
-        "contested": 1,  # of the three misses, the one she answered
+        "contested": 1,
     }
     assert rec["how_it_went"] == {"good": 3, "problem": 1}
     assert e.id and f.id
-    # The months: a month per confirmed order, Tunis time, oldest first, this month last.
     by_month = {m["month"]: m["n"] for m in orders["by_month"]}
     confirmed_at = await session.scalars(
         select(Order.confirmed_at)
@@ -194,8 +181,6 @@ async def test_the_months_drawn_are_a_setting(api, session, w):
 async def test_the_order_page_and_the_record_read_one_function(
     api, session, signup, w, verified_stores
 ):
-    """What the store's order page shows (her OTHER orders) and what she reads (all her orders)
-    are the same counts: here the viewed order adds nothing to them, so they agree."""
     other_shop = await open_store(session, signup, verified_stores, name="Autre Boutique")
     await deliver(session, await place(session, w, "confirmed"), received_after=timedelta(hours=3))
     miss = await place(session, w, "confirmed", "shipped", "returned")
@@ -238,7 +223,6 @@ async def test_buyer_facts_can_leave_one_order_out(session, w):
 
 
 async def test_the_same_phone_without_an_account_link_is_the_same_buyer(session, w):
-    """A book order has no account until the buyer confirms: her phone identifier is enough."""
     order = await place(session, w, "confirmed")
     await session.execute(update(Order).where(Order.id == order.id).values(buyer_user_id=None))
     await session.commit()
@@ -252,7 +236,6 @@ def test_the_months_are_counted_back_from_this_one():
     assert month_keys(now, 4) == ["2025-11", "2025-12", "2026-01", "2026-02"]
     assert month_keys(now, 1) == ["2026-02"]
     assert month_keys(now, 0) == []
-    # Tunis time: the last minutes of January in UTC are already February in Tunisia.
     assert month_keys(datetime(2026, 1, 31, 23, 30, tzinfo=UTC), 2) == ["2026-01", "2026-02"]
 
 
@@ -262,26 +245,21 @@ async def test_a_suspended_account_still_reads_its_record(api, session, w):
     assert (await record(api, w.buyer_headers))["account_state"]["status"] == "suspended"
 
 
-# ---------- reports a moderator reviewed ----------
-
-
 async def test_only_reviewed_seller_to_buyer_claims_count_and_she_sees_what_a_store_sees(
     api, session, signup, verified_stores, w
 ):
     claim_id = await store_reports_buyer(api, signup, session, verified_stores)
-    # Not reviewed yet (published under review): it does not show, it would reveal itself.
     assert (await record(api, w.buyer_headers))["reports"] == {
         "reviewed": 0,
         "stores": 0,
         "answered": 0,
     }
-    await review(session, claim_id)  # a moderator opened it: reviewed
+    await review(session, claim_id)
     assert (await record(api, w.buyer_headers))["reports"] == {
         "reviewed": 1,
         "stores": 1,
         "answered": 0,
     }
-    # She answers: counted as answered.
     r = await reply(api, w.buyer_headers, claim_id, "response")
     assert r.status_code == 201, r.text
     assert (await record(api, w.buyer_headers))["reports"] == {
@@ -289,7 +267,6 @@ async def test_only_reviewed_seller_to_buyer_claims_count_and_she_sees_what_a_st
         "stores": 1,
         "answered": 1,
     }
-    # The verified store that checks her number reads the same count.
     checker, checker_id = await signup("55123456")
     await verified_stores.add(checker_id)
     report = (await api.post(f"{API}/lookup/phone", json={"phone": BUYER}, headers=checker)).json()[
@@ -317,9 +294,6 @@ async def test_claims_about_another_number_are_not_hers(api, session, signup, ve
     assert (await record(api, other_headers))["reports"]["reviewed"] == 0
 
 
-# ---------- a store reads her record through her profile ----------
-
-
 async def test_a_store_with_a_confirmed_order_reads_her_record_watermarked_and_logged(
     api, session, w
 ):
@@ -338,10 +312,8 @@ async def test_a_store_with_a_confirmed_order_reads_her_record_watermarked_and_l
         rf"VU PAR CHIC STORE · {order.reference} · \d\d/\d\d/\d{{4}} \d\d:\d\d", body["watermark"]
     )
     assert body["record"]["orders"]["finished"] == 1
-    # Logged for her: a `record` line of this order by the store's account.
     [row] = await logged(session, order, "record")
     assert row.viewer_user_id == w.shop.user_id
-    # And she sees it.
     seen = await views(api, w.buyer_headers)
     assert [(i["what"], i["why"], i["order_reference"]) for i in seen["items"]] == [
         ("record", "order", order.reference)
@@ -366,14 +338,14 @@ async def test_a_page_that_reloads_writes_one_line_not_a_flood(api, session, w):
     for _ in range(3):
         assert (await store_view(api, w, order)).json()["viewer"]["record_visible"] is True
     [row] = await logged(session, order, "record")
-    await stamp(session, row, ago(minutes=11))  # past the window: a new display
+    await stamp(session, row, ago(minutes=11))
     await store_view(api, w, order)
     assert len(await logged(session, order, "record")) == 2
     session.add(Setting(key="profile_record_log_minutes", value=0))
     await session.commit()
     await store_view(api, w, order)
     await store_view(api, w, order)
-    assert len(await logged(session, order, "record")) == 4  # 0 = every read
+    assert len(await logged(session, order, "record")) == 4
 
 
 async def test_without_a_confirmed_order_the_store_reads_the_public_profile_only(
@@ -381,10 +353,10 @@ async def test_without_a_confirmed_order_the_store_reads_the_public_profile_only
 ):
     plain = (await public(api, w.nickname)).json()
     other_shop = await open_store(session, signup, verified_stores, name="Autre Boutique")
-    pending = await place(session, w)  # placed, the store did not confirm
+    pending = await place(session, w)
     declined = await place(session, w, "declined")
     cancelled = await place(session, w, "cancelled")
-    theirs = await place(session, w, "confirmed", shop=other_shop)  # an order of ANOTHER store
+    theirs = await place(session, w, "confirmed", shop=other_shop)
     cases = {
         "pending": (w.shop.headers, str(pending.id)),
         "declined": (w.shop.headers, str(declined.id)),
@@ -396,13 +368,12 @@ async def test_without_a_confirmed_order_the_store_reads_the_public_profile_only
         r = await public(api, w.nickname, headers, order_id=order_id)
         assert r.status_code == 200, name
         body = r.json()
-        # Nothing says why: the same answer as the plain public view, for a store.
         assert body["record"] is None and body["order"] is None and body["watermark"] is None, name
         assert body["viewer"] == {"signed_in": True, "is_self": False, "record_visible": False}
         assert {k: v for k, v in body.items() if k != "viewer"} == {
             k: v for k, v in plain.items() if k != "viewer"
         }, name
-    assert await logged(session) == []  # a refusal never logs anything
+    assert await logged(session) == []
 
 
 async def test_the_other_store_reads_it_for_its_own_order_only(
@@ -411,7 +382,6 @@ async def test_the_other_store_reads_it_for_its_own_order_only(
     other_shop = await open_store(session, signup, verified_stores, name="Autre Boutique")
     mine = await place(session, w, "confirmed")
     theirs = await place(session, w, "confirmed", shop=other_shop)
-    # Chic Store with the other store's order id, and the other store with Chic's: public only.
     assert (await store_view(api, w, theirs)).json()["record"] is None
     assert (await store_view(api, w, mine, other_shop.headers)).json()["record"] is None
     assert (await store_view(api, w, theirs, other_shop.headers)).json()["record"] is not None
@@ -433,7 +403,6 @@ async def test_nobody_else_gets_the_record_with_an_order_id(
         body = (await store_view(api, w, order, headers)).json()
         assert body["record"] is None and body["watermark"] is None, name
         assert body["viewer"]["record_visible"] is False, name
-    # An account that asked for a store but is not verified has a buyer's rights only.
     unverified, _ = await signup("22888777")
     assert (await store_view(api, w, order, unverified)).json()["record"] is None
     assert await logged(session) == []
@@ -456,7 +425,6 @@ async def test_the_record_closes_with_the_access_window(api, session, w):
     await session.commit()
     body = (await store_view(api, w, order)).json()
     assert body["record"] is None and body["order"] is None
-    # An order delivered long ago: its window ran out too.
     old = await deliver(
         session, await place(session, w, "confirmed"), delivered_ago=timedelta(days=30)
     )
@@ -477,24 +445,18 @@ async def test_a_stores_own_nickname_never_carries_a_record(api, session, w):
     assert body == {"kind": "store", "nickname": nick, "slug": "chic-store"}
 
 
-# ---------- Qui a regardé ----------
-
-
 async def test_qui_a_regarde_merges_the_logs_newest_first(api, session, signup, verified_stores, w):
     other_shop = await open_store(session, signup, verified_stores, name="Autre Boutique")
     a = await place(session, w, "confirmed")
     b = await place(session, w, "confirmed", shop=other_shop)
 
-    # Chic Store reads her record, her phone and her address on order a (the store's own routes).
     assert (await api.get(f"{STORE_ORDERS}/{a.id}", headers=w.shop.headers)).status_code == 200
     for field in ("phone", "address"):
         r = await api.post(
             f"{STORE_ORDERS}/{a.id}/contact", json={"field": field}, headers=w.shop.headers
         )
         assert r.status_code == 200, r.text
-    # The other store reads her record through her profile.
     assert (await store_view(api, w, b, other_shop.headers)).json()["record"] is not None
-    # A verified store checks her number (a buyer report).
     checker, checker_id = await signup("55123456")
     checker_store = await verified_stores.add(checker_id)
     await open_store_details(session, checker_store, checker_id, "Boutique Contrôle")
@@ -504,7 +466,6 @@ async def test_qui_a_regarde_merges_the_logs_newest_first(api, session, signup, 
     rows = await logged(session)
     lookup = await session.scalar(select(Lookup).where(Lookup.purpose == "buyer_check"))
     stamps = [ago(hours=5), ago(hours=4), ago(hours=3), ago(hours=2)]
-    # rows: a/record, a/phone, a/address (Chic Store), then b/record (the other store)
     by_field = {(r.order_id, r.field): r for r in rows}
     order_of_rows = [
         by_field[(a.id, "record")],
@@ -570,7 +531,6 @@ async def test_qui_a_regarde_pages_across_both_logs_without_repeats(
             await api.post(f"{API}/lookup/phone", json={"phone": BUYER}, headers=checker)
         ).status_code == 200
     lookups = list(await session.scalars(select(Lookup).where(Lookup.purpose == "buyer_check")))
-    # interleave: view, lookup, view, lookup, view (oldest to newest, one hour apart)
     mixed = [rows[0], lookups[0], rows[1], lookups[1], rows[2]]
     for i, row in enumerate(mixed):
         await stamp(session, row, ago(hours=10 - i))
@@ -590,17 +550,13 @@ async def test_qui_a_regarde_pages_across_both_logs_without_repeats(
 async def test_qui_a_regarde_lists_only_what_looked_at_her_as_a_store(
     api, session, signup, verified_stores, w
 ):
-    # A moderator's check carries no watermark (staff reading is audited elsewhere): not listed.
     mod_headers, _ = await staff(signup, session, "22000888")
     assert (
         await api.post(f"{API}/lookup/phone", json={"phone": BUYER}, headers=mod_headers)
     ).status_code == 200
-    # A member without a store sees no buyer side: a plain seller check, not listed.
     member, _ = await signup("55123457")
     await api.post(f"{API}/lookup/phone", json={"phone": BUYER}, headers=member)
-    # She checks her own number: not a look from anyone else.
     await api.post(f"{API}/lookup/phone", json={"phone": BUYER}, headers=w.buyer_headers)
-    # Another buyer's order views.
     stranger = World(w.shop, *(await buyer(session, signup)), "x", w.product)
     their_order = await place(session, stranger, "confirmed")
     await api.get(f"{STORE_ORDERS}/{their_order.id}", headers=w.shop.headers)
@@ -632,13 +588,10 @@ async def test_the_log_is_hers_and_needs_her_account(api, session, w):
     count = await session.scalar(select(func.count()).select_from(OrderContactView))
     assert count == 1
     assert len((await views(api, w.buyer_headers))["items"]) == 1
-    # The store cannot read the log of the buyer: it is not an order route of the store.
     assert (await api.get(f"{ME}/record/views", headers=w.shop.headers)).json()["items"] == []
 
 
 async def review(session, claim_id) -> None:
-    """A moderator reviewed the claim: public, open for the buyer's answer, no longer
-    "published under review"."""
     await session.execute(
         update(Claim)
         .where(Claim.id == uuid.UUID(str(claim_id)))
@@ -651,14 +604,12 @@ async def test_an_order_of_another_buyer_opens_nothing_on_this_profile(
     api, session, signup, verified_stores, w
 ):
     stranger = World(w.shop, *(await buyer(session, signup)), "x", w.product)
-    their_order = await place(session, stranger, "confirmed")  # same store, another buyer
+    their_order = await place(session, stranger, "confirmed")
     mine = await place(session, w, "confirmed")
     body = (await store_view(api, w, their_order)).json()
     assert body["record"] is None and body["order"] is None
     assert await logged(session) == []
-    # ...and hers opens hers, not theirs.
     assert (await store_view(api, w, mine)).json()["record"] is not None
-    # Her record counts only her orders.
     assert (await record(api, w.buyer_headers))["orders"]["placed"] == 1
 
 
@@ -670,7 +621,6 @@ async def test_an_order_book_order_the_buyer_confirmed_opens_the_record_too(api,
     await session.commit()
     body = (await store_view(api, w, order)).json()
     assert body["record"] is not None and body["order"]["id"] == str(order.id)
-    # Not confirmed by the buyer yet: nothing.
     await session.execute(update(Order).where(Order.id == order.id).values(buyer_confirmed_at=None))
     await session.commit()
     assert (await store_view(api, w, order)).json()["record"] is None

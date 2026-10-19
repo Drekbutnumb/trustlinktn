@@ -1,6 +1,6 @@
 """Saved page: the logic that follows the shared shell inside renderVals."""
 
-CONSTRUCTOR = r'''  constructor(props) {
+CONSTRUCTOR = r"""  constructor(props) {
     super(props);
     this.state = { theme: null, bell: false, readAll: false, acct: false, tab: props.tab || "all", view: props.view === "time" ? "time" : "grid", q: "", list: "", chg: "", removed: {}, last: null, alerts: {}, notes: { s1: "taille M · attendre la paie", s11: "pour l'anniversaire de Salma" }, noteOpen: "", noteDraft: "", listOpen: "", names: ["Cadeaux", "Pour la maison", "Été"], inList: {}, newOpen: false, newDraft: "" };
   }
@@ -15,9 +15,9 @@ CONSTRUCTOR = r'''  constructor(props) {
     document.removeEventListener("mousedown", this.onDocDown);
     document.removeEventListener("keydown", this.onDocKey);
   }
-'''
+"""
 
-LOGIC = r'''
+LOGIC = r"""
     // ---------- what the user saved ----------
     const PX = { grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", time: "M6 3v18M6 7h.01M6 12h.01M6 17h.01M11 7h9M11 12h6M11 17h9", store: "M4 10V20h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z", chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
       shirt: "M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z", phones: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zM20 14h-3v6h2a1 1 0 0 0 1-1v-5z", bag: "M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2", bottle: "M9 3h6v4H9zM7 9h10l1 3v8a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-8l1-3z", table: "M3 8h18M5 8v11M19 8v11M3 8l2-3h14l2 3" };
@@ -85,4 +85,4 @@ LOGIC = r'''
           delta: d < 0 ? "↓ " + (-d) + " DT cette semaine" : d > 0 ? "↑ " + d + " DT cette semaine" : "prix inchangé", dc: d < 0 ? "var(--green)" : d > 0 ? "var(--warn-text)" : "var(--muted)", on: on, alert: on ? "alerte prix ✓" : "alerte prix", flip: () => this.setState({ alerts: Object.assign({}, s.alerts, { [x[0]]: !on }) }) }; }),
       toast: !!s.last, toastText: s.last ? s.last.text : "", undo: () => { if (s.last) this.setState({ removed: s.last.prev, last: null }); },
     };
-'''
+"""

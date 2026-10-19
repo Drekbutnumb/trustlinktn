@@ -15,12 +15,6 @@ import { PERIODS } from "../data";
 import { useSub } from "../useSub";
 import { StoreGate } from "./StoreGate";
 
-/**
- * "Ma boutique › Analyse" (drawing dashboard-desktop, tab analysis; build map DSH-4, DSH-5): the
- * store's own figures as four answers (where money is lost, what sells, as pictured, the carriers),
- * orders per day against the period before and by hour; Audience: people, places, governorates
- * (under 5 people: "moins de 5"), hours, what people do. Numbers only, never who.
- */
 export function AnalysisScreen() {
   return (
     <StoreGate>
@@ -36,7 +30,6 @@ function AnalysisTab() {
   const t = useTranslations("dashboard.analysis");
   const { sub, setSub } = useSub("analysis");
   const [days, setDays] = useState<number>(30);
-  // the drawn switch: the period before shows as a line over each day, only when asked
   const [compare, setCompare] = useState(false);
   return (
     <DashboardFrame tab="analysis" sub={sub} onSub={setSub}>
@@ -144,7 +137,6 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
   };
   const diff = total - before;
 
-  // the loss answer: the governorates where parcels come back, worst first in the bars' scale
   const govs = a.losses.by_governorate.filter((g) => g.sent > 0);
   const worstRate = Math.max(0.0001, ...govs.map((g) => g.returned / g.sent));
   const worst = govs
@@ -153,7 +145,6 @@ function Answers({ days, compare }: { days: number; compare: boolean }) {
   const oneIn = (g: { sent: number; returned: number }) => Math.round(g.sent / g.returned);
   const mostReason = Math.max(1, ...a.losses.reasons.map((r) => r.n));
   const ruleOn = (a.losses.call_rule_on ?? []).length > 0;
-  // one dot per parcel sent (at most 120), the ones that came back last, in colour
   const dotsN = Math.min(120, a.losses.sent);
 
   const best = [...a.sells].sort((x, y) => y.orders - x.orders)[0];

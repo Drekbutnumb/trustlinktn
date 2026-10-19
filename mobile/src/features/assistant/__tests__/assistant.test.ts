@@ -34,7 +34,6 @@ import type { AssistantAnswer, AssistantReply } from "../types";
 const MOBILE = path.resolve(__dirname, "../../../..");
 const REPO = path.resolve(MOBILE, "..");
 
-/** The app's screens read from src/app, the way Expo Router builds its tree. */
 function filePatterns(): RoutePattern[] {
   const out: RoutePattern[] = [];
   const walk = (dir: string, segments: string[]) => {
@@ -81,7 +80,6 @@ describe("actionTarget: backend route -> phone screen or website page", () => {
     expect(actionTarget("/notifications")).toEqual({ kind: "app", pathname: "/notifications" });
     expect(actionTarget("/stores/verify")).toEqual({ kind: "app", pathname: "/setup" });
     expect(actionTarget("/store/orders")).toEqual({ kind: "app", pathname: "/dashboard/orders" });
-    // "Les niveaux expliqués": the app's own « Comment on vérifie », not the website's landing.
     expect(actionTarget("/help/tiers")).toEqual({ kind: "app", pathname: "/how-we-verify" });
   });
 

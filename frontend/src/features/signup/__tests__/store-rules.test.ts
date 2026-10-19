@@ -1,9 +1,4 @@
 // @vitest-environment node
-/**
- * The pure rules of the store part of the sign-up (docs/design/signup-desktop.dc.html): the
- * live hint under the name of a store born here, the file kinds of the screenshot import and
- * the file size in plain words.
- */
 import { describe, expect, it, vi } from "vitest";
 
 import { getNativeStoreLimits } from "../api";

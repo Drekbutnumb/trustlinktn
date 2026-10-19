@@ -10,14 +10,8 @@ import type { CompanyClaims, CompanyStats } from "../api";
 import { STAT_CELLS, type StatCell } from "../data";
 import { claimCounts, dotOf, tierOf } from "../rules";
 
-/** The drawing's small label (".dp-k"): mono, spaced capitals. */
 export const KICKER = "m-0 font-mono text-[11px] tracking-[0.12em] uppercase";
 
-/**
- * The store dashboard's pill ("Chic Store ✓ · Résolu à l'amiable"): the panel surface, a 1 px
- * line, 13 px words and a 6 px dot when the state matters. Never a filled colour: the words say
- * the fact, the dot only tints it.
- */
 export function Pill({
   dot,
   children,
@@ -45,12 +39,6 @@ export function Pill({
   );
 }
 
-/**
- * The claims against a company in one pill: how many a moderator reviewed and how many wait
- * (the same counts as the company's page), or "Aucun signalement". The tier only tints the dot:
- * its name ("Un signalement") counts the open reports of independent buyers, not every reviewed
- * one, so printed beside the counts it would contradict them.
- */
 export function ClaimsPill({ claims, className }: { claims: CompanyClaims; className?: string }) {
   const t = useTranslations("delivery.claims");
   const tiers = useTranslations("tiers");
@@ -71,7 +59,6 @@ export function ClaimsPill({ claims, className }: { claims: CompanyClaims; class
   );
 }
 
-/** One value of the stats, written for its kind (a count, a share, days), "—" when unknown. */
 export function useStatText(): (cell: StatCell, stats: CompanyStats) => string {
   const format = useFormatter();
   const t = useTranslations("delivery.stats");
@@ -91,11 +78,6 @@ const KPI_COLS = {
   3: "grid-cols-3 max-[560px]:grid-cols-1",
 } as const;
 
-/**
- * A strip of numbers as "Ma boutique › Aujourd'hui" draws them: tiles side by side with a hairline
- * between them, filling the row (2 or 3 per row, never a half-empty one). The tiles share their
- * rows (subgrid), so the values stay level when a label wraps.
- */
 export function KpiStrip({
   cols,
   children,
@@ -121,7 +103,6 @@ export function KpiStrip({
   );
 }
 
-/** One tile: mono label, the value in the display face, what it counts in a muted line. */
 export function Kpi({
   label,
   value,
@@ -147,11 +128,6 @@ export function Kpi({
   );
 }
 
-/**
- * The delivery facts of a company, from orders the buyers confirmed: six tiles (three per row),
- * or the "not enough data yet" line while too few orders from too few stores exist
- * (`enough_data`). `compact` (a card of the list): the two rates only, or one muted line.
- */
 export function StatsGrid({ stats, compact = false }: { stats: CompanyStats; compact?: boolean }) {
   const t = useTranslations("delivery.stats");
   const text = useStatText();
@@ -177,7 +153,6 @@ export function StatsGrid({ stats, compact = false }: { stats: CompanyStats; com
   );
 }
 
-/** Masked public text: plain parts as text, each hidden part a bar nobody sees through. */
 export function Masked({ segments }: { segments: Segment[] }) {
   const t = useTranslations("delivery.mask");
   return (
@@ -199,7 +174,6 @@ export function Masked({ segments }: { segments: Segment[] }) {
   );
 }
 
-/** The red dot and mono label that open a section ("Ma boutique": `● LA FILE DU JOUR ───`). */
 export function Eyebrow({
   as: Tag = "p",
   id,
@@ -211,7 +185,6 @@ export function Eyebrow({
   id?: string;
   children: ReactNode;
   extra?: ReactNode;
-  /** The hairline after the label (a section); none inside a title block. */
   line?: boolean;
 }) {
   return (
@@ -226,7 +199,6 @@ export function Eyebrow({
   );
 }
 
-/** A section of the company's view: its eyebrow, then its body. */
 export function Section({
   id,
   label,

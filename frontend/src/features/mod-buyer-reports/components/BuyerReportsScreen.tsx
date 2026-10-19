@@ -10,14 +10,6 @@ import { PARTS, partOf, SHORTCUTS, statusOf, type Part } from "../data";
 import { FlagsPart } from "./FlagsPart";
 import { TracePart } from "./TracePart";
 
-/**
- * "Modération › Rapports acheteurs" (`/moderation/buyer-reports`; no drawing: built like the other
- * moderator pages). Every buyer report a store reads carries a code: a screenshot that leaks traces
- * back to the account that read it. Two parts: the accounts the nightly scan flagged (buyer checks
- * far above their orders) and the trace box. A moderator revokes an account's buyer reports (the
- * store is told, can appeal; staff give them back) or clears a flag, always with a written reason.
- * The part, the flag state and the opened flag live in the address (`?part=`, `?status=`, `?id=`).
- */
 export function BuyerReportsScreen() {
   const t = useTranslations("modBuyerReports");
   const url = useUrlParams();

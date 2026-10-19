@@ -14,21 +14,10 @@ import styles from "../hero.module.css";
 const WHY_CLASS = "underline underline-offset-[3px]";
 
 export interface SignUpLineProps extends HTMLAttributes<HTMLDivElement> {
-  /** Where "Créer un compte →" goes (default `/sign-up`). */
   signUpHref?: string;
-  /** Where "Pourquoi ?" goes (default the "Comment on vérifie" section, `#verif`). */
   whyHref?: string;
 }
 
-/**
- * Under the box: one sentence about what a store scan and an account give, the
- * highlighted "Créer un compte →" marker link, then the faint "Nouvelle
- * plateforme" line with "Pourquoi ?". Desktop only, as in the drawing.
- *
- * "Pourquoi ?" points at a section of the same page (`#verif`), so it is a plain
- * `<a>` (`inPageHash()` in `@/lib/routes`); a `whyHref` that is a route stays an
- * i18n `Link`.
- */
 export function SignUpLine({
   signUpHref = ROUTES.signUp,
   whyHref = WHY_HREF,
@@ -37,7 +26,6 @@ export function SignUpLine({
 }: SignUpLineProps) {
   const t = useTranslations("hero");
   const { isSignedIn } = useAuth();
-  // A section of this page: a plain anchor, so the keyboard goes on from the section.
   const whyHash = inPageHash(whyHref);
   return (
     <div

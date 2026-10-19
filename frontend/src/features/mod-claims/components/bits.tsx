@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { isKnown, shortId, type KnownList } from "../data";
 import { useNow } from "../hooks";
 
-/** A part of the case: a tinted dot, the small mono title, a hairline, optional buttons. */
 export function Section({
   id,
   icon,
@@ -52,7 +51,6 @@ export function Section({
   );
 }
 
-/** The dot of a state: waiting (faint), needs a look (amber), over (green, the only green). */
 const DOT = {
   idle: "bg-faint",
   todo: "bg-warn-text",
@@ -60,10 +58,6 @@ const DOT = {
 } as const;
 export type DotTone = keyof typeof DOT;
 
-/**
- * A state as a chip: a neutral outline, the words in the text colour, a 6 px dot (or an icon for
- * a fact like "private"). Never filled: green and amber stay on the dot.
- */
 export function StatusChip({
   tone = "idle",
   icon,
@@ -89,7 +83,6 @@ export function StatusChip({
   );
 }
 
-/** The word "en retard" (the one age the page marks, in red). */
 export function LateWord({ className }: { className?: string }) {
   const t = useTranslations("modClaims.list");
   return (
@@ -105,7 +98,6 @@ export function LateWord({ className }: { className?: string }) {
   );
 }
 
-/** The panel every part sits in (the app's card). */
 export function Panel({ children, className, ...props }: React.ComponentProps<"div">) {
   return (
     <div className={cn("rounded-xl border border-line bg-panel", className)} {...props}>
@@ -114,7 +106,6 @@ export function Panel({ children, className, ...props }: React.ComponentProps<"d
   );
 }
 
-/** A small mono label above a value (the dashboard's tiles). */
 export function Label({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <span
@@ -128,7 +119,6 @@ export function Label({ children, className }: { children: React.ReactNode; clas
   );
 }
 
-/** An id: the first 8 characters in mono, the whole id copied by the button. */
 export function CopyId({
   id,
   label,
@@ -163,7 +153,6 @@ export function CopyId({
   );
 }
 
-/** "il y a 3 h" with the full date on hover. */
 export function When({ at, className }: { at: string | null | undefined; className?: string }) {
   const format = useFormatter();
   const now = useNow();
@@ -179,7 +168,6 @@ export function When({ at, className }: { at: string | null | undefined; classNa
   );
 }
 
-/** A date as the API gives it, written out (mono). */
 export function DateText({
   at,
   withTime = true,
@@ -199,7 +187,6 @@ export function DateText({
   );
 }
 
-/** A code of the API in words when the page knows it, else the code itself in mono. */
 export function Code({ list, code }: { list: KnownList; code: string | null | undefined }) {
   const t = useTranslations("modClaims.codes");
   if (!code) return <>—</>;
@@ -207,11 +194,6 @@ export function Code({ list, code }: { list: KnownList; code: string | null | un
   return <Mono className="text-[12px]">{code}</Mono>;
 }
 
-/**
- * The words for reference codes (claim types, outcomes, evidence kinds, platforms, carriers):
- * the database's words in the page's locale (`GET /reference`, src/lib/lookups), else the app's
- * own words, then the code.
- */
 export function useLabels() {
   const words = useLookupWords();
   const { data: ref } = useReference();
@@ -226,7 +208,6 @@ export function useLabels() {
       return words.outcome(code) ?? code;
     },
     kind: (code: string): string => words.kind(code) ?? code,
-    /** A claim type's description in the page's locale (active types), else null. */
     typeDescription: (code: string | null | undefined): string | null =>
       words.description("claimTypes", code),
     platform: (code: string | null | undefined): string | null => {
@@ -240,11 +221,6 @@ export function useLabels() {
   };
 }
 
-/**
- * What an automatic fact cites, as small links to its place on this page: a file (P<n>, the
- * numbering of the evidence tiles) or an entry (E<n>, the thread's order). The full id is in the
- * title.
- */
 export function Cites({
   cites,
   files,
@@ -252,9 +228,7 @@ export function Cites({
   label,
 }: {
   cites: readonly { kind: "entry" | "evidence"; id: string }[];
-  /** Evidence ids in the order of the tiles (data.ts `evidenceOrder`). */
   files: readonly string[];
-  /** Entry ids in the thread's order. */
   entries: readonly string[];
   label?: string;
 }) {
@@ -282,7 +256,6 @@ export function Cites({
   );
 }
 
-/** One line of an error, with a retry when given. */
 export function ErrorLine({
   text,
   onRetry,
@@ -318,7 +291,6 @@ function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** The label words the API found, marked in the text where they appear (the text is unchanged). */
 export function Highlight({ text, words }: { text: string; words: readonly string[] }) {
   const t = useTranslations("modClaims.entries");
   if (!words.length) return <>{text}</>;

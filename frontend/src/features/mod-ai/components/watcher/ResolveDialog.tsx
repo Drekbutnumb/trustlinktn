@@ -8,10 +8,6 @@ import { NOTE_MAX, NOTE_MIN, RESOLVE_REASONS } from "../../data";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { useKindTitle } from "../names";
 
-/**
- * "Marquer comme traitée": what was done, written (a ready reason to start from, then edited). The
- * same finding is not raised again during the cooldown; the note stays in the alert's history.
- */
 export function ResolveDialog({
   alert,
   onClose,

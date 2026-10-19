@@ -1,7 +1,3 @@
-"""Real SMS providers behind SMS_PROVIDER (services/sms.py): WhatsApp codes through the
-authentication template, other texts through the notice template; an Android SMS gateway app on
-the network; a provider that cannot deliver says so (503 sms_unavailable), never silently."""
-
 import base64
 import json
 

@@ -1,8 +1,3 @@
-"""Leaked buyer reports (services/buyer_reports/, /api/v1/moderation/buyer-reports/*): a report's
-watermark code traces back to the store account that read it; staff revoke that account's buyer
-reports (a sanction: the store is told, its other lookups stay) and give them back; the nightly
-scan flags accounts whose buyer checks far exceed their orders (settings), through the outbox."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -47,7 +42,7 @@ async def test_trace_a_code_to_the_store_that_read_it(api, signup, session, veri
     await signup(BUYER)
     store, store_id = await _store(signup, verified_stores)
     report = (await _check(api, store))["buyer_report"]
-    await _check(api, store)  # the same number twice
+    await _check(api, store)
     code = report["watermark"]
 
     r = await api.post(f"{BASE}/trace", json={"code": code.lower()}, headers=mod)
@@ -55,13 +50,13 @@ async def test_trace_a_code_to_the_store_that_read_it(api, signup, session, veri
     body = r.json()
     assert body["found"] is True and body["code"] == code
     assert body["account"]["id"] == store_id
-    assert body["store"]["name"]  # the store it ran then
+    assert body["store"]["name"]
     assert body["number"]["masked"].endswith("111") and "•" in body["number"]["masked"]
     assert body["number"]["cluster_id"]
     assert body["same_number_checks"] == 2
     assert body["numbers"]["checks"] == 2 and body["numbers"]["orders"] == 0
     assert body["revocation"] is None
-    assert "22111111" not in r.text  # never the number in full
+    assert "22111111" not in r.text
 
     unknown = (await api.post(f"{BASE}/trace", json={"code": "00000000"}, headers=mod)).json()
     assert unknown == {**unknown, "found": False}
@@ -87,7 +82,7 @@ async def test_revoke_then_restore(api, signup, session, verified_stores, mod):
     assert r.status_code == 200, r.text
     assert r.json()["revocation"]["until"] is None
     after = await _check(api, store)
-    assert after["buyer_report"] is None  # the store side only
+    assert after["buyer_report"] is None
     assert after["claims_by_buyers"] is not None
     told = await session.scalar(
         select(Notification.payload).where(
@@ -129,7 +124,6 @@ async def test_nightly_scan_flags_checks_far_above_orders(
     await session.commit()
     for n in range(4):
         await _check(api, store, f"2211112{n}")
-    # Two old checks are outside the 30 days: 2 checks left, under the minimum of 3.
     old = list(await session.scalars(select(Lookup.id).order_by(Lookup.created_at).limit(2)))
     await session.execute(
         update(Lookup)
@@ -142,7 +136,7 @@ async def test_nightly_scan_flags_checks_far_above_orders(
     await session.execute(update(Lookup).values(created_at=datetime.now(UTC)))
     await session.commit()
     assert await flag_service.scan(session) == 1
-    assert await flag_service.scan(session) == 0  # one open flag per account (refreshed)
+    assert await flag_service.scan(session) == 0
     await session.commit()
 
     flags = (await api.get(f"{BASE}/flags", headers=mod)).json()
@@ -160,9 +154,8 @@ async def test_nightly_scan_flags_checks_far_above_orders(
         headers=mod,
     )
     assert r.status_code == 200, r.text and r.json()["status"] == "cleared"
-    assert await flag_service.scan(session) == 0  # cleared: not raised again for a while
+    assert await flag_service.scan(session) == 0
 
-    # Revoking from a flag closes it with the sanction.
     await session.execute(
         update(BuyerCheckFlag).values(decided_at=datetime.now(UTC) - timedelta(days=20))
     )

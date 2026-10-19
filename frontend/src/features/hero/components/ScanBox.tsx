@@ -16,27 +16,13 @@ export interface ScanBoxProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
   "onSubmit" | "onChange" | "defaultValue"
 > {
-  /** Called with what was recognised when the visitor presses Enter or the red button. */
   onScan: (input: ScanInput) => void;
-  /** The console is waiting (default): the typewriter samples show while the box is empty. */
   idle?: boolean;
-  /**
-   * A scan is running: the button blocks but keeps its content and size, as in
-   * the drawing (the console shows the progress, so no spinner here).
-   */
   loading?: boolean;
-  /** `id` of the input (for an external label); generated when omitted. */
   inputId?: string;
   autoFocus?: boolean;
 }
 
-/**
- * The paste box of the drawing: 60 px mono input with the cycling samples, the
- * `Ctrl + V` hint, the red Scanner / Vérifier button with its light sweep, the
- * helper line per mode and the "Détecté :" chip. Reads and writes the shared
- * query (see `useScanMode`). The form never submits natively (`method="post"`
- * plus `preventDefault`): a lookup input must never end up in a URL.
- */
 export function ScanBox({
   onScan,
   idle = true,
@@ -72,10 +58,7 @@ export function ScanBox({
         onSubmit={submit}
         className="relative flex flex-col gap-2 rounded-strip border border-line bg-panel p-2 tl-glass md:flex-row md:rounded-lg md:p-[10px] md:shadow-lg"
       >
-        {/* Phone drawing: a plain panel (1 px line, radius 14). The red gradient ring and the
-            large shadow belong to the desktop drawing only. */}
         <span className="tl-gb max-md:hidden" aria-hidden="true" />
-        {/* Links and numbers read left to right whatever the page direction. */}
         <div dir="ltr" className="relative min-w-0 grow">
           <label htmlFor={id} className="sr-only">
             {t("label")}
@@ -112,8 +95,6 @@ export function ScanBox({
         <Button
           type="submit"
           size="xl"
-          // Not Button's `loading`: its spinner widens the button by 26 px, which
-          // shrinks the input and moves the Ctrl+V hint. Blocked, same look.
           disabled={loading}
           aria-busy={loading || undefined}
           className="gap-2.5 overflow-hidden data-[disabled]:opacity-100 max-md:h-[52px] max-md:w-full max-md:text-[17px]"

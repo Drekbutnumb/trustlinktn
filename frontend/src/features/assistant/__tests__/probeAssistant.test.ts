@@ -68,7 +68,6 @@ describe("assistantModule", () => {
     await Promise.all([assistantModule.ensure(), assistantModule.ensure()]);
     expect(helpTopics).toHaveBeenCalledTimes(1);
     expect(assistantModule.getSnapshot()).toEqual({ status: "ready", data: false, error: null });
-    // Already answered: no new request.
     await assistantModule.ensure();
     expect(helpTopics).toHaveBeenCalledTimes(1);
   });

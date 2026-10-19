@@ -1,8 +1,3 @@
-/**
- * The pure part of the sign-up flow (website hooks/useSignupFlow.tsx): the first state, the
- * reducer, where a server refusal goes, the store part of the body and the derived values. No
- * React here (unit-tested); the provider is useSignupFlow.tsx.
- */
 import {
   checkPassword,
   detectStoreLink,
@@ -23,9 +18,7 @@ import type {
 
 export const MAX_ATTEMPTS = 5;
 export const RESEND_SECONDS = 60;
-/** How long a wrong code stays on screen before the boxes clear. */
 export const WRONG_CODE_MS = 1300;
-/** "Numéro confirmé" before the profile opens. */
 export const CODE_OK_MS = 700;
 export const NICKNAME_DEBOUNCE_MS = 350;
 export const STORE_POLL_MS = 2000;
@@ -41,7 +34,6 @@ export const EMPTY_FIELDS: Record<SignupField, string> = {
   storeName: "",
 };
 
-/** No screenshot chosen. */
 export const EMPTY_SHOT: StoreShot = {
   status: "none",
   name: "",
@@ -111,11 +103,6 @@ export function signupReducer(state: SignupState, action: SignupAction): SignupS
   }
 }
 
-/**
- * Which profile field a server error code belongs to. A text the community filters refused
- * (`phone_number_not_allowed`, `accusation_not_allowed`) names its field; the only free text
- * of this form that is not a nickname is the store's name.
- */
 export function fieldOfError(
   code: string,
   serverField: unknown,
@@ -149,10 +136,6 @@ export function fieldOfError(
   return null;
 }
 
-/**
- * The store part of the sign-up body: nothing for a buyer (`store_url: null`, as always), the link
- * for a store with a page, the name for a store born here (and then no link at all).
- */
 export function storeBody(s: SignupState) {
   if (s.accountType !== "store") return { store_url: null };
   if (s.storeKind === "here") {
@@ -167,11 +150,8 @@ export interface SignupDerived {
   passwordsMatch: boolean;
   emailValid: boolean;
   store: ReturnType<typeof detectStoreLink>;
-  /** A store account that starts here (its name, then the e-mail), not one with a page. */
   native: boolean;
-  /** The live hint under the store's name. */
   storeName: StoreNameStatus;
-  /** Profile fields still missing or invalid. */
   missing: SignupField[];
   formValid: boolean;
 }
@@ -188,7 +168,6 @@ export function deriveSignup(state: SignupState): SignupDerived {
   const missing: SignupField[] = [];
   if (f.fullName.trim().length < 2) missing.push("fullName");
   if (state.nicknameCheck.status !== "available") missing.push("nickname");
-  // The e-mail is what verifies a store born here: it is asked for every account.
   if (!emailValid) missing.push("email");
   if (!password.allOk) missing.push("password");
   if (!passwordsMatch) missing.push("passwordConfirm");
@@ -212,7 +191,6 @@ export function deriveSignup(state: SignupState): SignupDerived {
   };
 }
 
-/** Which ending: a buyer's, a store with a page (its code), a store born here (its e-mail). */
 export function endingKind(
   accountType: SignupState["accountType"],
   storeKind: StoreKind | null,

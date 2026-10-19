@@ -15,7 +15,6 @@ import { APP_PAGES_DIR, appPagePaths } from "@/test/app-pages";
 
 describe("ANCHORS", () => {
   it("spells each in-page anchor once, as an element id (no #)", () => {
-    // The drawing's header, scroll hint and "Pourquoi ?" all link to `#verif`.
     expect(ANCHORS.verify).toBe("verif");
     for (const [name, id] of Object.entries(ANCHORS)) {
       expect(id, name).toMatch(/^[a-z][a-z0-9-]*$/);
@@ -28,10 +27,8 @@ describe("inPageHash", () => {
   const verify = { pathname: ROUTES.landing, hash: ANCHORS.verify };
 
   it("gives the plain #hash for a section of the page the visitor is on", () => {
-    // A bare hash is on the current page by definition.
     expect(inPageHash("#verif")).toBe("#verif");
     expect(inPageHash("#verif", "/delivery")).toBe("#verif");
-    // The header's "Comment on vérifie" while on the landing page (any locale: the path is locale-free).
     expect(inPageHash(verify, "/")).toBe("#verif");
     expect(inPageHash("/#verif", "/")).toBe("#verif");
     expect(inPageHash({ pathname: "/delivery", hash: "#top" }, "/delivery/")).toBe("#top");
@@ -40,7 +37,6 @@ describe("inPageHash", () => {
   it("leaves a link to another page, or without a hash, to the router", () => {
     expect(inPageHash(verify, "/delivery")).toBeNull();
     expect(inPageHash("/#verif", "/delivery/colisexpress")).toBeNull();
-    // Without the current path nothing says the visitor is on that page.
     expect(inPageHash(verify)).toBeNull();
     expect(inPageHash({ pathname: ROUTES.landing }, "/")).toBeNull();
     expect(inPageHash(ROUTES.signUp, ROUTES.signUp)).toBeNull();
@@ -69,13 +65,11 @@ describe("ROUTES", () => {
 describe("BUILT_ROUTES", () => {
   it("lists exactly the routes that have a page folder under src/app/[locale]", () => {
     const pages = appPagePaths();
-    // The landing page is always there: an empty scan means the folder was not found.
     expect(pages.has(ROUTES.landing), `no page found under ${APP_PAGES_DIR}`).toBe(true);
 
     const withPage = Object.values(ROUTES)
       .filter((path) => pages.has(path))
       .sort();
-    // A page landed (or was removed)? Update BUILT_ROUTES in src/lib/routes.ts: one line.
     expect([...BUILT_ROUTES].sort()).toEqual(withPage);
   });
 
@@ -92,12 +86,10 @@ describe("BUILT_ROUTES", () => {
 
   it("also answers for a tab of Ma boutique and a section of Paramètres", () => {
     const pages = appPagePaths();
-    // every tab is a page folder of its own
     for (const tab of DASHBOARD_TABS) {
       expect(pages.has(`${ROUTES.dashboard}/${tab}`), tab).toBe(true);
       expect(isBuiltRoute(`${ROUTES.dashboard}/${tab}`), tab).toBe(true);
     }
-    // the sections share one page (`settings/[section]`)
     for (const section of SETTINGS_SECTIONS) {
       expect(isBuiltRoute(`${ROUTES.settings}/${section}`), section).toBe(true);
     }

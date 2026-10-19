@@ -11,14 +11,12 @@ import { MiniLog } from "../audit/MiniLog";
 import { Ago, CopyId, ErrorLine, IdLink, Label, When } from "../common";
 import { ActionBar, DetailHead, KBD_ON_RED } from "../layout";
 
-/** The dot of a job's status chip (a neutral outline with its text): green once sent. */
 export const STATUS_DOT = {
   failing: "bg-red",
   waiting: "bg-muted",
   sent: "bg-green",
 } as const;
 
-/** A job's status: a neutral outline, its text and a 6 px dot. */
 export function JobStatusChip({
   status,
   size,
@@ -41,7 +39,6 @@ export function JobStatusChip({
   );
 }
 
-/** One background job: its facts, its error, its payload (ids open their page), retry (T). */
 export function JobDetail({
   job,
   now,

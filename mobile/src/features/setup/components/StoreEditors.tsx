@@ -1,11 +1,3 @@
-/**
- * The set-up's editors once the store is open (website components/StoreEditors.tsx): "L'enseigne
- * et le magasin" for Paramètres › Boutique, the delivery for Ma boutique › Livraison and the returns
- * (a ready rule or the store's own words, as the store page shows them) for Ma boutique › Réglages.
- * The same
- * fields as in `/setup`, saved the same way (a quiet save after each change). Exported from the
- * feature's index for the phone's settings and dashboard screens.
- */
 import { View } from "react-native";
 
 import { Text } from "@/components/ui";
@@ -43,7 +35,6 @@ export function StoreDeliveryEditor() {
   ) : null;
 }
 
-/** "Retours et échanges": the rule or the words the store page shows (one or the other, never both). */
 export function StoreReturnsEditor() {
   const props = useEditorProps();
   return props ? (
@@ -62,7 +53,6 @@ function useEditorProps(): SetupCardProps | null {
   const page =
     setup.load.store.kind === "page" && setup.load.store.verification.state === "verified";
   return {
-    // "Remplir depuis ma page" (STO-8): a verified store with a page elsewhere
     prefill: page ? prefillOf(setup) : undefined,
     store: setup.load.store,
     reference: setup.load.reference,

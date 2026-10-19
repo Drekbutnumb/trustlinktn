@@ -10,7 +10,6 @@ import { splitEntries, TEXT_LIMITS, textValid } from "../data";
 import { useErrorText } from "../hooks";
 import { CopyId, ErrorLine, Panel, Section, When } from "./bits";
 
-/** The staff notes (never shown to the parties), oldest first, and the box to add one (key N). */
 export function NotesPart({
   c,
   inputRef,

@@ -12,7 +12,6 @@ import { SceneTitle, titleTags } from "./SceneTitle";
 import type { CodeState } from "../../types";
 
 export interface CodeSceneProps {
-  /** The digits the user typed (0 to 6). */
   code: string;
   codeState: CodeState;
   attemptsLeft: number;
@@ -33,10 +32,6 @@ function statusColor(state: CodeState): string {
   return "text-screen-muted";
 }
 
-/**
- * Step 2 on the screen: the SMS bubble, the six boxes the typed digits fly into, the status and
- * one bar per attempt left. The bubble shows only what the user typed (`48••••`), never a code.
- */
 export function CodeScene({ code, codeState, attemptsLeft }: CodeSceneProps) {
   const t = useTranslations("signup.monitor");
   const wrong = codeState === "wrong";

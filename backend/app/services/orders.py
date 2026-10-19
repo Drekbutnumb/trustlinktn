@@ -1,18 +1,3 @@
-"""Order book for verified stores.
-
-- Recording an order runs the buyer check automatically (the store gets the buyer
-  report for that number, logged and watermarked like any buyer check).
-- The buyer gets a ready-to-send WhatsApp message (wa.me link, free) with a
-  confirmation link; confirming requires signing in with that number, so a
-  confirmed order is a mutual record.
-- Status: pending_confirmation -> confirmed -> shipped -> delivered / refused / returned.
-- A store born on TrustLinkTN has a few open orders at most until some are delivered
-  (`409 new_store_order_limit`, services/native_store.py).
-- A refused or returned parcel gives a pre-filled claim draft.
-- The buyer (signed in with the order's number) sees their orders ("My orders") and
-  answers "received" / "not received"; "not received" gives a pre-filled claim draft.
-"""
-
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -42,11 +27,8 @@ from app.services.order_flow import move
 from app.services.ownership import OwnershipService
 from app.services.settings import get_setting
 
-# The buyer's answer is possible once the store confirmed the order.
 RECEIVED_FROM = {"confirmed", "shipped", "delivered", "returned"}
 NOT_RECEIVED_FROM = {"confirmed", "shipped", "delivered"}
-# French wording for the WhatsApp message and the receipt. The list of methods itself
-# is the payment_methods table; a method added later uses its table label.
 PAYMENT_FR = {
     "cod": "paiement à la livraison",
     "d17": "D17",
@@ -75,7 +57,6 @@ async def payment_label(session: AsyncSession, code: str) -> str:
 
 
 def buyer_answer(order: Order) -> str | None:
-    """The buyer's own answer: received (wins) / not_received / none yet."""
     if order.buyer_received_at:
         return "received"
     return "not_received" if order.buyer_not_received_at else None
@@ -93,8 +74,6 @@ def money(value: Decimal) -> str:
 class CreatedOrder:
     order: Order
     buyer_check: LookupResult | None
-    # Why there is no buyer check (the order is recorded anyway):
-    # daily_check_limit | lookups_suspended
     buyer_check_unavailable: str | None = None
 
 
@@ -104,8 +83,6 @@ class OrderService:
         self.redis = redis
         self.crypto = crypto
         self.identity = IdentityService(session, crypto)
-
-    # ---------- store side ----------
 
     async def _my_store(self, user: User, store_url: str | None) -> Profile:
         stores = await OwnershipService(self.s, self.crypto).my_stores(user)
@@ -135,7 +112,6 @@ class OrderService:
         channel_code: str | None = None,
     ) -> CreatedOrder:
         store = await self._my_store(user, store_url)
-        # A new store born here: a few open orders until some are delivered (STO-3).
         await check_order_limit(self.s, store.id)
         phone = normalize_phone(buyer_phone)
         clean_items, total = self._validate_items(items)
@@ -167,8 +143,6 @@ class OrderService:
         self.s.add(order)
         await self.s.flush()
         self.s.add(OrderEvent(order_id=order.id, status=order.status, actor_user_id=user.id))
-        # The buyer check, automatically (only reviewed claims; watermarked; logged).
-        # Without it (daily check limit, lookups sanction) the order is still recorded.
         check, unavailable = None, None
         try:
             check = await LookupService(self.s, self.redis, self.crypto).phone(
@@ -183,7 +157,6 @@ class OrderService:
         return CreatedOrder(order, check, unavailable)
 
     async def _channel(self, code: str | None) -> str | None:
-        """Where the order was taken (a code of `order_channels`); `422 unknown_channel`."""
         if not code or not code.strip():
             return None
         channel = await self.s.get(OrderChannel, code.strip().lower())
@@ -192,21 +165,19 @@ class OrderService:
         return channel.code
 
     async def _carrier(self, code: str | None, name: str | None) -> Carrier | None:
-        """Explicit code, or recognized from the free-text delivery company."""
         if code:
             carrier = await self.s.get(Carrier, code.strip().lower())
             if carrier is None or not carrier.active:
                 raise ValidationFailedError("unknown delivery company", code="invalid_carrier")
             return carrier
         wanted = "".join(ch for ch in (name or "").lower() if ch.isalnum())
-        if len(wanted) < 3:  # "-", "?", "a": not a company name
+        if len(wanted) < 3:
             return None
         for carrier in await self.s.scalars(select(Carrier).where(Carrier.active)):
             keys = {
                 "".join(ch for ch in k.lower() if ch.isalnum())
                 for k in (carrier.code, carrier.name)
             }
-            # "Intigo Express" -> intigo; but a generic word ("delivery") matches nothing.
             if any(len(k) >= 3 and (k == wanted or k in wanted) for k in keys):
                 return carrier
         return None
@@ -270,9 +241,8 @@ class OrderService:
     ) -> Order:
         order = await self.get_for_store(user, order_id, lock=True)
         if order.source != "book":
-            # a Marché order moves through "Ma boutique, tab Commandes" (its checks and notices)
             raise AppError("a Marché order moves from Ma boutique", code="use_store_orders")
-        await move(self.s, order, status, actor_user_id=user.id, note=note)  # invalid_transition
+        await move(self.s, order, status, actor_user_id=user.id, note=note)
         if tracking_number:
             order.tracking_number = tracking_number
         await self.s.flush()
@@ -291,10 +261,7 @@ class OrderService:
         ident = await self.s.get_one(Identifier, order.buyer_identifier_id)
         return self.identity.reveal(ident)
 
-    # ---------- WhatsApp confirmation ----------
-
     async def whatsapp_message(self, order: Order) -> tuple[str, str]:
-        """(message text, wa.me link opening WhatsApp with it ready to send)."""
         store = await self.s.get_one(Profile, order.store_profile_id)
         lines = [f"Bonjour 👋 Merci pour votre commande chez @{store.current_handle or store.url}"]
         lines.append(f"Réf : {order.reference}")
@@ -315,8 +282,6 @@ class OrderService:
         text = "\n".join(lines)
         phone = (await self.buyer_phone(order)).lstrip("+")
         return text, f"https://wa.me/{phone}?text={quote(text)}"
-
-    # ---------- buyer side ----------
 
     async def by_token(self, token: str, lock: bool = False) -> Order:
         stmt = select(Order).where(Order.confirm_token == token)
@@ -339,7 +304,6 @@ class OrderService:
         order_id: uuid.UUID | None = None,
         lock: bool = True,
     ) -> Order:
-        """An order of mine as the buyer: by the link's token or by id ("My orders")."""
         if token is not None:
             order = await self.by_token(token, lock=lock)
             if not self.is_buyer(user, order):
@@ -354,7 +318,6 @@ class OrderService:
         return order
 
     async def list_for_buyer(self, user: User, limit: int, before: datetime | None) -> list[Order]:
-        """My orders as a buyer: orders made for my number (confirmed or not)."""
         stmt = (
             select(Order)
             .where(
@@ -402,8 +365,6 @@ class OrderService:
     async def mark_received(
         self, user: User, *, token: str | None = None, order_id: uuid.UUID | None = None
     ) -> Order:
-        """The buyer says the parcel arrived: the order counts as delivered (the buyer's
-        word, not only the store's) and the buyer can rate the store."""
         order = await self.buyer_order(user, token=token, order_id=order_id)
         if order.buyer_received_at is not None:
             return order
@@ -422,7 +383,6 @@ class OrderService:
                 OrderEvent(order_id=order.id, status=order.status, actor_user_id=user.id, note=note)
             )
         if order.source == "market" and order.access_until is None and order.delivered_at:
-            # the store may still read the buyer's contact for this order, for a while (ORD-6)
             days = int(await get_setting(self.s, "order_contact_access_days"))
             order.access_until = order.delivered_at + timedelta(days=days)
         await notify_user(
@@ -434,8 +394,6 @@ class OrderService:
     async def mark_not_received(
         self, user: User, *, token: str | None = None, order_id: uuid.UUID | None = None
     ) -> tuple[Order, dict]:
-        """The buyer says nothing arrived: recorded on the order (the store sees it)
-        and a pre-filled claim draft is returned (evidence still needed to file it)."""
         order = await self.buyer_order(user, token=token, order_id=order_id)
         if order.buyer_received_at is not None:
             raise ConflictError("you already said you received it", code="already_received")
@@ -461,11 +419,10 @@ class OrderService:
         return order, await self.not_received_draft(order)
 
     async def not_received_draft(self, order: Order) -> dict:
-        """Buyer -> store claim, pre-filled from the order (facts only)."""
         await self.s.refresh(order)
         store = await self.s.get_one(Profile, order.store_profile_id)
         prepaid = order.payment_method != "cod"
-        type_code = "paid_not_received" if prepaid else None  # else: classified later
+        type_code = "paid_not_received" if prepaid else None
         ctype = await self.s.get(ClaimType, type_code) if type_code else None
         paid = await payment_label(self.s, order.payment_method)
         confirmed = (
@@ -482,7 +439,7 @@ class OrderService:
             "platform": store.platform_code,
             "incident_date": order.created_at.date().isoformat(),
             "amount": f"{order.total:.3f}",
-            "order_id": str(order.id),  # links the claim to this order (proof of purchase)
+            "order_id": str(order.id),
             "order_reference": order.reference,
             "required_evidence": ctype.required_evidence if ctype else [],
             "text": (
@@ -494,10 +451,7 @@ class OrderService:
             ),
         }
 
-    # ---------- delivery report draft ----------
-
     async def delivery_report_draft(self, user: User, order_id: uuid.UUID) -> dict:
-        """A problem with the delivery company on this order: pre-filled report."""
         order = await self.get_for_store(user, order_id)
         await self.s.refresh(order)
         if order.carrier_code is None:
@@ -528,11 +482,9 @@ class OrderService:
             ),
         }
 
-    # ---------- claim draft ----------
-
     async def claim_draft(self, user: User, order_id: uuid.UUID) -> dict:
         order = await self.get_for_store(user, order_id)
-        await self.s.refresh(order)  # timestamps set by the database must be loaded
+        await self.s.refresh(order)
         type_code = {"refused": "refused_on_delivery", "returned": "return_manipulation"}.get(
             order.status
         )

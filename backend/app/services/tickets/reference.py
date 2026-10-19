@@ -1,6 +1,3 @@
-"""The lists the ticket window is built from: subjects (with their reasons and whether proof is
-needed) and statuses. Active rows, in their order; a new reason is a row, never code."""
-
 from collections import defaultdict
 
 from sqlalchemy import select

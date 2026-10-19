@@ -18,13 +18,6 @@ export interface ConsoleReportCompactProps {
   platform: DetectedPlatform | null;
 }
 
-/**
- * The phone result (docs/design/landing-mobile.dc.html, "Dernier scan"): an eyebrow, a
- * 14 px card with a 3 px red top bar, the handle in 13 px mono, "Plateforme · ancien nom",
- * the level chip with one line of facts (`compactFacts` in `labels.ts`), and two 44 px actions
- * ("Rapport complet" on panel2, the green WhatsApp "Partager"). Same `ReportView`, same links
- * and share text as the desktop report; no tabs, tiles or tree (the full report page has them).
- */
 export function ConsoleReportCompact({ view, input, platform }: ConsoleReportCompactProps) {
   const t = useTranslations("console");
   const tCommon = useTranslations("common");
@@ -32,8 +25,6 @@ export function ConsoleReportCompact({ view, input, platform }: ConsoleReportCom
   const { shareUrl } = useReportLinks(view, input);
   const def = tierDef(view.tier);
   const separator = ` ${tCommon("separator")} `;
-  // "Instagram · ancien nom bestdeals.demo": the platform, then the former name with the same
-  // rule as the desktop report (the old name the visitor typed, else the last known one).
   let formerName: string | null = null;
   if (view.typedFormerHandle) {
     formerName = t("report.meta.typedFormerName", { handle: view.typedFormerHandle });
@@ -53,7 +44,6 @@ export function ConsoleReportCompact({ view, input, platform }: ConsoleReportCom
         <span className="h-[3px] shrink-0 bg-red" aria-hidden="true" />
         <div className="flex flex-col gap-2.5 px-4 py-3.5">
           <div className="flex flex-col gap-0.5">
-            {/* Plain text on purpose: aria-label is prohibited on a generic span and would replace the handle. */}
             <Mono data-slot="handle" className="text-[13px] [word-break:break-all]">
               {view.headline}
             </Mono>

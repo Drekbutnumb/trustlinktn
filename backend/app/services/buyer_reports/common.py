@@ -1,6 +1,3 @@
-"""What the trace and the flags both read: an account's buyer checks and orders over a window,
-and the store it ran at a time."""
-
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -17,7 +14,6 @@ BUYER_CHECK = "buyer_check"
 
 
 def shown_reports():
-    """Lookups that showed a buyer report (a store's check: a moderator's carries no code)."""
     return (
         Lookup.purpose == BUYER_CHECK,
         Lookup.watermark_code.is_not(None),
@@ -28,10 +24,10 @@ def shown_reports():
 @dataclass
 class AccountNumbers:
     window_days: int
-    checks: int  # buyer reports shown in the window
-    numbers: int  # different numbers among them
-    orders: int  # the account's orders (order book and Marché) in the window
-    checks_total: int  # buyer reports shown since the account exists
+    checks: int
+    numbers: int
+    orders: int
+    checks_total: int
 
     @property
     def ratio(self) -> float:
@@ -61,8 +57,6 @@ async def account_numbers(
 
 
 async def store_at(session: AsyncSession, user_id: uuid.UUID, at: datetime) -> StoreLine | None:
-    """The store the account ran at that time (the latest ownership started before it), else
-    its oldest one; None for an account that never ran a store."""
     periods = list(
         await session.scalars(
             select(OwnershipPeriod)

@@ -31,7 +31,6 @@ type Addr = {
   is_default?: boolean;
 };
 
-/** Livraison: her addresses as parcel labels, a second number, the word for the delivery person. */
 export function DeliverySection() {
   const t = useTranslations("settings.delivery");
   const errors = useTranslations("errors.codes");
@@ -178,7 +177,6 @@ export function DeliverySection() {
         >
           {NOTE_CHOICES.map((c) => {
             const value = c === "none" ? null : t(`note.values.${c}`);
-            // the saved word is the sentence, or its short name ("Appeler avant") as typed elsewhere
             const saved = note?.trim() || null;
             const on =
               value === null ? saved === null : saved === value || saved === t(`note.choices.${c}`);
@@ -211,7 +209,6 @@ export function DeliverySection() {
   );
 }
 
-/** A new address, or `initial` changed ("Modifier": only what changed is sent). */
 function AddressForm({
   initial,
   onDone,

@@ -1,10 +1,3 @@
-/**
- * The product's photos on black (the website's stage): "La boutique · n" (the store's photos in their
- * real shape: swipe between them, tap a thumbnail to jump) or "Les acheteurs · n" (what was announced
- * next to what a buyer received: her review photos a moderator checked, with @nickname · day ·
- * comme annoncé / pas comme annoncé). Under the photo, its fact (a registered original, seen earlier
- * elsewhere: facts, never a verdict).
- */
 import { useRef } from "react";
 import { FlatList, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 
@@ -20,7 +13,6 @@ import { Glass } from "./parts";
 
 type Photo = Product["photos"][number];
 
-/** A word on a photo ("annoncé", "reçu", the buyer's line). */
 function OnPhoto({ children, style }: { children: string; style?: object }) {
   return (
     <Glass style={{ position: "absolute", paddingHorizontal: 8, paddingVertical: 3, ...style }}>
@@ -171,7 +163,6 @@ export function Gallery({
             }
           />
         )}
-        {/* which photos: the store's or what buyers received */}
         <Glass
           style={{ position: "absolute", top: 12, start: 12, padding: 3, gap: 2 }}
           round={false}

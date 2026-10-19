@@ -1,6 +1,3 @@
-"""Community safety (c3): text filters, posting limits, content reports, the moderators'
-content queue and decisions."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -43,22 +40,19 @@ AUTHOR, R1, R2, R3, R4, MOD, MOD2 = (
 WORDS = DEFAULTS["label_words"]
 
 
-# ---------- pure rules ----------
-
-
 @pytest.mark.parametrize(
     "text,found",
     [
         ("call me 22 123 456", "22 123 456"),
         ("+216 98 765 432 please", "+216 98 765 432"),
-        ("tel: ٢٢١٢٣٤٥٦", "٢٢١٢٣٤٥٦"),  # Arabic-Indic digits
+        ("tel: ٢٢١٢٣٤٥٦", "٢٢١٢٣٤٥٦"),
         ("0021622123456", "0021622123456"),
         ("wa.me/21622123456", "21622123456"),
         ("2 2 1 2 3 4 5 6", "2 2 1 2 3 4 5 6"),
         ("22.123.456", "22.123.456"),
         ("22-12-34-56", "22-12-34-56"),
         ("num 22123456.", "22123456"),
-        ("Tel22123456", "22123456"),  # glued to a phone keyword
+        ("Tel22123456", "22123456"),
         ("french 06 12 34 56 78", "06 12 34 56 78"),
     ],
 )
@@ -80,7 +74,7 @@ def test_phone_numbers_are_found(text, found):
         "https://www.facebook.com/profile.php?id=100083012345678",
         "tiktok.com/@shop/video/7234567890123456789",
         "1 250 000 millimes",
-        "instagram.com/store_22123456 and REF22123456",  # part of a handle / a code
+        "instagram.com/store_22123456 and REF22123456",
     ],
 )
 def test_not_phone_numbers(text):
@@ -93,11 +87,11 @@ def test_not_phone_numbers(text):
         ("This guy is a SCAMMER!!", "scammer"),
         ("des arnaqueurs partout", "arnaqueurs"),
         ("howa na9ab", "na9ab"),
-        ("howa naqab", "naqab"),  # same word, q instead of 9
-        ("ya 7alllab", "7alllab"),  # repeated letters
-        ("النصابين هاذم", "النصابين"),  # prefix + plural
-        ("نَصّـــاب", "نَصّـــاب"),  # diacritics + tatweel
-        ("هي نصابة", "نصابة"),  # ta marbuta
+        ("howa naqab", "naqab"),
+        ("ya 7alllab", "7alllab"),
+        ("النصابين هاذم", "النصابين"),
+        ("نَصّـــاب", "نَصّـــاب"),
+        ("هي نصابة", "نصابة"),
         ("escroquerie totale", "escroquerie"),
     ],
 )
@@ -114,9 +108,6 @@ def test_label_words_leave_ordinary_words_alone():
 def test_normalize_is_the_same_on_both_sides():
     assert normalize("Na9aaab 7allab") == normalize("naqab hallab") == "nakab halab"
     assert normalize("نَصّـــاب") == normalize("نصاب")
-
-
-# ---------- helpers ----------
 
 
 async def member(signup, session, phone, *, days_old=30, role=None):
@@ -188,13 +179,10 @@ async def kinds_for(session, user_id):
     return [(n.kind, n.payload) for n in rows]
 
 
-# ---------- text checks ----------
-
-
 async def test_check_text_blocks_phone_then_labels_and_warn_mode(session):
     check = await check_text(session, "call 22 123 456, he is a scammer")
     assert check.blocked_code == filters.PHONE_BLOCKED
-    assert check.suggest == "file_claim"  # label words too: point to a claim
+    assert check.suggest == "file_claim"
     assert check.label_words == ["scammer"]
     assert check.spans == [(5, 15)]
 
@@ -225,7 +213,6 @@ async def test_ensure_allowed_names_the_field(session):
 async def test_mentions_reveal_only_verified_stores(session, signup, verified_stores, api):
     _, owner = await member(signup, session, AUTHOR)
     store = await verified_stores.add(owner.id)
-    # A profile we know about but that isn't a verified store (e.g. only reported).
     from app.core.crypto import get_crypto
     from app.services.identity.service import IdentityService
 
@@ -244,10 +231,9 @@ async def test_mentions_reveal_only_verified_stores(session, signup, verified_st
     by_url = {m["url"]: m for m in check.mentions}
     assert by_url[store.url]["profile_id"] == str(store.id)
     assert by_url[store.url]["verified"] is True
-    # Known but unverified: recognized as a store link, existence not revealed.
     other = by_url["https://www.instagram.com/reported.shop/"]
     assert other["profile_id"] is None and other["verified"] is False
-    assert len(check.mentions) == 2  # @reported.shop / @nobody_here / listing: nothing
+    assert len(check.mentions) == 2
 
 
 async def test_content_check_endpoint(api, signup, session):
@@ -265,9 +251,6 @@ async def test_content_check_endpoint(api, signup, session):
     assert r.status_code == 401
 
 
-# ---------- posting limits ----------
-
-
 async def test_rate_limits_new_accounts_and_staff(session, redis, signup, api):
     _, old = await member(signup, session, R1, days_old=30)
     _, young = await member(signup, session, R2, days_old=1)
@@ -283,16 +266,15 @@ async def test_rate_limits_new_accounts_and_staff(session, redis, signup, api):
     assert 0 < err.value.extra["retry_after_seconds"] <= 3600
     status = await posting_status(session, redis, old)
     post_limits = next(a for a in status.actions if a.action == "post")
-    assert post_limits.used_hour == 2  # the refused attempt isn't counted
+    assert post_limits.used_hour == 2
     assert not status.can_post and status.reason == "rate_limited" and status.can_comment
 
-    # New account: 2 x 0.3 -> at least 1 per hour.
     await check_posting(session, redis, young, "post")
     with pytest.raises(CommunityRateLimitedError):
         await check_posting(session, redis, young, "post")
     assert (await posting_status(session, redis, young)).new_account is True
 
-    for _ in range(5):  # staff: no limits
+    for _ in range(5):
         await check_posting(session, redis, mod, "post")
 
 
@@ -305,7 +287,6 @@ async def test_suspended_and_paused_accounts(session, redis, signup, api):
     for i in range(3):
         post = await make_post(session, community, author, title=f"Post {i}")
         post.status, post.removed_by, post.removed_at = "removed", mod.id, now
-    # Deleted by the author themselves: doesn't count.
     own = await make_post(session, community, author, title="Mine")
     own.status, own.removed_by, own.removed_at = "removed", author.id, now
     await session.commit()
@@ -314,7 +295,7 @@ async def test_suspended_and_paused_accounts(session, redis, signup, api):
         await check_posting(session, redis, author, "comment")
     assert err.value.code == "posting_paused"
     assert datetime.fromisoformat(err.value.extra["until"]) > now + timedelta(days=6)
-    await check_posting(session, redis, author, "reaction")  # reacting stays allowed
+    await check_posting(session, redis, author, "reaction")
     status = await posting_status(session, redis, author)
     assert status.reason == "posting_paused" and not status.can_post and status.can_react
 
@@ -342,9 +323,6 @@ async def test_posting_limits_endpoint(api, signup, session):
     assert [a["action"] for a in body["actions"]] == ["post", "comment", "reaction"]
     post = body["actions"][0]
     assert post["per_hour"] == 1 and post["used_hour"] == 0 and post["allowed"]
-
-
-# ---------- reports ----------
 
 
 async def test_report_rules(api, signup, session):
@@ -386,7 +364,6 @@ async def test_enough_established_reports_hide_the_content(api, signup, session)
     community = await make_community(session)
     post = await make_post(session, community, author)
 
-    # A brand-new account's report doesn't count toward hiding.
     assert (await report(api, young_h, "post", post.id)).status_code == 201
     for headers in old[:2]:
         r = await report(api, headers, "post", post.id)
@@ -397,15 +374,12 @@ async def test_enough_established_reports_hide_the_content(api, signup, session)
     await session.refresh(post)
     await session.refresh(community)
     assert post.status == "hidden" and post.removed_by is None
-    assert community.post_count == 0  # counts visible posts only
+    assert community.post_count == 0
     kinds = await kinds_for(session, author.id)
     assert kinds[-1][0] == "content.hidden" and kinds[-1][1]["auto"] is True
     assert await session.scalar(
         select(func.count()).where(AuditLog.action == "content.auto_hidden")
     )
-
-
-# ---------- moderators ----------
 
 
 async def test_queue_shows_everything_a_moderator_needs(api, signup, session):
@@ -437,16 +411,16 @@ async def test_queue_shows_everything_a_moderator_needs(api, signup, session):
     assert first["author"]["user_id"] == str(author.id)
     assert first["author"]["recent_removals"] == 0
     assert first["content"]["kind"] == "discussion"
-    assert len(first["content"]["body"]) < 300  # preview in the queue
+    assert len(first["content"]["body"]) < 300
     assert first["community"]["slug"] == "safety"
     assert [x["note"] for x in first["reports"]] == [None, "ads everywhere"]
-    assert str(reporter.id) not in r.text  # reporters stay anonymous
-    assert items[1]["content"]["title"] == post.title  # a comment shows its post
+    assert str(reporter.id) not in r.text
+    assert items[1]["content"]["title"] == post.title
     assert items[2]["can_decide"] is False
     assert items[2]["cannot_decide_reason"] == "own_content"
 
     r = await api.get(f"/api/v1/moderation/content/post/{post.id}", headers=mod_h)
-    assert r.status_code == 200 and len(r.json()["content"]["body"]) > 900  # full text
+    assert r.status_code == 200 and len(r.json()["content"]["body"]) > 900
 
     r = await api.get("/api/v1/moderation/content?limit=2", headers=mod_h)
     assert len(r.json()["items"]) == 2 and r.json()["next_cursor"]
@@ -479,7 +453,7 @@ async def test_remove_decision_notifies_and_is_audited(api, signup, session):
     r = await api.post(url, json={"action": "remove"}, headers=mod_h)
     assert r.status_code == 422 and r.json()["error"]["code"] == "reason_required"
     r = await api.post(url, json={"action": "remove", "reason": "x"}, headers=author_h)
-    assert r.status_code == 403  # not staff
+    assert r.status_code == 403
 
     r = await api.post(
         url, json={"action": "remove", "reason": "Names a person with a label"}, headers=mod_h
@@ -513,14 +487,12 @@ async def test_remove_decision_notifies_and_is_audited(api, signup, session):
     log = await session.scalar(select(AuditLog).where(AuditLog.action == "content.remove"))
     assert log.actor_id == mod.id and log.detail["reports_closed"] == 1
 
-    # History: the decided item shows up under status=actioned, not in the open queue.
     r = await api.get("/api/v1/moderation/content", headers=mod_h)
     assert r.json()["items"] == []
     r = await api.get("/api/v1/moderation/content?status=actioned", headers=mod_h)
     assert r.json()["items"][0]["decided_at"]
     assert r.json()["items"][0]["author"]["recent_removals"] == 1
 
-    # A moderator's removal can be undone; an author's own delete can't be restored.
     r = await api.post(url, json={"action": "restore"}, headers=mod_h)
     assert r.json()["status"] == "visible"
     await session.refresh(community)
@@ -581,7 +553,7 @@ async def test_moderator_hide_takes_over_an_auto_hide(api, signup, session):
     await session.refresh(post)
     await session.refresh(community)
     assert post.removed_by == mod.id and post.removal_reason.startswith("Remove the address")
-    assert community.post_count == 0  # still one hidden post: counted once
+    assert community.post_count == 0
     r = await api.get("/api/v1/moderation/content/stats", headers=mod_h)
     assert r.json()["auto_hidden"] == 0 and r.json()["open_items"] == 0
 
@@ -601,7 +573,6 @@ async def test_hide_and_conflict_of_interest(api, signup, session):
     )
     assert r.status_code == 403 and r.json()["error"]["code"] == "own_content"
 
-    # Moderators may act without any report (e.g. seen while browsing).
     r = await api.post(
         f"/api/v1/moderation/content/post/{post.id}/decision",
         json={
@@ -636,7 +607,6 @@ async def test_ai_reports_join_the_queue_without_hiding(api, signup, session):
     item = r.json()["items"][0]
     assert item["ai_flagged"] is True and item["report_count"] == 0
     assert {x["source"] for x in item["reports"]} == {"ai"}
-    # a note that is not one of the AI's lines has no code (its words are shown as written)
     assert {(x["note"], x["note_code"]) for x in item["reports"]} == {
         ("accusation 0.93", None),
         (None, None),
@@ -644,7 +614,6 @@ async def test_ai_reports_join_the_queue_without_hiding(api, signup, session):
     r = await api.get("/api/v1/moderation/content?source=user", headers=mod_h)
     assert r.json()["items"] == []
 
-    # The AI's lines come with their code + values (the moderator page words them).
     photo = await make_post(session, community, author, title="Sac en cuir")
     line = photo_note(
         [{"fact": "registered_original_of", "platform": "instagram", "handle": "chic.store"}]
@@ -675,9 +644,6 @@ async def test_reported_by_helper(session, signup, api):
 
 
 async def test_author_delete_does_not_escape_a_removal(api, signup, session, redis):
-    """Hidden (or reported) content the author deletes still gets the moderator's
-    removal: removed_by the moderator, the reason, the notice, and it counts toward the
-    posting pause. It can't be restored (the author deleted it)."""
     author_h, author = await member(signup, session, AUTHOR)
     reporters = [(await member(signup, session, p))[0] for p in (R1, R2, R3)]
     mod_h, mod = await member(signup, session, MOD, role="moderator")
@@ -718,7 +684,6 @@ async def test_author_delete_does_not_escape_a_removal(api, signup, session, red
     assert log.detail["author_deleted"] is True
     assert not await session.scalar(select(func.count()).where(ContentReport.status == "open"))
 
-    # The two removals count toward the pause (3 by default): one more and it's on.
     other = await make_post(session, community, author, title="Another")
     other.status, other.removed_by, other.removed_at = "removed", mod.id, datetime.now(UTC)
     await session.commit()

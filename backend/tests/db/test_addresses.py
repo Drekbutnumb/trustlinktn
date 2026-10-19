@@ -1,12 +1,3 @@
-"""Saved delivery addresses (ACC-5): up to five, one default, a second number, a word for the
-delivery person.
-
-Hard rules under test: the address, the name on the parcel and the second number are encrypted at
-rest (read in clear only by their owner, never by another account); the governorate is a code of
-the 24; a second number is normalized (E.164) and is never the account's own; one default per
-account (the first address is it); deleting is soft and the default never ends up missing; the
-limit is a setting (`addresses_max`)."""
-
 import json
 import re
 import uuid
@@ -65,17 +56,12 @@ async def rows(session, user_id) -> list[UserAddress]:
 
 @pytest.fixture(autouse=True)
 async def governorates_on(session):
-    """The lookup tables are not truncated between tests, and another test file switches a
-    governorate off for good: every test of this file starts with all of them on."""
     await session.execute(update(Governorate).values(active=True))
     await session.commit()
 
 
 def error(r) -> tuple[int, str]:
     return r.status_code, r.json()["error"]["code"]
-
-
-# ---------- reading and creating ----------
 
 
 async def test_signed_out_gets_401(api):
@@ -99,7 +85,7 @@ async def test_the_first_address_is_the_default_and_comes_back_in_clear(api, sig
     assert made["is_default"] is True
     assert made["label"] == "Maison" and made["city"] == "Sfax Ville"
     assert made["address"] == HOME["address"] and made["recipient"] == "Amira B."
-    assert made["phone2"] == "+21698123456"  # normalized
+    assert made["phone2"] == "+21698123456"
     assert made["note"] == "Sonner deux fois"
     assert made["governorate"] == {
         "code": "sfax",
@@ -116,7 +102,6 @@ async def test_the_second_address_is_not_the_default_and_the_default_comes_first
     assert work["phone2"] is None and work["note"] is None and work["city"] is None
     items = (await listing(api, headers))["items"]
     assert [i["label"] for i in items] == ["Maison", "Travail"]
-    # asking for the default at creation moves it
     third = await add(api, headers, {**WORK, "label": "Bureau 2"}, is_default=True)
     assert third["is_default"] is True
     items = (await listing(api, headers))["items"]
@@ -176,7 +161,6 @@ async def test_the_form_is_checked(api, signup):
 
 
 async def test_an_inactive_governorate_is_refused(api, signup, session):
-    """(lookup tables are not truncated between tests: the row is switched back on.)"""
     headers, _ = await signup(AMIRA)
     await session.execute(
         update(Governorate).where(Governorate.code == "sfax").values(active=False)
@@ -185,7 +169,7 @@ async def test_an_inactive_governorate_is_refused(api, signup, session):
     try:
         r = await api.post(URL, json=HOME, headers=headers)
         assert error(r) == (422, "invalid_governorate")
-        made = await add(api, headers, WORK)  # another one still works
+        made = await add(api, headers, WORK)
         r = await api.patch(
             f"{URL}/{made['id']}", json={"governorate_code": "sfax"}, headers=headers
         )
@@ -195,9 +179,6 @@ async def test_an_inactive_governorate_is_refused(api, signup, session):
             update(Governorate).where(Governorate.code == "sfax").values(active=True)
         )
         await session.commit()
-
-
-# ---------- the second number ----------
 
 
 async def test_the_second_number_is_normalized(api, signup):
@@ -224,12 +205,8 @@ async def test_the_second_number_is_never_the_accounts_own(api, signup):
     r = await api.patch(f"{URL}/{made['id']}", json={"phone2": AMIRA}, headers=headers)
     assert error(r) == (422, "own_phone")
     assert (await listing(api, headers))["items"][0]["phone2"] is None
-    # another account's number is fine (a relative's number)
     r = await api.patch(f"{URL}/{made['id']}", json={"phone2": OTHER}, headers=headers)
     assert r.status_code == 200 and r.json()["phone2"] == "+21623510102"
-
-
-# ---------- encrypted at rest ----------
 
 
 async def test_the_details_are_encrypted_at_rest(api, signup, session):
@@ -245,7 +222,6 @@ async def test_the_details_are_encrypted_at_rest(api, signup, session):
         "recipient": "Amira B.",
         "phone2": "+21698123456",
     }
-    # only the governorate, the city, the label and the note stay readable (the fee needs them)
     assert (row.governorate_code, row.city, row.label, row.note) == (
         "sfax",
         "Sfax Ville",
@@ -253,7 +229,6 @@ async def test_the_details_are_encrypted_at_rest(api, signup, session):
         "Sonner deux fois",
     )
     assert made["id"] == str(row.id)
-    # another purpose, another aad: it cannot be read as an order's delivery
     with pytest.raises(InvalidTag):
         get_crypto().decrypt(blob, aad="order_delivery")
 
@@ -266,7 +241,6 @@ def test_details_round_trip():
         "recipient": "Sana",
         "phone2": None,
     }
-    # a fresh nonce each time: the same details never give the same bytes
     assert blob != encrypt_details(
         crypto, address="Rue du Lac, Tunis", recipient="Sana", phone2=None
     )
@@ -286,16 +260,12 @@ async def test_nobody_else_reads_an_address(api, signup):
     assert (await listing(api, amira))["items"][0]["label"] == "Maison"
 
 
-# ---------- the limit ----------
-
-
 async def test_at_most_five_addresses(api, signup):
     headers, _ = await signup(AMIRA)
     made = [await add(api, headers, {**WORK, "label": f"A{i}"}) for i in range(5)]
     r = await api.post(URL, json=WORK, headers=headers)
     assert error(r) == (409, "addresses_full")
     assert len((await listing(api, headers))["items"]) == 5
-    # a deleted address frees a place
     await api.delete(f"{URL}/{made[4]['id']}", headers=headers)
     assert (await api.post(URL, json=WORK, headers=headers)).status_code == 201
 
@@ -316,9 +286,6 @@ async def test_the_limit_is_five_by_default(session):
     assert await get_setting(session, "addresses_max") == 5
 
 
-# ---------- one default ----------
-
-
 async def defaults(session, uid) -> list[str]:
     return [r.label for r in await rows(session, uid) if r.is_default and r.removed_at is None]
 
@@ -332,7 +299,6 @@ async def test_the_default_moves_and_there_is_always_exactly_one(api, signup, se
     assert await defaults(session, uid) == ["Travail"]
     items = (await listing(api, headers))["items"]
     assert [(i["label"], i["is_default"]) for i in items] == [("Travail", True), ("Maison", False)]
-    # twice is fine
     assert (await api.post(f"{URL}/{work['id']}/default", headers=headers)).status_code == 200
     assert await defaults(session, uid) == ["Travail"]
     await api.post(f"{URL}/{home['id']}/default", headers=headers)
@@ -345,11 +311,9 @@ async def test_deleting_the_default_promotes_the_oldest_left(api, signup, sessio
     work = await add(api, headers, WORK)
     third = await add(api, headers, {**WORK, "label": "Chez maman"})
     assert (await api.delete(f"{URL}/{home['id']}", headers=headers)).status_code == 204
-    assert await defaults(session, uid) == ["Travail"]  # the oldest left
-    # deleting a non-default one leaves the default alone
+    assert await defaults(session, uid) == ["Travail"]
     await api.delete(f"{URL}/{third['id']}", headers=headers)
     assert await defaults(session, uid) == ["Travail"]
-    # the last one: nothing left, then the next one is the default again
     await api.delete(f"{URL}/{work['id']}", headers=headers)
     assert (await listing(api, headers))["items"] == []
     again = await add(api, headers)
@@ -360,7 +324,7 @@ async def test_delete_is_soft_and_final(api, signup, session):
     headers, uid = await signup(AMIRA)
     made = await add(api, headers)
     assert (await api.delete(f"{URL}/{made['id']}", headers=headers)).status_code == 204
-    [row] = await rows(session, uid)  # kept, out of sight
+    [row] = await rows(session, uid)
     assert row.removed_at is not None and row.is_default is False
     assert (await listing(api, headers))["items"] == []
     assert error(await api.delete(f"{URL}/{made['id']}", headers=headers)) == (
@@ -386,9 +350,6 @@ async def test_an_unknown_id_is_a_404(api, signup):
     assert (await api.delete(f"{URL}/not-an-id", headers=headers)).status_code == 422
 
 
-# ---------- changing an address ----------
-
-
 async def test_patch_changes_only_what_is_sent(api, signup, session):
     headers, uid = await signup(AMIRA)
     made = await add(api, headers)
@@ -400,7 +361,6 @@ async def test_patch_changes_only_what_is_sent(api, signup, session):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["address"] == "5 avenue de la Liberté" and body["governorate"]["code"] == "tunis"
-    # the rest stayed
     assert (body["label"], body["recipient"], body["phone2"], body["note"], body["city"]) == (
         "Maison",
         "Amira B.",
@@ -409,7 +369,6 @@ async def test_patch_changes_only_what_is_sent(api, signup, session):
         "Sfax Ville",
     )
     assert body["is_default"] is True and body["id"] == made["id"]
-    # the new details are encrypted again, together
     [row] = await rows(session, uid)
     data = decrypt_details(get_crypto(), row.details_encrypted)
     assert data["address"] == "5 avenue de la Liberté" and data["recipient"] == "Amira B."
@@ -458,9 +417,6 @@ async def test_patch_does_not_move_the_default(api, signup):
     )
 
 
-# ---------- the default word for the delivery person ----------
-
-
 async def test_the_default_note(api, signup, session):
     headers, uid = await signup(AMIRA)
     r = await api.put(NOTE_URL, json={"note": "  Appelez avant de monter  "}, headers=headers)
@@ -468,10 +424,8 @@ async def test_the_default_note(api, signup, session):
     assert (await listing(api, headers))["default_note"] == "Appelez avant de monter"
     user = await session.get_one(User, uuid.UUID(uid))
     assert user.preferences["delivery"] == {"note": "Appelez avant de monter"}
-    # it is its own thing: addresses keep their own note
     made = await add(api, headers)
     assert made["note"] == "Sonner deux fois"
-    # empty or null removes it
     assert (await api.put(NOTE_URL, json={"note": ""}, headers=headers)).json() == {"note": None}
     assert (await listing(api, headers))["default_note"] is None
     assert "delivery" not in user.preferences
@@ -487,9 +441,7 @@ async def test_the_default_note_is_checked_and_keeps_other_preferences(api, sign
         headers=headers,
     )
     assert (await api.put(NOTE_URL, json={"note": "x" * 201}, headers=headers)).status_code == 422
-    assert (
-        await api.put(NOTE_URL, json={}, headers=headers)
-    ).status_code == 422  # the key is required
+    assert (await api.put(NOTE_URL, json={}, headers=headers)).status_code == 422
     await api.put(NOTE_URL, json={"note": "Sonner"}, headers=headers)
     user = await session.get_one(User, uuid.UUID(uid))
     assert user.preferences["notifications"]["groups"] == {"orders": {"app": False}}
@@ -501,9 +453,6 @@ async def test_the_default_note_is_hers_alone(api, signup):
     other, _ = await signup(OTHER)
     await api.put(NOTE_URL, json={"note": "Sonner"}, headers=amira)
     assert (await listing(api, other))["default_note"] is None
-
-
-# ---------- the service, directly ----------
 
 
 async def test_the_service_lists_creates_changes_and_removes(session, signup):
@@ -529,9 +478,6 @@ async def test_the_service_lists_creates_changes_and_removes(session, signup):
     assert svc.default_note(user) == "Sonner"
     assert await svc.set_default_note(user, None) is None
     assert svc.default_note(user) is None
-
-
-# ---------- the OpenAPI contract ----------
 
 
 def test_the_address_routes_are_documented():

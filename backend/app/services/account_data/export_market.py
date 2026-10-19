@@ -1,12 +1,3 @@
-"""The Marché part of "Mes données": her orders as a buyer (store names, products, prices, steps,
-how it went), her ratings of stores, her messages in her conversations, and, for a store owner,
-the store's details, products and orders.
-
-Never: another person's phone or address. The store's orders carry no buyer at all (no name, no
-number, no city, no account): reference, products, amounts, dates and states only. A conversation
-gives her own messages (the other side's words are not hers to export).
-"""
-
 import uuid
 from collections import defaultdict
 from typing import Any
@@ -47,9 +38,6 @@ async def files(ctx: ExportContext) -> dict[str, Any]:
     return out
 
 
-# ---------- her orders as a buyer ----------
-
-
 async def _orders(ctx: ExportContext) -> list[dict[str, Any]]:
     user = ctx.user
     orders = await ctx.entities(
@@ -82,7 +70,7 @@ async def _orders(ctx: ExportContext) -> list[dict[str, Any]]:
         select(OrderEvent).where(OrderEvent.order_id.in_(ids)).order_by(OrderEvent.created_at)
     ):
         step = {"status": event.status, "at": event.created_at}
-        if event.actor_user_id == user.id and event.note:  # only her own words
+        if event.actor_user_id == user.id and event.note:
             step["my_note"] = event.note
         steps[event.order_id].append(step)
     out = []
@@ -113,7 +101,6 @@ async def _orders(ctx: ExportContext) -> list[dict[str, Any]]:
                 "how_it_went": {
                     "as_pictured": o.as_pictured,
                     "as_pictured_at": o.as_pictured_at,
-                    # the store's answer about her shows once both answers show (REV-2)
                     "store_answer_went_well": o.store_went_well if both_shown else None,
                     "shown_at": o.outcome_shown_at,
                 },
@@ -134,8 +121,6 @@ async def _ratings(ctx: ExportContext) -> list[dict[str, Any]]:
     return [
         {
             "store": store_out(stores.get(r.profile_id)),
-            # a review as drawn has stars, "comme annoncé" and photos; an older rating has the four
-            # marks (the other kind of mark is null)
             "shape": shape_of(r),
             "stars": r.stars,
             "as_described": r.as_described,
@@ -157,11 +142,7 @@ async def _ratings(ctx: ExportContext) -> list[dict[str, Any]]:
     ]
 
 
-# ---------- her messages ----------
-
-
 async def _messages(ctx: ExportContext) -> list[dict[str, Any]]:
-    """The conversations she is in (a product question, an order): her own messages."""
     user = ctx.user
     mine = await ctx.entities(
         "messages.json",
@@ -229,11 +210,7 @@ async def _messages(ctx: ExportContext) -> list[dict[str, Any]]:
     return out
 
 
-# ---------- a store owner: the store ----------
-
-
 async def _store_ids(ctx: ExportContext) -> list[uuid.UUID]:
-    """The stores she runs: a verified one (a live ownership) or one born here (its details)."""
     user = ctx.user
     owned = set(
         await ctx.s.scalars(
@@ -343,7 +320,6 @@ async def _products(ctx: ExportContext, store_ids: list[uuid.UUID]) -> list[dict
 
 
 async def _store_orders(ctx: ExportContext, store_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
-    """The store's orders without the buyer: no name, number, address, city or account."""
     orders = await ctx.entities(
         "store_orders.json",
         select(Order)

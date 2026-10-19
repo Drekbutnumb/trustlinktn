@@ -20,7 +20,9 @@ WHITE = (255, 255, 255)
 
 def rounded(img, radius):
     mask = Image.new("L", img.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.width - 1, img.height - 1], radius=radius, fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [0, 0, img.width - 1, img.height - 1], radius=radius, fill=255
+    )
     out = Image.new("RGBA", img.size, (0, 0, 0, 0))
     out.paste(img.convert("RGB"), (0, 0), mask)
     return out
@@ -109,13 +111,23 @@ def render(name, kind, rows):
     box = Image.eval(final, lambda v: 255 - v).getbbox()
     if box:
         final = final.crop(
-            (max(0, box[0] - PAD), max(0, box[1] - PAD), min(final.width, box[2] + PAD), min(final.height, box[3] + PAD))
+            (
+                max(0, box[0] - PAD),
+                max(0, box[1] - PAD),
+                min(final.width, box[2] + PAD),
+                min(final.height, box[3] + PAD),
+            )
         )
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{name}.jpg"
     final.save(path, "JPEG", quality=85, subsampling=2, optimize=True)
     cm_h = final.height / final.width * PAGE_W_CM
-    return {"name": name, "kind": kind, "px": list(final.size), "height_cm_at_textwidth": round(cm_h, 1)}
+    return {
+        "name": name,
+        "kind": kind,
+        "px": list(final.size),
+        "height_cm_at_textwidth": round(cm_h, 1),
+    }
 
 
 def load(file):
@@ -146,7 +158,9 @@ def compose_phones(out_name, names):
     dark = [load(f"{n}-dark.png") for n in names]
     if any(i is None for i in light + dark):
         return {"name": out_name, "skipped": "a phone shot is missing"}
-    return render(out_name, "phones", [[phone_panel(i) for i in light], [phone_panel(i) for i in dark]])
+    return render(
+        out_name, "phones", [[phone_panel(i) for i in light], [phone_panel(i) for i in dark]]
+    )
 
 
 def main():
@@ -158,7 +172,9 @@ def main():
         }
     )
     results = [compose(n) for n in names]
-    results.append(compose_phones("c5-app-trio", ["c5-app-market", "c5-app-proofs", "c5-app-ar-orders"]))
+    results.append(
+        compose_phones("c5-app-trio", ["c5-app-market", "c5-app-proofs", "c5-app-ar-orders"])
+    )
     print(json.dumps(results, indent=1))
 
 

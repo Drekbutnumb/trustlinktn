@@ -1,8 +1,3 @@
-"""Keeping files in the locker: the purchase of an order (found or made), the files added to a
-purchase (each evidence once, the purchase's limit), and the Vérifier proof of purchase (a store
-rating with a receipt photo) kept in the locker too. Imports models only: the ratings service
-calls `keep_rating_proof` when a receipt is sent."""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -23,8 +18,6 @@ from app.services.settings import get_setting
 async def purchase_for_order(
     session: AsyncSession, user: User, order: Order, side: str
 ) -> tuple[ProofPurchase, bool]:
-    """The live purchase of this order on `side` (made when there is none): (purchase, made).
-    The caller checked that the order is the account's on that side (`common.order_of`)."""
     found = await session.scalar(
         select(ProofPurchase)
         .where(
@@ -72,11 +65,6 @@ async def keep_files(
     check_kinds: bool = True,
     enforce: bool = True,
 ) -> list[ProofFile]:
-    """Adds the account's own uploaded files to the purchase. A file already kept elsewhere in
-    the locker moves here (one live place per file); a file already in this purchase stays.
-    `422 evidence_invalid` (not yours, not uploaded), `422 kind_not_kept` (its kind is not one of
-    `proof_kinds`), `409 proof_files_full` (the purchase's limit; `enforce` False: a recording
-    the session already let in, never lost after its upload)."""
     ids = list(dict.fromkeys(evidence_ids))
     if not ids:
         return []
@@ -116,7 +104,7 @@ async def keep_files(
                 old.rating_id = rating_id
             out.append(old)
             continue
-        if old is not None:  # kept in another purchase: it moves (history: the old row stays)
+        if old is not None:
             old.removed_at = now
             rating_id = rating_id or old.rating_id
             await session.flush()
@@ -129,9 +117,6 @@ async def keep_files(
 
 
 async def keep_rating_proof(session: AsyncSession, user: User, rating: StoreRating) -> None:
-    """A proof of purchase sent from Vérifier (a rating with a receipt photo) shows in the locker
-    too: when the file was taken from the locker, its row gets the rating; else a purchase of that
-    store, today, holds it. Never refuses: the rating is what matters."""
     if rating.proof_evidence_id is None:
         return
     kept = await session.scalar(

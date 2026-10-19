@@ -1,10 +1,3 @@
-/**
- * The link screens against a mocked API (the website's screens.test.tsx, on the phone): the order
- * link (guest -> sign-in with ?do=, the move made once on return, not_the_buyer and its switch,
- * the claim opened after "pas reçue", the review link, the dead link), the trust card (facts, the
- * check's answers, the card gone), the receipt (valid / unknown), the shared report (counts, the
- * rate limit) and the e-mail link (sent once, the store verified, a dead link for a guest).
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -40,7 +33,6 @@ jest.mock("expo-router", () => ({
 
 jest.mock("@/lib/storage", () => ({
   KEYS: { locale: "tl_locale", theme: "tl_theme", reducedMotion: "tl_reduced_motion" },
-  // less motion: the seal stays still (no endless animation loop in the test run)
   getItem: (key: string) => (key === "tl_locale" ? "fr" : key === "tl_reduced_motion" ? "1" : null),
   setItem: () => undefined,
   removeItem: () => undefined,
@@ -50,8 +42,6 @@ jest.mock("@/lib/lookups", () => ({
   useLookupWords: () => ({ named: (_list: string, code: string | null) => code ?? "" }),
 }));
 
-// The app-wide session store without its cross-tab channel: a BroadcastChannel left open would
-// keep Jest from exiting (the screens take their own store through AuthContext below).
 jest.mock("@/lib/auth/session", () => {
   const actual = jest.requireActual<typeof import("@/lib/auth/session")>("@/lib/auth/session");
   return { ...actual, authStore: actual.createAuthStore({ channel: false }) };
@@ -200,7 +190,6 @@ describe("the order link", () => {
     });
     await render(app(createElement(OrderLinkScreen, { token: "demo-tok" }), true));
 
-    // the first move sits in the footer, the other one in the block
     expect(await screen.findByTestId("order-move-received")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("order-move-not_received"));
     await waitFor(() =>
@@ -287,7 +276,6 @@ describe("the trust card", () => {
     await render(app(createElement(TrustCardScreen, { slug: "chic" }), false));
 
     expect(await screen.findByTestId("card-sheet")).toBeTruthy();
-    // the title and the store's head
     expect(screen.getAllByText("@chic.store.demo")).toHaveLength(2);
     expect(screen.getByText("Vérifiée")).toBeTruthy();
     expect(screen.getByText("Un signalement examiné par un modérateur.")).toBeTruthy();
@@ -325,7 +313,6 @@ describe("the trust card", () => {
     await fireEvent.changeText(await screen.findByTestId("card-check-input"), "+21620123456");
     await fireEvent.press(screen.getByTestId("card-check-go"));
     expect(await screen.findByTestId("link-gone")).toBeTruthy();
-    // the title and the notice both say it
     expect(screen.getAllByText("Cette carte n'est plus active")).toHaveLength(2);
     expect(screen.queryByTestId("card-check")).toBeNull();
   });

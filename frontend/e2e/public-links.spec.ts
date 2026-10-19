@@ -1,10 +1,3 @@
-/**
- * The pages behind the links the backend sends (src/features/public-links; no drawing, docs/HANDOFF.md
- * 3c), against the real backend and the demo seed: the e-mail confirmation link, a shared store
- * report, Chic Store's trust card (demo-script step 3), its receipt (step 8) and the WhatsApp order
- * link. Nothing here changes the demo: the order link is only read, and a move made with the wrong
- * account is refused. Words are the app's French messages.
- */
 import type { APIRequestContext } from "@playwright/test";
 
 import {
@@ -22,7 +15,6 @@ test.beforeEach(({ backend }) => {
   requireBackend(backend);
 });
 
-/** An access token of a demo persona (the API's own sign-in for tests, no password typed). */
 async function tokenOf(request: APIRequestContext, key: string): Promise<string> {
   const res = await request.post(`${API_ORIGIN}/api/v1/dev/login-as`, {
     data: { key },
@@ -32,7 +24,6 @@ async function tokenOf(request: APIRequestContext, key: string): Promise<string>
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
-/** Chic Store's trust card and receipt, read from its owner's own lists. */
 async function chicLinks(request: APIRequestContext) {
   const token = await tokenOf(request, demo.personas.verifiedStoreOwner);
   const headers = { Authorization: `Bearer ${token}` };
@@ -92,7 +83,6 @@ test("the trust card shows live facts and answers 'is it really them'", async ({
   await page.goto(`/c/${slug}`);
   await expect(page.getByTestId("card-sheet")).toContainText("chic.store.demo");
   await expect(page.getByTestId("card-claims").getByTestId("link-tier")).toBeVisible();
-  // the store's name once: the title (the record shows its page, not the name again)
   await expect(page.getByRole("heading", { level: 1 })).toContainText("chic.store.demo");
   await expect(page.getByTestId("link-store")).toHaveCount(0);
   await expect(page.getByTestId("card-qr")).toBeVisible();
@@ -110,7 +100,6 @@ test("the trust card shows live facts and answers 'is it really them'", async ({
   await input.fill("98 100 200");
   await page.getByTestId("card-check-go").click();
   await expect(page.getByTestId("card-check-noMatch")).toBeVisible();
-  // the number never travels in the URL
   expect(page.url()).not.toMatch(/98(?:%20|\+|\s)?100/);
 
   await page.goto("/c/no-such-card");
@@ -139,7 +128,6 @@ test("the WhatsApp order link shows the order and keeps its moves behind the sig
   page,
   request,
 }) => {
-  // Ines's order from Tech Monastir's order book (backend/app/demo/conversations.py), delivered.
   const LINK = "/o/demo-ines_book";
   await page.goto(LINK);
   const ticket = page.getByTestId("order-ticket");
@@ -150,12 +138,10 @@ test("the WhatsApp order link shows the order and keeps its moves behind the sig
 
   const received = page.getByTestId("order-move-received");
   if ((await received.count()) > 0) {
-    // a guest goes to the sign-in, and comes back to the same link with the move
     await received.click();
     await page.waitForURL(/\/sign-in\?next=/);
     expect(decodeURIComponent(page.url())).toContain(`${LINK}?do=received`);
 
-    // signed in with another number: the move is refused, nothing changes
     await requireDevTools(request);
     await signInAs(page, demo.personas.buyer);
     await page.goto(LINK);

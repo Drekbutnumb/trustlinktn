@@ -1,17 +1,4 @@
 // @vitest-environment node
-/**
- * The barrels of the shared layer (`@/components/ui`, `/brand`, `/motion`, `/theme`) are
- * imported by server components, and a barrel evaluates every file it re-exports. A file that
- * uses a client-only React API without `"use client"` therefore breaks every server page that
- * touches the barrel: `createContext` at module level throws in the server build of React (this
- * is how `key-value.tsx` once answered 500 on every page), and Next refuses to compile a server
- * module that imports `useState`, `useEffect`...
- *
- * Vitest renders everything in one environment and cannot see that boundary, so this reads each
- * source file: whoever uses a client-only React API must start with the directive. (The same
- * check for the API layer, which follows the import graph instead, is
- * `src/lib/api/__tests__/server-safe.test.ts`.)
- */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +9,6 @@ import { describe, expect, it } from "vitest";
 const COMPONENTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FOLDERS = ["ui", "brand", "motion", "theme"] as const;
 
-/** What Next rejects in a server module (its `react` list). */
 const CLIENT_ONLY_APIS = new Set([
   "Component",
   "PureComponent",
@@ -45,7 +31,6 @@ const CLIENT_ONLY_APIS = new Set([
 interface Scanned {
   readonly file: string;
   readonly isClient: boolean;
-  /** Client-only React APIs the code really uses (comments and types do not count). */
   readonly uses: readonly string[];
 }
 
@@ -60,7 +45,6 @@ function scan(file: string): Scanned {
     first.expression.text === "use client";
 
   const uses = new Set<string>();
-  /** Local names of `import React from "react"` / `import * as React from "react"`. */
   const namespaces = new Set<string>();
 
   for (const statement of source.statements) {
@@ -85,8 +69,6 @@ function scan(file: string): Scanned {
   }
 
   const visit = (node: ts.Node) => {
-    // `React.useState(...)`, `React.createContext(...)`, `extends React.Component`: a value
-    // access. `React.ComponentProps<"div">` is a type reference (a QualifiedName), not this.
     if (
       ts.isPropertyAccessExpression(node) &&
       ts.isIdentifier(node.expression) &&
@@ -131,14 +113,10 @@ describe("shared components: server / client boundary", () => {
 
   it("really sees the APIs (guards the scan itself)", () => {
     const byName = new Map(scanned.map((entry) => [rel(entry.file), entry]));
-    // Module-level context: the file that took every page down before it became a client module.
     expect(byName.get("ui/key-value.tsx")?.uses).toContain("React.createContext");
     expect(byName.get("ui/key-value.tsx")?.isClient).toBe(true);
-    // A class component through the namespace import.
     expect(byName.get("ui/error-boundary.tsx")?.uses).toContain("React.Component");
-    // Named imports.
     expect(byName.get("motion/usePrefersReducedMotion.ts")?.uses).toContain("useSyncExternalStore");
-    // `React.ComponentProps` and `React.useId` are fine on the server: nothing to report.
     expect(byName.get("ui/card.tsx")?.uses).toEqual([]);
     expect(byName.get("ui/tooltip.tsx")?.uses).toEqual([]);
   });

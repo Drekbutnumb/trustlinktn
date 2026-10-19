@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * Small pieces shared by the console states: platform tag, the mono handle
- * line with its copy button, micro-bars, the level chip, action rows.
- * Sizes and colours are the drawing's (tokens only). The avatar and the mono
- * data span (`Avatar`, `Mono`) are shared primitives of `@/components/ui`.
- */
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
@@ -17,10 +11,6 @@ import { cn, focusRing } from "@/lib/utils";
 import styles from "../console.module.css";
 import { tierDef } from "../data";
 
-/* ------------------------------------------------------------------ */
-/* Platform tag under the handle ("Instagram")                         */
-/* ------------------------------------------------------------------ */
-
 export function PlatformTag({ children }: { children: ReactNode }) {
   return (
     <span className="rounded-tag border border-line-hi bg-panel2 px-[7px] py-0.5 font-semibold text-text">
@@ -28,10 +18,6 @@ export function PlatformTag({ children }: { children: ReactNode }) {
     </span>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Mono handle + copy button                                           */
-/* ------------------------------------------------------------------ */
 
 export function CopyButton({ text, className }: { text: string; className?: string }) {
   const t = useTranslations("console");
@@ -50,9 +36,7 @@ export function CopyButton({ text, className }: { text: string; className?: stri
       setCopied(true);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard blocked (insecure context, permissions): nothing to do.
-    }
+    } catch {}
   };
 
   return (
@@ -64,7 +48,6 @@ export function CopyButton({ text, className }: { text: string; className?: stri
       data-copied={copied ? "" : undefined}
       className={cn(
         "flex size-6 shrink-0 items-center justify-center rounded-tag text-muted transition-colors hover:text-text",
-        // 24px as drawn; an invisible hit zone makes it a 44px touch target on phones (< md).
         "relative max-md:before:absolute max-md:before:-inset-2.5",
         "data-[copied]:text-green",
         focusRing,
@@ -77,31 +60,19 @@ export function CopyButton({ text, className }: { text: string; className?: stri
   );
 }
 
-/**
- * The identifier line: the display string for reading (`tiktok: @bestdeals.tn.demo`,
- * `LookupOut.display`) and, with `copyText`, the copy button.
- *
- * `copyText` is what lands on the clipboard and must be a value the paste box accepts:
- * the link that was scanned (`tiktok.com/@bestdeals.tn.demo`). The display string is not
- * one: `POST /lookup/store {"url": "tiktok: @bestdeals.tn.demo"}` answers
- * `422 invalid_identifier`, so pasting it back would end on "Entrée non reconnue".
- */
 export function HandleLine({
   handle,
   copyText,
   size = "lg",
   className,
 }: {
-  /** Shown in mono; for reading only. */
   handle: string;
-  /** A scannable value (the scanned link). No button without it. */
   copyText?: string;
   size?: "lg" | "md";
   className?: string;
 }) {
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
-      {/* Plain text on purpose: aria-label is prohibited on a generic span and would replace the handle. */}
       <Mono
         data-slot="handle"
         className={cn(
@@ -116,10 +87,6 @@ export function HandleLine({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Micro-bar (3px) filling to a ratio                                  */
-/* ------------------------------------------------------------------ */
-
 export function MicroBar({ ratio, className }: { ratio: number; className?: string }) {
   const pct = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`;
   return (
@@ -132,10 +99,6 @@ export function MicroBar({ ratio, className }: { ratio: number; className?: stri
     </span>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Level chip: tier colour + icon (drawing: "Signalements corroborés") */
-/* ------------------------------------------------------------------ */
 
 export function LevelChip({
   tier,
@@ -162,10 +125,6 @@ export function LevelChip({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Action row: "Vous avez commandé ici ? Ajoutez votre reçu →"          */
-/* ------------------------------------------------------------------ */
-
 export function ActionRow({
   href,
   children,
@@ -190,10 +149,6 @@ export function ActionRow({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Titles with the red lock (gates)                                    */
-/* ------------------------------------------------------------------ */
-
 export function LockTitle({ children }: { children: ReactNode }) {
   return (
     <span className="flex items-center gap-2.5 font-display text-[19px] font-bold">
@@ -202,10 +157,6 @@ export function LockTitle({ children }: { children: ReactNode }) {
     </span>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Boxed panel (r12, input fill, line2 border)                          */
-/* ------------------------------------------------------------------ */
 
 export function Panel({ className, ...props }: ComponentProps<"div">) {
   return (

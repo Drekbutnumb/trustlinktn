@@ -1,9 +1,3 @@
-/**
- * Small parts of the sign-up screens, from the website's step stack: a step's error (the kit's
- * error line) and its rate-limit countdown, the status boxes of the endings, the folded strips of
- * a done step and of a step ahead, the progress bar, the number dot, the "this number already has
- * an account" notice.
- */
 import { router, type Href } from "expo-router";
 import { Fragment, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -16,7 +10,6 @@ import { useStepErrorText } from "../errors";
 import { useSignupFlow } from "../useSignupFlow";
 import { formatClock, secondsUntil, useNow } from "../web/hooks/useNow";
 
-/** Keeps a `@handle`, a number or a code in reading order inside an Arabic sentence. */
 export const isolate = (chunks: ReactNode) => (
   <Fragment>
     {"⁦"}
@@ -25,10 +18,6 @@ export const isolate = (chunks: ReactNode) => (
   </Fragment>
 );
 
-/**
- * An error of a step (`signup.errors.<code>`). A `rate_limited` answer that said when to retry
- * counts down ("Réessayez dans 0:42") and goes away when the wait is over.
- */
 export function StepError({
   code,
   retryAt = null,
@@ -60,11 +49,8 @@ function RetryCountdown({ retryAt }: { retryAt: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- status boxes */
-
 type BoxTone = "ok" | "warn" | "neutral";
 
-/** The status boxes of the endings: green "found", amber "not yet", grey "a moderator checks". */
 export function StatusBox({
   tone,
   icon,
@@ -110,9 +96,6 @@ export function StatusBox({
   );
 }
 
-/* ---------------------------------------------------------------- dots and strips */
-
-/** The green check dot (done strips, the ending card). */
 export function CheckDot({ size = 28 }: { size?: number }) {
   const t = useTheme();
   return (
@@ -133,7 +116,6 @@ export function CheckDot({ size = 28 }: { size?: number }) {
   );
 }
 
-/** The red number dot of the open step. */
 export function NumberDot({ n }: { n: number }) {
   const t = useTheme();
   return (
@@ -156,7 +138,6 @@ export function NumberDot({ n }: { n: number }) {
   );
 }
 
-/** A finished step folded into a green strip (its name, what was given, its own buttons). */
 export function DoneStrip({
   name,
   value,
@@ -165,7 +146,6 @@ export function DoneStrip({
 }: {
   name: string;
   value: ReactNode;
-  /** Next to the name (the phone's "chiffré" pill). */
   badge?: ReactNode;
   children?: ReactNode;
 }) {
@@ -203,7 +183,6 @@ export function DoneStrip({
   );
 }
 
-/** A step still ahead: dashed strip, dashed number, what it will ask, a padlock. */
 export function NextStrip({ number, name, hint }: { number: number; name: string; hint: string }) {
   const t = useTheme();
   return (
@@ -247,7 +226,6 @@ export function NextStrip({ number, name, hint }: { number: number; name: string
   );
 }
 
-/** A small "chiffré" pill (the phone strip). */
 export function Pill({ icon, label }: { icon: IconName; label: string }) {
   const t = useTheme();
   return (
@@ -272,7 +250,6 @@ export function Pill({ icon, label }: { icon: IconName; label: string }) {
   );
 }
 
-/** An underlined text button (the website's red-underlined links: "Modifier", "Prendre @x"). */
 export function TextLink({
   label,
   onPress,
@@ -316,9 +293,6 @@ export function TextLink({
   );
 }
 
-/* ---------------------------------------------------------------- progress */
-
-/** The phone's progress bar: one screen per part, filled to `value` (0..1). */
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   const t = useTheme();
   return (
@@ -328,18 +302,11 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
       style={{ height: 4, borderRadius: 2, backgroundColor: t.colors.line2, overflow: "hidden" }}
     >
-      {/* the fill slides from the start side (a transform), never resized */}
       <ProgressFill value={value} color={t.colors.red} radius={2} duration={t.durations.slow} />
     </View>
   );
 }
 
-/* ---------------------------------------------------------------- account exists */
-
-/**
- * The code was right but the number already has an account (`account_exists`, said only once
- * the code is proven): sign in, or use another number. The number never goes into the link.
- */
 export function AccountExists() {
   const t = useTranslations("signup.code.exists");
   const forward = useForwardIcon();
@@ -387,13 +354,11 @@ export function AccountExists() {
   );
 }
 
-/** A small spinner in a theme colour. */
 export function Spinner({ tone = "text" }: { tone?: keyof ThemeColors }) {
   const t = useTheme();
   return <ActivityIndicator size="small" color={t.colors[tone]} />;
 }
 
-/** The arrow that points forward: the kit's Icon mirrors it in Arabic by itself. */
 export function useForwardIcon(): IconName {
   return "arrowRight";
 }

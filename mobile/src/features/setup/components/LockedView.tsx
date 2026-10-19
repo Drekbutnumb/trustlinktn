@@ -15,17 +15,9 @@ import { ShopFront } from "./ShopFront";
 export interface LockedViewProps {
   store: StoreSetup;
   name: string;
-  /** Opens the verification sheet (a locked tile, the footer's "Vérifier ma boutique"). */
   onVerify: () => void;
 }
 
-/**
- * Before verification (drawing start-desktop, stage 1): the hero with what to do next (three
- * versions: waiting for the owner, a moderator looking at a screenshot, a refusal), the closed shop
- * front, the locked tiles (each opens the verification sheet) and what the account can already do
- * as a buyer. The hero's buttons sit in the screen's sticky footer (`LockedFooter`); a moderator's
- * refusal also gets "Faire appel" in the hero, then the appeal's state and answer.
- */
 export function LockedView({ store, name, onVerify }: LockedViewProps) {
   const t = useTheme();
   const tr = useTranslations("setup");
@@ -33,7 +25,6 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
   const state = heroStateOf(store.verification);
   const taken = isTakenPage(store.verification);
   const reason = taken ? undefined : store.verification.refused_reason?.trim();
-  // a code that ran out is not shown: the sheet gives a new one
   const code = store.verification.state === "pending" ? store.verification.code : null;
   const onPage = isPageReview(store.verification);
   const how =
@@ -48,7 +39,6 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
           ? tr("hero.refused.title")
           : tr("hero.refused.titleModerator");
   const locked = new Set(store.locked_actions);
-  // the guide "Premiers pas" lights the hero up ("Vérifiez votre boutique d'abord")
   const anchor = useGuideAnchor("setup-verify");
 
   return (
@@ -103,7 +93,6 @@ export function LockedView({ store, name, onVerify }: LockedViewProps) {
                 {tr("hero.locked.foot")}
               </Text>
             ) : null}
-            {/* "Faire appel" next to the footer's "Contacter un modérateur" (a moderator's refusal) */}
             {state === "refused" && store.verification.state === "refused" ? (
               <RefusalAppeal challengeId={store.verification.challenge_id} place="hero" />
             ) : null}

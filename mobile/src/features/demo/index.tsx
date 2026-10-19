@@ -12,18 +12,12 @@ import {
 } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 
-/**
- * The jury demo's persona switch (the website's dev-only demo tools, src/features/demo): one tap
- * signs in as a seeded account through `POST /dev/login-as`. Hidden when the API has no dev tools.
- */
 export function DemoPersonas() {
   const t = useTranslations("app.demo");
   const tErr = useTranslations("demo.errors");
   const tDemo = useTranslations("demo");
   const toast = useToast();
   const { me, reload } = useMe();
-  // one signed-in account replaces another: its counters, not the previous account's (the open
-  // tabs are drawn again for it by the frame, keyed by the account: features/frame useAccountKey)
   const { reload: reloadCounters } = useCounters();
   const [personas, setPersonas] = useState<DevPersona[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

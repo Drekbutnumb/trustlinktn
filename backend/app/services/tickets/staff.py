@@ -1,19 +1,3 @@
-"""The staff side of tickets: the queue, one ticket in full, the platform's answers, the status, who
-has the ticket, and removing a message of an order conversation.
-
-- The queue is open tickets first, oldest first (`due_at` = created + `ticket_answer_hours`).
-- A ticket in full shows the author (nickname, never a phone number), the thing it is about with a
-  link, the proofs (the originals as short-lived links, each opening audited), the community report
-  filed with it, and for a ticket about a message that conversation: the only way staff reads one
-  (audited). Staff who wrote the ticket, or who are a side of that conversation, are a party and
-  cannot act on it (`403 conflict_of_interest`).
-- An answer tells the author (`ticket.answered`); a first answer moves "received" to "in progress"
-  (the answer is the notice). A status change tells the author (`ticket.status`); "handled" sets
-  `handled_at`. Everything is in the audit log, which is also where the status history comes from.
-- A message is removed (soft: `removed_at`) only through a ticket about it, with a written reason;
-  both sides then read "retiré par un modérateur". The text stays for staff.
-"""
-
 import base64
 import binascii
 import uuid
@@ -93,8 +77,6 @@ _REASON_MIN = 3
 
 
 class AlreadyRemovedError(AppError):
-    """409 already_removed."""
-
     status_code = 409
     code = "already_removed"
 
@@ -114,9 +96,6 @@ def _person(user: User | None, *, full: bool = True) -> StaffPersonOut | None:
         status=user.status if full else None,
         joined_at=user.created_at if full else None,
     )
-
-
-# ---------- the queue's cursor: (open rank, created_at, id) ----------
 
 
 def _encode(rank: int, at: datetime, row_id: uuid.UUID) -> str:
@@ -149,8 +128,6 @@ class TicketStaff:
         self.s = session
         self.redaction = redaction
         self.presenter = presenter
-
-    # ---------- the queue ----------
 
     async def _hours(self) -> int:
         return int(await get_setting(self.s, "ticket_answer_hours"))
@@ -255,7 +232,6 @@ class TicketStaff:
         cursor: str | None,
         limit: int,
     ) -> StaffTicketPage:
-        """Open tickets first, oldest first; then the handled ones, oldest first."""
         limit = min(max(limit, 1), PAGE_MAX)
         rank = case((TicketStatus.open.is_(True), 0), else_=1)
         stmt = select(Ticket).join(TicketStatus, TicketStatus.code == Ticket.status_code)
@@ -301,8 +277,6 @@ class TicketStaff:
             items=await self._rows(page), next_cursor=next_cursor, counts=await self._counts()
         )
 
-    # ---------- one ticket ----------
-
     def _no_conflict(self, staff: User, ticket: Ticket) -> None:
         if ticket.author_user_id == staff.id:
             raise _conflict()
@@ -328,7 +302,7 @@ class TicketStaff:
         for n, e in enumerate((await proofs_of(self.s, [ticket.id]))[ticket.id], start=1):
             url = None
             if self.redaction is not None:
-                try:  # each opening of an original by staff is audited by the viewing service
+                try:
                     url = await self.redaction.view_url(staff, e.id, None)
                 except NotFoundError:
                     url = None
@@ -345,7 +319,6 @@ class TicketStaff:
         return out
 
     async def _conversation(self, staff: User, ticket: Ticket) -> StaffConversationOut | None:
-        """The conversation of the message a ticket is about: the only way staff reads one."""
         if ticket.target_type != "message" or ticket.target_id is None:
             return None
         message = await self.s.get(ConversationMessage, ticket.target_id)
@@ -459,10 +432,8 @@ class TicketStaff:
             history=history,
             handled_at=ticket.handled_at,
         )
-        await self.s.flush()  # the audit entries of this reading
+        await self.s.flush()
         return out
-
-    # ---------- acting ----------
 
     async def answer(self, staff: User, ticket_id: uuid.UUID, text: str) -> TicketMessageOut:
         ticket = await get_ticket(self.s, ticket_id, lock=True)
@@ -478,7 +449,7 @@ class TicketStaff:
             ticket_id=ticket.id, author_user_id=staff.id, from_staff=True, body=body, created_at=now
         )
         self.s.add(message)
-        if ticket.status_code == RECEIVED:  # the answer is the notice: no separate status notice
+        if ticket.status_code == RECEIVED:
             ticket.status_code = IN_PROGRESS
             audit(
                 self.s, staff.id, AUDIT_STATUS, "ticket", ticket.id,
@@ -533,7 +504,6 @@ class TicketStaff:
     async def assign(
         self, staff: User, ticket_id: uuid.UUID, assignee_id: uuid.UUID | None, release: bool
     ) -> StaffAssignOut:
-        """You take the ticket, give it to another moderator, or let it go (`release`)."""
         ticket = await get_ticket(self.s, ticket_id, lock=True)
         self._no_conflict(staff, ticket)
         who: User | None = None
@@ -560,9 +530,6 @@ class TicketStaff:
     async def remove_message(
         self, staff: User, message_id: uuid.UUID, reason: str
     ) -> MessageRemoveOut:
-        """Soft-removes a message of an order conversation. Only through a ticket about it (that is
-        the only way staff reads a conversation); a written reason is required, kept in the audit
-        log; both sides then read "retiré par un modérateur"."""
         message = await self.s.scalar(
             select(ConversationMessage)
             .where(ConversationMessage.id == message_id)

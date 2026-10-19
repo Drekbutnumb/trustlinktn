@@ -1,7 +1,3 @@
-"""DSH-7, "Veille": the stores the owner follows (the follow of the store page) and the public
-events of their products over the last 30 days: added, price changed (from, to), back in stock,
-sold out; which of my products each one is close to. Public facts of other stores only."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -34,7 +30,6 @@ async def lina(session, signup, verified_stores):
 
 
 async def product(session, shop, name: str, price: str = "80.000", **fields) -> Product:
-    """A product with a clean history: the events of a test are the ones it writes."""
     item = await make_product(session, shop, name, price, **fields)
     await session.execute(delete(ProductEvent).where(ProductEvent.product_id == item.id))
     await session.commit()
@@ -70,9 +65,6 @@ async def watch(api, shop) -> dict:
     return r.json()
 
 
-# ---------- the stores ----------
-
-
 async def test_nothing_followed_nothing_watched(api, chic):
     assert await watch(api, chic) == {"stores": [], "events": []}
 
@@ -93,7 +85,6 @@ async def test_the_stores_i_follow_with_their_name_and_slug(
 
 
 async def test_a_store_follows_nobody_by_being_seen(api, session, chic, lina):
-    """Someone else's follows are theirs: only mine are listed."""
     await follow(session, lina, chic)
     assert (await watch(api, chic))["stores"] == []
 
@@ -101,9 +92,6 @@ async def test_a_store_follows_nobody_by_being_seen(api, session, chic, lina):
 async def test_my_own_store_is_not_watched(api, session, chic):
     await follow(session, chic, chic)
     assert await watch(api, chic) == {"stores": [], "events": []}
-
-
-# ---------- the events ----------
 
 
 async def test_the_events_of_a_followed_store_newest_first(api, session, chic, lina):
@@ -150,7 +138,7 @@ async def test_a_promotion_is_a_price_that_moved(api, session, chic, lina):
         {"price": "85.000", "promo_price": "70.000", "reason": "ended"},
         days_ago=1,
     )
-    await happen(  # replaced by another promotion: the new one tells it
+    await happen(
         session,
         robe,
         "promo_ended",
@@ -200,7 +188,7 @@ async def test_a_store_that_is_not_listed_tells_nothing(api, session, chic, lina
     )
     await session.commit()
     assert (await watch(api, chic))["events"] == []
-    assert len((await watch(api, chic))["stores"]) == 1  # still followed
+    assert len((await watch(api, chic))["stores"]) == 1
 
 
 async def test_the_events_are_capped(api, session, chic, lina):
@@ -211,9 +199,6 @@ async def test_the_events_are_capped(api, session, chic, lina):
     for days in (1, 2, 3, 4):
         await happen(session, robe, "sold_out", days_ago=days)
     assert len((await watch(api, chic))["events"]) == 2
-
-
-# ---------- close to mine ----------
 
 
 async def test_an_event_says_which_of_my_products_it_is_close_to(api, session, chic, lina):

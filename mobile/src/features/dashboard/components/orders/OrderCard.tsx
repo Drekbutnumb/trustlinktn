@@ -13,13 +13,6 @@ import type { BoardColumn } from "../../orders/data";
 import { boardMove } from "../../orders/rules";
 import { CheckBox } from "../parts";
 
-/**
- * One order on the board (the website's board Card): its photo and reference, the private note's
- * flag, what it is, for whom and where, where it came from, its amount, its line, its next move
- * (the website's `boardMove`: confirm, ship, or hand over in person when no carrier takes it), and
- * "⋯" for every move the store may make now (the order's own rules). The website drags a card to
- * its next column; on the phone a long press opens the card's sheet with the same move.
- */
 export function OrderCard({
   o,
   column,
@@ -37,7 +30,6 @@ export function OrderCard({
   busy: boolean;
   onAct: (run: () => Promise<unknown>) => Promise<void>;
   onMore: () => void;
-  /** The card's sheet (its move, picking it, opening the order). */
   onLongPress?: () => void;
 }) {
   const t = useTranslations("orders.board");
@@ -73,7 +65,6 @@ export function OrderCard({
       style={{
         borderRadius: theme.radii.md,
         borderWidth: 1,
-        // picked: the text colour; otherwise a plain line (the column says the state)
         borderColor: picked ? theme.colors.text : theme.colors.line,
         backgroundColor: theme.colors.input,
         padding: 12,
@@ -112,7 +103,6 @@ export function OrderCard({
                   {o.reference}
                 </Text>
                 {o.has_note ? (
-                  // the store's private note: a flag only, the text stays inside the order
                   <View
                     accessible
                     accessibilityRole="image"
@@ -212,7 +202,6 @@ export function OrderCard({
             accessibilityLabel={tApp("more")}
             onPress={onMore}
             testID="board-more"
-            // 34 px high like the card's small buttons; the touch reaches 44 px
             hitSlop={{ top: 5, bottom: 5 }}
             style={({ pressed }) => ({
               width: 44,

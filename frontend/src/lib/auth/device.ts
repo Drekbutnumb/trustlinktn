@@ -1,8 +1,3 @@
-/**
- * `device_key` (api map 2.1): a stable random id per browser, sent on every OTP
- * verify. It feeds reporter independence and "one reaction per device"; it is not
- * a secret, so localStorage is the right place (16-128 chars).
- */
 const STORAGE_KEY = "tl_device_key";
 const KEY_LENGTH = 32;
 
@@ -21,7 +16,6 @@ function randomKey(): string {
   return out;
 }
 
-/** The device key, created on first use. Returns `null` on the server. */
 export function getDeviceKey(): string | null {
   if (typeof window === "undefined") return null;
   if (memoryKey) return memoryKey;
@@ -31,14 +25,10 @@ export function getDeviceKey(): string | null {
       memoryKey = stored;
       return stored;
     }
-  } catch {
-    // Private mode / blocked storage: fall back to a per-tab key.
-  }
+  } catch {}
   memoryKey = randomKey();
   try {
     window.localStorage.setItem(STORAGE_KEY, memoryKey);
-  } catch {
-    // Keep the in-memory key for this tab.
-  }
+  } catch {}
   return memoryKey;
 }

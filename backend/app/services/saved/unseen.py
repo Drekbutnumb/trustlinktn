@@ -1,20 +1,3 @@
-"""What changed since the member last looked (SAV-2): the one rule behind the strip "Depuis votre
-dernière visite", each item's `unseen` and the menu badge (`saved_unseen` of `GET /me/counters`).
-
-A thing is unseen when something happened to it after its baseline: the last look (`seen_at`), else
-the day it was saved.
-- product: its price moved, a promotion started or ended, it sold out or came back, or it was taken
-  off sale (`PRODUCT_NEWS`, the product's own history); a product off sale and never looked at since
-  also counts;
-- post: a visible comment by someone else;
-- dispute: an entry of either side, an outcome, or a new public state (Non vérifié, Revue finale,
-  Vérifié);
-- store: a product online for the first time, or a post, since;
-- search: products published since that match it (`count_results`).
-Facts only: a price going up is news like a price going down. Everything is one query per kind (a
-search costs one count), so the badge is cheap to read on every page.
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -38,7 +21,7 @@ from app.services.saved.common import PRODUCT_NEWS
 @dataclass
 class Unseen:
     ids: dict[str, set[uuid.UUID]] = field(default_factory=dict)
-    search_new: dict[uuid.UUID, int] = field(default_factory=dict)  # saved search -> new results
+    search_new: dict[uuid.UUID, int] = field(default_factory=dict)
 
     def has(self, type_: str, target_id: uuid.UUID) -> bool:
         if type_ == "search":
@@ -53,7 +36,6 @@ class Unseen:
 
 
 def _detail_on(user_col, type_: str, id_col, saved_col):
-    """The live detail row of a save (one made before the save belongs to an earlier one)."""
     return and_(
         SavedDetail.user_id == user_col,
         SavedDetail.target_type == type_,
@@ -177,9 +159,6 @@ async def stores(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
     )
 
 
-# ---------- searches ----------
-
-
 def _decimal(value: Any) -> Decimal | None:
     try:
         return None if value in (None, "") else Decimal(str(value))
@@ -190,8 +169,6 @@ def _decimal(value: Any) -> Decimal | None:
 async def count_results(
     session: AsyncSession, vocab: Vocab, query: dict[str, Any], since: datetime | None = None
 ) -> int:
-    """How many products on the Marché match a saved search (its words and filters, read the way
-    the Marché reads them), published after `since` when given."""
     parsed = parse_query(str(query.get("q") or ""), vocab)
     u = parsed.understood
     words = Filters(price_min=u.price_min, price_max=u.price_max, size=u.size, words=parsed.words)
@@ -211,7 +188,6 @@ async def count_results(
 
 
 async def searches(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, int]:
-    """Each saved search -> products published since its last look that match it."""
     rows = list(
         await session.scalars(
             select(SavedSearch).where(
@@ -241,5 +217,4 @@ async def compute(session: AsyncSession, user_id: uuid.UUID) -> Unseen:
 
 
 async def count(session: AsyncSession, user_id: uuid.UUID) -> int:
-    """The menu badge: how many saved things changed since the member last looked."""
     return (await compute(session, user_id)).total

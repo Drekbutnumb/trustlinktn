@@ -16,7 +16,6 @@ import {
 } from "../data";
 import { useThumb } from "./thumbs";
 
-/** Each check result as a small mono tag: an icon and a tone (never green or red: facts). */
 const CHECK_LOOK: Record<FileCheck, { icon: IconName; tone: string }> = {
   found: { icon: "check", tone: "text-text" },
   not_found: { icon: "close", tone: "text-muted" },
@@ -26,13 +25,6 @@ const CHECK_LOOK: Record<FileCheck, { icon: IconName; tone: string }> = {
   reply: { icon: "chat", tone: "text-faint" },
 };
 
-/**
- * Right under the title: every file of the thread as a 96 px picture (P1, P2... as the tiles
- * below), each with what the automatic check read about the reported target (found in it or not,
- * no text read, still reading, not checked yet; the other side's files are marked as replies).
- * A picture leads to its tile in the entries (its words, the original, the masking). Facts only:
- * the moderator still confirms.
- */
 export function EvidenceStrip({ c }: { c: ClaimCase }) {
   const t = useTranslations("modClaims.strip");
   const files = stripFiles(c);

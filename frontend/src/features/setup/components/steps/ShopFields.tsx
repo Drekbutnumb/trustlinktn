@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * "AVEZ-VOUS UN MAGASIN OÙ L'ON PEUT VENIR ?" (drawing `placeSeg`, `hasPlace`): yes or no, and
- * for a yes the address, the governorate (a button that opens the 24 as pills), the ready
- * opening hours and a Google Maps link. The link is checked while it is typed ("lien reconnu",
- * "pas un lien Maps") and only a real Maps link (or nothing) goes up to the page, so a half-typed
- * link never blocks the other changes of the same save.
- */
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type MouseEvent } from "react";
 
@@ -126,7 +119,6 @@ export function ShopFields({ reference, details, onDetailsChange, errors }: Setu
   );
 }
 
-/** The ready opening hours, one or none (a second click on the picked one clears it). */
 function HoursChoice({
   name,
   value,
@@ -162,11 +154,6 @@ function HoursChoice({
   );
 }
 
-/**
- * "GOUVERNORAT": a button with the pin and the picked name; it opens the governorates as pills
- * (a radio group). A mouse pick closes the list and gives the focus back to the button; the
- * keyboard moves through the pills with the arrows and leaves with Escape.
- */
 function GovernoratePicker({
   reference,
   value,
@@ -229,7 +216,6 @@ function GovernoratePicker({
               key={gov.code}
               className={govClass}
               onClick={(event: MouseEvent<HTMLLabelElement>) => {
-                // a pointer pick closes the list; a keyboard pick (detail 0) keeps it open
                 if (event.detail > 0) {
                   onPick(gov.code);
                   close();
@@ -253,7 +239,6 @@ function GovernoratePicker({
   );
 }
 
-/** "LIEN GOOGLE MAPS": the field and its chip ("facultatif", "lien reconnu ✓", "pas un lien Maps"). */
 function MapsField({
   value,
   error,
@@ -265,8 +250,6 @@ function MapsField({
 }) {
   const t = useTranslations("setup.steps.identity");
   const id = useId();
-  // What is typed stays here; only a Maps link (or nothing) goes up. A new value from the page
-  // (another tab, a reload) replaces the text, unless it is the one this field just sent.
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   const [sent, setSent] = useState<string | null>(null);

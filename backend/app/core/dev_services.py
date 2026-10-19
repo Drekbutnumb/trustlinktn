@@ -1,13 +1,3 @@
-"""Dev convenience on Windows: start the WSL services automatically when needed.
-
-Anything that uses the database (API server, worker, tests, migrations, CLI) imports
-app.db, which calls ensure_dev_services(). If Postgres isn't reachable, we run
-scripts/services.ps1 start (Docker Engine in WSL Ubuntu) and wait until it's ready.
-The script's idle watcher stops everything again after 30 min without connections.
-
-Does nothing outside Windows, outside APP_ENV=dev, or with TRUSTLINK_AUTOSTART=0.
-"""
-
 import logging
 import os
 import socket

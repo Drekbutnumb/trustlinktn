@@ -1,15 +1,3 @@
-"""The store page's "Quand elle répond" (Infos tab): the store's reply time, day by day of the week.
-
-The same waits as the reply time of the facts record (`conversations/reply_time.py`, MSG-6): over
-the last `reply_time_days` days, each time a buyer wrote and nobody from the store had answered yet,
-the time until the store's next message. Each wait belongs to the day the buyer wrote (Tunis time);
-a day's number is the median of its waits. Under `reply_time_min_samples` waits in all there is no
-series (None), as there is no reply time: a few answers say nothing. A message a moderator removed
-counts for nothing.
-
-A fact of the store's answers, never a mark: the store can neither edit nor hide it.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from statistics import median
@@ -26,8 +14,6 @@ from app.services.store_details import DAYS
 
 
 def dated_waits(rows: list[tuple[uuid.UUID, str, datetime]]) -> list[tuple[datetime, timedelta]]:
-    """(when the buyer wrote, how long she waited) in messages ordered by (conversation, time): a
-    run of buyer messages waits from its first message until the store's next one."""
     out: list[tuple[datetime, timedelta]] = []
     pending: dict[uuid.UUID, datetime] = {}
     for conversation_id, side, at in rows:
@@ -40,7 +26,6 @@ def dated_waits(rows: list[tuple[uuid.UUID, str, datetime]]) -> list[tuple[datet
 
 
 def week_of(waits: list[tuple[datetime, timedelta]]) -> list[ReplyDayOut]:
-    """The seven days, Monday first: each day's median wait in hours (two decimals)."""
     by_day: dict[str, list[float]] = {d: [] for d in DAYS}
     for asked, wait in waits:
         by_day[DAYS[asked.astimezone(TUNIS).weekday()]].append(wait.total_seconds())
@@ -57,7 +42,6 @@ def week_of(waits: list[tuple[datetime, timedelta]]) -> list[ReplyDayOut]:
 async def reply_week(
     session: AsyncSession, store_profile_id: uuid.UUID, now: datetime | None = None
 ) -> list[ReplyDayOut] | None:
-    """The store's reply time day by day, or None under the minimum of answers."""
     since = (now or datetime.now(UTC)) - timedelta(
         days=int(await get_setting(session, "reply_time_days"))
     )

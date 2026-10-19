@@ -1,9 +1,3 @@
-/**
- * "Cette page fait partie de la boutique X sur TrustLinkTN" (website: verify/components/StoreHome):
- * the checked page is one its verified owner linked to her store (a store born here, or another
- * page of the same store); a tap opens that store's page. Nothing for a store's own page or a page
- * with no store page.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";

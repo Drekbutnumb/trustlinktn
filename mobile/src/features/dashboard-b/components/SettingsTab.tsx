@@ -49,14 +49,6 @@ import { CardHead, Choice, go, LinkText, ListCard, LoadState, StateTag, useLoad 
 
 type Any = Record<string, unknown>;
 
-/**
- * "Ma boutique › Réglages" (drawing dashboard-desktop, tab settings; website SettingsTab): the
- * shop's words (the name is locked), the preparation delay, the pages and the number; "Ouverture"
- * (the pause, the night reply, planned holidays) and the automatic rules (they apply: confirm by
- * itself, a message at shipping, a reminder to call, a photo before sending, the weekly summary);
- * the alerts (Paramètres › Notifications) and the Monday summary's preview; the ready replies
- * (edited in place) and the questions that come back.
- */
 export function SettingsTab({ sub }: { sub: string | null }) {
   return (
     <View testID="settings-tab">
@@ -79,17 +71,8 @@ export function SettingsTab({ sub }: { sub: string | null }) {
   );
 }
 
-/** The tab's colour group (running: mint, the green token). */
 const TINT = "green" as const;
 
-/* ---------------------------------------------------------------- Ouverture */
-
-/**
- * "Ouverture" (drawing dashboard-desktop, Réglages › Règles; the website's OpeningBox): the pause
- * switch, the night reply (one automatic answer per conversation and night, never counted as the
- * store's answer) and "Congés prévus": the store pauses itself on the first day and reopens after
- * the last; the orders already placed go on. The days are picked in the calendar sheet.
- */
 function OpeningBox() {
   const t = useTranslations("dashboard.settings.opening");
   const tApp = useTranslations("app.dashboardB");
@@ -98,7 +81,6 @@ function OpeningBox() {
   const theme = useTheme();
   const settings = useLoad((signal) => getStoreSettings(signal));
   const loadedRules = useLoad((signal) => getRules(signal));
-  // what the card shows: the server's answer, or the one an action just gave
   const [s, setS] = useState<StoreSettings | null>(null);
   const [seenS, setSeenS] = useState<StoreSettings | null>(null);
   if (settings.data !== seenS) {
@@ -263,7 +245,6 @@ function OpeningBox() {
   );
 }
 
-/** A day of "Congés prévus" as a field that opens the calendar sheet. */
 function DayField({
   label,
   shown,
@@ -307,13 +288,6 @@ function DayField({
   );
 }
 
-/* ---------------------------------------------------------------- Le résumé du lundi */
-
-/**
- * "Le résumé du lundi" (drawing dashboard-desktop, Réglages › Alertes; the website's MondayBox):
- * the switch and "Ce que vous recevrez lundi à 9 h", the five lines as the summary words them,
- * with the numbers of the last whole week. Facts only.
- */
 function MondayBox() {
   const t = useTranslations("dashboard.settings.monday");
   const tr = useTranslations("dashboard.settings.rules");
@@ -396,10 +370,7 @@ function MondayBox() {
   );
 }
 
-/** Saved with "Enregistrer"; the returns have their own editor (a ready rule or the store's words). */
 const SHOP_FIELDS = ["description"] as const;
-
-/* ---------------------------------------------------------------- La boutique */
 
 function Shop() {
   const t = useTranslations("dashboard.settings.shop");
@@ -410,7 +381,6 @@ function Shop() {
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  // the form starts from the saved words once they are in (later reads keep what is typed)
   if (details.data && draft === null) {
     setDraft(Object.fromEntries(SHOP_FIELDS.map((k) => [k, String(details.data![k] ?? "")])));
   }
@@ -505,8 +475,6 @@ function Shop() {
               {note}
             </Text>
           ) : null}
-          {/* what the store page shows under "Retours et échanges": the rule picked at the set-up,
-              or the store's own words (saved as they change, like the set-up) */}
           <View style={{ gap: 8 }}>
             <Text caps size={10.5} tone="muted">
               {t("fields.return_policy_text")}
@@ -521,7 +489,6 @@ function Shop() {
   );
 }
 
-/** "Délai de préparation": the delay a new product starts with; saved at once (the store's rules). */
 function PrepDelay() {
   const t = useTranslations("dashboard.settings.shop");
   const tApp = useTranslations("app.dashboardB");
@@ -561,7 +528,6 @@ function PrepDelay() {
   );
 }
 
-/** "Vos pages et votre numéro": each page proved by its code (or still to prove), the number. */
 function Pages() {
   const t = useTranslations("dashboard.settings.shop");
   const theme = useTheme();
@@ -628,8 +594,6 @@ function Pages() {
   );
 }
 
-/* ---------------------------------------------------------------- Règles */
-
 const RULE_SWITCHES = [
   "auto_confirm_in_stock",
   "message_on_ship",
@@ -645,7 +609,6 @@ function RulesBox() {
   const toast = useToast();
   const loaded = useLoad((signal) => getRules(signal));
   const ref = useLoad((signal) => storeReference(signal) as Promise<Any>, locale);
-  // what the switches show: the server's rules, or the change being saved
   const [rules, setRules] = useState<Rules | null>(loaded.data);
   const [seen, setSeen] = useState<Rules | null>(loaded.data);
   if (loaded.data !== seen) {
@@ -743,8 +706,6 @@ function RulesBox() {
   );
 }
 
-/* ---------------------------------------------------------------- Alertes */
-
 function Alerts() {
   const t = useTranslations("dashboard.settings.alerts");
   return (
@@ -754,8 +715,6 @@ function Alerts() {
     </Card>
   );
 }
-
-/* ---------------------------------------------------------------- Réponses */
 
 function Replies() {
   const t = useTranslations("dashboard.settings.replies");
@@ -836,7 +795,6 @@ function Replies() {
   );
 }
 
-/** One ready reply: "Modifier" in place (the same guards as a new one), "Retirer". */
 function ReplyRow({
   reply,
   removing,
@@ -951,8 +909,6 @@ function ReplyRow({
   );
 }
 
-/** Questions asked at least 3 times in 30 days about my products: answer once, it becomes a line of
- * my FAQ (shown on my page); or ignore it for 90 days. */
 function FaqProposals() {
   const t = useTranslations("dashboard.settings");
   const tApp = useTranslations("app.dashboardB");

@@ -9,24 +9,16 @@ import { useTheme } from "@/theme";
 import { shutterPercent, type Stage } from "../web/data";
 import { useTint } from "./parts";
 
-/** The shop window's height (drawing `.window`: 132 px) and the shutter's slats (every 10 px). */
 const WINDOW_H = 132;
 const SLATS = Array.from({ length: Math.ceil(WINDOW_H / 10) }, (_, i) => i);
-/** The awning's stripes (drawing: 22 px each, a point under each). */
 const STRIPES = Array.from({ length: 12 }, (_, i) => i);
 
 export interface ShopFrontProps {
   name: string;
   stage: Stage;
-  /** Steps of the set-up done (0-4). */
   done: number;
 }
 
-/**
- * The shop front (drawing `ob-front`): the sign, the awning in the store's tint, the window with
- * three goods and the shutter. Locked: shutter down and a padlock; then the shutter rises 22 % per
- * step done, the sign lights up when all four are done, and it is up once the store is open.
- */
 export function ShopFront({ name, stage, done }: ShopFrontProps) {
   const t = useTheme();
   const tint = useTint();
@@ -34,8 +26,6 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
   const isOpen = stage === 3;
   const lit = isOpen || (stage === 2 && done >= 4);
   const pct = shutterPercent(stage, done);
-  // how far down the shutter comes (px): it rolls up and down as a whole (a transform, the
-  // native driver), never resized
   const [drop] = useState(() => new Animated.Value((WINDOW_H * pct) / 100));
 
   useEffect(() => {
@@ -108,7 +98,6 @@ export function ShopFront({ name, stage, done }: ShopFrontProps) {
         </Text>
       </View>
 
-      {/* the awning: tint stripes, each with its point */}
       <Svg width="100%" height={22} viewBox="0 0 240 22" preserveAspectRatio="none">
         {STRIPES.map((i) => (
           <Polygon

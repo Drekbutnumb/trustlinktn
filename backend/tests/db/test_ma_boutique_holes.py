@@ -1,16 +1,3 @@
-"""Holes of "Ma boutique" (2026-10-16, package "ma-boutique-products-and-tabs"):
-
-- Aujourd'hui, "Rappeler demain" / "Les remettre": a task without a hard deadline leaves the
-  owner's queue until tomorrow morning; an order to confirm never does; the tiles still count all;
-- Réglages, "Réponse automatique la nuit": one automatic answer per conversation and night, kept
-  apart from the messages (never the store's own answer: no reply time, nothing marked answered);
-- Réglages, "Congés prévus": the store pauses itself on the first day and reopens after the last;
-  an owner's own pause is kept; resuming during the holidays ends them;
-- Réglages, "Ce que vous recevrez lundi à 9 h": the Monday summary as it reads now;
-- Réputation, the trust card as a square post image.
-
-People and stores are invented."""
-
 import io
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -59,14 +46,10 @@ async def a_question(session, w, body: str = "Elle taille normalement ?") -> Pro
     return q
 
 
-# ---------- "Rappeler demain" ----------
-
-
 def test_a_task_put_off_comes_back_tomorrow_morning():
     late = datetime(2026, 10, 6, 23, 30, tzinfo=TUNIS)
     assert snooze_until(late, 8) == datetime(2026, 10, 7, 8, 0, tzinfo=TUNIS)
-    # just after midnight in Tunis (still the day before in UTC): the next Tunis day
-    early = datetime(2026, 10, 6, 23, 30, tzinfo=UTC)  # 00:30 on the 7th in Tunis
+    early = datetime(2026, 10, 6, 23, 30, tzinfo=UTC)
     assert snooze_until(early, 8) == datetime(2026, 10, 8, 8, 0, tzinfo=TUNIS)
 
 
@@ -83,13 +66,13 @@ async def test_a_question_waits_until_tomorrow_then_comes_back(api, session, w):
     until = datetime.fromisoformat(r.json()["until"])
     assert until.astimezone(TUNIS).hour == 8 and until > datetime.now(UTC)
     again = await api.post(f"{STORE}/today/tasks/{key}/snooze", headers=w.shop.headers)
-    assert again.json() == r.json()  # the same snooze, no second row
+    assert again.json() == r.json()
     assert await session.scalar(select(func.count()).select_from(StoreTaskSnooze)) == 1
 
     today = await get_today(api, w)
     assert tasks(today, "question") == []
     assert today["snoozed"] == 1 and today["snoozed_until"] is not None
-    assert today["tiles"]["questions"] == 1  # the tiles still count everything
+    assert today["tiles"]["questions"] == 1
 
     r = await api.delete(f"{STORE}/today/snoozes", headers=w.shop.headers)
     assert r.status_code == 200 and r.json() == {"restored": 1}
@@ -97,7 +80,7 @@ async def test_a_question_waits_until_tomorrow_then_comes_back(api, session, w):
     assert [t["key"] for t in tasks(today, "question")] == [key] and today["snoozed"] == 0
     row = await session.scalar(select(StoreTaskSnooze))
     await session.refresh(row)
-    assert row.cleared_at is not None  # never deleted
+    assert row.cleared_at is not None
 
 
 async def test_a_put_off_task_is_back_the_next_morning(session, w):
@@ -105,7 +88,7 @@ async def test_a_put_off_task_is_back_the_next_morning(session, w):
     user = await session.get_one(User, w.shop.user_id)
     out = await TaskSnoozeService(session).snooze(user, f"question:{q.id}", now=NOW)
     await session.commit()
-    assert out.until == datetime(2026, 10, 7, 7, 0, tzinfo=UTC)  # 8:00 in Tunis
+    assert out.until == datetime(2026, 10, 7, 7, 0, tzinfo=UTC)
     assert tasks(await today_at(session, w, NOW), "question") == []
     later = await today_at(session, w, datetime(2026, 10, 7, 8, 30, tzinfo=TUNIS))
     assert len(tasks(later, "question")) == 1 and later["snoozed"] == 0
@@ -134,9 +117,6 @@ async def test_an_order_to_confirm_never_waits_and_only_the_owner_puts_off(api, 
     assert (r.status_code, code(r)) == (404, "no_store")
 
 
-# ---------- the night reply ----------
-
-
 def test_the_quiet_window():
     def at(day: int, hour: int) -> datetime:
         return datetime(2026, 10, day, hour, 15, tzinfo=TUNIS)
@@ -156,7 +136,6 @@ async def talk(session, signup, verified_stores):
 
 
 def in_the_night(monkeypatch, inside: bool = True) -> None:
-    """The clock of the window: every message is written inside it (or outside of it)."""
     monkeypatch.setattr(
         night_reply,
         "window_start",
@@ -180,11 +159,10 @@ async def test_a_buyer_writing_at_night_gets_one_automatic_answer(api, session, 
         ("buyer", True, "La robe existe en XL ?"),
         ("store", False, text),
         ("buyer", True, "Et en vert ?"),
-    ]  # once per conversation and night
+    ]
     mine = await read_conversation(api, talk.shop.headers, c["id"])
     assert [i["mine"] for i in mine["items"]] == [False, True, False]
 
-    # never a message of the store's: no reply time, the buyer still waits for an answer
     assert await session.scalar(select(func.count()).select_from(ConversationAutoReply)) == 1
     store_messages = select(func.count()).where(ConversationMessage.side == "store")
     assert await session.scalar(store_messages) == 0
@@ -218,9 +196,6 @@ async def test_the_store_awake_at_night_gets_no_automatic_answer(api, session, t
     assert await session.scalar(select(func.count()).select_from(ConversationAutoReply)) == 0
 
 
-# ---------- the planned holidays ----------
-
-
 def today_tunis() -> date:
     return datetime.now(TUNIS).date()
 
@@ -252,7 +227,7 @@ async def test_holidays_that_start_today_pause_the_store_then_it_reopens(api, se
 
     await run_holidays(session, datetime.now(UTC) + timedelta(days=1))
     await session.commit()
-    assert await status_of(session, w) == ("paused", "holiday")  # still inside
+    assert await status_of(session, w) == ("paused", "holiday")
 
     paused, reopened = await run_holidays(session, datetime.now(UTC) + timedelta(days=3))
     await session.commit()
@@ -281,7 +256,7 @@ async def test_the_owners_own_pause_is_kept_when_holidays_end(api, session, w):
     await session.commit()
     assert await status_of(session, w) == ("paused", "owner")
     out = await get_settings_of(api, w.shop.headers)
-    assert out["holidays"] is None  # over: cleared
+    assert out["holidays"] is None
 
 
 async def test_resuming_during_holidays_ends_them(api, session, w):
@@ -305,23 +280,20 @@ async def test_cancelling_holidays_reopens_the_store_they_paused(api, session, w
 async def test_holidays_are_checked(api, session, signup, verified_stores, w):
     today = today_tunis()
     for first, last in (
-        (today + timedelta(days=3), today + timedelta(days=1)),  # the last before the first
-        (today - timedelta(days=2), today + timedelta(days=1)),  # a first day in the past
-        (today, today + timedelta(days=60)),  # 61 days
+        (today + timedelta(days=3), today + timedelta(days=1)),
+        (today - timedelta(days=2), today + timedelta(days=1)),
+        (today, today + timedelta(days=60)),
     ):
         r = await holidays(api, w, first, last)
         assert (r.status_code, code(r)) == (422, "holidays_invalid"), (first, last)
     headers, user_id = await buyer(session, signup)
-    await verified_stores.add(user_id)  # a store still in preparation
+    await verified_stores.add(user_id)
     r = await api.put(
         f"{STORE}/holidays",
         json={"first_day": today.isoformat(), "last_day": today.isoformat()},
         headers=headers,
     )
     assert (r.status_code, code(r)) == (409, "store_not_open")
-
-
-# ---------- the Monday summary, previewed ----------
 
 
 def test_the_next_summary_is_next_monday_at_nine():
@@ -338,7 +310,7 @@ async def test_the_preview_says_last_weeks_numbers(api, session, signup, w):
         store_user_id=w.shop.user_id,
         buyer_user_id=w.buyer_id,
         lines=[(w.product, M, 2)],
-        created_ago=timedelta(days=7),  # always inside the last whole week
+        created_ago=timedelta(days=7),
     )
     r = await api.get(f"{STORE}/weekly-summary/preview", headers=w.shop.headers)
     assert r.status_code == 200, r.text
@@ -357,9 +329,6 @@ async def test_the_preview_says_last_weeks_numbers(api, session, signup, w):
     headers, _ = await buyer(session, signup)
     r = await api.get(f"{STORE}/weekly-summary/preview", headers=headers)
     assert (r.status_code, code(r)) == (404, "no_store")
-
-
-# ---------- the trust card, as a square post ----------
 
 
 async def test_the_trust_card_as_a_square_post(api, w):

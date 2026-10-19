@@ -27,11 +27,6 @@ import { AiBlock, AuthorBlock, CheckBlock, HistoryBlock, ReportsBlock } from "./
 import { ContentShown } from "./ContentShown";
 import { useCodeWords } from "./words";
 
-/**
- * One reported post or comment: read fresh from the API (every report, any status), the text run
- * through the publishing rules, then the decision bar (sticky) with one key per decision. Each
- * decision is confirmed in a dialog with its written reason.
- */
 export function ContentCase({
   caseKey,
   initial,
@@ -141,7 +136,6 @@ function CaseHead({ item }: { item: ModItem }) {
   );
 }
 
-/** The decisions that apply now, sticky under the case, each with its key; then the dialog. */
 function DecisionBar({ item, onDone }: { item: ModItem; onDone: () => void }) {
   const t = useTranslations("modCommunity");
   const words = useCodeWords();
@@ -176,7 +170,6 @@ function DecisionBar({ item, onDone }: { item: ModItem; onDone: () => void }) {
       });
       toast.success(t(`content.decisions.${def.id}.done`), {
         description: t("content.doneFacts", {
-          // an author's own delete reads as such, not as a moderator's removal
           before: words.state(
             out.previous_status === item.status ? shownState(item) : out.previous_status,
           ),

@@ -1,9 +1,3 @@
-"""A post that shares a product (COM-4): anyone shares a published product as a big or a mini
-card; a store posts its own product as the store, in a category community only and a few a day;
-the card is always live (today's price and stock); an unavailable product has no card. Hard rules:
-never a paid boost, the text guard applies, a store's level is not touched by what is said about
-its product."""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -40,8 +34,6 @@ class World:
 
 @pytest.fixture
 async def world(api, session, signup, verified_stores) -> World:
-    """A store with a dress, a buyer, three communities: Fashion and Beauty (category communities)
-    and "Avant d'acheter" (a help community, no category)."""
     shop = await open_store(session, signup, verified_stores, name="Chic Store")
     robe = await make_product(
         session, shop.profile.id, shop.user_id, name="Robe lin beige", price="89.000"
@@ -77,21 +69,18 @@ async def share(api, headers, product, community="fashion", card="big", **extra)
     return await api.post(f"{API}/posts", json=body, headers=headers)
 
 
-# ---------- anyone shares ----------
-
-
 async def test_anyone_shares_a_product_under_their_own_nickname(api, session, world):
     r = await share(api, world.buyer, world.robe, body="Très jolie robe, taille normalement.")
     assert r.status_code == 201, r.text
     post = r.json()
     assert post["kind"] == "shared_product" and post["community"]["slug"] == "fashion"
-    assert post["title"] == "Robe lin beige"  # the product's name, unless the writer wrote a title
+    assert post["title"] == "Robe lin beige"
     assert post["body"] == "Très jolie robe, taille normalement."
     assert post["author"]["kind"] == "user" and post["author"]["user_id"] == str(world.buyer_id)
-    assert post["price"] is None  # the card carries the price, never the post
+    assert post["price"] is None
     shared = post["shared_product"]
     assert shared["available"] is True and shared["shape"] == "big"
-    assert shared["verified_purchase"] is False  # until orders exist
+    assert shared["verified_purchase"] is False
     card = shared["card"]
     assert card["id"] == str(world.robe.id) and card["name"] == "Robe lin beige"
     assert card["price"] == "89.000" and card["store"]["name"] == "Chic Store"
@@ -99,7 +88,6 @@ async def test_anyone_shares_a_product_under_their_own_nickname(api, session, wo
     row = await session.get(Post, uuid.UUID(post["id"]))
     assert row.shared_product_id == world.robe.id and row.product_card == "big"
     assert row.store_profile_id is None
-    # Another kind of post has no product card.
     r = await api.post(
         f"{API}/posts",
         json={"community": "fashion", "title": "Une question", "body": "Où acheter ?"},
@@ -111,7 +99,6 @@ async def test_anyone_shares_a_product_under_their_own_nickname(api, session, wo
 async def test_the_card_is_always_live(api, session, world):
     post = (await share(api, world.buyer, world.robe, card="mini")).json()
     assert post["shared_product"]["shape"] == "mini"
-    # The price changes, a promotion starts, then everything sells out: the post follows.
     await session.execute(
         update(Product)
         .where(Product.id == world.robe.id)
@@ -129,8 +116,7 @@ async def test_the_card_is_always_live(api, session, world):
     )
     await session.commit()
     card = (await api.get(f"{API}/posts/{post['id']}")).json()["shared_product"]["card"]
-    assert card["sold_out"] is True  # "Me prévenir" instead of "Commander"
-    # The card reads the reader's own state and governorate like any card.
+    assert card["sold_out"] is True
     r = await api.put(f"{API}/market/products/{world.robe.id}/save", headers=world.buyer)
     assert r.status_code == 200
     card = (await api.get(f"{API}/posts/{post['id']}", headers=world.buyer)).json()[
@@ -157,7 +143,7 @@ async def test_a_product_that_leaves_the_marche_has_no_card(api, session, world)
         "card": None,
         "verified_purchase": False,
     }
-    assert out["title"] == "Robe lin beige"  # the post itself stays
+    assert out["title"] == "Robe lin beige"
 
 
 async def test_the_feed_carries_the_card_too(api, world):
@@ -184,12 +170,9 @@ async def test_own_words_and_pictures_follow_the_post_rules(api, world):
     assert r.status_code == 422 and code(r) == "accusation_not_allowed"
     assert r.json()["error"]["field"] == "title"
     r = await share(api, world.buyer, world.robe, price="10.000")
-    assert r.status_code == 422 and code(r) == "price_not_allowed"  # never a price on the post
+    assert r.status_code == 422 and code(r) == "price_not_allowed"
     r = await share(api, world.buyer, world.robe, media_ids=[str(uuid.uuid4())])
     assert r.status_code == 422 and code(r) == "media_invalid"
-
-
-# ---------- errors ----------
 
 
 async def test_what_can_not_be_shared(api, session, world):
@@ -225,7 +208,7 @@ async def test_what_can_not_be_shared(api, session, world):
         },
         headers=world.buyer,
     )
-    assert r.status_code == 422 and code(r) == "product_not_allowed"  # only this kind carries one
+    assert r.status_code == 422 and code(r) == "product_not_allowed"
     r = await share(api, world.buyer, world.robe, community="inconnue")
     assert r.status_code == 404 and code(r) == "community_not_found"
     r = await api.post(
@@ -233,7 +216,6 @@ async def test_what_can_not_be_shared(api, session, world):
         json={"community": "fashion", "kind": "shared_product", "product_id": str(world.robe.id)},
     )
     assert r.status_code == 401
-    # A store that closed takes its products off the posts' reach (a paused one stays listed).
     await session.execute(
         update(StoreDetails)
         .where(StoreDetails.profile_id == world.shop.profile.id)
@@ -251,9 +233,6 @@ async def test_an_archived_community_takes_no_product_post(api, world):
     assert r.status_code == 409 and code(r) == "community_archived"
 
 
-# ---------- a store shares its own product ----------
-
-
 async def test_a_store_posts_its_own_product_as_the_store_in_a_category_community(
     api, session, world
 ):
@@ -261,11 +240,10 @@ async def test_a_store_posts_its_own_product_as_the_store_in_a_category_communit
     assert r.status_code == 201, r.text
     post = r.json()
     assert post["author"]["kind"] == "store" and post["author"]["store"]["verified"] is True
-    assert post["author"]["user_id"] is None  # the person behind the store stays private
+    assert post["author"]["user_id"] is None
     assert post["shared_product"]["card"]["viewer"]["is_owner"] is True
     row = await session.get(Post, uuid.UUID(post["id"]))
     assert row.store_profile_id == world.shop.profile.id
-    # Even without asking, the store's own product is posted as the store: no way round the rules.
     r = await share(api, world.shop.headers, world.robe, community="beauty")
     assert r.json()["author"]["kind"] == "store"
 
@@ -273,7 +251,6 @@ async def test_a_store_posts_its_own_product_as_the_store_in_a_category_communit
 async def test_a_store_shares_in_the_category_communities_only(api, world):
     r = await share(api, world.shop.headers, world.robe, community="avant-achat")
     assert r.status_code == 409 and code(r) == "not_a_category_community"
-    # The community says whether it is one: the composer shows "Produit" for a store only there.
     c = (await api.get(f"{API}/communities/avant-achat")).json()
     assert c["product_category_code"] is None
     assert (await api.get(f"{API}/communities/fashion")).json()[
@@ -287,13 +264,11 @@ async def test_one_product_post_a_day_per_store_and_community(api, session, worl
     )
     first = await share(api, world.shop.headers, world.robe)
     assert first.status_code == 201
-    r = await share(api, world.shop.headers, other)  # a second one in Fashion, the same day
+    r = await share(api, world.shop.headers, other)
     assert r.status_code == 429 and code(r) == "store_product_post_limit"
     assert r.json()["error"]["retry_after_seconds"] > 0 and r.headers["retry-after"]
-    # Another community is another count; and a buyer's share is not limited by it.
     assert (await share(api, world.shop.headers, other, community="beauty")).status_code == 201
     assert (await share(api, world.buyer, other)).status_code == 201
-    # The setting: two a day, or none (a store shares no product).
     session.add(Setting(key="store_product_posts_per_day", value=2))
     await session.commit()
     assert (await share(api, world.shop.headers, other)).status_code == 201
@@ -304,7 +279,6 @@ async def test_one_product_post_a_day_per_store_and_community(api, session, worl
     await session.commit()
     r = await share(api, world.shop.headers, world.robe, community="beauty")
     assert r.status_code == 429 and code(r) == "store_product_post_limit"
-    # After a day the count starts again, deleting the post does not.
     await session.execute(
         update(Setting).where(Setting.key == "store_product_posts_per_day").values(value=1)
     )
@@ -333,20 +307,17 @@ async def test_a_store_id_must_be_the_products_own_store(
         api,
         stranger.headers,
         world.robe,
-        store_profile_id=str(stranger.profile.id),  # a store, but not this product's
+        store_profile_id=str(stranger.profile.id),
     )
     assert r.status_code == 422 and code(r) == "store_not_allowed"
-    r = await share(api, stranger.headers, world.robe)  # under its own nickname: allowed
+    r = await share(api, stranger.headers, world.robe)
     assert r.status_code == 201 and r.json()["author"]["kind"] == "user"
     r = await share(api, world.buyer, world.robe, store_profile_id=str(world.shop.profile.id))
     assert r.status_code == 422 and code(r) == "store_not_allowed"
     r = await share(
         api, world.shop.headers, world.robe, store_profile_id=str(world.shop.profile.id)
     )
-    assert r.status_code == 201  # the product's own store, said out loud: the same post
-
-
-# ---------- admin: which communities are category communities ----------
+    assert r.status_code == 201
 
 
 async def test_an_admin_ties_a_community_to_a_category(api, session, world):
@@ -363,7 +334,7 @@ async def test_an_admin_ties_a_community_to_a_category(api, session, world):
         f"{API}/communities/avant-achat", json={"product_category_code": None}, headers=world.admin
     )
     assert r.json()["product_category_code"] is None
-    for bad in ("weapons", "atlantis"):  # never a forbidden category, never an unknown one
+    for bad in ("weapons", "atlantis"):
         r = await api.patch(
             f"{API}/communities/avant-achat",
             json={"product_category_code": bad},
@@ -380,11 +351,7 @@ async def test_an_admin_ties_a_community_to_a_category(api, session, world):
     assert community is not None
 
 
-# ---------- "achat vérifié": computed from the writer's finished order ----------
-
-
 async def order_of(session, world: World, status: str, *, product: Product | None = None) -> Order:
-    """A Marché order of the world's buyer with one line of the product, in this state."""
     product = product or world.robe
     order = Order(
         reference=f"ORD-{uuid.uuid4().hex[:6].upper()}",
@@ -425,19 +392,17 @@ async def verified(api, post_id: str, headers=None) -> bool:
 
 async def test_a_finished_order_of_the_writer_makes_it_a_verified_purchase(api, session, world):
     post = (await share(api, world.buyer, world.robe, card="mini")).json()
-    assert await verified(api, post["id"]) is False  # she never ordered it
+    assert await verified(api, post["id"]) is False
     other = await make_product(
         session, world.shop.profile.id, world.shop.user_id, name="Chemise blanche"
     )
     await order_of(session, world, "delivered", product=other)
-    assert await verified(api, post["id"]) is False  # another product of the store does not count
-    # an order that is not finished, or that did not stay with her, is not a purchase
+    assert await verified(api, post["id"]) is False
     for status in ("pending_confirmation", "confirmed", "shipped", "cancelled", "returned"):
         await order_of(session, world, status)
         assert await verified(api, post["id"]) is False, status
     await order_of(session, world, "delivered")
     assert await verified(api, post["id"]) is True
-    # the feed and the post page say the same, to anyone (a yes or no: no order, no date)
     feed = (await api.get(f"{API}/feed", params={"community": "fashion", "tab": "latest"})).json()
     assert [i["shared_product"]["verified_purchase"] for i in feed["items"]] == [True]
     assert await verified(api, post["id"], world.admin) is True
@@ -447,12 +412,10 @@ async def test_only_the_writer_s_own_order_counts_and_a_store_never_has_the_mark
     api, session, world
 ):
     await order_of(session, world, "delivered")
-    # somebody else who shares the same product has no order of her own
     mine = (await share(api, world.buyer, world.robe)).json()
     theirs = (await share(api, world.admin, world.robe, community="beauty")).json()
     assert await verified(api, mine["id"]) is True
     assert await verified(api, theirs["id"]) is False
-    # the store sharing its own product does not buy from itself
     own = (await share(api, world.shop.headers, world.robe)).json()
     assert own["author"]["kind"] == "store"
     assert await verified(api, own["id"]) is False

@@ -1,12 +1,3 @@
-// SYNCED FROM frontend/src/features/dashboard/../catalogue/rules.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * The product window's rules (pure, tested in `__tests__/rules.test.ts`): its eight steps and when
- * each is done (drawing dashboard-desktop, product window), which two axes make the stock grid for a
- * form, and the grid itself. The server keeps the real completeness and what is missing; these only
- * tick the steps on the left.
- */
-
 export const STEPS = [
   "photos",
   "base",
@@ -38,7 +29,6 @@ export interface EditorState {
   hashtags: string[];
 }
 
-/** A step is ticked on the left when it holds what the drawing asks for. */
 export function stepDone(step: Step, s: EditorState): boolean {
   switch (step) {
     case "photos":
@@ -59,8 +49,6 @@ export function stepDone(step: Step, s: EditorState): boolean {
   }
 }
 
-/** The two axes of the grid for a form: fashion colours × sizes (shoes: shoe sizes), electronics
- * colours × storage, furniture finish × format; a general product uses its free option only. */
 export function axesFor(form: string, typeCode: string | null): string[] {
   if (form === "fashion") return ["colour", typeCode === "shoes" ? "size_shoes" : "size_clothes"];
   if (form === "electronics") return ["colour", "storage"];
@@ -76,8 +64,6 @@ export function keyOf(options: Record<string, string>, axes: string[]): string {
   return axes.map((a) => options[a] ?? "").join("|");
 }
 
-/** The grid: one row per value of the first axis, one column per value of the second (or one
- * column when there is a single axis). Missing cells read as 0. */
 export function gridOf(
   axes: string[],
   rows: string[],
@@ -98,7 +84,6 @@ export function gridOf(
   }));
 }
 
-/** Set one cell's stock, keeping the others (the grid sent to `PUT …/variants`). */
 export function setCell(
   cells: Cell[],
   axes: string[],
@@ -110,7 +95,6 @@ export function setCell(
   return [...next, { options, stock: Math.max(0, Math.floor(stock)) }];
 }
 
-/** Only the chosen rows and columns are kept (a colour taken out removes its cells). */
 export function keepChosen(cells: Cell[], axes: string[], rows: string[], cols: string[]): Cell[] {
   return cells.filter(
     (c) =>

@@ -7,12 +7,6 @@ import { Button, ErrorFallback } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { ROUTES } from "@/lib/routes";
 
-/**
- * Route-level error boundary for everything under the locale layout (page, nested
- * layouts, loading, not-found). Runs inside the providers, so the copy comes from
- * the messages (`errors.generic`, `common.actions`). `retry()` re-fetches and
- * re-renders the failed segment.
- */
 export default function LocaleError({
   error,
   retry,
@@ -26,7 +20,6 @@ export default function LocaleError({
   const tActions = useTranslations("common.actions");
 
   useEffect(() => {
-    // Development aid; production errors from the server are opaque (digest only).
     console.error(error);
   }, [error]);
 

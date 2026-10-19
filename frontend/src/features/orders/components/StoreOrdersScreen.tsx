@@ -23,14 +23,8 @@ import {
 } from "../api";
 import { StoreOrdersBoard } from "./StoreOrdersBoard";
 
-/** The dashboard's tabs that exist so far (drawing: nine; the others come with build map slice 9). */
 const TABS: readonly StoreTab[] = ["all", "to_do", "on_the_way", "done"];
 
-/**
- * "Ma boutique › Commandes" (docs/design/dashboard-desktop.dc.html, tab orders; build map ORD-5, ORD-7):
- * the order book and the Marché's orders in one list, what waits for the store first, the amount to
- * collect, bulk confirmation and the packing list. One order opens on its page (`?as=store`).
- */
 export function StoreOrdersScreen() {
   const t = useTranslations("orders.store");
   return (
@@ -61,7 +55,6 @@ function StoreOrders() {
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [pack, setPack] = useState<Awaited<ReturnType<typeof packing>> | null>(null);
-  // the board by default (drawing); "Tout le carnet" (`?view=list`) is the whole list, page by page
   const board = useSearchParams().get("view") !== "list";
 
   useEffect(() => {
@@ -71,8 +64,6 @@ function StoreOrders() {
     return () => c.abort();
   }, [tab, round, board]);
 
-  // "Voir plus": the next pages of the same tab, after the first one (a new tab or a reload
-  // starts again from the first page)
   const key = `${tab}|${round}`;
   const [more, setMore] = useState<{
     key: string;
@@ -94,7 +85,6 @@ function StoreOrders() {
       const page = await listStore({ tab, cursor });
       setMore({ key, items: [...(extra?.items ?? []), ...page.items], cursor: page.next_cursor });
     } catch {
-      // the button stays: one more click tries again
     } finally {
       setLoadingMore(false);
     }

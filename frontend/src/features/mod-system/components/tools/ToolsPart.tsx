@@ -13,7 +13,6 @@ import { MiniLog } from "../audit/MiniLog";
 import { ErrorLine, Panel } from "../common";
 import { ConfirmDialog } from "../ConfirmDialog";
 
-/** Outils: send a WhatsApp test, recompute every score (confirmed), and the platform's queues. */
 export function ToolsPart({ onOpenJobs }: { onOpenJobs: (state: string) => void }) {
   return (
     <div

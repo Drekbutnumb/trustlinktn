@@ -7,7 +7,6 @@ from sqlalchemy.orm import DeclarativeBase
 from app.core.config import get_settings
 from app.core.dev_services import ensure_dev_services
 
-# Stable constraint names so Alembic autogenerate produces predictable migrations.
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
@@ -21,7 +20,7 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-ensure_dev_services()  # Windows dev: start WSL services if they aren't running
+ensure_dev_services()
 engine = create_async_engine(get_settings().database_url, pool_pre_ping=True)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 

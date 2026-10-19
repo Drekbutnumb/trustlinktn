@@ -1,11 +1,3 @@
-// Screenshots of the General Introduction / Chapter 1 and Chapter 3 (docs/report/screens/c1.md and c3.md), in both
-// themes and on both clients: the website (1440 x 900, <name>.png and <name>-dark.png) and the phone app
-// (375 x 812, <name>-app.png and <name>-app-dark.png). Read from the running e2e copy, nothing is confirmed or sent.
-//
-//   node docs/report/tools/shots/shots-c1c3.mjs [name ...]      (from D:\trustlinktn; no name = every shot)
-//
-// Ids (cases, claims, orders) are read at run time from the API; a sign-up number is drawn from the clock (or taken
-// from SIGNUP_PHONE_WEB / SIGNUP_PHONE_APP), the SMS code from GET /dev/inbox.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -26,18 +18,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const REPO = join(here, "../../../..");
 const APP_DEV_PANELS = ['[data-testid="demo-personas"]', '[data-testid="signup-demo"]'];
 
-// ---------------------------------------------------------------------------------------------------------------
-// small helpers
-// ---------------------------------------------------------------------------------------------------------------
 
-/** A Tunisian number nobody has ("22 999 NNN"): one for the website passes, one for the app passes. */
 const DRAW = 100 + (Date.now() % 800);
 const PHONES = {
   web: process.env.SIGNUP_PHONE_WEB ?? `22999${DRAW}`,
   app: process.env.SIGNUP_PHONE_APP ?? `22999${100 + ((DRAW - 100 + 1) % 800)}`,
 };
 
-/** The newest SMS of the dev inbox sent to `digits`: `{at, code}` or null. */
 async function newestSms(request, digits) {
   const res = await request.get(`${API}/api/v1/dev/inbox?limit=50`);
   const items = await res.json();
@@ -46,7 +33,6 @@ async function newestSms(request, digits) {
   return { at: sms.at, code: sms.text.match(/\b(\d{6})\b/)?.[1] ?? null };
 }
 
-/** Waits for an SMS newer than `before` (what `newestSms` returned before the send) and returns its code. */
 async function freshCode(page, request, digits, before) {
   for (let i = 0; i < 60; i += 1) {
     const sms = await newestSms(request, digits);
@@ -56,14 +42,12 @@ async function freshCode(page, request, digits, before) {
   throw new Error(`no new SMS for +216${digits} in the dev inbox (rate limit? 3 sends per number per 10 minutes)`);
 }
 
-/** The id of the first item of an API list matching `pick`. */
 async function apiGet(request, tok, path) {
   const res = await request.get(`${API}/api/v1${path}`, { headers: { Authorization: `Bearer ${tok}` } });
   if (res.status() !== 200) throw new Error(`GET ${path}: ${res.status()} ${await res.text()}`);
   return res.json();
 }
 
-/** The cheat sheet line "Step N: <text>" of the seed -> the id on the next line (when the seed file is given). */
 function cheatId(startsWith) {
   const file = process.env.SEED_SHEET;
   if (!file) return null;
@@ -72,13 +56,11 @@ function cheatId(startsWith) {
   return i >= 0 ? (lines[i + 1] ?? "").trim() : null;
 }
 
-/** Removes focus rings and carets: a shot never shows a field that is only focused. */
 async function blurAll(page) {
   await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
   await page.waitForTimeout(250);
 }
 
-/** Scrolls the nearest scrolling ancestor of `locator` so that its element sits `offset` px below that ancestor's top. */
 async function scrollToTop(locator, offset = 8) {
   await locator.evaluate((el, off) => {
     let parent = el.parentElement;
@@ -96,7 +78,6 @@ async function scrollToTop(locator, offset = 8) {
   await locator.page().waitForTimeout(300);
 }
 
-/** The app page in the shot's theme, signed in as `persona` (or signed out), its dev boxes hidden after each load. */
 async function openApp(browser, theme, persona, path, { locale = "fr", wait = 1200 } = {}) {
   const { context, page } = await appPage(browser, { theme, persona, locale });
   await page.goto(path);
@@ -107,11 +88,7 @@ async function openApp(browser, theme, persona, path, { locale = "fr", wait = 12
 
 const tid = (page, id) => page.locator(`[data-testid="${id}"]`);
 
-// ---------------------------------------------------------------------------------------------------------------
-// c1-landing
-// ---------------------------------------------------------------------------------------------------------------
 
-/** The landing page as it opens; in the app, "/" opens Accueil (guests too): its scanner box is the same entry. */
 export async function c1Landing(browser, theme) {
   const saved = [];
   {
@@ -132,9 +109,6 @@ export async function c1Landing(browser, theme) {
   return saved;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-signup-profile
-// ---------------------------------------------------------------------------------------------------------------
 
 const SIGNUP = {
   storeName: "Atelier Nour",
@@ -169,7 +143,6 @@ export async function c3SignupProfile(browser, theme) {
     await page.getByText("Mot de passe très solide").waitFor();
     await settle(page, 900);
     await blurAll(page);
-    // the step stack and the monitor, from the eyebrow to just above "Créer mon compte" (never pressed)
     const button = await page.getByRole("button", { name: "Créer mon compte" }).boundingBox();
     const clip = { x: 28, y: 104, width: 1384, height: Math.round(button.y - 8 - 104) };
     saved.push(await shot(page, outFile("c3-signup-profile", { theme }), { clip }));
@@ -179,7 +152,6 @@ export async function c3SignupProfile(browser, theme) {
   return saved;
 }
 
-/** The app's sign-up: the same facts, one screen per part; the profile's first page shows the store kind and its name. */
 async function signupApp(browser, theme) {
   const digits = PHONES.app;
   const { context, page } = await openApp(browser, theme, null, "/sign-up");
@@ -205,7 +177,6 @@ async function signupApp(browser, theme) {
   await page.getByLabel("Mot de passe", { exact: true }).fill(SIGNUP.password);
   await page.getByLabel("Confirmer").fill(SIGNUP.password);
   await page.getByText("Mot de passe très solide").first().waitFor();
-  // back to the first page (what was typed stays): the store kind and its name, as on the website's step
   for (let i = 0; i < 3; i += 1) await tid(page, "signup-back").click();
   await tid(page, "profile-page-type").waitFor();
   await blurAll(page);
@@ -216,11 +187,7 @@ async function signupApp(browser, theme) {
   return [file];
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-setup-window
-// ---------------------------------------------------------------------------------------------------------------
 
-/** "Vérifier ma boutique" pressed on /setup: the window with the code to publish (nothing pressed inside). */
 export async function c3SetupWindow(browser, theme) {
   const saved = [];
   {
@@ -252,11 +219,7 @@ export async function c3SetupWindow(browser, theme) {
   return saved;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-mod-ownership (staff page: website only)
-// ---------------------------------------------------------------------------------------------------------------
 
-/** newshop_owner's ownership request open, "Approuver" pressed, a ready reason chosen and the box ticked; never confirmed. */
 export async function c3ModOwnership(browser, theme) {
   const { context, page } = await webPage(browser, { theme, persona: "moderator" });
   await page.goto("/moderation/stores?part=ownership");
@@ -278,11 +241,7 @@ export async function c3ModOwnership(browser, theme) {
   return [file];
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-setup-steps
-// ---------------------------------------------------------------------------------------------------------------
 
-/** "Mise en route" of jasmin_owner (2 of 4 done): the step "Les retours" open, the shop front and the live page beside. */
 export async function c3SetupSteps(browser, theme) {
   const saved = [];
   {
@@ -295,7 +254,6 @@ export async function c3SetupSteps(browser, theme) {
     await page.getByPlaceholder("Ou écrivez la vôtre, en deux phrases.").waitFor();
     await settle(page, 1000);
     await blurAll(page);
-    // the checklist card and the right column, the left menu cut (16:10)
     saved.push(
       await shot(page, outFile("c3-setup-steps", { theme }), {
         clip: { x: 363, y: 245, width: 995, height: 622 },
@@ -316,9 +274,6 @@ export async function c3SetupSteps(browser, theme) {
   return saved;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-claim-window
-// ---------------------------------------------------------------------------------------------------------------
 
 const CLAIM = {
   store: "https://www.instagram.com/chic.store.demo/",
@@ -330,11 +285,9 @@ const CLAIM = {
   file: join(REPO, "data/demo-live/2-paiement-d17.jpg"),
 };
 
-/** The claim window of buyer_amira filled as in demo scene 23, never sent: a store, a story with a number, a title, a date, a screenshot. */
 export async function c3ClaimWindow(browser, theme) {
   const saved = [];
   {
-    // taller than the usual 900 px so that the window shows the header of "Les preuves" (with its proof count) too
     const { context, page } = await webPage(browser, { theme, persona: "buyer_amira", height: 1130 });
     await page.goto("/disputes/new");
     await settle(page, 1500);
@@ -360,7 +313,6 @@ export async function c3ClaimWindow(browser, theme) {
     await context.close();
   }
   {
-    // the app asks the same things in four steps; its last one, "Avant d'envoyer", holds the public card and the checklist
     const { context, page } = await openApp(browser, theme, "buyer_amira", "/disputes/new", { wait: 1800 });
     const target = page.getByPlaceholder("https://");
     await target.fill(CLAIM.store);
@@ -387,11 +339,7 @@ export async function c3ClaimWindow(browser, theme) {
   return saved;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-mod-case (staff page: website only)
-// ---------------------------------------------------------------------------------------------------------------
 
-/** The id of the Electro claim waiting in the moderation queue (cheat sheet "Step 5"), read from the moderator's queue. */
 async function electroClaimId(request) {
   const fromSheet = cheatId("Step 5: claim waiting in the moderation queue (Electro)");
   if (fromSheet) return fromSheet;
@@ -411,7 +359,6 @@ async function electroClaimId(request) {
   return hit.claim.id;
 }
 
-/** The Electro claim open, the box "Boutique vue dans les preuves" ticked, "Approuver" pressed: the dialog, never confirmed. */
 export async function c3ModCase(browser, theme) {
   const { context, page } = await webPage(browser, { theme, persona: "moderator" });
   const id = await electroClaimId(context.request);
@@ -432,11 +379,7 @@ export async function c3ModCase(browser, theme) {
   return [file];
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-mod-evidence (staff page: website only)
-// ---------------------------------------------------------------------------------------------------------------
 
-/** The ids of the files of the Bijoux Lina claim (cheat sheet "Moderator scene M1"), the conversation screenshot first. */
 async function bijouxFileIds(request) {
   const tok = await token(request, "moderator");
   let claimId = cheatId("Moderator scene M1: the claim with the buyer's own masks");
@@ -451,7 +394,6 @@ async function bijouxFileIds(request) {
   return files.map((f) => f.id);
 }
 
-/** The Bijoux Lina conversation in the masking tool: the sender's own zones, the proposed zones, nothing published. */
 export async function c3ModEvidence(browser, theme) {
   const { context, page } = await webPage(browser, { theme, persona: "moderator", height: 700 });
   const ids = await bijouxFileIds(context.request);
@@ -478,16 +420,12 @@ export async function c3ModEvidence(browser, theme) {
   return [file];
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// c3-dispute-answer
-// ---------------------------------------------------------------------------------------------------------------
 
 const ANSWER = {
   text: "La jupe a été préparée en taille M le 13 octobre. La photo du colis avant l'envoi et le bon de livraison indiquent la taille M. Nous demandons à l'acheteur une photo de l'étiquette reçue.",
   file: join(REPO, "backend/app/demo/photos/colis.jpg"),
 };
 
-/** The case number of the public dispute Chic Store has to answer (Mehdi's, "Non vérifié"), from its task list. */
 async function disputeToAnswer(request) {
   const tok = await token(request, "chic_owner");
   const today = await apiGet(request, tok, "/me/store/today");
@@ -497,13 +435,11 @@ async function disputeToAnswer(request) {
   return task.claim.case_number;
 }
 
-/** Mehdi's dispute as the store: the band with the turn clock, the claim, the composer filled (text + one proof), never published. */
 export async function c3DisputeAnswer(browser, theme) {
   const saved = [];
   const request = (await webPage(browser, { theme })).context.request;
   const caseNumber = await disputeToAnswer(request);
   {
-    // a short window (620 px) so that the page can scroll far enough to put the verification line right under the band
     const { context, page } = await webPage(browser, { theme, persona: "chic_owner", height: 620 });
     await page.goto(`/disputes/${caseNumber}`);
     await page.getByTestId("dispute-composer").waitFor();
@@ -513,8 +449,6 @@ export async function c3DisputeAnswer(browser, theme) {
     await page.getByText("colis.jpg").first().waitFor({ timeout: 20000 });
     await settle(page, 1500);
     await blurAll(page);
-    // the band and the note under it stay on top while the thread scrolls under them: stop where only blank space
-    // is under the note (the verification line starts right below it), so the view is band, verification, composer
     await scrollToTop(page.getByText("avant toute publication").first(), 144);
     await settle(page, 800);
     const composer = await page.getByTestId("dispute-composer").boundingBox();
@@ -535,7 +469,6 @@ export async function c3DisputeAnswer(browser, theme) {
     await page.getByRole("textbox", { name: "Votre texte" }).fill(ANSWER.text);
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), tid(page, "composer-file").click()]);
     await chooser.setFiles(ANSWER.file);
-    // the app shows the proof as a thumbnail; "Il manque : le texte et une preuve" goes away once it is attached
     await page.getByText(/Il manque/).waitFor({ state: "detached", timeout: 20000 });
     await settle(page, 1500);
     await blurAll(page);
@@ -545,9 +478,6 @@ export async function c3DisputeAnswer(browser, theme) {
   return saved;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// registry and runner
-// ---------------------------------------------------------------------------------------------------------------
 
 export const SHOTS = {
   "c1-landing": c1Landing,
@@ -564,7 +494,6 @@ export const SHOTS = {
 async function main() {
   const wanted = process.argv.slice(2);
   const names = wanted.length ? wanted : Object.keys(SHOTS);
-  // --lang so that the date fields of the website read dd/mm/yyyy like the French interface
   const browser = await chromium.launch({ args: ["--lang=fr-FR"] });
   const failed = [];
   for (const name of names) {

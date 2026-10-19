@@ -5,15 +5,6 @@ import { Chip, Icon, Mono } from "@/components/ui";
 import { DemoTag } from "./DemoTag";
 import { ROLE_DEMO_FACTS } from "../../data";
 
-/**
- * "Boutiques" mini demo: an order card that flips every 6 s (drawing: `.tl-flip`, inside a
- * 800px perspective) to the buyer report, with the green "Propriétaire vérifié" chip.
- * The back face is the verified store's private report: reviewed facts only (count, different
- * stores, delivered orders), watermarked; never who reported, never the evidence.
- * Decorative: the card's title and link carry the meaning. Each face carries its own "démo"
- * tag (bottom-end, the free corner on both faces) so it flips with the face instead of
- * fighting the 3D transform as a sibling would.
- */
 export function StoreDemo() {
   const t = useTranslations("roles.stores.demo");
   const facts = ROLE_DEMO_FACTS.stores;

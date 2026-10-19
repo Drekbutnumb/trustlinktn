@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The moderator frame's own logic: the account lookup (an id, a phone number, neither), the tab
- * pills, the one store of tab numbers (a page's own numbers win, a 403 is never asked again), the
- * toolbar's R and "?" (never while typing; Escape closes the popover without reaching the page).
- */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +17,6 @@ vi.mock("@/lib/api", async (importOriginal) => {
 });
 
 const get = vi.mocked(api.GET);
-/** The paths asked so far (the typed client's overloads hide the mock's arguments). */
 const asked = (path: string) =>
   (get.mock.calls as unknown as [string][]).filter(([p]) => p === path).length;
 const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response: new Response() });
@@ -115,7 +109,6 @@ describe("the store of tab numbers", () => {
         appeals: 2,
       }),
     );
-    // the page's tickets were fresh: never asked
     expect(asked("/api/v1/admin/tickets")).toBe(0);
   });
 

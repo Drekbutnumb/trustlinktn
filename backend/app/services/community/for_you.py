@@ -1,17 +1,3 @@
-"""What moved for a member in the communities (COM-5): the "for you here" lines of the home.
-
-Counts and the ids needed to open the feed there; the app writes the words.
-- answers_to_my_posts / replies_to_my_comments / accepted: the member's unread notifications of
-  the kinds community.comment, community.reply and community.answer_accepted, grouped by post (the
-  bell and these lines agree: once the notifications are read, the lines are gone).
-- new_in_my_communities: new posts since the last visit in the communities the member follows,
-  and the questions there still without a reply (not their own).
-- animated: for an animateur, the content of their communities that members or the AI reported and
-  no moderator has decided yet: only a count, never the content.
-
-Nothing here lists or ranks a person.
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -36,21 +22,21 @@ from app.services.settings import get_setting
 KIND_COMMENT = "community.comment"
 KIND_REPLY = "community.reply"
 KIND_ACCEPTED = "community.answer_accepted"
-UNREAD_SCAN_MAX = 500  # newest unread notifications read to build the lines
+UNREAD_SCAN_MAX = 500
 
 
 @dataclass
 class PostCount:
     post: Post
     community: Community
-    count: int  # new comments (or replies) on it
+    count: int
     last_at: datetime
 
 
 @dataclass
 class Counted:
     count: int = 0
-    posts: list[PostCount] = field(default_factory=list)  # newest first, capped
+    posts: list[PostCount] = field(default_factory=list)
 
 
 @dataclass
@@ -125,7 +111,7 @@ class ForYouService:
 
         answers, replies = Counted(), Counted()
         accepted: list[AcceptedItem] = []
-        for kind, payload, at in notes:  # newest first
+        for kind, payload, at in notes:
             post = usable(_post_id(payload))
             if post is None:
                 continue
@@ -187,7 +173,7 @@ class ForYouService:
                         Post.community_id.in_(ids),
                         Post.status == "visible",
                         Post.author_user_id != user.id,
-                        not_hidden(Post.author_user_id, user),  # ACC-7
+                        not_hidden(Post.author_user_id, user),
                         Post.created_at
                         > func.coalesce(CommunityFollow.last_visit_at, CommunityFollow.created_at),
                     )
@@ -205,7 +191,7 @@ class ForYouService:
                         Post.status == "visible",
                         Post.kind.in_(kinds),
                         Post.author_user_id != user.id,
-                        not_hidden(Post.author_user_id, user),  # ACC-7
+                        not_hidden(Post.author_user_id, user),
                         ~has_visible_comment(),
                     )
                     .group_by(Post.community_id)
@@ -237,7 +223,6 @@ class ForYouService:
             return []
         ids = [c.id for c in mine]
         open_reports: dict[uuid.UUID, int] = {}
-        # Reports of members and of the AI (an animateur's own hide is not "to look at").
         for model, target_type, join_post in (
             (Post, "post", Post.id),
             (Comment, "comment", Comment.id),

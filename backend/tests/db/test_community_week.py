@@ -1,6 +1,3 @@
-"""The week of a community (COM-5): its numbers, the last visit, my communities' pulse, the
-subjects of the week and "for you here"."""
-
 import uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime, time, timedelta
@@ -37,7 +34,7 @@ async def relaxed_limits(session):
         "community_comments_per_hour": 1000,
         "community_comments_per_day": 1000,
         "community_new_account_limit_factor": 1.0,
-        "community_subjects_cache_seconds": 0,  # tests change the posts between two calls
+        "community_subjects_cache_seconds": 0,
     }.items():
         session.add(Setting(key=key, value=value))
     await session.commit()
@@ -90,7 +87,6 @@ async def new_comment(api, headers, post, body="Une réponse.", **extra):
 
 
 def at(days_ago: int, hour: int = 12, minute: int = 0) -> datetime:
-    """A moment of a Tunis day, `days_ago` days back (0 = today)."""
     day = tunis_today() - timedelta(days=days_ago)
     return datetime.combine(day, time(hour, minute), tzinfo=TUNIS)
 
@@ -133,17 +129,14 @@ async def world(api, session, signup):
     return w
 
 
-# ---------- the week ----------
-
-
 async def test_the_week_counts_the_last_seven_tunis_days(api, session, signup):
     w = await world(api, session, signup)
     today = await new_post(api, w.a, "Aujourd'hui")
     yesterday = await new_post(api, w.a, "Hier")
     three = await new_post(api, w.a, "Il y a trois jours")
     old = await new_post(api, w.a, "Il y a dix jours")
-    just_in = await new_post(api, w.a, "Juste après minuit")  # 00:30 in Tunis: today
-    just_out = await new_post(api, w.a, "Juste avant minuit")  # 23:59 in Tunis: yesterday
+    just_in = await new_post(api, w.a, "Juste après minuit")
+    just_out = await new_post(api, w.a, "Juste avant minuit")
     hidden = await new_post(api, w.a, "Masquée")
     await new_post(api, w.a, "Une question sans réponse", kind="question")
     answered = await new_post(api, w.a, "Une question avec réponse", kind="question")
@@ -165,33 +158,32 @@ async def test_the_week_counts_the_last_seven_tunis_days(api, session, signup):
     await new_comment(api, w.c, today)
     under_answered = await new_comment(api, w.b, answered)
     await stamp(session, Comment, under_answered, at(2))
-    await new_comment(api, w.c, old)  # written today, under an old post: a reply of the week
+    await new_comment(api, w.c, old)
     for headers in (w.b, w.c, w.v):
         await follow(api, headers, "fashion")
-    await follow_since(session, w.b_id, "fashion", at(10))  # joined before the week
+    await follow_since(session, w.b_id, "fashion", at(10))
 
     r = await api.get(f"{API}/communities/fashion/week")
     assert r.status_code == 200, r.text
     week = r.json()
     assert [d["date"] for d in week["days"]] == [day(n) for n in range(6, -1, -1)]
     per_day = {d["date"]: (d["posts"], d["replies"]) for d in week["days"]}
-    assert per_day[day(0)] == (3, 3)  # three posts, the replies of today incl. the old post's
+    assert per_day[day(0)] == (3, 3)
     assert per_day[day(1)] == (2, 0)
     assert per_day[day(2)] == (1, 1)
     assert per_day[day(3)] == (1, 0)
     assert per_day[day(4)] == per_day[day(5)] == per_day[day(6)] == (0, 0)
-    assert week["posts"] == 7 and week["replies"] == 4  # the old and the hidden posts are out
-    assert week["new_members"] == 2  # b joined before the week
+    assert week["posts"] == 7 and week["replies"] == 4
+    assert week["new_members"] == 2
     assert week["questions"] == {"posted": 2, "answered": 1, "open": 1}
-    assert week["since_last_visit"] is None  # signed out
+    assert week["since_last_visit"] is None
 
-    # The author is no member of it: nothing "since the last visit".
     r = await api.get(f"{API}/communities/fashion/week", headers=w.a)
     assert r.json()["since_last_visit"] is None
     assert (await api.get(f"{API}/communities/nope/week")).status_code == 404
 
     await api.put(f"{API}/communities/fashion/archived", json={}, headers=w.admin)
-    assert (await api.get(f"{API}/communities/fashion/week")).status_code == 200  # still readable
+    assert (await api.get(f"{API}/communities/fashion/week")).status_code == 200
 
 
 async def test_since_last_visit_starts_at_the_last_visit_or_the_day_of_joining(
@@ -208,16 +200,15 @@ async def test_since_last_visit_starts_at_the_last_visit_or_the_day_of_joining(
     await stamp(session, Post, mine, at(1))
     theirs = await new_comment(api, w.b, mine)
     await stamp(session, Comment, theirs, at(1))
-    await new_comment(api, w.v, recent)  # my own reply: never new for me
+    await new_comment(api, w.v, recent)
 
     week = (await api.get(f"{API}/communities/fashion/week", headers=w.v)).json()
-    assert week["since_last_visit"] == {"posts": 1, "replies": 1}  # not mine, not before I joined
+    assert week["since_last_visit"] == {"posts": 1, "replies": 1}
 
     r = await api.post(f"{API}/communities/fashion/visit", headers=w.v)
     assert r.status_code == 200, r.text
     visit = r.json()
     assert visit["following"] is True and visit["last_visit_at"]
-    # Never opened before: what is new counts from the day of joining.
     assert abs(datetime.fromisoformat(visit["new_since"]) - at(5)) < timedelta(seconds=2)
     week = (await api.get(f"{API}/communities/fashion/week", headers=w.v)).json()
     assert week["since_last_visit"] == {"posts": 0, "replies": 0}
@@ -230,16 +221,12 @@ async def test_since_last_visit_starts_at_the_last_visit_or_the_day_of_joining(
     previous = datetime.fromisoformat(visit["last_visit_at"])
     assert datetime.fromisoformat(second["new_since"]) == previous
 
-    # Not a member: nothing is kept.
     r = await api.post(f"{API}/communities/fashion/visit", headers=w.c)
     assert r.json() == {"following": False, "last_visit_at": None, "new_since": None}
     other = (await api.get(f"{API}/communities/fashion/week", headers=w.c)).json()
     assert other["since_last_visit"] is None
     assert (await api.post(f"{API}/communities/fashion/visit")).status_code == 401
     assert (await api.post(f"{API}/communities/nope/visit", headers=w.v)).status_code == 404
-
-
-# ---------- my communities ----------
 
 
 @contextmanager
@@ -262,7 +249,7 @@ async def test_my_communities_carry_the_news_and_the_pulse(api, session, signup,
     for slug in ("fashion", "livraison"):
         await follow(api, w.v, slug)
         await follow_since(session, w.v_id, slug, at(6))
-    await new_post(api, w.a, "Une question", kind="question")  # today, unanswered
+    await new_post(api, w.a, "Une question", kind="question")
     elsewhere = await new_post(api, w.a, "Une autre", community="livraison")
     discussion = await new_post(api, w.a, "Une discussion")
     answered = await new_post(api, w.a, "Une question répondue", kind="question")
@@ -278,12 +265,12 @@ async def test_my_communities_carry_the_news_and_the_pulse(api, session, signup,
     assert set(rows) == {"fashion", "livraison"}
     fashion, livraison = rows["fashion"], rows["livraison"]
     assert fashion["viewer"]["following"] is True and fashion["animateurs"] == []
-    assert fashion["new_since_visit"] == 3  # the question, the discussion, the answered one
-    assert fashion["unanswered"] == 1  # only the first question has no reply
+    assert fashion["new_since_visit"] == 3
+    assert fashion["unanswered"] == 1
     assert livraison["new_since_visit"] == 1 and livraison["unanswered"] == 0
     assert fashion["last_visit_at"] is None
     assert [d["date"] for d in fashion["pulse"]] == [day(n) for n in range(6, -1, -1)]
-    assert [d["posts"] for d in fashion["pulse"]] == [0, 0, 0, 0, 0, 3, 1]  # yesterday, today
+    assert [d["posts"] for d in fashion["pulse"]] == [0, 0, 0, 0, 0, 3, 1]
     assert [d["posts"] for d in livraison["pulse"]] == [0, 0, 0, 1, 0, 0, 0]
 
     await api.post(f"{API}/communities/fashion/visit", headers=w.v)
@@ -292,10 +279,9 @@ async def test_my_communities_carry_the_news_and_the_pulse(api, session, signup,
     assert rows["livraison"]["new_since_visit"] == 1
     assert (await api.get(f"{API}/me/communities")).status_code == 401
 
-    # The same number of queries whatever the number of communities I follow.
     async def queries() -> int:
         session.expunge_all()
-        drop_settings_cache(session)  # a request has its own session in production
+        drop_settings_cache(session)
         with count_queries(engine) as statements:
             r = await api.get(f"{API}/me/communities", headers=w.v)
         assert r.status_code == 200
@@ -308,11 +294,7 @@ async def test_my_communities_carry_the_news_and_the_pulse(api, session, signup,
     assert await queries() == two
 
 
-# ---------- subjects ----------
-
-
 async def raw_post(session, author_id, community_id, title, body="", ai_facts=None):
-    """A post written straight in the database (texts the rules would refuse today)."""
     session.add(
         Post(
             community_id=community_id,
@@ -336,19 +318,18 @@ async def test_subjects_come_from_words_hashtags_and_ai_topics(
     api, session, signup, verified_stores
 ):
     w = await world(api, session, signup)
-    handle = (await verified_stores.add(w.c_id)).current_handle  # a store's name
-    nick = nickname_for(B)  # a member's name
+    handle = (await verified_stores.add(w.c_id)).current_handle
+    nick = nickname_for(B)
     fashion_id = uuid.UUID(w.fashion)
 
     for title in ("Les tailles taillent petit ?", "Quelles tailles pour une robe ?"):
         await new_post(api, w.a, title)
-    await new_post(api, w.b, "المقاس غير مناسب")  # Arabic: "the size", with its prefix
+    await new_post(api, w.b, "المقاس غير مناسب")
     await new_post(api, w.a, "Retard de livraison depuis cinq jours")
     await new_post(api, w.a, "Encore en retard ce matin")
     await new_post(api, w.a, "Un conseil", body="Filmez le colis #astuces")
     await new_post(api, w.b, "Un autre conseil", body="Toujours #Astuces avant de payer")
     await new_post(api, w.a, "Un mot seul", body="#unique")
-    # What the rules refuse today, or a store / a member used as a "subject": never listed.
     for tag in (f"#{handle}", f"#{nick}", "#arnaqueur", "#22123456", "#tel22123456"):
         for i in range(2):
             await raw_post(session, w.a_id, fashion_id, f"Avec un mot {i}", body=f"voir {tag}")
@@ -363,9 +344,8 @@ async def test_subjects_come_from_words_hashtags_and_ai_topics(
     assert shown["retour-produit"] == "retour produit"
     for banned in (handle.lower(), nick, "arnaqueur", "arnaque", "22123456", "unique"):
         assert banned not in str(found).lower()
-    assert next(iter(found)) == "sizes"  # the most talked about first
+    assert next(iter(found)) == "sizes"
 
-    # Settings: how many subjects, how many posts they need.
     await set_setting(session, "community_subjects_max", 2)
     assert len(await subjects(api)) == 2
     await set_setting(session, "community_subjects_max", 8)
@@ -392,7 +372,6 @@ async def test_subjects_can_be_scoped_to_a_community_and_a_period(api, session, 
     assert r.status_code == 404 and code(r) == "community_not_found"
     assert (await api.get(f"{API}/communities/subjects", params={"days": 0})).status_code == 422
 
-    # Hidden posts say nothing; an archived community leaves the general list only.
     await session.execute(
         update(Post).where(Post.id == uuid.UUID(old["id"])).values(status="hidden")
     )
@@ -416,7 +395,6 @@ async def test_the_lexicon_is_a_setting(api, session, signup):
     assert await subjects(api) == {"appliances": 2}
     labels = [s["label"] for s in (await api.get(f"{API}/communities/subjects")).json()]
     assert labels == ["électroménager"]
-    # An entry whose label is a label word is left out.
     await set_setting(
         session,
         "community_subject_lexicon",
@@ -433,13 +411,10 @@ async def test_subjects_are_kept_for_a_while(api, session, signup, redis):
     assert await subjects(api) == {"sizes": 2}
     await new_post(api, w.a, "Un retard de livraison")
     await new_post(api, w.a, "Encore un retard de livraison")
-    assert await subjects(api) == {"sizes": 2}  # the same for everyone, kept
+    assert await subjects(api) == {"sizes": 2}
     assert await redis.keys("community:subjects:*")
     await set_setting(session, "community_subjects_cache_seconds", 0)
     assert await subjects(api) == {"sizes": 2, "late_delivery": 2}
-
-
-# ---------- for you here ----------
 
 
 async def test_for_you_groups_the_unread_notifications_by_post(api, session, signup):
@@ -450,7 +425,7 @@ async def test_for_you_groups_the_unread_notifications_by_post(api, session, sig
     await new_comment(api, w.c, p1)
     await new_comment(api, w.b, p1, "Encore moi")
     await new_comment(api, w.b, p2)
-    await new_comment(api, w.a, p1, "Ma propre réponse")  # tells nobody new about my posts
+    await new_comment(api, w.a, p1, "Ma propre réponse")
 
     body = (await api.get(f"{API}/me/communities/for-you", headers=w.a)).json()
     assert "phone" not in str(body).lower()
@@ -464,7 +439,7 @@ async def test_for_you_groups_the_unread_notifications_by_post(api, session, sig
     lines = body["answers_to_my_posts"]
     assert lines["count"] == 4
     assert {x["post"]["id"]: x["count"] for x in lines["posts"]} == {p1["id"]: 3, p2["id"]: 1}
-    assert lines["posts"][0]["post"]["id"] == p2["id"]  # the newest one first
+    assert lines["posts"][0]["post"]["id"] == p2["id"]
     assert lines["posts"][0]["post"]["community"]["slug"] == "fashion"
     assert body["replies_to_my_comments"] == {"count": 0, "posts": []}
     assert body["accepted"] == {"count": 0, "items": []}
@@ -474,13 +449,11 @@ async def test_for_you_groups_the_unread_notifications_by_post(api, session, sig
     ] == {"count": 0, "posts": []}
     assert (await api.get(f"{API}/me/communities/for-you")).status_code == 401
 
-    # Capped lines, the count stays whole.
     await set_setting(session, "community_for_you_max_items", 1)
     capped = (await api.get(f"{API}/me/communities/for-you", headers=w.a)).json()
     assert capped["answers_to_my_posts"]["count"] == 4
     assert len(capped["answers_to_my_posts"]["posts"]) == 1
 
-    # Once the bell is read, the lines are gone.
     await session.execute(
         update(Notification).where(Notification.user_id == w.a_id).values(read_at=datetime.now(UTC))
     )
@@ -508,7 +481,6 @@ async def test_for_you_has_replies_and_accepted_answers(api, session, signup):
     item = body["accepted"]["items"][0]
     assert item["post"]["id"] == question["id"] and item["comment_id"] == mine["id"]
     assert body["answers_to_my_posts"]["count"] == 0
-    # The asker: the answer and the reply under it; nothing accepted for them.
     asker = (await api.get(f"{API}/me/communities/for-you", headers=w.c)).json()
     assert asker["answers_to_my_posts"]["count"] == 2 and asker["accepted"]["count"] == 0
 
@@ -530,13 +502,13 @@ async def test_for_you_new_posts_and_questions_in_my_communities(api, session, s
 
     body = (await api.get(f"{API}/me/communities/for-you", headers=w.v)).json()
     news = body["new_in_my_communities"]
-    assert news["posts"] == 4  # not mine, not in #tailles
-    assert news["unanswered"] == 2  # not mine, not the answered one
+    assert news["posts"] == 4
+    assert news["unanswered"] == 2
     assert {c["community"]["slug"]: (c["posts"], c["unanswered"]) for c in news["communities"]} == {
         "fashion": (3, 1),
         "livraison": (1, 1),
     }
-    assert news["communities"][0]["community"]["slug"] == "fashion"  # most new posts first
+    assert news["communities"][0]["community"]["slug"] == "fashion"
 
     await api.post(f"{API}/communities/fashion/visit", headers=w.v)
     await api.post(f"{API}/communities/livraison/visit", headers=w.v)
@@ -544,12 +516,10 @@ async def test_for_you_new_posts_and_questions_in_my_communities(api, session, s
         "new_in_my_communities"
     ]
     assert news["posts"] == 0
-    # The questions are still waiting for an answer.
     assert {c["community"]["slug"]: c["unanswered"] for c in news["communities"]} == {
         "fashion": 1,
         "livraison": 1,
     }
-    # A member who follows nothing has nothing here.
     nothing = (await api.get(f"{API}/me/communities/for-you", headers=w.c)).json()
     assert nothing["new_in_my_communities"] == {"posts": 0, "unanswered": 0, "communities": []}
 
@@ -564,16 +534,16 @@ async def test_an_animateur_sees_how_much_is_waiting_for_a_look(api, session, si
         headers=w.admin,
     )
     assert r.status_code == 201, r.text
-    await set_setting(session, "community_reports_to_hide", 10)  # reports alone hide nothing here
+    await set_setting(session, "community_reports_to_hide", 10)
     post = await new_post(api, w.a, "Une publication")
     other = await new_post(api, w.a, "Une autre")
     reply = await new_comment(api, w.c, post, "Une réponse")
     elsewhere = await new_post(api, w.a, "Ailleurs", community="livraison")
     for target_type, target_id, who in (
         ("post", post["id"], w.b),
-        ("post", post["id"], w.c),  # the same post twice counts once
+        ("post", post["id"], w.c),
         ("comment", reply["id"], w.b),
-        ("post", elsewhere["id"], w.b),  # another community: not theirs
+        ("post", elsewhere["id"], w.b),
     ):
         r = await api.post(
             f"{API}/content-reports",
@@ -581,7 +551,6 @@ async def test_an_animateur_sees_how_much_is_waiting_for_a_look(api, session, si
             headers=who,
         )
         assert r.status_code == 201, r.text
-    # The animateur's own hide is not something "to look at" for them.
     hide = await api.post(
         f"{API}/posts/{other['id']}/animateur-hide", json={"reason_code": "spam"}, headers=anim
     )
@@ -592,7 +561,6 @@ async def test_an_animateur_sees_how_much_is_waiting_for_a_look(api, session, si
         ("fashion", 2)
     ]
     assert (await api.get(f"{API}/me/communities/for-you", headers=w.b)).json()["animated"] == []
-    # What a moderator has decided no longer waits.
     r = await api.post(
         f"{API}/moderation/content/post/{post['id']}/decision",
         json={"action": "dismiss"},

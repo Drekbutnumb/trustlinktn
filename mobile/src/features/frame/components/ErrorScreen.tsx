@@ -8,21 +8,12 @@ import { useTheme } from "@/theme";
 import { goHome } from "../navigation";
 
 export interface ErrorScreenProps {
-  /** The caught error; its name and message show in development builds only. */
   error?: Error | null;
-  /** "Réessayer": draws the screen again. */
   onRetry: () => void;
-  /** "Retour à l'accueil" (default: close the pushed screens and show Accueil). */
   onHome?: () => void;
-  /** Safe-area edges (the bottom too when no tab bar is under it). */
   edges?: Edge[];
 }
 
-/**
- * The website's error page (src/app/[locale]/error.tsx with `ErrorFallback`): the generic words
- * (`errors.generic`), "Réessayer" and "Retour à l'accueil", in a card with the red line. The
- * error itself is shown in development only, never to the reader of a real build.
- */
 export function ErrorScreen({ error, onRetry, onHome = goHome, edges }: ErrorScreenProps) {
   const t = useTranslations("errors.generic");
   const tActions = useTranslations("common.actions");

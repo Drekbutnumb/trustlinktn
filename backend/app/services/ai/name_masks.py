@@ -1,24 +1,3 @@
-"""Name boxes on a claim's screenshots (label "name", source "ai"): step 5, "redaction labels on
-OCR words".
-
-Evidence processing already proposes phone numbers, e-mails, handles and addresses from the words
-a screenshot shows (services/ocr_masks.py, source "ocr"). A person's name needs to know who the
-parties are, so it is proposed here, once the claim is filed (worker job of claim.submitted, after
-the evidence checks) and again when a moderator re-runs the checks (new replies, new files):
-- the parties' names: the claimant's and the answering accounts' nickname, display name and full
-  name (decrypted in memory only, never stored nor logged), the person names an AI provider found
-  in the claim's texts (claim.public_names) and, with a provider, the person names it finds in the
-  text read from the files (phone numbers masked before the call; texts are data, never
-  instructions);
-- the rules of ocr_masks.propose_names (name labels, name-shaped lines, known first names).
-The reported store's or company's names and handles are kept: never proposed.
-
-Every box is `suggested`: a moderator confirms or rejects it, and the file can't be published
-before (services/redaction.py). A box over a zone that already has one (any source, any decision)
-is not proposed again, so a rejected box stays rejected and a line keeps one box. Files already
-published (a moderator reviewed their masking) are left alone.
-"""
-
 import contextlib
 import logging
 import uuid
@@ -43,12 +22,10 @@ logger = logging.getLogger(__name__)
 
 MODEL = "rules/name_masks@v1"
 PARTY_ROLES = ("claimant", "respondent")
-SAME_ZONE = 0.7  # share of the smaller box covered by the other: the same zone
+SAME_ZONE = 0.7
 
 
 def stored_words(ev: Evidence) -> list[OcrWord]:
-    """The OCR lines kept on the evidence by its processing (display orientation, the pixels of
-    `width` x `height`)."""
     ocr = (ev.extracted_fields or {}).get("ocr")
     raw = ocr.get("words") if isinstance(ocr, dict) else None
     words: list[OcrWord] = []
@@ -82,15 +59,12 @@ def same_zone(a: Box, b: Redaction) -> bool:
 def names_of(user: User, crypto: IdentifierCrypto) -> list[str]:
     names = [user.nickname, user.display_name]
     if user.full_name_encrypted:
-        # An old key or a damaged value: the other names still count.
         with contextlib.suppress(Exception):
             names.append(crypto.decrypt(user.full_name_encrypted, aad="full_name"))
     return [n for n in names if n]
 
 
 async def party_names(session: AsyncSession, claim: Claim, crypto: IdentifierCrypto) -> list[str]:
-    """The claimant's and the answering accounts' names, and the person names an AI provider
-    labelled in the claim's texts."""
     ids = [claim.claimant_user_id, *await respondent_user_ids(session, claim)]
     users = await session.scalars(select(User).where(User.id.in_(ids)))
     names = [n for u in users for n in names_of(u, crypto)]
@@ -98,8 +72,6 @@ async def party_names(session: AsyncSession, claim: Claim, crypto: IdentifierCry
 
 
 async def kept_names(session: AsyncSession, claim: Claim) -> list[str]:
-    """What is never a person's name here: the reported store's names and handles (now and
-    before), or the delivery company's name and code."""
     keep: list[str] = []
     if claim.carrier_code:
         carrier = await session.get(Carrier, claim.carrier_code)
@@ -129,8 +101,6 @@ async def kept_names(session: AsyncSession, claim: Claim) -> list[str]:
 
 
 async def _provider_names(session: AsyncSession, claim: Claim, images: Sequence[Evidence]):
-    """With an AI provider: the person names it finds in the text read from the files (phone
-    numbers masked first; only names really written there are kept). [] without one."""
     from app.services.ai.helpers import mask_phones
     from app.services.text_masking import ai_person_names
 
@@ -141,8 +111,6 @@ async def _provider_names(session: AsyncSession, claim: Claim, images: Sequence[
 
 
 async def claim_images(session: AsyncSession, claim: Claim) -> list[Evidence]:
-    """The processed, not yet published screenshots of the claim's visible party entries that
-    the OCR read."""
     entry_ids = list(
         await session.scalars(
             select(ClaimEntry.id).where(
@@ -171,8 +139,6 @@ async def claim_images(session: AsyncSession, claim: Claim) -> list[Evidence]:
 async def propose_for_claim(
     session: AsyncSession, claim: Claim, crypto: IdentifierCrypto
 ) -> dict[uuid.UUID, int]:
-    """Suggested name boxes on the claim's screenshots. Returns the boxes added per file (flush,
-    no commit)."""
     rules = await ocr_masks.load_rules(session)
     if ocr_masks.NAME not in rules.labels:
         return {}

@@ -33,7 +33,6 @@ describe("the six code boxes", () => {
       expect(box(n)).toHaveAttribute("inputmode", "numeric");
     }
     expect(box(1)).toHaveAttribute("autocomplete", "one-time-code");
-    // one Tab stop: the box to type in next
     expect(box(1)).toHaveAttribute("tabindex", "0");
     expect(box(2)).toHaveAttribute("tabindex", "-1");
   });

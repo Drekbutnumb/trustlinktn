@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("receipt"), robots: { index: false, follow: false } };
 }
 
-/** The receipt check (api map 3.5): the QR code printed on a receipt opens it. */
 export default async function Page({ params }: PageProps) {
   const { locale, number } = await params;
   setRequestLocale(locale);

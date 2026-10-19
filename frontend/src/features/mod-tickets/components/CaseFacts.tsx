@@ -31,7 +31,6 @@ export interface FactsProps {
   onOpen: (id: string) => void;
 }
 
-/** One component per part of the facts column (FACT_SECTIONS gives the order). */
 const PARTS: Record<FactSection, (p: FactsProps) => ReactNode> = {
   author: AuthorFacts,
   about: AboutFacts,
@@ -42,11 +41,6 @@ const PARTS: Record<FactSection, (p: FactsProps) => ReactNode> = {
   ids: IdFacts,
 };
 
-/**
- * The ticket's facts (the Messages page's context column): who wrote it, what it is about with
- * its links, the community report filed with it, the times, the status history, the other tickets
- * of the loaded queue around it, the ids to copy. Facts only.
- */
 export function CaseFacts(props: FactsProps) {
   return (
     <div className="flex flex-col gap-3" data-testid="ticket-facts">
@@ -58,7 +52,6 @@ export function CaseFacts(props: FactsProps) {
   );
 }
 
-/** A link row of the facts (the kit's action row). */
 export function FactLink({
   href,
   icon,

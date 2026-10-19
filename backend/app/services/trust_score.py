@@ -1,30 +1,3 @@
-"""Trust score (internal, 0..100) and public tiers. project-context section 8c.
-
-Per cluster and side ("seller": claims by buyers; "buyer": claims by stores).
-
-Each moderator-reviewed claim gets a weight:
-    type weight x evidence strength x reporter credibility x outcome x age decay
-- evidence strength: best level among its files (1: 0.6, 2: 0.8, 3: 1.0)
-- credibility: 0.5 + reporter score (0.5..1.5; a new reporter is 1.0)
-- outcome: the outcome's score_weight; open claims 1.0 (awaiting answer) / 0.6 (disputed)
-- decay: halves every `score_half_life_days` (twice as fast once settled)
-
-Independence: reporters that look like the same person (phones in the same identity
-cluster, same device, same evidence file) form one group, and a group counts once
-(its strongest claim). Mass reporting by one ring can't stack up.
-
-score = 100 x (1 - exp(-sum_of_group_weights / saturation))  -> diminishing returns
-
-Tiers (describe the evidence, never the person):
-    no_reports | under_review | under_final_review | resolved | disputed |
-    single_report | multiple_reports | corroborated (needs a moderator's confirmation)
-under_final_review: claims published by the AI fast-track ("Revue finale") that no
-moderator has reviewed yet. Claims published as "Non vérifié" (every required automatic
-check passed, no fast-track) count as under_review, like the old pending rows. Both weigh
-0 until a moderator confirms them (public states: services/public_disputes.py).
-The number is never returned by any public API.
-"""
-
 import math
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -45,7 +18,6 @@ from app.services.parties import party_role
 from app.services.settings import get_setting
 
 SCORE_VERSION = "v1"
-# Claim direction -> score side.
 SIDES = {"buyer_to_seller": "seller", "seller_to_buyer": "buyer", "to_delivery": "delivery"}
 STRENGTH_FACTOR = {1: 0.6, 2: 0.8, 3: 1.0}
 OPEN_WEIGHT = {"awaiting_response": 1.0, "disputed": 0.6}
@@ -55,7 +27,7 @@ TOP_TIER = "corroborated"
 @dataclass
 class ClaimFacts:
     claim_id: str
-    group: str  # independence group of the reporter
+    group: str
     type_weight: float
     strength: int
     credibility: float
@@ -64,9 +36,7 @@ class ClaimFacts:
     outcome_category: str | None
     outcome_weight: float | None
     age_days: float
-    # Published by the AI fast-track, not reviewed by a moderator yet: weighs 0.
     final_review_pending: bool = False
-    # Published as "Non vérifié" (automatic checks), not reviewed yet: weighs 0, under review.
     unverified: bool = False
 
 
@@ -102,7 +72,6 @@ def claim_weight(c: ClaimFacts, p: ScoreParams) -> float:
 
 
 def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None) -> ScoreResult:
-    """Pure function: same facts in, same score out (versioned as SCORE_VERSION)."""
     pending = [
         c
         for c in claims
@@ -129,8 +98,6 @@ def compute(claims: list[ClaimFacts], p: ScoreParams, previous_tier: str | None)
             live_groups[c.group] = max(live_groups.get(c.group, 0.0), w)
     raw = sum(groups.values())
     score = round(100 * (1 - math.exp(-raw / p.saturation)), 2)
-    # "Resolved by agreement is neutral": settled claims keep a small weight in the
-    # internal score, but never count as independent reports for the tier.
     independent = sum(1 for w in live_groups.values() if w > 0)
 
     if not reviewed:
@@ -155,19 +122,13 @@ def _below_top(result: ScoreResult) -> str:
 
 
 def _is_live(c: ClaimFacts) -> bool:
-    """Still a report: not settled by agreement, not dismissed."""
     return c.outcome_category not in ("resolved", "dismissed")
 
 
 def _answered_with_evidence(c: ClaimFacts) -> bool:
-    """Open and answered, or closed as "answered with contradicting evidence"
-    (a contested outcome that lowers the claim's weight)."""
     if c.status == "disputed":
         return True
     return c.outcome_category == "contested" and (c.outcome_weight or 0) < 1
-
-
-# ---------- database side ----------
 
 
 class TrustScoreService:
@@ -185,7 +146,6 @@ class TrustScoreService:
         )
 
     async def _live_cluster(self, cluster_id: uuid.UUID) -> Cluster:
-        """Follow merges to the cluster that holds the links today."""
         cluster = await self.s.get_one(Cluster, cluster_id)
         while cluster.status == "merged" and cluster.merged_into_id:
             cluster = await self.s.get_one(Cluster, cluster.merged_into_id)
@@ -217,7 +177,6 @@ class TrustScoreService:
 
         tier, proposed = result.candidate_tier, None
         if tier == TOP_TIER and confirmed != TOP_TIER:
-            # Highest tier needs a moderator: show the next one until confirmed.
             proposed = TOP_TIER
             tier = _below_top(result)
         breakdown = {**asdict(result), "params": asdict(await self._params())}
@@ -293,7 +252,7 @@ class TrustScoreService:
                 IdentifierLink.removed_at.is_(None),
             )
         )
-        if cluster_id is None:  # target not linked to any cluster: nothing to score
+        if cluster_id is None:
             return None
         side = SIDES[claim.direction]
         return await self.recompute(cluster_id, side)
@@ -331,8 +290,6 @@ class TrustScoreService:
     async def _check_not_involved(
         self, moderator: User, cluster_id: uuid.UUID, row: TrustScore
     ) -> None:
-        """Conflict of interest: a party to one of the claims, or someone whose own
-        number is in this cluster, can't confirm the top tier."""
         claim_ids = [uuid.UUID(c["claim_id"]) for c in (row.breakdown or {}).get("claims", [])]
         involved = False
         for claim in await self.s.scalars(select(Claim).where(Claim.id.in_(claim_ids))):
@@ -353,7 +310,6 @@ class TrustScoreService:
             )
 
     async def _sides_of(self, cluster_id: uuid.UUID) -> set[str]:
-        """Sides worth computing: those with public-facing claims or a stored row."""
         directions = await self.s.scalars(
             select(Claim.direction)
             .join(
@@ -373,15 +329,13 @@ class TrustScoreService:
     async def recompute_clusters(
         self, cluster_ids: list[str | uuid.UUID], dropped: list[str | uuid.UUID] | None = None
     ) -> int:
-        """After an identity merge/split: recompute every side of the resulting clusters
-        and delete the current rows of clusters that no longer exist (history is kept)."""
         stale = {uuid.UUID(str(c)) for c in dropped or []}
         live: set[uuid.UUID] = set()
         for cid in {uuid.UUID(str(c)) for c in cluster_ids}:
             if await self.s.get(Cluster, cid) is None:
                 continue
             cluster = await self._live_cluster(cid)
-            if cluster.id != cid:  # merged again since the job was queued
+            if cluster.id != cid:
                 stale.add(cid)
             live.add(cluster.id)
         live -= stale
@@ -396,9 +350,6 @@ class TrustScoreService:
         return n
 
     async def recompute_all(self) -> int:
-        """Nightly: age decay changes scores even without new events. Also visits every
-        stored row (a row whose claims moved away in an identity split gets corrected)
-        and deletes rows of clusters that were merged into another one."""
         targets = (
             await self.s.execute(
                 select(IdentifierLink.cluster_id, Claim.direction)
@@ -423,8 +374,6 @@ class TrustScoreService:
             await self.recompute(cluster_id, side)
         return len(pairs)
 
-    # ---------- facts ----------
-
     async def _type_weight(self, claim: Claim) -> float:
         if claim.claim_type_code is None:
             return 1.0
@@ -432,9 +381,6 @@ class TrustScoreService:
         return ctype.weight if ctype else 1.0
 
     async def _strength(self, claim: Claim) -> int:
-        """Best evidence level. An order the buyer confirmed by OTP (both sides agree
-        the transaction happened) is externally verifiable: level 3. Level 2
-        (metadata/OCR consistency) comes with the AI step."""
         if claim.order_id is not None:
             confirmed = await self.s.scalar(
                 select(Order.buyer_confirmed_at).where(Order.id == claim.order_id)
@@ -456,7 +402,6 @@ class TrustScoreService:
         return await self.s.get(ClaimOutcome, claim.outcome_code) if claim.outcome_code else None
 
     async def _independence_groups(self, reporter_ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
-        """Union reporters sharing a phone cluster, a device, or an evidence file."""
         parent = {r: r for r in reporter_ids}
 
         def find(x):

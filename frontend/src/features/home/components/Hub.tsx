@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { search, type SearchResult } from "../api";
 import styles from "../home.module.css";
 
-/** A known store's one-line answer (HOME-5), or null while the endpoint isn't there. */
 export interface StoreBrief {
   name: string;
   initials: string;
@@ -23,17 +22,11 @@ export interface StoreBrief {
   fact: string;
 }
 
-/**
- * The hub (drawing "the hub"): one box for a store, a number, a product or a question. A known store
- * answers in place in one line; a number never does (its report is private: it opens Vérifier); words
- * search the communities and the verified stores, never a recommendation.
- */
 export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | null>) | null }) {
   const t = useTranslations("home.hub");
   const router = useRouter();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  // the drawn "/" key: it puts the cursor in the box from anywhere on the page
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -77,7 +70,6 @@ export function Hub({ brief }: { brief: ((link: string) => Promise<StoreBrief | 
           brief: brief ? await brief(found.value).catch(() => null) : null,
         });
       } else if (kind === "number") {
-        // A number never answers in place, and never travels in a link: Vérifier asks for it.
         setAnswer({ kind: "number" });
       } else {
         setAnswer({ kind: "results", q: query.trim(), results: await search(query.trim()) });

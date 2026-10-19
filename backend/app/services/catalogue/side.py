@@ -1,12 +1,3 @@
-"""The Marché's right column, for the signed-in reader alone (section 9c, `home-desktop`): the last
-questions she asked under products ("Mes questions") and the last products she opened ("Vus
-récemment").
-
-Both are her own: the questions are her own comments; the products come from `product_views` rows
-with her own viewer key (`views.Viewer`, the account's keyed hash) where the window was opened. Only
-products the Marché shows now are listed, and nothing here says who else looked at anything.
-"""
-
 import uuid
 
 from sqlalchemy import exists, func, select
@@ -42,7 +33,6 @@ class MarketSideService:
         )
 
     async def _questions(self, limit: int) -> list[MarketSideQuestionOut]:
-        """My last questions (top-level, still visible) under products the Marché shows."""
         reply = ProductComment.__table__.alias("reply")
         answered = exists().where(
             reply.c.parent_id == ProductComment.id,
@@ -84,7 +74,6 @@ class MarketSideService:
         ]
 
     async def _recent(self, limit: int) -> list:
-        """The last distinct products I opened, newest first, as cards (published ones only)."""
         key = Viewer(self.user, None, "", "").key()
         last = func.max(ProductView.created_at)
         found = (

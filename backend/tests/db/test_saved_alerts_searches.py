@@ -1,10 +1,3 @@
-"""Saved searches (SAV-3): a member keeps the words and filters of a Marché search, sees the results
-now and the new ones since her last look, switches the alert, notes, deletes (soft).
-
-Hard rules under test: a saved search is private to the member (nobody reads, changes or deletes
-another's); results are counted by the Marché's own rules (public products only, same filters, same
-words); a phone number is never searched; at most `saved_searches_max` live ones."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -39,8 +32,6 @@ async def shop(session, signup, verified_stores):
 
 
 async def mk(session, shop, name, *, tags, price="89.000", **fields):
-    """A published product that carries only the words it is given (no stray word in a default
-    description)."""
     return await make_product(
         session,
         shop.profile.id,
@@ -90,9 +81,6 @@ def rows(session, user_id):
     )
 
 
-# ---------- who ----------
-
-
 async def test_every_route_needs_a_session(api):
     some = f"{SEARCHES}/{uuid.uuid4()}"
     for r in (
@@ -102,9 +90,6 @@ async def test_every_route_needs_a_session(api):
         await api.delete(some),
     ):
         assert r.status_code == 401, r.text
-
-
-# ---------- saving ----------
 
 
 async def test_a_search_is_saved_with_its_results_now(api, session, signup, robe, chemise, sac):
@@ -120,7 +105,6 @@ async def test_a_search_is_saved_with_its_results_now(api, session, signup, robe
         "price_min": None,
         "price_max": None,
         "sort": "price_asc",
-        # the Marché's other filters (test_market_holes.py), none here
         "condition": None,
         "type": None,
         "size": None,
@@ -130,17 +114,15 @@ async def test_a_search_is_saved_with_its_results_now(api, session, signup, robe
         "option": [],
         "fact": [],
     }
-    assert s["last_count"] == 2  # the robe and the shirt carry #lin; the bag does not
-    assert s["new_results"] == 0  # she has just looked at it
+    assert s["last_count"] == 2
+    assert s["new_results"] == 0
     assert s["last_seen_at"] and s["created_at"]
     assert (await api.get(SEARCHES, headers=headers)).json()["items"][0]["id"] == s["id"]
 
 
 async def test_the_results_follow_the_marche_search(api, session, signup, shop, robe, chemise, sac):
-    """The same words, filters and rules as GET /market/search: prices read from the words, a
-    category, a price range, and public products only."""
     headers, _ = await buyer(session, signup)
-    await mk(session, shop, "Robe lin rose", tags=["lin"], status="draft")  # nobody sees a draft
+    await mk(session, shop, "Robe lin rose", tags=["lin"], status="draft")
     made = {}
     for name, query in {
         "words": {"q": "lin"},
@@ -156,13 +138,13 @@ async def test_the_results_follow_the_marche_search(api, session, signup, shop, 
             "/api/v1/market/search",
             params={"q": query.get("q") or "x", **{k: v for k, v in query.items() if k != "q"}},
         )
-        if "q" in query:  # the real search says the same number
+        if "q" in query:
             assert len(market.json()["products"]["items"]) == made[name], name
     assert made == {
         "words": 2,
-        "price in words": 1,  # only the shirt (65) is under 70
+        "price in words": 1,
         "category": 3,
-        "range": 2,  # robe 89 and shirt 65; the bag is 120
+        "range": 2,
         "price asked beside the words wins": 2,
     }
 
@@ -188,7 +170,7 @@ async def test_the_alert_can_start_off(api, session, signup, robe):
 async def test_the_same_search_twice_is_refused(api, session, signup, robe):
     headers, _ = await buyer(session, signup)
     assert (await create(api, headers, {"q": "robe  lin"})).status_code == 201
-    r = await create(api, headers, {"q": " robe lin ", "sort": "newest"})  # same once trimmed
+    r = await create(api, headers, {"q": " robe lin ", "sort": "newest"})
     assert r.status_code == 409 and code(r) == "search_already_saved"
     assert (await create(api, headers, {"q": "robe lin", "sort": "price_asc"})).status_code == 201
 
@@ -202,10 +184,8 @@ async def test_at_most_saved_searches_max_live_ones(api, session, signup, robe):
     r = await create(api, headers, {"q": "cuir"})
     assert r.status_code == 409 and code(r) == "too_many_searches"
     assert (await api.get(SEARCHES, headers=headers)).json()["limit"] == 2
-    # A deleted search frees its place.
     assert (await api.delete(f"{SEARCHES}/{first['id']}", headers=headers)).status_code == 204
     assert (await create(api, headers, {"q": "cuir"})).status_code == 201
-    # The limit is each member's own.
     other, _ = await buyer(session, signup)
     assert (await create(api, other, {"q": "lin"})).status_code == 201
 
@@ -224,7 +204,7 @@ async def test_what_cannot_be_saved(api, session, signup):
 
     await refused({}, 422, "search_empty")
     await refused({"q": "   ", "sort": "price_asc"}, 422, "search_empty")
-    await refused({"governorate": "sfax"}, 422, "search_empty")  # a place alone is not a search
+    await refused({"governorate": "sfax"}, 422, "search_empty")
     await refused({"q": "robe 98 100 200"}, 422, "phone_number_not_allowed")
     await refused({"category": "nope"}, 422, "unknown_category")
     await refused({"q": "lin", "governorate": "atlantis"}, 422, "unknown_governorate")
@@ -235,7 +215,6 @@ async def test_what_cannot_be_saved(api, session, signup):
 
 
 async def test_a_forbidden_category_is_not_a_search(api, session, signup):
-    """The Marché sells nothing of the forbidden categories: there is nothing to follow there."""
     headers, _ = await buyer(session, signup)
     r = await create(api, headers, {"category": "weapons"})
     assert r.status_code == 422 and code(r) == "unknown_category"
@@ -245,10 +224,7 @@ async def test_the_place_is_kept_but_never_a_filter(api, session, signup, robe):
     headers, _ = await buyer(session, signup)
     s = (await create(api, headers, {"q": "lin", "governorate": "Sfax"})).json()
     assert s["query"]["governorate"] == "sfax"
-    assert s["last_count"] == 1  # delivery totals only: a product is never hidden by a place
-
-
-# ---------- reading: new results, private ----------
+    assert s["last_count"] == 1
 
 
 async def test_new_results_are_the_products_published_since_her_last_look(
@@ -262,10 +238,8 @@ async def test_new_results_are_the_products_published_since_her_last_look(
     await mk(session, shop, "Sac", tags=["cuir"])
     listed = (await api.get(SEARCHES, headers=headers)).json()["items"][0]
     assert (listed["last_count"], listed["new_results"]) == (3, 2)
-    # The stored count follows what the list showed (the page's other readers see the same).
     stored = await session.scalar(select(SavedSearch.last_count).where(SavedSearch.id == s["id"]))
     assert stored == 3
-    # Her last look moves: nothing is new any more.
     service = SavedSearchService(session)
     me = await session.get(User, uuid.UUID(str(user_id)))
     assert await service.mark_seen(me, [uuid.UUID(s["id"])]) == 1
@@ -288,9 +262,8 @@ async def test_mark_seen_all_or_some(session, signup, api, robe):
     assert await service.mark_seen(me, [uuid.UUID(a["id"])]) == 1
     seen = {str(r.id): r.last_seen_at for r in await rows(session, user_id)}
     assert seen[a["id"]] > old and seen[b["id"]] == old
-    assert await service.mark_seen(me) == 2  # none named: all of hers
+    assert await service.mark_seen(me) == 2
     assert all(r.last_seen_at > old for r in await rows(session, user_id))
-    # Another member's searches are never moved.
     other, _ = await buyer(session, signup)
     c = (await create(api, other, {"q": "lin"})).json()
     await session.execute(
@@ -302,7 +275,6 @@ async def test_mark_seen_all_or_some(session, signup, api, robe):
 
 
 async def test_the_look_before_creation_is_the_day_it_was_saved(session, signup, shop, robe):
-    """Without a look yet, new means published after the search was saved."""
     _, user_id = await buyer(session, signup)
     row = SavedSearch(user_id=uuid.UUID(str(user_id)), name="lin", query=dict(LIN))
     session.add(row)
@@ -311,7 +283,7 @@ async def test_the_look_before_creation_is_the_day_it_was_saved(session, signup,
     assert await count_results(session, row.query, row.created_at) == (1, 0)
     await published_at(session, robe, datetime.now(UTC) + timedelta(minutes=5))
     assert await count_results(session, row.query, row.created_at) == (1, 1)
-    assert await count_results(session, row.query) == (1, 0)  # no date: nothing is "new"
+    assert await count_results(session, row.query) == (1, 0)
 
 
 async def test_a_paused_or_removed_product_is_not_a_result(api, session, signup, shop, robe):
@@ -343,9 +315,6 @@ async def test_the_list_is_newest_first(api, session, signup, robe):
     ]
 
 
-# ---------- changing, deleting ----------
-
-
 async def test_a_search_is_renamed_switched_and_noted(api, session, signup, robe):
     headers, _ = await buyer(session, signup)
     s = (await create(api, headers, {"q": "robe lin"})).json()
@@ -355,17 +324,14 @@ async def test_a_search_is_renamed_switched_and_noted(api, session, signup, robe
     )
     assert r.status_code == 200, r.text
     assert (r.json()["name"], r.json()["note"]) == ("Pour Maya", "une robe longue")
-    assert r.json()["alert_new"] is True  # only what is sent changes
+    assert r.json()["alert_new"] is True
     r = await api.patch(url, json={"alert_new": False}, headers=headers)
     assert r.json()["alert_new"] is False and r.json()["name"] == "Pour Maya"
-    # null takes the name from the words again, and clears the note.
     r = await api.patch(url, json={"name": None, "note": None}, headers=headers)
     assert (r.json()["name"], r.json()["note"]) == ("robe lin", None)
     assert r.json()["alert_new"] is False
-    # A blank name is the same as none.
     r = await api.patch(url, json={"name": "   "}, headers=headers)
     assert r.json()["name"] == "robe lin"
-    # The query itself is not changed (a new search is saved instead).
     assert r.json()["query"]["q"] == "robe lin"
     r = await api.patch(url, json={"note": "x" * 201}, headers=headers)
     assert r.status_code == 422 and code(r) == "invalid_input"
@@ -380,17 +346,13 @@ async def test_a_deleted_search_is_kept_but_gone(api, session, signup, robe):
     assert (await api.delete(url, headers=headers)).status_code == 204
     assert (await api.get(SEARCHES, headers=headers)).json()["items"] == []
     row = await session.get(SavedSearch, uuid.UUID(s["id"]))
-    assert row is not None and row.removed_at is not None  # soft: the row stays
+    assert row is not None and row.removed_at is not None
     for r in (
         await api.delete(url, headers=headers),
         await api.patch(url, json={}, headers=headers),
     ):
         assert r.status_code == 404 and code(r) == "search_not_found"
-    # The same query can be saved again.
     assert (await create(api, headers, {"q": "lin"})).status_code == 201
-
-
-# ---------- the query as it is stored ----------
 
 
 async def test_clean_query_stores_every_key(session):

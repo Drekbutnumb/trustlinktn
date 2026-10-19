@@ -39,14 +39,12 @@ import {
   useWhen,
 } from "../kit";
 
-/** One community: its facts, its animateurs now and before, name one, take one off, archive. */
 export function CommunityPanel({
   community: c,
   onChanged,
   onBack,
 }: {
   community: Community;
-  /** The community changed (a row from the API), or its list needs reading again (no row). */
   onChanged: (row?: Community) => void;
   onBack: () => void;
 }) {

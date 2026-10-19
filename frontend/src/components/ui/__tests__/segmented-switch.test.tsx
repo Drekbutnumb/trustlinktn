@@ -89,7 +89,6 @@ describe("SegmentedSwitch", () => {
     );
     fireEvent.click(screen.getByRole("radio", { name: "Je suis une boutique" }));
     expect(onValueChange).toHaveBeenCalledWith("store");
-    // Parent did not update the prop: stays on buyer.
     expect(screen.getByRole("radio", { name: "Je suis acheteur" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -133,7 +132,6 @@ describe("SegmentedSwitch", () => {
   it("styles the labels like the phone drawing under md and the desktop one from md", () => {
     render(<SegmentedSwitch aria-label="Mode" options={options} defaultValue="buyer" />);
     for (const radio of screen.getAllByRole("radio")) {
-      // phone: 0 14px, 600 selected / 500 others; desktop: 0 16px, 700 for both
       expect(radio).toHaveClass("px-3.5", "md:px-4");
       expect(radio).toHaveClass(
         "font-medium",

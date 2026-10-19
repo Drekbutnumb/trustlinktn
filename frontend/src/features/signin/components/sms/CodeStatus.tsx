@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * The line under the code boxes: the hint ("Collez ou tapez le code…"), then what happened to
- * the code: checking (spinner), wrong ("Code incorrect · 4 essais restants"), locked ("Trop
- * d'essais : demandez un nouveau code"), expired, accepted. A new code can be asked for when
- * the old one is locked or expired ("Recevoir un nouveau code"). The status is a polite live
- * region; the button stays outside it.
- */
 import { useTranslations } from "next-intl";
 
 import { Icon, Spinner } from "@/components/ui";
@@ -22,19 +15,12 @@ export interface CodeStatusProps {
   codeState: CodeState;
   attemptsLeft: number;
   expired: boolean;
-  /** Text of the idle line (the "Code SMS" tab has one, "Mot de passe oublié" none). */
   hint: string | null;
   checkingLabel: string;
-  /** An error line is shown below: the idle hint steps aside. */
   hasError: boolean;
   onResend: () => void;
   sending: boolean;
-  /** A rate limit is running: the resend button waits. */
   waiting: boolean;
-  /**
-   * Seconds before a new code can be asked for. Given, the resend button is always there
-   * ("Nouveau code dans 0:42", then "Recevoir un nouveau code"), not only for a spent code.
-   */
   resendIn?: number;
 }
 
@@ -62,9 +48,7 @@ export function CodeStatus({
       className={
         visible
           ? "flex min-h-[22px] flex-wrap items-center justify-between gap-x-3 gap-y-2"
-          : // Nothing to say (no hint on this screen): out of the flow, so the boxes end the
-            // step as drawn, but still in the page so the live region announces what comes.
-            "absolute"
+          : "absolute"
       }
     >
       <div
@@ -133,7 +117,6 @@ function StatusText({
     case "wrong":
       return (
         <span
-          // A new attempt pops again.
           key={attemptsLeft}
           className={cn(styles.pop, "flex items-center gap-2 font-bold text-red-text")}
         >

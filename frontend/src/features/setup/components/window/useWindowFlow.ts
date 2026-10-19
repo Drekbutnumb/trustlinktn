@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * What the verification window does: every button calls the real API, then `refresh()` asks the
- * page for `GET /me/store` again and the new state comes back through the props. The hook keeps
- * only what the server cannot know: the action running now, its error, the picked screenshot,
- * the typed e-mail code, the short "Copié ✓" / "renvoyé ✓" flashes, the place picked for the code.
- * While the server reads the page (`checking`) it asks again every 3 s (api map 6.1).
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { toApiError, useReference, type ApiError } from "@/lib/api";
@@ -37,15 +30,12 @@ export type WindowAction = "check" | "shot" | "code" | "resend" | "renew";
 export interface WindowError {
   action: WindowAction | "pick";
   line: ErrorLine | "rate_limited";
-  /** `rate_limited`: when the action may run again (ms epoch), null = "plus tard". */
   retryUntil: number | null;
-  /** When the error came (the countdown never counts from an older clock). */
   at: number;
 }
 
 export interface PickedShot {
   file: File;
-  /** An object URL of the file, for the small picture. */
   url: string;
 }
 
@@ -58,13 +48,10 @@ export interface WindowFlow {
   copied: boolean;
   resent: boolean;
   shot: PickedShot | null;
-  /** 0..1 while the screenshot goes up. */
   progress: number;
-  /** Largest screenshot, in Mo (reference `evidence_max_image_mb`, else the drawing's 10). */
   maxMb: number;
   code: string;
   setCode: (code: string) => void;
-  /** The last code shown (a verified store's state no longer carries it). */
   lastCode: string | null;
   check: () => Promise<void>;
   pickShot: (file: File) => void;
@@ -98,19 +85,16 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
   const challengeId = verification.challenge_id;
   const view = viewOf(store, local);
 
-  // The last code seen: a verified store's answer has `code: null`, the seal still shows it.
   const [lastCode, setLastCode] = useState<string | null>(verification.code);
   if (verification.code && verification.code !== lastCode) setLastCode(verification.code);
 
   const maxMb = reference.data?.limits?.evidence_max_image_mb ?? SHOT_DEFAULT_MAX_MB;
 
-  // Latest refresh for the timers (the page may hand a new function on each render).
   const refreshRef = useRef(refresh);
   useEffect(() => {
     refreshRef.current = refresh;
   });
 
-  // Flash timers and the picked file's object URL are released when the window closes.
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const shotUrl = useRef<string | null>(null);
   useEffect(
@@ -126,7 +110,6 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
     timers.current.push(setTimeout(() => set(false), FLASH_MS));
   }, []);
 
-  /* ---- while the page is read: ask again until the answer is there ---- */
   const polling = verification.state === "checking";
   useEffect(() => {
     if (!polling) return;
@@ -136,9 +119,7 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
       timer = setTimeout(async () => {
         try {
           await refreshRef.current();
-        } catch {
-          // A missed answer is asked again at the next tick.
-        }
+        } catch {}
         if (alive) next();
       }, CHECK_POLL_MS);
     };
@@ -149,13 +130,7 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
     };
   }, [polling]);
 
-  /**
-   * Runs one action at a time (a second press, or the sixth digit plus "Confirmer", is ignored):
-   * clears the old error, keeps `busy`, turns a failure into a line (unless `onError` answers
-   * true: the failure is not one, e.g. an e-mail confirmed meanwhile).
-   */
   const running = useRef<WindowAction | null>(null);
-  // the action under way, so another one waits for it instead of being lost
   const current = useRef<Promise<void> | null>(null);
   const run = useCallback(
     async (
@@ -163,8 +138,6 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
       task: () => Promise<void>,
       onError?: (e: ApiError) => boolean | void,
     ) => {
-      // the same action twice (a double click) runs once; another action waits for the one under
-      // way (the six digits typed while "Renvoyer" still answers are confirmed after it, never lost)
       if (running.current === action) return;
       while (current.current) await current.current.catch(() => undefined);
       running.current = action;
@@ -197,13 +170,10 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
     [],
   );
 
-  /** The server moved on (expired, already with a moderator, already verified): show it. */
   const resync = useCallback(async () => {
     try {
       await refreshRef.current();
-    } catch {
-      // The error line already says what happened.
-    }
+    } catch {}
   }, []);
 
   const check = useCallback(async () => {
@@ -332,15 +302,12 @@ export function useWindowFlow(store: StoreSetup, refresh: () => Promise<StoreSet
     try {
       await navigator.clipboard.writeText(value);
       flash(setCopied);
-    } catch {
-      // No clipboard (an insecure origin): the code stays on screen to copy by hand.
-    }
+    } catch {}
   }, [verification.code, flash]);
 
   return {
     view,
     busy,
-    // `store_already_verified` is shown as a screen, never as a line.
     error: local.taken && error?.action === "renew" ? null : error,
     place,
     setPlace,

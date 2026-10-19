@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * "Votre boutique est vérifiée." (drawing `w.isDone`): the seal stamps itself, the store's badge
- * as it will show everywhere, the limits of a store born here, and what verification opens,
- * chip after chip.
- */
 import { useTranslations } from "next-intl";
 
 import { Icon } from "@/components/ui";
@@ -22,7 +17,6 @@ export interface DoneScreenProps {
   kind: WindowKind;
   name: string;
   details: DetailsDraft;
-  /** The order cap of a store born here (from the settings); `null`: no note. */
   limits: NativeLimits | null;
 }
 

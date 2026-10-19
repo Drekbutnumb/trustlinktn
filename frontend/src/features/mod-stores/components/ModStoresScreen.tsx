@@ -12,16 +12,10 @@ import { SnapshotsPart } from "./SnapshotsPart";
 import { TiersPart } from "./TiersPart";
 import { useLoad, useUrlParams } from "../kit/hooks";
 
-/**
- * "Modération › Boutiques" (no drawing: built like "Ma boutique" and Messages so it belongs): the
- * store ownership proofs to decide, the top tiers waiting for a moderator, the store pages the
- * automation opens now. The part and the opened case live in the URL (`?part=`, `?id=`).
- */
 export function ModStoresScreen() {
   const t = useTranslations("modStores");
   const url = useUrlParams();
   const part = partOf(url.get("part"));
-  // Both queues load once for the page: their counts sit on the part buttons.
   const ownership = useLoad("ownership", (signal) => listOwnership(signal));
   const tiers = useLoad("tiers", (signal) => listPendingTiers(signal));
   const subs = PARTS.map((id) => ({

@@ -10,7 +10,6 @@ import { useScan } from "../hooks/useScan";
 import type { ScanMode } from "../types";
 import { CORROBORATED, UNKNOWN_STORE, UNRESOLVED } from "./fixtures";
 
-// No network: `POST /lookup/store` and `GET /health` are set per test.
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return { ...actual, lookupStore: vi.fn(), checkHealth: vi.fn() };
@@ -79,13 +78,11 @@ describe("useScan: theatre + request", () => {
     expect(result.current.state.logs.map((l) => l.key)).toEqual(["recognized"]);
     expect(result.current.state.logs[0].values).toEqual({ platform: "tiktok" });
     expect(result.current.state.logs[0].t).toBe("00:00.5");
-    // The answer is already in (mocked): the view is available for the log lines.
     expect(result.current.view?.tier).toBe("corroborated");
 
     await advance(STEP_MS);
     expect(result.current.state.step).toBe(2);
     expect(result.current.state.logs.map((l) => l.key)).toEqual(["recognized", "identity"]);
-    // Only the former-names count: the API never returns linked numbers, so the log never states them.
     expect(result.current.state.logs[1].values).toEqual({ handles: 1 });
 
     await advance(STEP_MS);
@@ -154,7 +151,6 @@ describe("useScan: gates and unknown input (no API call)", () => {
     const { result } = setup("buyer");
     act(() => result.current.start({ input: "+216 22 123 456" }));
     expect(result.current.state.phase).toBe("phone-gate");
-    // The header shows `#xxxxx` for gates too (drawing: `#7f3k9` in every done state).
     expect(result.current.state.scanId).toMatch(/^[a-z2-9]{5}$/);
     expect(result.current.chrome).toMatchObject({
       brackets: "locked",
@@ -230,12 +226,10 @@ describe("useScan: errors", () => {
     expect(result.current.state.phase).toBe("scanning");
     await advance(STEP_MS);
     expect(result.current.state.error).toMatchObject({ kind: "unreachable", starting: true });
-    // Already known to be starting: `/health` is not asked again.
     expect(health).toHaveBeenCalledTimes(1);
   });
 
   it("backend down behind the Next rewrite (plain 500, no envelope) -> unreachable", async () => {
-    // What `parseErrorEnvelope(500, "Internal Server Error")` gives: see lib/api/errors.ts.
     lookup.mockRejectedValue(apiError(500, "network_error"));
     health.mockResolvedValue(DOWN);
     const { result } = setup();

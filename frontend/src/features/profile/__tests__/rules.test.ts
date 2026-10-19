@@ -37,7 +37,6 @@ describe("the buyer profile", () => {
   it("never shows the record to the public", () => {
     expect(showsRecord("public", true, true)).toBe(false);
     expect(showsRecord("me", true, false)).toBe(true);
-    // a store sees it only with the record the API gave for its confirmed order
     expect(showsRecord("store", false, false)).toBe(false);
     expect(showsRecord("store", false, true)).toBe(true);
   });
@@ -58,7 +57,7 @@ describe("the buyer profile", () => {
     expect(cleanNick("@Amira B.")).toBe("amirab.");
     expect(cleanNick("a".repeat(30))).toHaveLength(20);
     expect(nickProblem("am")).toBe("short");
-    expect(nickProblem("amira22123456")).toBe("digits"); // a phone number is never a nickname
+    expect(nickProblem("amira22123456")).toBe("digits");
     expect(nickProblem("amira_22")).toBeNull();
   });
 

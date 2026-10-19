@@ -26,7 +26,6 @@ import { PostCard } from "./PostCard";
 import { ActiveFilters, FilterSheet } from "./FeedFilters";
 import { CommunitiesRow, ForYouCard, ProposeCard, useSubjects } from "./SideParts";
 
-/** The composer's mode from a link: `?compose=store`, `?share_dispute=<case>` (null: none). */
 function linkOf(p: { compose?: string; share_dispute?: string }): ComposerLink | null {
   if (p.compose !== "store" && !p.share_dispute) return null;
   return {
@@ -42,22 +41,6 @@ interface Page {
   next: string | null;
 }
 
-/**
- * The Communautés tab (website home `?feed=community`: `CommunityView` + its right column, drawing
- * home-desktop "Communautés"), in one column: the title row (the assistant, the bell or a guest's
- * preferences), the website's Litiges / Communautés / Marché switch, the feed's tabs, what moved
- * for the reader, her communities then some to discover (one row), the open community, the feed's
- * title with "Filtrer" (the communities as chips and the week's subjects, in a sheet; what is on
- * shows as chips), then the posts (pull to refresh, more on reaching the end). "Poser une question"
- * stays at the bottom and opens the composer sheet. Sorting is the feed's own: never paid, never a
- * ranking.
- *
- * Links in: `/communities?community=<slug>` (a search result, a proposal, a notice), `?subject=<key>`,
- * `?share=<product id>` (the product to share in a post, as from "Ma boutique" or the Marché),
- * `?compose=store` (a verified store writes as its store: "Publier depuis votre page", the set-up's
- * first post) and `?share_dispute=<case>` ("Dans une communauté" on a dispute): the composer opens
- * with it, in that mode.
- */
 export function CommunitiesScreen() {
   const t = useTranslations("home.community");
   const tc = useTranslations("home.composer");
@@ -90,8 +73,6 @@ export function CommunitiesScreen() {
   const [now, setNow] = useState(() => new Date());
   const [filtering, setFiltering] = useState(false);
   const list = useRef<FlatList<Post>>(null);
-  // the guide "Premiers pas" lights the first post up (or the empty feed); the list scrolls to it,
-  // just under its head
   const headerH = useRef(0);
   const anchor = useGuideAnchor("communities", {
     reveal: () =>
@@ -101,7 +82,6 @@ export function CommunitiesScreen() {
       }),
   });
 
-  // links in (a shared product, a mode, a dispute, a community, a subject) while the tab is open
   const [linked, setLinked] = useState(params);
   if (
     params.share !== linked.share ||
@@ -185,13 +165,11 @@ export function CommunitiesScreen() {
     setCommunity((prev) => (slug !== null && prev === slug ? null : slug));
     list.current?.scrollToOffset({ offset: 0, animated: !theme.reducedMotion });
   };
-  /** "Ouvrir #…" (a decided proposal): that community, never a toggle. */
   const openCommunity = (slug: string) => {
     setCommunity(slug);
     list.current?.scrollToOffset({ offset: 0, animated: !theme.reducedMotion });
   };
 
-  // the week's subjects (in "Filtrer") and what is on, shown under the feed's title
   const subjects = useSubjects(community, refreshKey);
   const subjectLabel = subjects.find((s) => s.key === subject)?.label ?? subject;
   const filtersOn = [

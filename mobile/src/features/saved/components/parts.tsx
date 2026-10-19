@@ -1,9 +1,3 @@
-/**
- * The small pieces of the saved page (drawing saved-desktop), on the phone: the kind's bookmark
- * ribbon, the price on the photo, the two price bars, the news chips, the kind tabs, the strip
- * "Depuis votre dernière visite", the lists with their photo stacks and the grid / list switch.
- * The product photo, the search field and the header come from the kit and the brand pieces.
- */
 import { useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -26,9 +20,6 @@ import {
   type Since,
 } from "../logic";
 
-/* ---------------------------------------------------------------- ribbon */
-
-/** The kind's bookmark ribbon in the card's top corner (the website's clip-path, drawn). */
 export function Ribbon({ color }: { color: keyof ThemeColors }) {
   const t = useTheme();
   return (
@@ -40,13 +31,11 @@ export function Ribbon({ color }: { color: keyof ThemeColors }) {
   );
 }
 
-/** The kind's mono label with its icon, in the kind's colour ("PRODUIT", "LITIGE"...). */
 export function KindKicker({
   icon,
   color,
   label,
 }: {
-  /** None when a tile beside it already shows the kind's icon. */
   icon?: IconName;
   color: keyof ThemeColors;
   label: string;
@@ -61,12 +50,6 @@ export function KindKicker({
   );
 }
 
-/* ---------------------------------------------------------------- price */
-
-/**
- * The saved page's price on the photo (the website's saved card, drawing saved-desktop): paper with
- * an arrow end at the photo's edge. Not the brand PriceTag: the saved page draws its own.
- */
 export function PhotoPrice({ price }: { price: string | number }) {
   const t = useTheme();
   const tDt = useTranslations("saved");
@@ -100,7 +83,6 @@ export function PhotoPrice({ price }: { price: string | number }) {
   );
 }
 
-/** Her price when she saved it against today's: two bars, the change, "depuis que vous avez enregistré". */
 export function PriceBars({ bars, compact = false }: { bars: Bars; compact?: boolean }) {
   const t = useTheme();
   const tr = useTranslations("saved");
@@ -138,15 +120,12 @@ export function PriceBars({ bars, compact = false }: { bars: Bars; compact?: boo
   );
 }
 
-/* ---------------------------------------------------------------- chips */
-
 const NEWS_TONE: Record<NewsTone, keyof ThemeColors> = {
   green: "green",
   blue: "blue",
   muted: "muted",
 };
 
-/** What moved on a saved thing, one chip a fact. */
 export function NewsChips({ news }: { news: { tone: NewsTone; text: string }[] }) {
   if (!news.length) return null;
   return (
@@ -158,10 +137,6 @@ export function NewsChips({ news }: { news: { tone: NewsTone; text: string }[] }
   );
 }
 
-/**
- * An alert on a card, underlined when on (the website's tool button): a product's price alert
- * ("🔔 prix"), a saved search's "Alerte nouveautés".
- */
 export function AlertToggle({
   on,
   onPress,
@@ -172,7 +147,6 @@ export function AlertToggle({
   on: boolean;
   onPress: () => void;
   label: string;
-  /** Its spoken name (a product's: "Me prévenir si le prix baisse"). */
   a11y?: string;
   testID?: string;
 }) {
@@ -211,9 +185,6 @@ export function AlertToggle({
   );
 }
 
-/* ---------------------------------------------------------------- since the last visit */
-
-/** "Depuis votre dernière visite": what moved, and taking off what is no longer for sale. */
 export function SinceStrip({
   since,
   onRemoveGone,
@@ -241,7 +212,6 @@ export function SinceStrip({
         backgroundColor: t.colors.panel,
       }}
     >
-      {/* the dashed bar of the drawing (".sp-since::before") */}
       <View
         pointerEvents="none"
         style={{
@@ -319,9 +289,6 @@ export function SinceStrip({
   );
 }
 
-/* ---------------------------------------------------------------- kind tabs */
-
-/** The kinds of saved things, each with its count, underlined when chosen (the website's tabs). */
 export function KindTabs({
   value,
   counts,
@@ -404,8 +371,6 @@ export function KindTabs({
   );
 }
 
-/* ---------------------------------------------------------------- lists */
-
 export interface ListChip {
   id: string | null;
   name: string;
@@ -413,10 +378,6 @@ export interface ListChip {
   swatches: { seed: string; url: string | null; category: string | null }[];
 }
 
-/**
- * "Vos listes": "Tout" and her lists, each with its first products' photos; "+ Nouvelle liste".
- * A list is managed (renamed, deleted) by a long press, or the "…" next to the list chosen.
- */
 export function ListsRow({
   chips,
   value,
@@ -532,7 +493,6 @@ export function ListsRow({
   );
 }
 
-/** Up to three product photos stacked (or one empty block), like the website's list rows. */
 function Swatches({ items }: { items: ListChip["swatches"] }) {
   const t = useTheme();
   const ring = { borderWidth: 2, borderColor: t.colors.bg, borderRadius: t.radii.xs } as const;
@@ -577,9 +537,6 @@ function Swatches({ items }: { items: ListChip["swatches"] }) {
   );
 }
 
-/* ---------------------------------------------------------------- search, layout */
-
-/** "Grille" or one per line, remembered on this phone. */
 export function LayoutSwitch({
   value,
   onChange,
@@ -616,7 +573,6 @@ export function LayoutSwitch({
               if (!on) tick();
               onChange(l);
             }}
-            // 44 wide; 38 tall inside the group's 3 px padding, which the hit slop covers (44)
             hitSlop={{ top: 3, bottom: 3 }}
             style={{
               width: 44,

@@ -1,8 +1,3 @@
-/**
- * Small pieces the store page's tabs share (the website's tabs/parts.tsx, on the phone): "Voir
- * plus" under a list, the "tenu par TrustLinkTN" lock chip, public text with its masked parts, a
- * question of the FAQ, and a small segmented switch with icons.
- */
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -13,7 +8,6 @@ import { useTheme, type ThemeColors } from "@/theme";
 
 import { maskedIn } from "../../logic";
 
-/** "Voir plus" under a list: the next page (a failed one leaves the button for another try). */
 export function More({
   pagination,
   testID,
@@ -35,7 +29,6 @@ export function More({
   );
 }
 
-/** "tenu par TrustLinkTN": the lock chip of what the store cannot change. */
 export function KeptBy() {
   const t = useTranslations("store.facts");
   const theme = useTheme();
@@ -60,10 +53,6 @@ export function KeptBy() {
   );
 }
 
-/**
- * Public text with its masked parts (`{text, masks}`): plain parts as text, each masked part a bar
- * nobody sees through, read aloud as what it was ("Numéro masqué"). Nothing when it is empty.
- */
 export function Masked({
   text,
   size = 14,
@@ -107,7 +96,6 @@ export function Masked({
   );
 }
 
-/** One question and its answer, opened by a tap (the website's `<details>`). */
 export function FaqRow({
   q,
   a,
@@ -151,10 +139,6 @@ export function FaqRow({
   );
 }
 
-/**
- * A small segmented switch (drawing `.sp-seg`): each option an icon, the chosen one with its
- * words too (as on the website), or words only. 44 px to tap.
- */
 export function Seg<T extends string>({
   options,
   value,
@@ -219,7 +203,6 @@ export function Seg<T extends string>({
   );
 }
 
-/** A row of the Infos tab and the cards: an icon, then what it says. */
 export function IconLine({
   icon,
   children,

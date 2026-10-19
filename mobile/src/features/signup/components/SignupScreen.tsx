@@ -1,15 +1,3 @@
-/**
- * The sign-up on the phone (website features/signup, drawing signup-desktop.dc.html): one screen
- * per part with a progress bar, in the website's order and words:
- *
- *   Votre numéro -> Le code reçu par SMS -> Votre profil (4 pages) -> the ending
- *
- * Top: back (a step back, never a lost account: back from the profile's first page is the
- * website's "Modifier" the number), the progress bar and "étape n / 3". Then the website's red
- * eyebrow and headline, the open step as a paper card, the steps ahead as dashed strips, and the
- * dev-only demo help. The main action of each screen sits in the footer, above the keyboard.
- * The website's live monitor (the right column, desktop only) has no phone version.
- */
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
@@ -61,12 +49,10 @@ function SignupLayout() {
   const total = STACK_STEPS.length;
   const meta = number ? t("stepOf", { n: number, total }) : t("finished");
 
-  // A new screen opens at its top.
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [screen]);
 
-  /** One step back; `false` when the sign-up itself should close. */
   const stepBack = useCallback((): boolean => {
     switch (state.step) {
       case "phone":
@@ -90,7 +76,6 @@ function SignupLayout() {
     else router.replace(ROUTES.home as Href);
   }, [stepBack]);
 
-  // Android's back button and gesture: a step back first.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", stepBack);
     return () => sub.remove();
@@ -120,11 +105,9 @@ function SignupLayout() {
         <Text face="mono" size={12} weight={600} tone="faint" testID="signup-meta">
           {meta}
         </Text>
-        {/* the website's language pill and light / dark switch on the sign-up page */}
         <PreferencesButton testID="signup-prefs" />
       </View>
 
-      {/* "padding" on Android too: with edge-to-edge the window no longer resizes for the keyboard */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView
           ref={scrollRef}
@@ -171,7 +154,6 @@ function footerOf(screen: ScreenId): ReactNode {
     case "phone":
       return <PhoneFooter />;
     case "code":
-      // The code goes by itself at its 6th digit: no button to press.
       return null;
     case "done":
       return <EndingFooter />;
@@ -180,7 +162,6 @@ function footerOf(screen: ScreenId): ReactNode {
   }
 }
 
-/** The red eyebrow and the headline of the current step (website step stack). */
 function Headline() {
   const th = useTheme();
   const t = useTranslations("signup.stack");
@@ -230,7 +211,6 @@ function Headline() {
   );
 }
 
-/** The open step as the website's "paper" card: number dot, title, page, body. */
 function StepCard({ screen, codeRef }: { screen: ScreenId; codeRef: RefObject<TextInput | null> }) {
   const th = useTheme();
   const t = useTranslations("signup.stack");
@@ -298,7 +278,6 @@ function StepCard({ screen, codeRef }: { screen: ScreenId; codeRef: RefObject<Te
   );
 }
 
-/** The steps still ahead, as the website's dashed strips (phone and code screens). */
 function Ahead({ screen }: { screen: ScreenId }) {
   const t = useTranslations("signup.stack");
   if (screen !== "phone" && screen !== "code") return null;
@@ -317,7 +296,6 @@ function Ahead({ screen }: { screen: ScreenId }) {
   );
 }
 
-/** Once the account exists: the three steps, folded into their green strips. */
 function Recap() {
   const t = useTranslations("signup.stack");
   const { state } = useSignupFlow();
@@ -342,7 +320,6 @@ function Recap() {
   );
 }
 
-/** A new screen comes in softly (fade and rise), unless the reader asked for less motion. */
 function StepTransition({ id, children }: { id: string; children: ReactNode }) {
   const th = useTheme();
   const progress = useState(() => new Animated.Value(1))[0];

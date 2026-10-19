@@ -1,24 +1,3 @@
-"""Placing an order on the Marché (build map ORD-2).
-
-One order = one store. The buyer picks the products with their complete options, how to get the
-parcel (a mode the store offers: a carrier, the store's own delivery, or pickup), where, and ticks
-two boxes: the store may see the confirmed number, the name and the address for this order only,
-and the buyer will be reachable on the delivery day. Nothing is paid here: the total (lines + the
-delivery fee) is given to the courier, or paid at pickup.
-
-What happens, in one transaction: every check first (the store and its products are on the Marché,
-the options are complete, the mode and the governorate fit, the account's limits), then the stock of
-each cell is taken (`log_stock_crossing`), the order, its lines and its first event are written, the
-basket lines it used leave the basket, and the store's owner is told (`order.placed`). A store
-that turned on its rule `auto_confirm_in_stock` has the order confirmed at once, as if it clicked
-(`store_today/rules.py`).
-
-Limits (409 `first_order_pending`, `reason` says which): an account with no finished order has one
-open order; two returned / refused / not picked up orders without a contest since the last received
-one put it back to one open order at a time. A store born here has its own open-orders limit
-(`409 new_store_order_limit`, services/native_store.py).
-"""
-
 import json
 import secrets
 import uuid
@@ -64,7 +43,7 @@ from app.services.ownership import OwnershipService
 from app.services.store_settings.common import ensure_store_takes_orders
 from app.services.store_today.rules import auto_confirm_if_wanted
 
-ADDRESS_MIN = 5  # characters: "12 rue X" is the shortest an address can be
+ADDRESS_MIN = 5
 
 
 class ConsentRequiredError(ValidationFailedError):
@@ -76,9 +55,6 @@ class ConsentRequiredError(ValidationFailedError):
 
 
 class FirstOrderPendingError(ConflictError):
-    """409: the account has reached its limit of open orders. `reason`: `first_order` (no finished
-    order yet) or `missed_deliveries`; `order` is the open order to finish first."""
-
     code = "first_order_pending"
 
     def __init__(self, reason: str, order: Order | None):
@@ -90,8 +66,6 @@ class FirstOrderPendingError(ConflictError):
 
 
 class DeliveryFieldError(ValidationFailedError):
-    """422: something of the delivery choice is missing or wrong (`field` says what)."""
-
     def __init__(self, code: str, message: str, field: str):
         super().__init__(message, code)
         self.extra = {"field": field}
@@ -129,7 +103,6 @@ class DeliveryChoice:
 
 
 def _text(value: str | None) -> str | None:
-    """Trimmed, inner spaces collapsed, no NUL; None when empty."""
     cleaned = " ".join((value or "").replace(chr(0), "").split())
     return cleaned or None
 
@@ -151,34 +124,26 @@ class CheckoutService:
         commitment: bool,
         basket_line_ids: list[uuid.UUID] | None = None,
     ) -> Order:
-        """Places the order (the caller commits): see the module's notes. Errors: `422
-        consent_required`, `404 store_not_found` / `product_not_found`, `403 own_store`, `422
-        one_store_per_order`, `invalid_options`, `options_missing`, `unknown_mode`,
-        `mode_not_offered`, `unknown_governorate`, `not_delivered`, `governorate_required`,
-        `address_required`, `city_required`, `recipient_required`, `phone2_invalid`, `409
-        out_of_stock` / `quantity_exceeds_stock`, `409 first_order_pending`, `409
-        new_store_order_limit`, `409 store_paused` / `409 store_closed`."""
         if not consent:
             raise ConsentRequiredError("consent")
         if not commitment:
             raise ConsentRequiredError("commitment")
-        # one order at a time per account: the limits below can't both pass for two requests
         await self.s.execute(select(User.id).where(User.id == user.id).with_for_update())
         store = await self.s.get(Profile, store_profile_id)
         if store is None:
             raise NotFoundError("store not found", code="store_not_found")
         if await owns_store(self.s, user, store.id):
             raise ForbiddenError("this is your own store", code="own_store")
-        await ensure_store_takes_orders(self.s, store.id)  # 409 store_paused / store_closed
+        await ensure_store_takes_orders(self.s, store.id)
 
         products = await self._products(store.id, lines)
         choice = await self._delivery(store.id, list(products.values()), delivery)
         limit = await order_limit(self.s, user)
         if limit.blocked:
             raise FirstOrderPendingError(limit.reason or "", limit.open_orders[0])
-        await check_order_limit(self.s, store.id)  # a store born here: its open orders
+        await check_order_limit(self.s, store.id)
 
-        picked = await self._cells(products, lines)  # options complete and real, locked, in stock
+        picked = await self._cells(products, lines)
         now = datetime.now(UTC)
         vocab = await self.cards.vocabulary()
         subtotal = Decimal("0.000")
@@ -222,7 +187,7 @@ class CheckoutService:
             buyer_identifier_id=user.phone_identifier_id,
             buyer_user_id=user.id,
             status="pending_confirmation",
-            buyer_confirmed_at=now,  # the buyer placed it: nothing left to confirm on their side
+            buyer_confirmed_at=now,
             items=items,
             total=(subtotal + choice.fee).quantize(CENT),
             payment_method="cod",
@@ -263,17 +228,13 @@ class CheckoutService:
         )
         await notify_user(self.s, seller_id, "order.placed", {"order_id": str(order.id)})
         await self.s.flush()
-        await auto_confirm_if_wanted(self.s, order, seller_id)  # the store's own rule, if on
+        await auto_confirm_if_wanted(self.s, order, seller_id)
         await self.s.refresh(order)
         return order
-
-    # ---------- checks ----------
 
     async def _products(
         self, store_id: uuid.UUID, lines: list[LineRequest]
     ) -> dict[uuid.UUID, Product]:
-        """The products, all on the Marché now and all of this store (`404 product_not_found`,
-        `422 one_store_per_order`)."""
         products: dict[uuid.UUID, Product] = {}
         for product_id in dict.fromkeys(line.product_id for line in lines):
             product = await get_public_product(self.s, product_id)
@@ -287,9 +248,6 @@ class CheckoutService:
     async def _cells(
         self, products: dict[uuid.UUID, Product], lines: list[LineRequest]
     ) -> list[tuple[Product, ProductVariant, dict[str, str], int]]:
-        """(product, cell, options, quantity) of each line, the same product with the same options
-        asked twice being one line. The cells are locked (in a fixed order, so two orders can't
-        wait on each other); the options are complete and real, the stock is enough."""
         rows = list(
             await self.s.scalars(
                 select(ProductVariant)
@@ -305,7 +263,7 @@ class CheckoutService:
         by_product: dict[uuid.UUID, list[ProductVariant]] = defaultdict(list)
         for v in rows:
             by_product[v.product_id].append(v)
-        asked: dict[tuple[uuid.UUID, str], list] = {}  # (product, options) -> [cell, options, qty]
+        asked: dict[tuple[uuid.UUID, str], list] = {}
         for line in lines:
             product, variants = products[line.product_id], by_product[line.product_id]
             options = clean_options(product, line.options)
@@ -335,8 +293,6 @@ class CheckoutService:
     async def _delivery(
         self, store_id: uuid.UUID, products: list[Product], d: DeliveryRequest
     ) -> DeliveryChoice:
-        """How the order reaches the buyer: the mode is one the store offers, a delivered mode
-        needs a served governorate, a city, an address and a name; a pickup needs none of them."""
         mode = d.mode.strip().lower()
         if await self.s.get(DeliveryMode, mode) is None:
             raise DeliveryFieldError("unknown_mode", f"unknown delivery mode: {d.mode}", "mode")
@@ -354,7 +310,7 @@ class CheckoutService:
             )
         city, address, recipient = _text(d.city), _text(d.address), _text(d.recipient)
         if mode == PICKUP:
-            address = None  # nothing to deliver: the buyer comes to the shop
+            address = None
         else:
             if governorate is None:
                 raise DeliveryFieldError(
@@ -383,7 +339,7 @@ class CheckoutService:
                 ) from exc
         note = _text(d.note)
         if note:
-            await ensure_allowed(self.s, delivery_note=note)  # the usual guard
+            await ensure_allowed(self.s, delivery_note=note)
         return DeliveryChoice(
             mode=mode,
             governorate=governorate,
@@ -397,7 +353,6 @@ class CheckoutService:
         )
 
     async def _take_stock(self, taken: list[tuple[Product, ProductVariant, int]]) -> None:
-        """Each cell loses what was ordered; a cell that reaches 0 logs `sold_out`."""
         for product, variant, quantity in taken:
             old = variant.stock
             variant.stock = old - quantity

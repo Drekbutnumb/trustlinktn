@@ -1,11 +1,3 @@
-/**
- * The guide's host on the phone, against a fake server (`GET/PUT /me/guide`): the welcome opens by
- * itself on a first visit (never on the ordering screen, never when the server says no), "Plus
- * tard" and "Ne plus afficher" are told to the server, "Commencer" opens the first step's screen
- * and lights its part, "Suivant" moves to the next screen (and says so), "Quitter" asks first;
- * the Profil hub's entry opens the welcome, then "Pour aller plus loin" once the essentials are
- * done; a store gets its own steps.
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -34,7 +26,6 @@ jest.mock("expo-router", () => ({
 
 jest.mock("@/lib/storage", () => ({
   KEYS: { locale: "tl_locale", theme: "tl_theme", reducedMotion: "tl_reduced_motion" },
-  // reduced motion: the windows and the card arrive at once
   getItem: (key: string) => (key === "tl_locale" ? "fr" : key === "tl_reduced_motion" ? "1" : null),
   setItem: () => undefined,
   removeItem: () => undefined,
@@ -86,7 +77,6 @@ function app(children: ReactNode, user: Partial<AuthUser> = {}) {
   );
 }
 
-/** A screen part the guide lights up, with a size. */
 function Part({ name }: { name: string }) {
   const anchor = useGuideAnchor(name);
   return (
@@ -114,7 +104,6 @@ async function sized(testID: string) {
   });
 }
 
-/** The overlay gets the screen's size (the card is drawn once it is known). */
 async function sizeTour() {
   await fireEvent(screen.getByTestId("guide-tour"), "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 812 } },
@@ -231,10 +220,8 @@ describe("the steps", () => {
     expect(screen.getByText("Ouverture de la page…")).toBeTruthy();
     expect(screen.getByText("L'essentiel · 1 / 6")).toBeTruthy();
     expect(screen.getByTestId("guide-title").props.children).toBe("Vérifier avant de payer");
-    // no "Retour" on the first step
     expect(screen.queryByTestId("guide-back")).toBeNull();
 
-    // the screen opened
     mockPath.current = "/check";
     await view.rerender(
       app(

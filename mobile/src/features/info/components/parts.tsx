@@ -1,9 +1,3 @@
-/**
- * One fact page on the phone (website `info/components/parts.tsx`): the title, the lead, the line
- * saying it is a demo, "Sur cette page" as a row of chips that scroll to each section, the section
- * cards, then "Les autres pages" and the drawings' footer line (the website's right column, under
- * the page here).
- */
 import { router, type Href } from "expo-router";
 import { createContext, useCallback, useContext, useRef, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -16,7 +10,6 @@ import { useTheme } from "@/theme";
 import { INFO_PAGES, type InfoPageId } from "../data";
 import { factHref, FactLinks } from "./FactLinks";
 
-/** Where each section sits in the page's scroll (its `y`), for "Sur cette page". */
 const Positions = createContext<((id: string, y: number) => void) | null>(null);
 
 export function InfoPage({
@@ -29,7 +22,6 @@ export function InfoPage({
   page: InfoPageId;
   title: string;
   lead: string;
-  /** The page's sections (`id` + label), for "Sur cette page". */
   sections?: readonly { id: string; label: string }[];
   children: ReactNode;
 }) {
@@ -110,7 +102,6 @@ export function InfoPage({
   );
 }
 
-/** "Les autres pages" and the footer line, as the website's right column ends. */
 function OtherPages({ page }: { page: InfoPageId }) {
   const t = useTranslations("info");
   const theme = useTheme();
@@ -134,7 +125,6 @@ function OtherPages({ page }: { page: InfoPageId }) {
   );
 }
 
-/** A section card: its kicker, its title, then its facts; it tells the page where it is. */
 export function InfoSection({
   id,
   kicker,
@@ -170,7 +160,6 @@ export function InfoSection({
   );
 }
 
-/** Facts, one per line, each with its small mark. */
 export function FactList({
   items,
   icon = "check",
@@ -194,7 +183,6 @@ export function FactList({
   );
 }
 
-/** A plain text link ("Déposer une réclamation ›"), 44 px to the finger. */
 export function TextLink({
   label,
   onPress,

@@ -1,7 +1,3 @@
-"""The Marché's search (CAT-7): words become filters, a word finds the products that carry it as a
-hashtag (any spelling, never a part of another word), the stores that carry it as a shop hashtag,
-and a photo finds the same photo in the image index."""
-
 import io
 import uuid
 from decimal import Decimal
@@ -27,8 +23,6 @@ from tests.db.market_world import (
     relax_limits,
 )
 from tests.images import make_image
-
-# ---------- reading the words (pure) ----------
 
 
 def vocab() -> Vocab:
@@ -85,7 +79,7 @@ def test_a_range_a_budget_and_a_decimal_price():
     u = parse_query("entre 50 et 100", vocab()).understood
     assert (u.price_min, u.price_max) == (Decimal("50"), Decimal("100"))
     u = parse_query("entre 100 et 50", vocab()).understood
-    assert (u.price_min, u.price_max) == (Decimal("50"), Decimal("100"))  # the other way round
+    assert (u.price_min, u.price_max) == (Decimal("50"), Decimal("100"))
     u = parse_query("robe 80 dt", vocab()).understood
     assert u.price_max == Decimal("80") and u.words == ["robe"]
     assert parse_query("moins de 99,5", vocab()).understood.price_max == Decimal("99.5")
@@ -97,7 +91,6 @@ def test_sizes_after_a_marker_or_bare_when_unambiguous():
     assert parse_query("size XL", vocab()).understood.size == "xl"
     u = parse_query("robe xl", vocab()).understood
     assert u.size == "xl" and u.words == ["robe"]
-    # A lone "m" is no size without its marker (it could be anything).
     u = parse_query("vitamine m", vocab()).understood
     assert u.size is None and u.words == ["vitamine", "m"]
 
@@ -107,24 +100,22 @@ def test_colours_and_categories_in_derja_and_arabic():
         parsed = parse_query(q, vocab())
         assert parsed.understood.colour == "red", q
         assert parsed.understood.words == ["robe"]
-        assert any(w.colour == "red" for w in parsed.words)  # the colour word stays a word too
-    assert (
-        parse_query("robe bleu marine", vocab()).understood.colour == "navy"
-    )  # two words, one name
+        assert any(w.colour == "red" for w in parsed.words)
+    assert parse_query("robe bleu marine", vocab()).understood.colour == "navy"
     u = parse_query("beauté", vocab()).understood
     assert u.category == "beauty" and u.words == []
 
 
 def test_every_other_word_gets_its_hashtag_key():
     parsed = parse_query("kattan كتان lin lina", vocab())
-    assert [w.key for w in parsed.words] == ["lin", "lin", "lin", "lina"]  # spellings meet
+    assert [w.key for w in parsed.words] == ["lin", "lin", "lin", "lina"]
     assert parsed.understood.words == ["kattan", "كتان", "lin", "lina"]
 
 
 def test_the_whole_sentence_at_once():
     u = parse_query("robe en lin beige taille m moins de 100 dt", vocab()).understood
     assert u.price_max == Decimal("100") and u.size == "m" and u.colour == "beige"
-    assert u.words == ["robe", "lin"]  # stop words are dropped, "beige" is the colour
+    assert u.words == ["robe", "lin"]
 
 
 def test_elisions_stop_words_and_limits():
@@ -132,9 +123,6 @@ def test_elisions_stop_words_and_limits():
     assert u.words == ["robe", "été"]
     assert parse_query("   ", vocab()).words == []
     assert len(parse_query(" ".join(f"mot{i}" for i in range(30)), vocab()).words) == 8
-
-
-# ---------- searching ----------
 
 
 @pytest.fixture(autouse=True)
@@ -220,10 +208,8 @@ async def search(api, q, headers=None, **params):
 
 async def test_a_word_finds_the_products_that_carry_it_as_a_hashtag(api, market):
     out = await search(api, "lin")
-    # The hashtag, and a word of the description: both. Never "Maison Lina" (another word).
     assert sorted(names(out["products"])) == ["Chemise blanche", "Robe lin beige"]
     assert out["understood"]["hashtags"] == ["lin"] and out["understood"]["words"] == ["lin"]
-    # Any spelling of the hashtag gives the same results.
     for spelling in ("kattan", "كتان", "LIN", "#lin"):
         assert sorted(names((await search(api, spelling))["products"])) == [
             "Chemise blanche",
@@ -234,7 +220,7 @@ async def test_a_word_finds_the_products_that_carry_it_as_a_hashtag(api, market)
 
 async def test_the_search_says_which_stores_carry_the_word_as_a_shop_hashtag(api, market):
     out = await search(api, "lin")
-    assert [s["name"] for s in out["stores"]] == ["Chic Store", "Dar Rayhana"]  # kattan = lin
+    assert [s["name"] for s in out["stores"]] == ["Chic Store", "Dar Rayhana"]
     assert out["stores"][0]["slug"] == "chic-store"
     assert set(out["stores"][0]) == {"profile_id", "name", "slug"}
     assert [s["name"] for s in (await search(api, "linalia"))["stores"]] == ["Maison Lina"]
@@ -274,9 +260,9 @@ async def test_words_become_filters(api, market):
     assert out["understood"]["price_max"] == "70.000"
     out = await search(api, "chemise taille m")
     assert names(out["products"]) == ["Chemise blanche"] and out["understood"]["size"] == "m"
-    assert (await search(api, "chemise taille xl"))["products"]["items"] == []  # XL is sold out
+    assert (await search(api, "chemise taille xl"))["products"]["items"] == []
     out = await search(api, "sac chameau")
-    assert out["products"]["items"] == []  # "chameau" is no colour and no word of any product
+    assert out["products"]["items"] == []
     out = await search(api, "sac camel")
     assert names(out["products"]) == ["Sac paille"] and out["understood"]["colour"] == "camel"
     out = await search(api, "plus de 200")
@@ -287,13 +273,12 @@ async def test_a_category_word_matches_the_category_or_the_word(api, market):
     out = await search(api, "beauté")
     assert out["understood"]["category"] == "beauty"
     assert names(out["products"]) == ["Eau de rose"]
-    # "parfum" is a hashtag (Arabizi 3otr too), not a category word.
     assert names((await search(api, "3otr"))["products"]) == ["Eau de rose"]
 
 
 async def test_filters_beside_the_words_win(api, market):
     out = await search(api, "robe plus de 10", category="fashion", price_max="80")
-    assert out["products"]["items"] == []  # 89 > 80: the explicit ceiling holds
+    assert out["products"]["items"] == []
     out = await search(api, "robe", category="fashion", price_max="100")
     assert names(out["products"]) == ["Robe lin beige"]
 
@@ -318,17 +303,14 @@ async def test_results_are_in_pages_and_never_ranked(api, session, market):
             break
     assert len(seen) == len(set(seen)) == 7
     by_price = names((await search(api, "lin", sort="price_asc"))["products"])
-    assert by_price[-1] == "Robe lin beige"  # 89, the most expensive of the seven
+    assert by_price[-1] == "Robe lin beige"
 
 
 async def test_the_search_shows_the_delivery_of_the_readers_governorate(api, market):
     out = await search(api, "robe", governorate="sfax")
     assert out["products"]["items"][0]["delivery"]["total"] == "96.000"
     r = await api.get(f"{API}/market/search", params={"q": ""})
-    assert r.status_code == 422  # a search needs words
-
-
-# ---------- by photo ----------
+    assert r.status_code == 422
 
 
 async def upload(api, headers, data: bytes) -> str:
@@ -351,7 +333,6 @@ async def test_a_photo_finds_the_same_photo_in_the_index(api, session, signup, m
     chic, _, _ = market
     robe = await session.scalar(select(Product).where(Product.name == "Robe lin beige"))
     photo = make_image(seed=11)
-    # The store's catalogue put this photo on the product and in the image index.
     stored = await upload(api, chic.headers, photo)
     media = await session.get(Media, uuid.UUID(stored), populate_existing=True)
     image = Image(
@@ -368,7 +349,7 @@ async def test_a_photo_finds_the_same_photo_in_the_index(api, session, signup, m
     await session.commit()
 
     headers, _ = await buyer(session, signup)
-    mine = await upload(api, headers, photo)  # the same picture
+    mine = await upload(api, headers, photo)
     r = await api.post(f"{API}/market/search/photo", json={"media_id": mine}, headers=headers)
     assert r.status_code == 200, r.text
     items = r.json()["items"]
@@ -376,7 +357,6 @@ async def test_a_photo_finds_the_same_photo_in_the_index(api, session, signup, m
     assert items[0]["match"] == "identical"
     assert items[0]["product"]["store"]["name"] == "Chic Store"
 
-    # The same photo resized and recompressed is the same photo, not the same file.
     small = PILImage.open(io.BytesIO(photo)).resize((160, 120))
     buf = io.BytesIO()
     small.save(buf, format="JPEG", quality=60)
@@ -386,14 +366,12 @@ async def test_a_photo_finds_the_same_photo_in_the_index(api, session, signup, m
         ("same_photo", "Robe lin beige")
     ]
 
-    # Another picture finds nothing. Asking never adds your picture to the index.
     other = await upload(api, headers, make_image(seed=99))
     r = await api.post(f"{API}/market/search/photo", json={"media_id": other}, headers=headers)
     assert r.status_code == 200 and r.json()["items"] == []
     asked = await session.get(Media, uuid.UUID(mine), populate_existing=True)
     assert asked.image_id is None and asked.product_id is None
 
-    # A product that is no longer on the Marché is not found by its photo.
     await session.execute(update(Product).where(Product.id == robe.id).values(status="paused"))
     await session.commit()
     r = await api.post(f"{API}/market/search/photo", json={"media_id": mine}, headers=headers)
@@ -409,7 +387,7 @@ async def test_a_photo_search_needs_your_own_picture(api, session, signup, marke
     r = await api.post(f"{API}/market/search/photo", json=nobody, headers=headers)
     assert r.status_code == 404 and code(r) == "media_not_found"
     r = await api.post(f"{API}/market/search/photo", json={"media_id": theirs}, headers=headers)
-    assert r.status_code == 404 and code(r) == "media_not_found"  # someone else's picture
+    assert r.status_code == 404 and code(r) == "media_not_found"
 
 
 async def test_a_phone_number_is_never_searched(api, market):
@@ -429,7 +407,6 @@ async def test_searches_are_rate_limited_per_reader(api, session, signup, market
         ).status_code == 200
     r = await api.get(f"{API}/market/search", params={"q": "lin"}, headers=headers)
     assert r.status_code == 429 and r.json()["error"]["retry_after_seconds"] > 0
-    # Another reader, and the signed-out one, have their own count.
     other, _ = await buyer(session, signup)
     assert (
         await api.get(f"{API}/market/search", params={"q": "lin"}, headers=other)

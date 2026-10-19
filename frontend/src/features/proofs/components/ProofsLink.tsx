@@ -7,7 +7,6 @@ import { Link } from "@/i18n";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/** "Mes preuves": the link in the header of "Mes commandes". */
 export function ProofsLink({ className }: { className?: string }) {
   const t = useTranslations("proofs");
   return (

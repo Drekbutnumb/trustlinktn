@@ -45,14 +45,6 @@ import { SharedDispute } from "./SharedDispute";
 
 type MenuView = "menu" | "report" | "hide" | "delete";
 
-/**
- * One post of the communities feed (website home `PostCard`, drawing "community feed"): who wrote it
- * and where, its title and first lines, a shared dispute or product, then Répondre, Utile,
- * Enregistrer, Partager. A tap on its words opens the post. The "…" sheet is every signed-in
- * reader's: Signaler, Pas intéressé (with "Annuler"), Pourquoi je vois ça; its author edits or
- * deletes it; an animateur pins or hides it (and takes her hide back). Facts only: a community post
- * never names a person (the filters stop numbers and label words before it is published).
- */
 export function PostCard({
   post,
   now,
@@ -62,7 +54,6 @@ export function PostCard({
   post: Post;
   now: Date;
   signedIn: boolean;
-  /** The reader animates this post's community: pin it, or hide it until a moderator decides. */
   animateur?: boolean;
 }) {
   const t = useTranslations("home.post");
@@ -96,7 +87,6 @@ export function PostCard({
     await reactToPost(post.id, kind, on).catch(() => set(!on));
   };
 
-  /** A reason of "Pourquoi je vois ça", in the app's language (the API's words otherwise). */
   const reasonText = (r: ReasonWords) =>
     r.code === null
       ? r.message
@@ -248,8 +238,6 @@ export function PostCard({
             ];
 
   return (
-    // the card holds its own buttons (Utile, Partager, the product's): the parts that open the post
-    // are pressable each, never the whole card (a button never sits inside a button)
     <View
       testID="post-card"
       style={{
@@ -544,7 +532,6 @@ export function PostCard({
   );
 }
 
-/** The website's `.badge` / `.chip` in a card's head. */
 function BadgeChip({
   icon,
   label,

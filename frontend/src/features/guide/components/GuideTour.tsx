@@ -27,19 +27,12 @@ import { guideStore } from "../store";
 import { isAt, webPlace } from "../web";
 import { GuideButton } from "./parts";
 
-/** How long a page may take to open before the step shows anyway (a cold dev compile is slow). */
 const NAV_WAIT_MS = 10_000;
-/** The glide's time constant (ms): about 3 × this to arrive. */
 const GLIDE_TAU = 70;
-/** The lit part's corners (the cards' radius family). */
 const HOLE_RADIUS = 12;
-/** A page still drawing (a list, a card above that loads late) moves the part after it was
- * brought into view: it is checked again this often, this many times, unless she scrolls. */
 const KEEP_IN_VIEW_MS = 350;
 const KEEP_IN_VIEW_TRIES = 6;
-/** Moves smaller than this are left alone (px). */
 const KEEP_IN_VIEW_SLACK = 32;
-/** A step shown without its part keeps looking for it this long. */
 const LATE_ANCHOR_MS = 20_000;
 
 type Phase = "moving" | "looking" | "shown" | "missing";
@@ -51,15 +44,6 @@ export interface GuideTourProps {
   quitting: boolean;
 }
 
-/**
- * One step of a chapter, on its real page (docs/contracts/guide.md section 2, GuideSpotlight):
- * the page dims (`--guide-dim`) except the part (`[data-guide]`), cut out with an SVG mask and a
- * 1px red ring with one soft pulse on arrival; the overlay holds the clicks. The popover sits
- * beside the part (`placement.ts`), docked at the bottom under 640px. Moving between steps goes
- * to the step's page, waits for it to settle, looks for the part, brings it into view; both the
- * cut-out and the popover glide there and then follow the page (scroll, resize, a list that
- * loads). No part: the popover shows centred with a line saying so, never stuck.
- */
 export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTourProps) {
   const t = useTranslations("guide");
   const router = useRouter();
@@ -79,16 +63,12 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
   const last = n === total;
 
   const [phase, setPhase] = useState<Phase>("looking");
-  // the part vanished from its page (redrawn, the browser's back button): look again, in place
   const [lost, setLost] = useState(0);
   const lookOnly = useRef(false);
 
   const anchorRef = useRef<HTMLElement | null>(null);
   const phaseRef = useRef<Phase>("looking");
-  /** She scrolled the page herself during this step: the guide no longer scrolls it. */
   const userMoved = useRef(false);
-  /** Where the guide is scrolling the page to: the popover goes straight to where the part will
-   * be, instead of chasing it from side to side while the page moves. */
   const scrollingTo = useRef<{ y: number; until: number } | null>(null);
   const pathRef = useRef(pathname);
   const holeRef = useRef<SVGRectElement | null>(null);
@@ -126,7 +106,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
     geo.current.gliding = true;
   }, []);
 
-  // ---- bring the part into view (the page, and a column that scrolls on its own) ----
   const bringIntoView = useCallback(
     (el: HTMLElement, slack = 0) => {
       const box = scrollBox(el);
@@ -157,7 +136,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
     [lenis, phone, reduced],
   );
 
-  // ---- go to the step's page, wait for the part, show it ----
   useEffect(() => {
     const abort = new AbortController();
     const { signal } = abort;
@@ -180,8 +158,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       let el = await waitForAnchor(step.anchor, GUIDE_ANCHOR_WAIT_MS, signal);
       if (signal.aborted) return;
       if (!el) {
-        // shown without its part (never stuck), and still watching: a page slow to draw it
-        // (or a list that fills later) lights it up as soon as it comes
         anchorRef.current = null;
         setPhaseBoth("missing");
         el = await waitForAnchor(step.anchor, LATE_ANCHOR_MS, signal);
@@ -199,11 +175,9 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
     };
     void run();
     return () => abort.abort();
-    // `ctx` follows `server`; a new step, or a part lost, runs it again
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [step.key, lost]);
 
-  // ---- every frame: where the part is, where the popover goes, glide or follow ----
   useEffect(() => {
     let frame = 0;
     let before = performance.now();
@@ -220,7 +194,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       };
       const el = anchorRef.current;
       if (el && !el.isConnected) {
-        // the page drew the part again (a list that reloaded): the same anchor, at once
         const again = queryAnchor(
           el.getAttribute("data-guide") ?? el.getAttribute("data-guide-alt") ?? "",
         );
@@ -241,7 +214,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       const size = { w: card.offsetWidth, h: card.offsetHeight };
       const dir = rtl ? "rtl" : "ltr";
       const p = place({ part, popover: size, viewport: view, dir, phone });
-      // while the guide scrolls the page, the popover aims at where the part will stop
       const going = scrollingTo.current;
       let aim = p;
       if (going && part) {
@@ -258,7 +230,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       }
       const waiting = phaseRef.current === "moving" || phaseRef.current === "looking";
 
-      // targets: the popover waits where it is while a page opens
       if (!waiting || !g.ready) {
         g.tx = aim.x;
         g.ty = aim.y;
@@ -273,7 +244,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
         g.py = g.ty;
         g.ready = true;
       }
-      // the cut-out appears where the part is (it was hidden: nothing to glide from)
       if (hole && !g.holeOn) {
         g.hx = hole.x;
         g.hy = hole.y;
@@ -296,7 +266,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
         Math.abs(g.tx - g.px),
         Math.abs(g.ty - g.py),
       );
-      // the page moved under it without a scroll (a list loaded, the popover's words changed)
       if (far > 0.5 && !scrolled) g.gliding = true;
       const glide = g.gliding && !reduced;
       const k = glide ? 1 - Math.exp(-dt / GLIDE_TAU) : 1;
@@ -308,7 +277,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       g.py += (g.ty - g.py) * k;
       if (far < 0.5) g.gliding = false;
 
-      // draw
       const holeEl = holeRef.current;
       if (holeEl) {
         holeEl.setAttribute("x", g.hx.toFixed(1));
@@ -329,7 +297,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
         } else if (g.pulse && reduced) g.pulse = false;
       }
       card.style.transform = `translate3d(${g.px.toFixed(1)}px, ${g.py.toFixed(1)}px, 0)`;
-      // settled: the part found, the page and the popover at rest (the arrow shows; tests wait for it)
       const settled = !waiting && !g.gliding && !scrollingTo.current;
       const arrow = arrowRef.current;
       if (arrow) {
@@ -346,7 +313,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
     return () => cancelAnimationFrame(frame);
   }, [phone, reduced, rtl]);
 
-  // her own scrolling (wheel, touch, keys) stops the guide from scrolling for her
   useEffect(() => {
     const mine = () => {
       userMoved.current = true;
@@ -359,13 +325,11 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
     };
   }, []);
 
-  // a new step glides from the last one
   useEffect(() => {
     geo.current.gliding = true;
     geo.current.pulse = true;
   }, [step.key]);
 
-  // ---- focus: inside the popover; the quit question takes it, and gives it back ----
   useFocusTrap(boxRef, true, `${ids}-tour`, { initialFocus: () => nextRef.current });
   useEffect(() => {
     const target = quitting ? stayRef.current : nextRef.current;
@@ -374,11 +338,9 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
 
   const busy = phase === "moving" || phase === "looking";
 
-  // ---- keys: → / Enter next, ← back (the other way round in Arabic), Esc the quit question ----
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Tab" || event.key === "Shift") return;
-      // the page's own shortcuts (J / K, "/", N…) wait while the guide is on screen
       event.stopPropagation();
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === "Escape") {
@@ -419,7 +381,6 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       data-testid="guide-tour"
       data-phase={phase}
     >
-      {/* the dimmed page, the cut-out, and the layer that holds the clicks */}
       <div aria-hidden="true" className="absolute inset-0" data-guide-own="">
         <svg className="absolute inset-0 size-full" focusable="false">
           <defs>
@@ -625,7 +586,6 @@ function QuitBody({
   );
 }
 
-/** The arrow on the popover's edge facing the part (a square turned 45°, two borders). */
 function placeArrow(el: HTMLSpanElement, edge: ArrowEdge, offset: number) {
   const s = el.style;
   s.top = s.bottom = s.left = s.right = "";

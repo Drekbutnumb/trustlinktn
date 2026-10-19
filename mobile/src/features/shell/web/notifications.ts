@@ -1,12 +1,3 @@
-// SYNCED FROM frontend/src/features/shell/notifications.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * How the bell words each notification (api map 5.2): payloads carry ids only, so the app writes
- * one neutral sentence per kind (messages `shell.notifications.<key>`) and links by the kind and
- * the ids present. Unknown kinds read "Mise à jour". Adding a kind = one entry of `KINDS`; every
- * kind the backend sends (backend/app/services/preferences/data/notification_groups.json) has
- * one (`__tests__/notifications.test.ts` compares the two).
- */
 import type { IconName } from "@/components/ui";
 import type { AppNotification } from "@/lib/api";
 import {
@@ -99,7 +90,6 @@ interface KindLook {
   icon: IconName;
 }
 
-/** Every kind the backend sends (its code -> the sentence key and the icon). */
 export const KINDS: Readonly<Record<string, KindLook>> = {
   "claim.approved": { key: "claimApproved", icon: "claims" },
   "claim.response": { key: "claimResponse", icon: "message" },
@@ -178,7 +168,6 @@ export interface NotificationView {
   id: string;
   key: NotificationKey;
   icon: IconName;
-  /** Where a click goes, or `null` when the payload names nothing we can open. */
   href: string | null;
   read: boolean;
   createdAt: Date;
@@ -189,10 +178,8 @@ function text(payload: Record<string, unknown>, field: string): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-/** A line of the tables below: the payload field that holds the id ("" = none needed), the page. */
 type Line = readonly [field: string, href: (id: string) => string];
 
-/** The communities view of the home, on one community when its slug is given. */
 function communityFeed(slug?: string): string {
   const base = `${ROUTES.home}?feed=community`;
   return slug ? `${base}&community=${encodeURIComponent(slug)}` : base;
@@ -200,11 +187,6 @@ function communityFeed(slug?: string): string {
 
 const COMMUNITY_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-/**
- * Kinds that open one page of their own whatever ids they carry (backend services/push/links.py
- * `KIND_LINKS`, the same table): a store's summaries open "Ma boutique", a review of the store its
- * reviews, the buyer's own review her order.
- */
 const KIND_LINKS: Readonly<Record<string, readonly Line[]>> = {
   "store.daily_summary": [["", () => ROUTES.dashboard]],
   "store.weekly_summary": [["", () => ROUTES.dashboard]],
@@ -237,27 +219,18 @@ const KIND_LINKS: Readonly<Record<string, readonly Line[]>> = {
   "community.animateur_removed": [["", () => communityFeed()]],
 };
 
-/** Otherwise the first id of the payload that names a page wins (the same order as the backend). */
 const LINKS: readonly Line[] = [
-  // a conversation (message.new): the Messages page, that conversation open
   ["conversation_id", (id) => `${ROUTES.messages}?c=${encodeURIComponent(id)}`],
-  // a saved search's new results: the saved page
   ["search_id", () => ROUTES.saved],
   ["claim_id", disputeHref],
   ["post_id", postHref],
-  // a public dispute (followed, or shared in a community): its public case number
   ["case_number", disputeHref],
-  // an order: one page for both sides (the buyer's and the store's view)
   ["order_id", orderHref],
-  // a product (a followed store's new product carries the store too: the product wins)
   ["product_id", productHref],
-  // the store's verification (store.verified / store.refused): the new-store page
   ["profile_id", () => ROUTES.setup],
   ["ticket_id", () => settingsHref("tickets")],
-  // a restriction or an appeal: her restrictions in Paramètres
   ["sanction_id", () => settingsHref("restrictions")],
   ["appeal_id", () => settingsHref("restrictions")],
-  // a registered photo seen on another store: the store's products
   ["original_image_id", () => dashboardHref("products")],
   ["export_id", () => settingsHref("privacy")],
   ["proposal_id", () => communityFeed()],
@@ -274,7 +247,6 @@ function first(lines: readonly Line[], payload: Record<string, unknown>): string
   return null;
 }
 
-/** The page a notification opens, from its kind and the ids its payload carries. */
 export function notificationHref(
   payload: Record<string, unknown>,
   kind?: string | null,
@@ -299,9 +271,8 @@ export function viewOf(n: AppNotification): NotificationView {
 
 export type DayGroup = "today" | "yesterday" | "earlier";
 
-/** "AUJOURD'HUI" / "HIER" / "PLUS TÔT", in the Tunisian day (the app's time zone). */
 export function dayGroup(at: Date, now: Date): DayGroup {
-  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis" }).format(d); // YYYY-MM-DD
+  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis" }).format(d);
   const today = day(now);
   const yesterday = day(new Date(now.getTime() - 24 * 60 * 60 * 1000));
   const key = day(at);
@@ -310,7 +281,6 @@ export function dayGroup(at: Date, now: Date): DayGroup {
   return "earlier";
 }
 
-/** The popover's groups, newest first, empty groups left out. */
 export function groupByDay(
   items: NotificationView[],
   now: Date,
@@ -321,15 +291,10 @@ export function groupByDay(
     .filter((g) => g.items.length > 0);
 }
 
-/** The Tunisian day of a date (YYYY-MM-DD): the full page groups by day. */
 export function tunisDay(at: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Tunis" }).format(at);
 }
 
-/**
- * The full page's groups: one per Tunisian day, newest first, in the order the list arrived
- * (newest first). `today` / `yesterday` keep their words; the older days show their date.
- */
 export function groupByDate(
   items: NotificationView[],
   now: Date,

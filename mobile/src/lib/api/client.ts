@@ -1,15 +1,3 @@
-/**
- * The phone's API client: the website's contract (frontend/src/lib/api/client.ts) with tokens
- * instead of cookies.
- *
- * - `X-Client-Type: app` and `Authorization: Bearer <token>` when we hold one;
- * - every answer that carries a `refresh_token` (sign-in, sign-up, dev login, refresh) has it
- *   kept in the phone's encrypted store, so the shared sign-in calls work unchanged;
- * - on `401 unauthorized | token_expired | auth_required`: one single-flight refresh, then the
- *   request is retried once with the new token; a failed refresh signs out;
- * - the phone's own reactions: `beforeSignOut` (work done with the session just before a sign-out
- *   leaves) and `onCallDone` (the status of every answer), used by the push registration.
- */
 import createClient, { type Client, type Middleware } from "openapi-fetch";
 
 import { authStore, type AuthStore } from "@/lib/auth/session";
@@ -45,7 +33,6 @@ interface MiddlewareDeps {
   getToken: () => string | null;
 }
 
-/** Keep a refresh token the API sent back (any JSON answer with `refresh_token`). */
 async function keepRefreshToken(response: Response): Promise<void> {
   if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return;
   try {
@@ -53,19 +40,12 @@ async function keepRefreshToken(response: Response): Promise<void> {
     if (body && typeof body.refresh_token === "string" && body.refresh_token) {
       saveRefreshToken(body.refresh_token);
     }
-  } catch {
-    // not JSON after all
-  }
+  } catch {}
 }
 
-/* ---------------------------------------------------------------- the phone's own reactions */
-
-/** The sign-out call (`logout()` of the shared auth.ts). */
 export const LOGOUT_PATH = "/api/v1/auth/logout";
-/** How long a sign-out waits for the work before it (`beforeSignOut`) at most. */
 export const SIGN_OUT_WAIT_MS = 3000;
 
-/** The path of a request's URL, without its origin and query: "/api/v1/auth/logout". */
 export function pathOfUrl(url: string): string {
   return url.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, "").split(/[?#]/)[0] || "/";
 }
@@ -73,12 +53,6 @@ export function pathOfUrl(url: string): string {
 type SignOutHook = () => unknown;
 const signOutHooks = new Set<SignOutHook>();
 
-/**
- * Work to do while the session still works, just before each sign-out leaves (`POST
- * /auth/logout`): the phone stops its push notifications this way (src/lib/push). The sign-out
- * waits for it `SIGN_OUT_WAIT_MS` at most, and a hook that fails never stops it. Returns the
- * function that removes the hook.
- */
 export function beforeSignOut(hook: SignOutHook): () => void {
   signOutHooks.add(hook);
   return () => {
@@ -97,20 +71,13 @@ async function runSignOutHooks(): Promise<void> {
   clearTimeout(timer);
 }
 
-/** One answer of the API (never its body). */
 export interface CallDone {
   readonly method: string;
-  /** Without the origin and the query: "/api/v1/me/notification-settings". */
   readonly path: string;
   readonly status: number;
 }
 const callListeners = new Set<(call: CallDone) => void>();
 
-/**
- * Hears every answer of the app's API clients (the method, the path, the status): the push
- * registration follows a change of the notification settings this way. Returns the function
- * that stops listening.
- */
 export function onCallDone(listener: (call: CallDone) => void): () => void {
   callListeners.add(listener);
   return () => {
@@ -124,9 +91,7 @@ function tellCallDone(request: Request, status: number): void {
   for (const listener of [...callListeners]) {
     try {
       listener(call);
-    } catch {
-      // a listener's mistake never breaks the call
-    }
+    } catch {}
   }
 }
 
@@ -150,7 +115,6 @@ function sessionMiddleware(deps: MiddlewareDeps): Middleware {
 
   return {
     onRequest({ request, id }) {
-      // a sign-out: what must be done with the session first (the push registration), then it goes
       if (request.method === "POST" && pathOfUrl(request.url) === LOGOUT_PATH) {
         return runSignOutHooks().then(() => prepare(request, id));
       }
@@ -182,7 +146,7 @@ function sessionMiddleware(deps: MiddlewareDeps): Middleware {
         token = refreshed?.access_token ?? null;
       } catch {
         tellCallDone(request, response.status);
-        return undefined; // API unreachable during the refresh: the caller sees the 401
+        return undefined;
       }
       if (!token) {
         tellCallDone(request, response.status);
@@ -224,10 +188,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   return client;
 }
 
-/** The app client: reads the session store, refreshes on 401. */
 export const api: ApiClient = createApiClient();
 
-// Signed out (sign-out, a refresh refused, an account closed): the stored refresh token goes too.
 authStore.subscribe(() => {
   if (authStore.getSnapshot().status === "signed_out") forgetRefreshToken();
 });
@@ -238,7 +200,6 @@ export interface RawResult<T> {
   response: Response;
 }
 
-/** Data on 2xx, an `ApiError` from the envelope otherwise (fetch failures wrapped). */
 export async function unwrap<T>(call: Promise<RawResult<T>>): Promise<T> {
   let result: RawResult<T>;
   try {
@@ -252,7 +213,6 @@ export async function unwrap<T>(call: Promise<RawResult<T>>): Promise<T> {
   return result.data as T;
 }
 
-/** Same as `unwrap`, but a 404 resolves with `null` (feature-detected modules). */
 export async function unwrapOptional<T>(call: Promise<RawResult<T>>): Promise<T | null> {
   try {
     return await unwrap(call);

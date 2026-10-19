@@ -1,18 +1,3 @@
-"""Saved delivery addresses (ACC-5): up to `addresses_max` (5) per account, one of them the default,
-each with its governorate, a second number and a word for the delivery person; and the account's
-default word (`users.preferences["delivery"]["note"]`).
-
-The address, the name on the parcel and the second number are encrypted together
-(`details.py`) and read in clear only by their owner. The first address becomes the default; the
-default moves with `make_default`; deleting is soft (`removed_at`) and, when it was the default,
-the oldest address left becomes the default. The second number is normalized (E.164, Tunisian
-default) and is never the account's own number. The ordering page prefills from the default
-address (`GET /me/addresses`): the order keeps its own copy (`orders.delivery_encrypted`).
-
-Errors: `404 address_not_found`, `409 addresses_full`, `422 invalid_governorate`,
-`422 invalid_phone`, `422 own_phone`, `422 address_required`.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -42,7 +27,6 @@ DELIVERY_PREF = "delivery"
 
 
 def _clean(value: str | None) -> str | None:
-    """Trimmed; an empty text is nothing."""
     return (value or "").strip() or None
 
 
@@ -51,14 +35,11 @@ class AddressService:
         self.s = session
         self.crypto = crypto
 
-    # ---------- reading ----------
-
     async def listing(self, user: User) -> SavedAddressesOut:
         rows = await self._live(user.id)
         return SavedAddressesOut(items=await self._outs(rows), default_note=self.default_note(user))
 
     async def _live(self, user_id: uuid.UUID) -> list[UserAddress]:
-        """The default first, then the oldest first."""
         return list(
             await self.s.scalars(
                 select(UserAddress)
@@ -110,8 +91,6 @@ class AddressService:
     async def _out(self, row: UserAddress) -> SavedAddressOut:
         return (await self._outs([row]))[0]
 
-    # ---------- the fields ----------
-
     async def _governorate(self, code: str) -> str:
         row = await self.s.get(Governorate, code)
         if row is None or not row.active:
@@ -119,7 +98,6 @@ class AddressService:
         return row.code
 
     async def _phone2(self, user: User, raw: str | None) -> str | None:
-        """The second number, normalized; never the account's own."""
         raw = _clean(raw)
         if raw is None:
             return None
@@ -135,17 +113,13 @@ class AddressService:
         return phone
 
     async def _lock(self, user: User) -> None:
-        """One writer per account at a time (the count, the default)."""
         await self.s.execute(select(User.id).where(User.id == user.id).with_for_update())
 
     async def _unset_default(self, rows: list[UserAddress]) -> None:
-        """The current default stops being it, before another one is set (one per account)."""
         for row in rows:
             if row.is_default:
                 row.is_default = False
         await self.s.flush()
-
-    # ---------- the moves (the caller commits) ----------
 
     async def create(self, user: User, body: SavedAddressIn) -> SavedAddressOut:
         await self._lock(user)
@@ -154,7 +128,7 @@ class AddressService:
             raise ConflictError("you keep a limited number of addresses", "addresses_full")
         governorate = await self._governorate(body.governorate_code)
         phone2 = await self._phone2(user, body.phone2)
-        default = body.is_default or not live  # the first address is the default
+        default = body.is_default or not live
         if default:
             await self._unset_default(live)
         row = UserAddress(
@@ -208,7 +182,6 @@ class AddressService:
         return await self._out(row)
 
     async def remove(self, user: User, address_id: uuid.UUID) -> None:
-        """Soft delete. The default one leaves: the oldest address left becomes the default."""
         await self._lock(user)
         row = await self._one(user, address_id)
         was_default = row.is_default
@@ -221,8 +194,6 @@ class AddressService:
                 left[0].is_default = True
                 await self.s.flush()
 
-    # ---------- the default word for the delivery person ----------
-
     @staticmethod
     def default_note(user: User) -> str | None:
         delivery = (user.preferences or {}).get(DELIVERY_PREF)
@@ -230,7 +201,6 @@ class AddressService:
         return note if isinstance(note, str) and note else None
 
     async def set_default_note(self, user: User, note: str | None) -> str | None:
-        """`null` or an empty text removes it. A new dict is assigned (JSONB change tracking)."""
         note = _clean(note)
         prefs: dict[str, Any] = dict(user.preferences or {})
         delivery = dict(prefs.get(DELIVERY_PREF) or {})

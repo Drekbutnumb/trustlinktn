@@ -29,11 +29,6 @@ import { LitigesSide, type FeedFilter } from "./LitigesSide";
 import { MiniScan } from "./MiniScan";
 import { Agenda, StoreNews, WeekStats } from "./SideParts";
 
-/**
- * "Accueil" (docs/design/home-desktop.dc.html, build map 2.3): the Litiges view (the public disputes,
- * what is due, the right column) and the Communautés view (`?feed=community`). "Marché" leads to its own
- * page (`/market`, the same header). The stores the reader follows are one list for the whole page.
- */
 export function HomeScreen() {
   return (
     <FollowedStoresProvider>
@@ -55,18 +50,14 @@ function Home() {
   const followed = useFollowedStores();
   const hubBox = useRef<HTMLDivElement>(null);
   const params = useSearchParams();
-  // `?feed=community` (and the composer's openers `?compose=`, `?share_dispute=`) open the
-  // Communautés view; `&community=<slug>` opens one community (a search result, a proposal)
   const urlView = viewOf(params);
   const urlCommunity = params.get("community");
   const [view, setView] = useState<HomeView>(urlView);
-  // signed in, the feed opens on "Pour vous" (drawing) until she picks a tab
   const [picked, setTab] = useState<FeedTab | null>(null);
   const tab: FeedTab = picked ?? (isSignedIn ? "for_you" : "latest");
   const [filter, setFilter] = useState<FeedFilter>({ state: null, status: null });
   const [cards, setCards] = useState<FeedCard[]>([]);
   const [community, setCommunity] = useState<string | null>(urlCommunity);
-  // A link to this same page with other words (a hub result) follows the URL without a reload.
   const urlKey = `${urlView}|${urlCommunity ?? ""}`;
   const [seenUrl, setSeenUrl] = useState(urlKey);
   if (seenUrl !== urlKey) {
@@ -77,7 +68,6 @@ function Home() {
     }
   }
 
-  // the database's names in the page's locale (src/lib/lookups), else "other"
   const lookups = useLookupWords();
   const labels: CardLabels = useMemo(
     () => ({
@@ -95,12 +85,10 @@ function Home() {
         const reasons = await getWhy(caseNumber);
         return reasons.map((r) => why(r.code)).join(" · ");
       },
-      // "Dans une communauté": the composer opens with this dispute (the communities view reads it)
       shareTo: isSignedIn
         ? (caseNumber) =>
             `${ROUTES.home}?feed=community&share_dispute=${encodeURIComponent(caseNumber)}`
         : null,
-      // "Signaler": a public dispute is named by its public page (no claim id is ever public)
       report: isSignedIn
         ? (c) =>
             openTicket({
@@ -114,7 +102,6 @@ function Home() {
     [isSignedIn, why, followed.follow, openTicket, card],
   );
 
-  // The hub's one-line answer for a known store (a number never answers in place).
   const brief = useMemo(
     () =>
       async (link: string): Promise<StoreBrief | null> => {
@@ -168,7 +155,6 @@ function Home() {
         </span>
       }
     >
-      {/* Phones: the switch gets its own row (the title row holds the language and theme controls). */}
       <div className="mb-3 min-[641px]:hidden">
         <ViewSwitch view={view} onView={setView} />
       </div>
@@ -193,7 +179,6 @@ function Home() {
             ))}
             <TabInk className="h-[3px] rounded-bar bg-red" inset={14} drop={1} />
           </div>
-          {/* the scan box follows the feed once the big one is out of sight */}
           <MiniScan hub={hubBox} />
           <div ref={hubBox} data-testid="home-hub">
             <Hub brief={brief} />
@@ -215,7 +200,6 @@ function Home() {
   );
 }
 
-/** Which view the URL opens. */
 function viewOf(params: URLSearchParams | ReadonlyURLSearchParams): HomeView {
   return params.get("feed") === "community" ||
     params.has("compose") ||
@@ -225,7 +209,6 @@ function viewOf(params: URLSearchParams | ReadonlyURLSearchParams): HomeView {
     : "disputes";
 }
 
-/** Litiges / Communautés / Marché (the Marché is its own page). */
 function ViewSwitch({ view, onView }: { view: HomeView; onView: (view: HomeView) => void }) {
   const t = useTranslations("home");
   return (

@@ -1,17 +1,7 @@
-"""The demo's account data (build map ACC-7, section 8b-2): an account Amira no longer wants to see,
-and the cheat lines of "Mes données" and "Supprimer mon compte".
-
-Amira hides the owner of the "promo -60 %" store (its posts and comments no longer show to her; the
-drawing's own example). Nothing else changes for anyone: no report, no fact, no dispute. No copy of
-her data is built in advance (the worker builds it live in the demo) and no account is being deleted
-(the presenter shows the sensitive zone, never runs it on a demo persona).
-"""
-
 from app.services.account_data.hidden_accounts import HiddenAccountsService
 
 
 async def build_account_data(seeder) -> None:
-    """Amira hides one account; writes the cheat lines of the account data."""
     amira = seeder.users["buyer_amira"]
     promo = seeder.users["promo_owner"]
     hidden = await HiddenAccountsService(seeder.s).hide(amira, promo.nickname)

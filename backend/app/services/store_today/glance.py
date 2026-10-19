@@ -1,11 +1,3 @@
-"""The top of "Ma boutique", tab Aujourd'hui (drawing dashboard-desktop, DSH-1): what waits in
-one sentence, what moved since yesterday at this hour, the four tiles as drawn (orders today against
-yesterday at the same hour, parcels to ship, the cash the carriers hold, the reply time shown on the
-store's page), the last seven days of orders, and the counts on the tabs.
-
-Facts of the store's own data only: numbers, never a buyer's phone, address or record.
-"""
-
 from collections import Counter
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
@@ -34,11 +26,10 @@ from app.services.store_settings.view import StoreSettingsService
 from app.services.store_today.today import TodayService, task_total
 
 WEEK_DAYS = 7
-NOT_SALES = ("cancelled", "declined")  # an order that never was one
+NOT_SALES = ("cancelled", "declined")
 
 
 def start_of_day(now: datetime, days_back: int = 0) -> datetime:
-    """Midnight (Tunis) of today, or of `days_back` days before, as an aware UTC time."""
     local = now.astimezone(TUNIS).date() - timedelta(days=days_back)
     return datetime.combine(local, time.min, tzinfo=TUNIS).astimezone(UTC)
 
@@ -48,7 +39,6 @@ class GlanceService:
         self.s = session
 
     async def glance(self, user: User, now: datetime | None = None) -> TodayGlanceOut:
-        """`404 no_store`, `403 store_not_verified`."""
         ref = await require_my_verified_store(self.s, user)
         pid = ref.profile.id
         now = now or datetime.now(UTC)
@@ -68,7 +58,6 @@ class GlanceService:
             )
         ).one()
 
-        # the last seven days, today included (Tunis days), and the seven before
         first = start_of_day(now, WEEK_DAYS - 1)
         rows = await self.s.scalars(
             select(Order.created_at).where(
@@ -111,8 +100,6 @@ class GlanceService:
         )
 
     async def tab_counts(self, user: User) -> StoreTabCountsOut:
-        """The numbers on the tabs: what waits today, the orders to act on, the conversations
-        with something unread, the disputes and reviews to answer."""
         today = await TodayService(self.s).get(user)
         settings = await StoreSettingsService(self.s, get_crypto()).get(user)
         record = await facts(self.s, settings.profile_id)

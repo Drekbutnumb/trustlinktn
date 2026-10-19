@@ -48,7 +48,6 @@ import { WordRowEditor } from "./WordRowEditor";
 type Row = {
   code: string;
   description: string;
-  /** null: the list has no on / off flag. */
   active: boolean | null;
   name?: Words | null;
   descriptions?: Words | null;
@@ -57,20 +56,10 @@ const STATUS = ["all", "active", "inactive"] as const;
 type Status = (typeof STATUS)[number];
 const NEW = "new";
 
-/** A row of the other lists in the shape of the claim lists' rows (its English description). */
 function asRow(r: WordRow): Row {
   return { ...r, description: r.descriptions?.en ?? "" };
 }
 
-/**
- * Listes: the lookup lists the platform reads instead of hard-coded words, in groups — the claim
- * lists (claim types, claim outcomes, evidence kinds: their own editors) and the other lists
- * (report reasons, post and reaction kinds, payment methods, platforms, store states, verification
- * kinds, roles, identifier types, edge reasons: their words and, where the API allows, "active").
- * Each row has its name (and description where the list has one) in fr / ar / en (the pages show
- * their locale's). "Active" on or off with A, a new row with N where the API allows it; the opened
- * row is `?list=&id=`. A save refreshes the reference, so every page reads the new words.
- */
 export function ListsPart() {
   const t = useTranslations("modSystem.lists");
   const locale = useLocale();
@@ -82,7 +71,6 @@ export function ListsPart() {
   const types = useLoad(listClaimTypes, "types");
   const outcomes = useLoad(listOutcomes, "outcomes");
   const kinds = useLoad(listEvidenceKinds, "kinds");
-  // the opened one of the other lists (nothing asked while a claim list is open)
   const words = useLoad(
     (signal) => listWordList(wordList as WordListId, signal),
     `words:${wordList}`,
@@ -142,7 +130,6 @@ export function ListsPart() {
         ? all.map((r) => (r.code === saved.code ? saved : r))
         : [...all, saved].sort((a, b) => a.code.localeCompare(b.code));
     });
-    // the other pages read the words from the cached reference: fetch it again
     reference.reload().catch(() => undefined);
   };
   const replaceWord = (saved: WordRow) => {
@@ -374,10 +361,6 @@ export function ListsPart() {
   );
 }
 
-/**
- * One line of facts under a row: direction and window of a type, weight of an outcome, use of a
- * kind; for the other lists, whether the app keeps the row on.
- */
 function RowFacts({
   list,
   row,

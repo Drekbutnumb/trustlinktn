@@ -24,7 +24,6 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-/** A store's side of an order conversation, as `GET /me/conversations/{id}` gives it. */
 const CONVERSATION = {
   id: "conv-1",
   side: "store",
@@ -61,7 +60,7 @@ describe("the order slip of a store's conversation", () => {
     const phone = await screen.findByText("+216 23 510 102");
     expect(phone.tagName).toBe("BDI");
     expect(phone).toHaveAttribute("dir", "ltr");
-    expect(screen.queryByText("+21623510102")).toBeNull(); // never the raw E.164
+    expect(screen.queryByText("+21623510102")).toBeNull();
     expect(calls.show).toHaveBeenCalledWith("order-1", "phone");
   });
 

@@ -18,16 +18,11 @@ import {
 } from "../data";
 import { Bar, SectionLabel } from "./parts";
 
-/**
- * "Faits": the account's claims by status (as reporter), what is reported about its number, the
- * stores it holds with their links, the appeals of its sanctions waiting in the queue.
- */
 export function FactsPart({
   account,
   appealIds,
 }: {
   account: Account;
-  /** Sanction id -> open appeal id (from the appeals queue). */
   appealIds: Record<string, string>;
 }) {
   const t = useTranslations("modUsers.factsPart");

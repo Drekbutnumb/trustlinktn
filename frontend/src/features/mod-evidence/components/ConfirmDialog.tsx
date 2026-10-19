@@ -14,11 +14,6 @@ import {
   DialogTitle,
 } from "@/components/ui";
 
-/**
- * The window before a decision that cannot be taken back (publish, the reporter's zones,
- * processing again): what will change, then the decision. The window stays open while the API
- * answers and shows its refusal in its own words.
- */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -35,7 +30,6 @@ export function ConfirmDialog({
   title: string;
   text: string;
   confirm: string;
-  /** Resolves when done (the window closes), throws to show the API's refusal. */
   onConfirm: () => Promise<void>;
   errorText: (e: unknown) => string;
   children?: React.ReactNode;

@@ -1,9 +1,3 @@
-/**
- * Small pieces of the Messages screens (the drawing's marks, made of tokens): the ticket's
- * perforation, the tinted tile, the thumb and the other side's badge, the verified tag, the order's
- * rail, a key / value row, the dotted background of the flow, the signed-out screen. The dashed
- * line, the price tag, the product photo and the buttons come from the kit and the brand pieces.
- */
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, View, type ViewStyle } from "react-native";
@@ -18,9 +12,6 @@ import { tintTokens } from "../logic";
 import { RAIL } from "../web/data";
 import { initials, stepState } from "../web/rules";
 
-/* ---------------------------------------------------------------- lines */
-
-/** The slip's perforation: a dashed line with a notch on each side (drawing `.ms-perf`). */
 export function Perf({
   inset = 14,
   notch = "paper",
@@ -48,9 +39,6 @@ export function Perf({
   );
 }
 
-/* ---------------------------------------------------------------- tints, thumbs, badges */
-
-/** A tinted square (the store's colour, the product placeholder): the base lit from the top corner. */
 export function TintTile({
   seed,
   size,
@@ -94,11 +82,6 @@ export function TintTile({
   );
 }
 
-/**
- * The conversation's thumb (the website's ProductPhoto with its icon): the product photo, or a
- * quiet placeholder (the second surface) with a box (an order) or a tag (a question), so a row has
- * one colour code only (red, for unread).
- */
 export function Thumb({
   url,
   seed,
@@ -137,15 +120,12 @@ export function Thumb({
   );
 }
 
-/** The other side's round badge on the thumb: its initials on the second surface (store or buyer). */
 export function PartyBadge({
   name,
   size = 22,
 }: {
   name: string;
-  /** A store or a buyer (both drawn the same way: one colour code per row). */
   store?: boolean;
-  /** Kept for the callers: the badge no longer takes a tint. */
   seed?: string;
   size?: number;
 }) {
@@ -170,10 +150,6 @@ export function PartyBadge({
   );
 }
 
-/**
- * A store's verified tag (website `VerifiedTag`): "Vérifiée" on a filled chip, "Vérifiée sur
- * TrustLinkTN" (born here) on a dashed one.
- */
 export function VerifiedTag({ kind }: { kind: "social" | "native" }) {
   const t = useTheme();
   const tr = useTranslations("messages");
@@ -199,9 +175,6 @@ export function VerifiedTag({ kind }: { kind: "social" | "native" }) {
   );
 }
 
-/* ---------------------------------------------------------------- the rail */
-
-/** A rail node: done (filled), current (ringed), to come (grey). */
 export function Node({ st, size = 12 }: { st: 0 | 1 | 2; size?: number }) {
   const t = useTheme();
   return (
@@ -218,7 +191,6 @@ export function Node({ st, size = 12 }: { st: 0 | 1 | 2; size?: number }) {
   );
 }
 
-/** The order's five steps under the conversation's head (drawing `.ms-rail`). */
 export function Rail({ step }: { step: number }) {
   const t = useTheme();
   const tr = useTranslations("messages");
@@ -272,7 +244,6 @@ export function Rail({ step }: { step: number }) {
   );
 }
 
-/** The row's small rail: five bars (drawing `.ms-steps`). */
 export function MiniRail({ step }: { step: number }) {
   const t = useTheme();
   return (
@@ -296,10 +267,6 @@ export function MiniRail({ step }: { step: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- rows, buttons */
-
-/** A key and its value on the slip (drawing `.ms-kv`). `ltr`: a number read left to right in Arabic
- * too (isolated, still at the end of the line; the website's `<bdi dir="ltr">`). */
 export function Kv({
   k,
   v,
@@ -361,7 +328,6 @@ export function Kv({
   );
 }
 
-/** The flow's dotted paper (drawing `.ms-flow`: a dot every 18 px at 5 % of the text colour). */
 export function DotsBackground() {
   const t = useTheme();
   return (
@@ -381,7 +347,6 @@ export function DotsBackground() {
   );
 }
 
-/** Signed out: Messages needs an account (the website's `RequireAuth`). */
 export function SignedOut() {
   const tr = useTranslations("messages");
   const tErr = useTranslations("errors.codes");

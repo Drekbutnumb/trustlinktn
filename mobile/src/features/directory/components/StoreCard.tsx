@@ -12,18 +12,11 @@ import { NATIVE_PLATFORM } from "../web/data";
 import { handleOf, hrefOf, nameOf, tagOf } from "../web/rules";
 import { KindTag, StoreMark } from "./parts";
 
-/**
- * One store of the directory (the website's StoreCard): its mark, name and tag, where it is, its
- * facts as they are (the evidence state of the claims against it, its confirmed orders, its reviews
- * with a proof of purchase, followers, posts) and the communities it posts in. The whole card opens
- * its page on TrustLinkTN, else its public report in Vérifier. Never a rank, never a label.
- */
 export function StoreCard({
   card,
   page,
 }: {
   card: DirectoryCard;
-  /** Its page on TrustLinkTN: `undefined` while asking, `null` when it has none. */
   page: StorePageRef | null | undefined;
 }) {
   const t = useTranslations("directory.card");
@@ -193,7 +186,6 @@ export function StoreCard({
   );
 }
 
-/** "Votre boutique" / "✓ Suivie": what the reader is to this store. */
 function ViewerChip({ label, icon = false }: { label: string; icon?: boolean }) {
   const theme = useTheme();
   return (

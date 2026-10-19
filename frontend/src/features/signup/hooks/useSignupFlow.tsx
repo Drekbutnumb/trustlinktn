@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * The sign-up flow: one state + actions for the whole page (form side, monitor, demo box).
- * Every call goes to the real API (api map 4.0); nothing is simulated. Server errors come back
- * as codes: per field (`fieldErrors`), per step (`phoneError`, `formError`) or as code-step
- * states (`wrong` with `attemptsLeft`, `locked`, `accountExists`).
- */
 import { useLocale } from "next-intl";
 import {
   createContext,
@@ -59,9 +53,7 @@ import type {
 
 const MAX_ATTEMPTS = 5;
 const RESEND_SECONDS = 60;
-/** How long a wrong code stays on screen before the boxes clear. */
 const WRONG_CODE_MS = 1300;
-/** "Numéro confirmé" before the profile opens. */
 const CODE_OK_MS = 700;
 const NICKNAME_DEBOUNCE_MS = 350;
 const STORE_POLL_MS = 2000;
@@ -77,7 +69,6 @@ const EMPTY_FIELDS: Record<SignupField, string> = {
   storeName: "",
 };
 
-/** No screenshot chosen. */
 export const EMPTY_SHOT: StoreShot = {
   status: "none",
   name: "",
@@ -147,11 +138,6 @@ function reducer(state: SignupState, action: Action): SignupState {
   }
 }
 
-/**
- * Which profile field a server error code belongs to. A text the community filters refused
- * (`phone_number_not_allowed`, `accusation_not_allowed`) names its field; the only free text
- * of this form that is not a nickname is the store's name.
- */
 function fieldOfError(
   code: string,
   serverField: unknown,
@@ -185,10 +171,6 @@ function fieldOfError(
   return null;
 }
 
-/**
- * The store part of the sign-up body: nothing for a buyer (`store_url: null`, as always), the link
- * for a store with a page, the name for a store born here (and then no link at all).
- */
 function storeBody(s: SignupState) {
   if (s.accountType !== "store") return { store_url: null };
   if (s.storeKind === "here") {
@@ -203,11 +185,8 @@ export interface SignupDerived {
   passwordsMatch: boolean;
   emailValid: boolean;
   store: ReturnType<typeof detectStoreLink>;
-  /** A store account that starts here (its name, then the e-mail), not one with a page. */
   native: boolean;
-  /** The live hint under the store's name. */
   storeName: StoreNameStatus;
-  /** Profile fields still missing or invalid (the submit button says how many). */
   missing: SignupField[];
   formValid: boolean;
 }
@@ -225,13 +204,9 @@ export interface SignupActions {
   setFocus: (focus: FocusTarget) => void;
   submit: () => Promise<void>;
   verifyStore: () => Promise<void>;
-  /** Store born here: "J'ai ouvert le lien" (reads `GET /me`: is the e-mail confirmed?). */
   checkEmail: () => Promise<void>;
-  /** Store with a page: a screenshot was chosen; it is imported for real. */
   chooseShot: (file: File) => void;
-  /** "Retirer": the screenshot is dropped (nothing was sent to a moderator yet). */
   removeShot: () => void;
-  /** "Continuer" with a screenshot: hand it to the moderators. `true` once it went. */
   submitShot: () => Promise<boolean>;
   reset: () => void;
 }
@@ -264,7 +239,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const patch = useCallback((p: Partial<SignupState>) => dispatch({ type: "patch", patch: p }), []);
 
-  // ---------- derived ----------
   const derived = useMemo<SignupDerived>(() => {
     const f = state.fields;
     const phoneValid = isValidPhone(state.phone);
@@ -277,8 +251,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     const missing: SignupField[] = [];
     if (f.fullName.trim().length < 2) missing.push("fullName");
     if (state.nicknameCheck.status !== "available") missing.push("nickname");
-    // The e-mail is what verifies a store born here: it is asked for every account, and that
-    // one cannot go without it.
     if (!emailValid) missing.push("email");
     if (!password.allOk) missing.push("password");
     if (!passwordsMatch) missing.push("passwordConfirm");
@@ -302,7 +274,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     };
   }, [state.fields, state.phone, state.nicknameCheck.status, state.accountType, state.storeKind]);
 
-  // ---------- live nickname check (debounced, stale answers dropped) ----------
   const nickname = state.fields.nickname;
   useEffect(() => {
     if (!nickname) {
@@ -339,7 +310,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     };
   }, [nickname, patch]);
 
-  // ---------- actions ----------
   const sendCode = useCallback(async () => {
     const s = stateRef.current;
     if (!isValidPhone(s.phone) || s.sending) return;
@@ -447,8 +417,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
         ...storeBody(s),
         language: locale,
       });
-      // The header switches to the account once /me is loaded: a transient failure must not
-      // leave a freshly created account looking signed out.
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
           await getMe();
@@ -480,7 +448,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       const e = toApiError(error);
       const field = fieldOfError(e.code, e.details.field, s.storeKind);
       if (e.code === "signup_token_invalid") {
-        // Back to the phone step first: "go" clears formError, the code must survive it.
         dispatch({ type: "go", step: "phone", transition: null });
         patch({
           submitting: false,
@@ -529,10 +496,8 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
           : current.status === "pending_review"
             ? "pending_review"
             : "failed";
-      // Still "checking" after ~1 min of polling: stop spinning, let the owner retry.
       const message =
         current.status === "checking" ? "check_timeout" : (current.last_check_message ?? null);
-      // Verified: the account is now a verified store (its menu and badge follow).
       if (status === "verified") await getMe().catch(() => undefined);
       patch({ storeVerification: { status, message } });
     } catch (error) {
@@ -540,7 +505,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     }
   }, [patch]);
 
-  // ---------- native store: "J'ai ouvert le lien" ----------
   const checkEmail = useCallback(async () => {
     if (stateRef.current.emailCheck.status === "checking") return;
     patch({ emailCheck: { status: "checking", error: null } });
@@ -554,8 +518,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     }
   }, [patch]);
 
-  // ---------- page store: the screenshot import ----------
-  /** Bumped on every choose / remove: the answer of an import that was dropped meanwhile is ignored. */
   const shotRun = useRef(0);
   const shotAbort = useRef<AbortController | null>(null);
   const dropPreview = useCallback(() => {
@@ -572,7 +534,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
   );
 
   const removeShot = useCallback(() => {
-    // Being handed to the moderators: too late to take it back.
     if (stateRef.current.shot.status === "sending") return;
     shotRun.current += 1;
     shotAbort.current?.abort();
@@ -661,7 +622,6 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       },
       setAccountType: (accountType) => patch({ accountType }),
       setStoreKind: (storeKind) => {
-        // The refusal of the field that goes away would stay on screen under nothing.
         const fieldErrors = { ...stateRef.current.fieldErrors };
         delete fieldErrors.storeUrl;
         delete fieldErrors.storeName;

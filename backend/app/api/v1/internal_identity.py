@@ -1,10 +1,3 @@
-"""Internal/dev identity endpoints (seeding, testing, moderator tooling later).
-
-Not public: need the X-Internal-Key header, and are disabled when INTERNAL_API_KEY is
-empty. Public lookup with access rules comes with accounts (step 3).
-Values travel in POST bodies, never in URLs (URLs end up in logs).
-"""
-
 import hmac
 import uuid
 from typing import Annotated, Literal
@@ -49,9 +42,6 @@ async def get_service(session: Annotated[AsyncSession, Depends(get_session)]) ->
 
 
 Service = Annotated[IdentityService, Depends(get_service)]
-
-
-# ---------- schemas ----------
 
 
 class IdentifierIn(BaseModel):
@@ -158,14 +148,10 @@ class ParseProfileOut(BaseModel):
     phone_display: str | None = None
 
 
-# ---------- routes ----------
-
-
 @router.post("/identifiers", response_model=AddIdentifierOut, summary="Add an identifier")
 async def add_identifier(body: AddIdentifierIn, svc: Service) -> AddIdentifierOut:
     """Internal key holders. Normalizes and stores the identifier (or finds it) and
     returns it with its cluster.
-
     Errors: `401 unauthorized` (wrong X-Internal-Key), `404` (internal API disabled),
     `422 invalid_identifier`."""
     ident, created = await svc.add(body.type, body.value, body.provider, source=body.source)
@@ -181,7 +167,6 @@ async def add_identifier(body: AddIdentifierIn, svc: Service) -> AddIdentifierOu
 )
 async def lookup_identifier(body: IdentifierIn, svc: Service) -> IdentifierLookupOut:
     """Internal key holders. The identifier and its cluster, or `found: false`.
-
     Errors: `401 unauthorized`, `404` (internal API disabled), `422
     invalid_identifier`."""
     ident = await svc.find(body.type, body.value, body.provider)
@@ -197,12 +182,10 @@ async def lookup_identifier(body: IdentifierIn, svc: Service) -> IdentifierLooku
 async def add_edge(body: AddEdgeIn, svc: Service) -> AddEdgeOut:
     """Internal key holders. Adds both identifiers if needed and links them (may
     re-create a link removed earlier). Returns the link and the merged cluster.
-
     Errors: `401 unauthorized`, `404` (internal API disabled), `422
     invalid_identifier`, `400 self_link`, `400 unknown_reason`."""
     a, _ = await svc.add(body.a.type, body.a.value, body.a.provider)
     b, _ = await svc.add(body.b.type, body.b.value, body.b.provider)
-    # Explicit (moderator/dev) link: may re-create a link that was removed earlier.
     edge = await svc.add_edge(
         a.id,
         b.id,
@@ -220,7 +203,6 @@ async def add_edge(body: AddEdgeIn, svc: Service) -> AddEdgeOut:
 async def remove_edge(edge_id: uuid.UUID, body: RemoveEdgeIn, svc: Service) -> list[ClusterOut]:
     """Internal key holders. Removes the link (kept in history); the cluster may split.
     Returns the resulting clusters.
-
     Errors: `401 unauthorized`, `404 not_found` (or internal API disabled)."""
     cluster_ids = await svc.remove_edge(edge_id, reason=body.reason)
     views = [ClusterOut.of(await svc.cluster_view(c)) for c in cluster_ids]
@@ -231,7 +213,6 @@ async def remove_edge(edge_id: uuid.UUID, body: RemoveEdgeIn, svc: Service) -> l
 @router.get("/clusters/{cluster_id}", response_model=ClusterOut, summary="Read a cluster")
 async def get_cluster(cluster_id: uuid.UUID, svc: Service) -> ClusterOut:
     """Internal key holders. Members (masked) and links of a cluster.
-
     Errors: `401 unauthorized`, `404 not_found` (or internal API disabled)."""
     return ClusterOut.of(await svc.cluster_view(cluster_id))
 
@@ -240,7 +221,6 @@ async def get_cluster(cluster_id: uuid.UUID, svc: Service) -> ClusterOut:
 async def parse_profile(body: ParseProfileIn) -> ParseProfileOut:
     """Internal key holders. How a link is read: platform, handle or id, listing, or a
     phone number (wa.me). Stores nothing.
-
     Errors: `401 unauthorized`, `404` (internal API disabled), `422
     invalid_identifier`."""
     parsed = parse_profile_url(body.url)

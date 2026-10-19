@@ -12,11 +12,6 @@ import { CARD, LABEL, OUTLINE_CHIP, PersonLink, When } from "./parts";
 import { RemoveMessageDialog } from "./RemoveMessageDialog";
 import styles from "./tickets.module.css";
 
-/**
- * The conversation a message ticket is about: the only way staff reads one (the API audits it).
- * Buyer on one side, store on the other, the reported message marked; a message can be removed
- * with a written reason (soft: both sides then read "retiré par un modérateur").
- */
 export function ConversationBlock({
   conversation,
   onRemove,

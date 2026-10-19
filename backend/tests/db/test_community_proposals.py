@@ -1,5 +1,3 @@
-"""Community proposals (COM-1): a member proposes, an admin decides with a written reason."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -51,9 +49,6 @@ async def set_setting(session, key: str, value):
 
 def code(r) -> str:
     return r.json()["error"]["code"]
-
-
-# ---------- proposing ----------
 
 
 async def test_member_proposes_and_reads_it_back(api, session, signup):
@@ -123,9 +118,8 @@ async def test_a_name_that_exists_or_is_already_waiting_is_refused(api, session,
     assert r.json()["error"]["slug"] == "fashion"
 
     assert (await propose(api, asker_h)).status_code == 201
-    again = await propose(api, asker_h, name="electromenager")  # accents and case don't matter
+    again = await propose(api, asker_h, name="electromenager")
     assert again.status_code == 409 and code(again) == "proposal_exists"
-    # Someone else may propose the same name: the admin sees both.
     assert (await propose(api, other_h)).status_code == 201
 
 
@@ -140,7 +134,6 @@ async def test_proposals_per_member_per_week_are_capped(api, session, signup):
     assert err["limit"] == 2 and err["window"] == "week" and err["retry_after_seconds"] > 0
     assert int(r.headers["Retry-After"]) == err["retry_after_seconds"]
 
-    # A week later the oldest ones no longer count.
     await session.execute(
         update(CommunityProposal)
         .where(CommunityProposal.proposer_user_id == uid)
@@ -155,9 +148,6 @@ async def test_proposals_can_be_closed_with_the_setting(api, session, signup):
     await set_setting(session, "community_proposals_per_week", 0)
     r = await propose(api, h)
     assert r.status_code == 429
-
-
-# ---------- the admin's queue ----------
 
 
 async def test_admin_queue_lists_pending_oldest_first_without_phone_numbers(api, session, signup):
@@ -175,7 +165,7 @@ async def test_admin_queue_lists_pending_oldest_first_without_phone_numbers(api,
 
     r = await api.get(f"{API}/admin/community-proposals", headers=admin_h)
     assert r.status_code == 200, r.text
-    assert [p["id"] for p in r.json()["items"]] == ids  # pending: oldest first
+    assert [p["id"] for p in r.json()["items"]] == ids
     first = r.json()["items"][0]
     assert first["proposer"]["display_name"] == nickname_for(ASKER)
     assert str(first["proposer"]["user_id"])
@@ -195,10 +185,7 @@ async def test_admin_queue_lists_pending_oldest_first_without_phone_numbers(api,
     refused = await api.get(f"{API}/admin/community-proposals?status=refused", headers=admin_h)
     assert [p["id"] for p in refused.json()["items"]] == [ids[0]]
     everything = await api.get(f"{API}/admin/community-proposals?status=all", headers=admin_h)
-    assert [p["id"] for p in everything.json()["items"]] == list(reversed(ids))  # newest first
-
-
-# ---------- deciding ----------
+    assert [p["id"] for p in everything.json()["items"]] == list(reversed(ids))
 
 
 async def test_accepting_creates_the_community_and_tells_the_proposer(api, session, signup):
@@ -310,13 +297,12 @@ async def test_the_slug_comes_from_the_name_or_from_the_admin(api, session, sign
     assert taken.status_code == 201, taken.text
 
     arabic = (await propose(api, asker_h, name="أجهزة منزلية")).json()
-    r = await decide(api, admin_h, arabic["id"])  # no Latin letter to make a slug from
+    r = await decide(api, admin_h, arabic["id"])
     assert r.status_code == 422 and code(r) == "slug_needed"
     r = await decide(api, admin_h, arabic["id"], slug="maison")
     assert r.status_code == 409 and code(r) == "slug_taken"
     r = await decide(api, admin_h, arabic["id"], slug="Not A Slug!")
     assert r.status_code == 422 and code(r) == "invalid_slug"
-    # Every failed try left the proposal waiting.
     pending = await api.get(f"{API}/admin/community-proposals", headers=admin_h)
     assert [p["id"] for p in pending.json()["items"]] == [arabic["id"]]
 

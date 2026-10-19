@@ -70,7 +70,6 @@ describe("Dupliquer", () => {
     });
     expect(body).not.toHaveProperty("promo_price");
     expect(body).not.toHaveProperty("photos");
-    // a ready line goes back by its code (its label is the ready one); the store's own keeps it
     expect(body.facts).toEqual([
       { field: "material", value: "Lin" },
       { field: null, label: "Doublure", value: "Coton" },
@@ -127,7 +126,7 @@ describe("the size guide", () => {
     g = addGuideRow(setGuideCell(g, 0, 1, "92 cm"));
     expect(g.rows[0][1]).toBe("92 cm");
     expect(g.rows).toHaveLength(3);
-    expect(dropGuideColumn(g, 0)).toBe(g); // the size column stays
+    expect(dropGuideColumn(g, 0)).toBe(g);
     expect(dropGuideColumn(g, 3).columns).toEqual(["Taille", "Poitrine", "Longueur"]);
     expect(guideReady(g)).toBe(true);
     expect(guideReady(setGuideCell(g, -1, 2, " "))).toBe(false);

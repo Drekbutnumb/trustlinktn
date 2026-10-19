@@ -12,10 +12,6 @@ import { Rule } from "./parts";
 
 type Lines = (key: string, values: Record<string, string | number>) => string;
 
-/**
- * The window after `201` (drawing state "sent"): the case number (or "privée"), where the claim
- * stands now as the answer says it, what happens next, "Voir le litige" and "Fermer".
- */
 export function SentView({
   filed,
   isPrivate,
@@ -31,7 +27,6 @@ export function SentView({
 }) {
   const t = useTranslations("claim.sent");
   const tc = useTranslations("claim");
-  // the lines come from data arrays (data.ts): their keys are checked by __tests__/start.test.ts
   const tx = t as unknown as Lines;
   const set = isPrivate ? "private" : "public";
   const online = filed.public_state !== null && filed.public_state !== undefined;

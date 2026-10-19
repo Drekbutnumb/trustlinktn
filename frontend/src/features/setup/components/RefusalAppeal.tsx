@@ -11,18 +11,11 @@ import styles from "../setup.module.css";
 
 const APPEAL_STATES = ["open", "upheld", "overturned"] as const;
 
-/**
- * "Faire appel" next to "Contacter un modérateur" on a refusal by a moderator (the hero of the
- * locked page, the window's refused screen): a short text (20 characters at least) that another
- * moderator reads; afterwards, the appeal's state and the answer. Nothing shows for a refusal that
- * cannot be appealed (a page verified by someone else, the window passed).
- */
 export function RefusalAppeal({
   challengeId,
   place,
 }: {
   challengeId: string | null;
-  /** `hero`: in the hero's row of buttons; `window`: under the window's refusal box. */
   place: "hero" | "window";
 }) {
   const t = useTranslations("setup.appeal");

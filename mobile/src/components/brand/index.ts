@@ -1,4 +1,3 @@
-/** The phone's brand pieces: the website's components/brand, drawn with the theme's tokens. */
 export { Crescent, LogoMark, Wordmark } from "./Logo";
 export { PriceTag, type PriceTagProps } from "./PriceTag";
 export { ProductPhoto, type ProductPhotoProps } from "./ProductPhoto";

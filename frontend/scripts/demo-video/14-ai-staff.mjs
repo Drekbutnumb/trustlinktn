@@ -1,6 +1,3 @@
-// Scene 14: the AI, as staff (demo-script steps 14 to 17): the claim-type model's versions, the watcher's alerts, the
-// assistant answering in Derja, and the moderator's own buttons. The AI proposes and informs; a person decides.
-// Persona: admin. No external AI key is needed: internal models and rules answer (the page says so).
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {
@@ -32,7 +29,6 @@ export const scene = {
     });
     await s.hold(4200);
 
-    // The assistant.
     await s.click(page.getByRole("button", { name: /Assistant/ }).first(), { after: 900 });
     await s.type(page.getByPlaceholder("Posez votre question…"), "kifech na3mel réclamation?", {
       delay: 70,
@@ -46,7 +42,6 @@ export const scene = {
     await s.hold(5000);
     await s.press("Escape", { after: 600 });
 
-    // The moderator's buttons: the AI's checks are information; these decide.
     await s.goto("/moderation/claims?part=final_review", { settle: 2000 });
     await page.getByTestId("mod-claims-row").first().waitFor({ state: "visible", timeout: 30000 });
     await s.click(page.getByTestId("mod-claims-row").first(), { after: 900 });

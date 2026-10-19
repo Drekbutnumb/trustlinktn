@@ -1,9 +1,3 @@
-"""A world for the ticket tests (section 7b, part B): staff, proofs uploaded as the app does it,
-posts and comments, orders with a carrier, conversations with their messages, ratings. People and
-stores are invented; rows are written directly so a ticket test does not depend on the services
-that build them.
-"""
-
 import itertools
 import os
 import uuid
@@ -58,7 +52,6 @@ async def set_setting(session, key: str, value) -> None:
 
 
 async def make_staff(signup, session, role: str = "moderator"):
-    """(headers, user id) of a moderator or admin."""
     headers, user_id = await signup(next_phone())
     await session.execute(update(User).where(User.id == uuid.UUID(user_id)).values(role_code=role))
     await session.commit()
@@ -66,7 +59,6 @@ async def make_staff(signup, session, role: str = "moderator"):
 
 
 async def upload_proof(api, headers, kind: str = "chat_screenshot") -> str:
-    """A proof file uploaded with the evidence flow (request, PUT, complete): its id."""
     data = b"\xff\xd8\xff\xe0" + os.urandom(64)
     r = await api.post(
         f"{API}/evidence/uploads",
@@ -120,7 +112,6 @@ async def add_order(
     status: str = "delivered",
     created_at: datetime | None = None,
 ) -> Order:
-    """A Marché order of the buyer at the shop, with one line for the product."""
     identifier_id = await session.scalar(
         select(User.phone_identifier_id).where(User.id == buyer_id)
     )
@@ -164,7 +155,6 @@ async def add_conversation(
     order: Order,
     messages: list[tuple[str, str]],
 ) -> tuple[Conversation, list[ConversationMessage]]:
-    """The order's conversation with its messages, oldest first: (side, body)."""
     conversation = Conversation(
         kind_code="order",
         buyer_user_id=buyer_id,

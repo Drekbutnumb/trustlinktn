@@ -1,17 +1,3 @@
-// Visual comparison: how far is an app page from its approved drawing?
-//
-// Takes two screenshots at the same size and theme (the drawing from the preview server, the page
-// from the running app), then writes them side by side plus a difference picture, so a reviewer
-// looks at pictures instead of guessing.
-//
-//   pnpm visual-compare --drawing signin-desktop --app /sign-in
-//   pnpm visual-compare --drawing home-desktop --app /home --persona buyer_amira --theme light --full
-//   pnpm visual-compare --drawing home-desktop --app /home --persona chic_owner --props role=store
-//   pnpm visual-compare --drawing home-desktop --app /home --persona buyer_amira --clip 0,0,240,900
-//
-// Needs, all already running: the drawing preview server (docs/design/preview/serve.py, :8765), the
-// Next.js dev server (:3000) and, for --persona, the backend with the demo tools on (:8000).
-// Run with --help for every flag. Output: frontend/visual-compare/<name>/ (git-ignored).
 import { chromium } from "@playwright/test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -27,7 +13,6 @@ const DESIGN_DIR = resolve(FRONTEND_DIR, "..", "docs", "design");
 const PREVIEW_DIR = join(DESIGN_DIR, "preview");
 const OUT_DIR = join(FRONTEND_DIR, "visual-compare");
 
-/** Session marker of src/lib/auth/hint.ts (same as e2e/fixtures.ts). */
 const SESSION_HINT_KEY = "tl_session_hint";
 const GAP = 16;
 
@@ -48,9 +33,6 @@ const USAGE = `Usage: pnpm visual-compare --drawing <name> --app <path|url> [opt
 class UserError extends Error {}
 
 const firstLine = (text) => String(text).split("\n")[0];
-
-// ---------------------------------------------------------------------------------------------
-// Arguments
 
 function parseCli() {
   let values;
@@ -95,7 +77,6 @@ function parseCli() {
 
   let clip = null;
   if (values.clip !== undefined) {
-    // Commas or spaces: PowerShell turns an unquoted 1,2,3,4 into a list that pnpm joins with spaces.
     const parts = values.clip
       .trim()
       .split(/[,\s]+/)
@@ -159,9 +140,6 @@ function parseCli() {
   };
 }
 
-// ---------------------------------------------------------------------------------------------
-// Drawing: source, props, temporary copy next to the preview runtime
-
 function listDrawings() {
   return readdirSync(DESIGN_DIR)
     .filter((f) => f.endsWith(".dc.html"))
@@ -179,7 +157,6 @@ function readDrawing(name) {
   return readFileSync(file, "utf8");
 }
 
-/** The `data-props` JSON of the drawing's script tag, and a way to rewrite the enum defaults. */
 function applyProps(html, name, wanted) {
   const tag = /<script[^>]*\bdata-dc-script\b[^>]*\bdata-props='([^']*)'/.exec(html);
   if (!tag) {
@@ -213,22 +190,15 @@ function applyProps(html, name, wanted) {
   return { html: html.replace(tag[0], () => tag[0].replace(tag[1], () => attr)), schema };
 }
 
-// ---------------------------------------------------------------------------------------------
-// Servers
-
 async function requireServer(url, what, howToStart) {
   try {
     return await fetch(url, { signal: AbortSignal.timeout(8000) });
   } catch (err) {
-    // Next's dev server compiles a page on its first request: slow is not down.
     if (err?.name === "TimeoutError") return null;
     const why = err?.cause?.code ?? err?.message ?? String(err);
     throw new UserError(`${what} is down: ${url} is unreachable (${why}). ${howToStart}`);
   }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Screenshots
 
 function contextOptions(cfg) {
   return {
@@ -240,7 +210,6 @@ function contextOptions(cfg) {
   };
 }
 
-/** Walks down the page once so lazy and in-view content exists, then back to the top. */
 async function walkDown(page) {
   await page.evaluate(async () => {
     const step = Math.max(200, window.innerHeight / 2);
@@ -282,7 +251,6 @@ async function shootDrawing(browser, cfg, url) {
     throw new UserError(`the drawing page ${url} answered ${response?.status()}.`);
   }
   try {
-    // The runtime replaces <x-dc> by the drawing; React comes from cdn.jsdelivr.net.
     await page.waitForFunction(
       () =>
         !document.querySelector("x-dc") &&
@@ -321,7 +289,6 @@ async function signIn(context, persona) {
         "(needs the backend with the demo tools on).",
     );
   }
-  // The refresh cookie is in this context; the marker tells the app to restore the session.
   await context.addInitScript((key) => {
     if (window.sessionStorage.getItem("vc-session-marker") === "1") return;
     window.sessionStorage.setItem("vc-session-marker", "1");
@@ -347,7 +314,6 @@ async function shootApp(browser, cfg, notes) {
   if (response && response.status() >= 400) {
     notes.push(`the app page answered ${response.status()}: the picture shows that error page`);
   }
-  // Next's dev-mode indicator is not part of the page.
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   const requested = new URL(cfg.appUrl);
   const landed = new URL(page.url());
@@ -363,10 +329,6 @@ async function shootApp(browser, cfg, notes) {
   return png;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Side by side + difference picture, computed in a page with a canvas (no image package)
-
-/** Runs inside the browser. Both PNGs are cropped to their common top-left area first. */
 async function composeInPage({ drawing, app, threshold, gap }) {
   const load = (b64) =>
     new Promise((ok, fail) => {
@@ -407,13 +369,11 @@ async function composeInPage({ drawing, app, threshold, gap }) {
       mark[p] = 1;
       differ++;
     }
-    // Faded copy of the app shot: 30 % of the colour over white.
     out[i] = 255 - (255 - a[i]) * 0.3;
     out[i + 1] = 255 - (255 - a[i + 1]) * 0.3;
     out[i + 2] = 255 - (255 - a[i + 2]) * 0.3;
     out[i + 3] = 255;
   }
-  // A light red halo (1 px) makes thin differences visible, then the differing pixels in red.
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       if (!mark[y * w + x]) continue;
@@ -457,8 +417,6 @@ async function composeInPage({ drawing, app, threshold, gap }) {
     diff: b64(diffCanvas),
   };
 }
-
-// ---------------------------------------------------------------------------------------------
 
 async function main() {
   const cfg = parseCli();
@@ -506,7 +464,6 @@ async function main() {
     "Start it: `cd frontend && pnpm dev` (port 3000, use 127.0.0.1).",
   );
 
-  // A copy with the wanted defaults, next to the runtime (any *.html there is git-ignored).
   const copyName = `_visual-compare-${process.pid}.html`;
   const copyPath = join(PREVIEW_DIR, copyName);
   writeFileSync(copyPath, html, "utf8");

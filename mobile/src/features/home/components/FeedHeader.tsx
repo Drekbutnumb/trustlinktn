@@ -34,18 +34,10 @@ import { draftDay } from "../web/litiges-rules";
 import type { FeedCard, FeedTab, PlatformFilter } from "../web/types";
 import { Flat } from "./parts";
 
-/** The claim window about someone (`/disputes/new?about=`, the website's link). */
 export function openClaim(about: "store" | "number" | "company" | "buyer") {
   router.push(`${ROUTES.newClaim}?about=${about}` as Href);
 }
 
-/**
- * The public disputes' head (drawing "public disputes"): title and count, the tabs (Pour vous /
- * Récents / En cours / Résolus), the platform chips, then "LIRE UN LITIGE" (the reading guide
- * that filters the feed, in a sheet), the masked note and "Réclamation" (who it is about, in a
- * sheet). Sorted by time only: nothing is ranked or recommended. "Lire un litige" is the guide's
- * "states" part (the three states live behind it on the phone).
- */
 export function FeedHeader({
   tab,
   onTab,
@@ -67,7 +59,6 @@ export function FeedHeader({
   cards: readonly FeedCard[];
   filter: FeedFilter;
   onFilter: (f: FeedFilter) => void;
-  /** Brings the head into view (the guide shows "Lire un litige"). */
   revealStates?: () => void;
 }) {
   const t = useTranslations("home");
@@ -101,7 +92,6 @@ export function FeedHeader({
         >
           {t(`feed.titles.${tab}`)}
         </Text>
-        {/* while the feed loads, a quiet bar in place of the count (the cards' skeletons follow) */}
         {loading ? (
           <View accessibilityLabel={t("feed.loading")} style={{ alignSelf: "center" }}>
             <Skeleton width={64} height={10} />
@@ -141,7 +131,6 @@ export function FeedHeader({
         ))}
       </ScrollRow>
 
-      {/* one line: the reading guide, "Réclamation", the masked note (it scrolls when narrow) */}
       <ScrollRow>
         <Pressable
           {...statesAnchor}
@@ -242,7 +231,6 @@ export function FeedHeader({
   );
 }
 
-/** "LIRE UN LITIGE": the three states and the four edges, with their counts; a tap filters the feed. */
 function ReadingGuide({
   open,
   onClose,
@@ -368,10 +356,6 @@ function ReadingGuide({
   );
 }
 
-/**
- * "Réclamation": who the claim is about, each to the claim window (drawing `claimKinds`), and her
- * newest draft to take up again (drawing `claimHasDraft`, `GET /me/claim-drafts`).
- */
 function ClaimSheet({
   open,
   onClose,
@@ -386,7 +370,6 @@ function ClaimSheet({
   const theme = useTheme();
   const { isSignedIn } = useMe();
   const kinds = CLAIM_KINDS.filter((k) => !k.storeOnly || store);
-  // asked each time the sheet opens (a draft saved meanwhile shows); null: no draft
   const [draft, setDraft] = useState<{
     id: string;
     savedAt: string;

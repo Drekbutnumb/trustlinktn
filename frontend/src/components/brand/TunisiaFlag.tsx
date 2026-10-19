@@ -4,19 +4,11 @@ import type { SVGProps } from "react";
 import styles from "./brand.module.css";
 
 export interface TunisiaFlagProps extends Omit<SVGProps<SVGSVGElement>, "width" | "height"> {
-  /** Rendered width in px; the height follows the 3:2 flag ratio. Drawing: 28 (header), 22 (footer / phone). */
   width?: number;
-  /** Accessible name (`aria-label`); pass the translated word for "Tunisia". */
   label?: string;
-  /** Hide from assistive tech when the flag sits next to text that already says it. */
   decorative?: boolean;
 }
 
-/**
- * The Tunisian flag exactly as drawn in the spec (300×200 viewBox, corners
- * rounded with `--r-bar`). The only place where hex colours are allowed in
- * a component.
- */
 export function TunisiaFlag({
   width = 28,
   label = "Tunisie",

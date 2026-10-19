@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * The left column of the sign-up page (docs/design/signup-desktop.dc.html): the red eyebrow, the
- * headline of the current step, then the accordion. The three steps are always visible: a done
- * step folds into a green strip with what was given, the current one is an open card, the ones
- * ahead are dashed strips with a padlock. One connector line joins two items (green below a
- * done step, dashed before). Once the account exists the ending card opens after them.
- */
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -27,7 +20,6 @@ import { StepCard } from "./steps/StepCard";
 import { StepError } from "./steps/StepError";
 import { StepStrip } from "./steps/StepStrip";
 
-/** Which ending card: a buyer's, a store with a page (its code), a store born here (its e-mail). */
 function endingKind(
   accountType: AccountType,
   storeKind: StoreKind | null,
@@ -36,7 +28,6 @@ function endingKind(
   return storeKind === "here" ? "native" : "store";
 }
 
-/** `@handle` keeps its reading order inside an Arabic sentence. */
 const handleTag = (chunks: ReactNode) => <bdi dir="ltr">{chunks}</bdi>;
 
 export function StepStack() {
@@ -66,7 +57,6 @@ export function StepStack() {
   function body(id: StackStepId) {
     switch (id) {
       case "phone":
-        // Back on a number already typed ("Modifier", expired session): ready to edit it.
         return <PhoneStep autoFocus={state.phone.length > 0} />;
       case "code":
         return <CodeStep />;
@@ -116,7 +106,6 @@ export function StepStack() {
   }
 
   function next(id: StackStepId, number: number) {
-    // The first step is never ahead of the flow.
     if (id === "phone") return null;
     return <NextStrip number={number} name={t(`steps.${id}.name`)} hint={t(`steps.${id}.hint`)} />;
   }
@@ -182,9 +171,7 @@ export function StepStack() {
   );
 }
 
-/** Under the open card's body: the sign-in notice (profile step) or the step's error. */
 function CardFooter({ state, step }: { state: SignupState; step: StackStepId }) {
-  // The code card shows the notice in place of its expiry row.
   if (state.accountExists && step === "profile") return <AccountExists />;
   return <StepError code={state.formError} retryAt={state.rateLimitedUntil} />;
 }

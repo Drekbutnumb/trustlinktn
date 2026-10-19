@@ -6,10 +6,6 @@ import { Mono } from "../mono";
 
 afterEach(cleanup);
 
-/**
- * jsdom runs neither the bidi algorithm nor layout, so the assertions are on what produces
- * them in a browser: the `dir` attribute (isolation) and the alignment classes.
- */
 describe("Mono", () => {
   it("is a left-to-right isolate in JetBrains Mono, whatever the direction around it", () => {
     render(
@@ -27,10 +23,7 @@ describe("Mono", () => {
   it("stays aligned like its parent in Chromium too (prefixed keyword, then the standard one)", () => {
     render(<Mono>tiktok.com/@bestdeals.tn.demo</Mono>);
     const mono = screen.getByText("tiktok.com/@bestdeals.tn.demo");
-    // Chromium drops `text-align: match-parent` (unsupported): the prefixed value is the base.
     expect(mono).toHaveClass("[text-align:-webkit-match-parent]");
-    // Where the standard keyword exists it is added; as a variant it survives tailwind-merge,
-    // which would keep only one plain `[text-align:…]` class.
     expect(mono).toHaveClass("supports-[text-align:match-parent]:[text-align:match-parent]");
   });
 

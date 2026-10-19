@@ -36,12 +36,6 @@ import { CardHead, go, ListCard, LoadState, Pills, Quiet, useLoad, useWidth } fr
 
 const TINT = "stepBlue" as const;
 
-/**
- * "Ma boutique › Marché" (drawing dashboard-desktop, tab market; website MarketScreen): my prices
- * among close products of other stores (public prices only), what buyers search (and what finds
- * nothing), sold-out sizes with a waiting list, the watch on the stores I follow, hashtags.
- * Nothing here changes anyone's place on the Marché (sorting stays neutral).
- */
 export function MarketTab({ sub }: { sub: string | null }) {
   const loaded = useLoad((signal) => getMarketBoard(signal));
   const board = loaded.data;
@@ -59,8 +53,6 @@ export function MarketTab({ sub }: { sub: string | null }) {
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- Les prix */
 
 function Prices({ board }: { board: MarketBoard }) {
   const t = useTranslations("dashboard.market");
@@ -189,7 +181,6 @@ function Prices({ board }: { board: MarketBoard }) {
   );
 }
 
-/** The line of close prices: a dot per close product, the median's tick, my red dot. */
 function PriceRange({
   close,
   at,
@@ -209,12 +200,10 @@ function PriceRange({
   const { rtl } = useAppLocale();
   const [w, onLayout] = useWidth();
   const pad = 10;
-  // x from the start side (prices grow towards the end, as the website's inset-inline-start)
   const x = (v: number) => pad + (at(v) / 100) * (w - 2 * pad);
   const sx = (v: number) => (rtl ? w - x(v) : x(v));
   const H = 44;
   const y = 22;
-  /** A label beside its mark, kept inside the line (towards the middle). */
   const near = (v: number) =>
     at(v) <= 50 ? { start: Math.max(0, x(v) - 8) } : { end: Math.max(0, w - x(v) - 8) };
   return (
@@ -272,7 +261,6 @@ function PriceRange({
   );
 }
 
-/** "Vous et votre catégorie": three facts of mine against the category's median, the red bar is me. */
 function BenchBox() {
   const t = useTranslations("dashboard.market.bench");
   const locale = useLocale();
@@ -368,8 +356,6 @@ function BenchBox() {
   );
 }
 
-/* ---------------------------------------------------------------- La demande */
-
 function Demand({ board }: { board: MarketBoard }) {
   const t = useTranslations("dashboard.market");
   const locale = useLocale();
@@ -394,8 +380,6 @@ function Demand({ board }: { board: MarketBoard }) {
   );
 }
 
-/** "Ce qui ne trouve rien" (drawn: "Cherché, mais introuvable"): each search with "Créer ce
- * produit", which opens the product window with the search's words as a draft. */
 function EmptySearches({ rows }: { rows: MarketBoard["demand"]["empty"] }) {
   const t = useTranslations("dashboard.market");
   const theme = useTheme();
@@ -518,8 +502,6 @@ function List({
   );
 }
 
-/* ---------------------------------------------------------------- Hashtags */
-
 function Tags({ board }: { board: MarketBoard }) {
   const t = useTranslations("dashboard.market");
   const tApp = useTranslations("app.dashboardB");
@@ -583,8 +565,6 @@ function Tags({ board }: { board: MarketBoard }) {
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- Veille */
 
 function WatchBox() {
   const t = useTranslations("dashboard.market");
@@ -709,8 +689,6 @@ function WatchBox() {
   );
 }
 
-/** "Suivre une boutique": a verified store found by its name or link (the opt-in directory), then
- * followed; its products then show in the watch. Never a person, never ranked. */
 function FollowSearch({
   following,
   onFollowed,

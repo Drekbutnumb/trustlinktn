@@ -1,10 +1,3 @@
-/**
- * The demo help of the sign-up (the website's dev-only demo box, features/demo/DemoBox.tsx), as a
- * dashed card under the step: the last SMS the app sent to the typed number (read from the real
- * dev inbox, `GET /dev/inbox`) with "Remplir le code", "Recommencer depuis le début", and "Se
- * connecter en tant que" a demo persona. It exists only when the API serves the demo tools
- * (`GET /dev/personas` answers); nothing here is simulated.
- */
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -28,7 +21,6 @@ import { formatFullPhone, isValidPhone, toE164 } from "../rules";
 import { useSignupFlow } from "../useSignupFlow";
 import { isolate, Spinner } from "./parts";
 
-/** The login-as errors the demo words name (`demo.errors.<code>`); others: `unknown`. */
 const LOGIN_ERROR_CODES = [
   "persona_not_found",
   "no_account",
@@ -37,7 +29,6 @@ const LOGIN_ERROR_CODES = [
   "network_error",
 ];
 
-/** The demo personas, or null when the demo tools are off (also: not probed yet). */
 function useDemoPersonas(): DevPersona[] | null {
   const [personas, setPersonas] = useState<DevPersona[] | null>(null);
   useEffect(() => {
@@ -57,7 +48,6 @@ function useDemoPersonas(): DevPersona[] | null {
   return personas;
 }
 
-/** The last SMS code sent to `e164`, read every 2 s while `active`. */
 function useLastSms(e164: string | null, active: boolean): LastSms | null {
   const [found, setFound] = useState<{ phone: string; sms: LastSms } | null>(null);
   useEffect(() => {
@@ -84,7 +74,6 @@ function useLastSms(e164: string | null, active: boolean): LastSms | null {
           return { phone: e164, sms };
         });
       } catch {
-        // Offline or the backend restarting: keep the last code, the next tick tries again.
       } finally {
         busy = false;
       }

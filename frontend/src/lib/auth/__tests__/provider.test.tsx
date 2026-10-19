@@ -6,8 +6,6 @@ import { SESSION_HINT_KEY, readSessionHint, writeSessionHint } from "../hint";
 import { AuthProvider } from "../provider";
 import { createAuthStore, type AuthStore } from "../session";
 
-// The only caller of `POST /auth/refresh` at app start is `restoreSession()`: the provider
-// not calling it is the provider not sending the request.
 const { restoreSession } = vi.hoisted(() => ({
   restoreSession: vi.fn<(options: { store: AuthStore }) => Promise<unknown>>(),
 }));
@@ -43,7 +41,6 @@ describe("session marker (hint.ts)", () => {
     expect(readSessionHint()).toBe("absent");
     writeSessionHint(true);
     expect(readSessionHint()).toBe("present");
-    // Not a credential: a constant flag, nothing about the account.
     expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe("1");
     writeSessionHint(false);
     expect(readSessionHint()).toBe("absent");
@@ -100,7 +97,6 @@ describe("AuthProvider: app start", () => {
     await waitFor(() => expect(store.getSnapshot().status).toBe("signed_out"));
     expect(readSessionHint()).toBe("absent");
 
-    // The next page load is an anonymous one: no request.
     restoreSession.mockClear();
     mount(createAuthStore({ channel: false }));
     expect(restoreSession).not.toHaveBeenCalled();
@@ -183,7 +179,7 @@ describe("markSignedOut({ broadcast: false })", () => {
     }
     vi.stubGlobal("BroadcastChannel", ChannelStub);
     const store = createAuthStore();
-    const unsubscribe = store.subscribe(() => {}); // opens the channel
+    const unsubscribe = store.subscribe(() => {});
 
     store.markSignedOut({ broadcast: false });
     expect(store.getSnapshot().status).toBe("signed_out");

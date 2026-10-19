@@ -15,10 +15,6 @@ import { LabelName } from "../names";
 import { LabelSelect } from "./fields";
 import { Block } from "../predictions/OutputView";
 
-/**
- * What staff taught the model (gold labels used from its next training), newest first, and the
- * form to add one: a text and its right class.
- */
 export function ModelExamples({ model, version }: { model: AiModel; version: number }) {
   const t = useTranslations("modAi.models.examples");
   const common = useTranslations("modAi.common");

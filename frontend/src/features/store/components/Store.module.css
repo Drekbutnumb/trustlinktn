@@ -1,7 +1,3 @@
-/* The store page (docs/design/store-desktop.dc.html): the cover in the store's tint, the square logo
-   over it, the "répond en" chip, the facts record's seal. `--st` / `--st-hi` are the store's tint
-   (deep / light), set on the page. */
-
 .cover {
   position: relative;
   height: 250px;
@@ -18,7 +14,6 @@
   box-shadow: 0 44px 80px -62px var(--st);
 }
 
-/* the dotted grain on the left of the cover, and the shade at its foot (drawing .sp-dots/.sp-shade) */
 .coverDots {
   position: absolute;
   inset: 0;
@@ -42,7 +37,6 @@
   pointer-events: none;
 }
 
-/* what it sells, as line drawings on the right of the cover */
 .coverArt {
   position: absolute;
   inset: 0;
@@ -111,7 +105,6 @@
   font-weight: 700;
 }
 
-/* the facts record: a ticket, notched on both sides (drawing .sp-rec) */
 .facts {
   box-shadow: 0 44px 70px -62px var(--st);
 }
@@ -180,20 +173,15 @@
   }
 }
 
-/* ---- the three page structures (drawing .sp-journal / .sp-catalogue) ---- */
-
-/* the name, the tag and the handle (centred in "Journal") */
 .who {
   min-width: 0;
 }
 
-/* the logo's place in the id grid: the owner's "Changer" hangs under it */
 .logoWrap {
   position: relative;
   width: max-content;
 }
 
-/* "Journal": like a profile, centred, a round logo, a lower cover */
 .journal .cover {
   height: 170px;
 }
@@ -232,7 +220,6 @@
   justify-content: center;
 }
 
-/* "Catalogue": dense, a thin cover, a smaller logo, the actions in one row */
 .catalogue .cover {
   height: 96px;
   border-radius: calc(var(--r-xl) + 2px);
@@ -263,8 +250,6 @@
 .catalogue .more {
   grid-column: 1 / -1;
 }
-
-/* ---- the owner's tools ("Modifier", "Vue acheteur") ---- */
 
 .coverTools {
   position: absolute;
@@ -327,7 +312,6 @@
   transform: translateX(50%);
 }
 
-/* "Vous voyez votre page comme un acheteur" (drawing .sp-float) */
 .float {
   position: fixed;
   inset-inline-start: 50%;
@@ -351,7 +335,6 @@
   transform: translateX(50%);
 }
 
-/* "Mise en page": one wireframe per layout (drawing .sp-wire / .sp-opt) */
 .wire {
   position: relative;
   display: block;
@@ -367,7 +350,6 @@
   background: var(--line-hi);
 }
 
-/* a masked part of a public text: a bar nobody sees through */
 .maskBar {
   display: inline-block;
   width: 84px;

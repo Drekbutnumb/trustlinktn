@@ -39,19 +39,10 @@ import {
 } from "../rules";
 import styles from "./Directory.module.css";
 
-/** The drawing's small label (".dp-k"): mono, spaced capitals. */
 const KICKER = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
 const SELECT =
   "h-10 min-w-0 rounded-md border border-line bg-input px-2.5 text-[13.5px] text-text focus:border-text";
 
-/**
- * The directory of verified stores (`/stores`; decisions "The holes' product decisions"): the
- * stores whose owner published a trust card (opt-in), both kinds side by side with their tag
- * ("Vérifiée", "Vérifiée sur TrustLinkTN"), the same order rules for both. No drawing of its own:
- * the app frame, the Marché's neutral sort tabs, cards in the look of the store page's hero. The
- * filters live in the URL (a filtered list is a link). Never ranked by claims, never "recommended";
- * people are never listed.
- */
 export function DirectoryScreen() {
   const t = useTranslations("directory");
   const params = useSearchParams();
@@ -73,7 +64,6 @@ export function DirectoryScreen() {
     key: filterKey(filters),
     getKey: (c) => c.profile_id,
   });
-  // a card knows its store page (page_slug); only an older answer without it is looked up
   const looked = useStorePages(list.items.filter((c) => !c.page_slug).map((c) => c.profile_id));
   const pages = useMemo(() => {
     const known = new Map(looked);
@@ -144,18 +134,14 @@ export function DirectoryScreen() {
   );
 }
 
-/** Search, platform, community, then the three neutral orders. */
 function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filters) => void }) {
   const t = useTranslations("directory");
   const { data: reference } = useReference();
   const words = useLookupWords();
   const [communities, setCommunities] = useState<DirectoryCommunity[]>([]);
   const [q, setQ] = useState(filters.q);
-  // the URL's search as last seen here, and what the box sent that has not arrived yet
   const [seen, setSeen] = useState(filters.q);
   const [pending, setPending] = useState<string | null>(null);
-  // the URL changed by itself (back, forward, a link, "Effacer"): the box follows it; the box's own
-  // change arriving never overwrites what is being typed meanwhile
   if (seen !== filters.q) {
     setSeen(filters.q);
     if (filters.q === pending) setPending(null);
@@ -170,7 +156,6 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filt
     return () => c.abort();
   }, []);
 
-  // the list follows the box a little after typing stops
   useEffect(() => {
     if (q.trim() === filters.q.trim()) return;
     const timer = window.setTimeout(() => {
@@ -280,13 +265,11 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filt
   );
 }
 
-/** One store: its mark, name and tag, where it is, its facts as they are; the card opens its page. */
 function StoreCard({
   card,
   page,
 }: {
   card: DirectoryCard;
-  /** Its page on TrustLinkTN: `undefined` while asking, `null` when it has none. */
   page: { slug: string; name: string | null } | null | undefined;
 }) {
   const t = useTranslations("directory.card");
@@ -307,7 +290,6 @@ function StoreCard({
           card.platform,
           words.ref?.platforms.find((p) => p.code === card.platform)?.name,
         );
-  // the pages it proved elsewhere (a store born here with its Instagram, say): named on the card
   const linked = (
     (card as { accounts?: { platform: string; handle: string | null; url: string }[] }).accounts ??
     []
@@ -471,7 +453,6 @@ function StoreCard({
   );
 }
 
-/** The tag of the store page's hero: "Vérifiée" on a filled chip, born here on a dashed one. */
 function KindTag({ kind }: { kind: Kind }) {
   const t = useTranslations("directory.kinds");
   const native = kind === "native";
@@ -494,7 +475,6 @@ function KindTag({ kind }: { kind: Kind }) {
   );
 }
 
-/** The right column: how the list is made, what the two tags mean, where a store not listed is. */
 function DirectorySide() {
   const t = useTranslations("directory.side");
   const kinds = useTranslations("directory.kinds");

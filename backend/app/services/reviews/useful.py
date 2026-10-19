@@ -1,9 +1,3 @@
-"""Reviews marked "Utile" (REV-1): one vote per reader on a published review.
-
-Signed in, not the review's author, not the store's owner. Voting and taking the vote back are
-idempotent. The count only tells the next reader what others found useful (it may order a list of
-reviews): it never touches a store's tier, facts or ratings."""
-
 import uuid
 
 from sqlalchemy import delete, func, select
@@ -45,7 +39,6 @@ class ReviewVotes:
         return rating
 
     async def vote(self, user: User, rating_id: uuid.UUID, on: bool) -> tuple[int, bool]:
-        """Adds or takes back the reader's vote; (how many found it useful, whether she did)."""
         rating = await self._review(user, rating_id)
         if on:
             await self.s.execute(

@@ -1,9 +1,3 @@
-/**
- * The screens of the verification sheet (website components/window/*Screen.tsx, drawing
- * start-desktop `w.*`): the code to publish, the reading, the code not found (a screenshot from
- * the phone's photos), the e-mail code of a store born here, the seal, and the states the page's
- * hero shows too (a moderator looking, a page already verified, a refusal, a code to renew).
- */
 import { Image } from "expo-image";
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Linking, Pressable, View } from "react-native";
@@ -31,7 +25,6 @@ import { Notice, StoreLogo } from "../parts";
 import { RefusalAppeal } from "../RefusalAppeal";
 import { CodeBoxes } from "./CodeBoxes";
 
-/** Handles and codes keep their own direction inside an Arabic sentence. */
 const strong = (chunks: ReactNode) => (
   <Text weight={700} size={14.5}>
     {chunks}
@@ -47,9 +40,6 @@ function Tick({ size = 13 }: { size?: number }) {
   return <Icon name="check" size={size} tone="green" strokeWidth={3} />;
 }
 
-/* ---------------------------------------------------------------- code */
-
-/** Ring of the drawing: r = 21 in a 52 x 52 box, 5 px stroke. */
 const RING_R = 21;
 const RING_LENGTH = 2 * Math.PI * RING_R;
 
@@ -87,7 +77,6 @@ export function CodeScreen({
         {tr.rich("code.intro", { page: pageText, strong })}
       </Text>
 
-      {/* the ticket: the stub, the code, Copier, the 48 h ring */}
       <View
         style={{
           flexDirection: "row",
@@ -233,8 +222,6 @@ export function CodeScreen({
   );
 }
 
-/* ---------------------------------------------------------------- checking */
-
 export function CheckingScreen({ pageText, code }: { pageText: string; code: string }) {
   const t = useTheme();
   const tr = useTranslations("setup.window.checking");
@@ -272,8 +259,6 @@ export function CheckingScreen({ pageText, code }: { pageText: string; code: str
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- not found */
 
 export function NotFoundScreen({
   shot,
@@ -410,8 +395,6 @@ function ShotRow({
   );
 }
 
-/* ---------------------------------------------------------------- mail */
-
 export function MailScreen({
   emailHint,
   name,
@@ -493,8 +476,6 @@ export function MailScreen({
   );
 }
 
-/* ---------------------------------------------------------------- done */
-
 export function DoneScreen({
   kind,
   name,
@@ -555,7 +536,6 @@ export function DoneScreen({
   );
 }
 
-/** "Vérifiée" (a page elsewhere: the red check) or "Vérifiée sur TrustLinkTN" (dashed, rings). */
 export function BadgeTag({ here, label }: { here: boolean; label: string }) {
   const t = useTheme();
   return (
@@ -588,7 +568,6 @@ export function BadgeTag({ here, label }: { here: boolean; label: string }) {
   );
 }
 
-/** "DÉVERROUILLÉ" / "CE QUI S'OUVRE POUR VOUS": the chips that pop in one after another. */
 export function Unlocks({ words }: { words: (id: (typeof UNLOCKS)[number]) => string }) {
   const t = useTheme();
   const [pops] = useState(() => UNLOCKS.map(() => new Animated.Value(t.reducedMotion ? 1 : 0)));
@@ -597,7 +576,6 @@ export function Unlocks({ words }: { words: (id: (typeof UNLOCKS)[number]) => st
     Animated.stagger(
       130,
       pops.map((v) =>
-        // the motion language's spring: each settles, never bounces
         Animated.spring(v, { ...animatedSpring(SPRINGS.rise), toValue: 1, useNativeDriver: true }),
       ),
     ).start();
@@ -632,8 +610,6 @@ export function Unlocks({ words }: { words: (id: (typeof UNLOCKS)[number]) => st
   );
 }
 
-/* ---------------------------------------------------------------- the hero's states */
-
 export type StatusView = "review" | "taken" | "refused" | "renew" | "start";
 
 export function StatusScreen({
@@ -643,9 +619,7 @@ export function StatusScreen({
   onPage = false,
 }: {
   view: StatusView;
-  /** A moderator's reason (`refused_reason`). */
   reason?: string | null;
-  /** The refused verification (`challenge_id`): "Faire appel" under the reason. */
   challengeId?: string | null;
   onPage?: boolean;
 }) {

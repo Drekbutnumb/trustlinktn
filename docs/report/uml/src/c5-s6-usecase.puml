@@ -1,8 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 6: communities, proofs and the guide (chapter 5, figure fig:c5-s6-usecase).
-' Labels with plain line ends: Graphviz ortho lines do not place edge labels well (as in chapter 4).
-' Left to right: actors, then the base use cases, then the included / extending ones on their right.
 skinparam linetype polyline
 skinparam nodesep 12
 skinparam ranksep 70

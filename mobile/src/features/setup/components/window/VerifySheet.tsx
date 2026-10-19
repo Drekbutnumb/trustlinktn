@@ -1,13 +1,3 @@
-/**
- * The verification window of the website (components/window/VerificationWindow.tsx), as a
- * bottom sheet: the step's kicker, the screen of the moment, and at the bottom the line that says
- * what is missing or what went wrong, "Plus tard" and the step's button. On a phone the website
- * already hides the steps column and the copy of the page, so the sheet keeps the middle column.
- *
- * `store.verification.state` drives it (`web/components/window/view.ts`); every action calls the
- * API then `refresh()`, and the new store comes back through the props. "Plus tard", the handle
- * and a tap outside call `onClose` (the lock stays); "Passer à la mise en route" calls `onDone`.
- */
 import { router, type Href } from "expo-router";
 import { View } from "react-native";
 
@@ -39,7 +29,6 @@ import {
 
 export function VerifySheet(props: VerificationWindowProps) {
   const { open, onClose } = props;
-  // Mounted only while open: a closed sheet keeps no timer and no poll of its own.
   if (!open) return null;
   return (
     <Sheet open={open} onClose={onClose} testID="verify-sheet">
@@ -198,8 +187,6 @@ function VerifyContent({
   );
 }
 
-/* ---------- the buttons ---------- */
-
 interface FooterProps {
   view: WindowView;
   flow: VerifyFlow;
@@ -209,7 +196,6 @@ interface FooterProps {
   onDone: () => void;
 }
 
-/** The step's button, then "Plus tard" while something is left to do (drawing `w.canLater`). */
 function Footer({ view, flow, blocked, canRenew, onClose, onDone }: FooterProps) {
   const tr = useTranslations("setup.window");
   const later =
@@ -329,7 +315,6 @@ function Footer({ view, flow, blocked, canRenew, onClose, onDone }: FooterProps)
 
 type WindowT = ReturnType<typeof useTranslations>;
 
-/** The footer line when nothing went wrong (drawing `w.hint`). */
 function hintOf(view: WindowView, flow: VerifyFlow, tr: WindowT): string {
   switch (view) {
     case "code":
@@ -348,9 +333,6 @@ function hintOf(view: WindowView, flow: VerifyFlow, tr: WindowT): string {
   }
 }
 
-/* ---------- errors ---------- */
-
-/** An action waiting out a `rate_limited` delay. */
 function isBlocked(error: WindowError | null, action: WindowAction, now: number): boolean {
   return (
     error?.action === action &&
@@ -360,7 +342,6 @@ function isBlocked(error: WindowError | null, action: WindowAction, now: number)
   );
 }
 
-/** The error as one line, with the time left on a rate limit, and the clock it was read with. */
 function useErrorText(
   error: WindowError | null,
   maxMb: number,

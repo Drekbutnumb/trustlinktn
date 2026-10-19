@@ -29,13 +29,8 @@ const valueOf = (d: Day, key: SeriesKey): number =>
       ? d.claims_approved
       : sumOf(d.claims_closed);
 
-/** Noon of a Tunisian day (YYYY-MM-DD), so the day never shifts with the time zone. */
 const dayDate = (d: string) => new Date(`${d}T12:00:00`);
 
-/**
- * Claims per day (filed as bars, approved and closed as lines) and the lookups under it, drawn in
- * SVG with the tokens' colours. A day is read by pointing at it or with the arrow keys.
- */
 export function DayChart({ series }: { series: Day[] }) {
   const t = useTranslations("modOverview.chart");
   const format = useFormatter();
@@ -54,7 +49,6 @@ export function DayChart({ series }: { series: Day[] }) {
 
   const onKey = (e: React.KeyboardEvent) => {
     if (!n) return;
-    // the time axis reads left to right in every language (the chart is dir="ltr")
     if (e.key === "ArrowRight") {
       e.preventDefault();
       setHover((h) => (h == null ? 0 : Math.min(n - 1, h + 1)));
@@ -226,7 +220,6 @@ export function DayChart({ series }: { series: Day[] }) {
   );
 }
 
-/** The lookups per day, a thin area under the claims (same days, same x). */
 function Lookups({ series, hover }: { series: Day[]; hover: number | null }) {
   const n = series.length;
   const box = { ...CHART_BOX, height: 56, padTop: 6, padBottom: 4 };

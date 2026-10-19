@@ -1,5 +1,3 @@
-// Scene 2: a public dispute read without an account (demo-script step 19 and 20 signed out).
-// Reads at run time: GET /public/disputes -> the Mode Sfax dispute with a moderator's outcome (cheat sheet "Step 19").
 import { runIfMain } from "./lib.mjs";
 
 async function findCase() {
@@ -31,7 +29,6 @@ export const scene = {
     const caseNumber = await findCase();
     await s.goto("/home", { settle: 1500 });
     await s.hold(2500);
-    // The three public states, in the column on the right.
     await s.hover(page.getByText("Revue finale").first(), { hold: 1500 });
     await s.hover(page.getByText("Vérifié par un modérateur").first(), { hold: 1500 });
     await s.click(page.getByText("Vérifié par un modérateur").first(), { after: 1500 });
@@ -53,7 +50,6 @@ export const scene = {
     await s.hold(3200);
     await s.scroll(300, { at: { x: 850, y: 520 } });
     await s.hold(2400);
-    // A proof: the masked copy only.
     await s.click(page.getByText("Photo de l'article").first(), { after: 1800 });
     await s.hold(1800);
     await s.press("Escape", { after: 800 });

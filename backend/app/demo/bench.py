@@ -1,26 +1,3 @@
-"""The demo's category bench (section 9c, B1 and B3): what "Vous et votre catégorie" shows under
-Chic Store's tab "Marché", "Les prix": its reply time, delivery days and "comme sur la photo" share
-against the other stores of its category (fashion).
-
-- **Six more stores of fashion**, invented ("Boutique Nour", "Dar Yasmine"...), each verified and
-  open with one product and five finished Marché orders over the last 60 days: how fast the store
-  answered the buyer's first message (its reply time), how many days from placed to delivered, and
-  what the buyer said to "comme sur la photo ?" (a mix: from five "oui" to three of five). Their
-  owners and three invented buyers are accounts of the seed that nobody signs in with (they are not
-  personas: the dev switcher stays short).
-- **Chic Store gets two finished orders with an answer** (received 40 and 55 days ago, the cash
-  paid back by ColisExpress long ago, so its delivery board is unchanged): one "oui" and one "non"
-  (the store said it went well). Its own share is 50 % against about 90 % in the category; its
-  reply time (about 1 h 50) and its delivery days (about 2) are better than the median. A mix, as
-  the drawing shows.
-- **Why it is real data**: nothing here is a cached number. Orders, their events and the
-  conversations (the buyer writes, the store answers after a known time) are rows like the app's, so
-  the bench is computed from them (`GET /me/store/market/bench`, 10 minutes of cache).
-
-Data first: `BENCH_STORES` and `CHIC_SALES` are plain rows. The numbers come from a fixed random
-seed (`SEED`): the same every run. Invented stores and people only.
-"""
-
 import random
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -41,17 +18,13 @@ from app.services.orders import new_reference
 from app.services.settings import get_setting
 
 SEED = 36
-DEMO_CARRIER = "colisexpress"  # the demo's fictional delivery company (seed.py)
+DEMO_CARRIER = "colisexpress"
 SALES_PER_STORE = 5
-SALE_AGES = (6, 17, 28, 41, 55)  # days ago the buyer received the parcel (jittered)
+SALE_AGES = (6, 17, 28, 41, 55)
 
 
 @dataclass(frozen=True)
 class BenchStore:
-    """An invented store of fashion. `reply`: minutes the store usually takes to answer a buyer's
-    first message; `days`: days from placed to delivered; `yes`: how many of its five buyers said
-    "comme sur la photo: oui"."""
-
     url: str
     name: str
     tagline: str
@@ -59,13 +32,12 @@ class BenchStore:
     tags: list[str]
     tint: str
     ships: str
-    product: tuple[str, str, list[str], str]  # name, price, hashtags, description
+    product: tuple[str, str, list[str], str]
     reply: int
     days: float
     yes: int
 
 
-# Names share no word with Chic's products on purpose: they are not "close products" (step 35).
 BENCH_STORES = [
     BenchStore(
         "https://www.instagram.com/nour.boutique.demo/",
@@ -177,17 +149,13 @@ BENCH_STORES = [
     ),
 ]
 
-# Chic Store's two finished orders with an answer: (its product key, days ago the buyer received it,
-# days from placed to delivered, "comme sur la photo ?").
 CHIC_SALES = [("jupe", 40, 2.1, True), ("chemise", 55, 2.8, False)]
 
-# Three invented buyers share the orders (phone, nickname, name).
 BUYERS = [
     ("21 810 101", "leila.k", "Leila K."),
     ("21 810 102", "sami.r", "Sami R."),
     ("21 810 103", "wafa.m", "Wafa M."),
 ]
-# Number of accounts this scene adds to the seed (owners + buyers): the seed's own test counts them.
 BENCH_USERS = len(BENCH_STORES) + len(BUYERS)
 BENCH_PRODUCTS = len(BENCH_STORES)
 BENCH_CONVERSATIONS = len(BENCH_STORES) * SALES_PER_STORE
@@ -198,8 +166,6 @@ def owner_key(store: BenchStore) -> str:
 
 
 async def _account(seeder, key: str, phone: str, nickname: str, label: str, kind: str) -> User:
-    """An account of the seed that is not a persona (nobody signs in with it): the same row the
-    seed makes for a persona."""
     s = seeder.s
     ident, _ = await seeder.identity.add("phone", phone, source="demo")
     now = datetime.now(UTC)
@@ -228,7 +194,6 @@ async def _account(seeder, key: str, phone: str, nickname: str, label: str, kind
 
 
 def _spread(rng: random.Random, centre: float, share: float) -> float:
-    """A value within `share` (0..1) of the centre."""
     return centre * rng.uniform(1 - share, 1 + share)
 
 
@@ -247,9 +212,6 @@ async def _sale(
     now: datetime,
     number: int,
 ) -> Order:
-    """One finished Marché order as the app leaves it (events included) and, when the store took
-    `reply_minutes` to answer the buyer, its conversation. Rows are written directly so every date
-    is a real past date."""
     s = seeder.s
     received = now - timedelta(days=ago)
     delivered = received - timedelta(hours=1)
@@ -276,7 +238,7 @@ async def _sale(
         governorate_code="tunis",
         delivery_encrypted=encrypt_contact(
             seeder.crypto,
-            address="Rue des Jasmins 12, El Menzah",  # the city is its own field
+            address="Rue des Jasmins 12, El Menzah",
             recipient=buyer.display_name or "Acheteur",
             phone2=None,
         ),
@@ -290,8 +252,6 @@ async def _sale(
         shipped_at=shipped,
         delivered_at=delivered,
         buyer_received_at=received,
-        # a parcel of ColisExpress (the demo's company) whose cash the store got back 3 days later:
-        # nothing waits at the carrier, so the delivery board of step 33 is as it was
         carrier_code=DEMO_CARRIER,
         delivery_company="ColisExpress",
         tracking_number=f"CE-{9000 + number}",
@@ -362,9 +322,6 @@ async def _sale(
 
 
 async def build_bench(seeder, stores: dict[str, str]) -> None:
-    """Writes the six stores, their sales and Chic's two (see the module docstring). Runs after the
-    Marché and the scenes that read Chic's numbers: nothing before it depends on it. `stores`:
-    persona key -> page url (Chic's)."""
     s = seeder.s
     now = datetime.now(UTC)
     rng = random.Random(SEED)
@@ -441,7 +398,6 @@ async def build_bench(seeder, stores: dict[str, str]) -> None:
             )
             made += 1
 
-    # Chic Store: two finished orders with an answer, one "oui" and one "non".
     chic = await seeder.profile(stores["chic"])
     chic_owner = seeder.users["chic_owner"]
     by_key = {spec.key: spec for spec in DEMO_PRODUCTS if spec.store == "chic_owner"}
@@ -459,13 +415,12 @@ async def build_bench(seeder, stores: dict[str, str]) -> None:
             ago=ago,
             days=days,
             answer=answer,
-            reply_minutes=None,  # Chic's reply time stays the one of its own conversations
+            reply_minutes=None,
             window=window,
             now=now,
             number=counter,
         )
 
-    # The finished orders' conversations close a week later, as the order timers do.
     closed = await close_conversations(s, now)
     await s.flush()
 

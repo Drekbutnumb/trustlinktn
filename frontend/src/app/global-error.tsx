@@ -17,16 +17,8 @@ import ar from "../../messages/ar.json";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 
-/**
- * Last-resort boundary: replaces the root layout when the layout itself throws.
- * It must render its own <html> / <body>, so it repeats the layout's shell (fonts,
- * theme script, tokens) and mounts a next-intl provider with the catalog of the
- * current locale (from the URL segment; French when unknown). The copy is the
- * same as error.tsx: `errors.generic` + `common.actions`.
- */
 const CATALOGS: Record<Locale, Record<string, unknown>> = { fr, ar, en };
 
-/** Drops the translators' `_review` notes (ar.json) that request.ts strips on the server. */
 function messagesFor(locale: Locale): AbstractIntlMessages {
   const { _review: _notes, ...messages } = CATALOGS[locale];
   return messages as AbstractIntlMessages;

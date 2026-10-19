@@ -1,14 +1,3 @@
-"""Lookup words in three languages: claim types, claim outcomes and evidence kinds get a short name
-in fr / ar / en and a description in fr / ar (the English description stays in `description`, which
-the AI prompts read). Every existing code is worded here; an admin changes them in
-/moderation/system > Listes. NULL = not worded yet in that language (the pages fall back to the
-app's own words). Downgrade drops the columns.
-
-Revision ID: 0044
-Revises: 0043
-Create Date: 2026-10-07 09:00:00.000000
-
-"""
 
 from collections.abc import Sequence
 
@@ -16,7 +5,6 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0044"
 down_revision: str | Sequence[str] | None = "0043"
 branch_labels: str | Sequence[str] | None = None
@@ -26,7 +14,6 @@ TABLES = ("claim_types", "claim_outcomes", "evidence_kinds")
 NAME_COLUMNS = ("name_fr", "name_ar", "name_en")
 DESCRIPTION_COLUMNS = ("description_fr", "description_ar")
 
-# code: (name fr, name ar, name en, description fr, description ar)
 CLAIM_TYPES: dict[str, tuple[str, str, str, str, str]] = {
     "cod_not_remitted": (
         "Paiement à la livraison non reversé",
@@ -400,7 +387,6 @@ WORDS = {
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     for table in TABLES:
         for column in NAME_COLUMNS:
             op.add_column(table, sa.Column(column, sa.String(length=80), nullable=True))
@@ -408,7 +394,6 @@ def upgrade() -> None:
             op.add_column(table, sa.Column(column, sa.Text(), nullable=True))
     bind = op.get_bind()
     for table, words in WORDS.items():
-        # A code a later migration or an admin removed is simply not there: nothing to word.
         bind.execute(
             sa.text(
                 f"UPDATE {table} SET name_fr = :name_fr, name_ar = :name_ar, name_en = :name_en, "
@@ -430,7 +415,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     for table in TABLES:
         for column in (*DESCRIPTION_COLUMNS, *NAME_COLUMNS):
             op.drop_column(table, column)

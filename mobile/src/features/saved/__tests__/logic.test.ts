@@ -29,7 +29,6 @@ import {
 } from "../logic";
 import { KINDS, kindOf, PAGE_MAX, PAGE_SIZE } from "../web/data";
 
-/** A translator that shows the key and its values, so the tests read what was asked. */
 const t: Tr = (key, values) =>
   values
     ? `${key}(${Object.entries(values)
@@ -347,7 +346,6 @@ describe("'Voir plus'", () => {
     expect(pageLimit({ key, count: 40 }, key, PAGE_SIZE, PAGE_MAX)).toBe(40);
     expect(pageLimit({ key, count: 7 }, key, PAGE_SIZE, PAGE_MAX)).toBe(20);
     expect(pageLimit({ key, count: 95 }, key, PAGE_SIZE, PAGE_MAX)).toBe(60);
-    // another tab, list or words starts from the top
     expect(pageLimit({ key, count: 40 }, pageKey("product", "l1", ""), PAGE_SIZE, PAGE_MAX)).toBe(
       20,
     );
@@ -382,7 +380,6 @@ describe("'Annuler' after a removal", () => {
         item: { id: "s1", name: "Robes", query: { q: "robe", price_max: 80 } },
       }),
     ).toEqual({ query: { q: "robe", price_max: 80 }, name: "Robes", alert_new: false });
-    // a search saved before the alert existed keeps the default (on)
     expect(searchAgain({ type: "search", item: { query: { q: "sac" } } })).toEqual({
       query: { q: "sac" },
       name: null,

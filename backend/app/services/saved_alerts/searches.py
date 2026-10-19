@@ -1,20 +1,3 @@
-"""Saved searches (SAV-3): a member keeps the words and filters of a Marché search, sees how many
-results it has now and how many are new since her last look, and may ask to be told of new ones.
-
-- A saved search is the member's own, private: nobody else reads it, nothing lists or ranks it. At
-  most `saved_searches_max` live ones (`409 too_many_searches`); the same query twice is refused
-  (`409 search_already_saved`); deleting is soft (`removed_at`).
-- The query is the Marché's own (`catalogue/search.py`): the words read as prices, a size, a colour
-  and plain words, plus a category, a price range and a sort, and the Marché's other filters when
-  given (condition, type, size, colour, store type, in stock, options, sheet lines). A phone number
-  is never searched (`422 phone_number_not_allowed`). It is stored whole and normalised, so two
-  spellings of the same query are one query.
-- `last_count` = the public products that match it now; `new_results` = of those, published after
-  her last look (`last_seen_at`, or the day she saved it). Both are counts, never a ranking. They
-  are computed by the same filters as the Marché search (`count_results`).
-- `last_seen_at` moves with `mark_seen` (the page calls it with "depuis votre dernière visite").
-"""
-
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -48,7 +31,6 @@ NAME_MAX = 60
 
 
 def published_on():
-    """SQL: when a product came online (the date the Marché sorts "newest" by)."""
     return func.coalesce(Product.published_at, Product.created_at)
 
 
@@ -62,9 +44,6 @@ def _decimal(value: Any) -> Decimal | None:
 
 
 async def clean_query(session: AsyncSession, body: MySavedSearchQueryIn) -> dict[str, Any]:
-    """The query as it is stored: every key present, text trimmed, prices as three-decimal strings.
-    `422 search_empty` (nothing to search), `phone_number_not_allowed`, `unknown_category`,
-    `unknown_governorate`, `invalid_price_range`."""
     q = " ".join((body.q or "").split()) or None
     if q is not None and find_phone_numbers(q):
         raise ValidationFailedError(
@@ -97,14 +76,10 @@ async def clean_query(session: AsyncSession, body: MySavedSearchQueryIn) -> dict
     }
 
 
-# The Marché's other filters a saved search keeps (website holes 2026-10-16). Stored only when
-# given, so a query saved before them is still the same query.
 _CODES = ("condition", "type", "size", "colour", "store_type")
 
 
 async def _more_filters(session: AsyncSession, body: MySavedSearchQueryIn) -> dict[str, Any]:
-    """The other filters given, cleaned (`422 invalid_filter`, `unknown_option`,
-    `unknown_field` as on the search)."""
     out: dict[str, Any] = {}
     for name in _CODES:
         value = (getattr(body, name) or "").strip().lower()
@@ -122,8 +97,6 @@ async def _more_filters(session: AsyncSession, body: MySavedSearchQueryIn) -> di
 
 
 async def query_filters(session: AsyncSession, query: dict[str, Any]) -> Filters:
-    """The Marché filters of a stored query (the words, then the filters asked for beside them,
-    which win: exactly what `GET /market/search` does)."""
     extra = Filters(
         category=query.get("category"),
         price_min=_decimal(query.get("price_min")),
@@ -143,7 +116,6 @@ async def query_filters(session: AsyncSession, query: dict[str, Any]) -> Filters
 async def count_results(
     session: AsyncSession, query: dict[str, Any], since: datetime | None = None
 ) -> tuple[int, int]:
-    """(public products that match the query now, of those the ones published after `since`)."""
     filters = await query_filters(session, query)
     fresh = published_on() > since if since is not None else Product.id.is_(None)
     row = (
@@ -157,7 +129,6 @@ async def count_results(
 
 
 def derived_name(query: dict[str, Any]) -> str | None:
-    """A name from the query when she gave none: the words, else the category."""
     text = query.get("q") or query.get("category")
     return text[:NAME_MAX] if text else None
 
@@ -168,7 +139,6 @@ def _clean_name(name: str | None, query: dict[str, Any]) -> str | None:
 
 
 def since_of(row: SavedSearch) -> datetime:
-    """Where "new" starts for a saved search: her last look, else the day she saved it."""
     return row.last_seen_at or row.created_at
 
 
@@ -195,8 +165,6 @@ class SavedSearchService:
     def __init__(self, session: AsyncSession):
         self.s = session
 
-    # ---------- reading ----------
-
     async def _live(self, user: User) -> list[SavedSearch]:
         return list(
             await self.s.scalars(
@@ -219,8 +187,6 @@ class SavedSearchService:
         return row
 
     async def _out(self, row: SavedSearch) -> MySavedSearchOut:
-        """The search with its counts now (the stored `last_count` follows: other readers of the
-        table, the saved page's list, see the same number)."""
         total, fresh = await count_results(self.s, row.query, since_of(row))
         if row.last_count != total:
             row.last_count = total
@@ -243,10 +209,7 @@ class SavedSearchService:
             items=items, limit=int(await get_setting(self.s, "saved_searches_max"))
         )
 
-    # ---------- writing ----------
-
     async def create(self, user: User, body: MySavedSearchIn) -> MySavedSearchOut:
-        """Keeps a search. She has just run it: nothing is new yet."""
         query = await clean_query(self.s, body.query)
         live = await self._live(user)
         limit = int(await get_setting(self.s, "saved_searches_max"))
@@ -272,7 +235,6 @@ class SavedSearchService:
     async def update(
         self, user: User, search_id: uuid.UUID, body: MySavedSearchPatchIn
     ) -> MySavedSearchOut:
-        """Renames it, switches its alert, writes or clears a note: only what is sent."""
         row = await self._mine(user, search_id)
         sent = body.model_fields_set
         if "name" in sent:
@@ -285,14 +247,11 @@ class SavedSearchService:
         return await self._out(row)
 
     async def delete(self, user: User, search_id: uuid.UUID) -> None:
-        """Takes it off her list (kept, soft). `404 search_not_found` when it is not hers."""
         row = await self._mine(user, search_id)
         row.removed_at = datetime.now(UTC)
         await self.s.flush()
 
     async def mark_seen(self, user: User, search_ids: list[uuid.UUID] | None = None) -> int:
-        """ "Depuis votre dernière visite": her last look at these searches (all of hers when none
-        are named) becomes now, so nothing is new any more. How many were moved."""
         now = datetime.now(UTC)
         moved = 0
         for row in await self._live(user):

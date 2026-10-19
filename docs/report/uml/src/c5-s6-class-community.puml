@@ -1,7 +1,5 @@
 @startuml
 !include ../style.iuml
-' Sprint 6: communities and the proof locker in one object class diagram (ten classes).
-' Reactions and content reports point at a post or a comment through target_type (no drawn link).
 skinparam linetype polyline
 hide methods
 hide empty members

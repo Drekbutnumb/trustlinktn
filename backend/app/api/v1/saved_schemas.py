@@ -1,12 +1,3 @@
-"""Shapes of the saved page (build map 8c, SAV-1 and SAV-2): the member's saved things, what changed
-on each since, their lists. Everything here is private to the member.
-
-Names start with `SavedItem` / `SavedList` / `SavedSeen` so no other module meets them.
-An item is one of five kinds (`type`), told apart by that field: the card of the thing is `item`
-(the Marché card, the post card, the public dispute card, the store line, the saved search), and
-`changes` says what happened to it as facts (never "a good deal", never a verdict).
-"""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -17,8 +8,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.api.v1.community_schemas import PostCardOut
 from app.api.v1.market_card_schemas import MarketCardOut
 from app.api.v1.public_disputes import DisputeCardOut
-
-# ---------- changes (SAV-2): facts since the member saved or last looked ----------
 
 
 class SavedItemProductChangesOut(BaseModel):
@@ -74,9 +63,6 @@ class SavedItemStoreChangesOut(BaseModel):
 
 class SavedItemSearchChangesOut(BaseModel):
     new_results: int = Field(description="products published since the last look that match it")
-
-
-# ---------- the items ----------
 
 
 class SavedLineStoreOut(BaseModel):
@@ -185,9 +171,6 @@ class SavedItemsOut(BaseModel):
     next_cursor: str | None
     counts: SavedItemCountsOut
     lists: list[SavedListOut]
-
-
-# ---------- writing ----------
 
 
 class SavedItemIn(BaseModel):

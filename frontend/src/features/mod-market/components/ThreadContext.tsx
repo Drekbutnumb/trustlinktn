@@ -13,20 +13,7 @@ import { Age, Section, useNow } from "./parts";
 
 type Loaded = { id: string; items: MarketComment[] | null };
 
-/**
- * The public thread under the product, as buyers read it. For a reported comment: the exchange it
- * belongs to (the question, the answers), the reported one marked. For a reported product: the
- * store's messages the API flagged as asking to be paid before delivery. Such a message is flagged
- * for the buyer and never blocked: this only shows what the API flagged.
- */
-export function ThreadContext({
-  productId,
-  commentId,
-}: {
-  productId: string;
-  /** The reported comment; none = a product (show the flagged messages only). */
-  commentId?: string;
-}) {
+export function ThreadContext({ productId, commentId }: { productId: string; commentId?: string }) {
   const t = useTranslations("modMarket.thread");
   const [state, setState] = useState<Loaded | null>(null);
   useEffect(() => {

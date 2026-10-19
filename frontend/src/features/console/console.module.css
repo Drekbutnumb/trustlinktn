@@ -1,10 +1,3 @@
-/*
- * Scan console — the few styles Tailwind's token utilities cannot express:
- * the red glow whose alpha follows the scan (`--tl-glow`), the micro-bars
- * filling to a variable width, the dashed identity tree, the log caret.
- * Colours come only from the tokens (src/styles/tokens.css).
- */
-
 .aside {
   --tl-glow: 0%;
   position: relative;
@@ -17,7 +10,6 @@
   border-radius: var(--r-xl);
   background: var(--console);
   color: var(--text);
-  /* standard property only: the build adds the -webkit- prefix (see tl-glass in globals.css) */
   backdrop-filter: blur(14px);
   box-shadow:
     var(--shadow-lg),
@@ -25,18 +17,12 @@
   transition: box-shadow 0.6s ease;
 }
 
-/*
- * Phones (Tailwind's max-md, the widths of landing-mobile.dc.html): the idle console is as
- * tall as its checks and examples, not the desktop's 500px. Unlayered module CSS beats the
- * utilities layer, so the override lives here, next to the rule it relaxes.
- */
 @media (width < 48rem) {
   .aside[data-phase="idle"] {
     min-height: 0;
   }
 }
 
-/* fact tile micro-bar: 3px track, fill animates 0 -> --tl-fill (drawing: .6s ease) */
 .bar {
   display: block;
   height: 3px;
@@ -62,7 +48,6 @@
   }
 }
 
-/* identity tree: store on top, dashed vertical line, one tick per row */
 .tree {
   display: flex;
   flex-direction: column;
@@ -80,7 +65,6 @@
   background: var(--line-hi);
 }
 
-/* blinking block caret at the end of the mono log */
 .caret {
   display: inline-block;
   width: 7px;
@@ -100,7 +84,6 @@
   }
 }
 
-/* blurred demo report behind the lock (never real evidence) */
 .blur {
   filter: blur(7px);
   pointer-events: none;

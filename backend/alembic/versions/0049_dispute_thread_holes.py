@@ -1,19 +1,3 @@
-"""Website holes, package "disputes-thread-and-mes-litiges" (2026-10-16).
-
-The dispute page's "Signaler une info personnelle visible": a ticket subject `personal_info`
-that points at a public dispute (`target_type` "dispute": a claim with a case number, named by
-its id or by its public link), with its reasons (what is visible: a number, a name, an address,
-an e-mail, a face, something else). Lookup rows only: no schema change. No proof is asked: the
-public dispute itself shows it.
-
-Downgrade: the tickets already filed under it move to the closest older subject (a post or a
-comment showing "a phone number or an address"), then the rows go.
-
-Revision ID: 0049
-Revises: 0048
-Create Date: 2026-10-16 05:00:00.000000
-
-"""
 
 from collections.abc import Sequence
 
@@ -21,14 +5,12 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0049"
 down_revision: str | Sequence[str] | None = "0048"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 SUBJECT = "personal_info"
-# code, fr, ar, en, target type, proof required, sort (between "delivery" 70 and "account" 80)
 SUBJECT_ROW = (
     SUBJECT,
     "Une info personnelle visible",
@@ -38,7 +20,6 @@ SUBJECT_ROW = (
     False,
     75,
 )
-# code, fr, ar, en
 REASONS = [
     ("personal_info_phone", "Un numéro de téléphone", "رقم هاتف", "A phone number"),
     ("personal_info_name", "Un nom ou un prénom", "اسم أو لقب", "A name"),
@@ -47,7 +28,6 @@ REASONS = [
     ("personal_info_face", "Un visage sur une photo", "وجه في صورة", "A face in a photo"),
     ("personal_info_other", "Autre chose", "شيء آخر", "Something else"),
 ]
-# Where a ticket filed under the subject goes on downgrade (rows of migration 0034).
 FALLBACK_SUBJECT, FALLBACK_REASON = "post", "post_contact"
 
 
@@ -64,7 +44,6 @@ def _labelled(name: str, *extra: sa.Column) -> sa.Table:
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     code, fr, ar, en, target_type, proof, sort = SUBJECT_ROW
     op.bulk_insert(
         _labelled(
@@ -101,7 +80,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.execute(
         sa.text(
             "UPDATE tickets SET subject_code = :subject, reason_code = :reason "

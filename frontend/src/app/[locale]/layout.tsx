@@ -13,24 +13,6 @@ import { AuthProvider } from "@/lib/auth";
 import { fontClassName, fontPreloads } from "@/styles/fonts";
 import { THEME_COLOR } from "@/styles/theme-color";
 
-/**
- * This is the root layout: <html> needs the locale for `lang` and `dir`, so there is no
- * src/app/layout.tsx above it (Next.js allows the root layout under a dynamic segment; `locale`
- * is therefore also readable server-side through `next/root-params`).
- *
- * Providers, outermost first: messages (next-intl), theme (`data-theme` on <html>, set before
- * paint by <ThemeScript /> in <head>), auth session (restored from the refresh cookie on mount),
- * motion (Framer Motion's `reducedMotion="user"` + Lenis smooth scrolling, off under reduced
- * motion).
- *
- * Mounted here once for every page: the skip link, the red scan line of a pending navigation,
- * the page's own layout group, the toasts. The groups carry the chrome: (site)/layout.tsx the
- * public site's header, footer, phone tab bar and assistant bubble (phones have no floating
- * assistant button: the header's menu sheet gets its row); (app)/layout.tsx the app frame (left
- * menu, bottom bar) and the bubble. Each page wraps its `<main>` in `<PageTransition>` (a layout
- * never enters or exits, so it cannot carry the page transition).
- */
-
 type Params = Promise<{ locale: string }>;
 type LayoutProps = { children: ReactNode; params: Params };
 
@@ -40,9 +22,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   colorScheme: "dark light",
-  // The browser bar on phones matches the page, not the OS: the server always renders the default
-  // theme (dark), whatever `prefers-color-scheme` says. ThemeProvider switches this <meta> to the
-  // light `--bg` for a visitor who chose light mode.
   themeColor: THEME_COLOR[DEFAULT_THEME],
 };
 
@@ -85,7 +64,6 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function LocaleLayout({ children, params }: LayoutProps) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  // Enables static rendering of the pages below.
   setRequestLocale(locale);
   const tCommon = await getTranslations({ locale, namespace: "common" });
   const tHeader = await getTranslations({ locale, namespace: "header" });
@@ -94,12 +72,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     <html
       lang={locale}
       dir={localeDir(locale)}
-      // `min-h-full`, not `h-full`: <html> must be as tall as the page so the body background
-      // (one red glow, top right) is placed the same with Lenis, without it and before hydration.
       className={`${fontClassName} min-h-full antialiased`}
-      // The server always renders the design's default (dark); ThemeScript switches the attribute
-      // to the visitor's stored choice, if any, before the first paint (the OS preference is never
-      // read: dark first), hence no hydration warning for it.
       data-theme={DEFAULT_THEME}
       suppressHydrationWarning
     >
@@ -109,7 +82,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
         ))}
       </head>
-      {/* `--assistant-offset` (the tab bar's height, where there is one) is set by the groups. */}
       <body className="flex min-h-svh flex-col bg-bg font-sans text-text">
         <NextIntlClientProvider>
           <ThemeProvider>

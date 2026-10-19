@@ -10,17 +10,12 @@ import { canHide, evidenceOrder, splitEntries } from "../data";
 import { Code, CopyId, DateText, Highlight, Section, StatusChip, When } from "./bits";
 import { EvidenceTile } from "./EvidenceTile";
 
-/** The colour of who wrote an entry (tokens; the section's tint stays on its dot). */
 const ROLE_TONE: Record<string, string> = {
   claimant: "var(--buyer)",
   respondent: "var(--seller)",
   moderator: "var(--step-review)",
 };
 
-/**
- * The entries in order (opening, answers, corrections...), each with its evidence; the response
- * deadline, when there is one, beside the title.
- */
 export function EntriesPart({ c, onHide }: { c: ClaimCase; onHide: (e: CaseEntry) => void }) {
   const t = useTranslations("modClaims");
   const { thread } = splitEntries(c);

@@ -6,7 +6,7 @@ describe("Enregistrés: the tab in the address", () => {
   it("reads ?kind= (the Marché links ?kind=search), else Tout", () => {
     expect(kindOf("search")).toBe("search");
     expect(kindOf("store")).toBe("store");
-    expect(kindOf("person")).toBe("all"); // a person is never saved
+    expect(kindOf("person")).toBe("all");
     expect(kindOf(null)).toBe("all");
     expect(KINDS[0]).toBe("all");
   });

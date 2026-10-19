@@ -14,7 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title"), description: t("lead") };
 }
 
-/** "Aide" for everyone (/help): the help topics of Paramètres › Aide, then who to ask. Public. */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

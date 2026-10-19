@@ -1,23 +1,3 @@
-"""The buyer's side of an order (build map ORD-4, ORD-7, REV-2 buyer part): "Mes commandes" and one
-order as the buyer sees it, and the moves only the buyer makes.
-
-- The list: every order of the account (placed on the Marché or typed in a store's order book), in
-  four groups: `to_do` (something waits for the buyer: say whether it arrived, say whether it is as
-  pictured, confirm an order a store typed), `waiting` (the store's move: to confirm it, or to
-  prepare it), `on_the_way` (shipped: the parcel is with the delivery company) and `done` (closed,
-  or delivered with nothing left to answer).
-- One order: its lines as they were when ordered, what the buyer gave (read in clear: it is their
-  own data), the fee and the total, its steps, each time the store displayed the phone, the address
-  or the buyer's record, and how it went (both answers show together, never one before the other).
-- Cancel: only while the store has not confirmed it (stock goes back on sale).
-- "Comme sur la photo ?": once received; "no" gives a pre-filled claim, nothing is counted and the
-  store is not told (both answers show together after).
-- Contest: a returned / refused / not picked up order the buyer says did not go as the store wrote
-  (an event note; the missed-delivery rule ignores a contested miss).
-
-Facts only: no label on the store or the buyer.
-"""
-
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
@@ -85,15 +65,7 @@ TABS = ("all", "to_do", "on_the_way", "done")
 CENT = Decimal("0.001")
 
 
-# ---------- where an order sits (shared by the list, the counts and the next action) ----------
-
-
 def next_action(order: Order) -> str | None:
-    """What waits for the buyer now: `answer_received` (delivered, no answer yet),
-    `answer_as_pictured` (a Marché order received, "comme sur la photo ?" not answered),
-    `confirm` (an order a store typed in its order book for her number, not confirmed by her yet:
-    the same rule as the menu badge's orders_to_act), `cancel_possible` (a Marché order the store
-    has not confirmed yet)."""
     answered = order.buyer_received_at is not None or order.buyer_not_received_at is not None
     if order.status == "delivered" and not answered:
         return "answer_received"
@@ -116,16 +88,13 @@ def next_action(order: Order) -> str | None:
 
 
 def waits_for_buyer(order: Order) -> bool:
-    """In the "À vous" group: an answer is asked (cancelling is a choice, not something owed)."""
     return next_action(order) in ("answer_received", "answer_as_pictured", "confirm")
 
 
-# Not shipped yet: the store's move (confirm, or prepare and hand over).
 STORE_MOVE = ("pending_confirmation", "confirmed")
 
 
 def _clauses():
-    """SQL conditions of the groups: (to_do, waiting, done); on_the_way is the rest (shipped)."""
     answered = or_(Order.buyer_received_at.is_not(None), Order.buyer_not_received_at.is_not(None))
     asked = and_(
         Order.source == "market",
@@ -155,10 +124,7 @@ class BuyerOrders:
         self.crypto = crypto
         self.cards = cards
 
-    # ---------- finding ----------
-
     async def get(self, user: User, order_id: uuid.UUID, *, lock: bool = False) -> Order:
-        """An order of mine as the buyer (`404 not_found`)."""
         stmt = select(Order).where(Order.id == order_id, mine(user))
         order = await self.s.scalar(stmt.with_for_update() if lock else stmt)
         if order is None:
@@ -174,8 +140,6 @@ class BuyerOrders:
         limit: int = 50,
         before: datetime | None = None,
     ) -> list[Order]:
-        """My orders, newest first: all, or one group; `q` finds a product, a store (its name) or an
-        order reference."""
         stmt = select(Order).where(mine(user)).order_by(Order.created_at.desc(), Order.id.desc())
         to_do, waiting, done = _clauses()
         if tab == "to_do":
@@ -210,8 +174,6 @@ class BuyerOrders:
         return list(await self.s.scalars(stmt.limit(limit)))
 
     async def summary(self, user: User) -> MyOrdersSummaryOut:
-        """The four facts above the list: the groups' counts, the cash to prepare for the delivery
-        people (confirmed and shipped orders), the nearest expected day."""
         to_do, waiting, done = _clauses()
         row = (
             await self.s.execute(
@@ -238,8 +200,6 @@ class BuyerOrders:
             next_expected_on=expected,
         )
 
-    # ---------- showing ----------
-
     def _photo(self, media: Media | None, ttl: int) -> OrderPhotoOut | None:
         if media is None:
             return None
@@ -249,7 +209,6 @@ class BuyerOrders:
         )
 
     async def items(self, orders: Sequence[Order]) -> list[MyOrderOut]:
-        """The cards of the list, built for the whole page at once."""
         if not orders:
             return []
         ids = [o.id for o in orders]
@@ -287,7 +246,7 @@ class BuyerOrders:
                 .order_by(OrderEvent.order_id, OrderEvent.created_at.desc(), OrderEvent.id.desc())
             )
         }
-        talk = await order_message_facts(self.s, ids, BUYER)  # last message and unread, per order
+        talk = await order_message_facts(self.s, ids, BUYER)
         confirm_hours = int(await get_setting(self.s, "order_confirm_hours"))
         out = []
         for order in orders:
@@ -300,7 +259,7 @@ class BuyerOrders:
                     count=len(own_lines),
                     photo=self._photo((media.get(own_lines[0].product_id) or [None])[0], ttl),
                 )
-            else:  # typed in the order book
+            else:
                 summary = OrderLinesSummaryOut(
                     first_name=(order.items[0].get("name") if order.items else None),
                     count=len(order.items or []),
@@ -348,8 +307,7 @@ class BuyerOrders:
         return out
 
     async def detail(self, order: Order) -> MarketOrderOut:
-        """One order as its buyer sees it (every action on it answers with this)."""
-        await self.s.refresh(order)  # dates the database set
+        await self.s.refresh(order)
         card = (await self.items([order]))[0]
         events = list(
             await self.s.scalars(
@@ -371,7 +329,7 @@ class BuyerOrders:
             history=[
                 MyOrderEventOut(status=e.status, note=None, at=e.created_at)
                 for e in events
-                if not (e.note or "").startswith(PARCEL_PHOTO_NOTE)  # the store's private photo
+                if not (e.note or "").startswith(PARCEL_PHOTO_NOTE)
             ],
             another_day=await pending_proposal(self.s, order),
             lines=await self._lines(order),
@@ -398,7 +356,7 @@ class BuyerOrders:
                 select(OrderLine).where(OrderLine.order_id == order.id).order_by(OrderLine.id)
             )
         )
-        if not rows:  # typed in the order book
+        if not rows:
             return [
                 MarketOrderLineOut(
                     id=None,
@@ -448,8 +406,6 @@ class BuyerOrders:
 
     @staticmethod
     def _steps(order: Order, events: list[OrderEvent]) -> list[MarketOrderStepOut]:
-        """The states the order went through, each with the day it reached it (an event that only
-        repeats the state, like a note, is not a step)."""
         steps: list[MarketOrderStepOut] = []
         for e in events:
             if not steps or steps[-1].status != e.status:
@@ -468,11 +424,7 @@ class BuyerOrders:
             is not None
         )
 
-    # ---------- the buyer's moves ----------
-
     async def cancel(self, user: User, order_id: uuid.UUID) -> Order:
-        """Cancels a Marché order the store has not confirmed yet: the stock goes back on sale and
-        the store is told. `400 invalid_transition` once confirmed (or for an order book order)."""
         order = await self.get(user, order_id, lock=True)
         if order.source != "market" or order.status != "pending_confirmation":
             raise AppError("cancelling is free until the store confirms", code="invalid_transition")
@@ -485,10 +437,6 @@ class BuyerOrders:
     async def answer_as_pictured(
         self, user: User, order_id: uuid.UUID, yes: bool, media_id: uuid.UUID | None
     ) -> tuple[Order, ClaimDraftOut | None]:
-        """ "Est-ce comme sur la photo ?", once received (REV-2 buyer side). The answer stays
-        hidden from the store until the store has answered too (or 7 days passed): then both show.
-        "No" gives a pre-filled claim about the store. `400 not_a_market_order`, `409
-        not_received_yet`, `409 already_answered`, `422 media_invalid`."""
         order = await self.get(user, order_id, lock=True)
         if order.source != "market":
             raise AppError("this question is for orders placed on the Marché", "not_a_market_order")
@@ -509,7 +457,7 @@ class BuyerOrders:
             return None
         media = await self.s.get(Media, media_id)
         taken = await self.s.scalar(select(Order.id).where(Order.as_pictured_media_id == media_id))
-        if taken is None:  # a photo sent in a conversation stays in that conversation
+        if taken is None:
             taken = await self.s.scalar(
                 select(ConversationMessage.id).where(ConversationMessage.media_id == media_id)
             )
@@ -530,9 +478,6 @@ class BuyerOrders:
         return media
 
     async def contest(self, user: User, order_id: uuid.UUID, reason: str) -> Order:
-        """A returned / refused / not picked up order the buyer says did not go as the store wrote:
-        an event note, so the next-order rule ignores it and the store can read it. `400
-        invalid_transition` for another state, `409 already_contested`."""
         order = await self.get(user, order_id, lock=True)
         if order.status not in MISSED:
             raise AppError(
@@ -542,7 +487,7 @@ class BuyerOrders:
         if await self._contested(order.id):
             raise ConflictError("you already contested this order", code="already_contested")
         text = " ".join(reason.split())
-        await ensure_allowed(self.s, reason=text)  # the usual guard: no number, no label
+        await ensure_allowed(self.s, reason=text)
         self.s.add(
             OrderEvent(
                 order_id=order.id,
@@ -557,22 +502,13 @@ class BuyerOrders:
         await self.s.flush()
         return order
 
-    # ---------- the receipt ----------
-
     async def receipt(self, user: User, order_id: uuid.UUID) -> Order:
-        """ "Mon reçu": an order of mine whose store issued its receipt (`POST
-        /orders/{id}/receipt`). The order carries the number and, once the PDF was rendered, its
-        storage key. `404 not_found` (not mine), `404 no_receipt` (the store has not issued it)."""
         order = await self.get(user, order_id)
         if order.receipt_number is None:
             raise NotFoundError("the store has not issued a receipt yet", code="no_receipt")
         return order
 
-    # ---------- the claim draft ----------
-
     async def not_as_pictured_draft(self, order: Order) -> ClaimDraftOut:
-        """Buyer -> store claim, pre-filled from the order: the product is not as pictured on the
-        Marché (facts only; add the photos, then POST /claims)."""
         await self.s.refresh(order)
         store = await self.s.get_one(Profile, order.store_profile_id)
         names = [
@@ -584,7 +520,7 @@ class BuyerOrders:
         received: date = (order.buyer_received_at or datetime.now(UTC)).date()
         return {
             "title": f"Commande {order.reference} : pas comme sur la photo",
-            "type": None,  # classified later
+            "type": None,
             "direction": "buyer_to_seller",
             "target": {"type": "profile", "value": store.url},
             "target_display": f"@{store.current_handle}" if store.current_handle else store.url,

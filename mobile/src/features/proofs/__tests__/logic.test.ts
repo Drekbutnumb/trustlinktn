@@ -1,9 +1,3 @@
-/**
- * "Mes preuves"' rules on the phone: where a card's links lead, when a purchase or an order can be
- * filmed, the list kept up to date, the keep sheet's kinds and its "Garder", the words of every
- * error the recorder and the keep sheet can meet, the recording's type, what a claim takes from a
- * purchase; and the website's shared rules the screens lean on (the recorder's steps, the picker).
- */
 import { describe, expect, it } from "@jest/globals";
 
 import {
@@ -136,12 +130,10 @@ describe("keeping files", () => {
     ])
       expect(keepWordOf(code, codes)).toEqual({ from: "keep", key: code });
     expect(keepWordOf("rate_limited", codes)).toEqual({ from: "codes", key: "rate_limited" });
-    // a note on a purchase with an order never changes its store: the website's generic words
     expect(keepWordOf("fixed_by_order", codes)).toEqual({ from: "generic" });
   });
 
   it("dates a purchase in Tunisia", () => {
-    // 23:30 UTC on the 15th is already the 16th in Tunis (UTC+1)
     expect(tunisToday(new Date("2026-10-15T23:30:00Z"))).toBe("2026-10-16");
   });
 });
@@ -173,7 +165,6 @@ describe("the recorder", () => {
   it("sends the video with its own type when the session takes it", () => {
     expect(recordingMime("video/mp4", ["video/webm", "video/mp4"])).toBe("video/mp4");
     expect(recordingMime("VIDEO/MP4;codecs=avc1", ["video/mp4"])).toBe("video/mp4");
-    // an iPhone's QuickTime film: not a recording type of the server
     expect(recordingMime("video/quicktime", ["video/webm", "video/mp4"])).toBeNull();
     expect(recordingMime("", ["video/mp4"])).toBeNull();
     expect(recordingMime(null, ["video/mp4"])).toBeNull();
@@ -185,7 +176,6 @@ describe("the recorder", () => {
     for (const type of ["camera_ok", "start", "opened", "stop", "sent"] as const)
       s = recorderStep(s, { type });
     expect(s.phase).toBe("done");
-    // a late failure never undoes a kept video
     expect(recorderStep(s, { type: "fail", reason: "x" }).phase).toBe("done");
     expect(recorderStep(s, { type: "again" }).phase).toBe("camera");
     const failed = recorderStep(RECORDER_START, { type: "fail", reason: "camera_denied" });

@@ -1,13 +1,3 @@
-/**
- * One product, full screen (the website's product window `?p=<id>` and its page `/products/<id>`):
- * photos on black ("La boutique" or "Les acheteurs"), the store with its level, numbers, follow,
- * full report and public disputes, the price on its tag and its history, "Reçu comme sur la photo",
- * options that know the stock, the delivery to the reader's governorate and the total for the
- * delivery person, the description, hashtags (a tap searches), the sheet, the size guide, the
- * thread, the store's other products. The top bar shares (a community, the link, another app),
- * saves and reports; opened from the Marché, it walks its list (‹ › or a swipe). The main actions
- * stay at the bottom: add to the basket, order.
- */
 import * as Clipboard from "expo-clipboard";
 import { router, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -83,7 +73,6 @@ export function ProductScreen({
 }: {
   id: string;
   focus?: "thread" | null;
-  /** Opened from the Marché: previous / next over its list. */
   walk?: boolean;
 }) {
   const t = useTranslations("market.window");
@@ -113,7 +102,6 @@ export function ProductScreen({
   const [alertOn, setAlertOn] = useState(false);
   const [reported, setReported] = useState(false);
   const [copied, setCopied] = useState(false);
-  // The options chosen here go to the basket; what is left empty is chosen on the ordering page.
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [inBasket, setInBasket] = useState(false);
   const [basketError, setBasketError] = useState<string | null>(null);
@@ -125,7 +113,6 @@ export function ProductScreen({
   const focused = useRef(false);
   const loadedFor = useRef<string | null>(null);
 
-  // the Marché's list behind (decision "Marché v2"): ‹ › and a swipe go to its neighbours
   const near = neighbours(walk ? walkList() : [], id);
   const walking = walk && near.pos > 0 && near.total > 1;
   const goTo = useCallback((to: string | null) => {
@@ -231,9 +218,7 @@ export function ProductScreen({
       await Clipboard.setStringAsync(url);
       setCopied(true);
       toast.show(t("copied"), "success");
-    } catch {
-      // the clipboard refused: nothing copied, nothing said
-    }
+    } catch {}
   };
 
   const topEnd = (
@@ -519,7 +504,6 @@ export function ProductScreen({
           onLayout={(e) => (bodyY.current = e.nativeEvent.layout.y)}
           {...(walking ? pan.panHandlers : null)}
         >
-          {/* the store: its page, how it was verified, its level and numbers, its disputes */}
           <StoreBlock
             product={product}
             signedIn={signedIn}
@@ -677,7 +661,6 @@ export function ProductScreen({
             />
           ) : null}
 
-          {/* delivery to the reader's governorate, and the only money that ever changes hands */}
           <Card testID="product-delivery">
             <View style={{ gap: 10 }}>
               {delivery ? (
@@ -780,7 +763,6 @@ export function ProductScreen({
                 <Pressable
                   key={h}
                   accessibilityRole="button"
-                  // 36 px as drawn, 44 px to the finger
                   hitSlop={{ top: 4, bottom: 4 }}
                   onPress={() => router.push(`${ROUTES.market}?q=${encodeURIComponent(h)}` as Href)}
                   style={({ pressed }) => ({

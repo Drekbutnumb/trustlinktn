@@ -5,10 +5,6 @@ import { useTranslations } from "next-intl";
 import { Icon } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
-/**
- * Under a store's message that asks to be paid before delivery, for the buyer: a warning, never a
- * block (the server flags the message `pay_first`; the buyer decides).
- */
 export function PayFirstNote({ className }: { className?: string }) {
   const t = useTranslations("messages");
   return (

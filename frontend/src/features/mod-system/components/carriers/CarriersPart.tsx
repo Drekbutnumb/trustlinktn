@@ -19,10 +19,6 @@ const STATUS = ["all", "active", "inactive"] as const;
 type Status = (typeof STATUS)[number];
 const NEW = "new";
 
-/**
- * Transporteurs: the delivery companies (all, inactive ones too), each with its public facts, its
- * representatives and its history; a new one with N, "active" with A. `?id=<code>`.
- */
 export function CarriersPart() {
   const t = useTranslations("modSystem.carriers");
   const lists = useTranslations("modSystem.lists");

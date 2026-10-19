@@ -1,13 +1,3 @@
-"""The store's orders: one list for the order book and the Marché orders, one order, the moves a
-store makes (confirm, decline, ship, delivered, returned, not picked up), its private note, how it
-went, the packing list and the logged display of the buyer's contact (build map ORD-5, ORD-6, ORD-7,
-REV-2 store side). Shapes: `store_order_schemas.py`. Logic: `app/services/market_orders/store.py`.
-Which store: the account's own verified store (`app/services/my_store.py`).
-
-Errors every route can answer: `401`, `404 no_store`, `403 store_not_verified`, `404 not_found` (not
-an order of this store).
-"""
-
 import uuid
 from typing import Annotated
 
@@ -70,7 +60,6 @@ async def list_store_orders(
     """The order book and the Marché orders of the store, newest first, a page at a time. Tabs:
     `to_do` (something waits for the store), `on_the_way` (the courier or the buyer has the turn),
     `done`. `counts` and `to_collect` cover all the store's orders, whatever the tab or the search.
-
     Errors: `422 invalid_cursor`."""
     return await svc.list_orders(user, tab=tab, q=q, cursor=cursor, limit=limit)
 
@@ -102,11 +91,9 @@ async def get_store_orders_board(
     whether the parcel photo is taken, "how it went" on a finished Marché order (the buyer's answer
     only once both show) and, for an order-book order only, the last 3 digits of the number the
     store typed. No buyer record on the board: it is read inside one confirmed order, and logged.
-
     `sources` (how many Marché and order-book orders, the governorate filter applied) and
     `governorates` (where the open orders go, most first, the source filter applied) feed the
     filter chips.
-
     Errors: `422 unknown_governorate`."""
     return await StoreBoardService(svc).board(user, source=source, governorate=governorate)
 
@@ -118,7 +105,6 @@ async def confirm_store_orders(
     """Placed Marché orders confirmed in one go. An order that cannot be confirmed is listed in
     `skipped` with its code (`not_found`, `not_a_market_order`, `invalid_transition`); the others go
     through. The buyers are told.
-
     Errors: `422 too_many_orders` (`store_orders_bulk_max`)."""
     out = await svc.confirm_many(user, body.ids)
     await session.commit()
@@ -143,7 +129,6 @@ async def confirm_store_order(
     order_id: uuid.UUID, user: CurrentUser, svc: Orders, session: DbSession
 ) -> StoreOrderItemOut:
     """A placed Marché order: the store takes it. The buyer is told (`order.confirmed`).
-
     Errors: `422 not_a_market_order`, `400 invalid_transition`."""
     out = await svc.confirm(user, order_id)
     await session.commit()
@@ -160,7 +145,6 @@ async def decline_store_order(
 ) -> StoreOrderItemOut:
     """A placed Marché order the store cannot serve: the stock goes back on sale and the buyer is
     told with the reason's code (`order.declined`).
-
     Errors: `422 not_a_market_order`, `422 reason_invalid`, `400 invalid_transition`."""
     out = await svc.decline(user, order_id, body.reason)
     await session.commit()
@@ -174,7 +158,6 @@ async def ship_store_order(
     """A confirmed order is handed to the courier (or on its way, for the store's own delivery). The
     tracking is typed here: a number and the company (no carrier connection). The buyer is told
     (`order.shipped`).
-
     Errors: `409 pickup_order`, `422 invalid_carrier`, `400 invalid_transition`."""
     out = await svc.ship(user, order_id, body.tracking_number, body.carrier_code)
     await session.commit()
@@ -188,7 +171,6 @@ async def deliver_store_order(
     """The parcel reached the buyer: the store's own delivery, a pickup handed over, or the courier
     said so. The buyer is told and asked "reçue ?" (`order.delivered`); the store's access to her
     contact runs `order_contact_access_days` from now.
-
     Errors: `400 invalid_transition` (also: a carrier order that was never handed over)."""
     out = await svc.delivered(user, order_id)
     await session.commit()
@@ -205,7 +187,6 @@ async def return_store_order(
 ) -> StoreOrderItemOut:
     """The parcel came back to the store: the stock goes back on sale, the fact stays on the buyer's
     account (she may contest it) and she is told (`order.returned`).
-
     Errors: `400 invalid_transition`."""
     out = await svc.returned(user, order_id, body.note)
     await session.commit()
@@ -221,7 +202,6 @@ async def not_picked_up_store_order(
     """A pickup order nobody came for, once `pickup_hold_days` have passed since its confirmation
     (the timer closes it too). The stock goes back on sale; the buyer is told
     (`order.not_picked_up`).
-
     Errors: `422 not_a_market_order`, `409 not_a_pickup_order`, `409 pickup_hold_not_over`, `400
     invalid_transition`."""
     out = await svc.not_picked_up(user, order_id)
@@ -257,7 +237,6 @@ async def put_store_order_parcel_photo(
     evidence) only you and the staff open the file. A new photo replaces the last one. The order's
     history gets a `parcel_photo` event (no file name, no link) that the buyer's history leaves
     out. Answers the order as `GET /me/store/orders/{id}` does, without the buyer's record.
-
     Errors: `409 order_state_invalid` (only a confirmed or shipped order), `404 evidence_not_found`
     (not an upload of yours), `409 evidence_not_uploaded`, `409 evidence_in_use` (already part of a
     claim), `422 evidence_not_an_image`."""
@@ -282,7 +261,6 @@ async def patch_store_order_tracking(
     `tracking_changed` event whose note holds the old and the new number (JSON). The same number
     again changes nothing. Answers the order as `GET /me/store/orders/{id}` does, without the
     buyer's record.
-
     Errors: `409 order_state_invalid` (only while the order is shipped), `422 tracking_invalid`
     (empty)."""
     out = await svc.set_tracking(user, order_id, body.tracking)
@@ -304,7 +282,6 @@ async def answer_store_order_went_well(
     answers show at the same time (`shown`). `yes: false` is not a mark: it comes with a
     seller-to-buyer claim draft (`claim_draft`, while the contact is open) the store completes with
     its proof.
-
     Errors: `422 not_a_market_order`, `409 not_received_yet`, `409 already_answered`."""
     out = await svc.went_well(user, order_id, body.yes)
     await session.commit()
@@ -326,7 +303,6 @@ async def display_store_order_contact(
     """The buyer's confirmed number (`phone`, with the second number for the courier) or her address
     and the name on the parcel (`address`). Only the store of the order, once it is confirmed, until
     `access_until`. Each display is logged and the buyer sees it.
-
     Errors: `422 not_a_market_order`, `403 contact_closed`."""
     out = await svc.contact(user, order_id, body.field)
     await session.commit()

@@ -6,10 +6,6 @@ import { cn } from "@/lib/utils";
 
 import { LABEL } from "./parts";
 
-/**
- * A written reason: pick a ready one (it fills the box), then edit it. The count turns from
- * muted to text once the minimum is reached.
- */
 export function ReasonField({
   label,
   readyLabel,

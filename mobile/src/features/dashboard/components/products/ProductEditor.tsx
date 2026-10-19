@@ -47,16 +47,6 @@ import {
 
 const SAVE_DELAY = 800;
 
-/**
- * The product window on the phone (drawing dashboard-desktop, view product; the website's
- * ProductEditor), as a whole screen: the sheet's state and completeness with what is missing, the
- * eight steps in a strip, the step, "what the buyer will see" behind the eye, "Historique" behind
- * the clock (it replaces the step while open). Everything saves itself as a draft (PATCH 0.8 s
- * after the last change, the stock grid with one PUT); nothing is visible until "Publier". A
- * sensitive category waits for a moderator. Photos come from the camera or the gallery. A new
- * product can start from words (`prefill`: "Créer ce produit" of the Marché tab), saved at once as
- * a draft.
- */
 export function ProductEditor({
   id,
   reference,
@@ -68,7 +58,6 @@ export function ProductEditor({
   reference: Reference;
   onClose: () => void;
   onCreated: (id: string) => void;
-  /** A new product's first words ("Créer ce produit" of the Marché tab): saved as a draft. */
   prefill?: { name?: string; hashtags?: string[] };
 }) {
   const t = useTranslations("catalogue.editor");
@@ -86,7 +75,6 @@ export function ProductEditor({
   const [product, setProduct] = useState<Product | null>(null);
   const [step, setStep] = useState<Step>(Object.keys(given).length ? "base" : "photos");
   const [history, setHistory] = useState(false);
-  // the store's own lines as typed (only complete ones are sent), the assistant's draft shown
   const [extras, setExtras] = useState<Line[]>([]);
   const [aiDraft, setAiDraft] = useState(false);
   const [form, setForm] = useState<ProductPatch>(() => ({
@@ -105,20 +93,16 @@ export function ProductEditor({
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
-  // a prefilled new product is sent at once (the draft is made with its words)
   const dirty = useRef<Set<keyof ProductPatch>>(
     new Set(Object.keys(given) as (keyof ProductPatch)[]),
   );
   const gridDirty = useRef(false);
   const creating = useRef<Promise<string> | null>(null);
-  // The draft this window made itself: the address then names it, but it is not loaded again
-  // (that would overwrite what is being typed).
   const made = useRef<string | null>(null);
   const productId = product?.id ?? null;
 
   const fail = useCallback((e: unknown) => setError(errorText(e)), [errorText]);
 
-  // Load the product (or wait: a new one is made at the first change).
   useEffect(() => {
     const c = new AbortController();
     getStoreReference(c.signal).then(
@@ -149,7 +133,6 @@ export function ProductEditor({
     return () => c.abort();
   }, [id, fail]);
 
-  /** The product's id, making the draft first if needed (the window's first change). */
   const ensure = useCallback(async (): Promise<string> => {
     if (productId) return productId;
     if (!creating.current) {
@@ -179,13 +162,11 @@ export function ProductEditor({
   const savedAxes = product?.option_axes ?? [];
   const axesKey = axes.join(",");
 
-  // The latest values for the savers below, so their timers never restart on unrelated renders.
   const latest = useRef({ form, cells, axes, savedAxes, ensure, fail });
   useEffect(() => {
     latest.current = { form, cells, axes, savedAxes, ensure, fail };
   });
 
-  /** Sends the fields that changed (PATCH); also called before publishing or closing. */
   const saveFields = useCallback(async () => {
     const keys = [...dirty.current];
     if (keys.length === 0) return;
@@ -206,11 +187,9 @@ export function ProductEditor({
     }
   }, []);
 
-  /** Sends the stock grid (the axes first when they changed); also called before publishing. */
   const saveGrid = useCallback(async () => {
     if (!gridDirty.current) return;
     gridDirty.current = false;
-    // the free option first: its values are the grid's (the server drops cells that do not fit)
     if (dirty.current.has("free_option")) await saveFields();
     const {
       form: now,
@@ -238,7 +217,6 @@ export function ProductEditor({
     }
   }, [saveFields]);
 
-  // Autosave: the fields 0.8 s after the last change, the grid 0.7 s after.
   useEffect(() => {
     if (dirty.current.size === 0) return;
     const timer = setTimeout(() => void saveFields(), SAVE_DELAY);
@@ -250,7 +228,6 @@ export function ProductEditor({
     return () => clearTimeout(timer);
   }, [cells, axesKey, saveGrid]);
 
-  /** Nothing typed is lost: what waits for its timer is sent first. */
   const flush = useCallback(async () => {
     await saveFields();
     await saveGrid();
@@ -259,7 +236,6 @@ export function ProductEditor({
     void flush().finally(onClose);
   }, [flush, onClose]);
 
-  /** A change of the grid: kept here at once, sent 0.7 s after the last change (like the fields). */
   const editCells = (next: Cell[]) => {
     setCells(next);
     gridDirty.current = true;
@@ -350,18 +326,15 @@ export function ProductEditor({
   const ctx: StepCtx = { reference, form, change, name, category };
   const completeness = product?.completeness ?? 0;
   const publishLabel = when === "draft" ? t("keepDraft") : t("publish");
-  // the history replaces the step in the middle while it is open
   const showHistory = history && !!productId && !preview;
   const productKey = product?.id ?? "new";
 
-  /** The store's own lines: kept as typed, the complete ones sent with the autosave. */
   const editExtras = (next: Line[]) => {
     const before = JSON.stringify(completeLines(extras));
     setExtras(next);
     const now = completeLines(next);
     if (JSON.stringify(now) !== before) change({ extra_lines: now });
   };
-  /** What the assistant writes from (never the buyer's data: the sheet the store filled). */
   const typeName = reference.types.find((ty) => ty.code === form.type_code)?.name;
   const facts = (form.facts ?? []) as { label: string; value: string }[];
   const draftNotes = [
@@ -379,20 +352,16 @@ export function ProductEditor({
       : [];
 
   return (
-    // a full-screen window: it rises over the catalogue and goes back down (the kit's Window;
-    // the catalogue keeps it while it closes)
     <Window open onClose={close} kind="screen" style={{ backgroundColor: theme.colors.bg }}>
       <SafeAreaView
         style={{ flex: 1, backgroundColor: theme.colors.bg }}
         testID="product-editor"
         accessibilityLabel={t("aria")}
       >
-        {/* a full-screen Modal is not resized by Android's keyboard: padding on both systems */}
         <KeyboardAvoidingView
           behavior={Platform.OS === "web" ? undefined : "padding"}
           style={{ flex: 1 }}
         >
-          {/* the sheet: its state, its name, how complete it is */}
           <View
             style={{
               paddingHorizontal: 16,
@@ -459,7 +428,6 @@ export function ProductEditor({
             ) : null}
           </View>
 
-          {/* the eight steps */}
           <View style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.line }}>
             <ScrollView
               horizontal
@@ -588,7 +556,6 @@ export function ProductEditor({
                       draftNotes,
                       aiDraft,
                       onDraft: (text) => {
-                        // shown, not sent: the store keeps it or changes it (then it saves)
                         setForm((f) => ({
                           ...f,
                           description: text.slice(0, limitOf(reference, "description_max", 4000)),
@@ -630,7 +597,6 @@ export function ProductEditor({
             ) : null}
           </ScrollView>
 
-          {/* previous / next, and the main action on the last step */}
           <View
             style={{
               paddingHorizontal: 16,

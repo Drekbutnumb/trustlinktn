@@ -1,15 +1,3 @@
-"""Email sending behind one interface. Provider picked by EMAIL_PROVIDER.
-
-- console: dev only (refused in prod), writes to the server log and the demo inbox
-  (GET /api/v1/dev/inbox, channel "email").
-- smtp: any SMTP server (standard library, run in a thread so the event loop never
-  blocks). Port 465 = implicit TLS; otherwise STARTTLS when SMTP_STARTTLS is on.
-
-Email addresses are private (the user + staff): stored as HMAC (lookup, uniqueness) +
-AES-GCM ciphertext, like identifiers (HMAC type "email", aad "email"). Use the helpers
-below everywhere so every writer and reader agrees.
-"""
-
 import asyncio
 import logging
 import smtplib
@@ -26,7 +14,7 @@ from app.services.sms import record_dev_message
 
 logger = logging.getLogger(__name__)
 
-EMAIL_KEY = "email"  # HMAC type and encryption aad of email addresses
+EMAIL_KEY = "email"
 SMTP_TIMEOUT_SECONDS = 20
 
 
@@ -35,11 +23,7 @@ class EmailUnavailableError(AppError):
     code = "email_unavailable"
 
 
-# ---------- stored addresses ----------
-
-
 def normalize_email(raw: str) -> str:
-    """Trimmed, lowercase. (Validation of the shape is the form's job.)"""
     return raw.strip().lower()
 
 
@@ -56,12 +40,8 @@ def decrypt_email(crypto: IdentifierCrypto, blob: bytes) -> str:
 
 
 def mask_email(address: str) -> str:
-    """For logs: a***@example.com."""
     local, _, domain = address.partition("@")
     return f"{local[:1]}***@{domain}" if domain else "***"
-
-
-# ---------- senders ----------
 
 
 class EmailSender(Protocol):
@@ -69,8 +49,6 @@ class EmailSender(Protocol):
 
 
 class ConsoleEmailSender:
-    """Dev only: writes the message to the server log (and the demo inbox)."""
-
     def __init__(self, record: bool = False):
         self.record = record
 
@@ -105,7 +83,7 @@ class SmtpEmailSender:
         msg["Date"] = formatdate(localtime=False, usegmt=True)
         domain = parseaddr(self.sender)[1].partition("@")[2] or None
         msg["Message-ID"] = make_msgid(domain=domain)
-        msg.set_content(text)  # UTF-8 plain text (Arabic works)
+        msg.set_content(text)
         return msg
 
     def _send_sync(self, msg: EmailMessage) -> None:

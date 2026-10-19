@@ -9,7 +9,6 @@ import { APP_PAGES_DIR, appPagePaths } from "@/test/app-pages";
 
 import { ACTION_ROUTES, actionHref, actionTarget, type ActionModules } from "../data";
 
-/** The translation alone: which app page a backend route means, built or not. */
 describe("actionTarget", () => {
   it("translates the help base's routes into the app's pages", () => {
     expect(actionTarget("/check")).toEqual({ pathname: "/" });
@@ -62,7 +61,6 @@ describe("actionTarget", () => {
       pathname: "/disputes/new",
       query: { about: "store", helper: "1" },
     });
-    // an unknown direction stays as it came; elsewhere `direction` means nothing special
     expect(actionTarget("/claims/new?direction=nowhere")).toEqual({
       pathname: "/disputes/new",
       query: { direction: "nowhere" },
@@ -76,7 +74,6 @@ describe("actionTarget", () => {
   it("has no page for the routes the app has no page for yet", () => {
     expect(actionTarget("/me/appeals")).toBeNull();
     expect(actionTarget("/store/photos")).toBeNull();
-    // With a query string too.
     expect(actionTarget("/me/appeals?status=open")).toBeNull();
   });
 
@@ -84,7 +81,6 @@ describe("actionTarget", () => {
     expect(actionTarget("/nowhere")).toBeNull();
     expect(actionTarget("")).toBeNull();
     expect(actionTarget("https://example.test/check")).toBeNull();
-    // Object.prototype names are not routes.
     expect(actionTarget("constructor")).toBeNull();
     expect(actionTarget("/toString")).toBeNull();
   });
@@ -101,7 +97,6 @@ describe("actionTarget", () => {
       if (target === null) continue;
       const found = actionTarget(route);
       expect(found, route).not.toBeNull();
-      // a route of ROUTES, or a tab / section under one (`dashboardHref`, `settingsHref`)
       const ok = known.has(found!.pathname) || isBuiltRoute(found!.pathname);
       expect(ok, `${route} -> ${found!.pathname}`).toBe(true);
     }
@@ -115,11 +110,6 @@ describe("actionTarget", () => {
   });
 });
 
-/**
- * The button: shown only when its page exists, so it never opens the 404 page. The
- * switchable modules are all on here: what changes when one is off is in
- * actionModules.test.tsx.
- */
 describe("actionHref", () => {
   const MODULES_ON: ActionModules = { communities: true };
 
@@ -149,7 +139,6 @@ describe("actionHref", () => {
   it("never offers a button whose page folder does not exist (it would open the 404 page)", () => {
     const fixed = appPagePaths();
     expect(fixed.has(ROUTES.landing)).toBe(true);
-    // the sections of Paramètres share one page folder (`settings/[section]`)
     const sections = existsSync(resolve(APP_PAGES_DIR, "(app)/settings/[section]/page.tsx"));
     const pages = {
       has: (pathname: string) =>
@@ -167,7 +156,6 @@ describe("actionHref", () => {
     expect(shown.length).toBeGreaterThan(0);
     const broken = shown.filter(({ pathname }) => !pages.has(pathname));
     expect(broken).toEqual([]);
-    // And the other way round: a page that exists is not kept hidden.
     const hidden = Object.keys(ACTION_ROUTES).filter((route) => {
       const target = actionTarget(route);
       return (
@@ -197,14 +185,7 @@ describe("actionHref", () => {
   });
 });
 
-/**
- * The backend's help base is the source of the routes: every action it can emit must be
- * a line of the table (a page, or `null` while there is none), so a new backend action
- * shows up here instead of as a 404 during a demo. Skipped when the backend checkout is
- * not beside the frontend.
- */
 describe("help base coverage", () => {
-  // Vitest runs from frontend/ (vitest.config.mts); the backend checkout sits beside it.
   const kbPath = resolve(process.cwd(), "../backend/app/services/ai/data/help_kb.json");
 
   it.skipIf(!existsSync(kbPath))("every action route of help_kb.json is in ACTION_ROUTES", () => {

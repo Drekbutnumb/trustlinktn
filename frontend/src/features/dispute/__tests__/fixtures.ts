@@ -1,6 +1,5 @@
 import type { Entry, Proof, ThreadView } from "../types";
 
-/** A proof P{n} (no image). */
 export function proof(number: number, extra: Partial<Proof> = {}): Proof {
   return {
     number,
@@ -14,7 +13,6 @@ export function proof(number: number, extra: Partial<Proof> = {}): Proof {
   };
 }
 
-/** An entry on the thread. */
 export function entry(extra: Partial<Entry> & Pick<Entry, "id" | "side">): Entry {
   return {
     kind: "reply",
@@ -27,7 +25,6 @@ export function entry(extra: Partial<Entry> & Pick<Entry, "id" | "side">): Entry
   };
 }
 
-/** A public, verified dispute against a store, the store's turn to answer (overrides on top). */
 export function makeView(extra: Partial<ThreadView> = {}): ThreadView {
   return {
     claimId: "c-1",

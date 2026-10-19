@@ -1,14 +1,3 @@
-"""Section 9c, part F, F2 and F5: every event tells someone, and the morning summary.
-
-F2 (NTF-2): the notification kinds the code sends are read from the source (`ast`) and compared
-with `data/notification_groups.json`: every kind is in a group (with its outside-the-app sentence),
-a `fixed` kind or `bell_only`; a kind that is sent and declared nowhere fails the test.
-F5 (OQ 58): the morning summary counts the order book's orders too, and its message outside the app
-says the two order numbers.
-
-Hard rules under test: the sentence sent outside the app holds no name, no label and no text of the
-payload, only the whole numbers the kind's own sentence asks for. People and stores are invented."""
-
 import re
 from datetime import datetime, timedelta
 
@@ -45,32 +34,27 @@ from tests.notification_kinds import sent_kinds
 
 pytestmark = pytest.mark.integration
 
-# Words that would label a person: never in a sentence sent to a phone.
 LABELS = ("scam", "fraud", "arnaque", "escroc", "voleur", "coupable", "guilty", "نصاب", "احتيال")
-
-
-# ---------- F2: the kinds the code sends ----------
 
 
 def test_the_reader_finds_the_kinds_the_code_sends():
     scan = sent_kinds()
-    assert scan.unreadable == []  # every call is read: a new way to write one extends the reader
+    assert scan.unreadable == []
     assert len(scan.kinds) > 50
     for kind in (
-        "order.placed",  # a literal
-        "account.new_sign_in",  # a constant of the module
-        "claim.response",  # a helper's parameter, read from its callers
-        "product.approved",  # a local variable
-        "store.refused",  # one of two literals
-        "ticket.answered",  # a constant imported from another module
-        "message.new",  # a bell row written straight
+        "order.placed",
+        "account.new_sign_in",
+        "claim.response",
+        "product.approved",
+        "store.refused",
+        "ticket.answered",
+        "message.new",
     ):
         assert kind in scan.kinds, kind
     assert all(where for where in scan.kinds.values())
 
 
 def test_every_kind_the_code_sends_is_declared():
-    """A kind sent by the app must be in a group, a `fixed` kind, or `bell_only` of the file."""
     declared = all_kinds() | bell_only_kinds()
     missing = {k: sorted(w) for k, w in sent_kinds().kinds.items() if k not in declared}
     assert not missing, (
@@ -83,8 +67,8 @@ def test_a_kind_is_declared_in_one_way_only():
     cat = catalog()
     assert not (set(cat.fixed) & set(cat.index)), "a kind is both fixed and in a group"
     assert not (bell_only_kinds() & all_kinds()), "a kind is both bell-only and placed"
-    assert all(reason.strip() for reason in cat.bell_only.values())  # each says why
-    assert bell_only_kinds() == {"claim.turn_overdue"}  # the staff's own queue, nothing else
+    assert all(reason.strip() for reason in cat.bell_only.values())
+    assert bell_only_kinds() == {"claim.turn_overdue"}
 
 
 def _sentences(kind: str) -> list[dict[str, str]]:
@@ -129,13 +113,11 @@ def test_a_kinds_own_sentence_belongs_to_a_kind_of_its_group():
             assert set(group.kind_text) <= set(group.kinds), (audience, group.code)
             for kind, texts in group.kind_text.items():
                 assert set(texts) >= set(LANGUAGES), kind
-                # the same numbers in every language, and only names a summary can give
                 names = {frozenset(group.numbers_of(kind))}
                 assert len(names) == 1
 
 
 def test_a_moderator_decision_and_a_ticket_have_their_own_sentence():
-    """The group's sentence would be untrue of them ("someone replied to one of your posts")."""
     plan = Plan(group=group_by_code("buyer", "msgs"))
     text = notice_texts("ticket.answered", plan, "en", "http://app.test")[0]
     assert text == "The support team answered your ticket."
@@ -154,19 +136,16 @@ def test_a_moderator_decision_and_a_ticket_have_their_own_sentence():
 
 async def test_the_kinds_that_were_bell_only_now_reach_her_by_her_choices(session, signup):
     _, user = await account(session, signup, confirmed=True)
-    # a ticket answer: the `msgs` choices (bell + WhatsApp by default, no e-mail)
     await notify_user(session, user.id, "ticket.answered", {"ticket_id": "t"})
     await session.commit()
     assert [j.payload["channel"] for j in await jobs_of(session, user, "ticket.answered")] == [
         "whatsapp"
     ]
     assert len(await bell(session, user, "ticket.answered")) == 1
-    # the store's verification: its own channels (bell, WhatsApp, e-mail), no switch
     await notify_user(session, user.id, "store.verified", {"profile_id": "p"})
     await session.commit()
     channels = {j.payload["channel"] for j in await jobs_of(session, user, "store.verified")}
     assert channels == {"whatsapp", "email"}
-    # a moderation decision on her post: `replies` is bell only until she turns the rest on
     await notify_user(session, user.id, "content.removed", {"target_id": "x"})
     await session.commit()
     assert await jobs_of(session, user, "content.removed") == []
@@ -188,8 +167,6 @@ async def test_the_staffs_own_queue_stays_in_the_bell(session, signup):
     plan = await plan_for(session, user.id, "claim.turn_overdue")
     assert (plan.app, plan.external, plan.group) == (True, (), None)
 
-
-# ---------- F5: the morning summary ----------
 
 MORNING = datetime(2026, 10, 6, 8, 10, tzinfo=TUNIS)
 M = {"colour": "beige", "size_clothes": "m"}
@@ -226,7 +203,7 @@ async def place(session, signup, shop, robe, *steps, book: bool = False) -> Orde
         lines=[(robe, M, 1)],
         steps=steps,
     )
-    if book:  # the store recorded it in its order book
+    if book:
         await session.execute(update(Order).where(Order.id == order.id).values(source="book"))
         await session.commit()
     return order
@@ -236,12 +213,12 @@ async def a_store_with_orders(session, signup, shop) -> None:
     robe = await make_product(
         session, shop.profile.id, shop.user_id, name="Robe lin beige", stock={("beige", "m"): 30}
     )
-    await place(session, signup, shop, robe)  # to confirm, from the Marché
-    await place(session, signup, shop, robe, book=True)  # to confirm, from the order book
-    await place(session, signup, shop, robe, "confirmed")  # to hand over, Marché
-    await place(session, signup, shop, robe, "confirmed", book=True)  # to hand over, order book
-    await place(session, signup, shop, robe, "confirmed", "shipped")  # on its way: nobody waits
-    await place(session, signup, shop, robe, "cancelled")  # over
+    await place(session, signup, shop, robe)
+    await place(session, signup, shop, robe, book=True)
+    await place(session, signup, shop, robe, "confirmed")
+    await place(session, signup, shop, robe, "confirmed", book=True)
+    await place(session, signup, shop, robe, "confirmed", "shipped")
+    await place(session, signup, shop, robe, "cancelled")
 
 
 async def test_the_summary_counts_the_order_book_with_the_marche(session, signup, shop):
@@ -255,8 +232,8 @@ async def test_the_summary_counts_the_order_book_with_the_marche(session, signup
             )
         )
     )
-    assert note.payload["orders_to_confirm"] == 2  # the Marché's and the order book's
-    assert note.payload["parcels_to_hand_over"] == 2  # confirmed, not shipped yet
+    assert note.payload["orders_to_confirm"] == 2
+    assert note.payload["parcels_to_hand_over"] == 2
     assert set(note.payload) == {
         "profile_id",
         "date",
@@ -285,7 +262,6 @@ async def test_the_message_outside_the_app_says_the_two_order_numbers(session, s
     owner = await session.get_one(User, shop.user_id)
     [job] = await jobs_of(session, owner, KIND)
     assert job.payload["channel"] == "whatsapp"
-    # only the two numbers its sentence asks for go with the message: no id, no date, no store
     assert job.payload["numbers"] == {"orders_to_confirm": 2, "parcels_to_hand_over": 2}
     assert "profile_id" not in str(job.payload) and "date" not in job.payload
 
@@ -301,7 +277,7 @@ async def test_the_message_outside_the_app_says_the_two_order_numbers(session, s
         channel="whatsapp",
         numbers=job.payload["numbers"],
     )
-    assert result == "sent:sms"  # no WhatsApp in the tests: the SMS fallback
+    assert result == "sent:sms"
     [(_, text)] = fakes.sms.sent
     assert text == (
         "TrustLinkTN : Votre résumé du matin : 2 commande(s) à confirmer, 2 colis à remettre."
@@ -317,10 +293,8 @@ def test_the_sentence_needs_its_numbers_or_falls_back_to_the_groups():
     en = notice_texts(KIND, plan, "en", "http://app.test", numbers)[0]
     assert en == "Your morning summary: 4 order(s) to confirm, 0 parcel(s) to hand over."
     assert re.search(r"4.*0", notice_texts(KIND, plan, "ar", "http://app.test", numbers)[0])
-    # a job queued before the numbers existed: the group's own sentence, never a broken one
     old = notice_texts(KIND, plan, "fr", "http://app.test", None)[0]
     assert old == "Une commande de votre boutique attend votre attention."
-    # the other kinds of the group keep the group's sentence
     assert notice_texts("order.placed", plan, "fr", "http://app.test", numbers)[0] == old
 
 
@@ -328,13 +302,13 @@ def test_only_whole_numbers_of_the_payload_leave_the_app():
     plan = Plan(group=group_by_code("store", "orders"))
     payload = {
         "orders_to_confirm": 3,
-        "parcels_to_hand_over": True,  # a boolean is not a number
-        "questions_unanswered": 9,  # not in the sentence
+        "parcels_to_hand_over": True,
+        "questions_unanswered": 9,
         "profile_id": "p",
     }
     assert sentence_numbers(plan, KIND, payload) == {"orders_to_confirm": 3}
-    assert sentence_numbers(plan, "order.placed", payload) == {}  # a kind with no own sentence
-    assert sentence_numbers(Plan(), KIND, payload) == {}  # no group
+    assert sentence_numbers(plan, "order.placed", payload) == {}
+    assert sentence_numbers(Plan(), KIND, payload) == {}
     assert sentence_numbers(plan, KIND, None) == {}
 
 
@@ -359,5 +333,5 @@ async def test_a_held_summary_keeps_its_numbers(session, signup, shop, fakes):
     )
     assert result == "held" and fakes.sms.sent == []
     [job] = await jobs_of(session, owner, KIND)
-    assert job.payload["numbers"] == numbers  # waits with its numbers until the quiet hours end
+    assert job.payload["numbers"] == numbers
     assert datetime.fromisoformat(job.payload["run_after"]) > at - timedelta(days=1)

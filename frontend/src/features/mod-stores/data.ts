@@ -1,14 +1,7 @@
-/**
- * "Modération › Boutiques" as data: the parts of the page, the filters, the decisions and their
- * keys, the ready reasons, the age thresholds, the result codes the API sends. Adding one is adding
- * one item (and its words in messages/mod-stores.json).
- */
 import type { IconName } from "@/components/ui";
 
 import type { OwnershipItem, Score, ScoreSide } from "./api";
 import { DAY_MS, HOUR_MS, type AgeThresholds } from "./kit/logic";
-
-/* ---- the parts of the page (segmented buttons on the job line, kept in ?part=) ---- */
 
 export const PARTS = ["ownership", "tiers", "snapshots"] as const;
 export type Part = (typeof PARTS)[number];
@@ -17,25 +10,18 @@ export function partOf(value: string | null | undefined): Part {
   return (PARTS as readonly string[]).includes(value ?? "") ? (value as Part) : "ownership";
 }
 
-/* ---- ages: amber, then red, after these waits ---- */
-
 export const AGE: Record<"ownership" | "tiers", AgeThresholds> = {
   ownership: { warn: 12 * HOUR_MS, late: 36 * HOUR_MS },
   tiers: { warn: 2 * DAY_MS, late: 5 * DAY_MS },
 };
 
-/** A verification that expires sooner than this is flagged ("expire bientôt"). */
 export const EXPIRING_MS = 12 * HOUR_MS;
-
-/* ---- filters (a chip each, with its count) ---- */
 
 type Filter<T> = { id: string; test: (item: T, now: number) => boolean };
 
 export const OWNERSHIP_FILTERS = [
   { id: "all", test: () => true },
-  // the automation already opened the page (its check result or a snapshot is there)
   { id: "checked", test: (i) => i.last_check_result != null || i.snapshot_id != null },
-  // another account owns the store now: approving is refused by the API
   { id: "ownedElsewhere", test: (i) => i.store_currently_verified && !i.verified_by_requester },
   { id: "expiring", test: (i, now) => Date.parse(i.expires_at) - now < EXPIRING_MS },
 ] as const satisfies readonly Filter<OwnershipItem>[];
@@ -49,8 +35,6 @@ export const TIER_FILTERS = [
 ] as const satisfies readonly Filter<Score>[];
 export type TierFilter = (typeof TIER_FILTERS)[number]["id"];
 
-/* ---- decisions, their keys and their ready reasons ---- */
-
 export const OWNERSHIP_DECISIONS = [
   { id: "approve", key: "A", tone: "primary", icon: "check" },
   { id: "reject", key: "R", tone: "neutral", icon: "close" },
@@ -62,19 +46,15 @@ export const OWNERSHIP_DECISIONS = [
 }[];
 export type OwnershipDecision = (typeof OWNERSHIP_DECISIONS)[number]["id"];
 
-/** The API's limits for the written reason (OwnershipDecisionIn.reason). */
 export const OWNERSHIP_REASON_LIMITS = { min: 5, max: 1000 } as const;
 
-/** Ready reasons (words: `reasons.<decision>.<id>`, with {code}, {handle}, {platform}). */
 export const OWNERSHIP_REASONS: Record<OwnershipDecision, readonly string[]> = {
   approve: ["codeVisible", "codeOnPage"],
   reject: ["codeMissing", "otherPage", "unreadable", "codeNotOnPage", "codeByVisitor"],
 };
 
-/** The key that confirms a top tier. */
 export const CONFIRM_KEY = "C";
 
-/** The keys of each part, shown with <Kbd> under the case (words: `keys.<id>`). */
 export const SHORTCUTS: Record<
   "ownership" | "tiers",
   readonly { keys: readonly string[]; id: string }[]
@@ -92,11 +72,8 @@ export const SHORTCUTS: Record<
   ],
 };
 
-/* ---- codes the API sends (words: platforms.*, checks.*, results.*, sides.*) ---- */
-
 export const PLATFORMS = ["instagram", "facebook", "tiktok", "tayara", "website"] as const;
 
-/** `last_check_result` of a verification (services/ownership.record_check). */
 export const CHECK_RESULTS = [
   "code_found",
   "code_not_found",
@@ -112,7 +89,6 @@ export function isPageBody(item: Pick<OwnershipItem, "method" | "last_check_resu
   return item.method === "bio_code" && item.last_check_result === "code_in_page_body";
 }
 
-/** `result` of a snapshot (services/browser.classify). */
 export const SNAPSHOT_RESULTS = ["ok", "blocked", "not_found", "error", "other_account"] as const;
 
 export const RESULT_TONE: Record<string, "green" | "warn" | "neutral"> = {
@@ -129,10 +105,8 @@ export const RESULT_TONE: Record<string, "green" | "warn" | "neutral"> = {
 
 export const METHODS = ["screenshot", "bio_code", "email"] as const;
 
-/** `target.type` of a staff case: what a score is about (words: `tiers.targetTypes.*`). */
 export const TARGET_TYPES = ["profile", "store", "phone", "carrier", "delivery_agent"] as const;
 
-/** Error codes this page has its own words for (`errors.<code>`); the app's `errors.codes` first. */
 export const ERROR_CODES = [
   "challenge_closed",
   "store_already_verified",
@@ -141,7 +115,6 @@ export const ERROR_CODES = [
   "invalid_identifier",
 ] as const;
 
-/** The word of a code when the list knows it, else the code itself (a new code still shows). */
 export function known<T extends string>(
   list: readonly T[],
   code: string | null | undefined,
@@ -154,8 +127,6 @@ export const SIDES = ["seller", "buyer", "delivery"] as const satisfies readonly
 export function isSide(v: string): v is ScoreSide {
   return (SIDES as readonly string[]).includes(v);
 }
-
-/* ---- the score's breakdown (score v1, services/trust_score.py) ---- */
 
 export interface Breakdown {
   score: number;
@@ -176,7 +147,6 @@ export interface Breakdown {
 
 const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
 
-/** The breakdown the API keeps with a score, read safely (missing parts are 0). */
 export function breakdownOf(s: Score): Breakdown {
   const b = (s.breakdown ?? {}) as Record<string, unknown>;
   const p = (b.params ?? {}) as Record<string, unknown>;
@@ -206,7 +176,6 @@ export function breakdownOf(s: Score): Breakdown {
   };
 }
 
-/** The counts of a breakdown shown as tiles (words: `tiers.counts.<id>`). */
 export const BREAKDOWN_COUNTS = [
   "independent_groups",
   "reviewed",
@@ -214,7 +183,6 @@ export const BREAKDOWN_COUNTS = [
   "under_final_review",
 ] as const;
 
-/** The settings the score used (words: `tiers.params.<id>`). */
 export const PARAMS = ["min_reporters", "enter", "stay", "saturation", "half_life_days"] as const;
 
 export interface TierRule {
@@ -224,10 +192,6 @@ export interface TierRule {
   met: boolean;
 }
 
-/**
- * The two facts that put a target in the top tier (score v1): enough independent reporters, and
- * a score at the threshold (the lower "stay" threshold when it already holds the tier).
- */
 export function tierRules(s: Score): TierRule[] {
   const b = breakdownOf(s);
   const need = s.tier === "corroborated" ? b.params.stay : b.params.enter;
@@ -242,12 +206,10 @@ export function tierRules(s: Score): TierRule[] {
   ];
 }
 
-/** A pending tier is waiting for this confirmation. */
 export function canConfirm(s: Score): boolean {
   return s.proposed_tier === "corroborated";
 }
 
-/** "cluster:side": one score's id in the URL. */
 export function scoreKey(s: Pick<Score, "cluster_id" | "side">): string {
   return `${s.cluster_id}:${s.side}`;
 }
@@ -258,7 +220,6 @@ export function looksLikeUuid(v: string): boolean {
   return UUID.test(v.trim());
 }
 
-/** A store link a moderator can paste (the API resolves it; this only catches empty input). */
 export function looksLikeLink(v: string): boolean {
   const s = v.trim();
   return s.length >= 3 && s.length <= 2048 && /[.\/]/.test(s);

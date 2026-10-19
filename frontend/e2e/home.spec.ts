@@ -1,8 +1,3 @@
-/**
- * The home (docs/design/home-desktop.dc.html, build map section 3), against the real backend and the
- * demo seed: the public disputes feed, the hub, the communities view, and what a signed-in reader
- * gets (what is due, the agenda). Words are the app's French messages.
- */
 import type { Page } from "@playwright/test";
 
 import { expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
@@ -20,7 +15,6 @@ test("a guest reads the public disputes, grouped by day, masked", async ({ page 
   await expect(feed).toBeVisible();
   await expect(feed.getByTestId("feed-card").first()).toBeVisible();
   await expect(feed.getByText("AUJOURD'HUI")).toBeVisible();
-  // Every card carries one of the three public states, never a label.
   const states = await feed.getByTestId("feed-card-state").allInnerTexts();
   expect(states.length).toBeGreaterThan(0);
   for (const s of states) expect(["Non vérifié", "Revue finale", "Vérifié"]).toContain(s.trim());

@@ -1,11 +1,5 @@
 "use client";
 
-/**
- * Step 3, "Les retours" (drawing `sp.is3`): the three ready rules as stamps (a radio group; a
- * second click on the picked one clears it) or the store's own words. The server keeps one or
- * the other, never both: picking a rule clears the words, writing words clears the rule. Done
- * (server) = a rule, or words long enough.
- */
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 

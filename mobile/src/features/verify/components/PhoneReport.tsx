@@ -26,21 +26,10 @@ import {
 } from "../data";
 import { Block, Counts, Mark, TextAction, TileGrid, Watermark } from "./parts";
 
-/**
- * A number's report (private, signed in, logged): counts and the evidence state, never the
- * reporters, never shared. A verified store checking a buyer also gets the buyer report (reviewed
- * claims only: month, type, status, outcome, whether the buyer replied; finished orders) and, for a
- * delivery agent, the agent report — both watermarked with the code of this lookup, repeated over
- * the whole report. The number's owner (`is_self`) sees what is filed about them on every side.
- * Signed out: the sign-in gate. The number never travels in a link. Its action ("Signaler cet
- * acheteur" / "Déposer une réclamation") sits in the screen's footer (`phoneAction`). While a
- * watermarked report is on screen, the phone blocks screenshots and recordings.
- */
 export function PhoneReport({ result }: { result: PhoneLookup | null }) {
   const t = useTranslations("verify.phone");
   const lookups = useLookupWords();
   const { me } = useMe();
-  // a watermarked private report (a buyer's, a delivery agent's): it never leaves the screen
   useNoScreenCapture(result !== null && !!watermarkOf(result));
 
   if (!result) {
@@ -187,7 +176,6 @@ export function PhoneReport({ result }: { result: PhoneLookup | null }) {
   );
 }
 
-/** A watermarked private report (about a buyer, or a delivery agent): tiles, its rows, the code. */
 function PrivateBlock({
   k,
   testID,
@@ -201,7 +189,6 @@ function PrivateBlock({
 }: {
   k: string;
   testID: string;
-  /** A tile whose `month` is set shows that month ("sept. 2026"). */
   tiles: { v: string; month?: string; l: string; m: string }[];
   columns: number;
   summary: string;
@@ -296,7 +283,6 @@ function PrivateBlock({
   );
 }
 
-/** The number is the reader's own (`is_self`): what is on file about it, on every side. */
 function OwnNumber({ result }: { result: PhoneLookup }) {
   const t = useTranslations("verify.phone.self");
   return (

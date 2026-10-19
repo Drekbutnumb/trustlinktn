@@ -1,70 +1,10 @@
-/*
- * TrustLinkTN global stylesheet.
- *
- * Tokens live in src/styles/tokens.css (values from the approved drawing).
- * This file wires them to Tailwind 4 and adds the base styles + the `tl-*`
- * motion utilities of the drawing (docs/design/landing-desktop.dc.html).
- *
- * TAILWIND UTILITIES DEFINED HERE (theme is `inline reference`: utilities
- * point at the raw token, nothing is duplicated; Tailwind's default palette,
- * shadows and radii are removed so a colour can only come from a token).
- *
- *  Colours  (prefixes bg-, text-, border-, ring-, fill-, stroke-, shadow-;
- *            opacity modifiers work: bg-red/18, bg-green/16, border-red/15)
- *    bg, panel, panel2, input, console, header
- *    line, line2, line-hi, hi, ring
- *    text, muted, faint
- *    red, red-hi, red-text, red-bg, red-line, acc-bg, acc-line, on-red
- *    green, green-bg, warn-bg, warn-text, whatsapp (accents, tints),
- *    whatsapp-surface (filled share button, carries white text)
- *    amber, orange, blue, mint
- *    tier-none, tier-review, tier-one, tier-several, tier-corroborated,
- *    tier-contested, tier-resolved
- *    su-bg, su-line, su-text, su-ul, su-hover, su-hl
- *    avatar-text, white, black            (+ transparent / current / inherit)
- *
- *  Backgrounds (bg-*)         bg-glow, bg-grid, bg-red-gradient,
- *                             bg-red-gradient-v, bg-scanlines, bg-beam,
- *                             bg-shine, bg-avatar
- *  Shadows (shadow-*)         lg, md, hover, focus, cta-hover, chip, dot,
- *                             help, help-hover, green-dot   (+ shadow-none)
- *  Radii (rounded-*)          bar 3, tag 5, xs 6, sm 8, pill 9, md 10,
- *                             tile 12, strip 14, lg 16, xl 18  (+ rounded-full)
- *  Fonts (font-*)             display (Space Grotesk), sans (IBM Plex Sans),
- *                             mono (JetBrains Mono), arabic (IBM Plex Sans
- *                             Arabic). In [dir="rtl"] the Arabic face comes
- *                             first in sans and display automatically.
- *  Easing (ease-*)            out = cubic-bezier(.2,.8,.2,1), pop (overshoot),
- *                             emph (windows opening), exit (windows closing)
- *  Duration                   duration-fast 120ms, duration-normal 250ms,
- *                             duration-slow 500ms
- *  Variants                   dark:  light:   (data-theme on <html>)
- *
- *  Drawing helpers (tl-*, also usable with variants, e.g. hover:tl-nudge)
- *    animation: tl-pulse tl-ring tl-spin tl-beam tl-up tl-up2 tl-up3 tl-up4
- *               tl-pop tl-bounce tl-draw tl-underline (+ .b for the 2nd word)
- *               tl-caret tl-travel tl-breathe tl-dash tl-grow tl-grow2
- *               tl-grow3 tl-flip tl-face tl-back tl-fill tl-shine tl-nudge
- *               tl-radar tl-led tl-brk-pulse tl-brk-ok
- *    surfaces:  tl-glass tl-card tl-spot tl-gb tl-arrow tl-cta tl-help
- *               tl-su tl-nav tl-demo tl-chip tl-stamp tl-blur
- *    windows:   tl-backdrop tl-win tl-drawer-start tl-drawer-end tl-sheet
- *               tl-popover tl-fade (+ tl-origin-*), tl-ink, tl-loaded
- *               (section "Windows" below)
- *
- * Anything else still works through Tailwind's variable shorthand, for
- * example bg-(--panel), duration-(--dur-slow), rounded-(--r-pill).
- */
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../styles/tokens.css";
 @import "../styles/fonts.css";
 
-/* Theme variants follow the data-theme attribute, not the OS. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
-/* Reduced motion unless the hidden `?motion=on` override is set (usePrefersReducedMotion.ts). */
 @custom-variant motion-reduce {
   @media (prefers-reduced-motion: reduce) {
     &:where(:root:not([data-motion="on"]) *) {
@@ -73,11 +13,7 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Token -> Tailwind                                                   */
-/* ------------------------------------------------------------------ */
 @theme inline reference {
-  /* wipe the defaults first: a colour, shadow or radius must be a token */
   --color-*: initial;
   --shadow-*: initial;
   --radius-*: initial;
@@ -218,9 +154,6 @@
   transition-duration: var(--dur-slow);
 }
 
-/* ------------------------------------------------------------------ */
-/* Fonts: faces come from src/styles/fonts.css (public/fonts, on <html>) */
-/* ------------------------------------------------------------------ */
 :root {
   --font-display:
     var(--font-face-display, "Space Grotesk"), var(--font-face-arabic, "IBM Plex Sans Arabic"),
@@ -236,7 +169,6 @@
     ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Right-to-left (Arabic): the Arabic face comes first for text and headings. */
 [dir="rtl"] {
   --font-display:
     var(--font-face-arabic, "IBM Plex Sans Arabic"), var(--font-face-display, "Space Grotesk"),
@@ -246,37 +178,17 @@
     ui-sans-serif, system-ui, sans-serif;
 }
 
-/* ------------------------------------------------------------------ */
-/* Base                                                                */
-/* ------------------------------------------------------------------ */
 @layer base {
   html {
-    /*
-     * `min-height`, never `height`: <html> is as tall as the page, with or without Lenis (its
-     * CSS sets `height: auto`). The page background is painted in the <html> box, so the red
-     * glow sits at the same place (top right of the whole page, as drawn) before hydration,
-     * with Lenis and under reduced motion.
-     */
     min-height: 100%;
     overflow-x: clip;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
-    /*
-     * The drawing never sets a default line-height: every text without its own `line-height`
-     * uses the font's natural one (about 1.3 for IBM Plex Sans), not Tailwind's 1.5. Texts that
-     * need more air carry their own `leading-*`, as in the drawing.
-     */
     line-height: normal;
-    /*
-     * Sticky chrome: nothing scrolled into view (keyboard focus, `#verif`, the skip link) may
-     * end under the header or the phone tab bar. Phone / tablet: progress line 3 + header 60,
-     * tab bar 64, plus air. Lenis reads the same value for its anchor glide.
-     */
     scroll-padding-top: 72px;
     scroll-padding-bottom: 72px;
   }
 
-  /* From xl (Tailwind's 80rem): progress line 3 + header 76 + hairline, no tab bar. */
   @media (width >= 80rem) {
     html {
       scroll-padding-top: 92px;
@@ -284,18 +196,15 @@
     }
   }
 
-  /* Lenis (components/motion/SmoothScroll) drives the scroll when active. */
   html.lenis.lenis-smooth {
     scroll-behavior: auto;
   }
 
   body {
-    /* A length, not a percentage: <html> has no fixed height to take a percentage of. */
     min-height: 100svh;
     background-color: var(--bg);
     background-image: var(--bg-glow), var(--bg-grid);
     background-size: auto, var(--bg-grid-size);
-    /* One glow (drawing: soft red, top right); only the dot grid tiles. */
     background-repeat: no-repeat, repeat;
     color: var(--text);
     font-family: var(--font-sans);
@@ -332,18 +241,15 @@
     box-shadow: var(--shadow-focus);
   }
 
-  /* A bare field (no border of its own, `border-0 outline-none`) inside its own box (a search
-     bar, a composer): the box it sits in draws the ring, following the box's rounded corners,
-     never a square glow clipped inside it. A field with its own border keeps its own ring. */
   input.border-0.outline-none:focus-visible,
   textarea.border-0.outline-none:focus-visible {
     box-shadow: none;
   }
 
   :is(label, div, form):has(
-      > input.border-0.outline-none:focus-visible,
-      > textarea.border-0.outline-none:focus-visible
-    ) {
+    > input.border-0.outline-none:focus-visible,
+    > textarea.border-0.outline-none:focus-visible
+  ) {
     outline: 2px solid var(--red);
     outline-offset: 0;
     box-shadow: var(--shadow-focus);
@@ -382,7 +288,6 @@
   }
 }
 
-/* Motion off: nothing moves, nothing fades. */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="on"]) {
     *,
@@ -394,7 +299,6 @@
     }
   }
 }
-/* Hidden `?motion=off` override: same, whatever the OS says. */
 :root[data-motion="off"] *,
 :root[data-motion="off"] *::before,
 :root[data-motion="off"] *::after {
@@ -403,9 +307,6 @@
   scroll-behavior: auto !important;
 }
 
-/* ------------------------------------------------------------------ */
-/* Keyframes of the drawing (names kept verbatim)                      */
-/* ------------------------------------------------------------------ */
 @keyframes tl-pulse {
   0%,
   100% {
@@ -621,9 +522,6 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* tl-* animation utilities (timings verbatim from the drawing)        */
-/* ------------------------------------------------------------------ */
 @utility tl-pulse {
   animation: tl-pulse 1.4s ease-in-out infinite;
 }
@@ -659,7 +557,6 @@
   stroke-dashoffset: 60;
   animation: tl-draw 1s 0.6s ease forwards;
 }
-/* self-drawing red underline under a word; add `b` on the second word */
 @utility tl-underline {
   display: inline-block;
   position: relative;
@@ -705,8 +602,6 @@
 @utility tl-grow3 {
   animation-delay: 0.7s;
 }
-/* 3D card flip: parent tl-flip (inside a `perspective`), children tl-face
-   and tl-face tl-back */
 @utility tl-flip {
   animation: tl-flip 6s ease-in-out infinite;
   transform-style: preserve-3d;
@@ -723,7 +618,6 @@
 @utility tl-fill {
   animation: tl-fill 1.6s 0.4s ease-out both;
 }
-/* light sweep across a red CTA (parent: relative + overflow hidden) */
 @utility tl-shine {
   position: absolute;
   top: 0;
@@ -742,7 +636,6 @@
 @utility tl-led {
   animation: tl-led 1.8s ease-in-out infinite;
 }
-/* viewfinder corners: pulsing while scanning, green flash then red at rest */
 @utility tl-brk-pulse {
   animation: tl-brk 0.9s ease-in-out infinite;
 }
@@ -750,18 +643,9 @@
   animation: tl-brkok 1.8s ease forwards;
 }
 
-/* ------------------------------------------------------------------ */
-/* tl-* surface helpers of the drawing                                 */
-/* ------------------------------------------------------------------ */
-/*
- * Only the standard property: Lightning CSS adds `-webkit-backdrop-filter` for the browsers
- * that need it. A hand-written `-webkit-` line AFTER the standard one makes it drop the
- * standard line, and Chromium then shows no blur at all.
- */
 @utility tl-glass {
   backdrop-filter: blur(14px);
 }
-/* hover lift + top hairline; pair with tl-spot and tl-arrow children */
 @utility tl-card {
   position: relative;
   transition:
@@ -802,7 +686,6 @@
     transform: scaleX(-1);
   }
 }
-/* red spotlight overlay revealed on card hover (position: absolute inset) */
 @utility tl-spot {
   position: absolute;
   inset: 0;
@@ -816,7 +699,6 @@
     transparent 62%
   );
 }
-/* 1px gradient border (red -> transparent -> hi) drawn with a mask */
 @utility tl-gb {
   position: absolute;
   inset: -1px;
@@ -835,7 +717,6 @@
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
-/* red CTA glow on hover */
 @utility tl-cta {
   @media (hover: hover) {
     &:hover {
@@ -843,7 +724,6 @@
     }
   }
 }
-/* assistant bubble */
 @utility tl-help {
   box-shadow: var(--shadow-help);
   @media (hover: hover) {
@@ -853,7 +733,6 @@
     }
   }
 }
-/* "Créer un compte →" marker link */
 @utility tl-su {
   color: var(--su-text);
   background: var(--su-hl);
@@ -868,7 +747,6 @@
     }
   }
 }
-/* header pill nav: children get the hover state */
 @utility tl-nav {
   & a {
     transition:
@@ -882,7 +760,6 @@
     }
   }
 }
-/* mini demo frame inside the "Comment on vérifie" cards */
 @utility tl-demo {
   position: relative;
   height: 118px;
@@ -904,12 +781,10 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-/* the Derja stamp, slightly rotated */
 @utility tl-stamp {
   transform: rotate(-4deg);
   display: inline-flex;
 }
-/* blurred demo preview behind a lock (never real evidence) */
 @utility tl-blur {
   filter: blur(7px);
   pointer-events: none;
@@ -917,31 +792,6 @@
   opacity: 0.7;
 }
 
-/* ------------------------------------------------------------------ */
-/* Windows: everything that opens (components/motion/usePresence.ts)   */
-/* ------------------------------------------------------------------ */
-/*
- * One motion for every layer that opens: the primitives of components/ui (Dialog, Sheet,
- * ModalLayer) and the features' own windows carry one of these classes.
- *   tl-backdrop      the dimmed page behind a window: fades;
- *   tl-win           a dialog, a full window: grows from --win-scale rising --win-rise, fading;
- *   tl-drawer-start  a side panel at the start edge (left; right in Arabic): slides in from it;
- *   tl-drawer-end    a side panel at the end edge (right; left in Arabic);
- *   tl-sheet         a bottom sheet: slides up from the bottom edge;
- *   tl-popover       a popover, a menu: grows from --pop-scale out of its trigger's side
- *                    (tl-origin-top-end / -top-start / -bottom-end / -bottom-start / -top /
- *                    -bottom; start and end flip in Arabic);
- *   tl-fade          a tooltip, a hint: fades, nothing moves.
- * Opening: CSS transitions from the @starting-style below (no JavaScript, transform and opacity
- * only). Closing: the element or an ancestor gets data-presence="exit" from `usePresence` /
- * `<Presence>` (components/motion), which keeps it mounted until that transition ends; it takes
- * no clicks meanwhile. Interruptible: a window closed while it opens turns back from where it
- * is. A floating side panel away from its edge sets --tl-gap (its distance to that edge).
- * The kind utilities only set variables, so a breakpoint can switch the kind (`tl-drawer-end
- * max-[639px]:tl-sheet`); the mechanics apply to every element carrying a base kind class.
- * Reduced motion: the rule "Motion off" above stops every transition, so a window shows and
- * goes at once (and `usePresence` unmounts it at once).
- */
 :root,
 [dir="ltr"] {
   --tl-x-start: left;
@@ -1038,9 +888,9 @@
 }
 
 :is(.tl-backdrop, .tl-win, .tl-drawer-start, .tl-drawer-end, .tl-sheet, .tl-popover, .tl-fade):is(
-    [data-presence="exit"],
-    [data-presence="exit"] *
-  ) {
+  [data-presence="exit"],
+  [data-presence="exit"] *
+) {
   opacity: var(--tl-from-o);
   transform: var(--tl-from);
   transition-duration: var(--tl-out);
@@ -1048,9 +898,6 @@
   pointer-events: none;
 }
 
-/* The active tab's underline (`TabInk`, components/motion): one bar that glides to the next tab
-   (translate + scale of a 100px bar from the list's top-left corner, never its width or its
-   position). TabInk places it at once the first time and on a resize. */
 @utility tl-ink {
   position: absolute;
   top: 0;
@@ -1061,8 +908,6 @@
   transition: transform var(--dur-ink) var(--ease-emph);
 }
 
-/* Content arriving where a skeleton stood (`Loaded`, components/motion): it fades in over the
-   skeleton's place, so the swap reads as one crossfade. */
 @utility tl-loaded {
   transition: opacity var(--dur) var(--ease-out);
 }
@@ -1072,31 +917,10 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Page transitions (browser View Transitions, started by React)       */
-/* ------------------------------------------------------------------ */
-/*
- * Every navigation runs one view transition (components/motion/PageTransition.tsx, names in
- * components/motion/viewTransitions.ts). What takes part:
- *   .tl-page     the old and the new page content: crossfade while rising by --page-rise;
- *   tl-header    the site header: still (the new header shows at once, nothing fades);
- *   tl-footer    the site footer: comes in with the new page (the old one is not drawn);
- *   .tl-morph    a shared element (SharedElement): the header's "Créer un compte" button opens
- *                into the first card of the sign-up page (.tl-morph-panel) and the card closes
- *                back into the button on the way back (.tl-morph-trigger);
- *   root         the rest (footer, fixed widgets, background): a crossfade on the same timing.
- * Browsers without the API switch pages at once. Reduced motion: no animation at all (end).
- */
-
-/* Clicks during a transition reach the live page (the overlay would swallow them). */
 ::view-transition {
   pointer-events: none;
 }
 
-/* React shrinks the overlay to 0 × 0 when only named parts move (the rest of the page stays
-   live). A fixed box with both `left: 0` and `right: 0` then keeps `right` in a right-to-left
-   page: the overlay lands on the right edge and every snapshot, positioned from its left, is
-   drawn off screen. Pin it to the left. */
 :root[dir="rtl"]::view-transition {
   right: auto;
   left: 0;
@@ -1108,7 +932,6 @@
   animation-timing-function: var(--ease-out);
 }
 
-/* The old page leaves in half the time, so the two pages are never both legible. */
 ::view-transition-old(.tl-page) {
   animation: tl-page-out calc(var(--dur-page) / 2) var(--ease-out) both;
 }
@@ -1131,7 +954,6 @@
   }
 }
 
-/* The header does not move or fade; above the page content while it rises under it. */
 ::view-transition-group(tl-header) {
   z-index: 100;
   animation: none;
@@ -1145,8 +967,6 @@
   animation: none;
 }
 
-/* The footer is part of the page for the eye: it rises in with the new content, at its new
-   place (the old footer is usually far below the fold, or the same). */
 ::view-transition-group(tl-footer) {
   animation: none;
 }
@@ -1159,11 +979,6 @@
   animation: tl-page-in var(--dur-page) var(--ease-out) both;
 }
 
-/* The still parts of the signed-in frame (.tl-still: the left menu, the title row, the phone's
-   bottom bar, the toolbar and the tab row of "Ma boutique" and of the moderation, the assistant's
-   button; names in viewTransitions.ts STILL_PARTS): like the header, the new part shows at once
-   and the old one is not drawn, above the page content. A part with no partner on the other page
-   (a page without a title row) leaves and comes with the page. */
 ::view-transition-group(.tl-still) {
   z-index: 100;
   animation: none;
@@ -1186,8 +1001,6 @@
   animation: tl-page-in var(--dur-page) var(--ease-out) both;
 }
 
-/* The active tab's underline of a tab row made of pages (.tl-glide, `FramePart` with
-   TAB_INK_NAME): it glides from the old page's tab to the new one, above the still tab row. */
 ::view-transition-group(.tl-glide) {
   z-index: 101;
   animation-duration: var(--dur-ink);
@@ -1200,8 +1013,6 @@
   animation-timing-function: var(--ease-emph);
 }
 
-/* The guide's layer (features/guide): above every page part, live, never animated by the page
-   change (its own glide moves the cut-out and the popover). */
 ::view-transition-group(tl-guide) {
   z-index: 102;
   animation: none;
@@ -1215,15 +1026,12 @@
   animation: none;
 }
 
-/* A shared element flies above the header (it leaves from it or lands in it). */
 ::view-transition-group(.tl-morph) {
   z-index: 101;
   animation-duration: var(--dur-morph);
   animation-timing-function: var(--ease-out);
 }
 
-/* The box grows from the button to the card: the button stays sharp at its own size in the
-   middle of the box and fades out early; the card fades in at the box's width. */
 ::view-transition-old(.tl-morph-panel) {
   block-size: 100%;
   object-fit: none;
@@ -1234,7 +1042,6 @@
   animation: tl-morph-in var(--dur-morph) var(--ease-out) both;
 }
 
-/* Back: the card shrinks at the box's width and fades out early; the button fades in, sharp. */
 ::view-transition-old(.tl-morph-trigger) {
   animation: tl-morph-out calc(var(--dur-morph) / 2) var(--ease-out) both;
 }
@@ -1245,7 +1052,6 @@
   animation: tl-morph-in var(--dur-morph) var(--ease-out) both;
 }
 
-/* No partner on screen (the button is hidden below xl): it moves like the page content. */
 ::view-transition-old(.tl-morph):only-child {
   block-size: auto;
   object-fit: fill;
@@ -1270,7 +1076,6 @@
   }
 }
 
-/* Motion off (OS setting without the `?motion=on` override, or `?motion=off`): instant. */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="on"])::view-transition-group(*),
   :root:not([data-motion="on"])::view-transition-old(*),

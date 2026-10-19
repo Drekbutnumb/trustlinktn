@@ -33,7 +33,6 @@ describe("suggest", () => {
     const s = suggest("tiktok.com/@bestdeals.tn.demo", RECENT, CARRIERS);
     expect(s.groups[0].key).toBe("check");
     expect(s.choices[0]).toMatchObject({ group: "check", kind: "store", platform: "tiktok" });
-    // the same store among the reader's checks
     expect(s.groups.map((g) => g.key)).toEqual(["check", "recent"]);
   });
 

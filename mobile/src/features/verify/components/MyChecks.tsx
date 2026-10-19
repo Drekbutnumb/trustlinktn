@@ -9,11 +9,6 @@ import { forgetCheck, myChecks, type MyCheck, type MyChecks as Checks } from "..
 import { initialsOf, isChangeKind, isSummaryCode } from "../data";
 import { Mark, TextAction } from "./parts";
 
-/**
- * The reader's checks (`GET /me/checks`): loaded on arrival and as soon as the session is back (a
- * link opened in Vérifier shows its report before the session returns: "Suivie" needs them), then
- * each time the screen is back at the start and on pull to refresh; nothing when signed out.
- */
 export function useMyChecks(signedIn: boolean) {
   const [checks, setChecks] = useState<Checks | null>(null);
   const reload = useCallback(async () => {
@@ -37,15 +32,9 @@ export function useMyChecks(signedIn: boolean) {
     );
     await forgetCheck(id).catch(() => undefined);
   }, []);
-  // signed out: nothing (what was read before stays out of sight)
   return { checks: signedIn ? checks : null, reload, forget };
 }
 
-/**
- * "Vos vérifications récentes" (drawing idle): the stores the reader follows (told when they
- * change), then their other checks, each with what changed since. Private, stores only, never a
- * number. A tap checks the store again.
- */
 export function MyChecks({
   checks,
   onOpen,
@@ -135,7 +124,6 @@ function Group({
         return (
           <View key={c.id ?? `${c.store.url}-${i}`}>
             {i > 0 ? <Divider inset={64} /> : null}
-            {/* "Revoir" and "Oublier" sit beside the row, never inside it (a button holds no button) */}
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Pressable
                 accessibilityRole="button"

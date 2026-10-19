@@ -1,9 +1,3 @@
-/**
- * Things to pick, once for the whole app: the pill (the website's `.pill` toggle chip: filled with
- * the text colour when on), the option row (the website's ChoiceCards: a radio as a big row) and
- * the step bar of a flow (one segment per screen). A pill and an option row shrink a little under
- * the finger (see `press.tsx`).
- */
 import { type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -14,37 +8,26 @@ import { Icon, type IconName } from "./Icon";
 import { ScalePressable } from "./press";
 import { Text } from "./Text";
 
-/* ---------------------------------------------------------------- Pill */
-
 const PILL_HEIGHT = { sm: 34, md: 36, lg: 38 } as const;
 
 export interface PillProps {
   label: string;
-  /** Picked: the text colour as its ground. */
   on?: boolean;
   onPress: () => void;
-  /** A count after the label ("Robes 12"). */
   count?: number | string | null;
-  /** A red count badge (how many filters are on). */
   badge?: number;
   icon?: IconName;
-  /** A dot in a colour token before the label (a tab's colour, a status). */
   dot?: keyof ThemeColors;
-  /** sm 34 px, md 36 px (the default), lg 38 px; the tap area reaches 44 px. */
   size?: keyof typeof PILL_HEIGHT;
-  /** The words' size when it says something (the subject cloud: the most talked about is bigger). */
   textSize?: number;
   mono?: boolean;
-  /** Struck through in red (a governorate taken out of delivery). */
   strike?: boolean;
   disabled?: boolean;
-  /** `checkbox` when pills pick several things, `radio` when they pick one of a group. */
   role?: "button" | "checkbox" | "radio";
   accessibilityLabel?: string;
   testID?: string;
 }
 
-/** A pill to pick (a filter, a sort, a day, a governorate): a light tick when tapped. */
 export function Pill({
   label,
   on = false,
@@ -131,29 +114,19 @@ export function Pill({
   );
 }
 
-/* ---------------------------------------------------------------- OptionRow */
-
 export interface OptionRowProps {
   label: string;
-  /** A line under the label. */
   hint?: string;
   icon?: IconName;
-  /** The icon in its own tile (the sign-up's account kinds) instead of plain. */
   iconTile?: boolean;
   selected: boolean;
   onPress: () => void;
-  /** Before the radio (a count, a chip). */
   end?: ReactNode;
-  /** Not available now (dimmed, not tappable, said to assistive tech). */
   disabled?: boolean;
   accessibilityLabel?: string;
   testID?: string;
 }
 
-/**
- * A choice of a radio group as a full-width row (the website's ChoiceCards): the picked one with a
- * 2 px text-coloured border, panel2 and the filled dot, never red; a light tick when picked.
- */
 export function OptionRow({
   label,
   hint,
@@ -240,22 +213,15 @@ export function OptionRow({
   );
 }
 
-/* ---------------------------------------------------------------- StepBar */
-
 export interface StepBarProps {
-  /** The steps' ids (one segment each). */
   steps: readonly string[];
   current: number;
-  /** A step already filled in (its segment turns green). */
   done: (i: number) => boolean;
   onPick: (i: number) => void;
-  /** Each segment's accessible name. */
   labels: (i: number) => string;
-  /** Each segment's test id is `${testIDPrefix}-${step}`. */
   testIDPrefix?: string;
 }
 
-/** The progress of a flow: one segment per screen (tap one to go there), the current one red. */
 export function StepBar({
   steps,
   current,

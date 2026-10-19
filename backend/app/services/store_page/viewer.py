@@ -1,10 +1,3 @@
-"""The reader's side of a store page (SPG-3, SPG-4): whether they follow the store, and "Vous et
-cette boutique": their own orders and disputes with it.
-
-Private to the reader, and nothing about other people: no buyer, no other reporter, no count of
-anyone else's orders or disputes. Facts only: a status, a date, a reference.
-"""
-
 import uuid
 
 from sqlalchemy import func, select
@@ -70,8 +63,6 @@ async def my_disputes(
     limit: int,
     identifiers: list[uuid.UUID] | None = None,
 ) -> MyDisputesOut:
-    """The reader's own claims about the store (also under its earlier names: `identifiers`, the
-    store's, read here when the caller has not)."""
     if identifiers is None:
         identifiers = await PublicDisputes(session, get_crypto()).store_identifiers(store.profile)
     where = (
@@ -119,8 +110,6 @@ async def viewer_of(
     *,
     identifiers: list[uuid.UUID] | None = None,
 ) -> PageViewerOut:
-    """The reader's own state on this page; `you_and_store` for a signed-in reader who is not the
-    store's owner. `identifiers`: the store's (`facts.store_keys`), when the caller has them."""
     if user is None:
         return signed_out()
     follow = await session.scalar(

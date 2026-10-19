@@ -1,11 +1,3 @@
-"""What the pieces of the store page share: which store a page is about, the pictures, the labels.
-
-A page exists for a store that is verified now (a current ownership period) and whose status is
-`open`, `paused` or `closed` (shown with its state: a paused store takes no new order, a closed one
-is shown with its facts, reviews and disputes and no shop). A store in preparation or no longer
-verified has no page: `404 store_not_found`, whoever asks (nothing says which).
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -37,7 +29,6 @@ class StoreNotFoundError(NotFoundError):
 
 
 def labels(row: Any, prefix: str = "name") -> Labels:
-    """The three labels of a lookup row (name_fr / name_ar / name_en, or text_*)."""
     return Labels(
         fr=getattr(row, f"{prefix}_fr"),
         ar=getattr(row, f"{prefix}_ar"),
@@ -51,13 +42,11 @@ def code_name(row: Any) -> CodeNameOut:
 
 @dataclass
 class PageStore:
-    """A store a page is about: its profile and details, how it was verified, who owns it."""
-
     profile: Profile
     details: StoreDetails
-    kind: str  # social | native: the kind of its current ownership period
+    kind: str
     owner_user_id: uuid.UUID
-    preview: bool = False  # the owner looks at her store while it is still in preparation
+    preview: bool = False
 
     @property
     def id(self) -> uuid.UUID:
@@ -73,7 +62,6 @@ class PageStore:
 
 
 def live_period():
-    """SQL conditions: a current ownership period."""
     return (OwnershipPeriod.ended_at.is_(None), OwnershipPeriod.valid_until > func.now())
 
 
@@ -89,8 +77,6 @@ async def current_period(session: AsyncSession, profile_id: uuid.UUID) -> Owners
 async def find_public_store(
     session: AsyncSession, *, slug: str | None = None, profile_id: uuid.UUID | None = None
 ) -> PageStore:
-    """The store of a public page, by its short name or its profile id: verified now and open,
-    paused or closed, else `404 store_not_found`."""
     stmt = (
         select(StoreDetails, Profile)
         .join(Profile, Profile.id == StoreDetails.profile_id)
@@ -117,9 +103,6 @@ async def find_public_store(
 async def _store_of_linked_page(
     session: AsyncSession, profile_id: uuid.UUID
 ) -> tuple[StoreDetails, Profile] | None:
-    """A page elsewhere its verified owner linked to her store (a store born here, or another
-    page of the same store): the store whose page shows it among its confirmed accounts. Only
-    while the owner holds both now (an ended or lapsed ownership links nothing)."""
     period = await current_period(session, profile_id)
     if period is None:
         return None
@@ -140,9 +123,6 @@ async def _store_of_linked_page(
 
 
 async def find_page_store(session: AsyncSession, viewer: User | None, *, slug: str) -> PageStore:
-    """The store of a page for this reader: the public rule (`find_public_store`) and, for the
-    signed-in owner of a store still in preparation, her own store as a preview (`preview: true`).
-    Anyone else gets the same `404 store_not_found` as for a store with no page."""
     try:
         return await find_public_store(session, slug=slug)
     except StoreNotFoundError:
@@ -163,8 +143,6 @@ async def find_page_store(session: AsyncSession, viewer: User | None, *, slug: s
 async def store_of_owner(
     session: AsyncSession, profile_id: uuid.UUID, details: StoreDetails
 ) -> PageStore:
-    """The store of a verified owner's own page, whatever its status (the owner edits it before
-    it is open): its current period is required, the status is not."""
     profile = await session.get_one(Profile, profile_id)
     period = await current_period(session, profile_id)
     if period is None:
@@ -175,9 +153,6 @@ async def store_of_owner(
 async def cluster_and_profile_ids(
     session: AsyncSession, profile: Profile
 ) -> tuple[uuid.UUID | None, list[uuid.UUID]]:
-    """The cluster of the store in the identity graph (None without one) and the profiles linked
-    to it there (a renamed store, the same account under its other handles), the store's first:
-    what the lookup reads facts over. Two queries; read once per answer and handed on."""
     cluster_id = await cluster_of(session, profile)
     if cluster_id is None:
         return None, [profile.id]
@@ -186,8 +161,6 @@ async def cluster_and_profile_ids(
 
 
 async def profile_ids_of(session: AsyncSession, profile: Profile) -> list[uuid.UUID]:
-    """The store's profile and the ones linked to it in the identity graph (a renamed store, the
-    same account under its other handles): what the lookup reads facts over."""
     return (await cluster_and_profile_ids(session, profile))[1]
 
 
@@ -201,7 +174,6 @@ async def cluster_of(session: AsyncSession, profile: Profile) -> uuid.UUID | Non
 
 
 async def first_verified_at(session: AsyncSession, profile_ids: list[uuid.UUID]) -> datetime | None:
-    """The first time any of these profiles was verified (the record's "depuis")."""
     return await session.scalar(
         select(func.min(OwnershipPeriod.started_at)).where(
             OwnershipPeriod.profile_id.in_(profile_ids)
@@ -210,8 +182,6 @@ async def first_verified_at(session: AsyncSession, profile_ids: list[uuid.UUID])
 
 
 async def accounts_of(session: AsyncSession, store: PageStore) -> list[PageAccountOut]:
-    """The pages elsewhere the owner proved they control now (Instagram, Facebook, TikTok, Tayara):
-    the confirmed accounts. The store's own internal page (a store born here) is not one."""
     rows = await session.execute(
         select(Profile.platform_code, Profile.current_handle, Profile.url)
         .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
@@ -226,8 +196,6 @@ async def accounts_of(session: AsyncSession, store: PageStore) -> list[PageAccou
 
 
 class Pictures:
-    """Presigned links to the logo and the cover (the community's media, short-lived)."""
-
     def __init__(self, session: AsyncSession, *, s3_public=None, bucket: str | None = None):
         self.s = session
         self.bucket = bucket or get_settings().s3_bucket_evidence
@@ -265,8 +233,6 @@ def now() -> datetime:
 
 
 def tunis_month(column):
-    """SQL expression: "YYYY-MM" of a timestamp, in Tunis time (the zone is written into the
-    statement, not bound, so a GROUP BY on it is the same expression as the SELECT's)."""
     return func.to_char(
         func.timezone(literal_column(f"'{TIMEZONE}'"), column), literal_column("'YYYY-MM'")
     )

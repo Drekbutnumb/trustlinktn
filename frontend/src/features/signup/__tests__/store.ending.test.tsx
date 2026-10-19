@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The ending cards of the two kinds of store (docs/design/signup-desktop.dc.html): "Confirmez
- * votre e-mail" of a store born here (masked address, "Renvoyer", "J'ai ouvert le lien", the
- * verified line, the limits it starts with) and the screenshot import under the code of a store
- * with a page ("Pas possible ? Importez une capture de votre page"). The flow value is built like
- * the real one (profile-helpers.tsx) with spy actions; the real flow is store.flow.test.tsx.
- */
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,8 +35,6 @@ vi.mock("../hooks/useSignupFlow", async (importOriginal) => ({
   useSignupFlow: () => flowRef.current,
 }));
 
-// `POST /auth/email/resend` goes through the real API client, with a fake network.
-// The order cap comes from GET /reference/stores (the server's settings); answered here.
 vi.mock("../api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api")>()),
   getNativeStoreLimits: vi.fn(() =>
@@ -141,7 +132,6 @@ describe("DoneStep: a store born here", () => {
     expect(card).not.toHaveTextContent("amira@exemple.tn");
     expect(card).toHaveAttribute("data-verified", "false");
     expect(ending()).toHaveAttribute("data-status", "idle");
-    // No code to paste, nothing to import: this store has no page elsewhere.
     expect(document.querySelector('[data-slot="store-code"]')).toBeNull();
     expect(screen.queryByLabelText("Importer une capture de ma page")).toBeNull();
   });

@@ -1,8 +1,3 @@
-/**
- * One of her lists, managed (website: SavedScreen's ListRow "…"): rename it, or delete it (asked
- * first: what was in it goes back to no list, nothing saved is lost). Phone touch: a sheet, opened
- * by a long press on the list or the "…" next to the list chosen. "Tout" has none.
- */
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -23,7 +18,6 @@ export function ListSheet({
   onChanged: () => void;
   onDeleted: (id: string) => void;
 }) {
-  // kept while it closes (the motion language: the window goes down before it goes)
   return (
     <Presence open={!!list}>
       {list ? (

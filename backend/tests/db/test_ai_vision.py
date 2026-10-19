@@ -1,7 +1,3 @@
-"""AI vision (LATE ADDITION 1): images in provider.complete(), the evidence_read prompt,
-the vision reading merged with the local OCR in evidence processing, the checks on the
-merged reading, pending Derja terms. Providers are mocked (httpx.MockTransport)."""
-
 import base64
 import hashlib
 import io
@@ -42,7 +38,7 @@ from tests.db.test_claims import claim_body, upload
 
 BUYER, SELLER = "22111111", "98765432"
 TODAY = date.today()
-TERM = "tbarbich"  # not in the starter glossary: becomes a pending term
+TERM = "tbarbich"
 
 AI_READING = {
     "text": "بعثتلو 89,500 DT على D17\nنستنى في الكولي من نهار",
@@ -59,14 +55,7 @@ AI_READING = {
 }
 
 
-# ---------------------------------------------------------------------------- fixtures
-
-
 class FakeVision:
-    """Gemini / Groq / OpenRouter behind httpx.MockTransport. answers[name]: a dict
-    (JSON answer), a str (raw answer) or an int (HTTP status). on_request: an async hook
-    run during the call (e.g. to check the evidence row isn't locked meanwhile)."""
-
     def __init__(self):
         self.answers: dict[str, object] = {}
         self.requests: list[tuple[str, dict]] = []
@@ -94,8 +83,6 @@ class FakeVision:
 
 
 class FakeOcr:
-    """The local OCR, fixed lines (RapidOCR itself is tested in test_ai_fasttrack)."""
-
     name = "fake"
 
     def __init__(self):
@@ -119,8 +106,6 @@ def with_keys(*names: str):
 
 @pytest.fixture(autouse=True)
 def ai_env(redis, monkeypatch):
-    """Test Redis for budgets, no provider key, a network that fails the test if used,
-    no CLIP model (RAM), no internal claim-type model (deterministic checks)."""
     budget.use_redis(redis)
 
     def no_network(request):
@@ -148,7 +133,6 @@ def ocr(monkeypatch):
 
 @pytest.fixture
 def vision(monkeypatch):
-    """Providers configured (Gemini only unless a test changes it) and mocked."""
     fake = FakeVision()
     monkeypatch.setattr(provider, "get_settings", lambda: with_keys("gemini"))
     provider.use_transport(httpx.MockTransport(fake.handler))
@@ -161,7 +145,6 @@ def s3():
 
 
 def picture(size=(1200, 2400), software: str | None = None) -> bytes:
-    """A JPEG screenshot-like picture (optionally with an EXIF editor tag)."""
     img = Image.new("RGB", size, (240, 240, 240))
     ImageDraw.Draw(img).rectangle((0, 0, size[0], 120), fill=(30, 120, 200))
     buf = io.BytesIO()
@@ -188,9 +171,6 @@ def sent_images(body: dict) -> list[bytes]:
     return [base64.b64decode(p["inlineData"]["data"]) for p in parts if "inlineData" in p]
 
 
-# ------------------------------------------------------------------------ text helpers
-
-
 def test_amounts_handles_links_and_merged_reading():
     found = amounts_in_text("Sac 89 DT, total 1 250,500 dt, TND 45, 30 د.ت, 12€, D17, 22 123 456")
     assert [(str(a.value), a.currency) for a in found] == [
@@ -200,7 +180,7 @@ def test_amounts_handles_links_and_merged_reading():
         ("12", "EUR"),
         ("45", "TND"),
     ]
-    assert amounts_in_text("send on D17, order 1234") == []  # bare numbers aren't amounts
+    assert amounts_in_text("send on D17, order 1234") == []
     assert parse_amount("89.5").value == Decimal("89.5") and parse_amount("89.5").currency is None
     assert parse_amount(89).value == Decimal(89) and parse_amount("n/a") is None
     assert handles_in_text("chez @Bella_Shop. et @x") == ["@bella_shop"]
@@ -208,20 +188,17 @@ def test_amounts_handles_links_and_merged_reading():
         "https://instagram.com/bella_shop",
         "tiktok.com/@shop",
     ]
-    assert merged_text("AI text", "ai text") == "AI text"  # same reading kept once
-    assert merged_text("AI", "local") == "AI\n\nlocal"  # AI first, both kept
+    assert merged_text("AI text", "ai text") == "AI text"
+    assert merged_text("AI", "local") == "AI\n\nlocal"
     assert merged_text(None, "local") == "local" and merged_text("", None) is None
 
     fields = {"reading": {"external": {"phones": ["٩٨ ٧٦٥ ٤٣٢"], "amounts": ["89.5", "45 TND"]}}}
     assert "٩٨ ٧٦٥ ٤٣٢" in reading_text("Order 89,500 DT", fields)
     amounts = {str(a.value): a.currency for a in reading_amounts("Order 89,500 DT", fields)}
-    assert amounts == {"89.500": "TND", "45": "TND"}  # same value: the one with a currency
+    assert amounts == {"89.500": "TND", "45": "TND"}
     facts = reading_facts("Order 89,500 DT le 12/09/2026", fields)
     assert facts["phones"] == ["+21698765432"] and facts["dates"] == ["2026-09-12"]
     assert reading_text(None, None) == ""
-
-
-# ---------------------------------------------------------------------------- provider
 
 
 async def test_complete_sends_images_and_caches_by_image(session, vision):
@@ -238,14 +215,13 @@ async def test_complete_sends_images_and_caches_by_image(session, vision):
     assert body["contents"][0]["parts"][-1] == {"text": "u"}
 
     again = await provider.complete(session, images=[(first, "image/jpeg")], **kwargs)
-    assert again.cached and vision.calls("gemini") == 1  # same image: from the cache
+    assert again.cached and vision.calls("gemini") == 1
     other = await provider.complete(session, images=[(second, "image/jpeg")], **kwargs)
-    assert not other.cached and vision.calls("gemini") == 2  # another image: a new call
+    assert not other.cached and vision.calls("gemini") == 2
     text_only = await provider.complete(session, **kwargs)
     assert not text_only.cached and vision.calls("gemini") == 3
     assert "inlineData" not in json.dumps(vision.requests[-1][1])
 
-    # The key includes the image sha256; text-only keys are unchanged.
     sha = hashlib.sha256(first).hexdigest()
     assert provider.cache_key("t", "v1", "s", "u", schema) == provider.cache_key(
         "t", "v1", "s", "u", schema, []
@@ -260,7 +236,7 @@ async def test_complete_sends_images_and_caches_by_image(session, vision):
 
 async def test_image_calls_use_vision_models_or_skip_the_provider(session, vision, monkeypatch):
     monkeypatch.setattr(provider, "get_settings", lambda: with_keys("gemini", "groq"))
-    vision.answers["groq"] = {"translation": "ok"}  # gemini: 503
+    vision.answers["groq"] = {"translation": "ok"}
     kwargs = dict(task="t", prompt_version="v1", system="s", user="u")
     image = picture((300, 200))
 
@@ -274,19 +250,14 @@ async def test_image_calls_use_vision_models_or_skip_the_provider(session, visio
     assert url.startswith("data:image/png;base64,")
     assert base64.b64decode(url.split(",", 1)[1]) == image
 
-    # Text calls keep the provider's text model.
     r = await provider.complete(session, **kwargs)
     assert r.model == get_settings().groq_model == vision.requests[-1][1]["model"]
 
-    # A provider without a vision model is skipped for image calls (not for text).
     await set_setting(session, "ai_vision_models", {"gemini": ""})
     calls = len(vision.requests)
     other = picture((200, 300))
     assert await provider.complete(session, images=[(other, "image/png")], **kwargs) is None
     assert all(n != "groq" for n, _ in vision.requests[calls:])
-
-
-# ------------------------------------------------------------------ evidence processing
 
 
 async def test_processing_merges_the_vision_reading(
@@ -297,7 +268,7 @@ async def test_processing_merges_the_vision_reading(
     vision.answers["gemini"] = AI_READING
     lock_free: list[bool] = []
 
-    async def row_not_locked():  # during the provider call: filing a claim must not wait
+    async def row_not_locked():
         async with engine.connect() as conn:
             await conn.execute(
                 text("SELECT id FROM evidence WHERE id = :id FOR UPDATE NOWAIT"), {"id": ev_id}
@@ -310,8 +281,6 @@ async def test_processing_merges_the_vision_reading(
     await session.commit()
     assert lock_free == [True]
 
-    # What the provider received: the prompt with its data guard, a resized JPEG
-    # without metadata.
     [(name, body)] = vision.requests
     assert name == "gemini"
     system = body["systemInstruction"]["parts"][0]["text"]
@@ -323,8 +292,8 @@ async def test_processing_merges_the_vision_reading(
     assert img.format == "JPEG" and max(img.size) == 1600 and len(img.getexif()) == 0
 
     ev = await session.get(Evidence, ev_id, populate_existing=True)
-    assert ev.ocr_text.startswith(AI_READING["text"])  # the AI reading first...
-    assert ev.ocr_text.endswith("Order confirmed\nThanks")  # ...the local one kept
+    assert ev.ocr_text.startswith(AI_READING["text"])
+    assert ev.ocr_text.endswith("Order confirmed\nThanks")
     assert [w["text"] for w in ev.extracted_fields["ocr"]["words"]] == FakeOcr().lines
     reading = ev.extracted_fields["reading"]
     assert reading["preferred"] == "external" and reading["local_engine"] == "fake"
@@ -337,7 +306,6 @@ async def test_processing_merges_the_vision_reading(
     assert merged["handles"] == ["@bella_shop"]
     assert [a["value"] for a in merged["amounts"]] == ["89.500"]
 
-    # Logged: the external reading (teacher) and the local one next to it (student).
     preds = {
         p.source: p
         for p in await session.scalars(
@@ -350,9 +318,8 @@ async def test_processing_merges_the_vision_reading(
     assert preds["external"].model.startswith("gemini/")
     assert str(preds["external"].id) == external["prediction_id"]
     assert preds["internal"].model == "ocr/fake"
-    assert preds["internal"].output["found_of_external"] == 0.0  # it read none of them
+    assert preds["internal"].output["found_of_external"] == 0.0
 
-    # The Derja term it explained waits for a moderator.
     term = await session.get(DerjaTerm, TERM)
     assert term is not None and term.active is False and term.category == "ai"
     assert term.meaning == "looking around for something"
@@ -379,7 +346,7 @@ async def test_reading_can_be_turned_off_and_bad_answers_fall_back(
     assert vision.requests == []
 
     await set_setting(session, "ai_evidence_read_enabled", True)
-    vision.answers["gemini"] = "I can't read this picture"  # not the JSON asked for
+    vision.answers["gemini"] = "I can't read this picture"
     second = await uploaded(api, headers, picture((300, 400)))
     assert await process_evidence(session, s3, test_bucket, second) == "done"
     await session.commit()
@@ -389,15 +356,11 @@ async def test_reading_can_be_turned_off_and_bad_answers_fall_back(
         assert ev.ocr_text == "Order confirmed\nThanks" and "reading" not in ev.extracted_fields
 
 
-# ---------------------------------------------------------------------------- checks
-
-
 async def test_checks_use_the_merged_reading(
     api, signup, session, s3, test_bucket, vision, ocr, monkeypatch
 ):
     headers, _ = await signup(BUYER)
     ev_id = await uploaded(api, headers, picture((600, 900)))
-    # First without a provider: the local OCR reads no number, date or amount.
     monkeypatch.setattr(provider, "get_settings", lambda: with_keys())
     assert await process_evidence(session, s3, test_bucket, ev_id) == "done"
     await session.commit()
@@ -411,7 +374,6 @@ async def test_checks_use_the_merged_reading(
     assert result.get("dates_consistent").passed is None
     assert result.get("amount_in_evidence").passed is None
 
-    # Read again with the vision model: Arabic-Indic digits, the date, the amount.
     monkeypatch.setattr(provider, "get_settings", lambda: with_keys("gemini"))
     vision.answers["gemini"] = AI_READING
     ev = await session.get(Evidence, ev_id)
@@ -429,7 +391,6 @@ async def test_checks_use_the_merged_reading(
     assert amount.passed is True and amount.evidence_ids == [str(ev_id)]
     assert amount.data["claim_amount"] == "89.500" and amount.weight == 1.0
 
-    # Another amount than the one read: a fact for the moderator.
     claim.amount = Decimal("300")
     result = await run_checks(session, claim, get_crypto())
     amount = result.get("amount_in_evidence")
@@ -444,4 +405,4 @@ def test_evidence_read_prompt_is_versioned_and_guarded():
     assert system.startswith(prompts.GUARDRAILS)
     assert "up to 5 Tunisian Derja" in system and "Evidence kind" in user
     assert provider.conforms(AI_READING, prompt.schema)
-    assert not provider.conforms({"text": "x"}, prompt.schema)  # description required
+    assert not provider.conforms({"text": "x"}, prompt.schema)

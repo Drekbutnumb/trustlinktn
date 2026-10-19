@@ -1,6 +1,6 @@
 """Settings page v2 + ticket window: the logic that follows the shared shell inside renderVals."""
 
-CONSTRUCTOR = r'''  constructor(props) {
+CONSTRUCTOR = r"""  constructor(props) {
     super(props);
     this.state = { theme: null, bell: false, readAll: false, acct: false, q: "", last: null, stype: "make", stags: ["#lin", "#faitmain", "#tunis"], stagDraft: "", splace: "yes", saddr: "12 rue des Jasmins, La Marsa", sgov: "Tunis", shours: "a", smaps: "https://maps.app.goo.gl/demoChicStore", sec: props.sec || "account", open: "", draft: "", stage: 0, emailOk: false, phoneTail: "418", proTail: "204", passNew: false, reveal: false, lang: "fr", motion: false,
       showDone: false, showGov: false, showNum: false, askPublic: true, pause: false, pickup: true, ownDeliv: false, daily: true, hidden: ["@promo_flash", "@vente_rapide"], dl: "", del: false, delDraft: "", notif: {}, quietOn: true, qs: 22, qe: 7, test: false,
@@ -20,9 +20,9 @@ CONSTRUCTOR = r'''  constructor(props) {
     document.removeEventListener("mousedown", this.onDocDown);
     document.removeEventListener("keydown", this.onDocKey);
   }
-'''
+"""
 
-LOGIC = r'''
+LOGIC = r"""
     // ---------- settings ----------
     const PX = { store: "M4 10V20h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z", chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z", cam: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", laptop: "M5 5h14v10H5zM3 19h18", phone: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2", tablet: "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2",
       phones: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1v-5zM20 14h-3v6h2a1 1 0 0 0 1-1v-5z", file: "M7 3h7l5 5v13H7zM14 3v5h5", x: "M6 6l12 12M18 6L6 18", mail: "M3 6h18v12H3zM3 7l9 6 9-6", link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
@@ -235,4 +235,4 @@ LOGIC = r'''
         hint: tk.sent ? "Vous pouvez fermer cette fenêtre." : tValid[tk.step - 1] ? (tk.step === 4 ? "Un ticket ne remplace pas un litige : pour une commande, ouvrez un litige." : "") : ["Choisissez un sujet.", "Choisissez dans la liste, ou collez un lien.", "Choisissez une raison.", tk.text.trim().length < 20 ? "Écrivez au moins une phrase (20 caractères)." : tbad ? "Retirez le mot signalé." : "Joignez au moins une preuve."][tk.step - 1],
         hintColor: tk.sent || tValid[tk.step - 1] ? "var(--muted)" : "var(--warn-text)" },
     };
-'''
+"""

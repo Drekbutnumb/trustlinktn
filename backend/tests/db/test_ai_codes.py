@@ -1,10 +1,3 @@
-"""The AI checks and the reasoning brief speak in codes: every check result has a stable
-`detail_code` + `detail_params`, every line of the brief's timeline a `code` + `params`, the rules'
-summaries a `summary_code` + `summary_params`, so the moderator's screen words them in fr / ar / en
-(the English texts stay for the clients that read them). The codes never carry a label word into
-the brief, and a Derja answer comes with its plain reading and the glossary's words (never a
-translation). People, numbers and stores are invented."""
-
 import json
 import uuid
 
@@ -38,12 +31,11 @@ async def test_every_check_result_and_brief_line_has_a_code(api, signup, session
     mod = await moderator(signup, session)
     case = await case_of(api, mod, claim_id)
 
-    # the checks: one code per result, its values next to the English detail
     checks = {c["code"]: c for c in case["ai_checks"]["checks"]}
     assert set(checks) == set(checks_module.CODES)
     for code, c in checks.items():
         assert c["detail_code"] in checks_module.DETAIL_CODES[code], (code, c["detail_code"])
-        assert c["detail"]  # the English text stays
+        assert c["detail"]
     target = checks["target_in_evidence"]
     assert (target["detail_code"], target["detail_params"]) == (
         "target_found",
@@ -81,7 +73,6 @@ async def test_every_check_result_and_brief_line_has_a_code(api, signup, session
 
     brief = case["ai_brief"]
     text = json.dumps(brief, ensure_ascii=False)
-    # the brief's checks: the same codes, never a label word in their values
     lines = {c["code"]: c for c in brief["checks"]}
     assert {k: c["detail_code"] for k, c in lines.items()} == {
         k: c["detail_code"] for k, c in checks.items()
@@ -90,7 +81,6 @@ async def test_every_check_result_and_brief_line_has_a_code(api, signup, session
     assert lines["facts_only_wording"]["detail_params"]["count"] >= 1
     assert "arnaqueur" not in text.lower()
 
-    # the timeline: one code per line, by kind
     for line in brief["timeline"]:
         assert line["code"] in brief_module.TIMELINE_CODES[line["kind"]], line
     timeline = by_code(brief["timeline"])
@@ -98,7 +88,6 @@ async def test_every_check_result_and_brief_line_has_a_code(api, signup, session
     assert timeline["entry"]["params"] == {"role": "claimant", "entry_type": "opening"}
     assert timeline["evidence_date"]["params"] == {"file": 3}
 
-    # the rules' summaries, coded
     assert brief["summary_code"] == "case_summary"
     summary = brief["summary_params"]
     assert {k: summary[k] for k in ("reporter", "type", "target", "files", "answer")} == {
@@ -117,7 +106,6 @@ async def test_every_check_result_and_brief_line_has_a_code(api, signup, session
     assert claimant["summary_params"]["target"] == "phone"
     assert "[word removed]" in claimant["summary_params"]["quote"]
     assert claimant["plain_reading"] is None and claimant["plain_terms"] == []
-    # what the files show: the reported party by its type
     files = {f["kind"]: f for f in brief["evidence"]}
     seen = by_code(files["chat_screenshot"]["shows"])["target_seen"]
     assert seen["params"] == {"target": "phone"}
@@ -142,7 +130,6 @@ async def test_an_answered_case_its_milestones_and_a_derja_plain_reading(api, si
     assert waiting["params"]["respondent"] == "seller" and waiting["params"]["deadline"]
     assert brief["summary_params"]["answer"] == "none"
 
-    # the seller answers in Derja (Arabizi) with a delivery slip
     seller, seller_id = await signup(SELLER)
     r = await upload(api, seller, "delivery_slip")
     slip = await session.get(Evidence, uuid.UUID(r.json()["id"]))
@@ -181,11 +168,10 @@ async def test_an_answered_case_its_milestones_and_a_derja_plain_reading(api, si
         "answers": 1,
         "files": 1,
     }
-    # the plain reading: the side's own words with unified spellings, and the glossary's words
     assert respondent["languages"] == ["derja"]
     assert respondent["plain_reading"] and "khallast" in respondent["plain_reading"]
     terms = {t["word"]: t["meaning"] for t in respondent["plain_terms"]}
-    assert terms.get("khallast")  # what the glossary says it means
+    assert terms.get("khallast")
     assert by_code(brief["differences"])["respondent_amount"]["params"]["respondent"] == "seller"
     stored = await session.scalar(select(ClaimEntry.text).where(ClaimEntry.id == answer.id))
-    assert stored == DERJA_ANSWER  # the entry itself is never rewritten
+    assert stored == DERJA_ANSWER

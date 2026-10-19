@@ -38,8 +38,6 @@ async def report_and_approve(api, mod, session, headers, store=STORE):
     ids = await evidence_ids(api, headers, *DIFFERENT_PRODUCT)
     body = claim_body(ids, target={"type": "profile", "value": store})
     claim_id = (await api.post("/api/v1/claims", json=body, headers=headers)).json()["id"]
-    # Test uploads aren't real images and the worker isn't running: mark them processed
-    # and already published, so approving doesn't wait for a blur review.
     await session.execute(
         update(Evidence).values(
             processing_status="done",
@@ -59,7 +57,7 @@ async def report_and_approve(api, mod, session, headers, store=STORE):
 async def store_tier(api):
     r = await api.post("/api/v1/lookup/store", json={"url": STORE})
     body = r.json()["claims_by_buyers"]
-    assert "score" not in r.text  # never public
+    assert "score" not in r.text
     return body["tier"]
 
 
@@ -90,7 +88,7 @@ async def test_corroborated_needs_moderator_confirmation(api, sms, mod, session)
     await session.commit()
     assert row.breakdown["independent_groups"] == 3 and row.score >= 40
     assert (row.tier, row.proposed_tier) == ("multiple_reports", "corroborated")
-    assert await store_tier(api) == "multiple_reports"  # not until confirmed
+    assert await store_tier(api) == "multiple_reports"
 
     [pending] = (await api.get("/api/v1/moderation/scores/pending", headers=mod)).json()
     r = await api.post(
@@ -99,7 +97,6 @@ async def test_corroborated_needs_moderator_confirmation(api, sms, mod, session)
     assert r.json()["tier"] == "corroborated"
     assert await store_tier(api) == "corroborated"
 
-    # Recomputing keeps it (already confirmed) while the evidence still supports it.
     row = await svc.recompute_for_claim(claim_id)
     assert row.tier == "corroborated"
 
@@ -119,7 +116,7 @@ async def test_score_of_unknown_claim_is_404(api, signup, mod):
     assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
     buyer, _ = await signup(REPORTERS[0])
     r = await api.get(f"/api/v1/moderation/claims/{uuid.uuid4()}/score", headers=buyer)
-    assert r.status_code == 403  # staff only, never public
+    assert r.status_code == 403
 
 
 async def test_dismissed_claim_drops_out(api, signup, mod, session):
@@ -142,7 +139,6 @@ async def test_moderator_involved_in_the_claims_cannot_confirm(api, sms, mod, se
     await session.commit()
     assert row.proposed_tier == "corroborated"
 
-    # The last reporter becomes a moderator: they filed one of the claims.
     await session.execute(
         update(User)
         .where(User.id == (await session.get(Claim, claim_id)).claimant_user_id)
@@ -161,7 +157,7 @@ async def test_moderator_involved_in_the_claims_cannot_confirm(api, sms, mod, se
 
 async def test_delivery_side_top_tier_can_be_confirmed(api, mod):
     r = await api.post(f"/api/v1/moderation/scores/{uuid.uuid4()}/delivery/confirm", headers=mod)
-    assert r.status_code == 404  # accepted side, just nothing stored for this id
+    assert r.status_code == 404
 
 
 async def test_order_confirmed_by_the_buyer_is_strength_3(
@@ -171,7 +167,7 @@ async def test_order_confirmed_by_the_buyer_is_strength_3(
     claim_id = await report_and_approve(api, mod, session, buyer)
     claim = await session.get(Claim, claim_id)
     svc = TrustScoreService(session)
-    assert await svc._strength(claim) == 1  # plain screenshots
+    assert await svc._strength(claim) == 1
 
     _, seller_id = await signup(REPORTERS[1])
     store = await verified_stores.add(seller_id)
@@ -189,10 +185,10 @@ async def test_order_confirmed_by_the_buyer_is_strength_3(
     await session.flush()
     claim.order_id = order.id
     await session.commit()
-    assert await svc._strength(claim) == 1  # recorded by the store only
+    assert await svc._strength(claim) == 1
     order.buyer_confirmed_at = datetime.now(UTC)
     await session.commit()
-    assert await svc._strength(claim) == 3  # both sides confirmed the order
+    assert await svc._strength(claim) == 3
 
 
 async def test_scores_follow_the_claims_after_a_merge(api, sms, mod, session):
@@ -206,7 +202,6 @@ async def test_scores_follow_the_claims_after_a_merge(api, sms, mod, session):
     clusters = {r1.cluster_id, r2.cluster_id}
     await session.commit()
 
-    # The same account seen under both handles: the two clusters merge.
     identity = IdentityService(session, get_crypto())
     a, b = await identity.find("profile", STORE), await identity.find("profile", other)
     await identity.add_edge(a.id, b.id, "same_account")
@@ -225,7 +220,6 @@ async def test_scores_follow_the_claims_after_a_merge(api, sms, mod, session):
     [row] = await rows(keep)
     assert row.breakdown["reviewed"] == 2 and row.breakdown["independent_groups"] == 2
 
-    # The nightly run also cleans rows of merged clusters and revisits stored rows.
     session.add(
         TrustScore(
             cluster_id=dropped,

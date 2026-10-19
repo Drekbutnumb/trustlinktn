@@ -1,19 +1,3 @@
-"""Runs in the worker after an upload is confirmed (outbox job "evidence.uploaded").
-
-Images: metadata (kept for moderators only), perceptual hash, face boxes, OCR text and
-line boxes (evidence.ocr_text / extracted_fields["ocr"]), and the lines that show a phone number,
-an e-mail, a @handle or an address as *suggested* redactions (services/ocr_masks.py). Video:
-metadata, still frames and face suggestions (services/video_evidence.py). PDF: skipped (manual
-review).
-When an external AI provider is configured, the image is also read by its vision model
-(prompt "evidence_read": text in Arabic script / Derja / Arabizi / French, phones,
-handles, links, dates, amounts, a neutral description). Its reading is preferred and
-merged with the local OCR (evidence.ocr_text + extracted_fields["reading"]); Derja terms
-it explains are suggested to the glossary. Without a provider: local OCR only.
-When processing ends, the claim's evidence checks (services/ai/fasttrack.py) can run.
-Coordinates are in display orientation (EXIF rotation applied).
-"""
-
 import asyncio
 import io
 import logging
@@ -53,8 +37,6 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
     ev = await session.get(Evidence, evidence_id, populate_existing=True)
     if not _pending(ev):
         return "ignored"
-    # The slow reads (download, the external vision model: seconds) run before the row
-    # lock: filing a claim locks its evidence rows and must not wait for them.
     img = shown = reading = None
     if ev.mime.startswith("image/"):
         try:
@@ -67,16 +49,16 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         else:
             reading = await read_with_ai(session, ev, shown)
     video = None
-    if ev.mime.startswith("video/"):  # metadata, still frames, face suggestions: never raises
+    if ev.mime.startswith("video/"):
         video = await video_evidence.scan_evidence(session, s3, bucket, ev)
 
     ev = await session.get(Evidence, evidence_id, with_for_update=True, populate_existing=True)
     if not _pending(ev):
-        return "ignored"  # idempotent: re-delivered jobs do nothing
+        return "ignored"
     now = datetime.now(UTC)
     if not ev.mime.startswith("image/"):
         ev.processing_status = "skipped"
-        if ev.mime.startswith("video/"):  # done when OpenCV read it, skipped as before if not
+        if ev.mime.startswith("video/"):
             ev.processing_status = video_evidence.record(ev, video)
         ev.processed_at = now
         await session.flush()
@@ -89,10 +71,9 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         ev.width, ev.height = shown.width, shown.height
         ev.exif = meta
         ev.phash = await asyncio.to_thread(imaging.phash64, img)
-        # Into the shared image index (evidence, store photos, originals).
         vector = await asyncio.to_thread(embeddings.embed, img)
         indexed = await session.scalar(select(Image).where(Image.evidence_id == ev.id))
-        if indexed is None:  # re-processing keeps the same index entry
+        if indexed is None:
             indexed = Image(source="evidence", evidence_id=ev.id, owner_user_id=ev.uploader_user_id)
             session.add(indexed)
         indexed.status, indexed.indexed_at = "indexed", now
@@ -102,7 +83,7 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
         indexed.width, indexed.height = shown.width, shown.height
 
         if get_settings().face_detection:
-            await faces.load_params(session)  # the thresholds (settings rows)
+            await faces.load_params(session)
             for box in await imaging.find_faces(img):
                 session.add(_suggestion(ev.id, "face_detector", "face", box))
         await _read_text(session, ev, shown, reading)
@@ -114,8 +95,6 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
     ev.processed_at = now
     await session.flush()
     if ev.processing_status == "done":
-        # A file of a filed claim: numbers / store links it shows -> suggested identity links
-        # for a moderator (never fails the processing: its own savepoint).
         from app.core.crypto import get_crypto
         from app.services.identity.evidence_links import propose_for_evidence
 
@@ -124,10 +103,6 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
 
 
 async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict | None) -> None:
-    """Local OCR: text + line boxes kept on the evidence (staff and the evidence checks
-    use them); lines holding a phone number become suggested blur boxes. With the
-    external vision model's reading, both are merged (see ocr.py). A failure of either
-    never fails the processing (the text is a help, not a requirement)."""
     engine = get_ocr_engine()
     try:
         words = await asyncio.to_thread(engine.read, shown)
@@ -154,8 +129,6 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
     if reading is None:
         ev.ocr_text = local_text
     else:
-        # Trust order: the external AI's reading first, the local OCR's kept with it.
-        # (No NUL: a TEXT column rejects it and the whole job would fail.)
         ev.ocr_text = provider.strip_nul(merged_text(reading["text"], local_text))
         fields["reading"] = {
             "version": READING_VERSION,
@@ -171,9 +144,6 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
 
 
 async def _suggest_masks(session: AsyncSession, ev: Evidence, words, shown) -> None:
-    """The words that make a phone number, an e-mail, a @handle or an address line become
-    suggested boxes (services/ocr_masks.py); a moderator confirms or rejects each. A failure
-    here never fails the processing."""
     try:
         rules = await ocr_masks.load_rules(session)
         for p in ocr_masks.propose(words, shown.width, shown.height, rules):
@@ -182,17 +152,13 @@ async def _suggest_masks(session: AsyncSession, ev: Evidence, words, shown) -> N
         logger.exception("masking proposals failed on evidence %s", ev.id)
 
 
-# ---------- the external vision model (prompt "evidence_read") ----------
-
 READING_VERSION = "reading@v1"
-_MAX_TEXT = 8000  # characters of text kept from the vision model
-_MAX_ITEMS = 50  # per list (phones, handles, links, dates, amounts)
+_MAX_TEXT = 8000
+_MAX_ITEMS = 50
 
 
 def _jpeg_for_ai(shown, max_side: int, quality: int) -> bytes:
-    """What the provider receives: the displayed image, resized, re-encoded as JPEG
-    (no EXIF / GPS metadata leaves the platform)."""
-    img = shown.convert("RGB")  # a copy
+    img = shown.convert("RGB")
     img.thumbnail((max_side, max_side))
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=quality)
@@ -210,7 +176,6 @@ def _strings(value: Any, chars: int = 300) -> list[str]:
 
 
 def _clean_reading(data: dict, max_terms: int) -> dict[str, Any]:
-    """The model's answer, bounded and typed (it is data: stored, searched, never run)."""
     terms = []
     for t in data.get("derja_terms") or []:
         if not isinstance(t, dict):
@@ -229,10 +194,6 @@ def _clean_reading(data: dict, max_terms: int) -> dict[str, Any]:
 
 
 async def read_with_ai(session: AsyncSession, ev: Evidence, shown) -> dict[str, Any] | None:
-    """The external vision model's reading of one evidence image (prompt evidence_read,
-    logged in ai_predictions as task evidence_read, source external), or None: no
-    provider configured, turned off (setting ai_evidence_read_enabled) or no answer.
-    Never raises. Derja terms it explains go to the glossary as pending terms."""
     if not provider.enabled():
         return None
     try:
@@ -270,12 +231,9 @@ async def read_with_ai(session: AsyncSession, ev: Evidence, shown) -> dict[str, 
 
 
 async def _suggest_terms(session: AsyncSession, ev: Evidence, terms: list[dict]) -> None:
-    """Derja / Arabizi terms explained by the vision model -> derja_terms as pending
-    (active=false) for a moderator to confirm on the AI dashboard. Never fails the
-    processing (own savepoint)."""
     if not terms:
         return
-    from app.services.ai import derja  # the internal models' glossary (a2)
+    from app.services.ai import derja
 
     rows = [
         {
@@ -296,8 +254,6 @@ async def _suggest_terms(session: AsyncSession, ev: Evidence, terms: list[dict])
 def _log_local_reading(
     session: AsyncSession, ev: Evidence, engine: str, local_text: str | None, reading: dict
 ) -> None:
-    """The local OCR's reading next to the external one (teacher / student): what it
-    found of the phones, dates and amounts the vision model found."""
     ext = reading_facts(reading["text"], {"reading": {"external": reading}})
     local = reading_facts(local_text, None)
 
@@ -319,7 +275,7 @@ def _log_local_reading(
             "phones": local["phones"],
             "dates": local["dates"],
             "amounts": [a["value"] for a in local["amounts"]],
-            "found_of_external": agreement,  # share of the vision model's facts
+            "found_of_external": agreement,
         },
     )
 

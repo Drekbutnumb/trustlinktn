@@ -18,30 +18,6 @@ import {
   type ModalTriggerProps,
 } from "./overlay";
 
-/**
- * Dialog — a centred modal in the drawing's console language: glass panel
- * (`--panel`, 1px `--line-hi` border, 18px radius, `--shadow-lg`, 14px blur),
- * a hairline highlight on top, Space Grotesk title, muted description, footer
- * with the actions. On a phone it becomes a full-width card with 16px gutters.
- *
- *   <Dialog>
- *     <DialogTrigger asChild><Button>Déposer</Button></DialogTrigger>
- *     <DialogContent closeLabel={t("common.actions.close")}>
- *       <DialogHeader>
- *         <DialogTitle>…</DialogTitle>
- *         <DialogDescription>…</DialogDescription>
- *       </DialogHeader>
- *       …
- *       <DialogFooter>
- *         <DialogClose asChild><Button variant="outline">{t("cancel")}</Button></DialogClose>
- *         <Button>{t("confirm")}</Button>
- *       </DialogFooter>
- *     </DialogContent>
- *   </Dialog>
- *
- * Every label comes from the messages through props (`closeLabel`); nothing is
- * hard-coded. Always render a `DialogTitle` (or pass `aria-label` to the content).
- */
 export type DialogProps = ModalRootProps;
 export const Dialog = ModalRoot;
 export type DialogTriggerProps = ModalTriggerProps;
@@ -69,12 +45,8 @@ export const dialogVariants = cva(
 );
 
 export interface DialogContentProps
-  extends
-    Omit<ModalLayerProps, "motion" | "frameClassName">,
-    VariantProps<typeof dialogVariants> {
-  /** Accessible name of the X button (e.g. `t("common.actions.close")`). Required unless `hideClose`. */
+  extends Omit<ModalLayerProps, "motion" | "frameClassName">, VariantProps<typeof dialogVariants> {
   closeLabel?: string;
-  /** No X button (use with `dismissible={false}` for a decision the user must take). */
   hideClose?: boolean;
 }
 
@@ -149,7 +121,6 @@ export function DialogDescription({ className, id, ...props }: React.ComponentPr
   );
 }
 
-/** Scrollable middle part (the header and footer stay put). */
 export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

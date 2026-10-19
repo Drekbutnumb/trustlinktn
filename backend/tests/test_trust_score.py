@@ -64,7 +64,7 @@ def test_independent_reporters_corroborate_with_diminishing_returns():
     scores = [compute([claim(i) for i in range(1, n + 1)], P, None).score for n in (1, 2, 3, 6)]
     assert scores == sorted(scores) and scores[-1] < 100
     gains = [b - a for a, b in pairwise(scores)]
-    assert gains[0] > gains[1]  # each extra report adds less
+    assert gains[0] > gains[1]
     assert compute([claim(1), claim(2)], P, None).candidate_tier == "corroborated"
 
 
@@ -93,7 +93,6 @@ def test_disputed():
 
 
 def test_hysteresis_on_top_tier():
-    # Two weak-ish independent claims: score between "stay" (30) and "enter" (40).
     facts = [claim(1, strength=1, credibility=0.3), claim(2, strength=1, credibility=0.3)]
     r = compute(facts, P, None)
     assert P.stay <= r.score < P.enter
@@ -109,7 +108,6 @@ def test_contradicted_claim_reads_disputed_but_upheld_does_not():
 
 
 def test_settled_claims_never_count_as_independent_reports():
-    """ "Resolved by agreement is neutral": settling never pushes a store up a tier."""
 
     def settled(n):
         return claim(n, outcome="resolved", outcome_weight=0.2, status="resolved_by_agreement")
@@ -117,7 +115,7 @@ def test_settled_claims_never_count_as_independent_reports():
     one = compute([settled(1), claim(2)], P, None)
     assert (one.candidate_tier, one.independent_groups) == ("single_report", 1)
     many = compute([settled(i) for i in range(1, 6)] + [claim(6)], P, None)
-    assert many.candidate_tier == "single_report"  # not corroborated, not multiple
+    assert many.candidate_tier == "single_report"
 
 
 def test_settled_and_open_claims_of_one_reporter_count_once():

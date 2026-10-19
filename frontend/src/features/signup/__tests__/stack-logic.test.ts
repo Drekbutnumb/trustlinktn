@@ -1,7 +1,3 @@
-/**
- * The pure parts of the step stack: which status each step has, which error text a code gets,
- * how the formatted phone field reads an edit.
- */
 import { describe, expect, it } from "vitest";
 
 import ar from "../../../../messages/ar.json";
@@ -48,9 +44,7 @@ describe("editedPhone", () => {
   });
 
   it("deletes the digit before a removed space instead of looking stuck", () => {
-    // "22 |123 456" + Backspace removes the space: the "2" before it goes.
     expect(editedPhone("22123456", "22123 456", 2)).toBe("2123456");
-    // "22 123 |456" + Backspace.
     expect(editedPhone("22123456", "22 123456", 6)).toBe("2212456");
   });
 

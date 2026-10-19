@@ -33,7 +33,6 @@ describe("Exporter la liste", () => {
 
 describe("Fait aujourd'hui", () => {
   it("keeps one list per Tunis day", () => {
-    // 23:30 UTC is already the next day in Tunis
     expect(doneKey(new Date("2026-10-16T23:30:00Z"))).toBe("tl.today.done.2026-10-17");
     expect(doneKey(new Date("2026-10-16T10:00:00Z"))).toBe("tl.today.done.2026-10-16");
   });
@@ -107,7 +106,6 @@ describe("Stock", () => {
     const name = valueNamer(axes, "fr");
     expect(cellLabel({ colour: "beige", size_clothes: "xl" }, name)).toBe("Beige · XL");
     expect(cellLabel({ colour: "beige" }, valueNamer(axes, "ar"))).toBe("بيج");
-    // a code the reference does not know reads as itself
     expect(cellLabel({ colour: "mauve" }, name)).toBe("mauve");
   });
   it("counts the readers told by a reception: only cells that were at 0", () => {

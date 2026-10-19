@@ -1,10 +1,3 @@
-/**
- * "Mise en route" (website components/steps/SetupCard.tsx, drawing start-desktop): the card that
- * prepares a verified store before it opens. The header ("MISE EN ROUTE", "n sur 4 : …", the
- * quiet saving line), the four steps one under the other (one open at a time), each with its form,
- * then "PEUT ATTENDRE". Controlled: the screen owns the drafts and saves them; a step's "fait"
- * comes from the server (`steps`), never from the form.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Pressable, View } from "react-native";
@@ -24,7 +17,6 @@ import { ProductStep } from "./ProductStep";
 import { ReturnsStep } from "./ReturnsStep";
 import { useSummaryWords } from "./words";
 
-/** The website's `--step-*` colours as theme tokens (the fourth step wears the store's tint). */
 const STEP_TONE: Record<StepDef["color"], keyof ThemeColors | null> = {
   "--step-amber": "stepAmber",
   "--step-blue": "stepBlue",
@@ -103,8 +95,6 @@ export function SetupCard(props: SetupCardProps) {
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- one step */
 
 function StepItem({
   def,
@@ -218,7 +208,6 @@ function StepItem({
           <Icon name="chevronDown" size={15} tone="muted" strokeWidth={2.6} />
         </Animated.View>
       </Pressable>
-      {/* kept while closed, so what was typed in it stays */}
       <View
         style={{
           display: open ? "flex" : "none",
@@ -234,9 +223,6 @@ function StepItem({
   );
 }
 
-/* ---------------------------------------------------------------- saving */
-
-/** The quiet saving line ("Enregistrement…", "Enregistré", "Non enregistré"). */
 function SaveStatus({ saving }: { saving: SetupCardProps["saving"] }) {
   const t = useTheme();
   const tr = useTranslations("setup.steps.saving");
@@ -260,9 +246,6 @@ function SaveStatus({ saving }: { saving: SetupCardProps["saving"] }) {
   );
 }
 
-/* ---------------------------------------------------------------- later */
-
-/** "PEUT ATTENDRE" (drawing `laters`): what the store can do after opening, as small links. */
 function LaterLinks({ native }: { native: boolean }) {
   const t = useTheme();
   const tr = useTranslations("setup.steps.later");

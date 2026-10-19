@@ -1,18 +1,8 @@
-"""Tickets (build map section 7b, TKT-1): the shapes of the author's side, the reference lists and
-the staff side. Logic: `app/services/tickets/`.
-
-A ticket is for the platform and the communities ("anyone can report anyone or anything"); a problem
-with an order is a dispute. The reported side never learns who wrote a ticket: nothing here lists
-the tickets about someone.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
-
-# ---------- shared ----------
 
 
 class NamesOut(BaseModel):
@@ -23,9 +13,6 @@ class NamesOut(BaseModel):
     en: str
 
 
-# ---------- reference ----------
-
-
 class TicketReasonRef(BaseModel):
     code: str
     name: NamesOut
@@ -34,9 +21,6 @@ class TicketReasonRef(BaseModel):
 class TicketSubjectRef(BaseModel):
     code: str
     name: NamesOut
-    # The kind of thing "which one" points at (product, store, user, content, rating, message,
-    # delivery_company, dispute: a public dispute, by its id or its public link); null: nothing
-    # to point at (my account, a bug or an idea).
     target_type: str | None
     proof_required: bool
     reasons: list[TicketReasonRef]
@@ -45,15 +29,12 @@ class TicketSubjectRef(BaseModel):
 class TicketStatusRef(BaseModel):
     code: str
     name: NamesOut
-    open: bool  # still waiting for the platform
+    open: bool
 
 
 class TicketReferenceOut(BaseModel):
     subjects: list[TicketSubjectRef]
     statuses: list[TicketStatusRef]
-
-
-# ---------- "Lequel, exactement ?" ----------
 
 
 class TicketTargetOut(BaseModel):
@@ -70,18 +51,15 @@ class TicketTargetOut(BaseModel):
         "delivery_company",
         "dispute",
     ]
-    id: uuid.UUID  # send it back as `target_id` (a delivery company's is a stable derived id)
+    id: uuid.UUID
     name: str
-    sub: str | None  # a second line: the store of a product, the order of a message...
-    at: datetime  # when the account met it
-    via: str  # order | basket | comment | follow | check | my_post | my_store | mine | message ...
+    sub: str | None
+    at: datetime
+    via: str
 
 
 class TicketTargetsOut(BaseModel):
     items: list[TicketTargetOut]
-
-
-# ---------- the author's side ----------
 
 
 class TicketIn(BaseModel):
@@ -111,7 +89,7 @@ class TicketIn(BaseModel):
 
 class TicketCreatedOut(BaseModel):
     id: uuid.UUID
-    number: str  # "T-48213"
+    number: str
     subject: str
     reason: str
     status: str
@@ -128,10 +106,10 @@ class TicketRowOut(BaseModel):
     reason_name: NamesOut
     status: str
     status_name: NamesOut
-    target_label: str | None  # the name of the thing (store, product, nickname...), or the link
+    target_label: str | None
     created_at: datetime
-    last_answer_at: datetime | None  # the platform's last message
-    unread_answer: bool  # an answer you did not open yet
+    last_answer_at: datetime | None
+    unread_answer: bool
 
 
 class TicketPage(BaseModel):
@@ -160,19 +138,16 @@ class TicketHistoryOut(BaseModel):
 
 
 class TicketOut(TicketRowOut):
-    body: str  # what the author wrote when sending
+    body: str
     target_url: str | None
-    can_write: bool  # false once handled
+    can_write: bool
     proofs: list[TicketProofOut]
-    messages: list[TicketMessageOut]  # the follow-ups, oldest first (the opening is `body`)
+    messages: list[TicketMessageOut]
     history: list[TicketHistoryOut]
 
 
 class TicketReplyIn(BaseModel):
     body: str = Field(max_length=10_000)
-
-
-# ---------- the staff side ----------
 
 
 class StaffPersonOut(BaseModel):
@@ -197,8 +172,8 @@ class StaffTicketRowOut(BaseModel):
     author: StaffPersonOut
     assigned_to: StaffPersonOut | None
     created_at: datetime
-    due_at: datetime  # created + `ticket_answer_hours`
-    overdue: bool  # still open, no answer from the platform yet, past `due_at`
+    due_at: datetime
+    overdue: bool
     first_answer_at: datetime | None
     last_message_at: datetime | None
     messages_count: int
@@ -223,7 +198,7 @@ class StaffTargetOut(BaseModel):
     type: str | None
     id: uuid.UUID | None
     label: str | None
-    link: str | None  # an app path (/products/<id>, /stores/<slug>...)
+    link: str | None
     exists: bool
 
 
@@ -232,7 +207,7 @@ class StaffProofOut(BaseModel):
     kind: str
     name: str
     mime: str
-    url: str | None  # the original, a short-lived link (each opening is audited)
+    url: str | None
     expires_in: int
 
 
@@ -240,7 +215,7 @@ class StaffReportOut(BaseModel):
     """The community report filed with a ticket about a post or a comment."""
 
     id: uuid.UUID
-    status: str  # open | actioned | dismissed
+    status: str
     reason_code: str
     target_type: str
     target_id: uuid.UUID
@@ -273,26 +248,26 @@ class StaffPhotoOut(BaseModel):
 class StaffConversationMessageOut(BaseModel):
     id: uuid.UUID
     side: Literal["buyer", "store"]
-    body: str | None  # the text (staff still read it after a removal: `removed` says so)
+    body: str | None
     at: datetime
     masked: bool
     pay_first: bool
     removed: bool
     photo: StaffPhotoOut | None
-    flagged: bool  # the message the ticket is about
+    flagged: bool
 
 
 class StaffConversationOut(BaseModel):
     """The conversation a message ticket is about: the only way staff reads one."""
 
     id: uuid.UUID
-    kind: str  # order | question
+    kind: str
     order_reference: str | None
     product_name: str | None
     store_name: str
     buyer: StaffPersonOut
     flagged_message_id: uuid.UUID
-    messages: list[StaffConversationMessageOut]  # oldest first (the last ones, capped)
+    messages: list[StaffConversationMessageOut]
 
 
 class StaffTicketOut(StaffTicketRowOut):
@@ -326,7 +301,7 @@ class StaffStatusOut(BaseModel):
     status: str
     status_name: NamesOut
     handled_at: datetime | None
-    changed: bool  # false when the ticket already had that status (nobody was told)
+    changed: bool
 
 
 class StaffAssignIn(BaseModel):

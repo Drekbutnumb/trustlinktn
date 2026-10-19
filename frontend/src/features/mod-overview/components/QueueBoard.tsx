@@ -11,10 +11,6 @@ import { type QueueSlots, useShortcuts } from "../hooks";
 import { SectionHead } from "./parts";
 import { QueueTile } from "./QueueTile";
 
-/**
- * Every queue as a tile, in the frame's four colour groups (decide, members, commerce, platform).
- * J / K moves between the tiles, Enter opens the queue, O its oldest item.
- */
 export function QueueBoard({ slots, now }: { slots: QueueSlots; now: number }) {
   const t = useTranslations("modOverview");
   const router = useRouter();

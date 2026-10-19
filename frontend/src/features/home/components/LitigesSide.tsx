@@ -22,7 +22,6 @@ export interface FeedFilter {
 
 const STATES: readonly PublicState[] = ["unverified", "final_review", "verified"];
 
-/** The reading guide's badges (drawing `lgStates`): the border says the state. */
 const BADGE_BORDER = {
   ok: "border-ok-line",
   warn: "border-warn-text",
@@ -30,11 +29,6 @@ const BADGE_BORDER = {
 } as const;
 const EDGES = ["unanswered", "awaiting", "disputed", "resolved"] as const;
 
-/**
- * The Litiges view's right column (drawing "Litiges view"): what is due, where the reader stands,
- * how to read a dispute (a click filters the feed), the stores the reader follows, the platform's
- * week. Parts that need the reader appear only when signed in.
- */
 export function LitigesSide({
   cards,
   filter,
@@ -44,7 +38,6 @@ export function LitigesSide({
   cards: readonly FeedCard[];
   filter: FeedFilter;
   onFilter: (filter: FeedFilter) => void;
-  /** Sections fed by the home's own endpoints (agenda, store news, week), placed by the screen. */
   extra?: { agenda?: ReactNode; news?: ReactNode; week?: ReactNode };
 }) {
   const { isSignedIn } = useMe();
@@ -72,9 +65,7 @@ export function SideSection({
   title: string;
   action?: ReactNode;
   children: ReactNode;
-  /** The guide lights this section up (`data-guide`, docs/contracts/guide.md). */
   guide?: string;
-  /** The column's one raised card (drawing: what is due comes first, red title, no rule). */
   raised?: boolean;
 }) {
   return (
@@ -95,7 +86,6 @@ export function SideSection({
   );
 }
 
-/** The four numbers of "MES LITIGES" (drawing home-desktop), each with its count of the API. */
 const MINE_TILES = [
   ["toAnswer", "to_answer"],
   ["open", "open"],
@@ -103,7 +93,6 @@ const MINE_TILES = [
   ["drafts", "drafts"],
 ] as const;
 
-/** "MES LITIGES": what waits for the reader (the full list is the Mes litiges page). */
 function Mine() {
   const t = useTranslations("home.side.mine");
   const { counters } = useCounters();
@@ -132,7 +121,6 @@ function Mine() {
       }
     >
       {counts ? (
-        // the four numbers, as drawn: à vous, en cours, terminés, brouillons
         <Link
           href={ROUTES.disputes}
           className="mt-2 grid grid-cols-4 overflow-hidden rounded-strip border border-line bg-input text-text no-underline hover:border-line-hi"
@@ -172,7 +160,6 @@ function Mine() {
   );
 }
 
-/** "LIRE UN LITIGE": the three states and the four edges; a click filters the feed. */
 function ReadingGuide({
   cards,
   filter,
@@ -277,7 +264,6 @@ function FooterLinks() {
         {t("how")}
       </Link>
       {" · "}
-      {/* the drawing's footer: Règles des litiges · Confidentialité · Aide */}
       <FactLinks />
       <br />
       {t("copy")}

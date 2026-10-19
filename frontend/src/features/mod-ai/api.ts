@@ -1,8 +1,3 @@
-/**
- * Moderation › IA: the staff routes of the AI (backend app/api/v1/ai_dashboard.py and ai.py,
- * docs/design/openapi.json `/ai/admin/*`). Moderators and admins read everything; retraining a
- * model and activating a version are for admins (403 otherwise). Through the typed client only.
- */
 import { api, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 
@@ -32,19 +27,13 @@ export interface Page<T> {
   next_cursor?: string | null;
 }
 
-/** `GET /ai/admin/overview`: providers, models, 24 h predictions, fast-track, glossary, feedback. */
 export function getOverview(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/ai/admin/overview", { signal }));
 }
 
-/** The languages the AI provider can write the briefing in (the API's enum). */
 const BRIEFING_LANGUAGES = ["fr", "ar", "en"] as const;
 type BriefingLanguage = (typeof BRIEFING_LANGUAGES)[number];
 
-/**
- * `GET /ai/admin/briefing?language=`: what needs attention now (AI provider when available, written
- * in the reader's language, else rules; the facts also come as codes in `items`).
- */
 export function getBriefing(locale: string, signal?: AbortSignal) {
   const language = (BRIEFING_LANGUAGES as readonly string[]).includes(locale)
     ? (locale as BriefingLanguage)
@@ -52,7 +41,6 @@ export function getBriefing(locale: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/ai/admin/briefing", { params: { query: { language } }, signal }));
 }
 
-/** `GET /ai/admin/router?days=`: who answered each task (local model, external AI, rules). */
 export function getRouter(days: number, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/ai/admin/router", { params: { query: { days } }, signal }));
 }
@@ -64,7 +52,6 @@ export interface PredictionFilters {
   target_id?: string | null;
 }
 
-/** `GET /ai/admin/predictions`: every AI output, newest first (private texts redacted by the API). */
 export function listPredictions(
   f: PredictionFilters,
   cursor: string | null,
@@ -87,24 +74,20 @@ export function listPredictions(
   );
 }
 
-/** `GET /ai/admin/models`. */
 export function listModels(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/ai/admin/models", { signal }));
 }
 
-/** `GET /ai/admin/models/{name}`. Errors: model_not_found. */
 export function getModel(name: string, signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/ai/admin/models/{name}", { params: { path: { name } }, signal }));
 }
 
-/** `GET /ai/admin/models/{name}/versions`: every trained version with its metrics. */
 export function listVersions(name: string, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/ai/admin/models/{name}/versions", { params: { path: { name } }, signal }),
   );
 }
 
-/** `POST /ai/admin/models/{name}/versions/{version}/activate` (admin, audited). */
 export function activateVersion(name: string, version: number) {
   return unwrap(
     api.POST("/api/v1/ai/admin/models/{name}/versions/{version}/activate", {
@@ -113,19 +96,16 @@ export function activateVersion(name: string, version: number) {
   );
 }
 
-/** `POST /ai/admin/models/{name}/retrain` (admin, audited). Errors: not_enough_data. */
 export function retrainModel(name: string) {
   return unwrap(api.POST("/api/v1/ai/admin/models/{name}/retrain", { params: { path: { name } } }));
 }
 
-/** `POST /ai/admin/models/{name}/predict`: the playground (the active version's answer is logged). */
 export function tryModel(name: string, body: AiTryIn) {
   return unwrap(
     api.POST("/api/v1/ai/admin/models/{name}/predict", { params: { path: { name } }, body }),
   );
 }
 
-/** `GET /ai/admin/models/{name}/examples`: what staff taught the model, newest first. */
 export function listExamples(
   name: string,
   cursor: string | null,
@@ -139,7 +119,6 @@ export function listExamples(
   );
 }
 
-/** `POST /ai/admin/models/{name}/examples` (audited). Errors: invalid_label, invalid_text. */
 export function addExample(name: string, text: string, label: string) {
   return unwrap(
     api.POST("/api/v1/ai/admin/models/{name}/examples", {
@@ -154,7 +133,6 @@ export interface AlertFilters {
   kind?: string | null;
 }
 
-/** `GET /ai/admin/watcher`: the watcher's findings (facts and ids, never a verdict). */
 export function listAlerts(
   f: AlertFilters,
   cursor: string | null,
@@ -176,12 +154,10 @@ export function listAlerts(
   );
 }
 
-/** `POST /ai/admin/watcher/run`: run the watcher now (it also runs every hour). */
 export function runWatcher() {
   return unwrap(api.POST("/api/v1/ai/admin/watcher/run", {}));
 }
 
-/** `POST /ai/admin/watcher/{alert_id}/resolve` (audited). Errors: already_resolved. */
 export function resolveAlert(id: string, note: string) {
   return unwrap(
     api.POST("/api/v1/ai/admin/watcher/{alert_id}/resolve", {
@@ -197,7 +173,6 @@ export interface TermFilters {
   active?: boolean;
 }
 
-/** `GET /ai/admin/glossary`: Derja / Arabizi words, alphabetical. */
 export function listTerms(
   f: TermFilters,
   cursor: string | null,
@@ -219,7 +194,6 @@ export function listTerms(
   );
 }
 
-/** `POST /ai/admin/glossary`: add a word, or confirm / correct / deactivate one (same `term`). */
 export function upsertTerm(body: AiTermIn) {
   return unwrap(api.POST("/api/v1/ai/admin/glossary", { body }));
 }

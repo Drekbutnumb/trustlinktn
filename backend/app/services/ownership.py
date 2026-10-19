@@ -1,21 +1,3 @@
-"""Store ownership verification.
-
-1. start: the user pastes the store link and gets a one-time code (e.g. TL-7F3K9Q),
-   bound to that user and that store, valid 48 h.
-2a. automatic: the user puts the code in the store bio; browser automation checks
-    the public page (step 8c).
-2b. fallback: the user uploads a screenshot of the bio with the code; a moderator
-    confirms or rejects it.
-3. grant: an ownership period (valid 90 days, then re-verify). The owner's phone is
-   linked to the store in the identity graph. The badge says "owner verified",
-   never "trusted". Claims can't be removed by claiming a store.
-
-A store born on TrustLinkTN (platform "trustlinktn", services/native_store.py) is never
-verified by a code: its challenge has method "email" and the account's e-mail confirmation
-grants a "native" period that never ends by itself and is never re-checked (no outside
-page to re-read). Its link can't start a code verification here.
-"""
-
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -47,8 +29,7 @@ from app.services.my_store import NATIVE_PLATFORM
 from app.services.permissions import is_staff
 from app.services.settings import get_setting
 
-_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
-# Platforms whose store links are always "to resolve" (Tayara shop pages): allowed.
+_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 RESOLVABLE_STORE_PLATFORMS = {"tayara"}
 
 
@@ -56,14 +37,11 @@ def new_code() -> str:
     return "TL-" + "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
 
 
-EMAIL_METHOD = "email"  # the challenge of a store born here: the account's e-mail confirms it
+EMAIL_METHOD = "email"
 
 
 def refuse_native_link(url: str) -> None:
-    """A store born on TrustLinkTN is verified by its owner's e-mail, never by a code in a
-    bio: its link can't start (or be given to) a code verification. `422 not_a_store`.
-    Checked before anything is written (no profile is created for the link)."""
-    parsed = resolve("profile", url).profile  # invalid_identifier
+    parsed = resolve("profile", url).profile
     if parsed is not None and parsed.platform == NATIVE_PLATFORM:
         raise ValidationFailedError(
             "a store page on TrustLinkTN is verified by its owner's e-mail, not by a code",
@@ -72,7 +50,6 @@ def refuse_native_link(url: str) -> None:
 
 
 def code_in_text(code: str, text: str) -> bool:
-    """Tolerant match: case, spaces and dashes don't matter ("tl 7f3k9q" counts)."""
 
     def squash(s: str) -> str:
         return "".join(ch for ch in s.upper() if ch.isalnum())
@@ -92,22 +69,18 @@ class StoreView:
 
 @dataclass
 class OwnChallenge:
-    """One of my store verification attempts (GET /me/ownership-challenges)."""
-
     challenge: OwnershipChallenge
     profile: Profile
-    appealable: bool  # rejected by a moderator, within the appeal window, not appealed yet
-    appeal_id: uuid.UUID | None  # my appeal of the rejection
+    appealable: bool
+    appeal_id: uuid.UUID | None
 
 
 @dataclass
 class ReviewItem:
-    """A screenshot verification waiting for a moderator, with what they need to judge."""
-
     challenge: OwnershipChallenge
     profile: Profile
-    store_currently_verified: bool  # someone holds a valid ownership of this store now
-    verified_by_requester: bool  # ...and it's the requester (a re-verification)
+    store_currently_verified: bool
+    verified_by_requester: bool
 
 
 class OwnershipService:
@@ -123,8 +96,6 @@ class OwnershipService:
             )
         )
 
-    # ---------- start ----------
-
     async def start(self, user: User, url: str) -> tuple[OwnershipChallenge, Profile]:
         refuse_native_link(url)
         ident, _ = await self.identity.add("profile", url, source="ownership")
@@ -132,8 +103,6 @@ class OwnershipService:
         if profile is None:
             raise ValidationFailedError("that link is not a store profile", code="not_a_store")
         if profile.needs_resolution and profile.platform_code not in RESOLVABLE_STORE_PLATFORMS:
-            # Share / short links (fb.me, facebook.com/share, vm.tiktok.com, listings):
-            # ownership must sit on the store's own profile, where claims are filed.
             raise ValidationFailedError(
                 "paste your store's profile link (for example tiktok.com/@name or "
                 "facebook.com/name), not a share link",
@@ -143,7 +112,6 @@ class OwnershipService:
         period = await self.active_period(profile.id)
         now = datetime.now(UTC)
         if period and period.valid_until > now and period.user_id != user.id:
-            # Store sold or disputed: goes through a moderator, never automatic.
             raise ConflictError(
                 "this store is already verified by someone else", code="store_already_verified"
             )
@@ -176,7 +144,6 @@ class OwnershipService:
     async def get_own(
         self, user: User, challenge_id: uuid.UUID, lock: bool = False
     ) -> OwnershipChallenge:
-        """lock=True only for paths that change it (a status poll never waits)."""
         challenge = await self.s.get(
             OwnershipChallenge,
             challenge_id,
@@ -189,7 +156,6 @@ class OwnershipService:
 
     def _ensure_open(self, challenge: OwnershipChallenge) -> None:
         if challenge.method == EMAIL_METHOD:
-            # A store born here: no bio check, no screenshot; the e-mail confirms it.
             raise AppError(
                 "confirm your e-mail address to verify this store", code="challenge_closed"
             )
@@ -198,8 +164,6 @@ class OwnershipService:
         if challenge.expires_at <= datetime.now(UTC):
             challenge.status = "expired"
             raise AppError("code expired, start again", code="challenge_expired")
-
-    # ---------- fallback: screenshot ----------
 
     async def submit_screenshot(
         self, user: User, challenge_id: uuid.UUID, evidence_id: uuid.UUID
@@ -223,8 +187,6 @@ class OwnershipService:
         await self.s.flush()
         return challenge
 
-    # ---------- automatic check result (browser automation, 8c) ----------
-
     async def record_check(
         self,
         challenge: OwnershipChallenge,
@@ -232,7 +194,6 @@ class OwnershipService:
         owner_text: str | None,
         body_text: str | None = None,
     ) -> OwnershipChallenge:
-        """result: ok | blocked | not_found | error. Grants ownership if the code is there."""
         challenge.attempts += 1
         challenge.last_checked_at = datetime.now(UTC)
         in_owner_text = owner_text is not None and code_in_text(challenge.code, owner_text)
@@ -240,7 +201,6 @@ class OwnershipService:
         if result == "ok" and (in_owner_text or in_body):
             challenge.method = "bio_code"
             if await self._other_owner_period(challenge):
-                # Someone verified this store meanwhile: a moderator handles disputes.
                 challenge.last_check_result = "store_already_verified"
                 challenge.status = "failed"
             elif in_owner_text:
@@ -251,11 +211,9 @@ class OwnershipService:
                 challenge.status = "pending_review"
         else:
             challenge.last_check_result = "code_not_found" if result == "ok" else result
-            challenge.status = "pending"  # user can retry or fall back to a screenshot
+            challenge.status = "pending"
         await self.s.flush()
         return challenge
-
-    # ---------- moderator ----------
 
     async def decide(
         self, moderator: User, challenge_id: uuid.UUID, approve: bool, reason: str
@@ -284,7 +242,6 @@ class OwnershipService:
             challenge.id,
             {"reason": challenge.decision_reason, "profile_id": str(challenge.profile_id)},
         )
-        # The store page promised it: "la réponse arrive dans vos notifications".
         await notify_user(
             self.s,
             challenge.user_id,
@@ -294,10 +251,7 @@ class OwnershipService:
         await self.s.flush()
         return challenge
 
-    # ---------- grant ----------
-
     async def _other_owner_period(self, challenge: OwnershipChallenge) -> OwnershipPeriod | None:
-        """Another user's still-valid ownership of this store, if any."""
         period = await self.active_period(challenge.profile_id)
         if (
             period
@@ -313,10 +267,6 @@ class OwnershipService:
         decided_by: uuid.UUID | None,
         kind: str = "social",
     ) -> None:
-        """kind "social": a code on the outside page, valid `ownership_valid_days`;
-        "native": a store born here (e-mail), valid until NATIVE_VALID_UNTIL (never ends by
-        itself, never re-dated)."""
-        # Never take a valid ownership away silently (approval, bio check, appeal).
         if await self._other_owner_period(challenge):
             raise ConflictError(
                 "this store is currently verified by someone else",
@@ -331,10 +281,10 @@ class OwnershipService:
         period = await self.active_period(challenge.profile_id)
         profile = await self.s.get_one(Profile, challenge.profile_id)
         if period and period.user_id == challenge.user_id:
-            if period.verification_kind != "native":  # a native period is never re-dated
-                period.valid_until = valid_until  # re-verification extends
+            if period.verification_kind != "native":
+                period.valid_until = valid_until
         else:
-            if period:  # previous owner's period has expired: the store changed hands
+            if period:
                 period.ended_at = now
                 period.ended_reason = "new_owner"
                 await self.s.flush()
@@ -353,7 +303,6 @@ class OwnershipService:
         challenge.decided_by = decided_by
         challenge.decided_at = now
 
-        # Same person: link the owner's phone and the store in the identity graph.
         owner = await self.s.get_one(User, challenge.user_id)
         await self.identity.add_edge(
             owner.phone_identifier_id,
@@ -361,7 +310,7 @@ class OwnershipService:
             "owner_linked",
             source_type="ownership",
             source_id=str(challenge.id),
-            respect_removed=False,  # a new verification is an explicit decision
+            respect_removed=False,
         )
         self.s.add(
             OutboxJob(job_type="store.verified", payload={"challenge_id": str(challenge.id)})
@@ -371,9 +320,6 @@ class OwnershipService:
     async def _unlink_owner(
         self, previous_owner_id: uuid.UUID, profile: Profile, actor_id: uuid.UUID | None
     ) -> None:
-        """Store changed hands: the previous owner's phone is no longer this store, so
-        the two people are never merged into one identity (splits the cluster). The
-        store's public business number goes with the previous owner too."""
         await BusinessPhoneService(self.s, self.crypto).end_for_store(
             profile.id, "owner_changed", actor_id=actor_id
         )
@@ -392,11 +338,7 @@ class OwnershipService:
                 edge.id, reason="store changed owner", actor_id=actor_id
             )
 
-    # ---------- reading ----------
-
     async def my_stores(self, user: User, active_only: bool = True) -> list[StoreView]:
-        """Stores the user owns. active_only: verification still valid (what gives store
-        powers: orders, cards, replies, originals). False: also lapsed ones (to re-verify)."""
         query = (
             select(Profile, OwnershipPeriod)
             .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
@@ -408,8 +350,6 @@ class OwnershipService:
         return [StoreView(p, per) for p, per in await self.s.execute(query)]
 
     async def my_challenges(self, user: User, limit: int = 100) -> list[OwnChallenge]:
-        """The user's verification attempts, newest first (open, verified, rejected,
-        expired...), so the app never has to remember a challenge id."""
         rows = list(
             await self.s.execute(
                 select(OwnershipChallenge, Profile)
@@ -429,7 +369,6 @@ class OwnershipService:
                     Appeal.target_id.in_(decided),
                 )
             ):
-                # Only an appeal of the current decision counts (AppealService rule).
                 if a.decision_at == decided[a.target_id]:
                     appeals[a.target_id] = a
         window = timedelta(days=int(await get_setting(self.s, "appeal_window_days")))

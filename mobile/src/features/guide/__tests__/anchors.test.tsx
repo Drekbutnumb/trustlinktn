@@ -1,9 +1,3 @@
-/**
- * The parts the guide lights up on the phone: the registry (only a part of the screen in front,
- * with a size, the last mounted wins), waiting for a part still loading, and `useGuideAnchor`'s
- * props on a real view (registers, follows its size, says whether its screen can bring it into
- * view, goes away with it).
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { View } from "react-native";
@@ -117,7 +111,6 @@ describe("useGuideAnchor", () => {
     const r = createAnchorRegistry();
     const reveal = jest.fn();
     const { unmount } = await render(<Part registry={r} name="saved" reveal={reveal} />);
-    // no size yet: not shown
     expect(r.find("saved")).toBeNull();
     await fireEvent(screen.getByTestId("part"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 343, height: 120 } },

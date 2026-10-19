@@ -1,8 +1,3 @@
-/**
- * The frame's screens with the app's words: a screen that throws shows the website's error screen
- * (errors.generic, "Réessayer", "Retour à l'accueil") in its place, and "Réessayer" draws it again;
- * an unknown path shows "Page introuvable" with its way home.
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -50,7 +45,6 @@ function Fragile() {
 beforeEach(() => {
   broken = true;
   (router.replace as jest.Mock).mockClear();
-  // React reports the caught error on the console: expected here
   quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
 });
 

@@ -1,17 +1,3 @@
-"""Vérifier (build map section 4): my store checks and the share codes.
-
-- store_checks (VER-3): the last result a reader saw when checking a store (a JSON snapshot of the
-  public facts + when), with the one before it kept as `previous_*`; one live row per reader and
-  store (partial unique index), "forget" = removed_at.
-- store_share_codes (VER-4): the short code of a store's shareable report, one per store.
-
-Downgrade: both tables are dropped (the snapshots are a reader's convenience, they can be rebuilt
-by checking again; the codes are re-issued on the next share).
-
-Revision ID: 0028
-Revises: 0027
-Create Date: 2026-10-05
-"""
 
 from collections.abc import Sequence
 
@@ -20,7 +6,6 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0028"
 down_revision: str | Sequence[str] | None = "0027"
 branch_labels: str | Sequence[str] | None = None
@@ -28,7 +13,6 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     op.create_table(
         "store_checks",
         sa.Column("user_id", sa.Uuid(), nullable=False),
@@ -92,7 +76,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_table("store_share_codes")
     op.drop_index(
         "uq_store_checks_live",

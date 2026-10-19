@@ -25,12 +25,6 @@ import { Suggestions } from "./Suggestions";
 
 type Checks = components["schemas"]["MyChecksOut"];
 
-/**
- * The search (drawing "1 · the search: same instrument as the home page, hero size"): a store link or
- * a number; words are not checked here. Ctrl+V pastes, "/" focuses. While the box has the focus,
- * the suggestion list opens under it (VÉRIFIER, a delivery company, PAS ICI, the reader's own store
- * checks, ASTUCE): ↑ ↓ move, Entrée runs, Échap closes.
- */
 export function SearchBox({
   value,
   onChange,
@@ -45,7 +39,6 @@ export function SearchBox({
   onRun: () => void;
   busy: boolean;
   onSample: (value: string) => void;
-  /** A store of the reader's checks was picked: check it again. */
   onPickStore: (url: string) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
 }) {
@@ -65,7 +58,6 @@ export function SearchBox({
   const shown = open && !busy && list.groups.length > 0;
   const at = Math.min(active, Math.max(list.choices.length - 1, 0));
 
-  // The reader's own store checks, once, the first time the box is used (never a number).
   const loadRecent = () => {
     if (asked.current || !isSignedIn) return;
     asked.current = true;
@@ -152,7 +144,6 @@ export function SearchBox({
             <Icon name="clipboard" size={14} strokeWidth={2.2} />
             {t("paste")}
           </button>
-          {/* the two keys of the box, as drawn */}
           <span aria-hidden="true" className="flex items-center gap-1.5 max-[640px]:hidden">
             <Kbd>Ctrl V</Kbd>
             <Kbd>/</Kbd>

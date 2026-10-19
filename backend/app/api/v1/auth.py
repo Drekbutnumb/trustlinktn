@@ -1,12 +1,3 @@
-"""Sign-up form (phone confirmed by SMS first) and phone OTP sign-in.
-
-Sign-up: `/signup/start` -> `/signup/verify-phone` -> `/signup`. The SMS sign-in
-(`/otp/*`) only signs in existing accounts.
-
-Refresh token: returned in the body (mobile). Web clients send `X-Client-Type: web`
-and get it as an httpOnly cookie instead, never readable by JS.
-"""
-
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -83,7 +74,6 @@ NICKNAME_DESCRIPTION = (
     "public name: 3-20 characters, a-z 0-9 . _ (stored lowercase), unique; no phone "
     "number, label word or reserved name"
 )
-# Nickname checks while typing: per IP, fixed (enough for a debounced field).
 NICKNAME_CHECKS_PER_IP_MINUTE = 30
 
 
@@ -224,7 +214,6 @@ ClientType = Annotated[
 async def request_otp(body: OtpRequestIn, request: Request, auth: Auth) -> OtpRequestOut:
     """Anyone. Sends a 6-digit sign-in code to the number (same answer whether or not it
     has an account). Returns how long the code stays valid. New accounts use `/signup/*`.
-
     Errors: `422 invalid_identifier` (not a phone number), `429 rate_limited`."""
     ttl = await auth.request_otp(body.phone, client_ip(request))
     await auth.s.commit()
@@ -243,7 +232,6 @@ async def verify_otp(
     """Anyone with the code, for an existing account (sign-up never happens here).
     Returns the access token (and the refresh token: body for mobile, cookie for web). Signing in
     during the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-
     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
     codes), `401 account_deleted` (the account was deleted, or its deletion is due now),
     `404 no_account` (the number has no account: sign up; said only after the
@@ -273,7 +261,6 @@ async def refresh_tokens(
 ) -> TokenOut:
     """Anyone holding a refresh token (body for mobile, cookie for web). Rotates it:
     returns a new access token and a new refresh token; the old one stops working.
-
     Errors: `401 unauthorized` (missing, unknown or revoked token; an old token coming
     back signs the whole session out), `401 refresh_superseded` (another tab refreshed
     at the same moment: retry with the token it got), `403 account_inactive`."""
@@ -289,14 +276,10 @@ async def refresh_tokens(
 async def logout(claims: Claims, response: Response, auth: Auth) -> None:
     """Signed-in user (a suspended account too). Ends this session (its access and
     refresh tokens) and clears the web refresh cookie. No body.
-
     Errors: `401 unauthorized`, `401 token_expired`."""
     await auth.logout(claims.session_id)
     await auth.s.commit()
     response.delete_cookie(REFRESH_COOKIE, path="/api/v1/auth")
-
-
-# ---------- sign-up ----------
 
 
 def get_signup_service(auth: Auth) -> SignupService:
@@ -315,7 +298,6 @@ Signup = Annotated[SignupService, Depends(get_signup_service)]
 async def signup_start(body: SignupStartIn, request: Request, svc: Signup) -> OtpRequestOut:
     """Anyone. Sends a 6-digit code to a Tunisian number. Same answer whether or not the
     number has an account. Returns how long the code stays valid.
-
     Errors: `422 phone_not_tunisian`, `422 invalid_identifier`, `429 rate_limited`."""
     ttl = await svc.start(body.phone, client_ip(request))
     await svc.s.commit()
@@ -330,7 +312,6 @@ async def signup_start(body: SignupStartIn, request: Request, svc: Signup) -> Ot
 async def signup_verify_phone(body: SignupVerifyIn, svc: Signup) -> SignupTokenOut:
     """Anyone with the code. Returns a single-use sign-up token for the form (valid
     `expires_in` seconds).
-
     Errors: `401 otp_invalid`, `401 otp_locked`, `409 account_exists` (the number
     already has an account: sign in; said only after the code is proven), `409
     phone_account_deleted` (the account of this number was deleted: a moderator can free the
@@ -388,7 +369,6 @@ async def signup(
     store born here (`store_kind` "here" + `store_name`) gets its page on TrustLinkTN
     (`native_store`), verified once the e-mail is confirmed (`POST /auth/email/verify` or
     `/auth/email/verify-code`). A confirmation email is sent; the account works before it.
-
     Errors: `401 signup_token_invalid` (expired or used: confirm the phone again), `409
     account_exists`, `409 phone_account_deleted`, `409 nickname_taken`, `409 email_taken`, `409
     store_already_verified`, `409 store_name_taken` (too close to a verified store's name
@@ -434,16 +414,12 @@ async def nickname_available(
     nickname: Annotated[str, Query(max_length=40, description=NICKNAME_DESCRIPTION)],
 ) -> NicknameAvailableOut:
     """Anyone (the sign-up form, while typing). `reason` says why not.
-
     Errors: `429 rate_limited`."""
     ip = client_ip(request)
     tag = auth.crypto.hmac("ip", ip).hex()[:32] if ip else "none"
     await hit(auth.redis, f"nickname:ip:{tag}", NICKNAME_CHECKS_PER_IP_MINUTE, 60)
     reason = await availability(auth.s, nickname)
     return NicknameAvailableOut(available=reason is None, reason=reason)
-
-
-# ---------- password sign-in + reset (sign-in page) ----------
 
 
 class LoginIn(BaseModel):
@@ -491,7 +467,6 @@ async def login(
     """Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
     password. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during
     the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-
     Errors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion
     is due now), `429 rate_limited` (too many failures for this
     identifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`."""
@@ -515,7 +490,6 @@ async def login(
 )
 async def reset_start(body: ResetStartIn, request: Request, auth: Auth) -> OtpRequestOut:
     """Anyone. Tunisian numbers only. Same answer whether the number has an account.
-
     Errors: `422 phone_not_tunisian` / `invalid_identifier`, `429 rate_limited`."""
     ttl = await LoginService(auth).reset_start(body.phone, client_ip(request))
     await auth.s.commit()
@@ -529,7 +503,6 @@ async def reset_start(body: ResetStartIn, request: Request, auth: Auth) -> OtpRe
 )
 async def reset_verify(body: ResetVerifyIn, auth: Auth) -> ResetTokenOut:
     """Anyone with the code. Returns a single-use reset token (15 min).
-
     Errors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only
     after the code is proven)."""
     token, ttl = await LoginService(auth).reset_verify(body.phone, body.code)
@@ -548,7 +521,6 @@ async def reset_complete(
 ) -> TokenOut:
     """Anyone with a reset token. Sets the new password (sign-up rules), signs every other
     session out and signs this device in.
-
     Errors: `401 reset_token_invalid`, `422 password_too_short` / `password_too_long` /
     `password_too_common` / `password_contains_personal`, `403 account_inactive`."""
     pair = await LoginService(auth).reset_complete(

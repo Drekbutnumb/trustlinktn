@@ -1,5 +1,3 @@
-// Scene 1: checking a store before paying (landing page signed out, then the Vérifier report).
-// Reads: demo-script steps 1 and 21; the store link is the seed's BestDeals (TikTok), a fixed demo input.
 import { runIfMain } from "./lib.mjs";
 
 export const scene = {

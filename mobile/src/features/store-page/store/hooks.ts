@@ -1,24 +1,18 @@
-// SYNCED FROM frontend/src/features/store-page/../store/hooks.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** A page of one of the store page's lists: its items, the cursor of the next one, and whatever
- * else the first page says (categories, the timeline, the reviews' summary). */
 export interface ListPage<T> {
   items: readonly T[];
   next_cursor?: string | null;
 }
 
 export interface Pages<T, P extends ListPage<T>> {
-  /** The first page's answer (null while it loads; `failed` when it could not be read). */
   first: P | null;
   failed: boolean;
   items: T[];
   hasMore: boolean;
   loadingMore: boolean;
-  /** The pagination shape `LoadMore` (components/ui) reads. */
   pagination: {
     hasMore: boolean;
     loadingMore: boolean;
@@ -28,11 +22,6 @@ export interface Pages<T, P extends ListPage<T>> {
   };
 }
 
-/**
- * The pages of one list (`{items, next_cursor}`, api map 2.3): the first page when `key` changes
- * (a cursor belongs to its filters), then "Voir plus" appends the next one. The first page's
- * other parts stay (a products answer's categories and month groups, the reviews' summary).
- */
 export function usePages<T extends { id?: unknown }, P extends ListPage<T>>(
   load: (cursor: string | null, signal: AbortSignal) => Promise<P>,
   key: string,
@@ -99,7 +88,6 @@ export function usePages<T extends { id?: unknown }, P extends ListPage<T>>(
       });
       onPageRef.current?.(page);
     } catch {
-      // the button stays: one more click tries again
     } finally {
       setLoadingMore(false);
     }
@@ -122,7 +110,6 @@ export function usePages<T extends { id?: unknown }, P extends ListPage<T>>(
   };
 }
 
-/** A choice kept on this device (the products' view, the cards' size): a convenience only. */
 export function useDeviceChoice<T extends string>(
   storageKey: string,
   read: (stored: string | null) => T,
@@ -139,9 +126,7 @@ export function useDeviceChoice<T extends string>(
       setValue(next);
       try {
         window.localStorage.setItem(storageKey, next);
-      } catch {
-        // private window: the choice lasts for this visit only
-      }
+      } catch {}
     },
     [storageKey],
   );

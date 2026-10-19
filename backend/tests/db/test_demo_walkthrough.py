@@ -1,14 +1,3 @@
-"""The demo walkthrough: every scenario of docs/demo-script.md that has an API behind it, called
-through the API as the persona the script names, against the demo seed (not by clicking).
-
-`test_demo_seed.py` checks the world the seed builds; this file plays the scenarios in the order of
-the script and asserts what each one promises. One seed, then the scenarios one after another (a
-scenario that changes something runs after the ones that read the same thing). A scenario that
-fails does not stop the others: every failure is listed at the end, with the scenario's number.
-
-Sign-in uses the demo tools (`POST /dev/login-as`, scenario 0), so no OTP limit gets in the way.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -30,13 +19,9 @@ ADMIN_PHONE = "20 500 100"
 
 
 class Walk:
-    """One demo session: the seeder (ids), the API client and a signed-in header per persona."""
-
     def __init__(self, api, session, seeder, signup):
         self.api, self.s, self.seeder, self.signup = api, session, seeder, signup
         self._headers: dict[str, dict[str, str]] = {}
-        # ids and numbers read once: a failed scenario rolls the session back, which expires the
-        # seeder's rows (reading an attribute later would need a query)
         self.case = {
             k: getattr(seeder, k).case_number for k in ("c1", "c4", "unverified", "fast_tracked")
         }
@@ -84,7 +69,6 @@ class Walk:
         return out["items"] if isinstance(out, dict) else out
 
     async def upload(self, who: str, kind: str = "chat_screenshot", seed: int = 1) -> str:
-        """An evidence photo through the presigned flow; the evidence id."""
         data = make_image(seed=seed)
         ticket = await self.post(
             "/evidence/uploads",
@@ -98,12 +82,7 @@ class Walk:
         return done["id"]
 
 
-# ---------- 0. accounts and demo tools ----------
-
-
 async def s00_accounts_and_demo_tools(w: Walk):
-    """Accounts table: every persona with a role signs in without OTP; the numbers without an
-    account do not; /dev/personas lists them all; /dev/inbox shows what the app sent."""
     personas = await w.get("/dev/personas")
     assert [p["key"] for p in personas] == [p.key for p in PERSONAS]
     for p in personas:
@@ -116,40 +95,34 @@ async def s00_accounts_and_demo_tools(w: Walk):
     r = await w.api.post(f"{API}/dev/login-as", json={"key": "colisexpress_agent"})
     assert r.status_code == 422 and r.json()["error"]["code"] == "no_account"
     assert isinstance(await w.get("/dev/inbox"), list)
-    # the admin number of `--admin-phone` is an account with the admin role
     staff = await w.get("/me", "admin")
     assert staff["role"] == "admin" or staff.get("role_code") == "admin", staff
-
-
-# ---------- 1-3. visitor ----------
 
 
 async def s01_is_this_store_safe(w: Walk):
     best = await w.store(BESTDEALS)
     c = best["claims_by_buyers"]
-    assert c["tier"] == "corroborated" and c["reviewed_total"] == 3, c  # 3 independent buyers
-    assert c["by_status"] == {"unanswered": 3}, c  # not answered
+    assert c["tier"] == "corroborated" and c["reviewed_total"] == 3, c
+    assert c["by_status"] == {"unanswered": 3}, c
     assert best["photos"]["also_on_other_stores"] == 4, best["photos"]
     assert best["photos"].get("checked", 4) == 4, best["photos"]
-    old = await w.store(BESTDEALS_OLD)  # renaming does not erase history
+    old = await w.store(BESTDEALS_OLD)
     assert old["claims_by_buyers"]["tier"] == "corroborated"
     chic = await w.store(CHIC)
     cc = chic["claims_by_buyers"]
     assert cc["tier"] == "resolved" and any("refund" in k for k in cc["by_outcome"]), cc
     assert chic["photos"]["originals_registered"] == 6
-    assert chic["commerce"]["orders_delivered_confirmed"] == 5  # finished: received by the buyer
+    assert chic["commerce"]["orders_delivered_confirmed"] == 5
     assert chic["commerce"]["ratings"]["count"] >= 4 and chic["commerce"]["ratings"]["average"]
-    # facts only: no label word in the whole answer
     text = str(best).lower() + str(chic).lower()
     for word in ("scammer", "fraud", "guilty", "arnaqueur"):
         assert word not in text, word
 
 
 async def s02_identity_graph(w: Walk):
-    for number in ("52 610 202", "50 610 201"):  # the parcel label and the chat number
+    for number in ("52 610 202", "50 610 201"):
         r = await w.post("/lookup/phone", "buyer_amira", json={"phone": number})
         assert r["claims_by_buyers"]["tier"] == "corroborated", (number, r["claims_by_buyers"])
-    # signed out, a number never answers (OTP account required)
     r = await w.api.post(f"{API}/lookup/phone", json={"phone": "52 610 202"})
     assert r.status_code == 401, r.text
 
@@ -171,9 +144,6 @@ async def s03_trust_card(w: Walk):
         assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
 
 
-# ---------- 4. the store checks a buyer ----------
-
-
 async def s04_store_checks_buyer(w: Walk):
     body = {
         "buyer_phone": "29 510 107",
@@ -188,16 +158,11 @@ async def s04_store_checks_buyer(w: Walk):
     assert report["watermark"], report
     assert created["whatsapp_link"].startswith("https://wa.me/"), created["whatsapp_link"]
     assert created["order"]["reference"] in created["whatsapp_message"]
-    # the number the store typed itself opens WhatsApp; nothing else shows it (masked in the order)
     assert "29 510 107" not in str(created["order"]) and "29510107" not in str(
         created["buyer_check"]
     )
-    # a regular buyer cannot do it
     r = await w.api.post(f"{API}/orders", json=body, headers=await w.h("buyer_amira"))
     assert r.status_code in (403, 422) and r.json()["error"]["code"] == "store_required"
-
-
-# ---------- 6. stolen photos ----------
 
 
 async def s06_stolen_photos(w: Walk):
@@ -217,9 +182,6 @@ async def s06_stolen_photos(w: Walk):
     assert any(i["kind"] == "photo_used_elsewhere" for i in bell), [i["kind"] for i in bell][:10]
 
 
-# ---------- 7. fairness ----------
-
-
 async def s07_fairness(w: Walk):
     mode = await w.store(MODE)
     assert mode["claims_by_buyers"]["tier"] == "disputed"
@@ -230,7 +192,6 @@ async def s07_fairness(w: Walk):
     ), detail["claim"]
     appeals = await w.get("/moderation/appeals", "moderator2")
     assert len(appeals) == 1
-    # the same moderator who decided cannot decide the appeal
     first = await w.get("/moderation/appeals", "moderator")
     assert first == [] or isinstance(first, list)
     receipt = w.cheat("Step 7: buyer's receipt")
@@ -243,7 +204,6 @@ async def s07_fairness(w: Walk):
 
 
 async def s07b_unanswered_is_not_final(w: Walk):
-    """buyer_problem replies with evidence to a refused-parcel claim: it reopens as disputed."""
     claim_id = w.cheat("Step 11: refused-parcel claim with the linked agent report")
     mine = await w.get(f"/claims/{claim_id}", "buyer_problem")
     before = mine["status"]
@@ -268,15 +228,11 @@ async def s07b_unanswered_is_not_final(w: Walk):
     assert n >= 1
 
 
-# ---------- 8. order -> receipt -> rating ----------
-
-
 async def s08_order_receipt_rating(w: Walk):
     number = w.cheat("Step 8: receipt number")
     public = await w.get(f"/public/receipts/{number}")
     assert public.get("authentic") is True or public.get("valid") is True or public, public
     assert "22 510 101" not in str(public)
-    # Amira's order: a rating and the store's reply are already there
     ratings = await w.get("/public/stores/ratings", url="instagram.com/chic.store.demo")
     items = ratings if isinstance(ratings, list) else ratings["items"]
     assert any(i.get("store_reply") for i in items), items[:2]
@@ -311,9 +267,6 @@ async def s08_order_receipt_rating(w: Walk):
     assert sum(1 for i in items if i.get("store_reply")) >= 2
 
 
-# ---------- 9. admin ----------
-
-
 async def s09_admin(w: Walk):
     stats = await w.get("/admin/stats", "admin")
     assert stats
@@ -329,17 +282,13 @@ async def s09_admin(w: Walk):
     audit = await w.get("/admin/audit", "admin")
     items = audit["items"] if isinstance(audit, dict) else audit
     assert items, "the audit log lists every moderator action"
-    # a moderator is not an admin
     r = await w.api.get(f"{API}/admin/stats", headers=await w.h("moderator"))
     assert r.status_code == 403
 
 
-# ---------- 11. delivery ----------
-
-
 async def s11_delivery_problems(w: Walk):
     colis = await w.post("/lookup/carrier", json={"carrier": "colisexpress"})
-    assert colis["claims_as_delivery"]["reviewed_total"] == 2  # + one settled "cash paid back"
+    assert colis["claims_as_delivery"]["reviewed_total"] == 2
     assert any(r["status"] == "resolved_by_agreement" for r in colis["reports"]), colis["reports"]
     assert colis["delivery_stats"]["enough_data"] is True
     refused = w.cheat("Step 11: refused-parcel claim with the linked agent report")
@@ -351,9 +300,6 @@ async def s11_delivery_problems(w: Walk):
     plain = await w.post("/lookup/phone", "buyer_amira", json={"phone": "53 700 301"})
     assert plain["delivery_agent_report"] is None
     assert plain["claims_by_buyers"]["reviewed_total"] == 0
-
-
-# ---------- 12-13. communities ----------
 
 
 async def s12_communities(w: Walk):
@@ -375,7 +321,6 @@ async def s12_communities(w: Walk):
     )
     assert stores and all(60 <= Decimal(str(p["price"])) <= 100 for p in stores), stores
     assert await feed("latest", has_media="true")
-    # signed in: "Pour vous" learned from her follows, reactions and reads
     mine = await feed("for_you", "buyer_amira")
     assert mine and [p["id"] for p in mine] != latest
     why = await w.get(f"/feed/explain/{mine[0]['id']}", "buyer_amira")
@@ -383,11 +328,9 @@ async def s12_communities(w: Walk):
     assert await feed("following", "buyer_amira")
     saved = await w.get("/me/saved", "buyer_amira")
     assert len(saved["items"]) == 2
-    # the post with the accepted answer and Chic's fact card
     post_id = w.cheat("Step 12: question with an accepted answer")
     post = await w.get(f"/posts/{post_id}")
     assert post["has_accepted_answer"] and any(m["verified"] for m in post["mentions"])
-    # live rules in the composer
     phone = await w.post("/content-check", "buyer_karim", json={"text": "Call me on 22 123 456"})
     assert phone["allowed"] is False and phone["blocked_code"] == "phone_number_not_allowed"
     assert phone["spans"], phone
@@ -395,7 +338,6 @@ async def s12_communities(w: Walk):
     assert label["allowed"] is False and label["suggest"] == "file_claim", label
     mention = await w.post("/content-check", "buyer_karim", json={"text": "voir @chic.store.demo"})
     assert mention["allowed"] is True and mention["mentions"], mention
-    # the moderator's queue: one member report and one AI flag; decide with a written reason
     queue = await w.get("/moderation/content", "moderator")
     items = queue["items"]
     assert sorted(bool(i["ai_flagged"]) for i in items) == [False, True], items
@@ -406,9 +348,7 @@ async def s12_communities(w: Walk):
         json={"action": "remove", "reason": "Publicité sous une question, hors sujet."},
     )
     assert decision["target_id"] == reported["target_id"]
-    # reports never change a store's tier or facts
     assert (await w.store(CHIC))["claims_by_buyers"]["tier"] == "resolved"
-    # notifications of the two buyers
     assert any(
         i["kind"] == "community.answer_accepted" for i in await w.notifications("buyer_ines")
     )
@@ -430,7 +370,6 @@ async def s13_accusation_blocked(w: Walk):
     body["body"] = "Appelez le 22 123 456 pour la robe"
     r = await w.api.post(f"{API}/posts", json=body, headers=await w.h("buyer_karim"))
     assert r.status_code == 422 and r.json()["error"]["code"] == "phone_number_not_allowed", r.text
-    # display names follow the same rules
     r = await w.api.patch(
         f"{API}/me", json={"display_name": "scammer 22123456"}, headers=await w.h("buyer_karim")
     )
@@ -445,12 +384,9 @@ async def s13_accusation_blocked(w: Walk):
         },
     )
     draft = helper["draft"]
-    assert draft["label_words_found"], draft  # "Arnaque": replace it by facts
+    assert draft["label_words_found"], draft
     assert draft["title"] and draft["text"] and draft["timeline"] is not None
     assert draft["type_suggestion"] and draft["required_evidence"], draft
-
-
-# ---------- 14-17. AI ----------
 
 
 async def s14_fast_track(w: Walk):
@@ -462,7 +398,6 @@ async def s14_fast_track(w: Walk):
     detail = await w.get(f"/moderation/claims/{claim_id}", "moderator")
     assert detail["suggested_target_confirmed"] is True
     assert detail["ai_checks"]["decision"] == "fast_tracked", detail["ai_checks"]
-    # the label word claim of Electro would never be fast-tracked
     label = next(
         q["claim"]["id"]
         for q in await w.get("/moderation/claims", "moderator")
@@ -471,7 +406,6 @@ async def s14_fast_track(w: Walk):
     checks = await w.post(f"/moderation/claims/{label}/ai-checks", "moderator")
     facts_only = next(c for c in checks["checks"] if c["code"] == "facts_only_wording")
     assert facts_only["passed"] is False and checks["decision"] != "fast_tracked", checks
-    # the moderator confirms: now a reviewed claim, counted
     await w.post(
         f"/moderation/claims/{claim_id}/final-review", "moderator", json={"decision": "confirm"}
     )
@@ -498,7 +432,6 @@ async def s15_ai_learns(w: Walk):
     assert await w.get("/ai/admin/router", "admin")
     preds = await w.get("/ai/admin/predictions", "admin")
     assert preds
-    # teach it more, retrain: a new version
     model = await w.get("/ai/admin/models/claim_type", "admin")
     label = model["labels"][0]["code"]
     await w.post(
@@ -544,12 +477,8 @@ async def s17_watcher(w: Walk):
     )
     assert r is not None
     assert (await w.get("/ai/admin/watcher", "admin"))["items"] == []
-    # staff only
     r = await w.api.get(f"{API}/ai/admin/watcher", headers=await w.h("buyer_amira"))
     assert r.status_code in (401, 403)
-
-
-# ---------- 18-19. a new store, public disputes ----------
 
 
 async def s18_new_store(w: Walk):
@@ -563,7 +492,6 @@ async def s18_new_store(w: Walk):
 
 
 async def s10_ownership(w: Walk):
-    """The moderator approves newshop's screenshot; newshop_owner is told and /setup unlocks."""
     queue = await w.get("/moderation/ownership", "moderator")
     items = queue["items"] if isinstance(queue, dict) else queue
     assert len(items) == 1, items
@@ -586,18 +514,13 @@ async def s19_public_disputes(w: Walk):
     assert "name" not in mode["claimant"] or not mode["claimant"]["name"], mode["claimant"]
     assert str(mode).lower().count("acheteur") >= 0
     assert mode["status"] == "disputed" or mode["status"], mode["status"]
-    # the others: other state badge
     for key, state in (("unverified", "unverified"), ("fast_tracked", "final_review")):
         d = await w.get(f"/public/disputes/{w.case[key]}")
         assert d["public_state"] == state
-    # as mode_owner (the reported store): the same link gives the originals
     assert mode["viewer_role"] == "guest" and mode["claim_id"] is None
     owner = await w.get(f"/public/disputes/{w.case['c4']}", "mode_owner")
     assert owner["viewer_role"] == "store" and owner["claim_id"], owner["viewer_role"]
-    await w.get(f"/claims/{owner['claim_id']}", "mode_owner")  # "Originaux": the original thread
-
-
-# ---------- 20-24. the home, Vérifier, Mes litiges, claim window, a post ----------
+    await w.get(f"/claims/{owner['claim_id']}", "mode_owner")
 
 
 async def s20_home(w: Walk):
@@ -614,9 +537,8 @@ async def s20_home(w: Walk):
     assert "items" in news
     tours = await w.get("/me/tours", "buyer_amira")
     assert isinstance(tours["seen"], list)
-    await w.call("PUT", "/me/tours/home-welcome", "buyer_amira")  # "Compris" hides it for good
+    await w.call("PUT", "/me/tours/home-welcome", "buyer_amira")
     assert "home-welcome" in (await w.get("/me/tours", "buyer_amira"))["seen"]
-    # "Pas intéressé" on a card and its "Annuler"
     case = w.case["c1"]
     await w.call(
         "POST", f"/public/disputes/{case}/not-interested", "buyer_amira", status=(200, 204)
@@ -626,7 +548,6 @@ async def s20_home(w: Walk):
     await w.call(
         "DELETE", f"/public/disputes/{case}/not-interested", "buyer_amira", status=(200, 204)
     )
-    # communities: proposals, an animateur's week
     comm = await w.get("/communities")
     week = await w.get(f"/communities/{comm[0]['slug']}/week")
     assert week is not None
@@ -645,7 +566,6 @@ async def s21_verify(w: Walk):
     montres = await w.store(MONTRES)
     row = montres["reports"][0]
     assert row["state"] in ("final_review", "verified") and row["month"], row
-    # as Amira: check Chic, follow it, "Vos vérifications récentes"
     await w.store(CHIC, "buyer_amira")
     chic_id = w.chic_profile
     await w.call("PUT", f"/stores/{chic_id}/follow", "buyer_amira", status=(200, 204))
@@ -679,7 +599,6 @@ async def s23_claim_window(w: Walk):
     assert preview is not None
     drafts = await w.get("/me/claim-drafts", "buyer_amira")
     assert drafts is not None
-    # "Envoyer" stays off until a photo: the API says so
     pdf = b"%PDF-1.4 demo"
     ticket = await w.post(
         "/evidence/uploads",
@@ -705,9 +624,6 @@ async def s24_post_page(w: Walk):
     assert tr is not None
 
 
-# ---------- 25-30. the Marché and orders ----------
-
-
 async def s25_market(w: Walk):
     base = await w.get("/market/products", limit=60)
     names = {c["name"]: c for c in base["items"]}
@@ -728,14 +644,13 @@ async def s25_market(w: Walk):
         or robe["price_drop"]["to"] == "89.000"
     )
     found = await w.get("/market/search", q="kattan")
-    assert "lin" in str(found["understood"]).lower(), found["understood"]  # #lin
+    assert "lin" in str(found["understood"]).lower(), found["understood"]
     assert found["products"]["items"], found
     page = await w.get(f"/market/products/{robe['id']}", governorate="sfax")
     assert page["hashtags"] and page["delivery"]["total"], list(page)
     veste = names["Veste en jean, coupe large"]
     thread = await w.get(f"/market/products/{veste['id']}/comments")
     assert thread["items"][0]["replies"][0]["warning"] == "pay_first"
-    # "Me prévenir quand il revient" on the sold-out basket
     panier = names["Panier en osier, petit modèle"]
     r = await w.call(
         "PUT", f"/market/products/{panier['id']}/alert", "buyer_amira", status=(200, 201, 204)
@@ -746,7 +661,7 @@ async def s25_market(w: Walk):
 async def s28_order_on_market(w: Walk):
     basket = await w.get("/me/basket", "buyer_amira")
     stores = {g["store"]["name"] for g in basket["groups"]} if "groups" in basket else set()
-    assert len(stores) == 2, basket  # the lines are grouped by store
+    assert len(stores) == 2, basket
     summary = await w.get("/me/orders/summary", "buyer_amira")
     assert summary is not None
 
@@ -779,9 +694,6 @@ async def s30_stores_side(w: Walk):
     assert shown["value"].startswith("+216")
     packing = await w.get("/me/store/orders/packing", "chic_owner")
     assert "parcels" in packing
-
-
-# ---------- 31-33. messages and tickets ----------
 
 
 async def s31_messages(w: Walk):
@@ -838,9 +750,6 @@ async def s33_tickets(w: Walk):
     assert created
 
 
-# ---------- 34-39. store page, profile, settings, saved ----------
-
-
 async def s34_store_page(w: Walk):
     anon = await w.get("/public/stores/chic-store")
     assert anon["verification"]["kind"] == "social" and anon["facts"]["record_number"]
@@ -862,7 +771,7 @@ async def s35_profile(w: Walk):
         json={"bio": "Écrivez-moi au 22 123 456"},
         headers=await w.h("buyer_amira"),
     )
-    assert r.status_code == 422, r.text  # a number in the bio is refused
+    assert r.status_code == 422, r.text
     youssef = await w.get("/public/profiles/youssef", "buyer_amira")
     assert youssef["record"] is None
     rec = await w.get("/me/record", "buyer_amira")
@@ -932,9 +841,6 @@ async def s39_store_settings(w: Walk):
     assert r.status_code == 200, r.text
 
 
-# ---------- 40-50. "Ma boutique" (Chic Store) ----------
-
-
 async def s40_today(w: Walk):
     today = await w.get("/me/store/today", "chic_owner")
     groups = {g["key"]: g["tasks"] for g in today["groups"]}
@@ -943,21 +849,18 @@ async def s40_today(w: Walk):
     for t in tasks:
         by_kind.setdefault(t["kind"], []).append(t)
     assert set(today["tiles"]) == {"to_confirm", "to_ship", "to_answer", "questions"}
-    # the order that cancels itself tonight
     cancel = [t for t in groups.get("tonight", []) if t["kind"] == "order_to_confirm"]
     assert cancel and cancel[0]["deadline"], groups.keys()
-    # Karim's order to Gabès with its "Appeler" reminder
     [call] = by_kind["call_before"]
     assert call["order"]["governorate"]["code"] == "gabes"
     assert call["order"]["buyer_nickname"] == "karim"
-    assert len(by_kind["order_finished"]) == 1  # "tout s'est bien passé ?"
-    [dispute] = by_kind["dispute_to_answer"]  # Mehdi's dispute
+    assert len(by_kind["order_finished"]) == 1
+    [dispute] = by_kind["dispute_to_answer"]
     assert dispute["claim"]["case_number"] and dispute["deadline"]
     [question] = by_kind["question"]
     assert question["question"]["product"]["name"].startswith("Robe lin")
     assert len(by_kind["review_to_answer"]) >= 3
     assert len(by_kind["low_stock"]) >= 1
-    # Ctrl K: "robe" or an order's reference
     found = await w.get("/me/store/search", "chic_owner", q="robe")
     assert len(found["products"]) >= 2, found
     ref = call["order"]["reference"]
@@ -969,7 +872,6 @@ async def s40_today(w: Walk):
     assert glance["reply_hours"] == 1.85 and len(glance["week"]) == 7
     counts = await w.get("/me/store/tab-counts", "chic_owner")
     assert counts["store"]["name"] == "Chic Store" and counts["today"] == len(tasks), counts
-    # no buyer phone or address anywhere in the queue
     assert "+216" not in str(today) and "Khezama" not in str(today)
 
 
@@ -981,11 +883,11 @@ async def s41_delivery(w: Walk):
     zones = await w.get("/me/store/delivery", "chic_owner")
     assert zones
     first = cash["orders"][0]
-    await w.post(f"/me/store/orders/{first['order_id']}/remitted", "chic_owner")  # "Payé"
+    await w.post(f"/me/store/orders/{first['order_id']}/remitted", "chic_owner")
     waiting_back = [r for r in board["returns"] if r["came_back"] is False]
     not_back = waiting_back[0]
     back = await w.post(f"/me/store/orders/{not_back['order_id']}/came-back", "chic_owner")
-    assert back  # "Le colis est revenu"
+    assert back
     after = (await w.get("/me/store/delivery/board", "chic_owner"))["returns"]
     assert len([r for r in after if r["came_back"] is False]) == len(waiting_back) - 1, after
 
@@ -1002,7 +904,6 @@ async def s42_reputation_and_rules(w: Walk):
         json={"text": "Merci pour votre avis, bonne journée."},
     )
     assert reply["store_reply"]
-    # the rule: confirm at once when in stock, then order as a buyer
     rules = await w.get("/me/store/rules", "chic_owner")
     assert rules["auto_confirm_in_stock"] is False
     await w.call("PUT", "/me/store/rules", "chic_owner", json={"auto_confirm_in_stock": True})
@@ -1058,13 +959,13 @@ async def s43_analysis(w: Walk):
     assert govs["tataouine"]["under_five"] and govs["tataouine"]["people"] is None
     assert aud["actions"] and aud["places"]
     text = str(a).lower() + str(aud).lower()
-    assert "phone" not in text and "nickname" not in text  # never who
+    assert "phone" not in text and "nickname" not in text
 
 
 async def s44_market_tab(w: Walk):
     m = await w.get("/me/store/market", "chic_owner")
     robe = next(p for p in m["prices"] if p["name"] == "Robe lin beige, coupe droite")
-    assert robe["position"] == "above" and robe["median"] == "82.000"  # 89 against 82: 7 % above
+    assert robe["position"] == "above" and robe["median"] == "82.000"
     assert (
         robe["close"][0]["store"]["name"] == "Mode Sfax" and robe["close"][0]["price"] == "82.000"
     )
@@ -1099,9 +1000,8 @@ async def s45_stock(w: Walk):
 async def s46_guided_tour(w: Walk):
     await w.call("PUT", "/me/tours/dashboard", "chic_owner")
     assert "dashboard" in (await w.get("/me/tours", "chic_owner"))["seen"]
-    await w.call("DELETE", "/me/tours/dashboard", "chic_owner")  # "Visite guidée": replay it
+    await w.call("DELETE", "/me/tours/dashboard", "chic_owner")
     assert "dashboard" not in (await w.get("/me/tours", "chic_owner"))["seen"]
-    # one step per tab: every tab has an endpoint that answers
     for path in (
         "/me/store/today",
         "/me/store/orders/board",
@@ -1132,13 +1032,11 @@ async def s47_board(w: Walk):
     gab = await w.get("/me/store/orders/board", "chic_owner", governorate="gabes")
     gitems = [i for c in gab["columns"] for i in c["items"]]
     assert gitems and all((i["governorate"] or {}).get("code") == "gabes" for i in gitems)
-    # the bulk bar: two cards ticked (a Marché order and an order-book one)
     market_new = [i for i in cols["to_confirm"]["items"] if not i["channel"]]
     book_new = [i for i in cols["to_confirm"]["items"] if i["channel"]]
-    ids = [market_new[0]["id"], book_new[0]["id"]]  # Youssef's order and the Facebook one
+    ids = [market_new[0]["id"], book_new[0]["id"]]
     bulk = await w.post("/me/store/orders/confirm", "chic_owner", json={"ids": ids})
     assert [s["code"] for s in bulk["skipped"]] == ["not_a_market_order"], bulk
-    # "Mode préparation": a parcel photo before the shipment, then "Créer l'expédition"
     after = await w.get("/me/store/orders/board", "chic_owner")
     prep = {c["key"]: c for c in after["columns"]}["to_prepare"]["items"]
     parcel = next(i for i in prep if not i["parcel_photo"])
@@ -1158,7 +1056,6 @@ async def s47_board(w: Walk):
         json={"tracking_number": "CE778899", "carrier_code": "colisexpress"},
     )
     assert shipped["status"] == "shipped"
-    # "+ Commande hors Marché": Facebook, a number, "Vérifier" (the buyer report, logged), WhatsApp
     created = await w.post(
         "/orders",
         "chic_owner",
@@ -1175,7 +1072,7 @@ async def s47_board(w: Walk):
     assert created["buyer_check"]["buyer_report"] is not None
     wa = await w.get(f"/orders/{created['order']['id']}/whatsapp", "chic_owner")
     assert wa["link"].startswith("https://wa.me/") and wa["message"]
-    views = await w.get("/me/record/views", "buyer_salma", limit=50)  # she sees who looked
+    views = await w.get("/me/record/views", "buyer_salma", limit=50)
     assert any(
         i["why"] == "buyer_report" and i["store"]["name"] == "Chic Store" for i in views["items"]
     )
@@ -1187,10 +1084,10 @@ async def s48_category(w: Walk):
     assert rows["reply_time"]["better"] is True and rows["delivery_days"]["better"] is True
     assert rows["as_pictured"]["better"] is False and rows["as_pictured"]["mine"] == 50.0
     assert all(r["median"] is not None and not r["under_five"] for r in rows.values())
-    assert "Boutique Nour" not in str(bench) and "Dar Yasmine" not in str(bench)  # nobody named
+    assert "Boutique Nour" not in str(bench) and "Dar Yasmine" not in str(bench)
     glance = await w.get("/me/store/today/glance", "chic_owner")
-    assert round(glance["reply_hours"] * 60) == rows["reply_time"]["mine"]  # the tile's time
-    assert rows["reply_time"]["median"] is not None  # the Marché's median for the tile
+    assert round(glance["reply_hours"] * 60) == rows["reply_time"]["mine"]
+    assert rows["reply_time"]["median"] is not None
 
 
 async def s49_product_in_community(w: Walk):
@@ -1210,9 +1107,7 @@ async def s49_product_in_community(w: Walk):
             "body": "",
         }
 
-    post = await w.post(
-        "/posts", "chic_owner", status=201, json=body("big")
-    )  # the seed leaves the day's share free
+    post = await w.post("/posts", "chic_owner", status=201, json=body("big"))
     assert post["kind"] == "shared_product" and post["shared_product"]["shape"] == "big", post
     card = post["shared_product"]["card"]
     assert card["name"] == chemise["name"] and card["price"], card
@@ -1224,7 +1119,6 @@ async def s49_product_in_community(w: Walk):
 
 
 async def s50_buyers_side(w: Walk):
-    # "Photo" search: a picture finds the products with that photo (the demo products have none)
     data = make_image(seed=5)
     ticket = await w.post(
         "/media/uploads",
@@ -1240,26 +1134,20 @@ async def s50_buyers_side(w: Walk):
         "/market/search/photo", "buyer_amira", json={"media_id": ticket["media"]["id"]}
     )
     assert isinstance(found["items"], list)
-    # "Suivies": only the stores she follows
     followed = await w.get("/market/products", "buyer_amira", sort="followed", limit=60)
     shops = {c["store"]["name"] for c in followed["items"]}
     assert shops and "Chic Store" in shops and len(shops) < 8, shops
     side = await w.get("/me/market/side", "buyer_amira")
     assert side["questions"] and side["recent"], list(side)
-    # an order's "La boutique" card: three facts
     rows = (await w.get("/me/conversations", "buyer_amira", filter="orders"))["items"]
     order_conv = next(r for r in rows if r["other"]["name"] == "Chic Store")
     head = (await w.get(f"/me/conversations/{order_conv['id']}", "buyer_amira"))["conversation"]
     facts = head["store_facts"]
     assert facts["verification_kind"] == "social" and facts["reply_hours"] is not None, facts
     assert facts["orders_finished"] >= 1, facts
-    # Mes litiges > "Suivis"
     sui = await w.get("/me/followed-disputes", "buyer_amira")
     followed_rows = sui["items"] if isinstance(sui, dict) else sui
     assert followed_rows, sui
-
-
-# ---------- 5. the live claim flow (changes the queue: runs last) ----------
 
 
 async def s05_claim_to_moderation(w: Walk):
@@ -1286,7 +1174,6 @@ async def s05_claim_to_moderation(w: Walk):
     assert opened["claim"]["id"] == claim["id"]
     seen = await w.get(f"/moderation/evidence/{ev[0]}", "moderator")
     assert seen
-    # approving needs the reported number to be confirmed in the evidence
     r = await w.api.post(
         f"{API}/moderation/claims/{claim['id']}/approve", json={}, headers=await w.h("moderator")
     )
@@ -1295,7 +1182,6 @@ async def s05_claim_to_moderation(w: Walk):
         f"/moderation/claims/{claim['id']}/approve", "moderator", json={"target_confirmed": True}
     )
     assert done, done
-    # the waiting Electro claim is approvable too
     electro = w.cheat("Step 5: claim waiting in the moderation queue")
     ok = await w.post(
         f"/moderation/claims/{electro}/approve", "moderator", json={"target_confirmed": True}
@@ -1337,7 +1223,6 @@ SCENARIOS = [
     s37_saved,
     s38_privacy,
     s39_store_settings,
-    # "Ma boutique": reads first, then what changes the board
     s40_today,
     s43_analysis,
     s44_market_tab,
@@ -1350,7 +1235,6 @@ SCENARIOS = [
     s42_reputation_and_rules,
     s49_product_in_community,
     s50_buyers_side,
-    # what changes orders, queues and states of the seed: last
     s14_fast_track,
     s04_store_checks_buyer,
     s07b_unanswered_is_not_final,
@@ -1365,7 +1249,6 @@ async def test_demo_walkthrough(api, signup, session, redis, test_bucket):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
     await seeder.run(admin_phones=[ADMIN_PHONE])
     await session.commit()
-    # the sign-in limits are not what this test is about
     session.add(Setting(key="otp_per_phone_10min", value=100))
     session.add(Setting(key="otp_per_ip_hour", value=1000))
     await session.commit()

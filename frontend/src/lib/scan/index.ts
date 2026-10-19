@@ -1,7 +1,3 @@
-/**
- * Scan input detection, shared by the hero (paste box) and the scan console.
- * `import { detect, formatPhoneInput, type ScanMode } from "@/lib/scan"`.
- */
 export {
   detect,
   formatPhoneInput,

@@ -1,13 +1,3 @@
-// SYNCED FROM frontend/src/features/dispute/adapters.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/**
- * API shapes → the page's model (`types.ts`). Pure: the screen gives the words it needs
- * (`Labels`) and the proofs' links, so these are tested without a server.
- *
- * - `fromClaim`: the parties' thread (`GET /claims/{id}`): originals, turns, what the reader may do;
- * - `fromPublic`: the public thread (`GET /public/disputes/{case}`): masked text, masked proofs;
- * - `toSegments`: a public text and its masks → text and "•••" spans.
- */
 import { toSegments } from "@/lib/masked-text";
 import { scanReportHref, storeHref } from "@/lib/routes";
 
@@ -33,7 +23,6 @@ import type {
   Viewer,
 } from "./types";
 
-/** Words the adapters need, from the messages (unknown codes fall back inside). */
 export interface Labels {
   kind: (code: string) => string;
   type: (code: string) => string;
@@ -43,8 +32,6 @@ export { toSegments };
 
 const plain = (text: string): Segment[] => (text ? [{ kind: "text", text }] : []);
 
-/** The status words of both shapes → the page's status. */
-/** A proof's file from its type: a picture is drawn, anything else opens as a file. */
 export function fileOf(mime: string | null | undefined): ProofFile {
   if (!mime || mime.startsWith("image/")) return "image";
   return mime.startsWith("video/") ? "video" : "document";
@@ -79,7 +66,6 @@ const ENTRY_KIND: Record<string, EntryKind> = {
   review: "addition",
 };
 
-/** Insert a "TOUR n" line before the first entry of each turn (turn 0 = the claim's own). */
 function withTurnRules(entries: Entry[]): Block[] {
   const out: Block[] = [];
   let current = 0;
@@ -93,7 +79,6 @@ function withTurnRules(entries: Entry[]): Block[] {
   return out;
 }
 
-/** Put a proposal on the thread where it happened (before the first later entry). */
 function placeProposal(blocks: Block[], proposal: Proposal | null): Block[] {
   if (!proposal) return blocks;
   const i = blocks.findIndex((b) => b.type === "entry" && b.entry.at > proposal.at);
@@ -101,7 +86,6 @@ function placeProposal(blocks: Block[], proposal: Proposal | null): Block[] {
   return i < 0 ? [...blocks, block] : [...blocks.slice(0, i), block, ...blocks.slice(i)];
 }
 
-/** The small lines before the turns: filed, published, verified, a moderator's request. */
 function systemLines(lines: (SystemLine | null)[]): Block[] {
   return lines.filter((l): l is SystemLine => l !== null).map((line) => ({ type: "system", line }));
 }
@@ -113,19 +97,16 @@ function publishedLine(state: PublicState, at: string | null): SystemLine | null
   return null;
 }
 
-/** The store let its first answer's deadline pass (it may still answer: the dispute reopens). */
 function passedLine(status: string, deadline: string | null): SystemLine | null {
   return status === "unanswered"
     ? { id: "passed", at: deadline, key: "deadlinePassed", tone: "warn" }
     : null;
 }
 
-/** The drawing's order: the claim, then its checks (VÉRIFICATION), then the turns. */
 function assemble(entries: Entry[], proposal: Proposal | null, lines: (SystemLine | null)[]) {
   const thread = placeProposal(withTurnRules(entries), proposal);
   const cut = thread.findIndex((b) => !(b.type === "entry" && b.entry.turn === 0));
   const opening = cut < 0 ? thread : thread.slice(0, cut);
-  // The claim itself says when it was filed: the line is for a claim not shown.
   const shown = opening.length ? lines.filter((l) => l?.key !== "filed") : lines;
   const rule: Block = { type: "rule", label: "check" };
   return [...opening, rule, ...systemLines(shown), ...(cut < 0 ? [] : thread.slice(cut))];
@@ -143,7 +124,6 @@ function counts(blocks: Block[]) {
   return { entries, proofs };
 }
 
-/** A page link as written under a name: no scheme, no "www.", no trailing slash. */
 function linkText(url: string): string {
   return url
     .replace(/^https?:\/\//, "")
@@ -151,7 +131,6 @@ function linkText(url: string): string {
     .replace(/\/$/, "");
 }
 
-/** The public view's reported store or company. */
 export function targetOf(respondent: PublicThread["respondent"]): Target {
   return {
     kind: respondent.kind,
@@ -165,16 +144,11 @@ export function targetOf(respondent: PublicThread["respondent"]): Target {
   };
 }
 
-/**
- * The parties' thread. `proofUrls`: evidence id → a short-lived link (only files the reader may
- * open); `target`: the reported store or company, when known.
- */
 export function fromClaim(
   detail: ClaimDetail,
   ctx: {
     labels: Labels;
     proofUrls: Record<string, string>;
-    /** From the public thread, when there is one: the store's link, the order, the year. */
     target: Target | null;
     order?: OrderFacts | null;
     claimantSince?: number | null;
@@ -186,8 +160,6 @@ export function fromClaim(
       : detail.viewer_role === "respondent"
         ? "store"
         : "public";
-  // A store reports: a delivery report filed as a store, or a store's claim about a buyer
-  // (`seller_to_buyer`: the server sends `reporter_role` for delivery reports only).
   const storeReports = detail.reporter_role === "store" || detail.direction === "seller_to_buyer";
   const sideOfRole = (role: string): Side =>
     (role === "claimant") !== storeReports ? "buyer" : "seller";
@@ -252,8 +224,6 @@ export function fromClaim(
 
   const status = statusOf(detail.status, asked !== null);
   const t = detail.turn;
-  // A closed turn the reader may still write in is a late answer: the deadline passed, the
-  // claim stands unanswered, and an answer with proofs reopens it (the server says so).
   const turn: Turn | null =
     t.state === "closed" && !(t.can_write && t.late_reply)
       ? null
@@ -294,7 +264,6 @@ export function fromClaim(
       : ctx.target,
     order: ctx.order ?? null,
     claimantSince: ctx.claimantSince ?? null,
-    // the parties read the storyline as written (the server sends none while it is hidden)
     timeline: hidden
       ? []
       : (detail.timeline ?? []).map((e) => ({ at: e.at, text: plain(e.event), withheld: false })),
@@ -316,13 +285,11 @@ function endingOf(detail: ClaimDetail, status: StatusKey, viewer: Viewer): Endin
     reason: status === "decided" ? detail.outcome_reason : null,
     at: detail.outcome_set_at,
     appealUntil: until,
-    // The window is the server's; the page only hides the button once it has passed.
     canAppeal: status === "decided" && party && until !== null && Date.parse(until) > Date.now(),
     appealed: detail.appealed ?? false,
   };
 }
 
-/** The public thread (masked). A party reading it keeps its role (Originaux / Vue publique). */
 export function fromPublic(
   thread: PublicThread,
   ctx: { labels: Labels; proofUrl: (n: number) => string },
@@ -351,7 +318,6 @@ export function fromPublic(
           src: shown ? (file?.url ?? ctx.proofUrl(n)) : null,
           awaitingMask: file?.status === "awaiting_masking",
           masked: shown,
-          // the public sees masked copies of pictures only
           file: "image",
           afterReview: false,
         };
@@ -416,14 +382,12 @@ export function fromPublic(
         }
       : null,
     claimantSince: thread.claimant.member_since,
-    // the storyline as the public reads it: masked, a step with a label word withheld
     timeline: (thread.timeline ?? []).map((e) => ({
       at: e.at,
       text: toSegments(e.text),
       withheld: e.text.withheld || !e.text.text,
     })),
     blocks,
-    // The server says whose turn it is and until when; the public never writes.
     turn: thread.turn_holder
       ? {
           awaited: side(thread.turn_holder),
@@ -453,7 +417,6 @@ export function fromPublic(
 
 const segText = (s: Segment) => (s.kind === "text" ? s.text : "•••");
 
-/** A row of the store's other public disputes (Outside reader). */
 export function otherOf(card: PublicCard): {
   caseNumber: string;
   title: string;

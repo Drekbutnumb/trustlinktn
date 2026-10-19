@@ -12,11 +12,9 @@ import { isTypingTarget, shortId } from "../data";
 
 export type LoadStatus = "loading" | "ready" | "error";
 
-// "Actualiser" (the toolbar, R): every read of the section asks again, its answer stays on screen.
 let refreshRound = 0;
 const refreshListeners = new Set<() => void>();
 
-/** Ask every read of the page again (the toolbar's "Actualiser"). */
 export function refreshAll(): void {
   refreshRound += 1;
   refreshListeners.forEach((l) => l());
@@ -27,7 +25,6 @@ function onRefresh(listener: () => void): () => void {
   return () => refreshListeners.delete(listener);
 }
 
-/** Run `run` when the page is refreshed (reads that do not go through useLoad). */
 export function useOnRefresh(run: () => void): void {
   const ref = useRef(run);
   useEffect(() => {
@@ -48,16 +45,10 @@ export interface Loaded<T> {
   data: T | null;
   status: LoadStatus;
   error: ApiError | null;
-  /** Ask again (after a decision); the old data stays on screen meanwhile. */
   reload: () => void;
-  /** Put the API's answer in place without asking again. */
   setData: (update: T | ((prev: T | null) => T)) => void;
 }
 
-/**
- * One API read with its state: loading, ready, error (the API's envelope). `key` changes = a new
- * read; `enabled` false = nothing asked (a moderator on an administrator's part).
- */
 export function useLoad<T>(
   fetcher: (signal: AbortSignal) => Promise<T>,
   key: string,
@@ -113,7 +104,6 @@ export function useLoad<T>(
   };
 }
 
-/** The section's place in the address (`?part=&id=&list=…`), so a link opens the same thing. */
 export function useQueryState() {
   const params = useSearchParams();
   const router = useRouter();
@@ -134,11 +124,6 @@ export function useQueryState() {
   return { get, set };
 }
 
-/**
- * Single keys for a part (J, K, Enter, /, R…): never while typing in a field or while a dialog is
- * open, never with Ctrl / Alt / Cmd (those belong to the browser). The handlers may change on
- * every render.
- */
 export function useKeys(handlers: Readonly<Record<string, (() => void) | undefined>>) {
   const ref = useRef(handlers);
   useEffect(() => {
@@ -160,7 +145,6 @@ export function useKeys(handlers: Readonly<Record<string, (() => void) | undefin
   }, []);
 }
 
-/** "Now", refreshed every 30 s, for the ages of a list (never read during render twice). */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -170,7 +154,6 @@ export function useNow(): number {
   return now;
 }
 
-// The names of the people in the log, asked once per account for the whole page.
 type Who = { name: string | null; role: string };
 const names = new Map<string, Promise<Who | null>>();
 
@@ -186,10 +169,6 @@ function nameOf(id: string): Promise<Who | null> {
   return p;
 }
 
-/**
- * The names of some accounts (staff mostly), id -> name; an account without a public name reads
- * as its role and the start of its id ("Administrateur 01a116f3"). Missing while they load.
- */
 export function useAccountNames(
   ids: readonly (string | null | undefined)[],
 ): Record<string, string> {

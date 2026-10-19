@@ -25,15 +25,8 @@ import { ProductsPart } from "./ProductsPart";
 import { ReportsPart, type OpenCounts } from "./ReportsPart";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 
-/** A wide screen shows the list and the case side by side; a phone shows one, then the other. */
 const WIDE = "(min-width: 1024px)";
 
-/**
- * Moderation › Marché (no drawing: built like "Ma boutique" and Messages so it belongs): two parts,
- * the reports on products and comments under a product, and the products of a sensitive category
- * waiting for a first look. The URL keeps the part, the filters and the opened case
- * (`?part=products&id=…`, `?t=pcomment&id=…`), so a link opens the same case.
- */
 export function MarketModScreen() {
   const t = useTranslations("modMarket");
   const params = useSearchParams();
@@ -51,7 +44,6 @@ export function MarketModScreen() {
   const [listRound, setListRound] = useState(0);
   const [help, setHelp] = useState(false);
   const { me } = useMe();
-  // asked once the frame knows a moderator is signed in (never before the session is back)
   const summary = useSummary(summaryRound, isStaff(me?.role));
 
   const setQuery = useCallback(
@@ -152,11 +144,6 @@ export function MarketModScreen() {
   );
 }
 
-/**
- * What waits, for the part buttons and the type chips: the open reports (one page of the largest
- * size; `more` when there are others) and the products to check (with the queue's `total`). Asked
- * again after each decision and now and then while the tab is in view.
- */
 function useSummary(round: number, enabled: boolean) {
   const [open, setOpen] = useState<{ items: MarketReport[]; more: boolean } | null>(null);
   const [review, setReview] = useState<ReviewPage | null>(null);

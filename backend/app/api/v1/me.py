@@ -36,8 +36,6 @@ router = APIRouter(prefix="/api/v1/me", tags=["me"])
 
 
 class PreferencesOut(BaseModel):
-    # Feed "For you" learns from my follows, reactions, comments and reads; false = the
-    # same popular (hot) order as everyone.
     personalization: bool = True
 
 
@@ -49,22 +47,19 @@ class PreferencesIn(BaseModel):
 
 class MeOut(BaseModel):
     id: uuid.UUID
-    phone: str  # masked
+    phone: str
     role: str
-    status: str  # active | suspended (a suspended account can still reply and appeal)
+    status: str
     display_name: str | None
-    # Sign-up form fields (null for accounts made before it). Nickname is public; full
-    # name and email are private (only here, and for staff).
     nickname: str | None
     full_name: str | None
     email: str | None
     email_verified: bool
-    account_type: str | None  # buyer | store
+    account_type: str | None
     has_password: bool
     language: str
-    # What the app shows this person (menus, bell).
-    verified_store: bool  # store tools: order book, buyer checks, report a buyer
-    represented_carriers: list[str]  # delivery companies they answer claims for
+    verified_store: bool
+    represented_carriers: list[str]
     unread_notifications: int
     preferences: PreferencesOut
 
@@ -116,7 +111,6 @@ async def get_me(user: CurrentUserAllowSuspended, session: DbSession) -> MeOut:
 async def update_me(body: MeUpdateIn, user: CurrentUser, session: DbSession) -> MeOut:
     """Signed-in, active user. Changes the display name, language and/or preferences
     (merged: send only the ones to change); returns the updated account.
-
     The display name is shown publicly next to everything I write in communities, so it
     follows the community text rules: `422 phone_number_not_allowed` (a phone number,
     or 8+ digits) and `422 accusation_not_allowed` (a label word), with `field:
@@ -124,9 +118,9 @@ async def update_me(body: MeUpdateIn, user: CurrentUser, session: DbSession) -> 
     changes = body.model_dump(exclude_unset=True)
     prefs = changes.pop("preferences", None) or {}
     if changes.get("language", "") is None:
-        del changes["language"]  # null = unchanged (the column has no "none")
+        del changes["language"]
     if changes.get("display_name") is not None:
-        name = " ".join(changes["display_name"].split())  # no line breaks / runs of spaces
+        name = " ".join(changes["display_name"].split())
         words = [str(w) for w in await get_setting(session, "label_words")]
         raise_if_blocked(check_display_name(name, words), "display_name")
         changes["display_name"] = name or None
@@ -134,7 +128,7 @@ async def update_me(body: MeUpdateIn, user: CurrentUser, session: DbSession) -> 
         setattr(user, field, value)
     prefs = {k: v for k, v in prefs.items() if v is not None}
     if prefs:
-        user.preferences = {**(user.preferences or {}), **prefs}  # new dict: JSONB change
+        user.preferences = {**(user.preferences or {}), **prefs}
     await session.commit()
     return await _out(user, session)
 
@@ -148,18 +142,13 @@ class CountersOut(BaseModel):
         "same claims as `to_answer` of /me/claims/counts and the disputes of /me/todo (a late "
         "first answer still possible included)"
     )
-    # As a buyer: orders to confirm, or to mark received / not received.
     orders_to_act: int
     store_to_do: int | None = Field(
         description="store accounts only (null otherwise): 1 while not verified, then the tasks "
         "of its Aujourd'hui (GET /me/store/today, every group; the tasks put off until tomorrow "
         "left out)"
     )
-    # Conversations with something unread for me, on either side (the other side's messages after
-    # my last read).
     messages_unread: int | None
-    # Saved things (products, posts, followed disputes and stores, searches) that changed since I
-    # last looked: the badge of "Enregistrés".
     saved_unseen: int
 
 
@@ -181,17 +170,17 @@ async def get_my_counters(user: CurrentUserAllowSuspended, session: DbSession) -
 class MySanctionOut(BaseModel):
     """A restriction on my account. Never says who imposed it."""
 
-    id: uuid.UUID  # target_id of an appeal (POST /appeals, target_type "sanction")
-    kind: str  # filing_suspended | lookups_suspended | account_suspended
-    source: str  # staff (a moderator) | strikes (automatic, dismissed claims)
+    id: uuid.UUID
+    kind: str
+    source: str
     reason: str
     starts_at: datetime
-    ends_at: datetime | None  # null: until lifted
+    ends_at: datetime | None
     lifted_at: datetime | None
     active: bool
-    appealable: bool  # active and not appealed yet
-    appeal_id: uuid.UUID | None  # my appeal of it (GET /me/appeals)
-    appeal_status: str | None  # open | upheld | overturned
+    appealable: bool
+    appeal_id: uuid.UUID | None
+    appeal_status: str | None
 
     @classmethod
     def of(cls, x: OwnSanction) -> "MySanctionOut":
@@ -221,8 +210,6 @@ async def list_my_sanctions(
     return [MySanctionOut.of(x) for x in await SanctionService(session, redis).own(user.id)]
 
 
-# ---------- guided tours (HOME-7) ----------
-
 TourKey = Annotated[
     str,
     Path(
@@ -249,7 +236,6 @@ async def mark_my_tour_seen(
 ) -> ToursOut:
     """Signed in. The account has seen this tour. Idempotent. A new tour is a new key: no
     server change. Returns the keys seen.
-
     Errors: `422 invalid_input` (a key is lowercase letters, digits, dots and dashes, 1 to 48)."""
     await mark_tour_seen(session, user, key)
     await session.commit()
@@ -262,14 +248,10 @@ async def reset_my_tour(
 ) -> ToursOut:
     """Signed in. The tour counts as not seen again, so the app shows it next time ("replay
     the tour"). Idempotent. Returns the keys still seen.
-
     Errors: `422 invalid_input` (invalid key)."""
     await reset_tour(session, user, key)
     await session.commit()
     return ToursOut(seen=await seen_tours(session, user))
-
-
-# ---------- the guide "Premiers pas" (docs/contracts/guide.md) ----------
 
 
 class GuideOut(BaseModel):
@@ -341,7 +323,6 @@ async def update_my_guide(
     once), `later` ("Plus tard": back at the next sign-in), `dismiss` ("Ne plus afficher"),
     `finish`, `restart` (from "essentials" again, the chapters done emptied; the "Plus tard"
     count kept). The first action creates the row.
-
     Errors: `422 invalid_input` (an unknown action; a chapter key that is not 1 to 32 lowercase
     letters, a step key not 1 to 48 letters; `step` without its chapter and step; `chapter_done`
     without its chapter)."""

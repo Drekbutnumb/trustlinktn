@@ -1,25 +1,3 @@
-"""The store's Monday summary (`store.weekly_summary`, build map ACC-8).
-
-Every Monday at `store_weekly_summary_hour` (Tunis time) the owner of every open or paused store
-that kept `weekly_summary` on gets one notification about the week that just ended (Monday to
-Sunday, Tunis days). Numbers and ids only (the app words it, facts only):
-- `week_start`: the Monday of the week summarised, `YYYY-MM-DD`;
-- `orders` / `orders_before`: orders placed that week and the week before;
-- `returned`: parcels that came back that week (returned by the carrier, or refused at the door,
-  as the delivery board counts them), and `returned_top_governorate`: the governorate most of them
-  were sent to (a code; null when none came back);
-- `best_product_id`: the product most units were sold of (orders that came back, were declined or
-  cancelled do not count; null when nothing was sold);
-- `answer_hours_avg`: the average wait of a buyer's message before the store's next one, in
-  hours (null when no buyer wrote and was answered that week);
-- `cash_waiting`: what carriers still owe the store for delivered parcels paid at the door, three
-  decimals as text (not a count of the week: where it stands now).
-
-Sent only when one of orders, orders_before, returned or cash_waiting is above 0 (a store with
-nothing to say gets no message); once per store and week; through the store group `orders` of
-`preferences/data/notification_groups.json`, so the owner switches it where she switches the orders.
-"""
-
 import uuid
 from collections import defaultdict
 from datetime import datetime, time, timedelta
@@ -47,12 +25,11 @@ from app.services.store_board.common import BACK_STATUSES, cash_waiting_sql
 from app.services.store_page.common import code_name
 
 KIND = "store.weekly_summary"
-SUMMARISED = ("open", "paused")  # a closed store or one in preparation gets none
+SUMMARISED = ("open", "paused")
 THREE = Decimal("0.001")
 
 
 def week_before(now: datetime) -> tuple[datetime, datetime]:
-    """The last whole Monday-to-Sunday week before `now` (Tunis time): [start, end)."""
     today = now.astimezone(TUNIS).date()
     monday = today - timedelta(days=today.weekday())
     return (
@@ -64,7 +41,6 @@ def week_before(now: datetime) -> tuple[datetime, datetime]:
 async def numbers(
     session: AsyncSession, profile_ids: list[uuid.UUID], start: datetime, end: datetime
 ) -> dict[uuid.UUID, dict]:
-    """The summary's numbers of each store for the week [start, end) (zeros and nulls included)."""
     out: dict[uuid.UUID, dict] = {
         pid: {
             "orders": 0,
@@ -111,7 +87,7 @@ async def numbers(
         out[pid]["returned"] += n
         if governorate:
             places[pid][governorate] = n
-    for pid, counts in places.items():  # the most returns; a tie goes to the first code
+    for pid, counts in places.items():
         out[pid]["returned_top_governorate"] = min(counts, key=lambda c: (-counts[c], c))
 
     sold = await session.execute(
@@ -129,7 +105,7 @@ async def numbers(
     units: dict[uuid.UUID, dict[uuid.UUID, int]] = defaultdict(dict)
     for pid, product_id, n in sold:
         units[pid][product_id] = int(n)
-    for pid, counts in units.items():  # the most units; a tie goes to the smallest id
+    for pid, counts in units.items():
         out[pid]["best_product_id"] = str(min(counts, key=lambda p: (-counts[p], p)))
 
     rows = (
@@ -165,7 +141,7 @@ async def numbers(
 
     owed = await session.execute(
         select(Order.store_profile_id, func.sum(Order.total))
-        .where(Order.store_profile_id.in_(profile_ids), cash_waiting_sql())  # as the board says
+        .where(Order.store_profile_id.in_(profile_ids), cash_waiting_sql())
         .group_by(Order.store_profile_id)
     )
     for pid, total in owed:
@@ -176,8 +152,6 @@ async def numbers(
 async def run_weekly_summary(
     session: AsyncSession, *, now: datetime | None = None, force: bool = False
 ) -> int:
-    """Tells the owners their summary (no commit). Only on Monday at `store_weekly_summary_hour`
-    Tunis time unless `force`. Returns how many summaries were written."""
     local = (now or datetime.now(TUNIS)).astimezone(TUNIS)
     if not force and (
         local.weekday() != 0
@@ -200,7 +174,7 @@ async def run_weekly_summary(
         )
     ).all()
     stores: dict[uuid.UUID, uuid.UUID] = {}
-    for profile_id, user_id in owners:  # the newest period's owner, one per store
+    for profile_id, user_id in owners:
         stores.setdefault(profile_id, user_id)
     figures = await numbers(session, list(stores), *week_before(local))
     told = 0
@@ -237,7 +211,6 @@ async def run_weekly_summary(
 
 
 def next_summary_at(now: datetime, hour: int) -> datetime:
-    """The next Monday at `hour`, Tunis time (today when it is Monday before that hour)."""
     local = now.astimezone(TUNIS)
     monday = local.date() - timedelta(days=local.weekday())
     at = datetime.combine(monday, time(hour), tzinfo=TUNIS)
@@ -247,9 +220,6 @@ def next_summary_at(now: datetime, hour: int) -> datetime:
 async def preview(
     session: AsyncSession, user: User, now: datetime | None = None
 ) -> WeeklySummaryPreviewOut:
-    """'Ce que vous recevrez lundi à 9 h' (Réglages; holes 2026-10-16): the summary as the job
-    would write it now, with the numbers of the last whole week, and the names the page needs.
-    Reads only. `404 no_store`, `403 store_not_verified`."""
     ref = await require_my_verified_store(session, user)
     pid = ref.profile.id
     local = (now or datetime.now(TUNIS)).astimezone(TUNIS)

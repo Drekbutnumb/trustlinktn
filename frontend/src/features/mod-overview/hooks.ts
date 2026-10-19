@@ -7,17 +7,11 @@ import { type ApiError, toApiError } from "@/lib/api";
 import { LOADERS } from "./api";
 import { QUEUES, type QueueId, type QueueSummary, shortcutOf, type ShortcutAction } from "./data";
 
-/** One answer of the API: still loading, ready, or the error envelope. */
 export type Slot<T> =
   { state: "loading" } | { state: "ready"; data: T } | { state: "error"; error: ApiError };
 
 const LOADING = { state: "loading" } as const;
 
-/**
- * One call, again when `arg` or `round` changes (and only once `enabled`). A new `round` keeps the
- * last answer on screen until the new one lands (a refresh never blanks the page); a new `arg`
- * shows "loading".
- */
 export function useResource<A extends string | number | boolean, T>(
   load: (arg: A, signal: AbortSignal) => Promise<T>,
   arg: A,
@@ -43,7 +37,6 @@ export function useResource<A extends string | number | boolean, T>(
 
 export type QueueSlots = Partial<Record<QueueId, Slot<QueueSummary>>>;
 
-/** Every queue of `QUEUES`, each landing as soon as its own call answers. */
 export function useQueues(round: number, enabled: boolean): QueueSlots {
   const [slots, setSlots] = useState<QueueSlots>({});
   useEffect(() => {
@@ -65,7 +58,6 @@ export function useQueues(round: number, enabled: boolean): QueueSlots {
   return slots;
 }
 
-/** The summaries that answered (the others are loading or failed). */
 export function readySummaries(slots: QueueSlots): Partial<Record<QueueId, QueueSummary>> {
   const out: Partial<Record<QueueId, QueueSummary>> = {};
   for (const [id, slot] of Object.entries(slots) as [QueueId, Slot<QueueSummary>][]) {
@@ -74,7 +66,6 @@ export function readySummaries(slots: QueueSlots): Partial<Record<QueueId, Queue
   return out;
 }
 
-/** The time, again every `ms` (ages move while the page stays open). */
 export function useNow(ms: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -84,7 +75,6 @@ export function useNow(ms: number): number {
   return now;
 }
 
-/** True when typing in a field: the page's keys stay out of the way. */
 function typing(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el || !el.tagName) return false;
@@ -96,10 +86,6 @@ function typing(target: EventTarget | null): boolean {
   );
 }
 
-/**
- * The page's keys (`SHORTCUTS` in data.ts): the latest handler runs; nothing while typing, while a
- * dialog is open, or for Enter on a link or a button (it already does its own thing).
- */
 export function useShortcuts(handle: (action: ShortcutAction, e: KeyboardEvent) => void): void {
   const ref = useRef(handle);
   useEffect(() => {

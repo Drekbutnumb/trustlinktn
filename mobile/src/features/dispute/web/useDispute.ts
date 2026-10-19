@@ -1,5 +1,3 @@
-// SYNCED FROM frontend/src/features/dispute/useDispute.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -18,17 +16,12 @@ import {
 } from "./api";
 import { maskedCopyOpens } from "./rules";
 
-/** A claim's uuid (the parties' link) or a public case number (`TL-2026-0143`). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface DisputeData {
-  /** The parties' thread (originals), when the reader is a party. */
   claim: ClaimDetail | null;
-  /** The public thread, when the dispute is public. */
   pub: PublicThread | null;
-  /** The same store's (or company's) other public disputes. */
   others: PublicCard[];
-  /** Evidence id → a short-lived link to the original, or to its masked copy. */
   proofUrls: Record<string, string>;
 }
 
@@ -77,10 +70,6 @@ async function load(id: string, signedIn: boolean, signal: AbortSignal): Promise
   return { claim, pub, others, proofUrls };
 }
 
-/**
- * Loads one dispute once the session is known (a party reading the public link gets its role and
- * the originals), and reloads after each action.
- */
 export function useDispute(id: string): { state: DisputeState; reload: () => void } {
   const auth = useAuth();
   const [state, setState] = useState<DisputeState>({ status: "loading" });

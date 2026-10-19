@@ -29,10 +29,6 @@ import { ListBody, ListHead, ListSkeleton, QueueRow, SplitView, CaseSkeleton } f
 import { countBy, matchesQuery, nextAfter } from "../kit/logic";
 import { AgeTag, ErrorLine, FilterChips, SearchField } from "../kit/parts";
 
-/**
- * The store ownership proofs to decide: the list (oldest first, filters with counts, a search),
- * the opened case beside it, the decision with a written reason; then the next case opens.
- */
 export function OwnershipPart({ queue }: { queue: Loaded<OwnershipItem[]> }) {
   const t = useTranslations("modStores");
   const errorText = useErrorText();
@@ -60,7 +56,6 @@ export function OwnershipPart({ queue }: { queue: Loaded<OwnershipItem[]> }) {
   const openId = idParam ?? ids[0] ?? null;
   const open = items.find((i) => i.id === openId) ?? null;
   const approveBlocked = !!open && open.store_currently_verified;
-  // the values of the dialog's and the ready reasons' words
   const v = open
     ? {
         code: open.code,
@@ -210,7 +205,6 @@ export function OwnershipPart({ queue }: { queue: Loaded<OwnershipItem[]> }) {
   );
 }
 
-/** One verification in the list: the page, the code, how long it waits, what is special. */
 function Row({
   item: i,
   open,

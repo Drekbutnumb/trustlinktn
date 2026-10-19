@@ -1,14 +1,3 @@
-"""Models of the saved page's alerts and the store's extras (saved_alerts.py).
-
-Saved searches (the words and filters of a Marché search, with "new results" as an alert), "Prix
-à suivre" (the products of other stores a store saved) and "Chez vous" (how many people saved a
-store's own products this week). Names start with `MySavedSearch` / `StoreWatch` /
-`StoreSavesWeek` so they never clash with the saved items' models.
-
-Wording: facts only ("new results", a price and its history), never "a good deal". Private to the
-member; a store sees counts of saves, never who.
-"""
-
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -39,7 +28,6 @@ class MySavedSearchQueryIn(BaseModel):
     price_min: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=3)
     price_max: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=3)
     sort: SearchSort = "newest"
-    # The Marché's other filters, as on `GET /market/search` (kept only when given).
     condition: str | None = Field(default=None, max_length=32, description="a condition code")
     type: str | None = Field(default=None, max_length=32, description="a product type code")
     size: str | None = Field(default=None, max_length=32, description="a size code, in stock")

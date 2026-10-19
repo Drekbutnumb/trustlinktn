@@ -13,12 +13,6 @@ import { CompanyList } from "./CompanyList";
 import { CompanyView } from "./CompanyView";
 import { Eyebrow } from "./parts";
 
-/**
- * "Livraison" (header, phone tab bar, the role card "Voir les sociétés", the assistant; api map
- * 3.2): the delivery companies and their published facts, for everyone, no sign-in. No drawing of
- * its own: the landing's look (the title strip of "Comment on vérifie", glass cards).
- * `?company=<code>` opens one company. Companies only: individual delivery agents are never public.
- */
 export function DeliveryScreen() {
   const t = useTranslations("delivery");
   const code = companyParam(useSearchParams().get(COMPANY_PARAM));

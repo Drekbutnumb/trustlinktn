@@ -1,14 +1,3 @@
-"""Section 9c, part H: video evidence (metadata, still frames, face suggestions).
-
-The worker reads an uploaded video with OpenCV: duration / size / frame rate, `video_keyframes`
-still frames (first, evenly spaced, last) kept as private files next to the original, and the face
-detector's suggestions on each frame (a moderator confirms or rejects each; nothing is applied to
-the video). A video OpenCV cannot read keeps working as before and never fails the job.
-
-Hard rules under test: the frames and the faces are staff-only (the owner only sees the duration
-and the size), nothing is published or masked without a moderator, and a video is published as-is
-only when a moderator publishes it. Test videos are tiny coloured frames; people are invented."""
-
 import io
 import os
 
@@ -34,7 +23,6 @@ FRAMES, FPS, SIZE = 25, 10.0, (160, 120)
 
 
 def write_video(path, frames=FRAMES, fps=FPS, size=SIZE) -> bytes:
-    """Frame i is blue = i * 8 (so a still frame says which frame it is), green 60."""
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
     assert writer.isOpened()
     for i in range(frames):
@@ -62,7 +50,6 @@ def blue_of(jpeg: bytes) -> int:
 
 
 def one_face_per_frame(monkeypatch):
-    """The detector suggests one face on every frame (a real face is not drawn in tests)."""
     seen: list[tuple[int, int]] = []
 
     def fake(img):
@@ -71,9 +58,6 @@ def one_face_per_frame(monkeypatch):
 
     monkeypatch.setattr(imaging, "detect_faces", fake)
     return seen
-
-
-# ---------- reading a file (no database) ----------
 
 
 def test_duration_label():
@@ -94,14 +78,13 @@ def test_the_file_is_read_for_its_metadata_and_still_frames(tmp_path, video):
     assert (scan.frame_count, scan.fps, scan.duration_seconds) == (FRAMES, FPS, 2.5)
     assert (scan.width, scan.height, scan.truncated) == (*SIZE, False)
     frames = [k.frame for k in scan.keyframes]
-    # the first, the last and evenly spaced ones between
     assert len(frames) == 6 and frames[0] == 0 and frames[-1] == FRAMES - 1
     assert frames == sorted(set(frames)) and frames[1] == 5
     assert [k.index for k in scan.keyframes] == list(range(6))
     for kf in scan.keyframes:
         assert kf.time_seconds == round(kf.frame / FPS, 3)
         assert (kf.width, kf.height) == SIZE and kf.faces == []
-        assert abs(blue_of(kf.jpeg) - kf.frame * 8) < 20  # the frame it says it is
+        assert abs(blue_of(kf.jpeg) - kf.frame * 8) < 20
 
 
 def test_a_short_video_gives_fewer_frames_and_a_one_frame_video_gives_one(tmp_path):
@@ -118,8 +101,8 @@ def test_a_short_video_gives_fewer_frames_and_a_one_frame_video_gives_one(tmp_pa
 def test_large_frames_are_scaled_and_faces_are_in_the_stored_pixels(tmp_path, video, monkeypatch):
     seen = one_face_per_frame(monkeypatch)
     scan = video_evidence.scan_file(str(tmp_path / "clip.mp4"), 6, 80, 600.0, True)
-    assert (scan.width, scan.height) == SIZE  # the video's own size
-    assert {(k.width, k.height) for k in scan.keyframes} == {(80, 60)}  # the stored frames'
+    assert (scan.width, scan.height) == SIZE
+    assert {(k.width, k.height) for k in scan.keyframes} == {(80, 60)}
     assert set(seen) == {(80, 60)} and all(len(k.faces) == 1 for k in scan.keyframes)
     for kf in scan.keyframes:
         assert Image.open(io.BytesIO(kf.jpeg)).size == (80, 60)
@@ -142,7 +125,6 @@ def test_a_file_with_no_frame_count_is_counted_by_reading(tmp_path, video, monke
     assert len(scan.keyframes) == 6 and scan.keyframes[0].frame == 0
     assert scan.keyframes[-1].frame == FRAMES - 1
     assert abs(blue_of(scan.keyframes[2].jpeg) - scan.keyframes[2].frame * 8) < 20
-    # the scan stops after video_max_seconds_scanned: 1 s at 10 fps = the first 10 frames
     cut = video_evidence.scan_file(path, 6, 1280, 1.0, False)
     assert cut.frame_count == 10 and cut.truncated is True
     assert cut.keyframes[-1].frame == 9 and cut.duration_seconds == 1.0
@@ -165,15 +147,10 @@ def test_junk_header_values_count_as_unknown():
     props = video_evidence._props(Cap(float("nan")))
     assert (props["fps"], props["frame_count"], props["height"]) == (0.0, 0, 0)
     assert video_evidence._codec(0) is None and video_evidence._codec(877677894) == "FMP4"
-    # a header claiming a billion frames a second
     assert video_evidence._props(Cap(1e9))["fps"] == 0.0
 
 
-# ---------- the pipeline ----------
-
-
 async def filed(api, signup, video_bytes, mime="video/mp4"):
-    """A buyer's claim against SELLER with two screenshots and the video as the unboxing proof."""
     buyer, _ = await signup(BUYER)
     shots = [await uploaded(api, buyer, kind=k) for k in ("listing_screenshot", "chat_screenshot")]
     clip = await uploaded(api, buyer, data=video_bytes, kind="unboxing_video", mime=mime)
@@ -201,7 +178,6 @@ async def test_the_pipeline_keeps_the_facts_and_the_frames(
     api, signup, session, s3, test_bucket, video
 ):
     buyer, clip, claim_id, shots = await filed(api, signup, video)
-    # before the worker ran: nothing about the video yet
     assert (await evidence_in_thread(api, buyer, claim_id, clip))["video"] is None
     await process_all(session, s3, test_bucket, clip, *shots)
 
@@ -212,20 +188,16 @@ async def test_the_pipeline_keeps_the_facts_and_the_frames(
     assert (facts["duration_seconds"], facts["fps"], facts["frame_count"]) == (2.5, FPS, FRAMES)
     assert (facts["width"], facts["height"], facts["codec"]) == (*SIZE, "FMP4")
     assert facts["truncated"] is False and len(facts["keyframes"]) == 6
-    # private files next to the original: never the published copy, never below the original's key
     assert ev.redacted_key is None and ev.storage_key == f"evidence/{ev.id}"
     for kf in facts["keyframes"]:
         assert kf["key"] == f"frames/{ev.id}/{kf['index']}.jpg"
         stored = s3.get_object(Bucket=test_bucket, Key=kf["key"])["Body"].read()
         assert abs(blue_of(stored) - kf["frame"] * 8) < 20
         assert s3.head_object(Bucket=test_bucket, Key=kf["key"])["ContentType"] == "image/jpeg"
-    # the video has no image pixels: the blur editor's size and metadata stay empty
     assert (ev.width, ev.height, ev.phash) == (None, None, None)
-    # the file's own metadata: ffprobe's facts when the machine has it (never coordinates)
     assert ev.exif is None or (ev.exif["source"] == "ffprobe" and "has_gps" in ev.exif)
     assert await session.scalar(select(func.count()).where(Redaction.evidence_id == clip)) == 0
 
-    # the owner sees the duration and the size, no frame and no face
     mine = await evidence_in_thread(api, buyer, claim_id, clip)
     assert mine["video"] == {
         "duration_seconds": 2.5,
@@ -237,7 +209,6 @@ async def test_the_pipeline_keeps_the_facts_and_the_frames(
         "unreadable": False,
     }
     assert "keyframes" not in mine and "faces" not in str(mine)
-    # an image has no video facts
     assert (await evidence_in_thread(api, buyer, claim_id, shots[0]))["video"] is None
 
 
@@ -259,14 +230,11 @@ async def test_a_moderator_sees_the_frames_with_their_time(
     assert frames[0]["time_label"] == "0:00"
     assert all((k["width"], k["height"]) == SIZE and k["faces"] == [] for k in frames)
     assert all(f"frames/{clip}/{k['index']}.jpg" in k["url"] for k in frames)
-    # the audited link of the original is the same access: one audit row per review
     viewed = select(func.count()).where(AuditLog.action == "evidence.view_original")
     assert await session.scalar(viewed) == 1
-    # an image's review has no frames
     assert (await api.get(f"/api/v1/moderation/evidence/{shots[0]}", headers=mod)).json()[
         "keyframes"
     ] == []
-    # the owner can never read the review (staff only)
     assert (await api.get(f"/api/v1/moderation/evidence/{clip}", headers=buyer)).status_code == 403
 
 
@@ -286,7 +254,6 @@ async def test_faces_are_suggestions_a_moderator_decides(
     listed = (await api.get("/api/v1/moderation/evidence/to-review", headers=mod)).json()
     assert {t["evidence"]["id"]: t["suggested_boxes"] for t in listed}[str(clip)] == 6
 
-    # nothing is applied without a moderator: no box in the redactions, nothing published
     ev = await session.get(Evidence, clip)
     assert ev.redacted_key is None
     assert await session.scalar(select(func.count()).where(Redaction.evidence_id == clip)) == 0
@@ -310,7 +277,6 @@ async def test_faces_are_suggestions_a_moderator_decides(
     fields = (await session.get(Evidence, clip, populate_existing=True)).extracted_fields
     assert fields["video"]["keyframes"][0]["faces"][0]["reviewed_by"] is not None
 
-    # wrong ids and wrong people
     assert (
         await api.post(url.format(99, f0["id"]), json={"status": "confirmed"}, headers=mod)
     ).status_code == 404
@@ -324,11 +290,10 @@ async def test_faces_are_suggestions_a_moderator_decides(
     assert owner.status_code == 403
     image = f"/api/v1/moderation/evidence/{shots[0]}/keyframes/0/faces/{f0['id']}/decision"
     assert (await api.post(image, json={"status": "rejected"}, headers=mod)).status_code == 404
-    reported_mod = await make_staff(signup, session, phone=SELLER)  # owns the reported number
+    reported_mod = await make_staff(signup, session, phone=SELLER)
     r = await api.post(url.format(i0, f0["id"]), json={"status": "rejected"}, headers=reported_mod)
     assert r.status_code == 403 and r.json()["error"]["code"] == "conflict_of_interest"
 
-    # the video is published as-is by a moderator; the decisions do not change the file
     assert (await api.post(f"{base}/publish", headers=mod)).status_code == 200
     ev = await session.get(Evidence, clip, populate_existing=True)
     original = s3.get_object(Bucket=test_bucket, Key=ev.storage_key)["Body"].read()
@@ -352,7 +317,6 @@ async def test_reprocessing_keeps_what_a_moderator_decided(
     )
     assert r.status_code == 200
 
-    # the admin's "reprocess" puts the evidence back to pending and the job runs again
     ev = await session.get(Evidence, clip, populate_existing=True)
     ev.processing_status = "pending"
     await session.commit()
@@ -360,13 +324,13 @@ async def test_reprocessing_keeps_what_a_moderator_decided(
     await session.commit()
 
     second = (await api.get(f"/api/v1/moderation/evidence/{clip}", headers=mod)).json()
-    assert [len(k["faces"]) for k in second["keyframes"]] == [1] * 6  # no duplicates
-    assert second["keyframes"][2]["faces"][0]["id"] == kept["id"]  # the decided face stays
+    assert [len(k["faces"]) for k in second["keyframes"]] == [1] * 6
+    assert second["keyframes"][2]["faces"][0]["id"] == kept["id"]
     assert second["keyframes"][2]["faces"][0]["status"] == "confirmed"
     others = [k["faces"][0] for i, k in enumerate(second["keyframes"]) if i != 2]
     old_ids = {k["faces"][0]["id"] for i, k in enumerate(first["keyframes"]) if i != 2}
     assert all(f["status"] == "suggested" for f in others)
-    assert not old_ids & {f["id"] for f in others}  # the undecided ones were replaced
+    assert not old_ids & {f["id"] for f in others}
 
 
 async def test_fewer_frames_on_a_new_run_delete_the_old_ones(
@@ -396,14 +360,13 @@ async def test_an_unreadable_video_keeps_working_as_before(api, signup, session,
     await process_all(session, s3, test_bucket, clip, *shots)
 
     ev = await session.get(Evidence, clip)
-    assert ev.processing_status == "skipped"  # as before: nothing was read, no failure
+    assert ev.processing_status == "skipped"
     assert ev.extracted_fields["video"] == {"version": "video@v1", "video_unreadable": True}
     mine = await evidence_in_thread(api, buyer, claim_id, clip)
     assert mine["video"]["unreadable"] is True and mine["video"]["duration_seconds"] is None
     mod = await make_staff(signup, session)
     review = (await api.get(f"/api/v1/moderation/evidence/{clip}", headers=mod)).json()
     assert review["keyframes"] == [] and review["evidence"]["video"]["unreadable"] is True
-    # published as-is once a moderator looked at it
     assert (
         await api.post(f"/api/v1/moderation/evidence/{clip}/publish", headers=mod)
     ).status_code == 200

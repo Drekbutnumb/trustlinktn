@@ -1,14 +1,5 @@
 "use client";
 
-/**
- * The sign-in page (docs/design/signin-desktop.dc.html): full screen, without the site header
- * (the page draws its own minimal frame), the drifting glow and the big crescent behind the
- * glass card, "Pas encore de compte ?" and the storage line under it, the dev-only demo box.
- *
- * One state for the card: the screen (the tabs, "Mot de passe oublié", the welcome), the
- * selected method (the last one used on this device first), how the visitor got in, and what
- * the demo box follows (the number and code boxes of the SMS or reset screens).
- */
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
@@ -48,14 +39,10 @@ export function SigninPage() {
   const [screen, setScreen] = useState<Screen>("main");
   const [chosen, setChosen] = useState<SigninMethod | null>(null);
   const [via, setVia] = useState<SigninVia>("password");
-  // the sign-in cancelled a pending account deletion: the welcome says the account is back
   const [restored, setRestored] = useState(false);
   const [demo, setDemo] = useState<DemoTarget>(NO_DEMO);
-  // "Recommencer" in the demo box: a fresh card (new round = new state below).
   const [round, setRound] = useState(0);
 
-  // Already signed in when the page opens: nothing to do here, straight on to ?next= or home.
-  // Only the first known status counts: a sign-in made on this page shows the welcome first.
   const arrived = useRef(false);
   useEffect(() => {
     if (arrived.current || status === "unknown") return;
@@ -63,7 +50,6 @@ export function SigninPage() {
     if (status === "signed_in") router.replace(next ?? ROUTES.landing);
   }, [status, next, router]);
 
-  // Until the visitor picks one, the tab of the last method used on this device.
   const method: SigninMethod = chosen ?? (last === "sms" ? "sms" : "password");
 
   const onSignedIn = useCallback(
@@ -84,7 +70,6 @@ export function SigninPage() {
     setRound((n) => n + 1);
   }, []);
 
-  // The big crescent moves against the mouse (--si-mx / --si-my, -0.5 to 0.5).
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const page = pageRef.current;
     if (!page || reduced || event.pointerType === "touch") return;

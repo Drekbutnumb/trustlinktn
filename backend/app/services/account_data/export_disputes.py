@@ -1,13 +1,3 @@
-"""The disputes part of "Mes données": the disputes she filed (her texts and entries, the list of
-her own evidence files with kind and date, the outcomes), the answers she wrote as the reported
-side, and her tickets (the thread with the platform).
-
-Never: the other side's identity or texts, a reporter's identity of a claim against her, the number
-a seller-to-buyer claim reports (a person's phone), anybody's original evidence but her own (her own
-files are listed, and their originals go in the zip: `ExportContext.own_file`), the automatic checks
-of the evidence pipeline.
-"""
-
 import uuid
 from collections import defaultdict
 from typing import Any
@@ -27,9 +17,6 @@ async def files(ctx: ExportContext) -> dict[str, Any]:
         "disputes_answered.json": await _answered(ctx),
         "tickets.json": await _tickets(ctx),
     }
-
-
-# ---------- the disputes she filed ----------
 
 
 async def _filed(ctx: ExportContext) -> list[dict[str, Any]]:
@@ -79,7 +66,6 @@ async def _filed(ctx: ExportContext) -> list[dict[str, Any]]:
 
 
 async def _entries(ctx: ExportContext, claim_ids: list[uuid.UUID]) -> dict[uuid.UUID, list]:
-    """Her own entries of these claims, oldest first (the other side's are not hers to export)."""
     rows = await ctx.entities(
         "disputes_entries",
         select(ClaimEntry)
@@ -93,8 +79,6 @@ async def _entries(ctx: ExportContext, claim_ids: list[uuid.UUID]) -> dict[uuid.
 
 
 async def _evidence(ctx: ExportContext, entry_ids: list[uuid.UUID]) -> dict[uuid.UUID, list]:
-    """The files she attached to these entries: kind, type, size, date and where the original sits
-    in the zip (it is hers; nobody else's is ever in this export)."""
     if not entry_ids:
         return {}
     rows = await ctx.entities(
@@ -114,8 +98,6 @@ async def _evidence(ctx: ExportContext, entry_ids: list[uuid.UUID]) -> dict[uuid
 
 
 async def _against(ctx: ExportContext, claims: list[Claim]) -> dict[uuid.UUID, dict[str, Any]]:
-    """Whom a dispute is about, only when it is public by nature: a store (its public name) or a
-    delivery company. A phone number (a buyer, an agent) is never given back."""
     types = dict(
         (
             await ctx.s.execute(
@@ -160,9 +142,6 @@ async def _against(ctx: ExportContext, claims: list[Claim]) -> dict[uuid.UUID, d
             if line is not None:
                 out[c.id] = {"store": line}
     return out
-
-
-# ---------- the answers she wrote as the reported side ----------
 
 
 async def _answered(ctx: ExportContext) -> list[dict[str, Any]]:
@@ -215,9 +194,6 @@ async def _answered(ctx: ExportContext) -> list[dict[str, Any]]:
         )
     out.sort(key=lambda x: x["my_answers"][-1]["written_at"], reverse=True)
     return out
-
-
-# ---------- her tickets ----------
 
 
 async def _tickets(ctx: ExportContext) -> list[dict[str, Any]]:

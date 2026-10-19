@@ -11,20 +11,13 @@ import { cn } from "@/lib/utils";
 
 import { FactLinks } from "./FactLinks";
 
-/** The drawing's small label (".dp-k"): mono, spaced capitals. */
 export const KICKER =
   "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
 
 type InfoPageId = "rules" | "privacy" | "help";
 
-/** The other fact pages, as the right column lists them. */
 const PAGES: readonly InfoPageId[] = ["rules", "privacy", "help"];
 
-/**
- * One fact page in the app frame (no drawing of its own: the home's columns and cards): the title,
- * the lead, the line saying it is a demo, the sections; on the right "Sur cette page", the other
- * pages and the drawings' footer line.
- */
 export function InfoPage({
   page,
   title,
@@ -35,7 +28,6 @@ export function InfoPage({
   page: InfoPageId;
   title: string;
   lead: string;
-  /** The page's anchors (`id` + label), for "Sur cette page". */
   sections?: readonly { id: string; label: string }[];
   children: ReactNode;
 }) {
@@ -77,7 +69,6 @@ function InfoSide({
           <ol className="m-0 mt-2 flex list-none flex-col gap-0.5 p-0">
             {sections.map((s, i) => (
               <li key={s.id}>
-                {/* a section of this page: the browser's own jump moves the keyboard there too */}
                 <a
                   href={`#${s.id}`}
                   className="flex items-center gap-2.5 rounded-tile px-2 py-1.5 text-[13.5px] text-text no-underline hover:bg-panel2"
@@ -112,7 +103,6 @@ function InfoSide({
   );
 }
 
-/** A section card: its kicker, its title, then its facts. */
 export function InfoSection({
   id,
   kicker,
@@ -144,7 +134,6 @@ export function InfoSection({
   );
 }
 
-/** Facts, one per line, each with its small mark. */
 export function FactList({
   items,
   icon = "check",

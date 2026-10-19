@@ -1,8 +1,3 @@
-/**
- * The delivery companies page against a mocked API: a company's card and its page say the same
- * counts (the tier's name, which counts open reports of independent buyers only, is never printed
- * beside them), and a company with nothing on record says it once. Words are the French messages.
- */
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -49,7 +44,6 @@ function renderWith(node: ReactNode) {
   );
 }
 
-/** ColisExpress in the demo: two claims reviewed (one settled, one open), so the tier is one. */
 const CLAIMS: CompanyClaims = {
   under_review: 0,
   under_review_by_type: {},
@@ -108,7 +102,6 @@ describe("the list /delivery", () => {
     expect(colis).not.toHaveTextContent("Un signalement");
     expect(within(colis).getByText("Taux de livraison")).toBeInTheDocument();
 
-    // nothing on record: the pill says it once, and too few orders is one line
     const rapid = container.querySelector<HTMLElement>('[data-company="rapid"]')!;
     expect(within(rapid).getByTestId("delivery-claims-pill")).toHaveTextContent(
       "Aucun signalement",

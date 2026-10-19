@@ -1,10 +1,3 @@
-/**
- * The home's calls (build map section 3, contract `docs/contracts/section-3-home.md`). Every call goes
- * through the typed client; errors are the shared `ApiError`.
- *
- * - the public disputes feed (`GET /public/disputes`), one thread for "Voir plus";
- * - the reader's marks: "pas intéressé" (and undo), "pourquoi je vois ça", follow a store.
- */
 import { api, ApiError, unwrap } from "@/lib/api";
 import type { components } from "@/lib/api";
 import { getDeviceKey } from "@/lib/auth";
@@ -32,7 +25,6 @@ export async function getFeed(
   signal?: AbortSignal,
 ): Promise<FeedPage> {
   const query = {
-    // "Pour vous" is the newest disputes in her order (`sort=for_you`)
     ...(tab === "for_you" ? { tab: "latest" as const, sort: "for_you" as const } : { tab }),
     limit: FEED_PAGE,
     cursor: cursor ?? undefined,
@@ -55,17 +47,12 @@ export function getThread(caseNumber: string, signal?: AbortSignal): Promise<Dis
   );
 }
 
-// ---------- stores ----------
-
 export type StoreCard = Schemas["StoreCardOut"];
 
-/** Verified stores to follow (the opt-in directory, public). */
 export async function getSuggestedStores(signal?: AbortSignal): Promise<StoreCard[]> {
   const list = await unwrap(api.GET("/api/v1/suggestions/stores", { signal }));
   return list.map((s) => s.store);
 }
-
-// ---------- communities ----------
 
 export type PostCard = Schemas["PostCardOut"];
 export type Community = Schemas["CommunityOut"];
@@ -76,7 +63,6 @@ export async function getCommunityFeed(
   community: string | null,
   cursor: string | null,
   signal?: AbortSignal,
-  /** a subject of the week: only its posts */
   subject?: string | null,
 ): Promise<{ items: PostCard[]; next: string | null }> {
   const page = await unwrap(
@@ -100,12 +86,10 @@ export async function getCommunities(signal?: AbortSignal): Promise<Community[]>
   return unwrap(api.GET("/api/v1/communities", { signal }));
 }
 
-/** The communities the reader follows (signed in). */
 export function getMyCommunities(signal?: AbortSignal): Promise<MyCommunity[]> {
   return unwrap(api.GET("/api/v1/me/communities", { signal }));
 }
 
-/** Communities to discover (public), each with its plain reason. */
 export async function getSuggestedCommunities(signal?: AbortSignal): Promise<Community[]> {
   const list = await unwrap(api.GET("/api/v1/suggestions/communities", { signal }));
   return list.map((s) => s.community);
@@ -120,24 +104,16 @@ export async function createPost(body: {
   kind: string;
   title: string;
   body: string;
-  /** kind `shared_product`: the Marché product and its card (big or mini). */
   product_id?: string;
   product_card?: "big" | "mini";
-  /** kind `store_post`: as this verified store she owns (the post shows the store, never her). */
   store_profile_id?: string;
-  /** store posts only (DT). */
   price?: string;
-  /** pictures uploaded first (`uploadPicture`), masked when the check asked. */
   media_ids?: string[];
-  /** ar | derja | fr | en (left out: detected). */
   language?: string;
-  /** kind `shared_dispute`: the public dispute she is a party to. */
   case_number?: string;
 }): Promise<PostCard> {
   return unwrap(api.POST("/api/v1/posts", { body }));
 }
-
-// ---------- the composer's helpers ----------
 
 export type PostTarget = Schemas["PostTargetOut"];
 export type ComposerHints = Schemas["ComposerHintsOut"];
@@ -145,7 +121,6 @@ export type MyClaim = Schemas["MyClaimOut"];
 export type Proposal = Schemas["ProposalOut"];
 export type FeedReason = Schemas["FeedReasonOut"];
 
-/** Her verified store, to post as it ("Publier en tant que …"); null without one. */
 export async function getMyStore(
   signal?: AbortSignal,
 ): Promise<{ profileId: string; name: string } | null> {
@@ -157,15 +132,10 @@ export async function getMyStore(
   };
 }
 
-/** The category communities her store posts in, with what is left today. */
 export async function getPostTargets(signal?: AbortSignal): Promise<PostTarget[]> {
   return (await unwrap(api.GET("/api/v1/me/store/post-targets", { signal }))).items;
 }
 
-/**
- * "Rédiger la légende": a caption for a store post (facts, no number, no label). `null` when the AI
- * module is off (404: the button hides).
- */
 export async function draftCaption(
   title: string,
   notes: string,
@@ -177,7 +147,6 @@ export async function draftCaption(
         body: {
           title,
           notes: notes || null,
-          // the API reads these four; anything else lets it pick
           language: CAPTION_LANGUAGES.find((l) => l === language) ?? null,
         },
       }),
@@ -189,7 +158,6 @@ export async function draftCaption(
   }
 }
 
-/** While writing: similar posts already written (answered first) and where they live. */
 export function getComposerHints(
   title: string,
   body: string,
@@ -198,7 +166,6 @@ export function getComposerHints(
   return unwrap(api.POST("/api/v1/community/composer-hints", { body: { title, body }, signal }));
 }
 
-/** Her own claims and the ones about her (a store answers for them): the disputes she may share. */
 export async function getMyDisputes(
   signal?: AbortSignal,
 ): Promise<{ mine: MyClaim[]; against: MyClaim[] }> {
@@ -209,9 +176,6 @@ export async function getMyDisputes(
   return { mine, against };
 }
 
-// ---------- the reader's marks on a post ----------
-
-/** "Pas intéressé" (and its undo): the post leaves her feed; nobody else is affected. */
 export async function setPostNotInterested(postId: string, on: boolean): Promise<void> {
   await unwrap(
     on
@@ -222,7 +186,6 @@ export async function setPostNotInterested(postId: string, on: boolean): Promise
   );
 }
 
-/** "Pourquoi je vois ça": facts about her follows and activity and about the post. */
 export async function explainPost(postId: string): Promise<FeedReason[]> {
   const out = await unwrap(
     api.GET("/api/v1/feed/explain/{post_id}", { params: { path: { post_id: postId } } }),
@@ -230,12 +193,10 @@ export async function explainPost(postId: string): Promise<FeedReason[]> {
   return out.reasons;
 }
 
-/** "Mes propositions": her community proposals, newest first, with the admin's reason. */
 export function getMyProposals(signal?: AbortSignal): Promise<Proposal[]> {
   return unwrap(api.GET("/api/v1/me/community-proposals", { signal }));
 }
 
-/** Toggle the reader's reaction on a post ("upvote" = Utile, "save" = Enregistrer). */
 export async function reactToPost(postId: string, kind: "upvote" | "save" | "share", on: boolean) {
   const params = { path: { post_id: postId, kind } };
   return unwrap(
@@ -245,7 +206,6 @@ export async function reactToPost(postId: string, kind: "upvote" | "save" | "sha
   );
 }
 
-/** What the hub's words find: verified stores, communities and posts (never people). */
 export interface SearchResult {
   stores: { id: string; name: string; href: string }[];
   communities: { id: string; name: string; slug: string }[];
@@ -281,8 +241,6 @@ export async function followStore(profileId: string, follow: boolean): Promise<v
       : api.DELETE("/api/v1/stores/{profile_id}/follow", { params }),
   );
 }
-
-// ---------- the home's own endpoints (section 3) ----------
 
 export type Todo = Schemas["TodoListOut"];
 export type TodoItem = Schemas["TodoOut"];
@@ -388,7 +346,6 @@ export async function hidePostAsAnimateur(postId: string, reasonCode: string): P
   );
 }
 
-/** A product about to be shared in a post, shown as its card would be (`GET /market/products/{id}`). */
 export async function getSharedPreview(productId: string, signal?: AbortSignal) {
   const p = await unwrap(
     api.GET("/api/v1/market/products/{product_id}", {
@@ -397,7 +354,6 @@ export async function getSharedPreview(productId: string, signal?: AbortSignal) 
     }),
   );
   type SharedCard = NonNullable<NonNullable<PostCard["shared_product"]>["card"]>;
-  // the product's page has axes, a card has colours and sizes: the same values, flattened
   const values = (kind: string) =>
     p.axes.filter((a) => a.kind === kind).flatMap((a) => a.values.map((v) => ({ a, v })));
   const card: SharedCard = {
@@ -429,8 +385,6 @@ export async function getSharedPreview(productId: string, signal?: AbortSignal) 
   return card;
 }
 
-/** The products shared in the posts just shown count as seen in a community post (place
- * `community_post`, who-less: `POST /market/views`, the device key counts a person once). */
 export function recordSharedViews(posts: PostCard[]): void {
   const ids = posts.flatMap((p) => (p.shared_product?.card ? [p.shared_product.card.id] : []));
   if (!ids.length) return;
@@ -442,7 +396,6 @@ export function recordSharedViews(posts: PostCard[]): void {
     .catch(() => undefined);
 }
 
-/** "MES LITIGES" in the right column: to answer, open, finished, drafts (`GET /me/claims/counts`). */
 export function getClaimCounts(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/claims/counts", { signal }));
 }

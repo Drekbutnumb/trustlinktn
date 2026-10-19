@@ -5,7 +5,6 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { listCommunities } from "./api";
 import type { Community } from "./data";
 
-/** Is the key press meant for a field (or a modifier shortcut, or an open dialog)? */
 function ignored(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return true;
   const el = e.target as HTMLElement | null;
@@ -13,10 +12,6 @@ function ignored(e: KeyboardEvent): boolean {
   return !!document.querySelector('[role="dialog"],[role="alertdialog"]');
 }
 
-/**
- * One keyboard map for a part: `{ j: next, k: prev, Enter: open, d: dismiss... }` (letters in
- * lowercase, named keys as `KeyboardEvent.key`). Never while typing or while a dialog is open.
- */
 export function useShortcuts(map: Record<string, (() => void) | undefined>, enabled = true): void {
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (ignored(e)) return;
@@ -34,7 +29,6 @@ export function useShortcuts(map: Record<string, (() => void) | undefined>, enab
   }, [enabled]);
 }
 
-/** Every community, archived ones too (`GET /communities`), read again when `round` changes. */
 export function useCommunities(round: number) {
   const [data, setData] = useState<Community[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -56,13 +50,11 @@ export function useCommunities(round: number) {
     data,
     error,
     reload: () => setOwn((n) => n + 1),
-    /** Put one community's new state in the list (after archive / unarchive). */
     replace: (row: Community) =>
       setData((rows) => rows?.map((r) => (r.id === row.id ? row : r)) ?? rows),
   };
 }
 
-/** "Now", refreshed every minute: ages and their colours move while the page stays open. */
 export function useNow(everyMs = 60_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

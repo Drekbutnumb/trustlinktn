@@ -2,7 +2,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Loading placeholder: panel2 block, pulse (paused under reduced motion), hidden from readers. */
 export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

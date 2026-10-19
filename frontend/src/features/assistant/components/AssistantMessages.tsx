@@ -15,7 +15,6 @@ import type { AssistantReply, ChatError, UserMessage } from "../types";
 
 export interface AssistantMessagesProps {
   chat: AssistantChat;
-  /** Called when an action link is followed, so the panel can close. */
   onNavigate?: () => void;
 }
 
@@ -24,11 +23,6 @@ const bubble =
 const fromAssistant = "self-start rounded-es-(--r-xs) border-line bg-input text-text";
 const fromUser = "self-end rounded-ee-(--r-xs) border-line-hi bg-panel2 text-text";
 
-/**
- * The scrollable list: greeting, then the thread, the typing row, the failed send
- * with "Réessayer", and the "module off" note. `role="log"` + polite live region so
- * answers are announced; `data-lenis-prevent` keeps its own scrolling native.
- */
 export function AssistantMessages({ chat, onNavigate }: AssistantMessagesProps) {
   const t = useTranslations("assistant");
   const listRef = useRef<HTMLDivElement>(null);
@@ -124,7 +118,6 @@ function ErrorRow({ error, chat }: { error: ChatError; chat: AssistantChat }) {
       data-slot="assistant-error"
     >
       <span dir="auto">{t(`errors.${error.kind}`)}</span>
-      {/* A text link (about 18px high): the invisible hit zone makes it 44px in the sheet. */}
       <Button
         variant="link"
         size="sm"
@@ -140,25 +133,10 @@ function ErrorRow({ error, chat }: { error: ChatError; chat: AssistantChat }) {
 interface AnswerRowProps {
   message: AssistantReply;
   chat: AssistantChat;
-  /** The switchable modules that are on: an action to a module that is off is not shown. */
   modules: ActionModules;
   onNavigate?: () => void;
 }
 
-/**
- * One answer: the text, the action buttons (backend routes translated to app pages by
- * `actionHref`; a route without a page, or to a module that is switched off, is not
- * shown), the suggestion chips, the sources and the engine line with the thumbs.
- *
- * The chips and the thumbs are never `disabled` while a request runs: a button that
- * disables itself under the pointer loses the focus to `<body>`, so Escape would no longer
- * reach the panel and Tab would restart from the top of the page. They carry
- * `aria-disabled` and ignore the click instead, so the focus stays inside the dialog.
- *
- * Touch targets in the sheet (below `md`): the action links and the chips grow to 44px
- * (`min-h-11`); the thumbs stay 28px as drawn and get an invisible 44px hit zone, with a
- * 16px gap so the two zones touch without overlapping.
- */
 function AnswerRow({ message, chat, modules, onNavigate }: AnswerRowProps) {
   const t = useTranslations("assistant");
   const engineKey = message.engine ? engineLabelKey(message.engine) : null;
@@ -251,7 +229,6 @@ interface FeedbackButtonProps {
   icon: LucideIcon;
   label: string;
   pressed: boolean;
-  /** The feedback is on its way: the click is ignored (`aria-disabled`, focus kept). */
   disabled: boolean;
   className?: string;
   onClick: () => void;

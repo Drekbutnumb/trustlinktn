@@ -12,10 +12,6 @@ import styles from "../console.module.css";
 import { CONSOLE_ROUTES, STORE_GATE_DEMO } from "../data";
 import { LockTitle, Panel } from "./parts";
 
-/* ------------------------------------------------------------------ */
-/* Buyer mode + a number: "Vérifier un numéro demande un compte"       */
-/* ------------------------------------------------------------------ */
-
 export function PhoneGate({ input }: { input: string }) {
   const t = useTranslations("console");
   const { isSignedIn } = useAuth();
@@ -52,10 +48,6 @@ export function PhoneGate({ input }: { input: string }) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Store mode + a number: blurred demo report behind the lock          */
-/* ------------------------------------------------------------------ */
-
 function DemoReport({ input }: { input: string }) {
   const t = useTranslations("console");
   const format = useFormatter();
@@ -90,16 +82,6 @@ function DemoReport({ input }: { input: string }) {
   );
 }
 
-/**
- * Who is looking at the lock (`GET /me`, api map 2.1), so the gate names the step that is
- * really left instead of telling a signed-in store to create an account:
- *
- * - `visitor`: no session (or the refresh cookie has not answered yet): the drawing's buttons;
- * - `checking`: signed in, `/me` still loading: no step is claimed yet;
- * - `verified`: a verified store: the buyer check page (api map 6.5; the number is typed there);
- * - `unverified`: an account without a verified store: the store verification (api map 6.1);
- * - `unknown`: signed in but `/me` failed: the verification page shows the real status.
- */
 type StoreGateViewer = "visitor" | "checking" | "verified" | "unverified" | "unknown";
 
 function useStoreGateViewer(): StoreGateViewer {
@@ -123,7 +105,6 @@ function StoreGateActions({ viewer }: { viewer: StoreGateViewer }) {
       </>
     );
   }
-  // Same height as the `lg` button it stands for, so the lock does not jump when `/me` answers.
   if (viewer === "checking") return <Skeleton className="h-[46px] grow rounded-md" />;
   if (viewer === "verified") {
     return (
@@ -142,7 +123,6 @@ function StoreGateActions({ viewer }: { viewer: StoreGateViewer }) {
 export function StoreGate({ input }: { input: string }) {
   const t = useTranslations("console");
   const viewer = useStoreGateViewer();
-  // The two-step sentence stays until `/me` says which step is left.
   let text = t("storeGate.text");
   if (viewer === "verified") text = t("storeGate.verified");
   else if (viewer === "unverified") text = t("storeGate.signedIn");

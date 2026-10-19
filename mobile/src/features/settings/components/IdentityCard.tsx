@@ -1,9 +1,3 @@
-/**
- * "Carte du compte" (website: SettingsScreen's IdentityCard; drawing settings-desktop): the account
- * in one glance, the four facts that protect it (each opens the section where it is set; neutral,
- * a missing one dashed with a red ✕), the lock that closes one quarter per fact ("3 sur 4": her own
- * account's facts, never a score), and the passport strip at the foot (one line, clipped).
- */
 import { router, type Href } from "expo-router";
 import { Pressable, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
@@ -33,8 +27,6 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
     createdAt: created,
     emailOk: p?.email === true,
   });
-  // the lock closes step by step: one quarter of the ring per fact (her own facts, never a
-  // status colour: neutral, as the facts above)
   const quarter = (i: number) => (count > i ? theme.colors.textSoft : theme.colors.lineHi);
 
   return (
@@ -93,7 +85,6 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
                   paddingHorizontal: 9,
                   borderRadius: theme.radii.xs,
                   borderWidth: 1,
-                  // a fact still missing: a dashed edge and a red ✕ (what to do next)
                   borderStyle: ok ? "solid" : "dashed",
                   borderColor: pressed || !ok ? theme.colors.lineHi : theme.colors.line,
                   backgroundColor: pressed ? theme.colors.panel2 : "transparent",
@@ -116,7 +107,6 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <Svg width={64} height={64} viewBox="0 0 84 84">
             {[-84, 6, 96, 186].map((r, i) => (
-              // the website's dash of 44 on a ring of 34: about 74 degrees per quarter
               <Path
                 key={r}
                 d={ringArc(r, 74)}

@@ -1,10 +1,5 @@
 @startuml
 !include ../style.iuml
-' Global use case diagram, part 2: commerce, community and moderation (chapter 2, Figure "c2-uc-commerce").
-' "Run the store" sits behind the gate has_verified_store (services/permissions.py); roles moderator /
-' admin (models/users.py Role), the admin has every moderator right. Every use case except "Browse the
-' Marché" includes "Authenticate" (part 1); the links are left out for readability (said in the text).
-' Hidden links only put the staff use cases in a second column.
 left to right direction
 skinparam linetype polyline
 skinparam nodesep 22

@@ -66,7 +66,6 @@ describe("the layouts, as the website draws them", () => {
     expect(shownTab(null, "vitrine")).toBe("showcase");
     expect(shownTab(null, "journal")).toBe("posts");
     expect(shownTab(null, "catalogue")).toBe("products");
-    // a tab the layout does not have falls back to its first one
     expect(shownTab("showcase", "journal")).toBe("posts");
     expect(shownTab("infos", "catalogue")).toBe("infos");
     expect(LAYOUT_TABS.journal).not.toContain("showcase");
@@ -138,7 +137,6 @@ describe("the owner's showcase blocks", () => {
       order: ["pinned", "new", "most_ordered", "latest_posts"],
       hidden: [],
     });
-    // codes the page does not draw (delivery, faq) are left out, as on the website
     expect(blocksState(["pinned", "delivery", "faq"]).hidden).toEqual([
       "new",
       "most_ordered",
@@ -166,28 +164,24 @@ describe("the owner's showcase blocks", () => {
   });
 
   it("shows 'Comme sur la photo' as two counts below the setting's minimum, never a score", () => {
-    // Chic Store in the demo: 1 yes out of 2 answers, 5 needed for a score ("1 sur 2", not "5 sur 10")
     expect(picturedShown({ yes: 1, answered: 2, min_answers: 5 })).toEqual({
       ten: null,
       raw: { yes: 1, answered: 2 },
       boxes: 2,
       filled: 1,
     });
-    // enough answers: a score out of ten over ten boxes
     expect(picturedShown({ yes: 9, answered: 10, min_answers: 5 })).toEqual({
       ten: 9,
       raw: null,
       boxes: 10,
       filled: 9,
     });
-    // no answer at all: "—"
     expect(picturedShown({ yes: 0, answered: 0, min_answers: 5 })).toEqual({
       ten: null,
       raw: null,
       boxes: 10,
       filled: 0,
     });
-    // an older answer without the setting: a score from the first answer, as before
     expect(picturedShown({ yes: 1, answered: 2 }).ten).toBe(5);
   });
 });
@@ -207,7 +201,6 @@ describe("the shop and the links", () => {
   });
 
   it("knows the day in Tunis", () => {
-    // 2026-10-16 23:30 UTC is already Saturday 00:30 in Tunis
     expect(todayKey(new Date("2026-10-16T23:30:00Z"))).toBe("sat");
     expect(todayKey(new Date("2026-10-12T10:00:00Z"))).toBe("mon");
   });

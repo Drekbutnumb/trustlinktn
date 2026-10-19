@@ -1,15 +1,7 @@
-/**
- * Orders' calls (build map ORD-3…7, REV-2; contract `docs/contracts/section-7a-orders.md`): the
- * buyer's "Mes commandes" and one order with its answers; the store's list, one order, its actions,
- * the buyer's contact (each display logged and shown to the buyer).
- */
 import { api, unwrap } from "@/lib/api";
 
 const id = (orderId: string) => ({ path: { order_id: orderId } });
 
-/* ---- the buyer ---- */
-
-/** One page of "Mes commandes": a group (`tab`), a search (`q`), older than `before`. */
 export type MineQuery = {
   tab?: "all" | "to_do" | "waiting" | "on_the_way" | "done";
   q?: string;
@@ -34,18 +26,15 @@ export function listMine(query: MineQuery = {}, signal?: AbortSignal) {
 }
 export type MyOrderRow = Awaited<ReturnType<typeof listMine>>[number];
 
-/** The four facts above "Mes commandes" (every order, whatever the page shows). */
 export function mySummary(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/orders/summary", { signal }));
 }
 export type MySummary = Awaited<ReturnType<typeof mySummary>>;
 
-/** "Confirmer ma commande": an order a store typed for my number. */
 export function confirmMine(orderId: string) {
   return unwrap(api.POST("/api/v1/me/orders/{order_id}/confirm", { params: id(orderId) }));
 }
 
-/** "Mon reçu": the receipt the store issued (its number, the PDF link, its public check). */
 export function myReceipt(orderId: string) {
   return unwrap(api.GET("/api/v1/me/orders/{order_id}/receipt", { params: id(orderId) }));
 }
@@ -81,8 +70,6 @@ export function contest(orderId: string, reason: string) {
   );
 }
 
-/* ---- the store ---- */
-
 export type StoreTab = "all" | "to_do" | "on_the_way" | "done";
 
 export function listStore(
@@ -113,12 +100,10 @@ export function storeAction(orderId: string, action: Action, body: Record<string
   );
 }
 
-/** "Reçu PDF": the store issues (or renders again) the numbered receipt of a confirmed order. */
 export function issueReceipt(orderId: string) {
   return unwrap(api.POST("/api/v1/orders/{order_id}/receipt", { params: id(orderId) }));
 }
 
-/** "Note pour vous": the store's private note on the order (empty clears it). */
 export function setNote(orderId: string, text: string) {
   return unwrap(
     api.PUT("/api/v1/me/store/orders/{order_id}/note", { params: id(orderId), body: { text } }),
@@ -151,12 +136,10 @@ export function packing(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/me/store/orders/packing", { signal }));
 }
 
-/** The order's conversation (MSG-1): opens it, or finds the one that exists. */
 export function openOrderConversation(orderId: string) {
   return unwrap(api.POST("/api/v1/me/conversations", { body: { order_id: orderId } }));
 }
 
-/** The store's facts kept by TrustLinkTN (its public page), for the order's "La boutique" card. */
 export async function getStoreFacts(slug: string, signal?: AbortSignal) {
   const page = await unwrap(
     api.GET("/api/v1/public/stores/{slug}", { params: { path: { slug } }, signal }),
@@ -165,7 +148,6 @@ export async function getStoreFacts(slug: string, signal?: AbortSignal) {
 }
 export type StoreFacts = Awaited<ReturnType<typeof getStoreFacts>>;
 
-/** "Ma boutique › Commandes": the board, one column per step (Marché and order book together). */
 export function getBoard(
   query: { source?: "market" | "book"; governorate?: string },
   signal?: AbortSignal,
@@ -175,7 +157,6 @@ export function getBoard(
 export type Board = Awaited<ReturnType<typeof getBoard>>;
 export type BoardItem = Board["columns"][number]["items"][number];
 
-/** "Commande hors Marché": an order of the order book; the buyer confirms it on WhatsApp. */
 export function createBookOrder(body: {
   buyer_phone: string;
   channel_code: string;
@@ -184,12 +165,10 @@ export function createBookOrder(body: {
   return unwrap(api.POST("/api/v1/orders", { body: body as never }));
 }
 
-/** "Vérifier" in the drawer: the buyer report a verified store gets for a full number (logged). */
 export function lookupBuyer(phone: string) {
   return unwrap(api.POST("/api/v1/lookup/phone", { body: { phone } }));
 }
 
-/** The store's own products, for the drawer's product picker (published first). */
 export async function myProducts(signal?: AbortSignal) {
   const page = await unwrap(
     api.GET("/api/v1/me/store/products", { params: { query: { limit: 50 } as never }, signal }),
@@ -199,7 +178,6 @@ export async function myProducts(signal?: AbortSignal) {
     .map(({ id, name, price }) => ({ id, name, price }));
 }
 
-/** The photo of the packed parcel (private evidence the store uploaded), kept with the order. */
 export function setParcelPhoto(orderId: string, evidenceId: string) {
   return unwrap(
     api.PUT("/api/v1/me/store/orders/{order_id}/parcel-photo", {
@@ -209,7 +187,6 @@ export function setParcelPhoto(orderId: string, evidenceId: string) {
   );
 }
 
-/** Correct the tracking number of a parcel on its way (the history keeps both). */
 export function fixTracking(orderId: string, tracking: string) {
   return unwrap(
     api.PATCH("/api/v1/me/store/orders/{order_id}/tracking", {
@@ -219,7 +196,6 @@ export function fixTracking(orderId: string, tracking: string) {
   );
 }
 
-/** "Je ne serai pas là": the buyer proposes another day; the store is told (it moves the day itself). */
 export function anotherDay(orderId: string, day: string, note?: string) {
   return unwrap(
     api.POST("/api/v1/me/orders/{order_id}/another-day", {
@@ -229,7 +205,6 @@ export function anotherDay(orderId: string, day: string, note?: string) {
   );
 }
 
-/** The store cancels a confirmed order (a reason code; the buyer is told, the stock comes back). */
 export function storeCancel(orderId: string, reason: string) {
   return unwrap(
     api.POST("/api/v1/me/store/orders/{order_id}/cancel", {
@@ -239,7 +214,6 @@ export function storeCancel(orderId: string, reason: string) {
   );
 }
 
-/** "Refusé par l'acheteur": the parcel was refused at the door. */
 export function refusedAtDoor(orderId: string) {
   return unwrap(
     api.POST("/api/v1/me/store/orders/{order_id}/refused", {
@@ -249,14 +223,10 @@ export function refusedAtDoor(orderId: string) {
   );
 }
 
-/** "Relancer sur WhatsApp": the confirmation message of an order-book order, sent again by the store. */
 export function whatsappAgain(orderId: string) {
   return unwrap(api.GET("/api/v1/orders/{order_id}/whatsapp", { params: id(orderId) }));
 }
 
-/** "Noter la boutique": the review of a finished order (stars, "comme annoncé", a text, photos a
- * moderator checks before they show). One per order: the order says whether it has one (`rated`),
- * so the page never asks `GET …/review` to find out (a 404 on every order page). */
 export function writeReview(
   orderId: string,
   body: { stars: number; as_described: boolean; text: string; photo_media_ids: string[] },
@@ -266,10 +236,6 @@ export function writeReview(
   );
 }
 
-/** The order's conversation as drawn inside the order page: its newest messages and events, and
- * the conversation itself (closed or not). Only called when the order already has a message
- * (opening finds it; it never creates an empty one: the message box opens it with its first
- * message); with the conversation's id known (a refresh), it is read directly. */
 export async function orderThread(orderId: string, signal?: AbortSignal, knownId?: string | null) {
   const id = knownId ?? ((await openOrderConversation(orderId)) as { id: string }).id;
   const out = await unwrap(
@@ -282,7 +248,6 @@ export async function orderThread(orderId: string, signal?: AbortSignal, knownId
 }
 export type ThreadItem = Awaited<ReturnType<typeof orderThread>>["items"][number];
 
-/** The store sets the expected delivery day (it answers a proposed day; the buyer is told). */
 export function setExpected(orderId: string, day: string) {
   return unwrap(
     api.PATCH("/api/v1/me/store/orders/{order_id}/expected", {

@@ -1,26 +1,3 @@
-"""Filing and reading claims.
-
-Claims are free-form: a title + what happened + evidence. The type is optional:
-the user may pick one (then its required evidence applies), otherwise the claim is
-unclassified until the AI (step 5) or a moderator classifies it.
-
-Rules enforced here (the DB triggers are the last line of defence):
-- only stores (verified sellers) can report buyers
-- evidence: the claimant's own, uploaded, unused; at least one; if a type is
-  picked, it must cover every required group of that type
-- no claims against yourself (your phone, or anything in its cluster)
-- one active claim per reporter, target cluster, incident day and order (a real double is
-  refused); another incident on the same target is allowed while an earlier claim is still
-  open, and the reporter is told about that open claim (CLM-1: said, never blocked)
-- daily claim limit per user (counted only once every check has passed)
-- every claim starts private (anyone with an account can file: no "established
-  reporters"); it is published by the automatic checks (public states "Non vérifié" /
-  "Revue finale", services/ai/fasttrack.py) or by a moderator ("Vérifié"); old
-  "pending_public" rows stay readable (counted as under review)
-- the respondent sees that a claim exists, but its content (title, storyline,
-  amount, entries) only once it is public
-"""
-
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -60,7 +37,7 @@ from app.services.turns import ThreadTurns, TurnInfo, compute_turns, proposal_ri
 
 MAX_EVIDENCE_PER_ENTRY = 20
 HIDDEN_TITLE = "Claim under review"
-HIDDEN_TITLE_CLOSED = "Claim not published"  # dismissed before publication
+HIDDEN_TITLE_CLOSED = "Claim not published"
 
 
 def hidden_title(claim: Claim) -> str:
@@ -76,24 +53,16 @@ class ConflictError(AppError):
 class ClaimDetail:
     claim: Claim
     entries: list[ClaimEntry]
-    evidence: dict[uuid.UUID, list[Evidence]]  # by entry id
-    viewer_role: str  # claimant | respondent | staff
-    # The respondent sees only that a claim exists until a moderator made it public.
+    evidence: dict[uuid.UUID, list[Evidence]]
+    viewer_role: str
     content_hidden: bool = False
     open_resolution: ClaimResolution | None = None
-    # What the viewer can post now (response / rebuttal / correction), and whether
-    # they can propose a settlement.
     allowed_entry_types: list[str] = field(default_factory=list)
     can_propose: bool = False
-    # Whose turn it is, until when, what the viewer can write (services/turns.py), the turn
-    # and slot of each shown entry, and what the viewer may do with an open settlement
-    # proposal (answer it = Accept / Decline, or take back their own).
     turn: TurnInfo | None = None
     entry_slots: dict[uuid.UUID, tuple[int, str]] = field(default_factory=dict)
     can_answer_proposal: bool = False
     can_withdraw_proposal: bool = False
-    # Public disputes: texts that never go public because they use a label word (the
-    # author is told; services/public_disputes.py withheld_parts).
     public_title_withheld: bool = False
     public_withheld_entry_ids: list[uuid.UUID] = field(default_factory=list)
 
@@ -102,8 +71,6 @@ def missing_groups(required: list[list[str]], kinds: set[str]) -> list[list[str]
     return [group for group in required if not kinds.intersection(group)]
 
 
-# The daily filing limit (setting claims_per_user_per_day): one fixed 24-hour window per account,
-# counted when a claim is filed.
 DAILY_CLAIMS_WINDOW = 86_400
 
 
@@ -113,27 +80,20 @@ def daily_claims_key(user_id: uuid.UUID) -> str:
 
 @dataclass(frozen=True)
 class DailyFiling:
-    """Where an account stands with the daily limit (the claim window's "Limite du jour")."""
-
-    filed_today: int  # claims counted in the current window (capped at the limit)
-    per_day: int  # the setting claims_per_user_per_day
-    resets_in_seconds: int | None  # when the window ends; None when nothing was filed in it
+    filed_today: int
+    per_day: int
+    resets_in_seconds: int | None
 
 
 def content_hidden_for(claim: Claim, role: str) -> bool:
-    """Before moderation made it public, the respondent sees only that a claim exists
-    (the text isn't moderated, the evidence isn't redacted yet)."""
     return role == "respondent" and claim.visibility != "public"
 
 
 def is_same_incident(earlier: Claim, incident_date: date, order_id: uuid.UUID | None) -> bool:
-    """A real double: the same day and the same order (none = none) as an open claim of the same
-    reporter on the same target. Another day or another order is another incident (CLM-1)."""
     return earlier.incident_date == incident_date and earlier.order_id == order_id
 
 
 def is_late_reply(claim: Claim, role: str, counts: dict[str, int]) -> bool:
-    """The respondent's first answer on a claim the system closed as "Not answered"."""
     return (
         role == "respondent"
         and claim.status == "unanswered"
@@ -142,14 +102,9 @@ def is_late_reply(claim: Claim, role: str, counts: dict[str, int]) -> bool:
     )
 
 
-# The thread rules (turns, the ajout, deadlines) live in services/turns.py.
-
-
 async def newer_active_claim(session: AsyncSession, claim: Claim) -> bool:
-    """One active claim per reporter and target (same rule as filing): reopening a closed claim
-    must not collide with a claim filed after it was closed."""
     if claim.carrier_code and claim.direction == "to_delivery":
-        return False  # company reports: several may be open at once
+        return False
     identity = IdentityService(session, get_crypto())
     cluster_id = await identity.cluster_id_of(claim.target_identifier_id)
     same_target = or_(
@@ -177,8 +132,6 @@ async def newer_active_claim(session: AsyncSession, claim: Claim) -> bool:
 async def claim_turns(
     session: AsyncSession, claim: Claim, role: str, entries: list
 ) -> tuple[ThreadTurns, TurnInfo]:
-    """The thread's turns and what `role` may do now (rules: services/turns.py), a late answer
-    included. entries: every entry of the claim (hidden ones and staff notes included)."""
     thread = compute_turns(
         claim, entries, int(await get_setting(session, "thread_max_rounds_per_side"))
     )
@@ -194,8 +147,6 @@ class ClaimsService:
         self.s = session
         self.redis = redis
         self.identity = IdentityService(session, crypto)
-
-    # ---------- filing ----------
 
     async def file_claim(
         self,
@@ -275,7 +226,6 @@ class ClaimsService:
         if order_id is not None:
             order = await self.s.get(Order, order_id)
             fits = order is not None and (
-                # the store's own order: about its buyer, or its delivery company
                 (
                     order.seller_user_id == user.id
                     and (
@@ -284,7 +234,6 @@ class ClaimsService:
                         else order.buyer_identifier_id == target.id
                     )
                 )
-                # the buyer's own order, about the store that recorded it
                 or (
                     direction == "buyer_to_seller"
                     and (
@@ -304,7 +253,6 @@ class ClaimsService:
         if platform and await self.s.get(Platform, platform) is None:
             raise ValidationFailedError(f"unknown platform: {platform}", code="invalid_platform")
 
-        # Counted last: a refused attempt doesn't use up the daily limit.
         per_day = await get_setting(self.s, "claims_per_user_per_day")
         await hit(self.redis, daily_claims_key(user.id), per_day, DAILY_CLAIMS_WINDOW)
 
@@ -342,19 +290,16 @@ class ClaimsService:
         for ev in evidence:
             ev.entry_id = entry.id
         self.s.add(OutboxJob(job_type="claim.submitted", payload={"claim_id": str(claim.id)}))
-        # Numbers / store links already read in these files -> suggested identity links for a
-        # moderator (services/identity/evidence_links.py; never fails the filing).
         from app.services.identity.evidence_links import propose_for_claim
 
         await propose_for_claim(self.s, self.identity.crypto, claim, evidence)
         reported_store = await self.s.scalar(
             select(Profile.id).where(
                 Profile.identifier_id == target.id,
-                # a store born here has no page elsewhere to read: nothing to snapshot
                 Profile.platform_code != NATIVE_PLATFORM,
             )
         )
-        if reported_store:  # snapshot the store + index its photos (proof, photo facts)
+        if reported_store:
             self.s.add(
                 OutboxJob(job_type="profile.snapshot", payload={"profile_id": str(reported_store)})
             )
@@ -363,8 +308,6 @@ class ClaimsService:
         return claim
 
     async def daily_filing(self, user: User) -> DailyFiling:
-        """How many claims this account filed in the current window of the daily limit (the same
-        counter `file_claim` uses; nothing is counted here)."""
         per_day = int(await get_setting(self.s, "claims_per_user_per_day"))
         count, left = await used(self.redis, daily_claims_key(user.id), DAILY_CLAIMS_WINDOW)
         return DailyFiling(filed_today=min(count, per_day), per_day=per_day, resets_in_seconds=left)
@@ -377,7 +320,6 @@ class ClaimsService:
     async def _check_delivery_target(
         self, target_type: str, target_value: str, carrier_code: str | None
     ) -> None:
-        """Against the company (target = carrier) or one of its agents (target = phone)."""
         carrier = await self.s.get(Carrier, carrier_code) if carrier_code else None
         if carrier is None or not carrier.active:
             raise ValidationFailedError("which delivery company?", code="invalid_carrier")
@@ -391,7 +333,6 @@ class ClaimsService:
 
     @staticmethod
     def _clean_timeline(timeline: list[dict] | None) -> list[dict] | None:
-        """The storyline: dated events in the reporter's words, sorted."""
         if not timeline:
             return None
         if len(timeline) > 30:
@@ -437,7 +378,6 @@ class ClaimsService:
         rows = list(
             await self.s.scalars(select(Evidence).where(Evidence.id.in_(ids)).with_for_update())
         )
-        # A ticket's proof stays with its ticket (private to staff): never reused in a claim.
         on_tickets = set(
             await self.s.scalars(
                 select(TicketAttachment.evidence_id).where(TicketAttachment.evidence_id.in_(ids))
@@ -459,18 +399,14 @@ class ClaimsService:
         return usable
 
     async def newer_active_claim(self, claim: Claim) -> bool:
-        """See the module's `newer_active_claim`."""
         return await newer_active_claim(self.s, claim)
 
     async def late_reply_blocked(self, claim: Claim, role: str, counts: dict[str, int]) -> bool:
-        """A late reply would reopen this claim, but the claimant has a newer open claim
-        on the same target: the reply belongs in that one."""
         return is_late_reply(claim, role, counts) and await self.newer_active_claim(claim)
 
     async def active_claims_on_cluster(
         self, user_id: uuid.UUID, cluster_id: uuid.UUID, exclude: uuid.UUID | None = None
     ) -> list[Claim]:
-        """The reporter's own open claims on this target's cluster, newest first."""
         stmt = (
             select(Claim)
             .join(
@@ -490,9 +426,6 @@ class ClaimsService:
         return list(await self.s.scalars(stmt))
 
     async def open_dispute_besides(self, claim: Claim) -> Claim | None:
-        """CLM-1: the reporter's other claim on the same target that is still open, if any (said
-        to them when they file another one, never blocked: it may be another order or another
-        problem). Delivery-company reports are left out: several parcels can be open at once."""
         if claim.direction == "to_delivery" and claim.carrier_code:
             return None
         cluster_id = await self.identity.cluster_id_of(claim.target_identifier_id)
@@ -510,12 +443,8 @@ class ClaimsService:
         incident_date: date | None,
         order_id: uuid.UUID | None,
     ) -> tuple[Claim | None, bool]:
-        """Before filing (the window's step 1): (the reporter's open claim on this target or None,
-        whether filing with this day and order would be a real double). Creates nothing."""
         if target_type == "carrier":
             return None, False
-        # A wallet nobody reported yet is not in the graph, but its phone number may be (filing
-        # would link them): look at both.
         found = [await self.identity.find(target_type, target_value, target_provider)]
         phone = resolve(target_type, target_value, target_provider).normalized.linked_phone
         if phone:
@@ -535,17 +464,15 @@ class ClaimsService:
             select(Profile.platform_code).where(Profile.identifier_id == identifier_id)
         )
 
-    # ---------- reading ----------
-
     async def detail(self, user: User, claim_id: uuid.UUID) -> ClaimDetail:
         claim = await self.s.get(Claim, claim_id)
         if claim is None:
             raise NotFoundError("claim not found")
         role = await party_role(self.s, user, claim)
         if role is None and is_staff(user) and user.status == "active":
-            role = "staff"  # a suspended moderator keeps only their own claims
+            role = "staff"
         if role is None:
-            raise NotFoundError("claim not found")  # don't reveal it exists
+            raise NotFoundError("claim not found")
 
         all_entries = list(
             await self.s.scalars(
@@ -608,7 +535,6 @@ class ClaimsService:
     async def turns_for(
         self, claim: Claim, role: str, entries: list
     ) -> tuple[ThreadTurns, TurnInfo]:
-        """See the module's `claim_turns`."""
         return await claim_turns(self.s, claim, role, entries)
 
     async def filed_by(self, user: User) -> list[Claim]:
@@ -621,9 +547,6 @@ class ClaimsService:
         )
 
     async def against(self, user: User) -> list[Claim]:
-        """Self-check: every claim the user answers for (incl. dismissed): their number
-        and its wallets, their stores (claims of their ownership period), the delivery
-        companies they represent. Content of claims not public yet: see content_hidden_for."""
         candidates = await self.s.scalars(
             select(Claim).where(candidate_target_ids(user)).order_by(Claim.created_at.desc())
         )

@@ -1,7 +1,3 @@
-// SYNCED FROM frontend/src/styles/tokens.css by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
-/* Colours and shadows per theme (dark is the default), radii in px, motion in ms. */
-
 export const dark = {
   "colors": {
     "stepAmber": "#ffb547",
@@ -261,7 +257,6 @@ export const durations = {
   "ink": 260
 } as const;
 
-/** cubic-bezier control points (x1, y1, x2, y2). */
 export const easings = {
   "out": [
     0.2,

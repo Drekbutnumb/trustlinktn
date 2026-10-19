@@ -1,10 +1,3 @@
-/**
- * Step 2, "La livraison" (website steps/DeliveryStep.tsx + ZonesGrid.tsx, drawing `sp.is2`): from
- * which governorate (the small dot map of the 24 beside a picker that opens them in a sheet), the
- * delivery modes (switches), the fee plan ("7 DT partout", "7 DT, 9 DT au Sud", "Je règle par
- * gouvernorat") and "Régler gouvernorat par gouvernorat", which opens the 24 in a sheet with a
- * switch and a fee each. Done (server) = one mode at least and a fee plan with its fees.
- */
 import { useState } from "react";
 import { Pressable, Switch, TextInput, View } from "react-native";
 
@@ -35,7 +28,6 @@ function isDescribedMode(code: string): code is DescribedMode {
   return (DESCRIBED_MODES as readonly string[]).includes(code);
 }
 
-/** The small map's size (drawing `.map`: 104 x 150). */
 const MAP_W = 96;
 const MAP_H = 138;
 
@@ -174,13 +166,6 @@ export function DeliveryStep(props: SetupCardProps) {
   );
 }
 
-/* ---------------------------------------------------------------- the 24, one by one */
-
-/**
- * "Régler gouvernorat par gouvernorat": each governorate with its switch (served or not) and its
- * fee in DT. A fee goes up when the field is left (or on "OK"); a field left empty or with
- * something that is not a price goes back to the last fee (server `fee_required`).
- */
 function ZonesSheet({
   reference,
   delivery,

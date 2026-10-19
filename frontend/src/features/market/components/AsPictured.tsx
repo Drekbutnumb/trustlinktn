@@ -8,11 +8,6 @@ import { cn } from "@/lib/utils";
 import type { AsPictured as AsPicturedData } from "../api";
 import { AS_PICTURED_SQUARES, picturedSquares } from "../rules";
 
-/**
- * "Reçu comme sur la photo : 9 acheteurs sur 10" with its ten squares (drawing home-desktop, the
- * card and the window), or "Pas encore assez de commandes" below the minimum of answers. The
- * question mark (or the link in the window) opens "D'où vient ce chiffre." The store can't change it.
- */
 export function AsPicturedMeter({
   data,
   size = "sm",
@@ -22,9 +17,7 @@ export function AsPicturedMeter({
 }: {
   data: AsPicturedData | null | undefined;
   size?: "sm" | "md";
-  /** `dot`: a small "?" (the card); `link`: "D'où vient ce chiffre ?" under it (the window). */
   why?: "dot" | "link";
-  /** The window: the row opens "Les acheteurs". */
   onBuyers?: () => void;
   buyersLabel?: string;
 }) {

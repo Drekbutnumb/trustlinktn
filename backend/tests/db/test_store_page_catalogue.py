@@ -1,7 +1,3 @@
-"""A store page's products, Vitrine, reviews and disputes (SPG-1 showcase, SPG-5): the store's own
-Marché cards, search inside the store, categories, neutral sorts, the timeline by month, reviews of
-verified purchases only, and the public (masked) disputes only."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -51,7 +47,6 @@ async def products(api, slug="chic-store", **params):
 
 
 async def catalogue(session, shop):
-    """Four published products: two robes, a bag (price 120) and a face cream (a category apart)."""
     out = {}
     for key, kw in {
         "robe": dict(name="Robe lin beige", price="89.000", hashtags=["lin", "robes"]),
@@ -82,9 +77,6 @@ async def catalogue(session, shop):
     return out
 
 
-# ---------- what the list shows ----------
-
-
 async def test_the_list_is_the_store_s_own_products_as_marche_cards(
     api, session, signup, verified_stores, chic
 ):
@@ -96,7 +88,6 @@ async def test_the_list_is_the_store_s_own_products_as_marche_cards(
     page = await products(api)
     assert sorted(names(page)) == sorted(p.name for p in mine.values())
     card = page["items"][0]
-    # The Marché's card shape, with the store's page link.
     assert card["store"]["slug"] == "chic-store" and card["currency"] == "TND"
     assert {"price", "promo_price", "photos", "colours", "sizes", "sold_out", "delivery"} <= set(
         card
@@ -117,24 +108,17 @@ async def test_a_phone_number_is_not_searched(api, chic):
     assert r.status_code == 422 and code(r) == "phone_number_not_allowed"
 
 
-# ---------- search inside the store ----------
-
-
 async def test_search_inside_the_store_by_name_by_hashtag_and_by_words(api, session, chic):
     await catalogue(session, chic)
     assert sorted(names(await products(api, q="robe"))) == ["Robe lin beige", "Robe soie noire"]
-    # The box filters as one types: the start of a word is enough.
     assert sorted(names(await products(api, q="rob"))) == ["Robe lin beige", "Robe soie noire"]
-    assert names(await products(api, q="CABAS")) == ["Sac cabas"]  # case does not matter
-    # Every word must match.
+    assert names(await products(api, q="CABAS")) == ["Sac cabas"]
     assert names(await products(api, q="robe soie")) == ["Robe soie noire"]
     assert (await products(api, q="robe cabas"))["items"] == []
-    # A hashtag the product carries, any spelling: "kattan" and "كتان" are the hashtag "lin".
     assert names(await products(api, q="lin")) == ["Robe lin beige"]
     assert names(await products(api, q="kattan")) == ["Robe lin beige"]
     assert names(await products(api, q="كتان")) == ["Robe lin beige"]
     assert names(await products(api, hashtag="#LIN")) == ["Robe lin beige"]
-    # The description counts as words.
     assert sorted(names(await products(api, q="coupe"))) == ["Robe lin beige", "Robe soie noire"]
     assert (await products(api, q="introuvable"))["items"] == []
 
@@ -145,10 +129,9 @@ async def test_categories_count_what_the_search_finds_and_filter_the_list(api, s
     cats = {c["code"]: c["count"] for c in page["categories"]}
     assert cats == {"fashion": 2, "home": 1, "beauty": 1}
     assert all(set(c["name"]) == {"fr", "ar", "en"} for c in page["categories"])
-    assert page["categories"][0]["code"] == "fashion"  # the most products first
+    assert page["categories"][0]["code"] == "fashion"
     filtered = await products(api, category="beauty")
     assert names(filtered) == ["Crème visage"]
-    # The chips keep counting everything the search finds, so they can be switched.
     assert {c["code"]: c["count"] for c in filtered["categories"]} == cats
     searched = await products(api, q="robe")
     assert {c["code"]: c["count"] for c in searched["categories"]} == {"fashion": 2}
@@ -164,17 +147,12 @@ async def test_price_stock_filters(api, session, chic):
     )
     await session.commit()
     assert "Sac cabas" not in names(await products(api, in_stock="true"))
-    assert "Sac cabas" in names(await products(api))  # sold out is shown as sold out
-
-
-# ---------- sorts, pages, the timeline ----------
+    assert "Sac cabas" in names(await products(api))
 
 
 async def test_sorts_are_neutral_and_cursors_page_through_each_one(api, session, signup, chic):
     c = await catalogue(session, chic)
     _, buyer_id = await buyer(session, signup)
-    # The store took 3 orders of the bag, 1 of the cream; a cancelled and a pending one do not
-    # count.
     for _ in range(3):
         await finished_order(session, chic, buyer_id, c["sac"])
     await finished_order(session, chic, buyer_id, c["creme"])
@@ -192,7 +170,7 @@ async def test_sorts_are_neutral_and_cursors_page_through_each_one(api, session,
     for sort, expected in order.items():
         assert names(await products(api, sort=sort)) == expected, sort
         seen, cursor = [], None
-        while True:  # two at a time, to the end
+        while True:
             params = {"sort": sort, "limit": 2, **({"cursor": cursor} if cursor else {})}
             page = await products(api, **params)
             seen += names(page)
@@ -201,7 +179,7 @@ async def test_sorts_are_neutral_and_cursors_page_through_each_one(api, session,
                 break
         assert seen == expected, sort
     r = await api.get(f"{PAGE}/chic-store/products", params={"sort": "recommended"})
-    assert r.status_code == 422  # nothing is "recommended"
+    assert r.status_code == 422
     r = await api.get(f"{PAGE}/chic-store/products", params={"cursor": "garbage"})
     assert r.status_code == 422 and code(r) == "invalid_cursor"
 
@@ -218,16 +196,12 @@ async def test_the_timeline_groups_products_by_month_newest_first(api, session, 
     page = await products(api, group="month", limit=1)
     groups = page["groups"]
     assert [g["month"] for g in groups] == sorted((g["month"] for g in groups), reverse=True)
-    assert sum(g["count"] for g in groups) == 4  # over every product found, not the page
+    assert sum(g["count"] for g in groups) == 4
     assert len(page["items"]) == 1
     assert (
         await api.get(f"{PAGE}/chic-store/products", params={"group": "week"})
     ).status_code == 422
-    # A search narrows the timeline too.
     assert sum(g["count"] for g in (await products(api, group="month", q="robe"))["groups"]) == 2
-
-
-# ---------- the Vitrine ----------
 
 
 async def showcase(api, headers=None):
@@ -254,13 +228,12 @@ async def test_the_vitrine_has_pinned_new_most_ordered_and_latest_posts(api, ses
         session, chic.user_id, comm, shop=chic, title="Récent", ago=timedelta(hours=1)
     )
     await make_post(session, chic.user_id, comm, shop=chic, title="Masqué", status="hidden")
-    # A member's post (not as the store) is not the store's.
     await make_post(session, buyer_id, comm, kind="discussion", title="Question d'une cliente")
     v = await showcase(api)
-    assert v["blocks"] == ["pinned", "new", "most_ordered", "latest_posts"]  # the default order
-    assert names({"items": v["pinned"]}) == ["Sac cabas", "Robe lin beige"]  # the store's order
-    assert names({"items": v["new"]})[0] == "Crème visage"  # newest first
-    assert names({"items": v["most_ordered"]}) == ["Robe soie noire"]  # the only one it took
+    assert v["blocks"] == ["pinned", "new", "most_ordered", "latest_posts"]
+    assert names({"items": v["pinned"]}) == ["Sac cabas", "Robe lin beige"]
+    assert names({"items": v["new"]})[0] == "Crème visage"
+    assert names({"items": v["most_ordered"]}) == ["Robe soie noire"]
     assert [p["title"] for p in v["latest_posts"]] == ["Récent", "Ancien"]
     assert {p["id"] for p in v["latest_posts"]} == {str(newer.id), str(older.id)}
     assert all(p["author"]["kind"] == "store" for p in v["latest_posts"])
@@ -288,13 +261,9 @@ async def test_the_store_s_block_order_and_the_size_of_each_strip(api, session, 
     session.add(Setting(key="store_page_new_count", value=2))
     await session.commit()
     v = await showcase(api)
-    # The store's order and choice (a block removed from the code never breaks a page).
     assert v["blocks"] == ["latest_posts", "shop", "new"]
-    assert len(v["new"]) == 2  # the setting
+    assert len(v["new"]) == 2
     assert v["most_ordered"] == [] and v["pinned"] == []
-
-
-# ---------- reviews ----------
 
 
 async def reviews(api, slug="chic-store", **params):
@@ -317,11 +286,11 @@ async def test_reviews_are_verified_purchases_only_with_the_store_s_single_answe
         proof_type="receipt_photo",
         comment="Correct.",
     )
-    await rate(session, chic, people[2][1], status="pending")  # waiting for a moderator
-    await rate(session, chic, people[3][1], status="rejected")  # refused
+    await rate(session, chic, people[2][1], status="pending")
+    await rate(session, chic, people[3][1], status="rejected")
     await store_reply(session, first, "Merci beaucoup !")
     page = await reviews(api)
-    assert [r["id"] for r in page["items"]] == [str(second.id), str(first.id)]  # newest first
+    assert [r["id"] for r in page["items"]] == [str(second.id), str(first.id)]
     one = page["items"][1]
     assert one["verified_purchase"] is True and one["stars"] == 5 and one["text_hidden"] is False
     assert one["criteria"] == {
@@ -334,11 +303,10 @@ async def test_reviews_are_verified_purchases_only_with_the_store_s_single_answe
     assert one["author"]["nickname"] and set(one["author"]) == {"nickname"}
     assert all(r["verified_purchase"] for r in page["items"])
     s = page["summary"]
-    assert s["ratings"]["average"] == 3.8 and s["ratings"]["count"] == 2  # (4.5 + 3) / 2 = 3.75
-    assert s["ratings"]["spread"] == {"1": 0, "2": 0, "3": 1, "4": 0, "5": 1}  # 4.5 rounds up
-    assert s["ratings"]["as_described"] == {"yes": 0, "answered": 0}  # older ratings: no answer
+    assert s["ratings"]["average"] == 3.8 and s["ratings"]["count"] == 2
+    assert s["ratings"]["spread"] == {"1": 0, "2": 0, "3": 1, "4": 0, "5": 1}
+    assert s["ratings"]["as_described"] == {"yes": 0, "answered": 0}
     assert s["as_pictured"] == {"yes": 1, "answered": 1, "min_answers": 5}
-    # Nobody but the reviewer's nickname: no user id, no phone.
     assert str(people[0][1]) not in str(page) and "phone" not in str(page)
 
 
@@ -353,7 +321,7 @@ async def test_a_label_word_hides_the_text_not_the_marks(api, session, signup, c
     item = (await reviews(api))["items"][0]
     assert item["text"] is None and item["text_hidden"] is True
     assert item["store_reply"] is None and item["store_reply_hidden"] is True
-    assert item["stars"] == 1 and item["criteria"]["packaging"] == 1  # the marks stay
+    assert item["stars"] == 1 and item["criteria"]["packaging"] == 1
 
 
 async def test_how_it_went_counts_shown_answers_only(api, session, signup, chic):
@@ -361,8 +329,8 @@ async def test_how_it_went_counts_shown_answers_only(api, session, signup, chic)
     await finished_order(session, chic, buyer_id, as_pictured=True, shown=True)
     await finished_order(session, chic, buyer_id, as_pictured=True, shown=True)
     await finished_order(session, chic, buyer_id, as_pictured=False, shown=True)
-    await finished_order(session, chic, buyer_id, as_pictured=True, shown=False)  # not shown yet
-    await finished_order(session, chic, buyer_id, shown=True, not_received=True)  # "pas reçue"
+    await finished_order(session, chic, buyer_id, as_pictured=True, shown=False)
+    await finished_order(session, chic, buyer_id, shown=True, not_received=True)
     s = (await reviews(api))["summary"]
     assert s["how_it_went"] == {"good": 2, "problem": 2}
     assert s["as_pictured"] == {"yes": 2, "answered": 3, "min_answers": 5}
@@ -384,13 +352,9 @@ async def test_reviews_page_with_a_cursor(api, session, signup, chic):
     assert r.status_code == 422 and code(r) == "invalid_cursor"
 
 
-# ---------- disputes ----------
-
-
 async def test_disputes_are_the_public_masked_ones_only(api, session, signup, chic):
     mod = await moderator(signup, session)
     d = await public_dispute(api, signup, session, chic, mod, title="Robe reçue en marron")
-    # A claim nobody approved is private: it is not here.
     from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 
     headers, _ = await buyer(session, signup, age_days=40)
@@ -411,10 +375,8 @@ async def test_disputes_are_the_public_masked_ones_only(api, session, signup, ch
     assert card["case_number"].startswith("TL-") and card["public_state"] == "verified"
     assert card["claimant"]["kind"] == "buyer" and card["respondent"]["kind"] == "store"
     assert card["respondent"]["slug"] == "chic-store"
-    # The buyer is the anonymous "Acheteur": no id, no nickname; the claim id is not public.
     text = r.text
     assert str(d["user_id"]) not in text and d["claim_id"] not in text
-    # The same cards as the older route by profile id.
     old = await api.get(f"{PAGE}/{chic.profile.id}/disputes")
     assert old.json() == page
 
@@ -435,9 +397,6 @@ async def test_a_store_s_disputes_page_through(api, session, signup, chic):
     assert r.status_code == 422 and code(r) == "invalid_cursor"
 
 
-# ---------- posts: the owner's numbers ----------
-
-
 async def test_the_owner_alone_sees_the_numbers_under_her_posts(api, session, signup, chic):
     comm = await community(session)
     post = await make_post(session, chic.user_id, comm, shop=chic)
@@ -445,10 +404,10 @@ async def test_the_owner_alone_sees_the_numbers_under_her_posts(api, session, si
     for _, uid in readers:
         await read(session, uid, post)
     await react(session, readers[0][1], post, "upvote")
-    await react(session, readers[1][1], post, "upvote", counted=False)  # not counted publicly
+    await react(session, readers[1][1], post, "upvote", counted=False)
     await react(session, readers[1][1], post, "save")
     await comment_on(session, readers[2][1], post)
-    await comment_on(session, readers[2][1], post, status="hidden")  # hidden: not counted
+    await comment_on(session, readers[2][1], post, status="hidden")
     url = f"{API}/stores/{chic.profile.id}/posts"
     mine = (await api.get(url, headers=chic.headers)).json()["items"][0]
     assert mine["owner_numbers"] == {
@@ -459,6 +418,6 @@ async def test_the_owner_alone_sees_the_numbers_under_her_posts(api, session, si
         "saves": 1,
         "shares": 0,
     }
-    for headers in ({}, readers[0][0]):  # signed out, or another reader
+    for headers in ({}, readers[0][0]):
         item = (await api.get(url, headers=headers)).json()["items"][0]
         assert item["owner_numbers"] is None and item["id"] == str(post.id)

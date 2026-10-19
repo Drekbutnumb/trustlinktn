@@ -1,19 +1,3 @@
-"""Appeals: one per person per decision, decided by a different moderator.
-
-What can be appealed:
-- a moderator outcome on a claim (by either party), within the appeal window
-- a rejected store ownership verification (by the store owner)
-- a sanction on your account (while it's active)
-An appeal is tied to the decision it contests (decision_at): a re-decided claim can be
-appealed again, and an appeal whose decision has since changed can't overturn the new one.
-Overturning:
-- claim outcome: the outcome is cleared, the claim goes back to where it was,
-  and its credibility effect is reversed (refused if the claimant has refiled meanwhile)
-- ownership rejection: ownership is granted
-- sanction: lifted
-The appellant gets an in-app notification with the decision.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -45,11 +29,9 @@ from app.services.settings import get_setting
 
 @dataclass
 class StaffAppeal:
-    """An open appeal with what the deciding moderator needs to see."""
-
     appeal: Appeal
     context: dict[str, Any]
-    decision_current: bool  # False: the decision changed since; can only be upheld
+    decision_current: bool
 
 
 class AppealService:
@@ -57,8 +39,6 @@ class AppealService:
         self.s = session
         self.redis = redis
         self.crypto = crypto
-
-    # ---------- filing ----------
 
     async def file(self, user: User, target_type: str, target_id: uuid.UUID, text: str) -> Appeal:
         decider, decision_at = await self._check_appealable(user, target_type, target_id)
@@ -88,7 +68,6 @@ class AppealService:
     async def _check_appealable(
         self, user: User, target_type: str, target_id: uuid.UUID
     ) -> tuple[uuid.UUID | None, datetime | None]:
-        """(who decided, when): the appeal is tied to that decision."""
         window = timedelta(days=int(await get_setting(self.s, "appeal_window_days")))
         now = datetime.now(UTC)
         if target_type == "claim_outcome":
@@ -98,7 +77,6 @@ class AppealService:
                 raise NotFoundError("claim not found")
             if claim.outcome_set_by is None:
                 if claim.outcome_code == "unanswered" and role == "respondent":
-                    # Nothing to appeal: a late reply with evidence reopens the claim.
                     raise AppError(
                         "no one decided this: answer the claim with evidence to reopen it",
                         code="not_appealable",
@@ -123,10 +101,7 @@ class AppealService:
             raise AppError("this sanction is no longer active", code="not_appealable")
         return sanction.created_by, sanction.starts_at
 
-    # ---------- deciding ----------
-
     async def queue(self, mod: User) -> list[StaffAppeal]:
-        """Open appeals this moderator may decide, oldest first, with their context."""
         if not is_staff(mod):
             raise ForbiddenError("not allowed")
         rows = list(
@@ -149,7 +124,6 @@ class AppealService:
         return items
 
     async def _admin_only(self, appeal: Appeal) -> bool:
-        """Appeals of sanctions only an admin can lift (account suspension, staff)."""
         if appeal.target_type != "sanction":
             return False
         sanction = await self.s.get_one(UserSanction, appeal.target_id)
@@ -157,7 +131,6 @@ class AppealService:
         return sanction.kind not in MODERATOR_KINDS or is_staff(target)
 
     async def _context(self, appeal: Appeal) -> tuple[dict[str, Any], bool]:
-        """What was decided (facts only) and whether that decision still stands."""
         if appeal.target_type == "claim_outcome":
             claim = await self.s.get_one(Claim, appeal.target_id)
             current = claim.outcome_code is not None and (
@@ -278,7 +251,7 @@ class AppealService:
             .limit(1)
         )
         if claim.visibility != "public":
-            claim.status = "submitted"  # dismissed at intake: back to the review queue
+            claim.status = "submitted"
         else:
             claim.status = "disputed" if answered else "awaiting_response"
             days = int(await get_setting(self.s, "default_response_window_days"))

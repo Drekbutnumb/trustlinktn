@@ -1,13 +1,3 @@
-"""A store's automatic rules (ACC-8, section 9a): `GET` / `PUT /me/store/rules`, and what each rule
-does: `auto_confirm_in_stock` (a placed order is confirmed at once), `message_on_ship` (a message in
-the order's conversation when it is shipped), `photo_before_ship` (the packing list asks for a
-photo), `call_before` (a task, tested with the queue).
-
-Hard rules under test: every change is logged (history over overwrite); an automatic confirmation is
-the same move as a click (the buyer is told, the stock stays taken) and is marked `auto`; a message
-goes through the same guards as any message (a tracking number that looks like a phone number is
-masked, so it is left out); a rule that cannot act never stops the order."""
-
 import pytest
 from sqlalchemy import select
 
@@ -50,9 +40,6 @@ async def changes(session, w, *fields) -> list[StoreDetailChange]:
     return list(await session.scalars(stmt.order_by(StoreDetailChange.created_at)))
 
 
-# ---------- reading and saving ----------
-
-
 async def test_only_the_verified_store_owner_reads_or_saves_the_rules(api, session, signup):
     assert (await api.get(RULES)).status_code == 401
     headers, _ = await buyer(session, signup)
@@ -91,7 +78,6 @@ async def test_the_rules_are_saved_and_read_back(api, session, w):
     assert got["weekly_summary"] is False
     assert [g["code"] for g in got["call_before"]] == ["gabes", "sfax"]
     assert got["call_before"][0]["name"] == {"fr": "Gabès", "ar": "قابس", "en": "Gabes"}
-    # stored as data: a missing key = off
     details = await session.get(StoreDetails, w.shop.profile.id, populate_existing=True)
     assert details.rules == {
         "auto_confirm_in_stock": True,
@@ -107,7 +93,6 @@ async def test_a_rule_left_out_stays_as_it_is(api, w):
     got = (await put_rules(api, w, message_on_ship=True)).json()
     assert got["auto_confirm_in_stock"] and got["message_on_ship"]
     assert [g["code"] for g in got["call_before"]] == ["gabes"]
-    # an empty list clears the governorates
     got = (await put_rules(api, w, call_before=[])).json()
     assert got["call_before"] == [] and got["auto_confirm_in_stock"]
 
@@ -118,7 +103,6 @@ async def test_governorates_are_checked_trimmed_and_listed_once(api, session, w)
     r = await put_rules(api, w, call_before=["gabes", "atlantis"], message_on_ship=True)
     assert (r.status_code, code(r)) == (422, "invalid_governorate")
     assert r.json()["error"]["unknown"] == ["atlantis"]
-    # nothing of the refused request was saved
     got = await get_rules(api, w)
     assert got["message_on_ship"] is False
     assert [g["code"] for g in got["call_before"]] == ["gabes", "sfax"]
@@ -126,7 +110,7 @@ async def test_governorates_are_checked_trimmed_and_listed_once(api, session, w)
 
 async def test_every_change_is_logged_with_what_it_was(api, session, w):
     await put_rules(api, w, auto_confirm_in_stock=True, call_before=["gabes"], weekly_summary=False)
-    await put_rules(api, w, auto_confirm_in_stock=True)  # no change: nothing logged
+    await put_rules(api, w, auto_confirm_in_stock=True)
     await put_rules(api, w, auto_confirm_in_stock=False, call_before=["gabes", "sfax"])
 
     rows = await changes(session, w)
@@ -138,9 +122,6 @@ async def test_every_change_is_logged_with_what_it_was(api, session, w):
         ("rules.auto_confirm_in_stock", True, False, w.shop.user_id),
         ("rules.call_before", ["gabes"], ["gabes", "sfax"], w.shop.user_id),
     ]
-
-
-# ---------- auto_confirm_in_stock ----------
 
 
 async def place(api, session, signup, w, **delivery):
@@ -172,7 +153,6 @@ async def test_with_the_rule_on_a_placed_order_is_confirmed_at_once_as_if_the_st
     )
     assert [e.status for e in events] == ["pending_confirmation", "confirmed"]
     assert events[1].note.startswith("auto:") and events[1].actor_user_id == w.shop.user_id
-    # the buyer is told as for a confirmation
     [told] = list(
         await session.scalars(
             select(Notification).where(
@@ -181,7 +161,6 @@ async def test_with_the_rule_on_a_placed_order_is_confirmed_at_once_as_if_the_st
         )
     )
     assert told.payload == {"order_id": str(order.id), "auto": True}
-    # the store was told of the new order, and the stock stays taken
     placed = list(
         await session.scalars(
             select(Notification).where(
@@ -190,14 +169,12 @@ async def test_with_the_rule_on_a_placed_order_is_confirmed_at_once_as_if_the_st
         )
     )
     assert len(placed) == 1
-    # the store's own view marks the step `auto`
     r = await api.get(f"{ORDERS}/{order.id}", headers=w.shop.headers)
     steps = r.json()["steps"]
     assert [(s["status"], s["auto"]) for s in steps] == [
         ("pending_confirmation", False),
         ("confirmed", True),
     ]
-    # it is now an order to ship, not one to confirm
     assert r.json()["next_action"] == "ship"
 
 
@@ -217,9 +194,6 @@ async def test_a_pickup_order_is_confirmed_too(api, session, signup, w):
     await put_rules(api, w, auto_confirm_in_stock=True)
     _, _, out = await place(api, session, signup, w, mode="pickup")
     assert out["status"] == "confirmed"
-
-
-# ---------- message_on_ship ----------
 
 
 async def conversation_of(session, order) -> tuple[Conversation | None, list[ConversationMessage]]:
@@ -254,7 +228,6 @@ async def test_shipping_with_the_rule_on_writes_the_parcel_left_message_with_the
     assert message.side == "store" and message.author_user_id == w.shop.user_id
     assert message.body == "Votre colis est parti. Numéro de suivi : CE123456789."
     assert message.masked is False and message.pay_first is False
-    # the buyer is told of a new message, once
     told = list(
         await session.scalars(
             select(Notification).where(
@@ -263,7 +236,6 @@ async def test_shipping_with_the_rule_on_writes_the_parcel_left_message_with_the
         )
     )
     assert [n.payload["conversation_id"] for n in told] == [str(conv.id)]
-    # the buyer reads it in her conversation
     r = await api.get(f"{API}/me/conversations/{conv.id}", headers=w.buyer_headers)
     assert r.status_code == 200, r.text
     bodies = [i["body"] for i in r.json()["items"] if i["type"] == "message"]
@@ -284,7 +256,6 @@ async def test_a_tracking_number_that_looks_like_a_phone_number_is_left_out(api,
     await ship(api, w, order, tracking_number="22123456")
     _, [message] = await conversation_of(session, order)
     assert message.body == "Votre colis est parti." and message.masked is False
-    # the order itself keeps the number the store typed
     assert (
         await session.get(Order, order.id, populate_existing=True)
     ).tracking_number == "22123456"
@@ -334,9 +305,6 @@ async def test_an_order_whose_buyer_has_no_account_ships_without_a_message(api, 
     r = await ship(api, w, book, tracking_number="CE123456789")
     assert r.json()["status"] == "shipped"
     assert await conversation_of(session, book) == (None, [])
-
-
-# ---------- photo_before_ship ----------
 
 
 async def test_the_packing_list_asks_for_a_photo_when_the_rule_is_on(api, session, w):

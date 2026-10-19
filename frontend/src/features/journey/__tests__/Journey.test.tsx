@@ -13,7 +13,6 @@ import { Journey } from "../components/Journey";
 import { JOURNEY_STEPS } from "../data";
 import { JOURNEY_DEMO } from "../facts";
 
-// jsdom has no IntersectionObserver; Motion's whileInView needs one to exist.
 class FakeIntersectionObserver {
   readonly root = null;
   readonly rootMargin = "";
@@ -32,7 +31,6 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
-  // A test may have switched reduced motion on: back to the default (no matchMedia in jsdom).
   vi.unstubAllGlobals();
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
 });
@@ -84,11 +82,9 @@ describe("Journey", () => {
   it("is a labelled region opened by the title strip", () => {
     renderJourney();
     const section = screen.getByRole("region", { name: fr.journey.title });
-    // The anchor every link to this section reads (`#verif` in the drawing).
     expect(section).toHaveAttribute("id", ANCHORS.verify);
     expect(within(section).getByRole("heading", { level: 2 })).toHaveTextContent(fr.journey.title);
     expect(within(section).getByText(fr.journey.label)).toBeInTheDocument();
-    // "L'IA prépare le dossier. <b>Une personne décide.</b> Toujours."
     const strong = within(section).getByText("Une personne décide.");
     expect(strong.tagName).toBe("B");
     expect(strong.parentElement).toHaveTextContent(
@@ -106,9 +102,6 @@ describe("Journey", () => {
   });
 
   it("gives the desktop grid one column per step, the count the line computes its stops from", () => {
-    // A sixth step (the drawing has five): the row must not stay at five columns, or the
-    // sixth card wraps while the dot's stops are spread over six. (The ids are a closed union,
-    // so the extra card repeats one: React warns about the duplicate key, nothing else.)
     const warn = vi.spyOn(console, "error").mockImplementation(() => {});
     const six = [...JOURNEY_STEPS, JOURNEY_STEPS[0]];
     for (const steps of [JOURNEY_STEPS, JOURNEY_STEPS.slice(0, 3), six]) {
@@ -117,7 +110,6 @@ describe("Journey", () => {
       const track = container.querySelector('[data-slot="journey-track"]');
       expect(grid?.style.getPropertyValue("--journey-steps")).toBe(String(steps.length));
       expect(track).toHaveAttribute("data-steps", String(steps.length));
-      // The xl columns read the variable: no fixed count in the class list.
       expect(grid?.className).toContain("var(--journey-steps)");
       expect(grid?.className).not.toMatch(/grid-cols-5\b/);
       unmount();
@@ -136,11 +128,9 @@ describe("Journey", () => {
     const ai = container.querySelector('[data-step="ai"]') as HTMLElement;
     expect(ai.querySelector('[data-slot="card-gradient-border"]')).not.toBeNull();
     expect(ai.querySelector('[data-slot="card"]')?.className).toContain("border-red-line");
-    // The other cards keep the plain line border and no gradient ring.
     const evidence = container.querySelector('[data-step="evidence"]') as HTMLElement;
     expect(evidence.querySelector('[data-slot="card-gradient-border"]')).toBeNull();
 
-    // Demo copy from the drawing is there (hidden from assistive tech, visible on screen).
     expect(within(ai).getByText(fr.journey.demo.quote)).toBeInTheDocument();
     expect(within(ai).getByText(fr.journey.demo.checks.unique)).toBeInTheDocument();
     expect(within(evidence).getByText(fr.journey.demo.required)).toBeInTheDocument();
@@ -159,7 +149,6 @@ describe("Journey", () => {
   });
 
   it("prints one confidence value: the bar, its number and the moderator's file agree", () => {
-    // The value lives in the data (`JOURNEY_DEMO.confidence`); the catalogs only place it.
     for (const catalog of [fr, ar, en]) {
       expect(catalog.journey.demo.confidence).toContain("{confidence}");
       expect(catalog.journey.demo.fileFacts).toContain("{confidence}");
@@ -168,14 +157,13 @@ describe("Journey", () => {
       );
     }
 
-    // Latin digits in every language, Arabic included (the rest of the page writes them so).
     const printed = `${JOURNEY_DEMO.confidence} %`;
     for (const [locale, messages] of [
       ["fr", fr],
       ["ar", ar],
       ["en", en],
     ] as const) {
-      reduceMotion(); // the bar is then drawn at its final width, no animation to wait for
+      reduceMotion();
       const { container, unmount } = renderJourney({}, locale, messages);
       const ai = container.querySelector('[data-step="ai"]') as HTMLElement;
       const review = container.querySelector('[data-step="review"]') as HTMLElement;
@@ -207,7 +195,6 @@ describe("Journey", () => {
     for (const item of items) {
       expect(item.getAttribute("style")).toBeNull();
     }
-    // The rising pieces of the demos are plain too: nothing starts invisible.
     const hidden = Array.from(container.querySelectorAll<HTMLElement>("[style]")).filter(
       (el) => el.style.opacity === "0",
     );

@@ -1,10 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The ending card's body (docs/design/signup-desktop.dc.html, "Compte créé" / "Vérifiez votre
- * boutique" / "Confirmez votre e-mail"): the buyer ticket (masked e-mail, resend, continue to
- * `?next=`), the verification of a store with a page (the TL code, copy, check, verified / failed /
- * moderator review, the screenshot import) and the one of a store born here (the e-mail).
- */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,7 +37,6 @@ vi.mock("../hooks/useSignupFlow", async (importOriginal) => ({
   useSignupFlow: () => flowRef.current,
 }));
 
-// `POST /auth/email/resend` goes through the real API client, with a fake network.
 const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
@@ -174,7 +167,6 @@ describe("DoneStep: buyer", () => {
     );
     second.unmount();
 
-    // Never another site.
     search.current = `next=${encodeURIComponent("https://evil.test/x")}`;
     show(doneFlow());
     expect(screen.getByRole("link", { name: "Retour au scan" })).toHaveAttribute(
@@ -195,7 +187,6 @@ describe("DoneStep: buyer", () => {
     const request = fetchMock.mock.calls[0][0] as Request;
     expect(request.method).toBe("POST");
     expect(request.url).toBe("http://api.test/api/v1/auth/email/resend");
-    // One new link per visit to this screen.
     expect(screen.getByRole("button", { name: "Renvoyer" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -275,7 +266,6 @@ describe("DoneStep: store", () => {
       ROUTES.setup,
     );
     expect(screen.queryByRole("button", { name: "Vérifier maintenant" })).toBeNull();
-    // Nothing more to import once the code was found.
     expect(screen.queryByLabelText("Importer une capture de ma page")).toBeNull();
   });
 
@@ -300,7 +290,6 @@ describe("DoneStep: store", () => {
     show(store({ status: "pending_review", message: null }));
     expect(screen.getByRole("status")).toHaveTextContent("Un modérateur vérifie votre capture.");
     expect(screen.getByRole("link", { name: "Continuer" })).toHaveAttribute("href", ROUTES.setup);
-    // The moderator already has a screenshot: no second import.
     expect(screen.queryByLabelText("Importer une capture de ma page")).toBeNull();
   });
 

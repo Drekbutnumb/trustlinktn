@@ -40,7 +40,6 @@ describe("tiers table", () => {
   });
 
   it("uses token colours only: red chip keeps white text, light hues take black", () => {
-    // `--tier-corroborated` is the flag red (tokens.css).
     expect(tierDef("corroborated").chipClassName).toContain("bg-tier-corroborated");
     expect(tierDef("corroborated").chipClassName).toContain("text-white");
     for (const code of TIERS) {
@@ -71,7 +70,6 @@ describe("mapLookup", () => {
     expect(view.photosAlsoOnOtherStores).toBe(4);
     expect(view.photosIndexed).toBe(4);
     expect(view.linked).toEqual([{ display: "bestdeals.demo", role: "former_name" }]);
-    // Linked numbers are never public: the view carries no count for them.
     expect(view).not.toHaveProperty("linkedNumbers");
     expect(view.linkUnresolved).toBe(false);
   });
@@ -99,14 +97,11 @@ describe("mapLookup", () => {
     expect(resolved.ordersConfirmed).toBe(4);
     expect(resolved.byOutcome).toEqual([{ code: "refunded", count: 1 }]);
 
-    // Zero reports but a verified owner: not "new on our radar".
     const verifiedNoReports = { ...RESOLVED, claims_by_buyers: UNKNOWN_STORE.claims_by_buyers };
     expect(isEmptyResult(verifiedNoReports)).toBe(false);
   });
 
   it("keeps a report when the API dates the store or has indexed its photos", () => {
-    // The backend gives `first_seen` only once something is public (api map 3.1):
-    // the console must show that date, never the drawing's "première fois vue : aujourd'hui".
     const zeros = {
       owner_verified: false,
       verified_since: null,
@@ -130,7 +125,6 @@ describe("mapLookup", () => {
     expect(isEmptyResult(photosOnly)).toBe(false);
     expect(mapLookup(photosOnly).photosIndexed).toBe(3);
 
-    // A null date and zero photos (the real answer for a store outside the seed) stay empty.
     const undated = { ...UNKNOWN_STORE, store: { ...zeros, first_seen: null } };
     expect(isEmptyResult(undated)).toBe(true);
     expect(mapLookup(undated).firstSeen).toBeNull();
@@ -154,12 +148,10 @@ describe("mapLookup", () => {
   });
 
   it("derives the handle and the initial from the display when the store facts are missing", () => {
-    // The API shape (backend ParsedProfile.display): `<platform>: @<handle>`.
     expect(handleFromDisplay("instagram: @nouvelle.boutique.demo")).toBe("nouvelle.boutique.demo");
     expect(handleFromDisplay("tiktok: @bestdeals.tn.demo")).toBe("bestdeals.tn.demo");
     expect(handleFromDisplay("tayara: listing 12345")).toBe("listing 12345");
     expect(handleFromDisplay("tiktok: https://vm.tiktok.com/ZMabc123")).toBe("ZMabc123");
-    // Plain links: the path without the host; `@` dropped like `current_handle`.
     expect(handleFromDisplay("https://www.instagram.com/chic.store.demo/")).toBe("chic.store.demo");
     expect(handleFromDisplay("tiktok.com/@bestdeals.tn.demo")).toBe("bestdeals.tn.demo");
     expect(handleFromDisplay("tayara.tn")).toBe("tayara.tn");
@@ -168,19 +160,16 @@ describe("mapLookup", () => {
     expect(initialOf("123shop")).toBe("1");
     expect(initialOf("")).toBe("?");
 
-    // An unknown store has no store facts: avatar "N", not the platform's "I".
     const view = mapLookup({ ...UNKNOWN_STORE, display: "instagram: @nouvelle.boutique.demo" });
     expect(view.handle).toBe("nouvelle.boutique.demo");
     expect(view.initial).toBe("N");
   });
 
   it("names the store by its current handle when the visitor typed a former one", () => {
-    // Typed the current handle: the headline is the API's display, nothing to explain.
     const current = mapLookup(CORROBORATED);
     expect(current.headline).toBe("tiktok: @bestdeals.tn.demo");
     expect(current.typedFormerHandle).toBeNull();
 
-    // Typed tiktok.com/@bestdeals.demo: same store, `display` names the old handle.
     const former = mapLookup({ ...CORROBORATED, display: "tiktok: @bestdeals.demo" });
     expect(former.headline).toBe("tiktok: @bestdeals.tn.demo");
     expect(former.typedFormerHandle).toBe("bestdeals.demo");
@@ -188,15 +177,12 @@ describe("mapLookup", () => {
     expect(former.handle).toBe("bestdeals.tn.demo");
     expect(former.previousHandles).toEqual(["bestdeals.demo"]);
 
-    // Plain links, trailing slash and casing: the swap keeps the prefix as typed.
     expect(
       resolveHeadline("tiktok.com/@BestDeals.demo/", "bestdeals.tn.demo", ["bestdeals.demo"]),
     ).toEqual({ headline: "tiktok.com/@bestdeals.tn.demo", typedFormerHandle: "bestdeals.demo" });
-    // Whole segments only: `xbestdeals.demo` is not the former handle `bestdeals.demo`.
     expect(
       resolveHeadline("tiktok: @xbestdeals.demo", "bestdeals.tn.demo", ["bestdeals.demo"]),
     ).toEqual({ headline: "tiktok: @xbestdeals.demo", typedFormerHandle: null });
-    // Other display forms (listing, raw URL) and stores without facts stay as the API says.
     expect(resolveHeadline("tayara: listing 12345", "listing 12345", [])).toEqual({
       headline: "tayara: listing 12345",
       typedFormerHandle: null,
@@ -218,7 +204,6 @@ describe("report tiles", () => {
     expect(values.nameChanges).toEqual({ count: 1, ratio: 0.33 });
     expect(values.photos).toEqual({ count: 4, suffix: "/4", ratio: 1 });
 
-    // chic.store.demo: settled by agreement without a thread reply (answered 0, settled 1).
     const resolved = mapLookup(RESOLVED);
     expect(resolved.answered).toBe(0);
     expect(resolved.settled).toBe(1);
@@ -243,7 +228,6 @@ describe("report tiles", () => {
   });
 
   it("never counts out of zero: nothing reviewed, nothing indexed", () => {
-    // montres.sousse.demo: one claim under final review, no reviewed claim, no indexed photo.
     const view = mapLookup(UNDER_FINAL_REVIEW);
     const values = Object.fromEntries(REPORT_TILES.map((tile) => [tile.id, tile.read(view)]));
     expect(values.replies).toEqual({ count: 0, ratio: 0 });
@@ -255,11 +239,9 @@ describe("report tiles", () => {
 describe("response record", () => {
   it("a late reply is possible only for claims closed as not answered", () => {
     expect(lateReplyCount(mapLookup(CORROBORATED))).toBe(3);
-    // Settled by agreement, already disputed, nothing reviewed: nothing a late reply reopens.
     expect(lateReplyCount(mapLookup(RESOLVED))).toBe(0);
     expect(lateReplyCount(mapLookup(DISPUTED))).toBe(0);
     expect(lateReplyCount(mapLookup(UNDER_FINAL_REVIEW))).toBe(0);
-    // A mix: only the unanswered ones count.
     const mixed = mapLookup({
       ...CORROBORATED,
       claims_by_buyers: side({
@@ -273,8 +255,6 @@ describe("response record", () => {
   });
 
   it("reads the reply window from the reviewed claim types of GET /reference", () => {
-    // different_product is 14 days in the fixture; preorder_not_delivered is not listed and
-    // takes the default (14): one value.
     expect(responseWindow(mapLookup(CORROBORATED), REFERENCE)).toEqual({ min: 14, max: 14 });
 
     const mixed = {
@@ -286,7 +266,6 @@ describe("response record", () => {
     };
     expect(responseWindow(mapLookup(CORROBORATED), mixed)).toEqual({ min: 14, max: 21 });
 
-    // An unclassified claim takes the default window, like the backend.
     const unclassified = mapLookup({
       ...CORROBORATED,
       claims_by_buyers: side({
@@ -300,7 +279,6 @@ describe("response record", () => {
       responseWindow(unclassified, { ...REFERENCE, limits: { default_response_window_days: 10 } }),
     ).toEqual({ min: 10, max: 10 });
 
-    // Nothing the console can know: no reference, no reviewed type, no default for a type.
     expect(responseWindow(mapLookup(CORROBORATED), null)).toBeNull();
     expect(responseWindow(mapLookup(UNDER_FINAL_REVIEW), REFERENCE)).toBeNull();
     expect(responseWindow(unclassified, { ...REFERENCE, limits: {} })).toBeNull();
@@ -333,7 +311,6 @@ describe("announcedStep", () => {
     expect(announcedStep(0)).toBeNull();
     expect(announcedStep(1)).toBe("identity");
     expect(announcedStep(2)).toBe("ai");
-    // The last step keeps the previous label: nothing changes in the live region.
     expect(announcedStep(3)).toBe("ai");
     expect(announcedStep(STEP_COUNT)).toBe("ai");
   });
@@ -377,8 +354,6 @@ describe("consoleChrome", () => {
   });
 
   it("locks the corners for gates, unknown input and errors but lights LEDs and segments", () => {
-    // Drawing: phone/buyer/unknown results are `phase: 'done', step: 4`, so the
-    // segments are red and led2/led3 green; only brkColor (--line-hi) and glowA (0) differ.
     for (const phase of ["phone-gate", "store-gate", "unknown", "error"] as const) {
       expect(consoleChrome({ ...idle, phase })).toMatchObject({
         brackets: "locked",
@@ -405,7 +380,6 @@ describe("helpers", () => {
   it("builds the permalink with the link in the query and shows it without a protocol", () => {
     const link = buildPermalink("tiktok.com/@bestdeals.tn.demo", "http://127.0.0.1:3000", "/");
     expect(link).toBe("http://127.0.0.1:3000/?q=tiktok.com%2F%40bestdeals.tn.demo");
-    // Shown decoded (the link itself stays encoded); a stray `%` is left as typed.
     expect(displayPermalink(link)).toBe("127.0.0.1:3000?q=tiktok.com/@bestdeals.tn.demo");
     expect(displayPermalink("https://trustlink.tn/en?q=50%")).toBe("trustlink.tn/en?q=50%");
     expect(buildPermalink("a", "https://trustlink.tn/", "en")).toBe("https://trustlink.tn/en?q=a");
@@ -415,7 +389,6 @@ describe("helpers", () => {
     expect(capitalizeFirst("mai 2026", "fr")).toBe("Mai 2026");
     expect(capitalizeFirst("juil. 2026", "fr")).toBe("Juil. 2026");
     expect(capitalizeFirst("May 2026", "en")).toBe("May 2026");
-    // No case in Arabic: unchanged.
     expect(capitalizeFirst("مايو 2026", "ar")).toBe("مايو 2026");
     expect(capitalizeFirst("")).toBe("");
   });

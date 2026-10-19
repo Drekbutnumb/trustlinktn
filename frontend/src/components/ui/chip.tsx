@@ -5,18 +5,6 @@ import { cn } from "@/lib/utils";
 
 import { Slot } from "./slot";
 
-/**
- * Chip — the drawing's `.tl-chip` and level/fact pills.
- * neutral = panel2 + line-hi border, muted text (`3 · produit différent`)
- * strong  = same box, text colour (`Instagram` detected tag)
- * red     = flag red, white text, red glow (`Signalements corroborés`)
- * accent  = acc-bg/acc-line, red text (`obligatoire`)
- * green   = green-bg, green text (`✓ numéro`, `Propriétaire vérifié`)
- * warn    = warn-bg / warn-text (`Un signalement`)
- * faint   = grey `--tier-none` fill, black text (`Aucun signalement pour l'instant`): the
- *           same pair as the "no reports" tier in `@/lib/tiers`. The drawing had white on
- *           `--faint`, 3.15:1 in dark mode; black on `--tier-none` is 6.7:1 in both themes.
- */
 export const chipVariants = cva(
   "inline-flex shrink-0 items-center gap-1 border border-transparent font-sans leading-[1.2] font-bold whitespace-nowrap",
   {
@@ -40,9 +28,7 @@ export const chipVariants = cva(
 );
 
 export interface ChipProps extends React.ComponentProps<"span">, VariantProps<typeof chipVariants> {
-  /** Render the child element instead of a `<span>` (e.g. a button chip). */
   asChild?: boolean;
-  /** Leading status dot (drawing: 6px, colour = `bg-current` unless `dotClassName`). */
   dot?: boolean;
   dotClassName?: string;
 }

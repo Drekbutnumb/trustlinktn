@@ -16,11 +16,6 @@ import {
 
 import { ErrorLine } from "./common";
 
-/**
- * Before anything that changes the platform at once and cannot be taken back by a click (back to
- * default, a representative removed, every score recomputed): what will change, then the button.
- * It stays open while the call runs and shows the API's error in place.
- */
 export function ConfirmDialog({
   open,
   onOpenChange,

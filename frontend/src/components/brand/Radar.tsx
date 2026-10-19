@@ -5,7 +5,6 @@ import type { CSSVarStyle } from "@/lib/css-vars";
 
 import styles from "./brand.module.css";
 
-/** Blips at their drawing coordinates (for a 150 px disc); scaled with `size`. */
 const BLIPS = [
   { x: 96, y: 44, d: 5, tone: "red", delay: 0 },
   { x: 52, y: 98, d: 5, tone: "red", delay: 0.5 },
@@ -15,16 +14,10 @@ const BLIPS = [
 const REFERENCE_SIZE = 150;
 
 export interface RadarProps extends HTMLAttributes<HTMLDivElement> {
-  /** Mono caption under the disc (drawing: "EN ATTENTE"). */
   label?: string;
-  /** Disc diameter in px (drawing: 150). */
   size?: number;
 }
 
-/**
- * The idle radar of the scan console: two rings, a crosshair, a red conic
- * sweep turning in 3.2 s, three pulsing blips and a centre dot. Decorative.
- */
 export function Radar({ label, size = REFERENCE_SIZE, className, style, ...rest }: RadarProps) {
   const k = size / REFERENCE_SIZE;
   const vars: CSSVarStyle = { "--tl-radar": `${size}px`, ...style };

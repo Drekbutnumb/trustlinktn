@@ -10,10 +10,6 @@ import { AuthProvider, createAuthStore, type AuthStore, type AuthUser } from "@/
 
 import fr from "../../../../messages/fr.json";
 
-/**
- * `GET /community/reference` as the backend answers while the communities module is on. The
- * chrome only reads that an answer came; the lists matter to the communities screens.
- */
 export const communityReference: CommunityReference = {
   post_kinds: [],
   reaction_kinds: [],
@@ -33,32 +29,16 @@ export const communityReference: CommunityReference = {
   },
 };
 
-/**
- * The feature detection of the communities module (api map intro), without network. The
- * test file must replace the call itself:
- *
- *   vi.mock("@/lib/api/reference", async (importOriginal) => ({
- *     ...(await importOriginal<typeof import("@/lib/api/reference")>()),
- *     getCommunityReference: vi.fn(),
- *   }));
- *
- * `communityProbe()` is that mock; the real once-per-session resource and hook run on top.
- */
 export function communityProbe() {
   return vi.mocked(getCommunityReference);
 }
 
-/**
- * Starts a test with the probe already answered: `"on"` = the reference, `"off"` = the 404
- * (`null`). The links then render at once, as on every page after the first answer.
- */
 export async function settleCommunities(answer: "on" | "off"): Promise<void> {
   communityProbe().mockResolvedValue(answer === "on" ? communityReference : null);
   communityReferenceResource.reset();
   await communityReferenceResource.ensure();
 }
 
-/** A signed-in demo account as `GET /me` returns it (phone already masked). */
 export const demoUser: AuthUser = {
   id: "5d1c0c0e-0000-4000-8000-000000000001",
   phone: "+216 •• ••• 107",
@@ -83,7 +63,6 @@ export interface RenderOptions {
   locale?: "fr" | "ar" | "en";
 }
 
-/** Renders inside the providers the chrome needs (messages, theme, auth with a fresh store). */
 export function renderChrome(ui: ReactNode, options: RenderOptions = {}) {
   const store = options.store ?? createAuthStore({ channel: false });
   const result = render(
@@ -98,7 +77,6 @@ export function renderChrome(ui: ReactNode, options: RenderOptions = {}) {
   return { store, ...result };
 }
 
-/** Puts a signed-in session in the store (no network). */
 export function signIn(store: AuthStore, user: AuthUser = demoUser): void {
   store.setSession({ accessToken: "test-token", user });
 }

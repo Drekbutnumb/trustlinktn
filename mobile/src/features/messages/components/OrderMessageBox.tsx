@@ -1,10 +1,3 @@
-/**
- * The message box inside an order (drawing orders-desktop, "Messages avec …"; the website's
- * `OrderMessageBox`): the same conversation and the same guards as Messages (`useComposer`: a
- * label word held back, a number that will be masked, a store asking to be paid first warned),
- * text only (a photo and the ready replies stay in Messages). The order's conversation opens with
- * its first message (`POST /me/conversations {order_id}`); a closed one says so and stays readable.
- */
 import { useRef, type Ref } from "react";
 import { Platform, TextInput, View } from "react-native";
 
@@ -18,7 +11,6 @@ import { useComposer } from "../composer";
 import { composerHeight, GUARD_TONE, linesOf } from "../logic";
 import { MAX_CHARS } from "../web/data";
 
-/** What the box needs of the order's conversation (null: none yet, the first message opens it). */
 export interface OrderConversationRef {
   id: string;
   closed: boolean;
@@ -28,15 +20,11 @@ export interface OrderConversationRef {
 
 export interface OrderMessageBoxProps {
   orderId: string;
-  /** Who writes: the order's buyer or its store. */
   side: "buyer" | "store";
   conversation: OrderConversationRef | null;
-  /** The field's words, the order page's own ("Un message à la boutique, sur cette commande."). */
   placeholder: string;
   hint: string;
-  /** A message left: its stream item and its conversation (new when this was the first one). */
   onSent: (item: StreamItem, conversationId: string) => void;
-  /** The field ("Écrire un message" elsewhere on the page focuses it). */
   inputRef?: Ref<TextInput>;
 }
 
@@ -53,7 +41,6 @@ export function OrderMessageBox({
   const format = useFormatter();
   const theme = useTheme();
   const { rtl } = useAppLocale();
-  // the conversation the last message went to (opened by the first one)
   const sentTo = useRef<string | null>(null);
   const { draft, setDraft, guards, canSend, sending, error, closed, send } = useComposer({
     side,

@@ -64,7 +64,6 @@ function makeClient(routes: Parameters<typeof routedFetch>[0]) {
   return { net, client };
 }
 
-/** A fake storage: records the PUT, reports progress in two steps, answers `status`. */
 function fakePut(status = 200) {
   const requests: PutRequest[] = [];
   const put = vi.fn<PutTransport>(async (request) => {
@@ -101,7 +100,6 @@ describe("uploadEvidence (api map 2.4)", () => {
     expect(evidence.id).toBe("ev1");
     expect(evidence.status).toBe("uploaded");
 
-    // Step 1: the ticket request carries kind / mime / exact size, through the API client (Bearer).
     const ticket = net.callsTo("/api/v1/evidence/uploads")[0];
     expect(ticket.method).toBe("POST");
     expect(ticket.headers.get("authorization")).toBe("Bearer tok");
@@ -111,7 +109,6 @@ describe("uploadEvidence (api map 2.4)", () => {
       size_bytes: 100,
     });
 
-    // Step 2: straight to storage, exactly the ticket's headers, never a token.
     expect(storage.put).toHaveBeenCalledTimes(1);
     const put = storage.requests[0];
     expect(put.url).toBe(STORAGE_URL);
@@ -121,12 +118,10 @@ describe("uploadEvidence (api map 2.4)", () => {
     expect(put.body).toBe(file);
     expect(put.body.size).toBe(100);
 
-    // Step 3: complete, after the PUT.
     const complete = net.callsTo("/api/v1/evidence/ev1/complete");
     expect(complete).toHaveLength(1);
     expect(complete[0].method).toBe("POST");
 
-    // Progress: ticket -> upload (monotonic) -> complete -> done.
     expect(progress.map((p) => p.phase)).toEqual([
       "ticket",
       "upload",
@@ -352,7 +347,6 @@ describe("client-side checks", () => {
       details: { max_bytes: 10 * 1024 * 1024, max_mb: 10 },
     });
     expect(checkEvidenceFile(pngFile(1000), limits)).toBeNull();
-    // Unknown limits: only the type is checked (the backend decides the size).
     expect(checkEvidenceFile(big, null)).toBeNull();
   });
 });

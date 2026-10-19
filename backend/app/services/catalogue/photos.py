@@ -1,16 +1,3 @@
-"""A product's photos (CAT-3): the pictures a store uploaded with `POST /media/uploads` + complete,
-attached to a product, in order.
-
-- Only my own finished (`ready`), unattached pictures. A picture where the automatic check found a
-  phone number (or what `community_media_check_blocks` lists) is refused until it is masked.
-- A photo goes into the image index as the store's photo, like the photos of a store post
-  (`MediaService.index_store_photos`): when another store registered or showed the same photo, the
-  photo carries that fact. The check flags, never blocks.
-- At most `product_photos_max`; a product that is sent (published, scheduled, in review) keeps at
-  least one.
-- Removing a photo detaches it (the index keeps what the store showed: history over overwrite).
-"""
-
 import uuid
 
 from sqlalchemy import select
@@ -52,7 +39,6 @@ class ProductPhotoService:
         )
 
     async def add(self, user: User, product_id: uuid.UUID, media_id: uuid.UUID) -> Product:
-        """Attaches one of my finished uploads as the product's last photo."""
         ref = await require_my_verified_store(self.s, user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -90,7 +76,6 @@ class ProductPhotoService:
         return product
 
     async def remove(self, user: User, product_id: uuid.UUID, media_id: uuid.UUID) -> Product:
-        """Detaches a photo. A product that is sent keeps at least one."""
         ref = await require_my_verified_store(self.s, user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)
@@ -112,7 +97,6 @@ class ProductPhotoService:
     async def reorder(
         self, user: User, product_id: uuid.UUID, media_ids: list[uuid.UUID]
     ) -> Product:
-        """The new order: exactly the product's photos, each once."""
         ref = await require_my_verified_store(self.s, user)
         product = await owned_product(self.s, ref.profile.id, product_id, lock=True)
         ensure_editable(product)

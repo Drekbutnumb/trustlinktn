@@ -1,23 +1,3 @@
-"""More lookup words in three languages (after 0044): every other lookup list a person or a
-moderator sees with an English label gets a short name in fr / ar / en, and the lists with a
-description get it in fr / ar too (the English description stays in `description`).
-
-- Named (a short name per language; the older `label` / `name` stays, it is the English one):
-  content report reasons, payment methods, post kinds, reaction kinds, platforms.
-- Worded (a short name and a description per language, like 0044): roles, store statuses,
-  identifier types, edge reasons, verification kinds.
-
-Every existing code is worded here. NULL = not worded yet in that language (the pages fall back
-to the older English field or to the app's own words). The other lists (categories, governorates,
-ticket subjects / reasons / statuses, order statuses...) were born with their three names;
-delivery companies keep their own company name; store tints and layouts have no label (their
-words are the web app's). Downgrade drops the columns.
-
-Revision ID: 0045
-Revises: 0044
-Create Date: 2026-10-07 15:00:00.000000
-
-"""
 
 from collections.abc import Sequence
 
@@ -25,7 +5,6 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0045"
 down_revision: str | Sequence[str] | None = "0044"
 branch_labels: str | Sequence[str] | None = None
@@ -34,7 +13,6 @@ depends_on: str | Sequence[str] | None = None
 NAME_COLUMNS = ("name_fr", "name_ar", "name_en")
 DESCRIPTION_COLUMNS = ("description_fr", "description_ar")
 
-# ---------- named lists: code -> (name fr, name ar, name en) ----------
 
 CONTENT_REPORT_REASONS: dict[str, tuple[str, str, str]] = {
     "accusation": ("Accuse quelqu'un", "يتّهم شخصًا", "Accuses someone"),
@@ -85,7 +63,6 @@ NAMED: dict[str, dict[str, tuple[str, str, str]]] = {
     "platforms": PLATFORMS,
 }
 
-# ---------- worded lists: code -> (name fr, name ar, name en, description fr, description ar) ----
 
 ROLES: dict[str, tuple[str, str, str, str, str]] = {
     "admin": (
@@ -310,7 +287,6 @@ WORDED: dict[str, dict[str, tuple[str, str, str, str, str]]] = {
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     for table in (*NAMED, *WORDED):
         for column in NAME_COLUMNS:
             op.add_column(table, sa.Column(column, sa.String(length=80), nullable=True))
@@ -318,7 +294,6 @@ def upgrade() -> None:
         for column in DESCRIPTION_COLUMNS:
             op.add_column(table, sa.Column(column, sa.Text(), nullable=True))
     bind = op.get_bind()
-    # A code a later migration or an admin removed is simply not there: nothing to word.
     for table, names in NAMED.items():
         bind.execute(
             sa.text(
@@ -352,7 +327,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     for table in WORDED:
         for column in DESCRIPTION_COLUMNS:
             op.drop_column(table, column)

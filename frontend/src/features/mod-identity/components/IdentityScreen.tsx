@@ -11,15 +11,6 @@ import { PARTS, partOf, SHORTCUTS, type Part } from "../data";
 import { GroupsPart } from "./GroupsPart";
 import { SuggestionsPart } from "./SuggestionsPart";
 
-/**
- * "Modération › Identités" (`/moderation/identity`; no drawing: built like the other moderator
- * pages). The proposal's graph-based identity resolution, decided by people: the suggested links
- * (shared photos, numbers and store links read in a claimant's evidence) wait here; a moderator
- * confirms or refuses each, finds a group, reads it with its numbers in full, links two
- * identifiers or removes a link, always with a written reason (kept in the group's history and
- * the audit log). The part, the opened suggestion and the opened group live in the address
- * (`?part=`, `?id=`, `?cluster=`).
- */
 export function IdentityScreen() {
   const t = useTranslations("modIdentity");
   const url = useUrlParams();

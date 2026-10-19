@@ -1,8 +1,3 @@
-/**
- * The directory's small pieces: a store's mark (its tint, seeded by its id), the two tags
- * ("Vérifiée" on a filled chip, "Vérifiée sur TrustLinkTN" on a dashed one, as on the store page's
- * hero), and the website's right column as the list's closing sections.
- */
 import { router, type Href } from "expo-router";
 import { useId } from "react";
 import { View } from "react-native";
@@ -17,7 +12,6 @@ import { useTheme } from "@/theme";
 import { HOW, KINDS, type Kind } from "../web/data";
 import { initialsOf } from "../web/rules";
 
-/** The store's mark: its two letters on its tint's gradient (the website's `.logo`). */
 export function StoreMark({
   seed,
   name,
@@ -59,7 +53,6 @@ export function StoreMark({
   );
 }
 
-/** The store's tag: "Vérifiée" (filled, the red shield) or born here (dashed, the rings). */
 export function KindTag({ kind }: { kind: Kind }) {
   const t = useTranslations("directory.kinds");
   const theme = useTheme();
@@ -95,10 +88,6 @@ export function KindTag({ kind }: { kind: Kind }) {
   );
 }
 
-/**
- * The website's right column under the list: how the directory is made, what the two tags mean,
- * and where a store that is not listed is (Vérifier).
- */
 export function DirectorySide() {
   const t = useTranslations("directory.side");
   const kinds = useTranslations("directory.kinds");

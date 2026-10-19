@@ -17,7 +17,6 @@ DEVICE = "device-key-0123456789abcdef"
 
 
 async def new_account(api, sms, phone=PHONE, **headers):
-    """Sign-up form (signed in right away, like a sign-in). Returns the response."""
     token = await signup_token(api, sms, phone)
     r = await api.post(
         "/api/v1/auth/signup",
@@ -45,14 +44,12 @@ async def test_signup_then_me(api, sms):
 
 
 async def test_sms_sign_in_never_creates_accounts(api, sms, session):
-    """Unknown number: the code works, then `404 no_account` (never before the code)."""
     r = await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
     assert r.status_code == 202
     code = sms.last_code()
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": code})
     assert r.status_code == 404 and r.json()["error"]["code"] == "no_account"
     assert await session.scalar(select(func.count()).select_from(User)) == 0
-    # The code was used up: replaying it is just a wrong code.
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": code})
     assert r.json()["error"]["code"] == "otp_invalid"
 
@@ -95,7 +92,7 @@ async def test_new_code_invalidates_old(api, sms):
     old = sms.last_code()
     await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
     if old == sms.last_code():
-        return  # 1-in-a-million identical codes
+        return
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": old})
     assert r.status_code == 401
 
@@ -123,7 +120,6 @@ async def test_refresh_rotates_and_reuse_kills_family(api, sms, session):
     second = r.json()
     assert second["refresh_token"] != first["refresh_token"]
 
-    # Old token replayed after the grace window -> rejected, and the new one dies too.
     await session.execute(
         update(Session)
         .where(Session.revoked_reason == "rotated")
@@ -161,7 +157,6 @@ async def test_suspended_user_signs_in_but_only_keeps_reply_and_appeal_routes(ap
     body = (await new_account(api, sms)).json()
     await session.execute(update(User).where(User.id == body["user_id"]).values(status="suspended"))
     await session.commit()
-    # Right of reply + appeals: a suspended account still gets a session...
     await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
     r = await api.post(
         "/api/v1/auth/otp/verify",
@@ -172,7 +167,6 @@ async def test_suspended_user_signs_in_but_only_keeps_reply_and_appeal_routes(ap
         "/api/v1/auth/refresh", json={"refresh_token": r.json()["refresh_token"]}
     )
     assert again.status_code == 200
-    # ...but only routes using CurrentUserAllowSuspended accept it.
     claims = decode_access_token(again.json()["access_token"], get_settings())
     with pytest.raises(ForbiddenError):
         await get_current_user(claims, session)
@@ -186,7 +180,6 @@ async def test_deleted_user_cannot_login(api, sms, session):
     await session.commit()
     await api.post("/api/v1/auth/otp/request", json={"phone": PHONE})
     r = await api.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": sms.last_code()})
-    # ACC-7: a deleted account answers 401 account_deleted (it was 403 account_inactive before)
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "account_deleted"
     me = await api.get("/api/v1/me", headers=bearer(body["access_token"]))
@@ -211,8 +204,6 @@ async def test_update_me(api, sms):
 
 
 async def test_lost_rotation_is_recovered_within_grace(api, sms):
-    """A reload aborted the refresh response, so the browser still sends the old cookie while
-    the rotated token was never used: the old token gets a fresh session, nobody is signed out."""
     first = (await new_account(api, sms)).json()
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
     assert r.status_code == 200
@@ -221,7 +212,6 @@ async def test_lost_rotation_is_recovered_within_grace(api, sms):
     assert r.status_code == 200
     fresh = r.json()
     assert fresh["refresh_token"] not in (lost["refresh_token"], first["refresh_token"])
-    # The lost refresh token is retired; its access token just expires (still usable now).
     r = await api.post("/api/v1/auth/refresh", json={"refresh_token": lost["refresh_token"]})
     assert r.status_code == 401
     assert (await api.get("/api/v1/me", headers=bearer(lost["access_token"]))).status_code == 200
@@ -230,8 +220,6 @@ async def test_lost_rotation_is_recovered_within_grace(api, sms):
 
 
 async def test_parallel_refresh_after_the_winner_moved_on_is_superseded(api, sms):
-    """Two tabs: the winner already used its new token, then the old one comes back within the
-    grace window -> refresh_superseded (session kept, the client retries with its cookie)."""
     first = (await new_account(api, sms)).json()
     winner = (
         await api.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]})
@@ -277,6 +265,5 @@ async def test_rate_limit_counter_always_expires(redis):
         await hit(redis, "t", limit=2, window_seconds=60)
     ttl = await redis.ttl("rl:t:60")
     assert 0 < ttl <= 60
-    # The refusal says how long the window has left (what the 429 sends as Retry-After).
     assert err.value.retry_after_seconds == err.value.extra["retry_after_seconds"]
-    assert ttl <= err.value.retry_after_seconds <= 60  # read before `ttl`, so never smaller
+    assert ttl <= err.value.retry_after_seconds <= 60

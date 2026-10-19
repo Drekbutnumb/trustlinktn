@@ -17,14 +17,8 @@ export type ModSection =
   | "ai"
   | "system";
 
-/** The colour groups of the tabs, as in "Ma boutique": decide, people, commerce, the platform. */
 export type ModTint = "red" | "amber" | "blue" | "mint";
 
-/**
- * The moderator's sections, in order, in their colour groups (adding one = one entry). `iconOnly`:
- * the tab shows its icon and keeps its name for screen readers and the tooltip (the overview is
- * the section's home: twelve named tabs do not fit a 1440 px screen with their counts).
- */
 export const MOD_SECTIONS: readonly {
   id: ModSection;
   icon: IconName;
@@ -54,14 +48,12 @@ export const MOD_TINT_VAR: Record<ModTint, string> = {
   mint: "var(--green)",
 };
 
-/** A moderator or an admin (the API refuses everyone else; the pages say so instead of failing). */
 export function isStaff(role: string | null | undefined): boolean {
   return role === "moderator" || role === "admin";
 }
 
 type SectionPath = Parameters<typeof moderationHref>[0];
 
-/** The sections whose address is not their id (an id is a message key: one word). */
 const SECTION_PATHS: Partial<Record<ModSection, SectionPath>> = {
   buyerReports: "buyer-reports",
 };
@@ -71,7 +63,6 @@ export function modSectionHref(id: ModSection): string {
   return moderationHref(SECTION_PATHS[id] ?? (id as SectionPath));
 }
 
-/** The tabs that carry a count (what waits for a moderator there); the others never do. */
 export const COUNTED = [
   "claims",
   "appeals",
@@ -86,16 +77,13 @@ export function isCounted(id: ModSection): id is CountedSection {
   return (COUNTED as readonly ModSection[]).includes(id);
 }
 
-/** A tab's count as written in its pill ("99+" past 99); null = no pill. */
 export function pillText(n: number | null | undefined): string | null {
   if (n == null || !Number.isFinite(n) || n <= 0) return null;
   return n > 99 ? "99+" : String(Math.floor(n));
 }
 
-/** The 40 px toolbar of every moderator page: one key per action. */
 export const TOOLBAR_KEYS = { refresh: "r", help: "?" } as const;
 
-/** A key press that belongs to a page (not typed in a field, no modifier, no window open). */
 export function isPageKey(
   e: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "defaultPrevented" | "target">,
 ): boolean {
@@ -114,10 +102,6 @@ export function isPageKey(
   return true;
 }
 
-/**
- * What the account lookup of the toolbar was given: an account id opens the account; a phone
- * number goes to the API's search (administrators); anything else is neither.
- */
 export type LookupInput = { kind: "id"; id: string } | { kind: "phone"; phone: string } | null;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -1,5 +1,3 @@
-// SYNCED FROM frontend/src/features/public-links/hooks/useOnce.ts by mobile/scripts/sync-shared.mjs.
-// Do not edit here: change the website's file, then run `pnpm sync`.
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,9 +6,7 @@ export type Loaded<T> =
   { status: "loading" } | { status: "done"; data: T } | { status: "failed"; error: unknown };
 
 export type UseOnceResult<T> = Loaded<T> & {
-  /** Ask again ("Réessayer"). */
   reload(): void;
-  /** Replace the data with what an action answered (the order after "Confirmer"). */
   set(data: T): void;
 };
 
@@ -20,11 +16,6 @@ interface Held<T> {
   value: Loaded<T>;
 }
 
-/**
- * Reads `key` once and keeps it. React's development double effect and later renders reuse the
- * same request, so a link that counts a view (the trust card) or spends a token (the e-mail
- * link) is sent once per visit. `null` = nothing to read (no token in the link).
- */
 export function useOnce<T>(
   key: string | null,
   load: (key: string, signal?: AbortSignal) => Promise<T>,

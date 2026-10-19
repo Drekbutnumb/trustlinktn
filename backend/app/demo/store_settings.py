@@ -1,20 +1,8 @@
-"""The demo's store settings (build map ACC-8, section 8b-2): what the settings page shows for a
-store, and the morning summary.
-
-No demo store is paused or closed: the end-to-end orders are placed with the demo stores, and a
-store that takes no order would break them. The presenter pauses, closes and reopens a store live
-(the cheat lines say how). The morning summary runs once at the end, as the worker does at 8 h: the
-stores with something waiting (an order to confirm, a question without an answer, a product nearly
-out of stock) have their `store.daily_summary` line in the bell.
-"""
-
 from app.demo.store_prefill import build_store_prefill
 from app.services.store_settings.summary import run_daily_summary
 
 
 async def build_store_settings(seeder) -> None:
-    """Runs the morning summary once and writes the cheat lines of the store settings; Jasmin
-    Déco's page gets a reading for "Remplir depuis ma page" (app/demo/store_prefill.py)."""
     await build_store_prefill(seeder)
     told = await run_daily_summary(seeder.s, force=True)
     seeder.report.append(

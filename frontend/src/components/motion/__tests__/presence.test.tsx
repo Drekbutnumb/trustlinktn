@@ -1,8 +1,3 @@
-/**
- * `usePresence` / `usePresentValue` / `<Presence>`: a layer stays mounted while its window classes
- * play their closing transition, then leaves; with nothing running (jsdom, reduced motion) it
- * leaves at once. And the window classes it waits for are the ones globals.css animates.
- */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -26,7 +21,6 @@ function Menu({ open }: { open: boolean }) {
   ) : null;
 }
 
-/** A closing transition on the element, finished when `finish()` is called. */
 function stubRunningExit() {
   let finish: () => void = () => {};
   const finished = new Promise<void>((resolveIt) => {
@@ -36,7 +30,9 @@ function stubRunningExit() {
     return [
       {
         playState: "running",
-        effect: { target: this.matches(".tl-popover") ? this : this.querySelector(".tl-popover, .tl-win") },
+        effect: {
+          target: this.matches(".tl-popover") ? this : this.querySelector(".tl-popover, .tl-win"),
+        },
         finished,
       },
     ] as unknown as Animation[];
@@ -73,7 +69,6 @@ describe("usePresence", () => {
     expect(menu).toHaveAttribute("data-presence", "exit");
     expect(menu).toHaveAttribute("inert");
     expect(menu).toHaveAttribute("aria-hidden", "true");
-    // gone for the accessibility tree (Testing Library's and Playwright's role queries)
     expect(screen.queryByRole("menu")).toBeNull();
     expect(exit.spy).toHaveBeenCalledWith({ subtree: true });
 
@@ -95,7 +90,7 @@ describe("usePresence", () => {
 
   it("leaves after PRESENCE_MAX_EXIT_MS when its transition never settles nor tells its end", () => {
     vi.useFakeTimers();
-    stubRunningExit(); // never finished
+    stubRunningExit();
     const { rerender } = render(<Menu open />);
     rerender(<Menu open={false} />);
     expect(screen.getByTestId("menu")).toBeInTheDocument();
@@ -165,17 +160,25 @@ describe("the window classes", () => {
     }
   });
 
-  it("open from @starting-style and close on data-presence=\"exit\", on the window tokens", () => {
-    expect(globalsCss).toMatch(/@starting-style\s*\{\s*:is\(\.tl-backdrop[^{]*\{\s*opacity: var\(--tl-from-o\);\s*transform: var\(--tl-from\);/);
+  it('open from @starting-style and close on data-presence="exit", on the window tokens', () => {
+    expect(globalsCss).toMatch(
+      /@starting-style\s*\{\s*:is\(\.tl-backdrop[^{]*\{\s*opacity: var\(--tl-from-o\);\s*transform: var\(--tl-from\);/,
+    );
     expect(globalsCss).toMatch(
       /\[data-presence="exit"\][^{]*\{\s*opacity: var\(--tl-from-o\);\s*transform: var\(--tl-from\);\s*transition-duration: var\(--tl-out\);\s*transition-timing-function: var\(--ease-exit\);\s*pointer-events: none;/,
     );
-    expect(globalsCss).toMatch(/@utility tl-win \{[^}]*--tl-in: var\(--dur-win\);[^}]*--tl-ease: var\(--ease-emph\);/);
-    expect(globalsCss).toMatch(/@utility tl-popover \{[^}]*--tl-from: scale\(var\(--pop-scale\)\);/);
+    expect(globalsCss).toMatch(
+      /@utility tl-win \{[^}]*--tl-in: var\(--dur-win\);[^}]*--tl-ease: var\(--ease-emph\);/,
+    );
+    expect(globalsCss).toMatch(
+      /@utility tl-popover \{[^}]*--tl-from: scale\(var\(--pop-scale\)\);/,
+    );
   });
 
   it("slide the drawers from their own edge, flipped in Arabic", () => {
     expect(globalsCss).toMatch(/\[dir="rtl"\]\s*\{[^}]*--tl-end-sign: -1;/);
-    expect(globalsCss).toMatch(/@utility tl-drawer-end \{[^}]*translateX\(calc\(\(100% \+ var\(--tl-gap, 0px\)\) \* var\(--tl-end-sign\)\)\)/);
+    expect(globalsCss).toMatch(
+      /@utility tl-drawer-end \{[^}]*translateX\(calc\(\(100% \+ var\(--tl-gap, 0px\)\) \* var\(--tl-end-sign\)\)\)/,
+    );
   });
 });

@@ -1,16 +1,3 @@
-"""DSH-6, "La demande": what buyers look for, in numbers.
-
-- `searches`: the words typed in the Marché's search during the last `demand_days` (30) days, the
-  most typed first; a search shows only when it was typed at least `demand_min_searches` (3) times,
-  so one person's odd words never show. No account, no device is behind a search.
-- `empty`: the same, for searches that found no product ("cherché, mais introuvable").
-- `sold_out`: my own sold-out cells that readers wait for (the alert "me prévenir quand il
-  revient"): how many wait, never who.
-- `saves`: saves per category over the last `demand_saves_days` (7) days, for the categories I sell
-  in; a category where fewer than `demand_min_stores` (3) stores sell is left out, so nobody's own
-  count can be read out of it.
-"""
-
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
@@ -35,8 +22,6 @@ from app.services.store_page.common import code_name
 async def search_counts(
     session: AsyncSession, *, empty: bool, since: datetime, minimum: int, limit: int
 ) -> list[SearchCountOut]:
-    """The searches since then typed at least `minimum` times (`empty`: only those that found
-    nothing), the most typed first."""
     n = func.count()
     stmt = (
         select(MarketSearch.q, n)
@@ -54,7 +39,6 @@ async def search_counts(
 async def sold_out_waiting(
     session: AsyncSession, ref: MyStoreRef, limit: int
 ) -> list[SoldOutWaitingOut]:
-    """My published products' sold-out cells with at least one reader waiting."""
     cells = (
         await session.execute(
             select(Product.id, Product.name, ProductVariant.options)
@@ -87,7 +71,6 @@ async def sold_out_waiting(
 async def saves_by_category(
     session: AsyncSession, ref: MyStoreRef, *, days: int, min_stores: int, limit: int
 ) -> list[CategorySavesOut]:
-    """Saves of the Marché's products per category, for the categories I sell in."""
     mine = set(
         await session.scalars(
             select(Product.category_code)

@@ -31,7 +31,6 @@ describe("viewOf", () => {
   it("what the window knows first: a check on its way, a page taken", () => {
     expect(viewOf(pageStore(), { checking: true, taken: false })).toBe("checking");
     expect(viewOf(pageStore({ state: "expired" }), { checking: false, taken: true })).toBe("taken");
-    // verified always wins
     expect(viewOf(pageStore({ state: "verified" }), { checking: true, taken: true })).toBe("done");
   });
 

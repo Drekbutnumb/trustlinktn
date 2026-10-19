@@ -1,9 +1,3 @@
-/**
- * The communities' calls: the website's own (synced, `./home/api.ts` for the feed, the composer and
- * the side parts, `./post/api.ts` for the post page and the composers' shared helpers), plus the one
- * call the phone makes its own way: the private claim draft of "déposez une réclamation avec ce
- * texte" (the website's id comes from `crypto.randomUUID()`, which not every phone runtime has).
- */
 import { api, unwrap, type components } from "@/lib/api";
 
 import { newDraftId } from "./data";
@@ -91,11 +85,6 @@ export {
 export type SharedProductShape = components["schemas"]["SharedProductOut"];
 export type ProductCard = components["schemas"]["MarketCardOut"];
 
-/**
- * "Déposez une réclamation avec ce texte": the words become a private claim draft on her account
- * (stored encrypted, never in a link); the claim screen opens it with `?draft=` (website
- * `claimDraftFrom`, the same call).
- */
 export async function claimDraftFrom(title: string, text: string): Promise<string> {
   const id = newDraftId();
   await unwrap(

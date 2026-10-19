@@ -1,14 +1,3 @@
-"""A store's one inbox, "Ma boutique", tab Messages (section 9c part J; drawing
-`dashboard-desktop`). Shapes: `store_inbox_schemas.py`. Logic: `app/services/store_inbox/`.
-
-It gathers the order conversations and private questions (messaging), the public questions and
-comments under the store's products, and the reviews of the store, and answers each one through its
-own service, with its own guards. Every route is the verified store owner's (`404 no_store`, `403
-store_not_verified`). A buyer's phone and address are never here (they stay inside one order,
-logged); a private message stays between the store and the buyer; a question stays anonymous for
-the store until an order exists.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -61,7 +50,6 @@ async def get_my_store_inbox(
     `counts` give every filter whatever is on. `who` is a nickname, never a phone; a private
     question has none. `excerpt` is the last word, numbers masked. `limit`: `store_inbox_page_size`
     by default, `store_inbox_page_max` at most.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 invalid_cursor`."""
     return await svc.inbox(user, filter_name=filter, cursor=cursor, limit=limit)
 
@@ -77,7 +65,6 @@ async def get_my_store_inbox_thread(key: str, user: CurrentUser, svc: Inbox) -> 
     `blocked_code` say whether the store can answer now (`conversation_closed`, `already_replied`,
     `product_not_found`). Opening a thread does not mark a conversation read: use
     `POST /me/conversations/{id}/read` with `refs.conversation_id`.
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found` (a key that is not one,
     or a thread that is not in this store's inbox)."""
     return await svc.thread(user, key)
@@ -96,7 +83,6 @@ async def answer_my_store_inbox_thread(
     message in the conversation (private: only the store and the buyer), the store's reply under
     the comment or question (public), the store's one answer under the review (public). Returns
     the thread as it stands.
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`, `409
     conversation_closed`, `409 already_replied` (a review is answered once), `404
     product_not_found` (the product is not on the Marché now), `422 empty_message` /
@@ -119,6 +105,5 @@ async def draft_my_store_inbox_answer(key: str, user: CurrentUser, svc: Inbox) -
     ("livraison", a governorate with "combien") a sentence from the store's zones and fees ("La
     livraison à Gabès coûte 8 DT et prend 2 jours. Vous payez au livreur."), or, when an AI provider
     answers, its text (`engine: external`). `text` is null when there is nothing to propose.
-
     Errors: `404 no_store`, `403 store_not_verified`, `404 thread_not_found`."""
     return await svc.draft(user, key)

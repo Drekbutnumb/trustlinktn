@@ -1,5 +1,3 @@
-"""Staff: review evidence, confirm / reject / draw redaction boxes, publish."""
-
 import uuid
 from typing import Annotated, Literal
 
@@ -33,7 +31,6 @@ Service = Annotated[RedactionService, Depends(get_redaction_service)]
 
 
 def _staff_viewer(mod: User) -> EvidenceViewer:
-    """These routes serve staff who aren't a party (conflicts are refused / skipped)."""
     return EvidenceViewer(mod.id, staff=True)
 
 
@@ -71,12 +68,12 @@ class RedactionOut(BaseModel):
 
 class SimilarOut(BaseModel):
     evidence_id: uuid.UUID
-    distance: int  # 0 = identical image, up to 6 = near-identical
+    distance: int
 
 
 class ReadingAmountOut(BaseModel):
-    value: str  # decimal as text, e.g. "150.000"
-    currency: str | None  # TND | EUR | USD; null = not written
+    value: str
+    currency: str | None
     as_written: str
 
 
@@ -85,13 +82,13 @@ class EvidenceReadingOut(BaseModel):
     model when one is configured (its reading first). A reading, not a finding: the
     file itself is the source of truth."""
 
-    text: str | None  # merged text (Arabic script, Derja, Arabizi, French...)
-    description: str | None  # the vision model's neutral description, if any
-    sources: list[str]  # who read it, e.g. ["ocr/rapid", "gemini/gemini-flash-latest"]
-    phones: list[str]  # E.164
+    text: str | None
+    description: str | None
+    sources: list[str]
+    phones: list[str]
     handles: list[str]
     links: list[str]
-    dates: list[str]  # ISO dates
+    dates: list[str]
     amounts: list[ReadingAmountOut]
 
     @classmethod
@@ -195,10 +192,10 @@ class KeyframeOut(BaseModel):
 class ReviewOut(BaseModel):
     evidence: EvidenceOut
     processing_status: str
-    width: int | None  # boxes are in these pixels (display orientation)
+    width: int | None
     height: int | None
-    metadata: dict | None  # device, edit software, dates, GPS presence (staff only)
-    reading: EvidenceReadingOut | None  # text, phones, dates, amounts read (staff only)
+    metadata: dict | None
+    reading: EvidenceReadingOut | None
     redactions: list[RedactionOut]
     reporter_masks: list[ReporterMaskOut] = Field(
         description="the zones the reporter hid on their own screenshot: the starting point of the "
@@ -212,23 +209,23 @@ class ReviewOut(BaseModel):
     similar: list[SimilarOut]
     published: bool
     claim_id: uuid.UUID | None
-    entry_role: str | None  # claimant | respondent | moderator
-    preview_url: str  # the original, for the blur editor (staff access is audited)
-    published_url: str | None  # what the other party sees
+    entry_role: str | None
+    preview_url: str
+    published_url: str | None
 
 
 class ToReviewOut(BaseModel):
     evidence: EvidenceOut
     claim_id: uuid.UUID
     claim_status: str
-    entry_role: str  # claimant | respondent
-    entry_type: str  # opening | response | rebuttal | ...
-    suggested_boxes: int  # undecided blur suggestions, reporter masks, video faces
+    entry_role: str
+    entry_type: str
+    suggested_boxes: int
 
 
 class ClaimPublishOut(BaseModel):
     published: list[uuid.UUID]
-    needs_review: list[uuid.UUID]  # undecided boxes, still processing, or failed
+    needs_review: list[uuid.UUID]
 
 
 class BoxIn(BaseModel):
@@ -254,7 +251,6 @@ async def list_evidence_to_review(
     """Moderator or admin. Evidence on open claims the other party can't see yet,
     oldest first. Reply evidence waits here until a moderator reviews its blur boxes and
     publishes.
-
     Errors: `403 forbidden`."""
     return [
         ToReviewOut(
@@ -292,11 +288,10 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
     boxes (suggested and decided), near-identical files elsewhere, and links to the
     original (access audited) and to the published copy. A video: `evidence.video` (duration,
     size) and `keyframes` (the still frames with their time and the faces suggested on them).
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
     r = await svc.review(evidence_id, mod)
     ev = r.evidence
-    preview = await svc.view_url(mod, ev.id, "original")  # audited
+    preview = await svc.view_url(mod, ev.id, "original")
     await svc.s.commit()
     return ReviewOut(
         evidence=EvidenceOut.of(ev, viewer=_staff_viewer(mod)),
@@ -324,7 +319,6 @@ async def add_redaction_box(
     evidence_id: uuid.UUID, body: BoxIn, mod: Staff, svc: Service
 ) -> RedactionOut:
     """Moderator or admin (not a party). Adds a confirmed box. Returns it.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     not_processed` (image size not known yet), `400 not_publishable`, `422 invalid_box`
     (outside the image)."""
@@ -356,7 +350,6 @@ async def decide_reporter_masks(
     """Moderator or admin (not a party). The reporter's own zones (CLM-3) are only a proposal:
     adopt them (confirmed boxes, the published copy is re-rendered if there is one) or dismiss
     them. Until you decide, the file cannot be published.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     no_reporter_masks` (nothing waiting), `400 not_processed` (image size not known yet)."""
     boxes = await svc.decide_reporter_masks(mod, evidence_id, body.decision)
@@ -375,7 +368,6 @@ async def decide_redaction_box(
     redaction_id: uuid.UUID, body: RedactionDecisionIn, mod: Staff, svc: Service
 ) -> RedactionOut:
     """Moderator or admin (not a party). Decides a suggested (or drawn) box. Returns it.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     not_publishable`."""
     box = await svc.decide(mod, redaction_id, body.status)
@@ -400,7 +392,6 @@ async def decide_keyframe_face(
     of a video (`keyframes[].faces[]` of the evidence review): confirmed = a face is there,
     rejected = it is not. A decision records your look: nothing is applied to the video and
     nothing is published by it. Returns the face.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found` (no such video, frame
     or face)."""
     _, face = await video_review.decide_face(svc.s, mod, evidence_id, index, face_id, body.status)
@@ -415,7 +406,6 @@ async def publish_evidence(evidence_id: uuid.UUID, mod: Staff, svc: Service) -> 
     """Moderator or admin (not a party). Renders the redacted copy (solid boxes, no
     metadata); the other party can then see it. The original is untouched.
     PDF / video: published as-is (you looked at it). Returns the evidence.
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     not_processed` (still processing), `400 unreviewed_redactions` (decide every
     suggested box first), `400 not_publishable`."""
@@ -433,7 +423,6 @@ async def publish_claim_evidence(claim_id: uuid.UUID, mod: Staff, svc: Service) 
     """Moderator or admin (not a party). Publishes every reviewed file of a claim at
     once (e.g. after reviewing a reply). Returns what was published and what still needs
     a review (undecided boxes, still processing, or failed).
-
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `400
     not_publishable`."""
     published, pending = await svc.publish_claim(claim_id, mod)

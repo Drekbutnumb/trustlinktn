@@ -13,7 +13,6 @@ import { blockOrder, layoutOf, moveBlock, togglePin } from "../rules";
 import { ProductCard } from "./ProductCard";
 import styles from "./Store.module.css";
 
-/** Products shown to pick from before "Tout afficher" (two rows of three). */
 const PINS_SHOWN = 6;
 
 type Any = Record<string, unknown>;
@@ -21,12 +20,6 @@ const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 
-/**
- * "Affichage de la page" (drawing store-desktop, the owner's display panel): the layout (Vitrine,
- * Journal, Catalogue: the hero and the first tab), the tint, the blocks of the showcase in order
- * (up / down / hide), "À la une" (5 products at most), and "Voir comme un acheteur". The facts
- * record is not here: the store can never touch it. Every change saves at once.
- */
 export function DisplayPanel({
   page,
   onSaved,
@@ -34,7 +27,6 @@ export function DisplayPanel({
 }: {
   page: StorePage;
   onSaved: () => void;
-  /** "Voir comme un acheteur": the page without her tools. */
   onPreview?: () => void;
 }) {
   const t = useTranslations("store.display");
@@ -222,7 +214,6 @@ export function DisplayPanel({
           <p className="m-0 mb-1.5 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
             {t("pins", { n: pins.length, max: PINS_MAX })}
           </p>
-          {/* whole cards only: the first rows, then "Tout afficher" (never a row cut by a scroll box) */}
           <div className="grid grid-cols-3 gap-2 max-[560px]:grid-cols-2">
             {(allPins ? products : products.slice(0, PINS_SHOWN)).map((it) => (
               <ProductCard

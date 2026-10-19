@@ -8,7 +8,6 @@ import { TunisiaFlag } from "./TunisiaFlag";
 
 export type LogoSize = "sm" | "md" | "lg";
 
-/** Pixel values per size. `sm` = phone header, `md` = desktop header (both from the drawings). */
 const SIZES: Record<LogoSize, { mark: number; text: number; gap: number; flag: number }> = {
   sm: { mark: 28, text: 18, gap: 8, flag: 22 },
   md: { mark: 34, text: 22, gap: 12, flag: 28 },
@@ -16,16 +15,10 @@ const SIZES: Record<LogoSize, { mark: number; text: number; gap: number; flag: n
 };
 
 export interface LogoMarkProps extends Omit<SVGProps<SVGSVGElement>, "width" | "height"> {
-  /** Square size in px (drawing: 34 in the header, 28 on phone, 24 in the assistant button). */
   size?: number;
-  /** Stroke width (drawing: 2.6 in the header, 2.8 in the assistant button). */
   strokeWidth?: number;
 }
 
-/**
- * The two-links mark: a red link (token `--red`) and a link in the current
- * text colour. Decorative; the wordmark or the surrounding link carries the name.
- */
 export function LogoMark({ size = 34, strokeWidth = 2.6, className, ...rest }: LogoMarkProps) {
   return (
     <svg
@@ -61,19 +54,11 @@ export function LogoMark({ size = 34, strokeWidth = 2.6, className, ...rest }: L
 
 export interface LogoProps extends HTMLAttributes<HTMLSpanElement> {
   size?: LogoSize;
-  /** Show the flag after the wordmark (header does, footer uses the flag alone). */
   flag?: boolean;
-  /** Translated accessible name for the flag. */
   flagLabel?: string;
-  /** Show the "TrustLinkTN" wordmark. */
   wordmark?: boolean;
 }
 
-/**
- * Mark + wordmark ("TrustLink" + red "TN") + optional flag, laid out exactly
- * like the header of the drawing. Renders a `<span>`: wrap it in the
- * navigation `Link` to make it clickable.
- */
 export function Logo({
   size = "md",
   flag = true,

@@ -11,7 +11,6 @@ import { AGE_CLASS, AGE_HOURS, ageTone, alertKindLook, alertValues } from "../..
 import { When } from "../bits";
 import { useKindTitle } from "../names";
 
-/** One finding in the list: severity, kind, what it is about, its age (coloured once it waits). */
 export function AlertRow({
   a,
   open,

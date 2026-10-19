@@ -1,11 +1,3 @@
-"""The demo's "Remplir depuis ma page" (build map STO-8): Jasmin Déco (verified through its
-Facebook page, getting ready in /setup, scenario 18) has a reading of that page, so the button
-"Remplir depuis ma page Facebook" proposes its line, a category, its hashtags and the page's
-picture as the logo (the store has none yet). The reading goes through the real snapshot service
-and image index with the page as the browser would have read it (no network); the invented phone
-number of the page is never proposed. Called by `build_store_settings` (after the set-up scene).
-"""
-
 import io
 
 from PIL import Image, ImageDraw
@@ -17,9 +9,7 @@ from app.services.image_index import ImageIndexService
 from app.services.store_check import StoreCheckService
 
 PICTURE_URL = "https://demo.trustlink.tn/jasmin/profile.jpg"
-# The page as its short description reads (og:description): the page's name, its counters, the
-# bio with an invented number and three hashtags.
-RSQ = "\N{RIGHT SINGLE QUOTATION MARK}"  # how Facebook writes "J'aime"
+RSQ = "\N{RIGHT SINGLE QUOTATION MARK}"
 PAGE = {
     "title": "Jasmin Déco",
     "description": (
@@ -30,10 +20,9 @@ PAGE = {
 
 
 def _picture() -> bytes:
-    """The page's picture: a jasmine flower on the store's tint (drawn, no real photo)."""
     img = Image.new("RGB", (480, 480), (92, 52, 84))
     draw = ImageDraw.Draw(img)
-    for i in range(5):  # five petals around a heart
+    for i in range(5):
         x, y = [(240, 150), (325, 212), (292, 312), (188, 312), (155, 212)][i]
         draw.ellipse((x - 62, y - 62, x + 62, y + 62), fill=(250, 246, 238))
     draw.ellipse((205, 205, 275, 275), fill=(232, 196, 92))
@@ -43,7 +32,7 @@ def _picture() -> bytes:
 
 
 async def build_store_prefill(seeder) -> None:
-    from app.demo.seed import JASMIN  # the seeder's module imports this one
+    from app.demo.seed import JASMIN
 
     profile = await seeder.profile(JASMIN)
     picture = _picture()

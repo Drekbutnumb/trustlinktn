@@ -1,8 +1,3 @@
-/**
- * The product window's dates on the phone: the kit's date sheet rules (min / max, the hour and
- * minute step) and the editor's own rules (the promotion's last day, the scheduled release), plus
- * the catalogue's "Partager dans une communauté" link.
- */
 import { describe, expect, it } from "@jest/globals";
 
 import {
@@ -46,16 +41,12 @@ describe("the date sheet's bounds", () => {
   });
 
   it("closes the month arrows past the bounds (a day up to today: no next month)", () => {
-    // October 2026, today the 16th: the old rule, max = today
     expect(monthOpen(2026, 9, 1, undefined, "2026-10-16")).toBe(false);
     expect(monthOpen(2026, 9, -1, undefined, "2026-10-16")).toBe(true);
-    // future days from today: no month before, every month after
     expect(monthOpen(2026, 9, -1, "2026-10-16")).toBe(false);
     expect(monthOpen(2026, 9, 1, "2026-10-16")).toBe(true);
-    // a year ahead at most
     expect(monthOpen(2027, 8, 1, "2026-10-16", "2027-10-16T10:00")).toBe(true);
     expect(monthOpen(2027, 9, 1, "2026-10-16", "2027-10-16T10:00")).toBe(false);
-    // across a year
     expect(monthOpen(2026, 11, 1, "2026-12-31")).toBe(true);
     expect(monthOpen(2027, 0, -1, "2026-12-31")).toBe(true);
     expect(monthOpen(2027, 0, -1, "2027-01-01")).toBe(false);
@@ -100,7 +91,6 @@ describe("the date sheet's times", () => {
     expect(dayOpen("2026-10-16", "2026-10-16T23:50", undefined, 15)).toBe(false);
     expect(dayOpen("2026-10-16", "2026-10-16T23:40", undefined, 15)).toBe(true);
     expect(dayOpen("2026-10-17", "2026-10-16T23:50", undefined, 15)).toBe(true);
-    // without a time sheet, the day itself counts
     expect(dayOpen("2026-10-16", "2026-10-16T23:50")).toBe(true);
     expect(dayOpen("2026-10-15", "2026-10-16")).toBe(false);
   });
@@ -132,7 +122,6 @@ describe("the scheduled release", () => {
   it("allows from the next minute to the limit ahead", () => {
     const bounds = releaseBounds(now, 365);
     expect(bounds.min).toBe("2026-10-16T14:21");
-    // 365 days of the phone's clock (an hour may move with a summer time where the test runs)
     expect(bounds.max).toBe(localDateTime(new Date(now.getTime() + 365 * 86_400_000)));
     expect(bounds.max.slice(0, 10)).toBe("2027-10-16");
     expect(RELEASE_STEP).toBe(15);

@@ -12,12 +12,6 @@ import { blockOrder } from "../store/rules";
 import { EmptyLine } from "./bits";
 import { ProductCard } from "./ProductCard";
 
-/**
- * "Vitrine" (drawing store-desktop) on the phone: the blocks the store puts forward, in its order.
- * "À la une" (a big card and two rows), "Nouveautés" (a row to swipe), "Les plus commandés" (a
- * numbered list), "Dernières publications" (the latest one, whole). Every number is a fact;
- * nothing is paid, nothing is "recommended".
- */
 export function Showcase({
   page,
   tint,

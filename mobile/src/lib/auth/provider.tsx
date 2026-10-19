@@ -11,10 +11,6 @@ export interface AuthProviderProps {
   store?: AuthStore;
 }
 
-/**
- * Restores the session at start: a refresh token kept on the phone -> a new access token and the
- * `/me` profile (the shared `restoreSession`); none -> signed out at once (a guest).
- */
 export function AuthProvider({ children, store = authStore }: AuthProviderProps) {
   useEffect(() => {
     if (store.getSnapshot().status !== "unknown") return;
@@ -22,9 +18,7 @@ export function AuthProvider({ children, store = authStore }: AuthProviderProps)
       store.markSignedOut({ broadcast: false });
       return;
     }
-    restoreSession({ store }).catch(() => {
-      // API unreachable: stay "unknown"; screens show their offline state and retry
-    });
+    restoreSession({ store }).catch(() => {});
   }, [store]);
 
   return <AuthContext.Provider value={store}>{children}</AuthContext.Provider>;

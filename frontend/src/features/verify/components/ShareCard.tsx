@@ -11,18 +11,10 @@ import { cn } from "@/lib/utils";
 
 import styles from "../verify.module.css";
 
-/** `https://wa.me/?text=…`: WhatsApp opens with the text ready to send to a contact the reader picks. */
 export function whatsappShareHref(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-/**
- * "Partager le rapport" (drawing: the share popover of the report header): the card the link shows
- * (the store, its evidence state and its facts), "WhatsApp" and "Copier le lien", and the note. The
- * link is the store's short code (`POST /lookup/store/share` -> `/check/s/<code>`, the neutral
- * preview); a store with nothing public yet shares its report's address instead. Stores only: a
- * number's report is never shared.
- */
 export function ShareCard({
   input,
   initials,
@@ -30,13 +22,10 @@ export function ShareCard({
   level,
   facts,
 }: {
-  /** The store link the report was made from. */
   input: string;
   initials: string;
   name: string;
-  /** The evidence state's short name ("Corroborés"). */
   level: string;
-  /** The facts line of the card ("3 signalements examinés · 0 réponse"). */
   facts: string;
 }) {
   const t = useTranslations("verify.share");
@@ -49,7 +38,6 @@ export function ShareCard({
   useDismiss(open, close, root);
   const card = usePresence(open);
 
-  // The short code, once per report, the first time the card opens.
   useEffect(() => {
     if (!open || link) return;
     let alive = true;

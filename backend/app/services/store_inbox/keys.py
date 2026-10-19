@@ -1,7 +1,3 @@
-"""The key of an inbox thread: its source and the id there (`conversation:<id>`, `comment:<id>`,
-`review:<id>`). A key that is not one, or that points at nothing of this store, is the same `404
-thread_not_found`."""
-
 import uuid
 from typing import Literal
 

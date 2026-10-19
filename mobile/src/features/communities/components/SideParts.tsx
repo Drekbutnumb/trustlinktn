@@ -39,15 +39,6 @@ import {
 } from "../api";
 import { forYouRows, pulseOf, subjectLevel } from "../data";
 
-/**
- * The website's right column of the Communautés view (`CommunitySide` + `CommunityExtras`), in the
- * phone's one column: "POUR VOUS ICI" as rows, "VOS COMMUNAUTÉS" then "À découvrir" in one row of
- * cards that scrolls sideways, "SUJETS DE LA SEMAINE" as chips (in the feed's "Filtrer" sheet), "Il
- * manque une communauté ?" with its form in a sheet. Each part loads again with `refreshKey` (pull
- * to refresh).
- */
-
-/** "POUR VOUS ICI": what moved for the reader, a number, what it is, one tap to see it (COM-5). */
 export function ForYouCard({
   refreshKey,
   onPick,
@@ -125,12 +116,6 @@ export function ForYouCard({
   );
 }
 
-/**
- * "VOS COMMUNAUTÉS" then "À découvrir", in one row of cards that scrolls sideways: hers first (each
- * as a pulse: the week's posts as bars, what is new since the last visit), then communities to
- * join in one tap (the website's dashed cards, "Rejoindre"). With none of hers, the row is "À
- * découvrir" alone.
- */
 export function CommunitiesRow({
   refreshKey,
   active,
@@ -211,7 +196,6 @@ export function CommunitiesRow({
 
 const CARD_WIDTH = 200;
 
-/** One of her communities: its pulse (the week's posts as bars) and what is new since her visit. */
 function PulseCard({
   c,
   on,
@@ -279,7 +263,6 @@ function PulseCard({
   );
 }
 
-/** A community to join (website `CommunitySide`, a dashed card): its name opens it, "Rejoindre". */
 function JoinCard({
   c,
   kicker,
@@ -289,7 +272,6 @@ function JoinCard({
   onJoin,
 }: {
   c: Community;
-  /** "À DÉCOUVRIR" on the card (after her own communities, the row's label is hers). */
   kicker: boolean;
   done: boolean;
   signedIn: boolean;
@@ -341,7 +323,6 @@ function JoinCard({
   );
 }
 
-/** "SUJETS DE LA SEMAINE" of the feed (or of the open community), read again on pull to refresh. */
 export function useSubjects(community: string | null, refreshKey: number): Subject[] {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   useEffect(() => {
@@ -352,7 +333,6 @@ export function useSubjects(community: string | null, refreshKey: number): Subje
   return subjects;
 }
 
-/** "SUJETS DE LA SEMAINE": what people talk about (never a store, never a person); a tap filters. */
 export function SubjectsChips({
   subjects,
   picked,
@@ -392,16 +372,11 @@ export function SubjectsChips({
   );
 }
 
-/**
- * "Il manque une communauté ?": a member proposes, an admin decides with a reason (COM-1); under
- * it, "Mes propositions" (read again after a new one, and on pull to refresh).
- */
 export function ProposeCard({
   refreshKey = 0,
   onOpen,
 }: {
   refreshKey?: number;
-  /** "Ouvrir #…": the created community, in the feed. */
   onOpen?: (slug: string) => void;
 }) {
   const t = useTranslations("home.side.propose");
@@ -536,10 +511,6 @@ const PROPOSAL_LOOK = {
   refused: { tone: "text", border: "lineHi" },
 } as const;
 
-/**
- * "Mes propositions": what she proposed, where it stands, and once decided the admin's written
- * reason and the community that was created (decisions "Communities proposed by members").
- */
 function MyProposals({ onOpen }: { onOpen?: (slug: string) => void }) {
   const t = useTranslations("home.side.propose.mine");
   const theme = useTheme();

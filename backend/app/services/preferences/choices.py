@@ -1,13 +1,3 @@
-"""A person's notification choices, kept in `users.preferences["notifications"]` (no schema):
-
-    {"groups": {"orders": {"whatsapp": false}}, "quiet_hours": {"start": 22, "end": 7}}
-
-Only what she changed is stored (a group or a channel she never touched follows the drawn default
-of `data/notification_groups.json`, so a changed default reaches everyone who never chose).
-Quiet hours are hours of the day in Tunisian time: `start` is the first quiet hour, `end` the first
-hour that is not (22 -> 7: from 22:00 to 06:59, across midnight). No `quiet_hours` key = none.
-"""
-
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -40,7 +30,6 @@ def stored_groups(user: User) -> dict[str, dict[str, bool]]:
 
 
 def channel_on(user: User, group: Group, channel: str) -> bool:
-    """One channel of one group: always on when locked, else her choice, else the default."""
     if channel in group.locked:
         return True
     chosen = stored_groups(user).get(group.code)
@@ -66,7 +55,6 @@ def in_quiet_hours(quiet: QuietHours, now: datetime) -> bool:
 
 
 def quiet_hours_end(quiet: QuietHours, now: datetime) -> datetime:
-    """The next moment the quiet hours end (UTC): the next `end`:00 of Tunisian time."""
     local = now.astimezone(TUNIS)
     end = local.replace(hour=quiet.end, minute=0, second=0, microsecond=0)
     if end <= local:
@@ -81,9 +69,6 @@ def write_choices(
     quiet: QuietHours | None = None,
     set_quiet: bool = False,
 ) -> None:
-    """Merges changes into her stored choices (the caller validated them and commits). `groups`:
-    {group: {channel: bool}}; `set_quiet`: write `quiet` (None removes the quiet hours). A new dict
-    is assigned, so the JSONB change is tracked."""
     current = dict(stored(user))
     merged = {code: dict(v) for code, v in stored_groups(user).items() if isinstance(v, dict)}
     for code, channels in (groups or {}).items():

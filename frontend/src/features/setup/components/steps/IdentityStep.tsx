@@ -1,12 +1,5 @@
 "use client";
 
-/**
- * Step 1, "L'enseigne" (drawing `sp.is1`): the name and the one line, the store type (four
- * cards, a radio group), what it sells (pills, checkboxes), the shop hashtags, the real shop
- * and the logo. Done (server) = the line long enough, a type and at least one category; the
- * rest can stay empty. A store with a page elsewhere first gets "Remplir depuis ma page" (STO-8,
- * `PrefillButton`) when the page hands `prefill`.
- */
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 
@@ -37,8 +30,6 @@ export function IdentityStep(props: SetupCardProps) {
   const locale = useLocale();
   const id = useId();
   const native = store.kind === "here";
-  // A store born here edits its own name (it may empty the field while typing); a store
-  // with a page shows its page's name, read-only.
   const name = native ? details.name : details.name || store.profile?.name || "";
   const taglineMin = limitOf(reference, "tagline_min_length");
   const taglineLacks = charsMissing(details.tagline, taglineMin);

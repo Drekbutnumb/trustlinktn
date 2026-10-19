@@ -1,10 +1,3 @@
-"""A member's lists on the saved page ("Cadeaux", "Pour la maison").
-
-Private to the member. A list holds saved things of any kind; a thing is in one list or none.
-Deleting a list is soft (`removed_at`) and its things go back to "no list": nothing saved is ever
-lost with it. At most `saved_lists_max` lists.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -21,7 +14,6 @@ from app.services.settings import get_setting
 
 
 def clean_name(name: str) -> str:
-    """One line, spaces squeezed; `422 invalid_name` when nothing is left or it is too long."""
     cleaned = " ".join((name or "").split())
     if not cleaned or len(cleaned) > LIST_NAME_MAX:
         raise ValidationFailedError(
@@ -38,7 +30,6 @@ class SavedListService:
         return await live_lists(self.s, user.id)
 
     async def get(self, user: User, list_id: uuid.UUID) -> SavedList:
-        """One of the member's own lists, else `404 list_not_found`."""
         row = await self.s.scalar(
             select(SavedList).where(
                 SavedList.id == list_id,
@@ -57,7 +48,6 @@ class SavedListService:
         )
 
     async def create(self, user: User, name: str) -> SavedList:
-        """`422 invalid_name`, `409 list_name_taken` (same name, any case), `409 too_many_lists`."""
         name = clean_name(name)
         limit = int(await get_setting(self.s, "saved_lists_max"))
         existing = await live_lists(self.s, user.id)
@@ -75,8 +65,6 @@ class SavedListService:
     async def update(
         self, user: User, list_id: uuid.UUID, *, name: str | None = None, sort: int | None = None
     ) -> SavedList:
-        """Rename and / or move a list. `404 list_not_found`, `422 invalid_name`, `409
-        list_name_taken`."""
         row = await self.get(user, list_id)
         if name is not None:
             name = clean_name(name)
@@ -91,7 +79,6 @@ class SavedListService:
         return row
 
     async def remove(self, user: User, list_id: uuid.UUID) -> int:
-        """Soft delete; its things go back to no list. Returns how many. `404 list_not_found`."""
         row = await self.get(user, list_id)
         released = sum(1 for ref in await load_refs(self.s, user.id) if ref.list_id == row.id)
         row.removed_at = datetime.now(UTC)

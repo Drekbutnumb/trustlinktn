@@ -1,7 +1,3 @@
-/**
- * The pure rules of the shared kit and brand pieces: a product picture's tint, icon and URL, and
- * the date sheet's days. (The pieces themselves are checked in the browser preview.)
- */
 import { describe, expect, it } from "@jest/globals";
 
 import { categoryIcon, mediaUrl, tintOf, tintTokens, TINTS } from "@/components/brand/product";

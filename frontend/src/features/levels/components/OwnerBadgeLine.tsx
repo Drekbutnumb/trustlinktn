@@ -2,10 +2,6 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
-/**
- * The green-dot line above the map: the "Propriétaire vérifié" badge is a
- * separate fact, never a "trusted" label.
- */
 export function OwnerBadgeLine({ className }: { className?: string }) {
   const t = useTranslations("levels");
 

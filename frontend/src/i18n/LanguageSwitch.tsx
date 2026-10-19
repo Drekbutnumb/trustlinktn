@@ -6,7 +6,6 @@ import { useSyncExternalStore } from "react";
 import { Link, usePathname } from "./navigation";
 import { localeLabels, routing } from "./routing";
 
-/** The current query string (e.g. a shared scan link `?q=…`), read without a Suspense boundary. */
 function subscribe(onChange: () => void) {
   window.addEventListener("popstate", onChange);
   return () => window.removeEventListener("popstate", onChange);
@@ -18,11 +17,6 @@ type LanguageSwitchProps = {
   className?: string;
 };
 
-/**
- * The FR · ع · EN pill from the header. Each entry links to the same page in another locale
- * (the path is kept, only the prefix changes); the current locale is highlighted.
- * The pill keeps its visual order in right-to-left pages.
- */
 export function LanguageSwitch({ className = "" }: LanguageSwitchProps) {
   const locale = useLocale();
   const pathname = usePathname();
@@ -50,7 +44,6 @@ export function LanguageSwitch({ className = "" }: LanguageSwitchProps) {
             aria-label={tLocales(target)}
             aria-current={active ? "true" : undefined}
             className={[
-              // 36px pill as drawn on desktop; 44px touch targets on phones (< md).
               "flex h-9 items-center px-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red max-md:min-h-11 max-md:min-w-11 max-md:justify-center",
               target === "ar" ? "font-arabic" : "",
               active ? "bg-panel2 text-text" : "text-muted hover:text-text",

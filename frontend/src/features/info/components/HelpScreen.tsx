@@ -10,12 +10,6 @@ import { ROUTES, settingsHref } from "@/lib/routes";
 
 import { InfoPage, InfoSection } from "./parts";
 
-/**
- * "Aide" for everyone (`/help`): the help topics of Paramètres › Aide (`topics`: the page passes
- * `HelpSection` of `@/features/settings`; they answer even when the AI is off), then who to ask: a
- * moderator through a ticket (signed in), a dispute for a problem with an order. Signed in, the
- * footer's "Aide" opens Paramètres › Aide itself (`helpHref()`).
- */
 export function HelpScreen({ topics }: { topics: ReactNode }) {
   const t = useTranslations("info.help");
   const signedIn = useAuth().isSignedIn;

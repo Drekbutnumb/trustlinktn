@@ -1,16 +1,3 @@
-"""How a store delivers (build map DLV-1, DLV-2) and what delivery to a governorate costs.
-
-The owner sets it in one piece (`PUT` replaces everything, zones included): from where, which
-modes, which fee plan and the fees that plan needs. Anyone can then ask the quote for a
-governorate. Plans (lookup `delivery_fee_plans`):
-- `flat`: served everywhere at `flat_fee`;
-- `flat_south`: `south_fee` for the governorates of the `south` region, `flat_fee` elsewhere;
-- `per_governorate`: the store's zone rows (a governorate with no row, or `served: false`, is
-  not served).
-The delay is the zone's, else `default_delay_days`. Money is `Decimal` with 3 decimals (TND).
-Every change writes `store_detail_changes` rows (field `delivery.<name>`).
-"""
-
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -45,7 +32,7 @@ from app.services.store_details import (
     to_json,
 )
 
-CENT = Decimal("0.001")  # money has 3 decimals (the millime)
+CENT = Decimal("0.001")
 FIELDS = (
     "ships_from",
     "modes",
@@ -63,7 +50,6 @@ def money(value: Decimal | None) -> Decimal | None:
 
 
 def supplements_of(row: StoreDelivery | None) -> dict[str, Decimal]:
-    """What each parcel size adds to the fee (stored as text with three decimals)."""
     if row is None:
         return {}
     return {c: money(Decimal(v)) for c, v in sorted((row.parcel_supplements or {}).items())}
@@ -72,8 +58,6 @@ def supplements_of(row: StoreDelivery | None) -> dict[str, Decimal]:
 class StoreDeliveryService:
     def __init__(self, session: AsyncSession):
         self.s = session
-
-    # ---------- the owner ----------
 
     async def get(self, user: User) -> StoreDeliveryOut:
         ref = await require_my_store(self.s, user)
@@ -101,7 +85,7 @@ class StoreDeliveryService:
         row.south_fee = new["south_fee"]
         row.default_delay_days = new["default_delay_days"]
         row.parcel_supplements = {c: f"{fee:.3f}" for c, fee in new["parcel_supplements"].items()}
-        row.updated_at = func.now()  # also when only the zones changed
+        row.updated_at = func.now()
         wanted = {z["governorate"]: z for z in new["zones"]}
         for code, zone in wanted.items():
             target = zone_rows.get(code)
@@ -131,9 +115,6 @@ class StoreDeliveryService:
         return self._out(row, await self._zones(profile_id))
 
     async def _validated(self, body: StoreDeliveryIn, old: dict[str, Any]) -> dict[str, Any]:
-        """The new set-up, checked. Only codes the store does not have yet must be on the
-        lists: a code an admin switched off later stays valid where it is already saved (the
-        whole set-up is sent back on every change)."""
         kept_zones = {z["governorate"] for z in old["zones"]}
         modes = list(dict.fromkeys(body.modes))
         if body.ships_from is not None and body.ships_from != old["ships_from"]:
@@ -172,8 +153,6 @@ class StoreDeliveryService:
         }
 
     async def _supplements(self, body: StoreDeliveryIn, old: dict[str, Any]) -> dict[str, Decimal]:
-        """What each parcel size adds to the fee (a size the store already had stays valid if an
-        admin switched it off later)."""
         supplements = {code: money(fee) for code, fee in body.parcel_supplements.items()}
         await require_codes(
             self.s,
@@ -185,7 +164,6 @@ class StoreDeliveryService:
 
     @staticmethod
     def _require_fees(plan: str | None, flat, south, zones: list[dict[str, Any]]) -> None:
-        """A plan comes with the fees it needs (422 fee_required)."""
         if plan == "flat" and flat is None:
             raise StoreFieldError("fee_required", "this plan needs flat_fee", "flat_fee")
         if plan == "flat_south":
@@ -199,10 +177,7 @@ class StoreDeliveryService:
             if any(z["served"] and z["fee"] is None for z in zones):
                 raise StoreFieldError("fee_required", "a served zone needs its fee", "zones")
 
-    # ---------- reading ----------
-
     async def _zones(self, profile_id: uuid.UUID) -> list[StoreDeliveryZone]:
-        """The zones in the order of the governorates list."""
         return list(
             await self.s.scalars(
                 select(StoreDeliveryZone)
@@ -214,7 +189,6 @@ class StoreDeliveryService:
 
     @staticmethod
     def _snapshot(row: StoreDelivery | None, zones) -> dict[str, Any]:
-        """The set-up as `_validated` builds it (so the two compare); empty while unsaved."""
         return {
             "ships_from": row.ships_from_code if row else None,
             "modes": list(row.mode_codes) if row else [],
@@ -259,14 +233,9 @@ class StoreDeliveryService:
             updated_at=row.updated_at if row else None,
         )
 
-    # ---------- anyone ----------
-
     async def quote(
         self, profile_id: uuid.UUID, governorate: str, parcel_size: str | None = None
     ) -> DeliveryQuoteOut:
-        """What delivery to a governorate costs: served or not, fee, delay, the store's modes.
-        With a `parcel_size` (a product's), the fee includes what the store adds for that size
-        (`parcel_supplements`); a size it set nothing for adds nothing."""
         place = await self.s.get(Governorate, governorate.strip().lower())
         if place is None or not place.active:
             raise StoreFieldError(
@@ -282,7 +251,6 @@ class StoreDeliveryService:
         row = await self.s.get(StoreDelivery, profile_id)
         if row is None or row.fee_plan_code is None:
             raise NotFoundError("this store has no delivery set")
-        # Only a verified store's fees are shown (an attempt on someone else's page proves nothing).
         owned = await self.s.scalar(
             select(OwnershipPeriod.id)
             .where(
@@ -318,4 +286,4 @@ class StoreDeliveryService:
                     governorate=place.code, served=False, fee=None, delay_days=None, modes=modes
                 )
             return answer(zone.fee, zone.delay_days)
-        raise NotFoundError("this store has no delivery set")  # a plan this code does not know
+        raise NotFoundError("this store has no delivery set")

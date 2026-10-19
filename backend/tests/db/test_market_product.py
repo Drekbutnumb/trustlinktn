@@ -1,9 +1,3 @@
-"""The public product page (CAT-8): photos with their facts, the sheet, the options with what is in
-stock, the price history, delivery, the store and its numbers, other products of the store. Hard
-rules: no exact stock, no owner, no money passes through the site, `as_pictured` without numbers
-before the minimum of answers (test_market_holes.py), a product that is not on the Marché is a
-404."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -69,7 +63,7 @@ async def test_the_page_has_everything_to_decide(api, session, chic):
                 "first_seen": "2026-09-01",
                 "match": "identical",
             },
-            "seen_earlier_on_staff": {"platform": "instagram", "url": "x"},  # staff only
+            "seen_earlier_on_staff": {"platform": "instagram", "url": "x"},
         },
     )
     await add_photo(session, p, chic.user_id, 1)
@@ -103,12 +97,10 @@ async def test_the_page_has_everything_to_decide(api, session, chic):
     ]
     assert out["extra_lines"] == [{"label": "Entretien", "value": "lavable à 30°"}]
     assert out["size_guide"]["rows"] == [["M", "92"]]
-    # Photos, in order, with the public photo fact (never the staff-only one).
     assert len(out["photos"]) == 2 and out["photos"][0]["id"] == str(photo.id)
     assert out["photos"][0]["facts"]["seen_earlier_on"]["handle"] == "other.shop"
     assert "staff" not in str(out["photos"])
     assert out["photos"][1]["facts"] is None
-    # Options: colours and sizes with what is in stock, never the exact stock.
     colour, size = out["axes"]
     assert colour["code"] == "colour" and colour["kind"] == "colour"
     assert colour["name"] == {"fr": "Couleur", "ar": "اللون", "en": "Colour"}
@@ -117,17 +109,15 @@ async def test_the_page_has_everything_to_decide(api, session, chic):
     assert by_colour["terracotta"]["in_stock"] is False
     assert size["code"] == "size_clothes"
     by_size = {v["code"]: v for v in size["values"]}
-    assert by_size["m"]["in_stock"] is True and by_size["m"]["low_stock"] is False  # 3 left
-    assert by_size["l"]["in_stock"] is True and by_size["l"]["low_stock"] is True  # "plus que 1"
+    assert by_size["m"]["in_stock"] is True and by_size["m"]["low_stock"] is False
+    assert by_size["l"]["in_stock"] is True and by_size["l"]["low_stock"] is True
     assert by_size["m"]["name"]["fr"] == "M"
-    assert set(by_size["m"]) == {"code", "name", "hex", "in_stock", "low_stock"}  # no stock count
+    assert set(by_size["m"]) == {"code", "name", "hex", "in_stock", "low_stock"}
     cells = {tuple(sorted(v["options"].items())): v for v in out["variants"]}
     assert cells[(("colour", "terracotta"), ("size_clothes", "m"))]["in_stock"] is False
     assert set(out["variants"][0]) == {"options", "in_stock", "low_stock", "price"}
     assert out["sold_out"] is False and out["free_option"] is None
-    # Price history, newest first, ending with the first price.
     assert [h["price"] for h in out["price_history"]] == ["89.000", "99.000", "109.000"]
-    # Delivery: price now + fee = what is given to the delivery person.
     assert out["delivery"] == {
         "governorate": "sfax",
         "delivered": True,
@@ -135,7 +125,6 @@ async def test_the_page_has_everything_to_decide(api, session, chic):
         "total": "86.000",
         "delay_days": 2,
     }
-    # The store, its numbers (none yet), and what is not available yet.
     assert out["store"]["name"] == "Chic Store" and out["store"]["tier"] == "no_reports"
     assert out["store"]["numbers"] == {"orders_confirmed": 0, "buyers": 0, "ratings_count": 0}
     assert out["as_pictured"] == {
@@ -143,7 +132,7 @@ async def test_the_page_has_everything_to_decide(api, session, chic):
         "yes": None,
         "answered": None,
         "minimum": 3,
-    }  # no answer yet: no number ("pas encore assez de commandes")
+    }
     assert out["buyer_photos"] == []
     assert out["comments"] == 0 and out["others"] == []
     assert out["viewer"] == {"saved": False, "alert": False, "is_owner": False}
@@ -186,7 +175,6 @@ async def test_a_product_the_marche_does_not_show_is_a_404(api, session, chic):
     shown = await make_product(session, chic.profile.id, chic.user_id)
     r = await api.get(f"{API}/market/products/{shown.id}", params={"governorate": "atlantis"})
     assert r.status_code == 422 and code(r) == "unknown_governorate"
-    # Its store pauses: the page stays (it takes no order); it closes: the page goes away.
     await session.execute(
         update(StoreDetails)
         .where(StoreDetails.profile_id == chic.profile.id)
@@ -211,7 +199,6 @@ async def test_the_viewer_sees_their_own_state_on_the_page(api, session, signup,
     await api.put(f"{API}/market/products/{p.id}/save", headers=headers)
     assert (await page(api, p.id, headers))["viewer"]["saved"] is True
     assert (await page(api, p.id, chic.headers))["viewer"]["is_owner"] is True
-    # A promotion that ended is not shown on the page either.
     await session.execute(
         update(Product)
         .where(Product.id == p.id)

@@ -1,9 +1,3 @@
-/**
- * Arrow keys of a radio group made of buttons (`role="radio"`, one tab stop): the index of the
- * option to pick next, or `null` for any other key. The horizontal arrows follow the reading
- * direction (flipped in right-to-left); up / down always go forward / back. Shared by the
- * account-type cards and the two store tiles.
- */
 import type { KeyboardEvent } from "react";
 
 const ARROWS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);

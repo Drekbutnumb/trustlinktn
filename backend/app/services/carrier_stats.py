@@ -1,11 +1,3 @@
-"""Delivery company facts from the order book (objective numbers, not complaints).
-
-Orders recorded by verified stores, confirmed by the buyer (OTP), that reached the
-carrier (shipped or later). Shown only with enough orders from enough different
-stores to mean something (settings carrier_stats_min_orders / carrier_stats_min_stores),
-so one store can't make up a carrier's numbers.
-"""
-
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -23,7 +15,7 @@ class CarrierStats:
     delivered: int = 0
     refused: int = 0
     returned: int = 0
-    delivered_rate: float | None = None  # of finished orders
+    delivered_rate: float | None = None
     avg_days_to_deliver: float | None = None
     enough_data: bool = False
 
@@ -54,7 +46,7 @@ async def carrier_stats(session: AsyncSession, carrier_code: str) -> CarrierStat
         await get_setting(session, "carrier_stats_min_orders")
     ) and (stores or 0) >= int(await get_setting(session, "carrier_stats_min_stores"))
     if not stats.enough_data:
-        return CarrierStats(orders=stats.orders)  # too few orders: no rates
+        return CarrierStats(orders=stats.orders)
     finished = stats.delivered + stats.refused + stats.returned
     if finished:
         stats.delivered_rate = round(stats.delivered / finished, 3)

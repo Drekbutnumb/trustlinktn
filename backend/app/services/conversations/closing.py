@@ -1,13 +1,3 @@
-"""The conversation of a finished order closes (MSG-5), as a step of the order timers
-(`order_jobs.run_order_timers`, every few minutes).
-
-An order is finished when it ended without the parcel (`closed_at`) or the buyer received it
-(herself, or by itself after `order_auto_received_days`). `conversation_close_days` later its
-conversation closes: nobody can write in it any more, it stays readable. A question conversation
-never closes.
-The step runs twice without harm: a conversation already stamped or closed is not picked again.
-"""
-
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
@@ -19,8 +9,6 @@ from app.services.settings import get_setting
 
 
 async def close_conversations(session: AsyncSession, now: datetime | None = None) -> int:
-    """Stamps `closes_at` on the conversations of orders that just finished, then closes the ones
-    whose time has come. Returns how many conversations it touched."""
     now = now or datetime.now(UTC)
     days = int(await get_setting(session, "conversation_close_days"))
     touched = set()

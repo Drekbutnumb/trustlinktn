@@ -1,9 +1,5 @@
 @startgantt
 !include ../style.iuml
-' Planning of the six sprints (chapter 2, Figure "c2-gantt", Table "tab:c2-sprints").
-' No calendar on purpose: each numbered column of the scale stands for one week of the project
-' (22 weeks); the internship dates are still placeholders. The task table on the left (start,
-' end, duration in "days") is hidden because its unit would read as days.
 hide column start
 hide column end
 hide column duration

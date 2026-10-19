@@ -1,6 +1,3 @@
-"""A member's lists on the saved page (SAV-1): "Cadeaux", "Pour la maison". Private, at most
-`saved_lists_max`, a thing is in one list or none, deleting a list loses nothing."""
-
 import uuid
 
 import pytest
@@ -33,9 +30,6 @@ async def mine(api, headers) -> dict:
     return r.json()
 
 
-# ---------- the routes ----------
-
-
 async def test_make_and_read_lists_in_order(api, w):
     assert await mine(api, w.member) == {"lists": [], "max": 12}
     gifts = await make(api, w.member, "Cadeaux")
@@ -43,7 +37,7 @@ async def test_make_and_read_lists_in_order(api, w):
     assert gifts["name"] == "Cadeaux" and gifts["count"] == 0 and home["sort"] > gifts["sort"]
     got = await mine(api, w.member)
     assert [x["name"] for x in got["lists"]] == ["Cadeaux", "Pour la maison"]
-    assert (await page(api, w.member))["lists"] == got["lists"]  # the page carries them too
+    assert (await page(api, w.member))["lists"] == got["lists"]
 
 
 async def test_a_list_counts_what_is_in_it_whatever_the_kind(api, w):
@@ -56,7 +50,7 @@ async def test_a_list_counts_what_is_in_it_whatever_the_kind(api, w):
     assert (await mine(api, w.member))["lists"][0]["count"] == 2
     inside = await page(api, w.member, list=gifts["id"])
     assert sorted(i["type"] for i in inside["items"]) == ["post", "product"]
-    assert inside["counts"]["all"] == 3  # the tabs are over everything
+    assert inside["counts"]["all"] == 3
     outside = await page(api, w.member, list="none")
     assert [i["key"] for i in outside["items"]] == [f"product:{w.jupe.id}"]
     assert len((await page(api, w.member, list="all"))["items"]) == 3
@@ -69,8 +63,7 @@ async def test_names_are_one_clean_line(api, w):
         r = await api.post(LISTS, json={"name": bad}, headers=w.member)
         assert r.status_code == 422, bad
     r = await api.post(LISTS, json={"name": "pour LA maison"}, headers=w.member)
-    assert r.status_code == 409 and code(r) == "list_name_taken"  # any case
-    # another member may use the same name
+    assert r.status_code == 409 and code(r) == "list_name_taken"
     assert (await make(api, w.other, "Pour la maison"))["name"] == "Pour la maison"
 
 
@@ -82,7 +75,7 @@ async def test_at_most_saved_lists_max(api, w, session):
     r = await api.post(LISTS, json={"name": "C"}, headers=w.member)
     assert r.status_code == 409 and code(r) == "too_many_lists"
     assert (await mine(api, w.member))["max"] == 2
-    assert len((await mine(api, w.other))["lists"]) == 0  # the limit is per member
+    assert len((await mine(api, w.other))["lists"]) == 0
     assert (await make(api, w.other, "C"))["name"] == "C"
 
 
@@ -96,7 +89,7 @@ async def test_rename_and_move(api, w):
     r = await api.patch(f"{LISTS}/{a['id']}", json={"name": "b"}, headers=w.member)
     assert r.status_code == 409 and code(r) == "list_name_taken"
     r = await api.patch(f"{LISTS}/{a['id']}", json={"name": "Été"}, headers=w.member)
-    assert r.status_code == 200  # its own name again is no clash
+    assert r.status_code == 200
     assert (
         await api.patch(f"{LISTS}/{b['id']}", json={"name": ""}, headers=w.member)
     ).status_code == 422
@@ -111,10 +104,9 @@ async def test_deleting_a_list_sends_its_things_back_to_none(api, w, session):
     r = await api.delete(f"{LISTS}/{gifts['id']}", headers=w.member)
     assert r.status_code == 200 and r.json() == {"id": gifts["id"], "released": 1}
     got = await item(api, w.member, f"product:{w.robe.id}")
-    assert got["list_id"] is None and got["note"] == "garde la note"  # nothing is lost
+    assert got["list_id"] is None and got["note"] == "garde la note"
     assert (await item(api, w.member, f"product:{w.jupe.id}"))["list_id"] == home["id"]
     assert [x["name"] for x in (await mine(api, w.member))["lists"]] == ["Maison"]
-    # soft: the row stays with its removal date, and the name can be used again
     row = await session.get(SavedList, uuid.UUID(gifts["id"]))
     assert row.removed_at is not None
     assert (await make(api, w.member, "Cadeaux"))["name"] == "Cadeaux"
@@ -142,9 +134,6 @@ async def test_lists_are_private(api, w):
     assert (await api.get(LISTS)).status_code == 401
 
 
-# ---------- the service ----------
-
-
 def test_clean_name():
     assert clean_name("  a   b ") == "a b"
     assert clean_name("é" * 40) == "é" * 40
@@ -168,9 +157,9 @@ async def test_service_get_update_remove(session, w):
         SavedDetail(user_id=user.id, target_type="product", target_id=w.robe.id, list_id=row.id)
     )
     await session.flush()
-    assert await svc.remove(user, row.id) == 0  # nothing saved there (a row of no live save)
+    assert await svc.remove(user, row.id) == 0
     detail = await session.scalar(select(SavedDetail))
-    assert detail.list_id is None  # whatever points at it is released
+    assert detail.list_id is None
     other = await session.get(User, w.other_id)
     with pytest.raises(Exception) as err:
         await svc.get(other, row.id)

@@ -8,7 +8,6 @@ def test_normal_page_is_ok():
 
 
 def test_short_page_with_description_is_ok():
-    # Instagram / Facebook often put the bio in og:description only.
     assert classify(200, "https://www.instagram.com/x/", "x", "tiny", "Bio TL-7F3K9Q") == "ok"
 
 

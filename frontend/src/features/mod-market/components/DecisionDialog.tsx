@@ -20,12 +20,6 @@ import { cn } from "@/lib/utils";
 
 import { DIALOG_KEYS, READY_REASONS, reasonProblem, type DecisionDef } from "../data";
 
-/**
- * The decision window: what the decision does, the ready reasons (pick one with a click or its
- * number, then edit the words), the written reason (required when the author or the store reads
- * it), a confirmation for what cannot be undone. Ctrl+Enter sends. `onSubmit` throws an error the
- * window shows (the API's words).
- */
 export function DecisionDialog({
   def,
   subject,

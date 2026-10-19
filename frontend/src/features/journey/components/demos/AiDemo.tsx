@@ -12,13 +12,6 @@ import { cn } from "@/lib/utils";
 import { JOURNEY_DEMO } from "../../facts";
 import { DemoBar, DemoFrame } from "../DemoFrame";
 
-/**
- * A value the AI pulled out of the screenshot: mono, on a red tint.
- *
- * `dir="ltr"` isolates the run: on the Arabic page "22 123 456" would otherwise
- * be reordered group by group ("456 123 22") and "89,500 DT" would become
- * "DT 89,500". The chip keeps its place (self-start / self-end follow the page).
- */
 function ExtractedValue({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
@@ -32,7 +25,6 @@ function ExtractedValue({ className, ...props }: ComponentProps<"span">) {
   );
 }
 
-/** The drawing's `tl-fill`: the confidence bar grows to its value (1.6 s, after 0.4 s). */
 function ConfidenceBar({ value }: { value: number }) {
   const reduced = usePrefersReducedMotion();
   const width = `${value}%`;
@@ -49,22 +41,6 @@ function ConfidenceBar({ value }: { value: number }) {
   return <motion.span variants={variants} className={className} />;
 }
 
-/**
- * Step 2, "L'IA lit et vérifie": a mini screenshot scanned by a red beam with
- * the number, amount and date highlighted; next to it the Derja quote, the
- * claim type it maps to, the three ticked checks and the confidence bar.
- *
- * Fitting the 118 px frame: at 1440 the text column is only ~116 px wide, so
- * the two short checks never fit side by side (≥ 113 px even at 9.5 px) and the
- * three chips stack, as they do in the drawing itself, whose render clips the
- * third check and the bar. decisions.md lists "ticks checks, confidence bar" as
- * the content of this card, so every piece is sized to fit instead: the quote
- * on one line (10 px, tracking −0.02em so it keeps ≥ 6 px of room even with a
- * scrollbar, ellipsis as a safety net), fixed 16 px chips (the Chip's own
- * line-height is dropped by tailwind-merge, so it is pinned here), 4 px gaps
- * and a 6 px inner gap / end padding for the quote's width. Budget:
- * 13 + 4 + 13 + 4 + 3 × 16 + 2 × 3 + ≥ 4 + 10 = 102 px in the 102 px column.
- */
 export function AiDemo() {
   const t = useTranslations("journey.demo");
 

@@ -1,20 +1,3 @@
-"""The website assistant: answers "how does it work" questions and "where do I stand"
-questions, with actions (links to the right page) and sources (help topics).
-
-Order (the first that works answers, `engine` says which):
-1. internal: the help_intent model (a2) is confident -> the help topic's fixed answer
-   (in ar/fr/en), or the user's own situation for "where do I stand" questions.
-2. external: a provider (provider.py) with the help knowledge base, the user's own
-   situation and the page they're on as context.
-3. rules: keyword matching on the knowledge base (Derja/Arabizi/French/Arabic aware).
-
-The assistant only knows what the user may see: their own claims (titles of claims about
-them only once public), deadlines, notifications, stores and orders. Signed-out users get
-help answers only. Every question and answer is stored (assistant_messages); feedback
-(helpful / not) goes to ai_feedback and teaches the help_intent model (a2's training).
-The knowledge base is data: app/services/ai/data/help_kb.json.
-"""
-
 import hashlib
 import logging
 import re
@@ -58,13 +41,9 @@ from app.services.settings import get_setting
 logger = logging.getLogger(__name__)
 
 KB_FILE = "help_kb.json"
-# the page route (AssistantPageIn): a path only, it is placed in the system prompt
 _ROUTE = re.compile(r"/[\w\-/]*")
 MY_STATUS = "my_status"
 MAX_ACTIONS = 3
-
-
-# ======================================================================= knowledge base
 
 
 @dataclass(frozen=True)
@@ -81,10 +60,10 @@ class Topic:
     answer: dict[str, str]
     keywords: list[str]
     aliases: list[str]
-    audience: str  # all | signed_in
+    audience: str
     routes: list[str]
     actions: list[str]
-    help_center: bool = True  # listed in the help center (greetings aren't)
+    help_center: bool = True
 
     def title_in(self, lang: str) -> str:
         return self.title.get(lang) or self.title["en"]
@@ -98,11 +77,9 @@ class KnowledgeBase:
     version: int
     topics: dict[str, Topic]
     actions: dict[str, dict[str, Any]]
-    # normalized keyword -> weight (1 / number of topics using it), per topic
     matchers: dict[str, list[tuple[str, float]]] = field(default_factory=dict)
 
     def resolve(self, label: str | None) -> Topic | None:
-        """Topic for an intent label (its id or one of its aliases)."""
         if not label:
             return None
         if label in self.topics:
@@ -118,7 +95,6 @@ class KnowledgeBase:
 
 @lru_cache
 def knowledge_base() -> KnowledgeBase:
-    """Loaded once per process (edit the JSON and restart)."""
     raw = load_data(KB_FILE)
     topics = {
         t["id"]: Topic(
@@ -148,9 +124,6 @@ def knowledge_base() -> KnowledgeBase:
 
 
 def _keyword_score(kw: str, text: str, tokens: set[str]) -> float:
-    """How well one normalized keyword matches: a phrase counts its words; a word
-    matches a token, a token starting with it, or (Arabic: prefixes like al-, long
-    words: Derja affixes) a token containing it."""
     if " " in kw:
         return float(len(kw.split())) if f" {kw} " in text else 0.0
     if kw in tokens or (len(kw) >= 4 and any(t.startswith(kw) for t in tokens)):
@@ -163,8 +136,6 @@ def _keyword_score(kw: str, text: str, tokens: set[str]) -> float:
 
 
 def rules_scores(message: str, route: str | None = None) -> list[tuple[float, str]]:
-    """Help topics by keyword score (best first). Longer phrases count more; a keyword
-    shared by several topics counts less; the current page adds a little."""
     kb = knowledge_base()
     text = f" {normalize(message)} "
     tokens = set(text.split())
@@ -177,8 +148,6 @@ def rules_scores(message: str, route: str | None = None) -> list[tuple[float, st
             scores.append((round(score, 3), tid))
     return sorted(scores, key=lambda s: -s[0])
 
-
-# ============================================================================ user state
 
 _STATUS_WORDS = {
     "submitted": {"en": "in review", "fr": "en examen", "ar": "قيد المراجعة"},
@@ -276,9 +245,6 @@ _MONTHS = {
 
 
 def day_words(iso: str | None, lang: str, today: date | None = None) -> str:
-    """A day as the reader says it ("2026-10-26": fr "26 octobre", en "26 October", ar
-    "26 أكتوبر"), the year added when it is not this year; "-" for none. The answer's text only:
-    the state's data keeps the ISO day."""
     if not iso:
         return "-"
     try:
@@ -292,9 +258,7 @@ def day_words(iso: str | None, lang: str, today: date | None = None) -> str:
 
 @dataclass
 class UserState:
-    """What the signed-in user may see about their own situation (read-only)."""
-
-    filed: list[dict[str, Any]] = field(default_factory=list)  # open claims they filed
+    filed: list[dict[str, Any]] = field(default_factory=list)
     filed_count: int = 0
     more_evidence: list[dict[str, Any]] = field(default_factory=list)
     replies_due: list[dict[str, Any]] = field(default_factory=list)
@@ -369,24 +333,20 @@ class UserState:
 
 
 def _day(value) -> str | None:
-    """The Tunisian day of a moment, ISO (the state's data; the text says it in words)."""
     return value.astimezone(TUNIS).date().isoformat() if value is not None else None
-
-
-# ============================================================================== service
 
 
 @dataclass
 class AssistantReply:
     conversation_id: uuid.UUID
-    message_id: uuid.UUID  # the answer (for feedback)
+    message_id: uuid.UUID
     answer: str
     actions: list[Action]
     sources: list[Topic]
-    suggestions: list[str]  # related questions the user can tap
-    engine: str  # internal | external | rules
-    language: str  # the answer's language: ar | fr | en | derja
-    labels_language: str  # ar | fr | en: action labels, topic titles, suggestions
+    suggestions: list[str]
+    engine: str
+    language: str
+    labels_language: str
 
 
 class AssistantService:
@@ -394,8 +354,6 @@ class AssistantService:
         self.s = session
         self.redis = redis
         self.kb = knowledge_base()
-
-    # ---------- asking ----------
 
     async def ask(
         self,
@@ -418,21 +376,19 @@ class AssistantService:
         if conversation_id is not None:
             try:
                 history = await self._history(user, conversation_id)
-            except NotFoundError:  # not the caller's (e.g. asked before signing in): new one
+            except NotFoundError:
                 conversation_id = None
         conversation_id = conversation_id or new_id()
         detected = detect_language(message)
-        # Arabizi / unclear: the app's language, else the user's setting, else French.
         lang = answer_language(detected, user, fallback=ui_language or "fr")
         if ui_language and detected == "derja":
             lang = ui_language
         route = str((page or {}).get("route") or "")[:200] or None
-        if route is not None and not _ROUTE.fullmatch(route):  # goes into the system prompt
+        if route is not None and not _ROUTE.fullmatch(route):
             route = None
         states: list[UserState | None] = []
 
         async def state() -> UserState | None:
-            """The user's own situation, loaded once and only when an answer needs it."""
             if not states:
                 states.append(await self.user_state(user) if user is not None else None)
             return states[0]
@@ -442,7 +398,7 @@ class AssistantService:
 
         topic, intent, confidence, model = None, None, None, None
         pred = await self._intent(message, answer_id)
-        confident = None  # the local answer: a confident intent with a help topic
+        confident = None
         if pred is not None:
             intent, confidence, model = pred.label, pred.confidence, pred.model
             threshold = float(await get_setting(self.s, "ai_assistant_intent_threshold"))
@@ -454,11 +410,6 @@ class AssistantService:
                 user, message, detected, lang, history, await state(), page, route, answer_id
             )
 
-        # Task help_answer, low risk (router.py): the local model answers at once; the
-        # external AI only when it has no confident answer (never a sampled re-check
-        # here: the user would wait for it). A low-confidence local answer is compared
-        # with the teacher's below (record_teacher), so the router stores no second
-        # silver label for it (model=None).
         routed = await router.run_task(
             self.s,
             "help_answer",
@@ -522,7 +473,6 @@ class AssistantService:
         self.s.add(
             AssistantMessage(
                 id=answer_id,
-                # explicit times: the answer always sorts after its question
                 created_at=asked_at + timedelta(milliseconds=1),
                 user_id=user.id if user else None,
                 conversation_id=conversation_id,
@@ -531,8 +481,6 @@ class AssistantService:
                 meta={
                     "engine": engine,
                     "topic": main_topic,
-                    # the help_intent label this answer stands for (a2 learns from
-                    # helpful answers): the topic id, the model's label otherwise
                     "intent": main_topic or intent,
                     "intent_predicted": intent,
                     "intent_confidence": confidence,
@@ -543,7 +491,7 @@ class AssistantService:
                 },
             )
         )
-        if engine != "external":  # external answers are logged by the provider
+        if engine != "external":
             log_prediction(
                 self.s,
                 task="assistant",
@@ -623,7 +571,6 @@ class AssistantService:
     def _suggestions(
         self, message: str, route: str | None, lang: str, exclude: set[str]
     ) -> list[str]:
-        """Titles of related help topics (the app sends one back as the next question)."""
         ids = [
             tid
             for _, tid in rules_scores(message, route)
@@ -646,9 +593,6 @@ class AssistantService:
         route: str | None,
         answer_id: uuid.UUID,
     ) -> TeacherResult | None:
-        """The external AI's answer (the teacher of task help_answer): label = the first
-        help topic it used (= a help_intent code), data = (answer, action ids, topics).
-        None: no provider answered, or the answer was refused (label words)."""
         kb_text = "\n".join(
             f"{t.id}: {t.title['en']}: {t.answer['en']}"
             for t in self.kb.topics.values()
@@ -676,7 +620,6 @@ class AssistantService:
         result = await prompts.ask(
             self.s,
             "assistant",
-            # Answers built on a user's own situation are never cached.
             cache=user is None,
             redis=self.redis,
             target_type="assistant_message",
@@ -702,7 +645,6 @@ class AssistantService:
         )
 
     async def _claim_context(self, user: User, entity_id: Any) -> str:
-        """The claim the user is looking at, if they may see it (party or staff)."""
         try:
             claim_id = uuid.UUID(str(entity_id))
             detail = await ClaimsService(self.s, self.redis, get_crypto()).detail(user, claim_id)
@@ -717,8 +659,6 @@ class AssistantService:
             + f" status {c.status}, reply deadline {_day(c.response_deadline) or '-'}, "
             f"the user can post: {can}"
         )
-
-    # ---------- the user's own situation ----------
 
     async def user_state(self, user: User) -> UserState:
         s = self.s
@@ -809,8 +749,6 @@ class AssistantService:
             )
         return state
 
-    # ---------- conversations & feedback ----------
-
     async def _history(
         self, user: User | None, conversation_id: uuid.UUID
     ) -> list[AssistantMessage]:
@@ -829,14 +767,11 @@ class AssistantService:
     async def conversation(
         self, user: User | None, conversation_id: uuid.UUID
     ) -> list[AssistantMessage]:
-        """A conversation's messages, oldest first (only its owner)."""
         return await self._history(user, conversation_id)
 
     async def feedback(
         self, user: User | None, message_id: uuid.UUID, helpful: bool, client_key: str
     ) -> AiFeedback:
-        """'Was this helpful?' on an answer. The latest vote counts; the same vote twice
-        is stored once."""
         if user is None:
             await check_rate(
                 self.s, self.redis, f"assistant:ip:{client_key}", "ai_assistant_anon_per_hour"
@@ -877,12 +812,10 @@ class AssistantService:
 
 
 def client_key(ip: str | None) -> str:
-    """Rate-limit key for signed-out visitors (the IP is never stored in clear)."""
     return hashlib.sha256((ip or "unknown").encode()).hexdigest()[:32]
 
 
 def help_topics(lang: str) -> list[tuple[Topic, list[Action]]]:
-    """Every help topic with its actions (the web app's help center)."""
     kb = knowledge_base()
     return [
         (t, [a for a in (kb.action(i, lang) for i in t.actions) if a is not None])

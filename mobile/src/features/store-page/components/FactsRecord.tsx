@@ -12,16 +12,9 @@ import { WHYS } from "../store/data";
 import { monthBars, replyFill, replySpeed } from "../store/rules";
 import { StarsFill } from "./bits";
 
-/** The strength of each line of the 5…1 spread. */
 const SPREAD = ["5", "4", "3", "2", "1"] as const;
 const SPREAD_OPACITY = [1, 0.6, 0.38, 0.24, 0.14];
 
-/**
- * "Fiche de faits" (drawing store-desktop `.sp-rec`), on the phone: a record kept by TrustLinkTN,
- * never by the store, a ticket notched on both sides. The evidence state beside a turning seal,
- * then one small instrument per number in two columns (orders by month, "comme sur la photo",
- * reply time, buyers' rating). Never the trust score.
- */
 export function FactsRecord({
   facts,
   tint,
@@ -43,7 +36,6 @@ export function FactsRecord({
   const disputes = obj(facts.disputes);
   const state = str(facts.evidence_state);
   const bars = monthBars((orders.by_month as { month: string; n: number }[] | undefined) ?? []);
-  // fewer answers than the setting (`min_answers`): the two counts ("1 sur 2"), never a score
   const { ten, raw, boxes, filled } = picturedShown(pictured);
   const reply = facts.reply_hours == null ? null : Math.max(1, Math.round(num(facts.reply_hours)));
   const speed = replySpeed(facts.reply_hours as number | null | undefined);
@@ -86,7 +78,6 @@ export function FactsRecord({
     >
       {notch("start")}
       {notch("end")}
-      {/* the head: label, who keeps it, its number */}
       <View
         style={{
           backgroundColor: theme.colors.input,
@@ -126,7 +117,6 @@ export function FactsRecord({
       </View>
       <DashedLine />
 
-      {/* the evidence state, stamped */}
       <View
         style={{
           flexDirection: "row",
@@ -155,7 +145,6 @@ export function FactsRecord({
       </View>
       <DashedLine weight={1} />
 
-      {/* four instruments, two by two */}
       <View style={{ flexDirection: "row" }}>
         <Cell k={t("orders")}>
           <Value v={String(num(orders.finished_total))} small={t("finished")} />
@@ -289,7 +278,6 @@ export function FactsRecord({
         </Cell>
       </View>
 
-      {/* nobody edits it; where the numbers come from */}
       <View
         style={{
           borderTopWidth: 1,
@@ -340,7 +328,6 @@ export function FactsRecord({
   );
 }
 
-/** The drawing's instrument row (`.sp-rviz`). */
 const VIZ = {
   marginTop: 10,
   height: 34,
@@ -391,7 +378,6 @@ function Sub({ children }: { children: ReactNode }) {
   );
 }
 
-/** The faint rings behind the seal (drawing `.sp-sealcell::before`). */
 function Rings() {
   const theme = useTheme();
   const { rtl } = useAppLocale();

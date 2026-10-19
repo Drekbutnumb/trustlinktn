@@ -1,7 +1,3 @@
-"""The AI admin routes give codes + values next to their English texts (the screens word them):
-a model version's note and a retrain's reason, the watcher's hint and briefing facts; and the
-prediction log masks phone numbers, not dates."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -19,7 +15,6 @@ AI = "/api/v1/ai/admin"
 
 @pytest.fixture(autouse=True)
 def model_store(test_bucket):
-    """Models go to the test bucket; no model survives from another test."""
     registry.use_store(bucket=test_bucket)
     registry.reset_caches()
     similarity.reset()
@@ -37,7 +32,7 @@ async def as_role(signup, session, phone: str, role: str) -> tuple[dict, str]:
     _, user_id = await signup(phone)
     await session.execute(update(User).where(User.id == user_id).values(role_code=role))
     await session.commit()
-    headers, _ = await signup(phone)  # a new token with the role
+    headers, _ = await signup(phone)
     return headers, user_id
 
 
@@ -47,7 +42,7 @@ async def test_a_version_note_and_a_retrain_reason_come_as_codes(api, signup, se
     first = await training.ensure_model(session, "accusation")
     await session.commit()
     assert (first.code, first.params["event"]) == ("first_version", "first_use")
-    assert first.row.notes == "first use: first version"  # the English stays as it was
+    assert first.row.notes == "first use: first version"
 
     r = await api.post(f"{AI}/models/accusation/retrain", headers=admin)
     assert r.status_code == 200, r.text
@@ -59,9 +54,8 @@ async def test_a_version_note_and_a_retrain_reason_come_as_codes(api, signup, se
     assert 0 <= params["macro_f1"] <= 1 and 0 <= params["compared_macro_f1"] <= 1
     assert body["version"]["note_code"] == "activated"
     assert body["version"]["note_params"] == params
-    assert "note" not in body["version"]["metrics"]  # the note is not a metric
+    assert "note" not in body["version"]["metrics"]
 
-    # A version that does worse is kept inactive, and says why with the values.
     v2 = await session.scalar(
         select(AiModel).where(AiModel.name == "accusation", AiModel.version == 2)
     )
@@ -72,7 +66,6 @@ async def test_a_version_note_and_a_retrain_reason_come_as_codes(api, signup, se
     assert body["reason_params"]["compared_macro_f1"] == 1.0
     assert body["reason_params"]["compared_version"] == 2
 
-    # A version trained before codes were stored: its English note is read back.
     v1 = await session.scalar(
         select(AiModel).where(AiModel.name == "accusation", AiModel.version == 1)
     )
@@ -125,7 +118,7 @@ async def test_the_prediction_log_masks_numbers_not_dates(api, signup, session):
 
 async def test_the_watcher_hint_and_briefing_facts_come_as_codes(api, signup, session, monkeypatch):
     mod, mod_id = await as_role(signup, session, MOD, "moderator")
-    session.add(Setting(key="ai_external_enabled", value=False))  # no network in tests
+    session.add(Setting(key="ai_external_enabled", value=False))
     old = datetime.now(UTC) - timedelta(days=3)
     session.add(OutboxJob(job_type="profile.snapshot", payload={"profile_id": "x"}, created_at=old))
     await session.commit()
@@ -135,13 +128,13 @@ async def test_the_watcher_hint_and_briefing_facts_come_as_codes(api, signup, se
     detail = alerts[0]["detail"]
     assert detail["hint_code"] == "worker_not_running"
     assert detail["hint_params"] == {"command": watcher.WORKER_COMMAND}
-    assert detail["hint"].startswith("is the worker running?")  # the English stays
+    assert detail["hint"].startswith("is the worker running?")
 
     asked: dict = {}
 
     async def ask(session, name, **values):
         asked.update(values, name=name)
-        return None  # no provider: the rules answer
+        return None
 
     monkeypatch.setattr(watcher.prompts, "ask", ask)
     r = await api.get(f"{AI}/briefing?language=ar", headers=mod)
@@ -158,5 +151,5 @@ async def test_the_watcher_hint_and_briefing_facts_come_as_codes(api, signup, se
     user = await session.get(User, uuid.UUID(mod_id))
     user.language = "en"
     await session.commit()
-    await api.get(f"{AI}/briefing", headers=mod)  # no language asked: the account's
+    await api.get(f"{AI}/briefing", headers=mod)
     assert asked["language"] == "English"

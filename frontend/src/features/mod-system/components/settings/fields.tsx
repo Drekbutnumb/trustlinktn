@@ -18,11 +18,6 @@ import {
 } from "../../data";
 import { Switch } from "../common";
 
-/**
- * The right input for a setting's value, from the shape of its default: a switch, a number with
- * its unit, a text, a list of words as chips, a list of numbers, a grid of named values, a table,
- * or JSON. `onChange(undefined)` = what is typed does not read yet (the save button waits).
- */
 export function ValueField({
   def,
   value,
@@ -36,7 +31,6 @@ export function ValueField({
   onChange: (v: unknown) => void;
   unit: UnitId | null;
   label: string;
-  /** The setting's key: some whole-number defaults take decimals (DECIMAL_KEYS). */
   settingKey?: string;
 }) {
   const kind = valueKind(def, settingKey);
@@ -119,7 +113,6 @@ function BoolField({
   );
 }
 
-/** A number typed as text (so "0," or "-" can be on the way), with its unit after it. */
 export function NumberField({
   value,
   integer,
@@ -212,8 +205,6 @@ function TextField({
   );
 }
 
-/** A list of words as chips: × removes one, Enter (or a comma) adds what is typed; a pasted list
- * of lines or commas adds every word. */
 function WordsField({
   value,
   onChange,
@@ -348,7 +339,6 @@ function ScalarField({
   );
 }
 
-/** Named values ({"gemini": "...", "groq": "..."}): one row per name, the right input each. */
 function MapField({
   def,
   value,
@@ -388,7 +378,6 @@ function MapField({
   );
 }
 
-/** Named rows of named values ({"gemini": {"per_minute": 8, "per_day": 200}}): a table. */
 function TableField({
   def,
   value,

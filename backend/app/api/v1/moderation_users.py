@@ -1,9 +1,3 @@
-"""Staff: look at a user (as a reporter / reported party) and restrict them.
-
-Moderators: filing / lookup suspensions on regular users.
-Admin: all kinds, including account suspension and sanctions on staff.
-"""
-
 import uuid
 from typing import Annotated, Literal
 
@@ -51,7 +45,6 @@ async def get_moderation_user(
 ) -> UserOut:
     """Moderator or admin. The user as reporter and reported party: claims filed and
     against, sanctions, stores, credibility (masked phone).
-
     Errors: `403 forbidden`, `404 not_found`."""
     return UserOut.of(await AdminService(session, redis, get_crypto()).profile(user_id))
 
@@ -62,7 +55,6 @@ async def impose_sanction(
 ) -> SanctionOut:
     """Moderator (filing / lookup suspensions on regular users) or admin (all kinds,
     staff included). Returns the sanction; the user can appeal it.
-
     Errors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`."""
     sanction = await SanctionService(session, redis).impose(
         actor, user_id, body.kind, body.reason, body.days
@@ -76,7 +68,6 @@ async def lift_sanction(
     sanction_id: uuid.UUID, body: LiftIn, actor: Staff, session: DbSession, redis: RedisDep
 ) -> SanctionOut:
     """Moderator or admin (same rules as imposing it). Returns the lifted sanction.
-
     Errors: `403 forbidden`, `403 admin_only`, `403 self_sanction`, `404 not_found`,
     `400 already_lifted`."""
     sanction = await SanctionService(session, redis).lift(actor, sanction_id, body.reason)
@@ -96,7 +87,6 @@ async def free_deleted_phone(
     number answers `409 phone_account_deleted` at sign-up: after this the number can sign up
     again, as a new account (the old one stays deleted; what was reported about the number stays
     with the number).
-
     Errors: `403 forbidden`, `404 not_found`, `409 account_not_deleted`, `409 phone_already_free`,
     `422 reason_required`."""
     await free_phone(session, get_crypto(), actor, user_id, body.reason)

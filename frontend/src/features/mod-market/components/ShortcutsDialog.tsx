@@ -15,7 +15,6 @@ import {
 
 import { DECISIONS, DIALOG_KEYS, NAV_KEYS } from "../data";
 
-/** Every key of the section, read from data.ts (adding a key there adds its line here). */
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTranslations("modMarket");
   return (

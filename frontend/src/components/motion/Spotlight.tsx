@@ -14,22 +14,11 @@ export interface SpotlightProps
   extends
     HTMLAttributes<HTMLElement>,
     Pick<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "target" | "rel"> {
-  /** Element to render; `a` for the role cards (default `div`). */
   as?: SpotlightTag;
-  /** Radius of the light in px (drawing: 520). */
   radius?: number;
-  /** Peak red opacity, 0–1 (drawing: 0.18). */
   intensity?: number;
 }
 
-/**
- * Wraps a card: a radial red light appears on hover (opacity 0.35 s, like
- * the drawing's `.tl-spot`) and follows the cursor through the CSS variables
- * `--mx` / `--my` written on `pointermove`. The wrapper is the card itself
- * (`position: relative`, inherits the card's radius). Under reduced motion
- * the light stays at the drawing's static position (30 % / 20 %) and does
- * not follow the pointer.
- */
 export function Spotlight({
   as = "div",
   radius = 520,

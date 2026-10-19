@@ -1,15 +1,3 @@
-"""The devices signed in to the account (ACC-6): list them, sign one out, sign the others out.
-
-A "session" here is a sign-in: the family of refresh tokens that rotate one into the other
-(`sessions.family_id`), so the id shown to the app stays the same while the token rotates. The
-current one is the family of the access token that made the request. A device is named by browser
-and system read from its user agent; no address, no token, no hash ever leaves this module.
-
-Signing a family out revokes its live refresh token and marks the access tokens it may still have
-(its recent rows, rotated ones included) as revoked in Redis, so they stop working at once, not
-when they expire. The phone of that sign-in stops getting push notifications (services/push).
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -28,7 +16,7 @@ from app.services.push.devices import revoke_push_devices
 
 REVOKED_BY_USER = "revoked_by_user"
 REVOKED_OTHERS = "revoked_others"
-_SLACK = timedelta(seconds=60)  # an access token lives a little past its row's creation
+_SLACK = timedelta(seconds=60)
 
 
 class SessionNotFoundError(NotFoundError):
@@ -41,7 +29,7 @@ class CurrentSessionError(ConflictError):
 
 @dataclass
 class SessionView:
-    id: uuid.UUID  # the family: stable while the refresh token rotates
+    id: uuid.UUID
     device: DeviceInfo
     first_seen: datetime
     last_used_at: datetime
@@ -55,19 +43,13 @@ class SessionService:
         self.settings = settings
 
     async def current_family(self, user_id: uuid.UUID, session_id: uuid.UUID) -> uuid.UUID | None:
-        """The family of the access token that made the request."""
         return await self.s.scalar(
             select(Session.family_id).where(Session.id == session_id, Session.user_id == user_id)
         )
 
-    # ---------- reading ----------
-
     async def list_devices(
         self, user: User, current_session_id: uuid.UUID, request_user_agent: str | None = None
     ) -> list[SessionView]:
-        """Her signed-in devices, the current one first, then the most recently used.
-        `request_user_agent` names the current device when its sign-in kept no device row
-        (a sign-in without a device key)."""
         now = datetime.now(UTC)
         current = await self.current_family(user.id, current_session_id)
         live = list(
@@ -114,11 +96,7 @@ class SessionService:
                 views[row.family_id] = SessionView(row.family_id, info, first, last, is_current)
         return sorted(views.values(), key=lambda v: (not v.current, -v.last_used_at.timestamp()))
 
-    # ---------- signing out ----------
-
     async def revoke(self, user: User, family_id: uuid.UUID, current_session_id: uuid.UUID) -> None:
-        """Signs one device out. `current_session` for the device making the request (use the
-        sign-out), `session_not_found` for an unknown, foreign or already ended one."""
         if family_id == await self.current_family(user.id, current_session_id):
             raise CurrentSessionError("this is the device you are using: sign out instead")
         live = await self.s.scalar(
@@ -136,7 +114,6 @@ class SessionService:
     async def revoke_others(
         self, user: User, current_session_id: uuid.UUID, reason: str = REVOKED_OTHERS
     ) -> int:
-        """Signs every other device out (this one stays). Returns how many were signed out."""
         current = await self.current_family(user.id, current_session_id)
         stmt = select(Session.family_id).where(
             Session.user_id == user.id, Session.revoked_at.is_(None)
@@ -148,8 +125,6 @@ class SessionService:
         return len(families)
 
     async def revoke_all(self, user: User, reason: str) -> int:
-        """Signs every device out, the one making the request too (an account deletion asked
-        for, ACC-7). Returns how many were signed out."""
         families = list(
             dict.fromkeys(
                 await self.s.scalars(
@@ -165,8 +140,6 @@ class SessionService:
     async def _revoke_families(
         self, user_id: uuid.UUID, family_ids: list[uuid.UUID], reason: str
     ) -> None:
-        """Ends these sign-ins now: the live refresh tokens, and the access tokens of their recent
-        rows (a rotated row's access token still works until it expires, unless marked)."""
         if not family_ids:
             return
         now = datetime.now(UTC)
@@ -184,5 +157,5 @@ class SessionService:
                 row.revoked_at = now
                 row.revoked_reason = reason
             await self.redis.set(revoked_key(row.id), "1", ex=ttl + int(_SLACK.total_seconds()))
-        await revoke_push_devices(self.s, user_id, reason, family_ids, now=now)  # their phones
+        await revoke_push_devices(self.s, user_id, reason, family_ids, now=now)
         await self.s.flush()

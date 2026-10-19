@@ -1,7 +1,3 @@
-/**
- * The screen's own frame (the website's TopBar, phone row): "Retour" (44 px), the wordmark, the
- * language pill (a sheet with the three languages) and the light / dark button.
- */
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 

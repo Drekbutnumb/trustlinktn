@@ -1,10 +1,3 @@
-"""Reference data for the apps: everything a form needs, read from the lookup tables.
-
-Public, no sign-in. The web/mobile apps build the claim form, the delivery report, the
-evidence upload and the order book from this (never from hardcoded lists), so an admin
-adding a claim type, carrier or payment method shows up without a new app release.
-"""
-
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -26,7 +19,6 @@ from app.services.settings import get_setting
 
 router = APIRouter(prefix="/api/v1", tags=["reference"])
 
-# Settings the forms show or enforce client-side (the API enforces them anyway).
 FORM_LIMITS = (
     "evidence_max_image_mb",
     "evidence_max_video_mb",
@@ -36,7 +28,6 @@ FORM_LIMITS = (
     "thread_turn_window_days",
     "default_response_window_days",
     "appeal_window_days",
-    # the thresholds the landing page explains ("Comment on vérifie", the level map)
     "corroboration_min_reporters",
     "ai_fast_track_threshold",
 )
@@ -78,11 +69,8 @@ class WordedOut(BaseModel):
 class ClaimTypeRef(WordedOut):
     code: str
     description: str
-    # buyer_to_seller | seller_to_buyer | either | to_delivery
     direction: str
-    # At least one evidence kind from EVERY group is required.
     required_evidence: list[list[str]]
-    # Delivery reports: who may file it ("buyer", "store"); null = anyone.
     reporter_roles: list[str] | None
     response_window_days: int
 
@@ -137,14 +125,11 @@ class LookupNamesOut(BaseModel):
     claim_types: dict[str, LookupWords]
     claim_outcomes: dict[str, LookupWords]
     evidence_kinds: dict[str, LookupWords]
-    # Community and Marché reports, community posts and reactions (GET /community/reference
-    # has the active rows).
     content_report_reasons: dict[str, LookupWords]
     post_kinds: dict[str, LookupWords]
     reaction_kinds: dict[str, LookupWords]
     payment_methods: dict[str, LookupWords]
     platforms: dict[str, LookupWords]
-    # Staff roles, a store's state, how a store was verified, the identity graph (moderators).
     roles: dict[str, LookupWords]
     store_statuses: dict[str, LookupWords]
     identifier_types: dict[str, LookupWords]
@@ -171,15 +156,10 @@ class ReferenceOut(BaseModel):
     claim_outcomes: list[OutcomeRef]
     payment_methods: list[PaymentMethodRef]
     order_channels: list[OrderChannelRef]
-    # Words the claim form hints against ("describe what happened, not the person").
     label_words: list[str]
     limits: dict[str, int | float]
-    # Evidence kinds a proof of purchase may be (`POST /ratings` with a receipt photo): the
-    # `rating_proof_kinds` setting, so an admin adding a kind adds it to the forms too.
     rating_proof_kinds: list[str] = []
-    # The name of every code of every worded list, inactive ones included.
     names: LookupNamesOut
-    # The description of every code of the worded lists without rows here (roles...).
     descriptions: LookupDescriptionsOut
 
 
@@ -189,7 +169,6 @@ async def get_reference(session: DbSession) -> ReferenceOut:
     platforms, delivery companies, claim outcomes, payment methods, order channels (where an
     order of the order book was taken), label words, form limits and the evidence kinds a proof
     of purchase may be (`rating_proof_kinds`). Build forms from this, never from hardcoded lists.
-
     Claim types, outcomes and evidence kinds carry their words in fr / ar / en (`name`,
     `descriptions`; `description` is the English one); platforms and payment methods their name
     (`names` / `name`; the older `name` / `label` is the English one). `names` has the name of

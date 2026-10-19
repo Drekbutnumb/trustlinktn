@@ -12,19 +12,10 @@ import { ActionRow, HandleLine, PlatformTag } from "./parts";
 
 export interface ConsoleEmptyProps {
   view: ReportView;
-  /** The link that was scanned: what the copy button puts on the clipboard. */
   input: string;
   platform: DetectedPlatform | null;
 }
 
-/**
- * Nothing on record: "Nouvelle sur notre radar — ça ne veut pas dire sans risque."
- *
- * Facts only: `POST /lookup/store` registers nothing and never confirms that a
- * page exists (api map 3.1), so the drawing's "première fois vue : aujourd'hui"
- * line is not printed. A date shows only when the API gives `store.first_seen`
- * (same "vue depuis" wording as the report header).
- */
 export function ConsoleEmpty({ view, input, platform }: ConsoleEmptyProps) {
   const t = useTranslations("console");
   const platformLabel = usePlatformLabel();

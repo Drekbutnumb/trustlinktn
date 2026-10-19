@@ -1,7 +1,3 @@
-/**
- * The moderator's ticket calls (openapi: /admin/tickets*, /admin/staff, /reference/tickets,
- * /admin/conversations/messages/{id}/remove). Typed client only; every error is an `ApiError`.
- */
 import { api, unwrap, type components } from "@/lib/api";
 
 type S = components["schemas"];
@@ -30,7 +26,6 @@ export interface QueueQuery {
   limit: number;
 }
 
-/** The queue: open tickets first, oldest first, then the handled ones; `counts` cover the whole queue. */
 export function listTickets(q: QueueQuery, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/admin/tickets", {
@@ -48,7 +43,6 @@ export function listTickets(q: QueueQuery, signal?: AbortSignal) {
   );
 }
 
-/** One ticket in full (opening it is audited; proof links are short-lived). */
 export function getTicket(id: string, signal?: AbortSignal) {
   return unwrap(
     api.GET("/api/v1/admin/tickets/{ticket_id}", {
@@ -58,7 +52,6 @@ export function getTicket(id: string, signal?: AbortSignal) {
   );
 }
 
-/** Write in the ticket's thread (the author is told; a first answer moves "received" on). */
 export function answerTicket(id: string, body: string) {
   return unwrap(
     api.POST("/api/v1/admin/tickets/{ticket_id}/messages", {
@@ -68,7 +61,6 @@ export function answerTicket(id: string, body: string) {
   );
 }
 
-/** Move the ticket to a status of the reference; the note stays in the staff history. */
 export function setTicketStatus(id: string, status: string, note: string | null) {
   return unwrap(
     api.POST("/api/v1/admin/tickets/{ticket_id}/status", {
@@ -78,7 +70,6 @@ export function setTicketStatus(id: string, status: string, note: string | null)
   );
 }
 
-/** Take (no body), hand over (`assignee_id`) or release (`release: true`). */
 export function assignTicket(id: string, how: { assignee_id?: string; release?: boolean } = {}) {
   return unwrap(
     api.POST("/api/v1/admin/tickets/{ticket_id}/assign", {
@@ -90,17 +81,14 @@ export function assignTicket(id: string, how: { assignee_id?: string; release?: 
   );
 }
 
-/** The active moderators and admins (id, public name, role; never a phone number), by name. */
 export function listStaffMembers(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/admin/staff", { signal }));
 }
 
-/** Subjects (with reasons) and statuses of tickets: rows, never code. */
 export function ticketReference(signal?: AbortSignal) {
   return unwrap(api.GET("/api/v1/reference/tickets", { signal }));
 }
 
-/** Soft-remove a message of the conversation a ticket is about (a written reason, audited). */
 export function removeConversationMessage(messageId: string, reason: string) {
   return unwrap(
     api.POST("/api/v1/admin/conversations/messages/{message_id}/remove", {

@@ -1,5 +1,3 @@
-"""Admin-only endpoints. Every change is audited."""
-
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
@@ -30,11 +28,7 @@ def get_admin_service(session: DbSession, redis: RedisDep) -> AdminService:
 
 
 Service = Annotated[AdminService, Depends(get_admin_service)]
-# Codes of lookup tables (claim types, evidence kinds): short, lowercase, stable.
 Code = Annotated[str, Path(pattern=r"^[a-z0-9_]{2,32}$")]
-
-
-# ---------- schemas ----------
 
 
 class SanctionOut(BaseModel):
@@ -65,14 +59,13 @@ class UserStoreOut(BaseModel):
     platform: str
     handle: str | None
     url: str
-    # in the past: verification lapsed; null: never expires (a store born on TrustLinkTN)
     valid_until: datetime | None
-    verification_kind: Literal["social", "native"]  # code on its page elsewhere | e-mail
+    verification_kind: Literal["social", "native"]
 
 
 class UserOut(BaseModel):
     id: uuid.UUID
-    phone: str  # masked; use reveal-phone for the full number (audited)
+    phone: str
     role: str
     status: str
     display_name: str | None
@@ -84,7 +77,7 @@ class UserOut(BaseModel):
     active_sanctions: list[str]
     sanctions: list[SanctionOut]
     stores: list[UserStoreOut]
-    credibility: float  # 0..1, how well this user's claims have held up
+    credibility: float
     strikes: int
 
     @classmethod
@@ -122,7 +115,6 @@ class RoleIn(BaseModel):
     role: Literal["user", "moderator", "admin"]
 
 
-# A setting's value: the type of its default (number, true/false, text, list or object).
 SettingValue = int | float | bool | str | list[Any] | dict[str, Any]
 
 
@@ -141,7 +133,7 @@ class SettingOut(BaseModel):
     key: str
     value: SettingValue
     default: SettingValue
-    overridden: bool  # false: the default applies
+    overridden: bool
     updated_at: datetime | None
 
 
@@ -187,7 +179,6 @@ class ClaimTypeIn(BaseModel):
         description="groups of evidence kind codes: at least one kind from every group",
         examples=[[["chat_screenshot"], ["payment_receipt"]]],
     )
-    # Who may file it ("buyer", "store"), e.g. delivery reports; null or [] = anyone.
     reporter_roles: list[Literal["buyer", "store"]] | None = Field(
         default=None, description="who may file it; null or [] = anyone"
     )
@@ -332,10 +323,6 @@ class JobOut(BaseModel):
         )
 
 
-# ---------- dashboard schemas (counts only, never people) ----------
-# extra="allow": a counter added to AdminService.stats() still reaches the dashboard.
-
-
 class _Counts(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -358,8 +345,8 @@ class StatsQueuesOut(_Counts):
     claims_waiting_for_evidence: int
     claims_disputed: int
     evidence_failed: int
-    jobs_waiting: int  # the worker will run them
-    jobs_parked: int  # kept for a later step (no handler yet)
+    jobs_waiting: int
+    jobs_parked: int
     jobs_failing: int
 
 
@@ -409,7 +396,7 @@ class ReprocessOut(BaseModel):
 
 class WhatsAppTestOut(BaseModel):
     ok: bool
-    detail: str | None  # why it failed (or the provider's message id)
+    detail: str | None
 
 
 class AdminCarrierOut(BaseModel):
@@ -425,14 +412,10 @@ class RepresentativeOut(BaseModel):
     user_id: str
 
 
-# ---------- dashboard ----------
-
-
 @router.get("/stats", response_model=StatsOut, summary="Dashboard counters")
 async def get_admin_stats(_: Admin, svc: Service) -> dict[str, Any]:
     """Admin. Users, claims by status, moderation queues, jobs, lookups of the last 24 h,
     active sanctions. Counts only.
-
     Errors: `403 forbidden`."""
     return await svc.stats()
 
@@ -444,19 +427,14 @@ async def get_admin_timeseries(
     """Admin. Charts: per day, claims filed / approved / closed (by outcome category)
     and lookups; totals by claim type, platform and direction; average hours to the
     first moderation decision.
-
     Errors: `403 forbidden`."""
     return await svc.timeseries(days)
-
-
-# ---------- users ----------
 
 
 @router.post("/users/find", response_model=UserOut, summary="Find a user by phone number")
 async def find_user_by_phone(body: FindUserIn, _: Admin, svc: Service) -> UserOut:
     """Admin. The account of this number, as in `getAdminUser` (the number goes in the
     body, never in a URL).
-
     Errors: `403 forbidden`, `404 not_found` (no account), `422 invalid_identifier`."""
     user = await svc.find_user(body.phone)
     return UserOut.of(await svc.profile(user.id))
@@ -465,7 +443,6 @@ async def find_user_by_phone(body: FindUserIn, _: Admin, svc: Service) -> UserOu
 @router.get("/users/{user_id}", response_model=UserOut, summary="A user, for admins")
 async def get_admin_user(user_id: uuid.UUID, _: Admin, svc: Service) -> UserOut:
     """Admin. Profile, claims filed and against, sanctions, stores, credibility.
-
     Errors: `403 forbidden`, `404 not_found`."""
     return UserOut.of(await svc.profile(user_id))
 
@@ -475,7 +452,6 @@ async def get_admin_user(user_id: uuid.UUID, _: Admin, svc: Service) -> UserOut:
 )
 async def reveal_user_phone(user_id: uuid.UUID, admin: Admin, svc: Service) -> dict[str, str]:
     """Admin. The full number, logged in the audit log.
-
     Errors: `403 forbidden`, `404 not_found`."""
     phone = await svc.reveal_phone(admin, user_id)
     await svc.s.commit()
@@ -485,7 +461,6 @@ async def reveal_user_phone(user_id: uuid.UUID, admin: Admin, svc: Service) -> d
 @router.post("/users/{user_id}/role", response_model=UserOut, summary="Change a user's role")
 async def set_user_role(user_id: uuid.UUID, body: RoleIn, admin: Admin, svc: Service) -> UserOut:
     """Admin. Returns the updated user.
-
     Errors: `403 forbidden`, `404 not_found`, `400 last_admin` (the last admin can't be
     demoted), `422 invalid_role`."""
     await svc.set_role(admin, user_id, body.role)
@@ -502,20 +477,15 @@ async def sign_out_user_everywhere(
     user_id: uuid.UUID, admin: Admin, svc: Service
 ) -> dict[str, int]:
     """Admin. Revokes every session of the user; returns how many.
-
     Errors: `403 forbidden`, `404 not_found`."""
     n = await svc.sign_out_everywhere(admin, user_id)
     await svc.s.commit()
     return {"sessions_revoked": n}
 
 
-# ---------- settings ----------
-
-
 @router.get("/settings", response_model=list[SettingOut], summary="List settings")
 async def list_settings(_: Admin, svc: Service) -> list[dict[str, Any]]:
     """Admin. Every setting (thresholds, limits, words...) with its value and default.
-
     Errors: `403 forbidden`."""
     return await svc.list_settings()
 
@@ -524,7 +494,6 @@ async def list_settings(_: Admin, svc: Service) -> list[dict[str, Any]]:
 async def set_setting(key: str, body: SettingIn, admin: Admin, svc: Service) -> list[dict]:
     """Admin. Takes effect at once. Returns every setting. Lists and objects are checked
     item by item against the default (lists of words are trimmed, lowercased, deduplicated).
-
     Errors: `403 forbidden`, `404 not_found` (unknown key), `422 invalid_setting`
     (wrong type, blank text, negative or out of range; the message names the part, e.g.
     `ai_provider_limits.gemini.per_day`)."""
@@ -537,20 +506,15 @@ async def set_setting(key: str, body: SettingIn, admin: Admin, svc: Service) -> 
 async def reset_setting(key: str, admin: Admin, svc: Service) -> list[dict]:
     """Admin. Back to the default value (nothing to do if it wasn't changed). Returns
     every setting.
-
     Errors: `403 forbidden`."""
     await svc.reset_setting(admin, key)
     await svc.s.commit()
     return await svc.list_settings()
 
 
-# ---------- configuration tables ----------
-
-
 @router.get("/claim-types", response_model=list[ClaimTypeOut], summary="List claim types")
 async def list_claim_types(_: Admin, session: DbSession) -> list[ClaimTypeOut]:
     """Admin. All claim types, inactive ones included.
-
     Errors: `403 forbidden`."""
     return [
         ClaimTypeOut.of(t)
@@ -567,7 +531,6 @@ async def upsert_claim_type(
     """Admin. Create or update. Switching `active` off hides it from new claims.
     reporter_roles: send null or [] to let anyone file it. `name` / `descriptions`: the words
     in fr / ar / en (only the languages to change). Returns the type.
-
     Errors: `403 forbidden`, `422 invalid_input` (a new type needs its name and description
     in fr / ar / en, direction and required_evidence; a blank word), `422
     invalid_required_evidence` (unknown evidence kind or empty group), `422
@@ -590,7 +553,6 @@ async def upsert_claim_type(
 async def list_admin_claim_outcomes(_: Admin, session: DbSession) -> list[AdminClaimOutcomeOut]:
     """Admin. All outcomes, inactive ones included, with their score weight and the
     claimant's penalties.
-
     Errors: `403 forbidden`."""
     return [
         AdminClaimOutcomeOut.of(o)
@@ -606,7 +568,6 @@ async def update_claim_outcome(
 ) -> AdminClaimOutcomeOut:
     """Admin. Changes wording (`name` / `descriptions` in fr / ar / en, only the languages to
     change), weights or `active`. Returns the outcome.
-
     Errors: `403 forbidden`, `404 not_found`, `422 invalid_input` (a blank word), `422
     accusation_not_allowed` / `422 phone_number_not_allowed` (a label on a person or a phone
     number in a word; `field` names it)."""
@@ -618,7 +579,6 @@ async def update_claim_outcome(
 @router.get("/evidence-kinds", response_model=list[EvidenceKindOut], summary="List evidence kinds")
 async def list_evidence_kinds(_: Admin, session: DbSession) -> list[EvidenceKindOut]:
     """Admin. All evidence kinds, inactive ones included.
-
     Errors: `403 forbidden`."""
     return [
         EvidenceKindOut.of(k)
@@ -636,7 +596,6 @@ async def upsert_evidence_kind(
 ) -> EvidenceKindOut:
     """Admin. `name` / `descriptions`: the words in fr / ar / en (only the languages to change).
     Returns the kind.
-
     Errors: `403 forbidden`, `422 invalid_input` (a new kind needs its name and description in
     fr / ar / en; a blank word), `422 accusation_not_allowed` / `422 phone_number_not_allowed`
     (a label on a person or a phone number in a word; `field` names it)."""
@@ -654,9 +613,6 @@ async def upsert_evidence_kind(
     return EvidenceKindOut.of(kind)
 
 
-# ---------- audit log & jobs ----------
-
-
 @router.get("/audit", response_model=list[AuditOut], summary="Read the audit log")
 async def list_audit_log(
     _: Admin,
@@ -670,7 +626,6 @@ async def list_audit_log(
     limit: int = Query(default=50, ge=1, le=200),
 ) -> list[AuditOut]:
     """Admin. Newest first, filtered by actor, action prefix or target.
-
     Errors: `403 forbidden`."""
     rows = await svc.audit_log(
         actor_id=actor_id, action_prefix=action, target_id=target_id, before=before, limit=limit
@@ -690,7 +645,6 @@ async def list_jobs(
     limit: int = Query(default=50, ge=1, le=200),
 ) -> list[JobOut]:
     """Admin. Outbox jobs (the background work queue).
-
     Errors: `403 forbidden`."""
     return [JobOut.of(j) for j in await svc.jobs(state, limit)]
 
@@ -699,7 +653,6 @@ async def list_jobs(
 async def retry_job(job_id: uuid.UUID, admin: Admin, svc: Service) -> JobOut:
     """Admin. Sends a failing job again (never reached the queue, or failed in the
     worker even after its automatic retries). Returns the job.
-
     Errors: `403 forbidden`, `404 not_found`, `400 already_dispatched`."""
     job = await svc.retry_job(admin, job_id)
     await svc.s.commit()
@@ -714,14 +667,10 @@ async def retry_job(job_id: uuid.UUID, admin: Admin, svc: Service) -> JobOut:
 async def reprocess_evidence(evidence_id: uuid.UUID, admin: Admin, svc: Service) -> dict[str, str]:
     """Admin. Runs metadata, fingerprint and blur suggestions again (e.g. after a
     failure). Returns the new processing status (pending).
-
     Errors: `403 forbidden`, `404 not_found`."""
     ev = await svc.reprocess_evidence(admin, evidence_id)
     await svc.s.commit()
     return {"processing_status": ev.processing_status}
-
-
-# ---------- WhatsApp setup check ----------
 
 
 class WhatsAppTestIn(BaseModel):
@@ -739,7 +688,6 @@ async def send_whatsapp_test(body: WhatsAppTestIn, admin: Admin, session: DbSess
     """Admin. Send a WhatsApp template to a number (default: Meta's ready-made
     hello_world). In test mode the number must be one of the 5 registered recipients.
     Returns whether WhatsApp accepted it.
-
     Errors: `403 forbidden`, `400 not_configured` (WhatsApp keys missing in .env), `422
     invalid_identifier`."""
     sender = get_whatsapp_sender()
@@ -758,9 +706,6 @@ async def send_whatsapp_test(body: WhatsAppTestIn, admin: Admin, session: DbSess
     )
     await session.commit()
     return {"ok": delivery.ok, "detail": delivery.detail}
-
-
-# ---------- delivery companies ----------
 
 
 class CarrierIn(BaseModel):
@@ -783,7 +728,6 @@ class RepresentativeIn(BaseModel):
 @router.get("/carriers", response_model=list[AdminCarrierOut], summary="List delivery companies")
 async def list_admin_carriers(_: Admin, session: DbSession) -> list[dict]:
     """Admin. All delivery companies, inactive ones included.
-
     Errors: `403 forbidden`."""
     rows = await session.scalars(select(Carrier).order_by(Carrier.code))
     return [
@@ -798,7 +742,6 @@ async def list_admin_carriers(_: Admin, session: DbSession) -> list[dict]:
 )
 async def upsert_carrier(code: str, body: CarrierIn, admin: Admin, session: DbSession) -> dict:
     """Admin. The code is lowercased. Returns the company.
-
     Errors: `403 forbidden`, `400 invalid_input` (a new company needs a name)."""
     code = code.strip().lower()
     carrier = await session.get(Carrier, code)
@@ -830,7 +773,6 @@ async def add_carrier_representative(
 ) -> dict:
     """Admin. The company's official account: it can answer claims against the company.
     Returns the link (the existing one if already granted).
-
     Errors: `403 forbidden`, `400 invalid_carrier`, `404 not_found` (no account with
     this number), `422 invalid_identifier`."""
     if await session.get(Carrier, code) is None:
@@ -861,7 +803,6 @@ async def remove_carrier_representative(
 ) -> None:
     """Admin. Revokes the link (kept in history); nothing to do if there is none. No
     body.
-
     Errors: `403 forbidden`."""
     rep = await session.scalar(
         select(CarrierRepresentative).where(

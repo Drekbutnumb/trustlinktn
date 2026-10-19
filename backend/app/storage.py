@@ -5,7 +5,6 @@ from app.core.config import get_settings
 
 
 def create_s3_client(public: bool = False):
-    """public=True: client for presigned URLs that clients call directly."""
     settings = get_settings()
     endpoint = settings.s3_endpoint_url
     if public and settings.s3_public_endpoint_url:

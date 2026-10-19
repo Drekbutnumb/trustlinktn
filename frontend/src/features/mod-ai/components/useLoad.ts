@@ -4,11 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const SEP = "␟";
 
-/**
- * One API read tied to a key (an id, the filters): `data` stays while the same key reads again
- * (`reload()`, or a new `version` such as the page's refresh round) and is dropped when the key
- * changes; `loading` is derived (no state is set inside the effect itself).
- */
 export function useLoad<T>(
   key: string | null,
   fetcher: (signal: AbortSignal) => Promise<T>,

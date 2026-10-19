@@ -111,7 +111,6 @@ describe("the record", () => {
     expect(f.placed).toBe(9);
     expect(f.confirmed).toBe(8);
     expect(f.problems).toBe(1);
-    // no in_progress from the API: confirmed - finished - problems
     expect(f.inProgress).toBe(2);
     expect(f.ok).toBe(true);
     expect(f.emailConfirmed).toBe(true);
@@ -166,9 +165,7 @@ describe("the side", () => {
     expect(off).toHaveLength(MATRIX.length);
     expect(off.find((r) => r.key === "finished")?.cells).toEqual([false, true, true]);
     expect(on.find((r) => r.key === "finished")?.cells).toEqual([true, true, true]);
-    // her disputes in detail: nobody but her
     expect(on.find((r) => r.key === "disputes")?.cells).toEqual([false, false, true]);
-    // she always sees everything
     expect(on.every((r) => r.cells[2])).toBe(true);
   });
 
@@ -291,7 +288,6 @@ describe("the nickname field", () => {
     expect(nickStateOf("amira2012345", "amira", null)).toBe("digits");
     expect(nickStateOf("amira.b", "amira", null)).toBe("checking");
     expect(nickStateOf("amira.b", "amira", { nick: "amira.b", state: "free" })).toBe("free");
-    // an answer for an older draft does not count
     expect(nickStateOf("amira.bc", "amira", { nick: "amira.b", state: "free" })).toBe("checking");
   });
 

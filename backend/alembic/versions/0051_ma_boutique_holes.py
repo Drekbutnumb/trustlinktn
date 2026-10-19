@@ -1,21 +1,3 @@
-"""Website holes, package "ma-boutique-products-and-tabs" (2026-10-16).
-
-- `store_details`: the planned holidays (`holiday_from`, `holiday_until`: Tunis days, both
-  included; both or none) and what paused the store (`pause_source`: `owner` or `holiday`). A
-  store paused before this revision keeps `pause_source` null (read as the owner's pause).
-- `store_task_snoozes`: the tasks of "Aujourd'hui" an owner put off until a time ("Rappeler
-  demain"); "Les remettre" fills `cleared_at` (never deleted).
-- `conversation_auto_replies`: the night reply a store asked for, written once per conversation
-  and quiet window, apart from the messages (it never counts as the store's answer).
-
-The night reply's switch, its hours and its words are data (`store_details.rules`, settings): no
-column. Downgrade drops the two tables, the constraint and the three columns.
-
-Revision ID: 0051
-Revises: 0050
-Create Date: 2026-10-16 05:00:00.000000
-
-"""
 
 from collections.abc import Sequence
 
@@ -23,7 +5,6 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0051"
 down_revision: str | Sequence[str] | None = "0050"
 branch_labels: str | Sequence[str] | None = None
@@ -31,7 +12,6 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     op.add_column("store_details", sa.Column("holiday_from", sa.Date(), nullable=True))
     op.add_column("store_details", sa.Column("holiday_until", sa.Date(), nullable=True))
     op.add_column("store_details", sa.Column("pause_source", sa.String(length=16), nullable=True))
@@ -102,7 +82,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index("ix_conversation_auto_replies_conv", table_name="conversation_auto_replies")
     op.drop_table("conversation_auto_replies")
     op.drop_index("ix_store_task_snoozes_live", table_name="store_task_snoozes")

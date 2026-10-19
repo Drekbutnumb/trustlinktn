@@ -33,7 +33,6 @@ describe("the steps' pages on the website", () => {
   });
 });
 
-/** Every source file of the app (no tests). */
 function sources(dir: string, acc: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);

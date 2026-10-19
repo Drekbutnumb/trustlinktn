@@ -1,10 +1,3 @@
-/**
- * The fields of the sign-in, sign-up and store set-up flows, once for the whole app (the website's
- * components/sms/*, signup steps and the set-up window, drawn for touch): the "+216" number row,
- * the code boxes over one input (typing, pasting and the phone's SMS autofill land in the same
- * field), the password field with its eye, the red error line with its badge and the green badge.
- * Their words come from the feature (labels, errors); their sizes follow the drawings.
- */
 import { useEffect, useState, type ReactNode, type Ref } from "react";
 import { Animated, Platform, Pressable, TextInput, View, type TextInputProps } from "react-native";
 
@@ -16,9 +9,6 @@ import { Icon } from "./Icon";
 import { Text } from "./Text";
 import { TunisiaFlag } from "../brand/TunisiaFlag";
 
-/* ---------------------------------------------------------------- badges and the error line */
-
-/** The round red badge with a cross (an error line, a wrong or locked code). */
 export function ErrorBadge() {
   const t = useTheme();
   return (
@@ -37,7 +27,6 @@ export function ErrorBadge() {
   );
 }
 
-/** The round green badge with a tick (a code accepted). */
 export function OkBadge() {
   const t = useTheme();
   return (
@@ -56,7 +45,6 @@ export function OkBadge() {
   );
 }
 
-/** A red line with its badge, announced when it appears. */
 export function ErrorLine({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
     <View
@@ -73,10 +61,7 @@ export function ErrorLine({ children, testID }: { children: ReactNode; testID?: 
   );
 }
 
-/* ---------------------------------------------------------------- number row */
-
 const PHONE_SIZES = {
-  /** The sign-in card (50 px). */
   md: {
     h: 50,
     gap: 8,
@@ -88,7 +73,6 @@ const PHONE_SIZES = {
     weight: 400,
     spacing: 0,
   },
-  /** The sign-up step (60 px). */
   lg: {
     h: 60,
     gap: 10,
@@ -104,22 +88,15 @@ const PHONE_SIZES = {
 
 export interface PhoneRowProps extends Omit<TextInputProps, "style" | "value" | "onChangeText"> {
   ref?: Ref<TextInput>;
-  /** The number as shown (`22 123 456`). */
   value: string;
   onChangeText: (raw: string) => void;
-  /** The accessible name of the input. */
   label: string;
-  /** The fixed country box. */
   prefix?: string;
   flag?: boolean;
   invalid?: boolean;
   size?: keyof typeof PHONE_SIZES;
 }
 
-/**
- * The fixed "+216" box and the number, left to right in every language. On the big row (sign-up)
- * the focused field is ringed in red, as drawn; on the card row it lightens.
- */
 export function PhoneRow({
   ref,
   value,
@@ -200,7 +177,6 @@ export function PhoneRow({
           fontSize: s.font,
           letterSpacing: s.spacing,
           textAlign: "left",
-          // the browser preview draws its own focus ring over the field's border
           outlineWidth: 0,
         }}
         {...rest}
@@ -209,21 +185,14 @@ export function PhoneRow({
   );
 }
 
-/* ---------------------------------------------------------------- code boxes */
-
-/** Where a code stands (the website's `CodeState`). */
 export type CodeBoxState = "idle" | "checking" | "wrong" | "locked" | "ok";
 
 const CODE_SIZES = {
-  /** The set-up window's e-mail code. */
   sm: { h: 58, radius: "tile", font: 24, weight: 700, maxWidth: 52, caret: 24 },
-  /** The sign-in card. */
   md: { h: 64, radius: "md", font: 26, weight: 600, maxWidth: undefined, caret: 26 },
-  /** The sign-up step. */
   lg: { h: 62, radius: "tile", font: 28, weight: 600, maxWidth: undefined, caret: 28 },
 } as const;
 
-/** The blinking caret of the box the next digit goes to (still with less motion). */
 function Caret({ height, tone }: { height: number; tone: keyof ThemeColors }) {
   const t = useTheme();
   const [blink] = useState(() => new Animated.Value(1));
@@ -251,7 +220,6 @@ function Caret({ height, tone }: { height: number; tone: keyof ThemeColors }) {
   );
 }
 
-/** The phone's code autofill: Android's SMS suggestion, iOS's, the browser's. */
 const OTP_AUTOFILL = Platform.select({
   android: { autoComplete: "sms-otp" as const },
   ios: { autoComplete: "one-time-code" as const, textContentType: "oneTimeCode" as const },
@@ -262,35 +230,23 @@ export interface CodeBoxesProps {
   ref?: Ref<TextInput>;
   value: string;
   onChangeText: (raw: string) => void;
-  /** How many boxes (6). */
   length?: number;
   state?: CodeBoxState;
-  /** Red borders without a state (the e-mail code refused). */
   invalid?: boolean;
   readOnly?: boolean;
   size?: keyof typeof CODE_SIZES;
-  /** The lit box's colour (the set-up window's own colour). */
   activeTone?: keyof ThemeColors;
-  /** The blinking caret in the lit box. */
   caret?: boolean;
-  /** Changes on each new attempt, so a second wrong code shakes again. */
   attempt?: number;
-  /** The accessible name of the input. */
   label: string;
   hint?: string;
   autoFocus?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
-  /** The boxes' test id; the input's is `inputTestID`. */
   testID?: string;
   inputTestID?: string;
 }
 
-/**
- * The code's boxes drawn over one transparent input: the phone fills it from the SMS by itself, a
- * paste lands in every box, the flow sends the code at the last digit. Digits read left to right;
- * a wrong code shakes the boxes (still with less motion) and turns them red, an accepted one green.
- */
 export function CodeBoxes({
   ref,
   value,
@@ -316,7 +272,6 @@ export function CodeBoxes({
   const [focused, setFocused] = useState(false);
   const [shake] = useState(() => new Animated.Value(0));
 
-  // A wrong code: the boxes shake (drawing .tl-shake), once per attempt.
   useEffect(() => {
     if (state !== "wrong" || t.reducedMotion) return;
     shake.setValue(0);
@@ -413,7 +368,6 @@ export function CodeBoxes({
           bottom: 0,
           start: 0,
           end: 0,
-          // almost invisible, not invisible: the browser's code autofill skips hidden fields
           opacity: 0.011,
           color: "transparent",
           fontSize: 16,
@@ -423,20 +377,14 @@ export function CodeBoxes({
   );
 }
 
-/* ---------------------------------------------------------------- password field */
-
 export interface PasswordFieldProps extends Omit<TextInputProps, "secureTextEntry" | "style"> {
   ref?: Ref<TextInput>;
-  /** The border: as typed, refused (red) or accepted (green). */
   borderTone?: "line" | "red" | "green";
-  /** The eye's accessible names. */
   showLabel: string;
   hideLabel: string;
-  /** A new password (the keyboard proposes a strong one). */
   isNew?: boolean;
 }
 
-/** The padlock, the password in mono, the eye that shows it (44 px). */
 export function PasswordField({
   ref,
   borderTone = "line",

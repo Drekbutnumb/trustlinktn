@@ -18,22 +18,6 @@ import {
   type ModalTriggerProps,
 } from "./overlay";
 
-/**
- * Sheet — a panel sliding in from an edge: the phone menu, filters, a claim
- * thread's detail, the assistant panel. Same glass panel as the Dialog, anchored
- * to a side. `side="auto"` (default) is the end side on desktop and the bottom on
- * a phone (a bottom sheet with a drag handle, rounded top, 85dvh max).
- *
- *   <Sheet>
- *     <SheetTrigger asChild><Button variant="ghost" size="icon" aria-label={t("menu")}>…</Button></SheetTrigger>
- *     <SheetContent closeLabel={t("common.actions.close")} side="auto">
- *       <SheetHeader><SheetTitle>…</SheetTitle></SheetHeader>
- *       <SheetBody>…</SheetBody>
- *     </SheetContent>
- *   </Sheet>
- *
- * `start` / `end` are logical (they flip in Arabic); the slide direction follows.
- */
 export type SheetProps = ModalRootProps;
 export const Sheet = ModalRoot;
 export type SheetTriggerProps = ModalTriggerProps;
@@ -55,7 +39,6 @@ const sideClasses: Record<ResolvedSide, string> = {
   bottom: "inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-xl border-t pt-2",
 };
 
-/** The window class of each side: it slides in from its own edge (the CSS flips start / end in Arabic). */
 const sideMotion = {
   start: "drawer-start",
   end: "drawer-end",
@@ -64,10 +47,8 @@ const sideMotion = {
 
 export interface SheetContentProps extends Omit<ModalLayerProps, "motion" | "frameClassName"> {
   side?: SheetSide;
-  /** Accessible name of the X button (`t("common.actions.close")`). Required unless `hideClose`. */
   closeLabel?: string;
   hideClose?: boolean;
-  /** Drag-handle bar on the bottom sheet (default true). Decorative: the X button and Escape close. */
   handle?: boolean;
 }
 
@@ -154,7 +135,6 @@ export function SheetDescription({ className, id, ...props }: React.ComponentPro
   );
 }
 
-/** The scrollable part of the sheet. */
 export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

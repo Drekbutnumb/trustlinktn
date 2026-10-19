@@ -1,5 +1,3 @@
-"""Platform watcher (alerts, briefing) and community AI (accusation, price, photo flags)."""
-
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -22,9 +20,6 @@ from tests.db.test_moderation import staff
 SELLER = "98765432"
 MOD = "22000002"
 PHONES = ["22111111", "22222222", "22333333", "22444444", "22555555"]
-
-
-# ---------- helpers ----------
 
 
 async def users(signup, n: int) -> list[uuid.UUID]:
@@ -78,9 +73,6 @@ def post_row(c: Community, author, **extra) -> Post:
     )
 
 
-# ---------- watcher ----------
-
-
 async def test_spike_and_new_account_filings(signup, session):
     claimants = await users(signup, 3)
     ident, cluster = await target(session)
@@ -99,11 +91,10 @@ async def test_spike_and_new_account_filings(signup, session):
     assert spike.detail["claims_24h"] == 3 and spike.detail["target"] == "+216 •••••432"
     assert sybil.detail["new_accounts"] == 3 and len(sybil.detail["claim_ids"]) == 3
 
-    again = await run(session)  # deduplicated while open
+    again = await run(session)
     assert (again["raised"], again["updated"]) == (0, 2)
     assert await session.scalar(select(func.count()).select_from(WatcherAlert)) == 2
 
-    # Resolved: not raised again during the cooldown.
     admin = await session.get(User, claimants[0])
     await watcher.resolve(session, admin, spike.id, "looked at it")
     await session.commit()
@@ -117,7 +108,6 @@ async def test_old_accounts_with_a_normal_baseline_raise_nothing(signup, session
     await session.execute(update(User).values(created_at=datetime.now(UTC) - timedelta(days=90)))
     ident, cluster = await target(session)
     session.add_all([claim_row(u, ident, cluster) for u in claimants])
-    # 14-day baseline of 2 claims a day: 3 today is no spike.
     old = datetime.now(UTC) - timedelta(days=3)
     for i in range(28):
         session.add(
@@ -138,7 +128,6 @@ async def test_vote_ring_stops_counting(signup, session):
     for voter in (v1, v2, v3):
         for p in posts:
             session.add(Reaction(user_id=voter, target_type="post", target_id=p.id, kind="upvote"))
-    # An ordinary member: votes spread over several authors, stays counted.
     session.add(Reaction(user_id=honest, target_type="post", target_id=posts[0].id, kind="upvote"))
     session.add(Reaction(user_id=honest, target_type="post", target_id=other.id, kind="upvote"))
     await session.commit()
@@ -194,7 +183,7 @@ async def test_watcher_api_and_briefing(api, signup, session):
     claimants = await users(signup, 3)
     ident, cluster = await target(session)
     session.add_all([claim_row(u, ident, cluster) for u in claimants])
-    session.add(Setting(key="ai_external_enabled", value=False))  # no network in tests
+    session.add(Setting(key="ai_external_enabled", value=False))
     await session.commit()
     mod, mod_id = await staff(signup, session, MOD)
     member, _ = await signup(PHONES[3])
@@ -226,12 +215,8 @@ async def test_watcher_api_and_briefing(api, signup, session):
     assert [a["id"] for a in resolved["items"]] == [alert_id]
 
 
-# ---------- community AI ----------
-
-
 @pytest.fixture
 def accusation_model(monkeypatch):
-    """a2's model, pinned: texts with "nassab" accuse, "7mar" insults."""
 
     async def fixed(session, text, **kw):
         if "nassab" in text:
@@ -273,11 +258,10 @@ async def test_accusations_become_ai_reports(signup, session, accusation_model):
         ("comment", "offensive", "open"),
     ]
     await session.refresh(post)
-    assert post.status == "visible"  # the AI never hides anything
+    assert post.status == "visible"
     assert post.ai_facts["flags"][0]["code"] == "accusation"
     await session.refresh(fine)
     assert fine.ai_facts is None
-    # Re-running (e.g. an edit) doesn't file the same report twice.
     await community_ai.analyze_post(session, post.id)
     await session.commit()
     assert len(await ai_reports(session)) == 2
@@ -322,7 +306,7 @@ async def test_price_fact_needs_enough_similar_posts(signup, session, monkeypatc
         "median_price": "110.000",
         "currency": "TND",
     }
-    found.pop()  # only 2 comparable posts: no fact
+    found.pop()
     await community_ai.analyze_post(session, post.id)
     await session.commit()
     await session.refresh(post)
@@ -330,8 +314,6 @@ async def test_price_fact_needs_enough_similar_posts(signup, session, monkeypatc
 
 
 async def test_price_fact_ignores_dissimilar_or_far_priced_posts(signup, session, monkeypatch):
-    """A public fact: only posts similar enough (ai_price_min_similarity, not the generic
-    0.12) and priced within 5x / 0.2x of the post count as comparables (finding 4)."""
     author, *others = await users(signup, 4)
     c = await community(session)
     stores = []
@@ -358,7 +340,7 @@ async def test_price_fact_ignores_dissimilar_or_far_priced_posts(signup, session
 
     async def fake_similar(session, kind, text, **kw):
         asked.append(kw["min_score"])
-        return found  # a search that ignores min_score: the fact filters again
+        return found
 
     monkeypatch.setattr(internal, "similar", fake_similar)
 
@@ -368,14 +350,11 @@ async def test_price_fact_ignores_dissimilar_or_far_priced_posts(signup, session
         await session.refresh(post)
         return (post.ai_facts or {}).get("price")
 
-    # Dissimilar posts (cosine 0.2, above the generic 0.12): not comparables.
     found[:] = [internal.SimilarItem(p.id, 0.2, p.title) for p in phones]
     assert await price_after_analysis() is None
     assert asked == [0.35]
-    # Similar words but priced over 5x the post (a phone vs its case): not comparables.
     found[:] = [internal.SimilarItem(p.id, 0.8, p.title) for p in phones]
     assert await price_after_analysis() is None
-    # Within the band: the fact is shown.
     for p, price in zip(phones, ("40", "45", "50"), strict=True):
         p.price = Decimal(price)
     await session.commit()
@@ -409,7 +388,7 @@ async def test_stolen_photo_flags_the_post(signup, session, accusation_model):
     assert await community_ai.analyze_media(session, media.id) == "done"
     await session.commit()
     assert await ai_reports(session) == [("post", "scam_ad", "open")]
-    await community_ai.analyze_post(session, post.id)  # post_created after media_ready
+    await community_ai.analyze_post(session, post.id)
     await community_ai.analyze_media(session, media.id)
     await session.commit()
     assert len(await ai_reports(session)) == 1

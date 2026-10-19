@@ -1,9 +1,3 @@
-/**
- * The settings page, second part (docs/design/settings-desktop; build map section 8b-2), against the
- * real backend and the demo seed: the accounts she no longer wants to see, "Mes données", the
- * sensitive zone (checked, never run); a store's "Boutique" (pause), its privacy lines and "Vente
- * et livraison". Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -35,7 +29,6 @@ test("'Préparer une copie' asks for her data", async ({ page, request }, testIn
   await signInAs(page, demo.personas.buyer);
   await page.goto("/settings/privacy");
   const row = page.getByTestId("my-data");
-  // wait for the row to know its state (a copy may already be asked from an earlier run)
   await expect(row).toContainText(/Préparer une copie|en préparation|Télécharger/);
   const ask = page.getByTestId("my-data-ask");
   if (await ask.isVisible()) await ask.click();
@@ -59,7 +52,6 @@ test("a store's sections: Boutique, its privacy lines, Vente et livraison", asyn
   );
   await page.getByTestId("danger-open").click();
   await expect(page.getByTestId("danger-go")).toBeDisabled();
-  // a store has no "Livraison": its address is "Vente et livraison"
   await page.goto("/settings/delivery");
   await expect(page.getByTestId("selling-section")).toContainText("Retrait en boutique");
 });

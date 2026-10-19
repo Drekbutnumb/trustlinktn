@@ -19,15 +19,8 @@ import {
 } from "./api";
 import { buildRows, type Row } from "./data";
 
-/** A claim's details once unfolded (`GET /claims/{id}`), or "error" when they could not be read. */
 export type DetailState = ClaimDetail | "error";
 
-/**
- * Everything "Mes litiges" reads, as on the website: my claims (filed by me, about me) with what
- * waits for me, the four numbers, the drafts, and "Suivis" (page by page) when its tab is first
- * opened. A row opened here is marked as seen once (its dot goes, the "moved" count with it). Pull
- * to refresh reads it all again.
- */
 export function useMyDisputes(followedWanted: boolean) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [counts, setCounts] = useState<ClaimCounts | null>(null);
@@ -37,7 +30,6 @@ export function useMyDisputes(followedWanted: boolean) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [details, setDetails] = useState<Record<string, DetailState>>({});
   const [seenAll, setSeenAll] = useState(false);
-  // rows opened on this screen: their "moved" dot goes, the count of moved ones with it
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
   const [seenMoved, setSeenMoved] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,7 +59,6 @@ export function useMyDisputes(followedWanted: boolean) {
     return () => controller.current?.abort();
   }, [loadAll]);
 
-  // "Suivis" is read when its tab is first opened (and again after a refresh)
   useEffect(() => {
     if (!followedWanted || followed !== null) return;
     const c = new AbortController();
@@ -83,7 +74,6 @@ export function useMyDisputes(followedWanted: boolean) {
     return () => c.abort();
   }, [followedWanted, followed]);
 
-  /** "Voir plus": the next page of "Suivis". */
   const moreFollowed = useCallback(() => {
     if (!followedNext || loadingMore) return;
     setLoadingMore(true);
@@ -106,7 +96,6 @@ export function useMyDisputes(followedWanted: boolean) {
     setNow(Date.now());
     setDetails({});
     setSeenAll(false);
-    // the server's own "moved" flags come back with the lists
     setSeen(new Set());
     setSeenMoved(0);
     setFollowed(null);
@@ -125,7 +114,6 @@ export function useMyDisputes(followedWanted: boolean) {
     );
   }, []);
 
-  /** A row was opened: mark it seen once (an own claim by its id, a followed one by its case). */
   const markOpened = useCallback(
     (key: string, moved: boolean, send: () => Promise<void>) => {
       if (seen.has(key)) return;
@@ -137,7 +125,6 @@ export function useMyDisputes(followedWanted: boolean) {
     [seen],
   );
 
-  /** "Tout marquer comme vu": the banner and the dots go at once. */
   const seeAll = useCallback(() => {
     setSeenAll(true);
     void markAllSeen().catch(() => undefined);
@@ -149,7 +136,6 @@ export function useMyDisputes(followedWanted: boolean) {
     void deleteDraft(id).catch(() => undefined);
   }, []);
 
-  /** "Ne plus suivre": the row leaves at once; a failure reads the list again. */
   const unfollow = useCallback(async (caseNumber: string): Promise<boolean> => {
     setFollowed((prev) => (prev ?? []).filter((d) => d.case_number !== caseNumber));
     setCounts((prev) => (prev ? { ...prev, followed: Math.max(0, prev.followed - 1) } : prev));
@@ -163,7 +149,6 @@ export function useMyDisputes(followedWanted: boolean) {
     }
   }, []);
 
-  /** Accepter / Refuser a settlement from the row (the dispute page's routes), then read again. */
   const answer = useCallback(
     async (claimId: string, resolutionId: string, accept: boolean) => {
       await answerProposal(claimId, resolutionId, accept);

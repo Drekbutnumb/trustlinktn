@@ -32,13 +32,6 @@ import { StoreLine } from "./extras";
 import { GovSheet } from "./GovSheet";
 import { SelectField } from "./parts";
 
-/**
- * The basket (decision "The basket, and the ordering page in its own tab"; the website's BasketPanel):
- * grouped by store, each store with its level, its total for the delivery person and its own
- * "Commander chez <boutique>" (one store = one order). Each line: "−" / "+", "Ouvrir le produit",
- * "Retirer". On the phone it is `/checkout` without a store; a store's button opens its ordering
- * steps (`/checkout?store=<profile id>`).
- */
 export function BasketView() {
   const t = useTranslations("market.basket");
   const tm = useTranslations("market");
@@ -55,7 +48,6 @@ export function BasketView() {
   const [refreshing, setRefreshing] = useState(false);
   const [govOpen, setGovOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  // each store's level (the basket answer names the store; its card carries the evidence tier)
   const [tiers, setTiers] = useState<Record<string, string | null>>({});
 
   const load = useCallback(async () => {
@@ -67,7 +59,6 @@ export function BasketView() {
     }
   }, [gov]);
 
-  // Back from the ordering steps (an order placed empties its lines): read the basket again.
   useFocusEffect(
     useCallback(() => {
       void load();
@@ -92,7 +83,6 @@ export function BasketView() {
     return () => c.abort();
   }, [storeIds]);
 
-  // a line changed (its quantity, or taken out), then the basket read again
   const change = async (lineId: string, run: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(lineId);
@@ -382,7 +372,6 @@ export function BasketView() {
   );
 }
 
-/** "−" / "+" of a line's quantity: 44 px to the finger. */
 function QuantityButton({
   icon,
   label,

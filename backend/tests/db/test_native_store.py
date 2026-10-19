@@ -1,7 +1,3 @@
-"""A store born on TrustLinkTN (build map STO-1, STO-2, STO-3, STO-9): sign-up, e-mail
-verification (link or code), guards, "verification_kind" in every store answer, the order
-limit of a new store, a page elsewhere added later, and a native period never re-checked."""
-
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -48,7 +44,6 @@ def err(r) -> str:
 
 
 async def born_here(api, sms, phone: str = OWNER, name: str | None = NAME, **extra) -> dict:
-    """Sign up a store born here; returns the sign-up answer."""
     return await signup_flow(
         api, sms, phone, account_type="store", store_kind="here", store_name=name, **extra
     )
@@ -61,7 +56,6 @@ def link_and_code(text: str) -> tuple[str, str]:
 
 
 async def send_mail(session, mail, user_id: str) -> tuple[str, str]:
-    """Run the sign-up's `email.verify` job: (link token, 6-digit code) of the e-mail."""
     svc = EmailVerificationService(session, get_crypto(), mail, get_settings())
     assert await svc.run_job(uuid.UUID(user_id)) == "sent"
     await session.commit()
@@ -106,19 +100,13 @@ async def user_row(session, user_id) -> User:
     )
 
 
-# ---------- helpers ----------
-
-
 def test_names_compare_on_a_matching_key():
     assert name_key("Chic-Côrner_TN !") == "chiccornertn"
     assert name_similarity(name_key("Chic Corner"), name_key("chic_corner_tn")) >= 0.85
     assert name_similarity(name_key("Maison Yasmine"), name_key("Dar Zina")) < 0.5
     assert name_similarity("", "abc") == 0.0
     assert slug_for("  Chic Côrner !! Boutique ") == "chic-corner-boutique"
-    assert slug_for("متجر الياسمين") == "store"  # no latin letter: a neutral slug
-
-
-# ---------- sign-up ----------
+    assert slug_for("متجر الياسمين") == "store"
 
 
 async def test_signup_here_creates_the_store_waiting_for_the_email(api, sms, session):
@@ -145,7 +133,7 @@ async def test_signup_here_creates_the_store_waiting_for_the_email(api, sms, ses
     [challenge] = await challenges_of(session, profile.id)
     assert (challenge.method, challenge.status) == ("email", "pending")
     assert challenge.code.startswith("TL-") and str(challenge.user_id) == body["user_id"]
-    hours = 48  # setting email_token_ttl_hours
+    hours = 48
     left = challenge.expires_at - datetime.now(UTC)
     assert timedelta(hours=hours) - timedelta(minutes=5) < left <= timedelta(hours=hours)
     assert await periods_of(session, profile.id) == []
@@ -156,14 +144,12 @@ async def test_signup_here_creates_the_store_waiting_for_the_email(api, sms, ses
     assert ref.kind == "here" and ref.profile.id == profile.id and not ref.verified
     r = await api.get(f"{API}/stores/mine", headers=bearer(body))
     assert r.status_code == 200 and r.json() == []
-    # Its challenge says what to do (no code to put in a bio).
     r = await api.get(f"{API}/me/ownership-challenges", headers=bearer(body))
     [mine] = r.json()
     assert mine["method"] == "email" and "e-mail" in mine["instructions"]
 
 
 async def test_signup_here_errors_write_nothing(api, sms, session, signup, verified_stores):
-    # A verified store with a page elsewhere, and a verified store born here.
     _, other_id = await signup(OTHER)
     ident, _ = await IdentityService(session, get_crypto()).add("profile", IG_URL)
     ig = await session.scalar(select(Profile).where(Profile.identifier_id == ident.id))
@@ -203,7 +189,7 @@ async def test_signup_here_errors_write_nothing(api, sms, session, signup, verif
         ({"store_name": "!!! ???"}, 422, "store_name_invalid"),
         ({"store_name": "Maison 22 123 456"}, 422, "phone_number_not_allowed"),
         ({"store_name": "Not a scammer shop"}, 422, "accusation_not_allowed"),
-        ({"store_name": "Chic Corner"}, 409, "store_name_taken"),  # @chic_corner_tn
+        ({"store_name": "Chic Corner"}, 409, "store_name_taken"),
         ({"store_name": "CHIC-CORNER.TN"}, 409, "store_name_taken"),
         ({"store_name": NAME, "store_url": IG_URL}, 422, "store_url_not_allowed"),
     ):
@@ -215,11 +201,10 @@ async def test_signup_here_errors_write_nothing(api, sms, session, signup, verif
 
     session.add(Setting(key="store_name_max_length", value=10))
     await session.commit()
-    r = await submit(store_name="Maison Yasmine")  # 14 > 10
+    r = await submit(store_name="Maison Yasmine")
     assert r.status_code == 422 and err(r) == "store_name_invalid"
     assert await session.scalar(select(func.count()).select_from(User)) == users
     assert await session.scalar(select(func.count()).select_from(Profile)) == profiles
-    # "page" (or no kind) with a TrustLinkTN store link: not a page elsewhere.
     r = await api.post(
         f"{API}/auth/signup",
         json={
@@ -243,8 +228,6 @@ async def test_names_close_to_a_verified_native_store_are_taken(api, sms, sessio
 
 
 async def test_a_name_holding_a_verified_name_is_taken(api, sms, session, mail):
-    """ "Chic Store Officiel" is "Chic Store" plus a word: it looks like that store; Arabic
-    letter variants and the stretching stroke don't make a different name either."""
     await verified_native(api, sms, session, mail, OWNER, "Maison Yasmine")
     await verified_native(api, sms, session, mail, THIRD, "مكتبة النور")
     token = await signup_token(api, sms, OTHER)
@@ -252,7 +235,7 @@ async def test_a_name_holding_a_verified_name_is_taken(api, sms, session, mail):
         form = signup_form_for(OTHER, account_type="store", store_kind="here", store_name=name)
         r = await api.post(f"{API}/auth/signup", json={"signup_token": token, **form})
         assert r.status_code == 409 and err(r) == "store_name_taken", name
-    body = await born_here(api, sms, OTHER, "Maison Kenza")  # a different name is free
+    body = await born_here(api, sms, OTHER, "Maison Kenza")
     assert body["native_store"]["slug"] == "maison-kenza"
 
 
@@ -266,8 +249,6 @@ async def test_the_code_typed_with_arabic_digits_works(api, sms, session, mail):
 
 
 async def test_slugs_are_unique(api, sms, session):
-    # A store waiting for its e-mail holds its name; once its e-mail link has run out it
-    # doesn't any more, but its link stays its own: the second one gets "-2".
     first = await born_here(api, sms, OWNER, NAME)
     token = await signup_token(api, sms, OTHER)
     form = signup_form_for(OTHER, account_type="store", store_kind="here", store_name=NAME)
@@ -282,7 +263,6 @@ async def test_slugs_are_unique(api, sms, session):
     second = await born_here(api, sms, OTHER, NAME + " ")
     assert first["native_store"]["slug"] == SLUG
     assert second["native_store"]["slug"] == f"{SLUG}-2"
-    # A link someone already used (e.g. in a claim) is never given to a new store.
     await IdentityService(session, get_crypto()).add(
         "profile", "https://trustlink.tn/stores/dar-zina"
     )
@@ -304,7 +284,7 @@ async def test_one_store_born_here_per_account(api, sms, session):
 async def test_a_later_store_of_a_confirmed_account_is_verified_at_once(
     api, sms, session, mail, signup
 ):
-    _, user_id = await signup(OTHER)  # a buyer
+    _, user_id = await signup(OTHER)
     token, _ = await send_mail(session, mail, user_id)
     assert (await api.post(f"{API}/auth/email/verify", json={"token": token})).status_code == 200
     user = await user_row(session, user_id)
@@ -314,15 +294,11 @@ async def test_a_later_store_of_a_confirmed_account_is_verified_at_once(
     assert (period.verification_kind, period.valid_until) == ("native", NATIVE_VALID_UNTIL)
 
 
-# ---------- e-mail confirmation ----------
-
-
 async def test_the_email_link_verifies_the_store(api, sms, session, mail):
     body = await born_here(api, sms)
     profile_id = uuid.UUID(body["native_store"]["profile_id"])
     token, code = await send_mail(session, mail, body["user_id"])
     assert len(code) == 6 and code.isdigit()
-    # The challenge lives as long as the e-mail's link.
     link_row = await session.scalar(
         select(EmailToken).where(EmailToken.user_id == uuid.UUID(body["user_id"])).limit(1)
     )
@@ -354,11 +330,9 @@ async def test_the_email_link_verifies_the_store(api, sms, session, mail):
     ref = await resolve_my_store(session, user)
     assert ref.kind == "here" and ref.verified
 
-    # Second click: still confirmed, nothing changes.
     r = await api.post(f"{API}/auth/email/verify", json={"token": token})
     assert r.json() == {"verified": True, "native_store_verified": True}
     assert len(await periods_of(session, profile_id)) == 1
-    # The code of the same e-mail: the address is already confirmed.
     r = await api.post(f"{API}/auth/email/verify-code", json={"code": code}, headers=bearer(body))
     assert r.status_code == 409 and err(r) == "email_already_verified"
 
@@ -376,7 +350,6 @@ async def test_the_email_code_verifies_the_store(api, sms, session, mail):
     assert period.verification_kind == "native"
     r = await api.post(f"{API}/auth/email/verify-code", json={"code": code}, headers=bearer(body))
     assert r.status_code == 409 and err(r) == "email_already_verified"
-    # Signed-in only, 6 digits only.
     r = await api.post(f"{API}/auth/email/verify-code", json={"code": code})
     assert r.status_code == 401
     r = await api.post(
@@ -404,23 +377,20 @@ async def test_wrong_expired_and_replaced_codes(api, sms, session, mail):
     r = await post(wrong)
     assert r.status_code == 400 and err(r) == "email_code_invalid"
 
-    # Replaced by a new e-mail: the old link and code stop working, the new ones work.
     r = await api.post(f"{API}/auth/email/resend", headers=headers)
     assert r.status_code == 202, r.text
     second_link, second = link_and_code(mail.sent[-1][2])
-    if second != first:  # (one chance in a million to get the same code again)
+    if second != first:
         r = await post(first)
         assert r.status_code == 400 and err(r) == "email_code_invalid"
     r = await api.post(f"{API}/auth/email/verify", json={"token": first_link})
     assert r.status_code == 400 and err(r) == "email_token_invalid"
-    # The store's challenge follows the newest e-mail.
     [challenge] = await challenges_of(session, body["native_store"]["profile_id"])
     newest = await session.scalar(
         select(func.max(EmailToken.expires_at)).where(EmailToken.user_id == user_id)
     )
     assert challenge.expires_at == newest and challenge.status == "pending"
 
-    # Expired: refused.
     await session.execute(
         update(EmailToken)
         .where(EmailToken.user_id == user_id)
@@ -444,7 +414,6 @@ async def test_codes_are_rate_limited_per_account(api, sms, session, mail):
     for _ in range(5):
         r = await api.post(f"{API}/auth/email/verify-code", json={"code": wrong}, headers=headers)
         assert r.status_code == 400 and err(r) == "email_code_invalid"
-    # The 6th try in the hour is refused, even with the right code.
     r = await api.post(f"{API}/auth/email/verify-code", json={"code": code}, headers=headers)
     assert r.status_code == 429 and err(r) == "rate_limited"
     assert r.headers["Retry-After"]
@@ -456,18 +425,16 @@ async def test_another_accounts_code_does_nothing(api, sms, session, mail):
     b = await born_here(api, sms, OTHER, "Dar Zina")
     _, code_a = await send_mail(session, mail, a["user_id"])
     _, code_b = await send_mail(session, mail, b["user_id"])
-    while code_b == code_a:  # make sure B's own code is a different one
+    while code_b == code_a:
         r = await api.post(f"{API}/auth/email/resend", headers=bearer(b))
         _, code_b = link_and_code(mail.sent[-1][2])
     r = await api.post(f"{API}/auth/email/verify-code", json={"code": code_a}, headers=bearer(b))
     assert r.status_code == 400 and err(r) == "email_code_invalid"
-    # Nor can a code be sent as a link ("<user_id>:<code>" is how codes are kept).
     r = await api.post(f"{API}/auth/email/verify", json={"token": f"{a['user_id']}:{code_a}"})
     assert r.status_code == 400 and err(r) == "email_token_invalid"
     for body in (a, b):
         assert (await user_row(session, body["user_id"])).email_verified_at is None
         assert await periods_of(session, body["native_store"]["profile_id"]) == []
-    # A's own code still works for A.
     r = await api.post(f"{API}/auth/email/verify-code", json={"code": code_a}, headers=bearer(a))
     assert r.status_code == 200 and r.json()["native_store_verified"] is True
 
@@ -476,7 +443,6 @@ async def test_a_late_confirmation_still_verifies_the_store(api, sms, session, m
     body = await born_here(api, sms)
     profile_id = body["native_store"]["profile_id"]
     token, _ = await send_mail(session, mail, body["user_id"])
-    # The hourly job expired the challenge (its time is up) before the link was used.
     await session.execute(
         update(OwnershipChallenge)
         .where(OwnershipChallenge.profile_id == uuid.UUID(profile_id))
@@ -514,9 +480,6 @@ async def test_a_resend_reopens_an_expired_challenge(api, sms, session, mail):
     assert period.challenge_id == new.id
 
 
-# ---------- verification_kind in store answers ----------
-
-
 async def test_every_store_answer_says_how_it_was_verified(
     api, sms, session, mail, signup, verified_stores
 ):
@@ -542,7 +505,6 @@ async def test_every_store_answer_says_how_it_was_verified(
     [mine] = (await api.get(f"{API}/stores/mine", headers=social_headers)).json()
     assert mine["verification_kind"] == "social" and mine["valid_until"] is not None
 
-    # Trust card.
     r = await api.post(f"{API}/stores/cards", json={}, headers=owner)
     assert r.status_code == 201, r.text
     card = (await api.get(f"{API}/public/cards/{r.json()['slug']}")).json()
@@ -551,16 +513,12 @@ async def test_every_store_answer_says_how_it_was_verified(
     card = (await api.get(f"{API}/public/cards/{r.json()['slug']}")).json()
     assert card["verification_kind"] == "social" and card["verified_until"] is not None
 
-    # Community store page (header card + facts).
     profile_id = body["native_store"]["profile_id"]
     r = await api.get(f"{API}/stores/{profile_id}/page", headers=owner)
     assert r.status_code == 200, r.text
     page = r.json()
     assert page["store"]["verified"] is True and page["store"]["verification_kind"] == "native"
     assert page["facts"]["verification_kind"] == "native"
-
-
-# ---------- order limit (STO-3) ----------
 
 
 def order_body(**extra) -> dict:
@@ -595,23 +553,19 @@ async def test_a_new_store_born_here_has_few_open_orders(api, sms, session, mail
     assert r.json()["error"]["open_orders_max"] == 5
     assert r.json()["error"]["finished_orders_to_unlock"] == 3
 
-    # A cancelled order frees a place.
     await move(ids[0], "cancelled")
     r = await create()
     assert r.status_code == 201, r.text
     ids.append(r.json()["order"]["id"])
     assert err(await create()) == "new_store_order_limit"
 
-    # Two delivered: still a new store (5 open at most).
     await move(ids[1], "confirmed", "shipped", "delivered")
     await move(ids[2], "confirmed", "shipped", "delivered")
     for _ in range(2):
         assert (await create()).status_code == 201
     assert err(await create()) == "new_store_order_limit"
-    # Three marked delivered by the store alone are not enough: the buyers must say so
-    # (else a new store could lift its own cap with orders to anyone).
     await move(ids[3], "confirmed", "shipped", "delivered")
-    assert (await create()).status_code == 201  # one open place freed, the cap still holds
+    assert (await create()).status_code == 201
     assert err(await create()) == "new_store_order_limit"
     await session.execute(
         update(Order)
@@ -636,9 +590,6 @@ async def test_a_store_with_a_page_elsewhere_has_no_order_limit(api, signup, ver
     for _ in range(7):
         r = await api.post(f"{API}/orders", json=order_body(), headers=owner)
         assert r.status_code == 201, r.text
-
-
-# ---------- a page elsewhere, later (STO-9) ----------
 
 
 async def test_a_store_born_here_can_verify_a_page_elsewhere(api, sms, session, mail):
@@ -670,15 +621,11 @@ async def test_a_store_born_here_can_verify_a_page_elsewhere(api, sms, session, 
     assert mine["trustlinktn"]["verification_kind"] == "native"
     assert mine["instagram"]["verification_kind"] == "social"
     assert mine["instagram"]["valid_until"] is not None
-    # The store's details stay on the store born here.
     user = await user_row(session, body["user_id"])
     ref = await resolve_my_store(session, user)
     assert ref.kind == "here" and ref.profile.id == native_id
     r = await api.post(f"{API}/lookup/store", json={"url": IG_URL})
     assert r.json()["store"]["verification_kind"] == "social"
-
-
-# ---------- a native period is never re-checked ----------
 
 
 async def test_a_native_period_never_expires_and_is_never_rechecked(
@@ -691,12 +638,10 @@ async def test_a_native_period_never_expires_and_is_never_rechecked(
     owner = bearer(body)
     profile_id = uuid.UUID(body["native_store"]["profile_id"])
 
-    # No code verification of a store born here: not by its owner, not by anyone else.
     stranger, stranger_id = await signup(OTHER)
     for headers in (owner, stranger):
         r = await api.post(f"{API}/stores/ownership", json={"url": NATIVE_URL}, headers=headers)
         assert r.status_code == 422 and err(r) == "not_a_store", r.text
-    # Its e-mail challenge can't be checked automatically or by a screenshot.
     [waiting] = await challenges_of(session, pending["native_store"]["profile_id"])
     third = bearer(pending)
     r = await api.post(f"{API}/stores/ownership/{waiting.id}/check", headers=third)
@@ -708,15 +653,12 @@ async def test_a_native_period_never_expires_and_is_never_rechecked(
     )
     assert r.status_code == 400 and err(r) == "challenge_closed"
 
-    # The jobs around ownership leave it alone.
     await maintenance.expire_ownership_challenges(session)
     await session.commit()
-    # A re-grant never re-dates it (whatever ownership_valid_days says)...
     [challenge] = await challenges_of(session, profile_id)
     svc = OwnershipService(session, get_crypto())
     await svc._grant(challenge, decided_by=None)
     await session.commit()
-    # ...and nobody else can take it.
     intruder = OwnershipChallenge(
         user_id=uuid.UUID(stranger_id),
         profile_id=profile_id,
@@ -735,9 +677,6 @@ async def test_a_native_period_never_expires_and_is_never_rechecked(
     assert period.ended_at is None and period.ended_reason is None
     stores = await svc.my_stores(await user_row(session, body["user_id"]))
     assert [s.profile.id for s in stores] == [profile_id] and stores[0].active
-
-
-# ---------- guarantee: no store answer shows the owner's phone ----------
 
 
 async def test_no_store_answer_shows_the_owners_phone(api, sms, session, mail):

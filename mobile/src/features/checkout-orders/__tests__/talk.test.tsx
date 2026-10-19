@@ -1,9 +1,3 @@
-/**
- * The thread inside an order on the phone (the website's OrderTalk): the newest messages with the
- * order's steps, the pay-first warning under a store's message for the buyer, the message box,
- * "Ouvrir dans Messages", the thread read again every 15 s while the screen is in front, and the
- * line for an order-book buyer without an account (no box).
- */
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -22,7 +16,6 @@ jest.mock("expo-router", () => {
   return {
     router: { push: jest.fn(), replace: jest.fn(), setParams: jest.fn(), back: jest.fn() },
     useLocalSearchParams: () => ({}),
-    // the screen is in front: the effect runs as on mount
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };
 });
@@ -130,7 +123,6 @@ describe("the order's thread", () => {
 
   it("reads the thread again every 15 s, by the conversation's id", async () => {
     jest.useFakeTimers();
-    // the app in front (the jest preset mocks AppState)
     Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
     thread.mockResolvedValue({ id: "conv-1", conversation: CONV, items: ITEMS });
     await render(
@@ -167,7 +159,6 @@ describe("the order's thread", () => {
         }),
       ),
     );
-    // the website's own words (never a missing key on screen)
     expect(screen.getByTestId("order-no-conversation")).toBeTruthy();
     expect(
       screen.getByText(

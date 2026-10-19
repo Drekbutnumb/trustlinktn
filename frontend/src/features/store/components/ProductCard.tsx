@@ -15,7 +15,6 @@ const obj = (v: unknown) => (v && typeof v === "object" ? (v as Any) : {});
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" ? v : null);
 
-/** One product as the Marché shows it (photo, price tag, name, category, how many ordered). */
 export function ProductCard({
   p,
   size = "md",
@@ -26,13 +25,11 @@ export function ProductCard({
   actions,
 }: {
   p: Any;
-  /** Category names by code (the page's categories: {fr, ar, en}). */
   names?: Record<string, unknown>;
   size?: "md" | "lg" | "row" | "wide" | "post";
   badge?: string | null;
   pinned?: boolean;
   onPin?: () => void;
-  /** The owner's tools under the card ("Modifier", "Publier", who waits for it). */
   actions?: React.ReactNode;
 }) {
   const t = useTranslations("store");
@@ -97,7 +94,6 @@ export function ProductCard({
           size === "row" ? "flex-1" : size === "wide" || size === "post" ? "flex-1 p-3.5" : "p-3",
         )}
       >
-        {/* a wide card has the room for the whole name; a small tile keeps one line */}
         <Link
           href={href}
           className={cn(

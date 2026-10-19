@@ -12,7 +12,6 @@ import { TaskName } from "../names";
 
 type Go = (part: AiPart, extra?: Record<string, string | null>) => void;
 
-/** What the AI answered in the last 24 h, per task and source: a row opens those answers. */
 export function Predictions24h({ rows, go }: { rows: AiOverview["predictions_24h"]; go: Go }) {
   const t = useTranslations("modAi.overview.predictions");
   const sources = useTranslations("modAi.sources");

@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("pageTitle") };
 }
 
-/**
- * The Marché (docs/design/home-desktop.dc.html, feed = market; build map section 6): public to read;
- * `?p=<id>` opens a product's window, `?q=` runs a search.
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

@@ -1,7 +1,8 @@
 """A new store's first page: logic after the shared shell (the body lives in ob_logic_body.js)."""
+
 import pathlib
 
-CONSTRUCTOR = r'''  constructor(props) {
+CONSTRUCTOR = r"""  constructor(props) {
     super(props);
     const st = props.stage || "locked"; const native = props.kind === "here"; const ready = st === "ready" || st === "open";
     this.state = { theme: null, bell: false, readAll: false, acct: false, verified: st === "setup" || ready, review: st === "review", refused: st === "refused", shopOpen: st === "open",
@@ -37,6 +38,6 @@ CONSTRUCTOR = r'''  constructor(props) {
         else if (seen || ticks > 60) done(); }, 150); });
     f.src = "dashboard-desktop-product.html"; document.body.appendChild(f);
   }
-'''
+"""
 
-LOGIC = (pathlib.Path(__file__).with_name('ob_logic_body.js')).read_text(encoding='utf-8')
+LOGIC = (pathlib.Path(__file__).with_name("ob_logic_body.js")).read_text(encoding="utf-8")

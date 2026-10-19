@@ -12,36 +12,21 @@ import { useFrame } from "./AppFrame";
 import { Bell } from "./Bell";
 
 export interface AppPageProps {
-  /** The page's title (h1). */
   title: string;
-  /** Before the title (the new-store page: the store's logo). */
   titleLead?: ReactNode;
-  /** Small words next to the title (e.g. the live label of the home). */
   titleExtra?: ReactNode;
-  /** The page has its own `h1` (a profile's or a store's name in its hero): the row keeps only the
-   * lead, the extra and the controls. `title` still names the page for the browser's tab. */
   titleHidden?: boolean;
-  /** The right column (home: "Mes litiges", stores to follow, communities). None = one wide column. */
   aside?: ReactNode;
-  /** Width of the main column when there is no right column (Vérifier, a thread: 960px). */
   narrow?: boolean;
   children?: ReactNode;
 }
 
-/** The faint page rule beside a column: it fades in and out before the page's top and bottom. */
 const RULE =
   "before:pointer-events-none before:absolute before:inset-y-0 before:-start-[18px] before:w-px before:bg-[linear-gradient(180deg,transparent_0,var(--line)_120px,var(--line)_calc(100%-160px),transparent_100%)] max-[1180px]:before:-start-3.5 max-[900px]:before:-start-[9px] max-[640px]:before:hidden";
 
-/** The bottom line of a title row, faded at both ends. */
 const ROW_LINE =
   "bg-[linear-gradient(90deg,transparent,var(--line)_12%,var(--line)_88%,transparent)] bg-[length:100%_1px] bg-bottom bg-no-repeat";
 
-/**
- * One app page inside the frame (home-desktop `.hm-main` + `.hm-right`): the title row, the
- * main column (`<main id="main">`, the skip link's target) and, when given, the right column.
- * The language pill, the theme switch and the bell sit at the end of the title row, or at the
- * top of the right column when there is one (as drawn: same height, same line).
- */
 export function AppPage({
   title,
   titleLead,
@@ -63,19 +48,15 @@ export function AppPage({
     </div>
   );
 
-  // The title row and the controls stay still while the page under them changes (parts of the
-  // frame for the eye: globals.css ".tl-still").
   const titleRow = (
     <FramePart name={STILL_PARTS.titleBar}>
       <header className="pt-[26px]">
         <div
           className={cn(
-            // from 641px the controls keep the top right: a long title row wraps inside its own group
             "flex min-h-10 flex-wrap items-center justify-between gap-4 pb-3.5 min-[641px]:flex-nowrap",
             ROW_LINE,
           )}
         >
-          {/* a long extra (the store chip of Ma boutique) goes under the title on a phone */}
           <div
             className={cn(
               "flex min-w-0 flex-wrap gap-x-3 gap-y-2 min-[641px]:flex-1",
@@ -88,9 +69,6 @@ export function AppPage({
             )}
             {titleExtra}
           </div>
-          {/* With a right column the controls live on top of it (hidden under 1180px). One named
-              copy per page, the one a wide screen shows: between a page with a right column and
-              one without, the controls move at once, never fade twice. */}
           {aside ? (
             <div className="shrink-0 min-[1181px]:hidden">{controls}</div>
           ) : (

@@ -1,14 +1,5 @@
 "use client";
 
-/**
- * "Remplir depuis ma page Instagram (phrase, catégorie, hashtags)" (drawing start-desktop,
- * `fillFromPage`, the dashed `tk-proof` button at the top of "L'enseigne"; build map STO-8).
- * Pressed, it reads what the store's page says and fills the line, the categories, the hashtags
- * (and the logo while there is none): "Rempli depuis votre page Instagram ✓ : vérifiez et
- * corrigez". Nothing is saved until "Enregistrer"; "Annuler" puts the form back. Under it, the
- * facts of the proposal: the reading's date, what was taken out of the line, the hashtags left out.
- * Never shown to a store born here (no page elsewhere).
- */
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Icon, Spinner } from "@/components/ui";
@@ -51,7 +42,6 @@ export function PrefillButton({ store, prefill }: { store: StoreSetup; prefill: 
         aria-busy={busy || undefined}
         data-testid="prefill-button"
         className={cn(
-          // the drawing's `tk-proof` at 48 px; a long label (Arabic, a phone) wraps instead of overflowing
           "flex min-h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-strip border-[1.5px] border-dashed border-line-hi bg-transparent px-3 py-2 text-center font-sans text-[12px] font-bold text-muted",
           "transition-[border-color,background-color,color] duration-200 ease-[ease] disabled:cursor-default",
           "aria-pressed:border-solid aria-pressed:border-green aria-pressed:bg-[color-mix(in_srgb,var(--green)_10%,transparent)] aria-pressed:text-text",

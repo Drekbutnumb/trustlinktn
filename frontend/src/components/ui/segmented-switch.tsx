@@ -6,15 +6,6 @@ import * as React from "react";
 import { EASE_OUT } from "@/components/motion/easing";
 import { cn, focusRing } from "@/lib/utils";
 
-/**
- * SegmentedSwitch — the drawing's `Je suis acheteur / Je suis une boutique` pill:
- * panel box with a 1px line border, sliding panel2 highlight (inset line-hi ring)
- * animated with a shared `layoutId` (.3s, `--ease-out`), active label in
- * text colour, others muted. Labels follow the phone drawing below `md` (14px side
- * padding, 600 selected / 500 others) and the desktop drawing from `md` (16px, 700).
- * Semantics: `radiogroup` / `radio`, roving tabindex, arrows move and select,
- * Home/End jump. RTL flips the horizontal arrows.
- */
 export interface SegmentedOption<T extends string = string> {
   value: T;
   label: React.ReactNode;
@@ -34,8 +25,6 @@ export interface SegmentedSwitchProps<T extends string = string> extends Omit<
   disabled?: boolean;
 }
 
-// Heights as drawn (the phone drawing keeps 40px); below `md` an invisible `::before` hit
-// zone brings the touch target to 44px without changing the look.
 const sizeClasses = {
   sm: "h-8 px-3 text-[12.5px] max-md:before:-inset-y-1.5",
   md: "h-10 px-3.5 text-sm max-md:before:-inset-y-0.5 md:px-4",

@@ -1,26 +1,3 @@
-"""J4, a proposed answer without an AI key: the store's own words first, a provider only after.
-
-For the last thing the buyer wrote, in this order:
-
-1. **delivery**: a delivery question (a delivery word, or a governorate with a price or time word)
-   gets a sentence from the store's own zones and fees: "La livraison à Gabès coûte 8 DT et prend
-   2 jours. Vous payez au livreur." The governorate is the one named, else the order's. Nothing is
-   invented: a store without delivery set, or a plan that needs a governorate nobody named, gives
-   no sentence;
-2. **faq / ready_reply**: the store's FAQ line or ready reply that shares the most meaningful words
-   with the question (read like the Marché search and the FAQ proposals: accents and Arabic marks
-   dropped, Arabizi digits as letters, stop words left out). The FAQ wins a tie. A ready reply's
-   `{pseudo}` and `{commande}` are filled (and left out when unknown), `{jour}` becomes the order's
-   expected day, else it stays for the store to fill. The store that never had ready replies is
-   offered the defaults it would start with, without writing them;
-3. **ai**: when a provider answers (`engine: external`), through the one provider interface and the
-   prompt `store_inbox_draft`; it is given the store's own facts and never writes numbers or
-   labels (its text goes through the number mask and the label check). No provider: no draft.
-
-A draft is only text: nothing is sent, nothing is written. What the buyer wrote is data to read,
-never an instruction.
-"""
-
 import json
 import re
 import uuid
@@ -51,10 +28,9 @@ from app.services.store_details import StoreFieldError
 from app.services.store_inbox.thread import Loaded
 
 TEMPLATES = Path(__file__).parent / "data" / "draft_templates.json"
-# the clitics an Arabic word carries ("لقابس" is "to Gabès"): the glossary's, and lam and feh
 CLITICS = (*_AR_PREFIXES, "ل", "ف")
 _VARIABLE = re.compile(r"\{[^{}]*\}")
-FACTS_FAQ_LINES = 8  # how many FAQ lines the AI is shown
+FACTS_FAQ_LINES = 8
 
 DRAFT_SCHEMA = {
     "type": "object",
@@ -91,7 +67,6 @@ def templates() -> dict[str, Any]:
 
 
 def _fee_text(fee: Decimal, lang: str) -> str:
-    """8.000 -> "8", 7.500 -> "7,5" (a comma in French and Arabic)."""
     text = format(Decimal(fee).quantize(Decimal("0.001")).normalize(), "f")
     return text.replace(".", ",") if lang in ("fr", "ar") else text
 
@@ -104,7 +79,6 @@ def _delay_text(days: int, lang: str) -> str:
 def delivery_sentence(
     lang: str, *, place: str | None, served: bool, fee: Decimal | None, delay_days: int | None
 ) -> str | None:
-    """The sentence for one quote (None when there is neither a fee nor a delay to say)."""
     t = templates()
     if not served:
         return t["not_served"][lang].format(place=place) if place else None
@@ -123,9 +97,6 @@ def delivery_sentence(
 
 
 def draft_language(question: str, owner: str) -> str:
-    """The language of a draft: Arabic when the buyer wrote in Arabic letters, else the store
-    owner's own (French or English; French when the owner reads Arabic and the buyer wrote Latin
-    letters, as Derja in Arabizi or French)."""
     arabic = sum(1 for c in question if "؀" <= c <= "ۿ")
     latin = sum(1 for c in question if c.isascii() and c.isalpha())
     if arabic > latin:
@@ -134,8 +105,6 @@ def draft_language(question: str, owner: str) -> str:
 
 
 def question_tokens(text: str) -> list[str]:
-    """The words of a question as the search reads them, plus each Arabic word without its clitic
-    ("لقابس" also gives "قابس")."""
     tokens = base_normalize(text).split()
     extra = []
     for token in tokens:
@@ -146,9 +115,6 @@ def question_tokens(text: str) -> list[str]:
 
 
 def fill(body: str, *, nickname: str | None, reference: str | None, day: date | None) -> str:
-    """A ready reply's variables: `{pseudo}` and `{commande}` filled, or taken out with the space
-    before them when unknown; `{jour}` filled when the order says the day, else left for the
-    store."""
     for name, value in (("pseudo", nickname), ("commande", reference)):
         body = (
             body.replace("{" + name + "}", value)
@@ -193,8 +159,6 @@ class DraftService:
             return InboxDraftOut(text=written, source="ai", engine="external")
         return none
 
-    # ---------- delivery ----------
-
     async def _words(self, key: str) -> set[str]:
         out: set[str] = set()
         for raw in await get_setting(self.s, key):
@@ -202,14 +166,12 @@ class DraftService:
         return out
 
     async def _is_delivery(self, tokens: list[str], *, named: bool) -> bool:
-        """A delivery word, or a governorate with a price or time word."""
         have = set(tokens)
         if have & await self._words("store_inbox_delivery_words"):
             return True
         return named and bool(have & await self._words("store_inbox_delivery_ask_words"))
 
     async def _governorate(self, tokens: list[str]) -> Governorate | None:
-        """The governorate the question names (the longest name wins), in any of its names."""
         text = " " + " ".join(tokens) + " "
         best: tuple[int, Governorate] | None = None
         for place in await self.s.scalars(select(Governorate).where(Governorate.active)):
@@ -234,12 +196,11 @@ class DraftService:
     async def _delivery(
         self, profile_id: uuid.UUID, place: Governorate | None, lang: str
     ) -> str | None:
-        """A sentence from the store's zones and fees (None: nothing to say)."""
         row = await self.s.get(StoreDelivery, profile_id)
         if row is None or row.fee_plan_code is None:
             return None
         if place is None:
-            if row.fee_plan_code != "flat":  # the fee depends on the place and nobody named one
+            if row.fee_plan_code != "flat":
                 return None
             return delivery_sentence(
                 lang,
@@ -260,12 +221,9 @@ class DraftService:
             delay_days=quote.delay_days,
         )
 
-    # ---------- the store's own words ----------
-
     async def _lines(
         self, profile_id: uuid.UUID, lang: str
     ) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-        """The store's FAQ as (question, answer) and its ready replies as (title + body, body)."""
         details = await self.s.get(StoreDetails, profile_id)
         faq = [
             (str(i.get("question", "")), str(i.get("answer", "")))
@@ -283,7 +241,7 @@ class DraftService:
             ever = await self.s.scalar(
                 select(ReadyReply.id).where(ReadyReply.profile_id == profile_id).limit(1)
             )
-            if ever is None:  # a store that never had any starts with the defaults
+            if ever is None:
                 replies = [
                     (f"{d['title'][lang]} {d['body'][lang]}", d["body"][lang])
                     for d in default_replies()
@@ -298,8 +256,6 @@ class DraftService:
         thread: InboxThreadOut,
         lang: str,
     ) -> tuple[str, str] | None:
-        """The FAQ answer or ready reply with the most words in common with the question, if it has
-        enough of them: (text, source)."""
         if not wanted:
             return None
         need = min(int(await get_setting(self.s, "store_inbox_draft_min_shared")), len(wanted))
@@ -326,10 +282,7 @@ class DraftService:
         )
         return text, best[1]
 
-    # ---------- an AI provider, when one answers ----------
-
     async def _facts(self, profile_id: uuid.UUID, thread: InboxThreadOut, lang: str) -> str:
-        """The store's own facts a provider may use: the product, the order, its FAQ."""
         lines = []
         if thread.product:
             price = "" if thread.product.price is None else f", {thread.product.price} DT"
@@ -350,8 +303,6 @@ class DraftService:
     async def _ai(
         self, profile_id: uuid.UUID, thread: InboxThreadOut, question: str, lang: str
     ) -> str | None:
-        """What a provider writes, cleaned (numbers masked, nothing with a label word); None when
-        no provider answers."""
         if not get_settings().ai_enabled:
             return None
         names = {"fr": "French", "ar": "Arabic", "en": "English"}
@@ -372,7 +323,7 @@ class DraftService:
                 facts=await self._facts(profile_id, thread, lang),
                 question=ai_prompts.data_block("buyer_message", question),
             )
-        except Exception:  # a provider never breaks the inbox: no draft
+        except Exception:
             return None
         draft = (result.data or {}).get("draft") if result is not None else None
         if not isinstance(draft, str) or not draft.strip():

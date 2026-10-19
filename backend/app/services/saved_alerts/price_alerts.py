@@ -1,26 +1,3 @@
-"""Price alerts (SAV-3): a member saved a product, asked to be told if its price drops, and the
-price is now under what it was when she saved it.
-
-- She asks per product (`saved_details.alert_price`); the price when saved is
-  `saved_details.price_at_save`. What a product costs now is the Marché's rule (`price_now`: the
-  promotion price while it lasts). Only a product the Marché shows now, still on her saved list,
-  for an active account.
-- **Once per drop.** A drop is a lowering of the price in the product's history: a `price_changed`
-  to a lower price, or a promotion that starts (`promo_started`); the last price event of the
-  product must be one of these (a price that went back up is not a drop). A product with no such
-  event but a price under the saved one is one drop, named by its price level. The daily run
-  (`daily.py`) and the catalogue's `saved.price_check` job write an outbox row `saved.price_drop`
-  for each drop not already written: that row is the memory, so a second run finds the drop
-  already told, whatever her notification choices are (a drop she switched off in the app is not
-  re-sent by WhatsApp the next day). A further drop of the same product is told again.
-- The row's handler (`notify_price_drop`) tells her `saved.price_drop {product_id, price_now,
-  price_at_save}` (prices as three-decimal text): it checks again that the product is still shown,
-  still saved with the alert on and still under the saved price, so a price that went back up in
-  the meantime tells nobody.
-
-Facts only: "the price dropped" is the words of the app; a number is never called a good deal.
-"""
-
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
@@ -48,11 +25,10 @@ class Drop:
     product_id: uuid.UUID
     price_now: Decimal
     price_at_save: Decimal
-    key: str  # which drop it is: "event:<history event id>" or "level:<price>"
+    key: str
 
 
 def _lowering(event: ProductEvent) -> bool:
-    """The history event lowered the price (a promotion always does; a change by its two prices)."""
     if event.kind == "promo_started":
         return True
     if event.kind == "price_changed":
@@ -76,8 +52,6 @@ async def _latest_price_events(
 async def find_drops(
     session: AsyncSession, product_ids: list[uuid.UUID] | None = None
 ) -> list[Drop]:
-    """Every saved product with a price alert that costs less now than when it was saved (all, or
-    among `product_ids`), each with the drop it is. Nothing is written."""
     now = price_now()
     stmt = (
         select(SavedDetail.user_id, SavedDetail.target_id, SavedDetail.price_at_save, now)
@@ -118,13 +92,12 @@ async def find_drops(
         elif _lowering(event):
             key = f"event:{event.id}"
         else:
-            continue  # the last move of the price was a rise: not a drop
+            continue
         drops.append(Drop(user_id, product_id, money(current), money(at_save), key))
     return drops
 
 
 async def already_written(session: AsyncSession, product_ids: list[uuid.UUID]) -> set[tuple]:
-    """(user, product, drop) of the `saved.price_drop` rows already written for these products."""
     rows = await session.scalars(
         select(OutboxJob.payload).where(
             OutboxJob.job_type == KIND,
@@ -137,8 +110,6 @@ async def already_written(session: AsyncSession, product_ids: list[uuid.UUID]) -
 async def queue_price_drops(
     session: AsyncSession, product_ids: list[uuid.UUID] | None = None
 ) -> int:
-    """Writes the outbox row of every drop not written yet (the handler tells her). Idempotent: a
-    second run writes nothing for the same drops. How many rows."""
     drops = await find_drops(session, product_ids)
     if not drops:
         return 0
@@ -169,9 +140,6 @@ async def queue_price_drops(
 async def notify_price_drop(
     session: AsyncSession, user_id: uuid.UUID, product_id: uuid.UUID, drop: str | None = None
 ) -> bool:
-    """The outbox row's handler: tells her if the drop still holds (see the module docstring).
-    `drop`: the drop the row is about; when the price has moved again since, the newer drop has
-    its own row and this one tells nobody. True when she was told (with the price of now)."""
     mine = [
         d
         for d in await find_drops(session, [product_id])
@@ -194,7 +162,6 @@ async def notify_price_drop(
 
 
 def current_price(product: Product) -> Decimal | None:
-    """What a product costs now, in Python (the SQL twin is `price_now`)."""
     if promo_is_live(product):
         return money(product.promo_price)
     return money(product.price)

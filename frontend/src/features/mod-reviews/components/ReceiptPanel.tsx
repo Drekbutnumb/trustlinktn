@@ -13,18 +13,12 @@ import { READING_GROUPS, RECEIPT_KINDS } from "../data";
 import { KeyCap, useErrorWords } from "./bits";
 import { ZonedPhoto } from "./ZonedPhoto";
 
-/** The receipt of one rating, opened on demand (the API logs the access to the original). */
 export interface ReceiptState {
   status: "loading" | "ready" | "error";
   data?: EvidenceReview;
   error?: unknown;
 }
 
-/**
- * "Le reçu": closed until the moderator opens it (button or key V): the photo, what was read in
- * it (amounts, dates, numbers, accounts, links), the file's facts, and near-identical files
- * elsewhere, each one a link to the evidence page.
- */
 export function ReceiptPanel({
   evidenceId,
   state,
@@ -72,7 +66,6 @@ function Receipt({ data, onLarge }: { data: EvidenceReview; onLarge: () => void 
   const format = useFormatter();
   const ev = data.evidence;
   const reading = data.reading;
-  // the database's name in the page's locale; the section's own words while it loads
   const kind =
     lookups.fromApi("evidenceKinds", ev.kind) ??
     ((RECEIPT_KINDS as readonly string[]).includes(ev.kind)

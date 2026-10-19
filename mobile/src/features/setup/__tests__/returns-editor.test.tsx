@@ -1,8 +1,3 @@
-/**
- * "Retours et échanges" once the store is open (Ma boutique › Réglages): the rule picked at the
- * set-up shows as picked (the rehearsal found an empty box while the store page showed "Échange
- * sous 7 jours"), and the store's own words replace it, one or the other, saved like the set-up.
- */
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";

@@ -13,7 +13,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: `@${decodeURIComponent(nickname).replace(/^@/, "")}` };
 }
 
-/** A member's profile (docs/design/profile-desktop.dc.html; build map ACC-1, ACC-2), by nickname only. */
 export default async function Page({ params }: PageProps) {
   const { locale, nickname } = await params;
   setRequestLocale(locale);

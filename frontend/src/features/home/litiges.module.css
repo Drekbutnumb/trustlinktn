@@ -1,11 +1,3 @@
-/*
- * The Litiges view's added parts (docs/design/home-desktop.dc.html, website holes 2026-10-16): the
- * small scan box that follows the feed and the card in the viewfinder (J / K). Colours, radii,
- * shadows and timings are tokens (src/styles/tokens.css); the drawing's own sizes stay as drawn.
- * The global reduced-motion switch stops every animation here.
- */
-
-/* The sticky line at the top of the feed: it takes no room, the small box floats over the page. */
 .miniDock {
   position: sticky;
   top: 10px;
@@ -97,7 +89,6 @@
   color: var(--text);
 }
 
-/* "N nouveaux litiges": over the first day, centred. */
 .newPill {
   display: inline-flex;
   align-items: center;
@@ -119,7 +110,6 @@
   background: var(--panel2);
 }
 
-/* The card in the viewfinder (J / K), or opened (drawing .hm-on): its edge colour lights it. */
 .current {
   border-color: color-mix(in srgb, var(--st, var(--line-hi)) 72%, var(--line-hi));
 }

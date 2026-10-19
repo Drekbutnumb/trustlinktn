@@ -1,11 +1,3 @@
-"""Shapes of a store's market tab, its watch and its stock (build map DSH-6, DSH-7, DSH-8, section
-9b; drawing `dashboard-desktop`, tabs Marché and Produits).
-
-Wording: facts only, never labels. Numbers only: nobody who searched, looked or waits is here;
-other stores appear only through their public products and prices. No field is the trust score.
-Money is TND with three decimals (the millime).
-"""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -14,8 +6,6 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.api.v1.store_page_schemas import CodeNameOut
-
-# ---------- Marché: Les prix, La demande, Hashtags ----------
 
 
 class MarketStoreRefOut(BaseModel):
@@ -108,9 +98,6 @@ class StoreMarketOut(BaseModel):
     )
 
 
-# ---------- Vous et votre catégorie ----------
-
-
 class MarketBenchRowOut(BaseModel):
     """One number of the store against the stores of its category."""
 
@@ -145,9 +132,6 @@ class MarketBenchOut(BaseModel):
     rows: list[MarketBenchRowOut] = Field(description="reply_time, delivery_days, as_pictured")
 
 
-# ---------- Veille ----------
-
-
 class MarketWatchedStoreOut(BaseModel):
     profile_id: uuid.UUID
     name: str
@@ -179,9 +163,6 @@ class MarketWatchEventOut(BaseModel):
 class MarketWatchOut(BaseModel):
     stores: list[MarketWatchedStoreOut] = Field(description="the stores I follow")
     events: list[MarketWatchEventOut] = Field(description="newest first")
-
-
-# ---------- Stock and Sorties ----------
 
 
 class StockCellOut(BaseModel):

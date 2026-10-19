@@ -1,23 +1,3 @@
-"""The demo's saved-page extras (build map section 8c, SAV-3 / SAV-4): what the page "Enregistrés"
-shows beyond the things Amira saved.
-
-- **Amira's saved searches.** "robe lin" (linen dresses under 80 DT, alert on): she saved it six
-  days ago and looked at it four days ago, and two linen dresses came online since (Chic Store's
-  striped dress and Mode Sfax's belted one: `app/demo/market.py`), so it shows "2 nouveaux
-  résultats". A second one, "panier osier", has its alert off.
-- **Chic Store's "Prix à suivre".** Chic Store saved two Mode Sfax products: the jacket, and the
-  jeans whose price went down two days ago (105 → 95 DT) with its price alert on. Its nearest own
-  product shows beside each. The daily alert run is run once at the end: Chic Store (and whoever
-  asked for a price alert before) has the price-drop notice waiting for the worker.
-- **Chic Store's "Chez vous".** Buyers saved Chic's products this week (counts only, never who): the
-  dress most, then the bag, the shirt and the skirt; one more save is ten days old, so it is not
-  counted.
-
-Written through the real services (`SavedSearchService`, the daily run) wherever a rule matters;
-the saves are `reactions` rows with their date, as saving a product writes them. Invented people
-only. Data first: one more entry of `SEARCHES`, `WATCHED` or `WEEK_SAVES` is one more line.
-"""
-
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -30,7 +10,6 @@ from app.models.saved import SavedDetail, SavedSearch
 from app.services.saved_alerts.price_alerts import queue_price_drops
 from app.services.saved_alerts.searches import SavedSearchService
 
-# (who, name, query, alert on, note, created days ago, last looked days ago)
 SEARCHES = [
     (
         "amira",
@@ -44,16 +23,12 @@ SEARCHES = [
     ("amira", "panier osier", MySavedSearchQueryIn(q="panier osier"), False, None, 3, 3),
 ]
 
-# What Chic Store saved of other stores: (product name, saved days ago, price when saved, alert on)
 WATCHED = [
     ("Veste en jean, coupe large", 3, "110.000", False),
     ("Jean droit brut", 1, "105.000", True),
 ]
-# The jeans' price went down: (product name, old price, new price, days ago)
 PRICE_DROPS = [("Jean droit brut", "105.000", "95.000", 2)]
 
-# Saves of Chic Store's products by buyers: (who, product name, days ago). The last is older than
-# the week: not counted.
 WEEK_SAVES = [
     ("karim", "Robe lin beige, coupe droite", 1),
     ("ines", "Robe lin beige, coupe droite", 3),
@@ -69,7 +44,6 @@ async def _product(seeder, name: str) -> Product:
 
 
 async def _save(seeder, user, product: Product, days_ago: float) -> bool:
-    """A `save` reaction dated `days_ago` (nothing when the person already saved it)."""
     exists = await seeder.s.scalar(
         select(Reaction.id).where(
             Reaction.user_id == user.id,
@@ -93,12 +67,9 @@ async def _save(seeder, user, product: Product, days_ago: float) -> bool:
 
 
 async def build_saved_alerts(seeder) -> None:
-    """Writes the saved searches, Chic Store's watched products and the week's saves (see the module
-    docstring), then runs the price alerts once."""
     s = seeder.s
     now = datetime.now(UTC)
 
-    # Amira's saved searches, through the service, then dated as if she had kept them for days.
     service = SavedSearchService(s)
     made = []
     for who, name, query, alert, note, created, looked in SEARCHES:
@@ -116,7 +87,6 @@ async def build_saved_alerts(seeder) -> None:
         out = (await service.list_mine(seeder.who(who))).items
         fresh[row.name] = next(i for i in out if i.id == row.id)
 
-    # The jeans' price went down two days ago (the history Chic Store watches).
     for name, old, new, days in PRICE_DROPS:
         product = await _product(seeder, name)
         product.price = Decimal(new)
@@ -130,7 +100,6 @@ async def build_saved_alerts(seeder) -> None:
         )
     await s.flush()
 
-    # Chic Store saves two products of Mode Sfax ("Prix à suivre"), one with a price alert.
     chic = seeder.who("chic")
     for name, days, at_save, alert in WATCHED:
         product = await _product(seeder, name)
@@ -153,12 +122,10 @@ async def build_saved_alerts(seeder) -> None:
                 )
             )
 
-    # Saves of Chic's products this week ("Chez vous").
     for who, name, days in WEEK_SAVES:
         await _save(seeder, seeder.who(who), await _product(seeder, name), days)
     await s.flush()
 
-    # The daily price alerts, once, as the worker's cron would: the notices wait in the outbox.
     queued = await queue_price_drops(s)
     await s.flush()
 

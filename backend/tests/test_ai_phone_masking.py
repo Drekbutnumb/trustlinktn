@@ -1,7 +1,3 @@
-"""Phone masking of the AI (services/ai/helpers.mask_phones, numbers.py, internal.preview): the
-prediction log and the texts sent to the external AI. Dates, times and amounts are not phone
-numbers; every way of writing a Tunisian number still is."""
-
 import pytest
 
 from app.services.ai import numbers
@@ -10,7 +6,6 @@ from app.services.ai.internal import preview
 
 PHONE = "[phone]"
 
-# Every common way of writing a Tunisian number (mobile and landline).
 WRITTEN = [
     "98765432",
     "98 765 432",
@@ -26,8 +21,8 @@ WRITTEN = [
     "00216 98 765 432",
     "21698765432",
     "216 98 765 432",
-    "٩٨٧٦٥٤٣٢",  # Arabic-Indic digits
-    "۹۸۷۶۵۴۳۲",  # Persian digits
+    "٩٨٧٦٥٤٣٢",
+    "۹۸۷۶۵۴۳۲",
     "９８７６５４３２",  # noqa: RUF001 (full-width digits)
 ]
 
@@ -84,13 +79,12 @@ def test_a_number_next_to_a_date_time_or_amount_is_still_masked():
     assert mask_phones("12:30 98765432") == f"12:30 {PHONE}"
     assert mask_phones("prix 45 DT 98 765 432") == f"prix 45 DT {PHONE}"
     assert mask_phones("2026-09-28T10:22:31Z tel:22123456") == f"2026-09-28T10:22:31Z tel:{PHONE}"
-    # the number, then the price without a comma: the number is not taken for an amount
     assert mask_phones("Tel 98 765 432 150 DT") == f"Tel {PHONE} 150 DT"
     assert preview("Tel 98 765 432 150 DT", 200) == "Tel ••• DT"
 
 
 def test_a_number_inside_a_word_or_a_link_stays_as_before():
-    assert mask_phones("tel98765432") == f"tel{PHONE}"  # a phone keyword glued to it
+    assert mask_phones("tel98765432") == f"tel{PHONE}"
     assert mask_phones("store_22123456 sur Instagram") == "store_22123456 sur Instagram"
 
 

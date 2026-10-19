@@ -1,16 +1,5 @@
 "use client";
 
-/**
- * "Mise en route" (drawing start-desktop, the set-up part): the card that prepares a verified
- * store before it opens. The header ("MISE EN ROUTE", "n sur 4 : …", the line), the four steps
- * as an accordion (one open at a time: `openStep` / `onOpenStep`), each with its form, then the
- * "PEUT ATTENDRE" links.
- *
- * Controlled: the page owns the drafts and saves them; every change goes up through
- * `onDetailsChange(patch)` / `onDeliveryChange(next)`, and the page hands back `saving` and the
- * server's `errors` (field -> code). A step's "fait" comes from the server (`steps`), never from
- * the form: what the card says is what the store's page will show.
- */
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 
@@ -29,7 +18,6 @@ import { StepItem } from "./StepItem";
 import { useStepSummaries } from "./summaries";
 import type { SetupCardProps, StepKey } from "./types";
 
-/** The fields a step shows its own error for; any other refused field is said in the header. */
 const SHOWN_FIELDS = new Set([
   "name",
   "tagline",
@@ -85,7 +73,6 @@ export function SetupCard(props: SetupCardProps) {
           <div
             className={cn(
               kickerClass,
-              // the store's tint as text; on light, a touch darker so every tint reads (>= 4.5:1)
               "text-(--stx) light:text-[color-mix(in_srgb,var(--stx)_85%,var(--text))]",
             )}
           >
@@ -100,7 +87,6 @@ export function SetupCard(props: SetupCardProps) {
             {stage === "ready" ? t("header.ready") : t("header.progress", { done, total, stage })}
           </h2>
           <p className="m-0 text-[13px] text-muted">{t("header.line")}</p>
-          {/* a refused field no step shows (or no field: the network) */}
           <FieldError code={otherError?.[1]} />
         </div>
         <SaveStatus saving={saving} />
@@ -124,7 +110,6 @@ export function SetupCard(props: SetupCardProps) {
   );
 }
 
-/** The quiet saving line of the header ("Enregistrement…", "Enregistré", "Non enregistré"). */
 function SaveStatus({ saving }: { saving: SetupCardProps["saving"] }) {
   const t = useTranslations("setup.steps.saving");
   return (

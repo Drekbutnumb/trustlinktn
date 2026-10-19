@@ -1,11 +1,5 @@
 @startuml
 !include ../style.iuml
-' Global class diagram, part 2: catalog, orders, messaging and communities (chapter 2, Figure
-' "c2-class-commerce"). Real entities and columns of backend/app/models (catalogue.py, commerce.py,
-' messaging.py, community.py); User, Profile, Identifier and Claim are detailed in part 1.
-' An Order serves the order book (source book, items kept on the order) and the Marché (source
-' market, with its OrderLine rows). No packages, as in part 1. The conversation's store is left out (it is
-' the store of its product or order): with it, the K4 of Profile, Conversation, Product and Order crossed lines.
 hide empty methods
 hide empty fields
 skinparam nodesep 55

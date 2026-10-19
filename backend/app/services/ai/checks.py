@@ -1,21 +1,3 @@
-"""Evidence checks for a submitted claim: deterministic rules on the evidence (text read
-from it, fingerprints, metadata) + the internal claim-type model.
-
-The text read from a file is the merged reading of evidence processing: the external
-vision model's reading (when a provider is configured) and the local OCR's, with the
-vision model's lists of phones, handles, links, dates and amounts (ocr.reading_text /
-reading_amounts). Without a provider it is the local OCR alone.
-
-Each check: {code, passed: true | false | null (couldn't run), weight, detail,
-evidence_ids, data, detail_code, detail_params}. confidence = weight of passed checks /
-weight of checks that ran. `detail` is plain English (kept for the clients that read it);
-`detail_code` + `detail_params` say the same as a stable code and its values (counts, days,
-amounts, types, evidence ids...) so a screen words it in fr / ar / en (codes: DETAIL_CODES).
-The checks describe the evidence, never the people. A moderator sees them in the case
-view; the fast-track (fasttrack.py) uses them to publish a claim before the final review.
-Evidence text is data: it is only searched, never followed.
-"""
-
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
@@ -46,7 +28,6 @@ from app.services.ocr import (
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
-# v2: merged reading (vision model + local OCR), amount_in_evidence.
 CHECKS_VERSION = "checks@v2"
 CODES = (
     "target_in_evidence",
@@ -59,8 +40,6 @@ CODES = (
     "no_edit_signs",
     "type_confident",
 )
-# The result codes of each check (`detail_code`), for the screens' own wording. A check with
-# no detail_code was stored before the codes (its English `detail` is all there is).
 DETAIL_CODES: dict[str, tuple[str, ...]] = {
     "target_in_evidence": (
         "no_text_read",
@@ -90,37 +69,31 @@ DETAIL_CODES: dict[str, tuple[str, ...]] = {
         "model_reads",
     ),
 }
-# The parts of a reporter_problems result (detail_params["problems"]), in the order written.
 REPORTER_PROBLEMS = ("young_account", "low_credibility", "strikes", "dismissed", "sanctions")
-# How a file was found in another reporter's claim (data["how_code"]) and the kinds of edit
-# signs (data["sign_codes"]).
 REUSE_CODES = ("same_file", "same_picture")
 SIGN_CODES = ("editor_software", "two_versions")
-MIN_HANDLE = 4  # folded handle length below which a text match means nothing
+MIN_HANDLE = 4
 
 
 @dataclass
 class Check:
     code: str
-    passed: bool | None  # None = couldn't run (no text read, no model, no type...)
-    detail: str  # plain English for the moderator (detail_code + detail_params: the same, coded)
+    passed: bool | None
+    detail: str
     evidence_ids: list[str] = field(default_factory=list)
     weight: float = 0.0
     data: dict = field(default_factory=dict)
-    detail_code: str | None = None  # one of DETAIL_CODES[code]
-    detail_params: dict = field(default_factory=dict)  # the values the detail is built from
+    detail_code: str | None = None
+    detail_params: dict = field(default_factory=dict)
 
 
 @dataclass
 class ChecksResult:
     checks: list[Check]
     confidence: float | None
-    # Internal model's reading of the claim type: {code, confidence, explanation, model}.
     type_suggestion: dict | None = None
-    # The claim's type, or for an unclassified claim the type task claim_type_record
-    # may record (the teacher's, or a trusted local model's; see _type_confident).
     effective_type: str | None = None
-    evidence_pending: int = 0  # images still waiting for processing
+    evidence_pending: int = 0
     evaluated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def get(self, code: str) -> Check | None:
@@ -140,8 +113,6 @@ class ChecksResult:
 
 @dataclass
 class _Material:
-    """What the checks look at: the claimant's own entries and evidence."""
-
     claim: Claim
     entries: list[ClaimEntry]
     evidence: list[Evidence]
@@ -152,7 +123,6 @@ class _Material:
 
     @property
     def texts(self) -> dict[uuid.UUID, str]:
-        """Everything read from each file (merged reading, see the module doc)."""
         read = {e.id: reading_text(e.ocr_text, e.extracted_fields) for e in self.evidence}
         return {ev_id: t for ev_id, t in read.items() if t}
 
@@ -213,14 +183,9 @@ async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCryp
     return ChecksResult(checks, confidence, suggestion, effective, pending_images(m))
 
 
-# ---------- the checks ----------
-
-
 async def _target_in_evidence(
     session: AsyncSession, m: _Material, crypto: IdentifierCrypto
 ) -> Check:
-    """The reported number / store / wallet / company appears in the text read from the
-    evidence (what a moderator confirms with target_confirmed before approving)."""
     code = "target_in_evidence"
     texts = m.texts
     if not texts:
@@ -228,7 +193,7 @@ async def _target_in_evidence(
             code, None, "no text could be read from the evidence", detail_code="no_text_read"
         )
     target = await session.get_one(Identifier, m.claim.target_identifier_id)
-    about = {"target": target.type_code}  # phone | payment_handle | profile | carrier | ...
+    about = {"target": target.type_code}
     hits: list[uuid.UUID] = []
     if target.type_code == "phone":
         for ev_id, t in texts.items():
@@ -288,8 +253,6 @@ async def _target_in_evidence(
 
 
 async def _target_tokens(session: AsyncSession, claim: Claim, target: Identifier) -> set[str]:
-    """Folded names to look for: a store's handles (current, earlier, from its link),
-    or a delivery company's name and code."""
     names: set[str] = set()
     if target.type_code == "carrier":
         carrier = await session.get(Carrier, claim.carrier_code) if claim.carrier_code else None
@@ -336,7 +299,6 @@ async def _required_evidence(session: AsyncSession, m: _Material, type_code: str
             f"missing for {type_code}: {needed}",
             data={"missing": missing},
             detail_code="kinds_missing",
-            # missing: groups of evidence kind codes, one of each group is needed
             detail_params={**about, "missing": missing},
         )
     return Check(
@@ -350,13 +312,12 @@ async def _required_evidence(session: AsyncSession, m: _Material, type_code: str
 
 
 async def _evidence_not_reused(session: AsyncSession, m: _Material) -> Check:
-    """No file (same bytes) or same picture (pHash) in another reporter's claim."""
     code = "evidence_not_reused"
     if not m.evidence:
         return Check(code, None, "no evidence", detail_code="no_evidence")
     claimant = m.claim.claimant_user_id
     reused: dict[uuid.UUID, str] = {}
-    how_code: dict[uuid.UUID, str] = {}  # same_file | same_picture (REUSE_CODES)
+    how_code: dict[uuid.UUID, str] = {}
     shas = {e.sha256: e.id for e in m.evidence if e.sha256}
     if shas:
         rows = await session.execute(
@@ -415,12 +376,10 @@ async def _reporter_in_good_standing(session: AsyncSession, claim: Claim) -> Che
 
 
 async def reporter_standing(session: AsyncSession, user_id: uuid.UUID) -> Check:
-    """The check "reporter_in_good_standing" for an account (passed: an established account,
-    credibility at the fast-track level, no strikes, no dismissed claims, no restriction)."""
     code = "reporter_in_good_standing"
     user = await session.get_one(User, user_id)
     problems: list[str] = []
-    found: list[str] = []  # REPORTER_PROBLEMS, in this order
+    found: list[str] = []
     params: dict = {}
     min_days = int(await get_setting(session, "reporter_established_min_account_days"))
     age = (datetime.now(UTC) - user.created_at).days
@@ -461,7 +420,6 @@ async def reporter_standing(session: AsyncSession, user_id: uuid.UUID) -> Check:
 
 
 async def _facts_only_wording(session: AsyncSession, m: _Material) -> Check:
-    """Label words ("scammer"...) in the claim: a moderator asks for a rewording."""
     code = "facts_only_wording"
     words = list(await get_setting(session, "label_words"))
     events = [str(e.get("event", "")) for e in (m.claim.timeline or [])]
@@ -514,8 +472,6 @@ async def _dates_consistent(session: AsyncSession, m: _Material) -> Check:
 
 
 async def _amount_in_evidence(session: AsyncSession, m: _Material) -> Check:
-    """The amount given in the claim matches an amount read in the evidence (a listing
-    price, a payment proof, a receipt), within setting ai_amount_tolerance_pct."""
     code = "amount_in_evidence"
     claim = m.claim
     if claim.amount is None:
@@ -537,7 +493,6 @@ async def _amount_in_evidence(session: AsyncSession, m: _Material) -> Check:
     written = list(dict.fromkeys(a.as_written for amounts in read.values() for a in amounts))
     claimed = f"{claim.amount:f} {claim.currency}"
     data = {"claim_amount": f"{claim.amount:f}", "currency": claim.currency, "read": written[:10]}
-    # amount + currency: the claim's (a decimal string); read: the amounts as the files write them
     params = {"amount": f"{claim.amount:f}", "currency": claim.currency}
     if hits:
         n = len(hits)
@@ -561,16 +516,14 @@ async def _amount_in_evidence(session: AsyncSession, m: _Material) -> Check:
 
 
 async def _no_edit_signs(session: AsyncSession, m: _Material) -> Check:
-    """Signs only (never a proof): an image editor in the metadata, or two versions of
-    the same picture with different content among the claimant's files."""
     code = "no_edit_signs"
     images = [e for e in m.images if e.processing_status == "done"]
     if not images:
         return Check(code, None, "no processed image to look at", detail_code="no_processed_image")
     editors = [str(s).lower() for s in await get_setting(session, "ai_edit_software")]
     signs: dict[str, str] = {}
-    sign_codes: dict[str, str] = {}  # editor_software | two_versions (SIGN_CODES)
-    software_of: dict[str, str] = {}  # the editor named in a file's metadata
+    sign_codes: dict[str, str] = {}
+    software_of: dict[str, str] = {}
     for ev in images:
         software = str(((ev.exif or {}).get("exif") or {}).get("Software", "")).lower()
         if software and any(name in software for name in editors):
@@ -584,7 +537,7 @@ async def _no_edit_signs(session: AsyncSession, m: _Material) -> Check:
                 a.phash is not None
                 and b.phash is not None
                 and a.sha256 != b.sha256
-                and (a.width, a.height) == (b.width, b.height)  # the same screenshot
+                and (a.width, a.height) == (b.width, b.height)
                 and 0 < hamming64(a.phash, b.phash) <= max_bits
             ):
                 for ev_id in (str(a.id), str(b.id)):
@@ -611,23 +564,14 @@ async def _no_edit_signs(session: AsyncSession, m: _Material) -> Check:
 async def _type_confident(
     session: AsyncSession, m: _Material
 ) -> tuple[Check, dict | None, str | None]:
-    """The internal claim-type model agrees with the reporter's type, or reads a type
-    confidently for an unclassified claim.
-
-    Returns (check, the local model's reading, the type that may be recorded on an
-    unclassified claim). Recording a type is task claim_type_record (medium risk,
-    router.py): the external AI teacher's type (prompt classify_text), or the local
-    model's only when the router trusts it (confident + high recent agreement with the
-    teacher). No teacher: nothing is recorded from the local model alone; the type stays
-    empty (required_evidence can't run) and a moderator classifies the claim."""
-    from app.services.ai import internal, router, teacher  # the AI modules (separate)
+    from app.services.ai import internal, router, teacher
 
     claim = m.claim
     text = teacher.claim_text(claim, m.entries)
     target = {"target_type": "claim", "target_id": claim.id}
     kinds = {"direction": claim.direction, "reporter_role": claim.reporter_role}
     routed = None
-    if claim.claim_type_code:  # the reporter's type: the model only agrees or not
+    if claim.claim_type_code:
         pred = await internal.classify_claim_type(session, text, **kinds, **target)
     else:
         routed = await router.run_task(
@@ -655,7 +599,6 @@ async def _type_confident(
         recorded = routed.label if await _type_fits(session, claim, routed.label) else None
         shown = recorded or routed.label or "none of the types"
         check.detail += f"; the external AI reads {shown}"
-        # teacher_type null: the external AI read none of the types
         check.detail_params |= {"teacher": True, "teacher_type": recorded or routed.label}
     elif routed.engine == "local" and routed.reason == "local_trusted":
         recorded = suggestion["code"] if suggestion and check.passed else None
@@ -675,7 +618,6 @@ async def _type_fits(session: AsyncSession, claim: Claim, code: str | None) -> b
 
 
 async def _type_check(session: AsyncSession, claim: Claim, pred) -> tuple[Check, dict | None]:
-    """The local model's reading as a check (it weighs in the confidence)."""
     code = "type_confident"
     if pred is None:
         return Check(code, None, "no claim-type model available yet", detail_code="no_model"), None

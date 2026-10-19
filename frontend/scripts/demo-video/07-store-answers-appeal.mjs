@@ -1,7 +1,3 @@
-// Scene 7: the store answers a public dispute with proof (demo-script step 19, step 32), then an appeal goes to a
-// different moderator (step 7, moderator scene M7).
-// Personas: chic_owner (the reported store of a "Non vérifié" dispute waiting for its answer), then moderator2.
-// Read at run time: GET /public/disputes as the store -> its dispute that waits for an answer.
 import { join } from "node:path";
 
 import { REPO, runIfMain } from "./lib.mjs";
@@ -59,7 +55,6 @@ export const scene = {
     await s.settled(1500);
     await s.hold(3500);
 
-    // The appeal goes to a different moderator.
     await s.card(
       "Now: an appeal, decided by a different moderator",
       "The moderator who decided first never sees it in their queue.",

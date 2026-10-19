@@ -23,13 +23,6 @@ import {
 
 type Proof = { id: string; name: string; key: string };
 
-/**
- * "Signaler une erreur dans ce rapport": the website opens its ticket window on the subject
- * "Un bug ou une idée"; the phone asks the same questions in a sheet: the reason, the link (the
- * report's own, already filled), what happened and proofs if any. Words: `shell.tickets`.
- * Mount it only while open (`{open ? <ReportErrorSheet open ... /> : null}`): each opening starts
- * a fresh slip.
- */
 export function ReportErrorSheet({
   open,
   onClose,
@@ -37,7 +30,6 @@ export function ReportErrorSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** The store link of the report (sent as "which one"). */
   link: string;
 }) {
   const t = useTranslations("shell.tickets");
@@ -56,7 +48,6 @@ export function ReportErrorSheet({
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
 
-  // the subject's reasons (the parent mounts the sheet afresh each time it opens)
   useEffect(() => {
     const c = new AbortController();
     ticketReference(c.signal).then(
@@ -66,7 +57,6 @@ export function ReportErrorSheet({
     return () => c.abort();
   }, []);
 
-  // label words in the text, a little after typing stops
   useEffect(() => {
     const value = text.trim();
     const c = new AbortController();

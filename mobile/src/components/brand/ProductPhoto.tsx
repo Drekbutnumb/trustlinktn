@@ -15,34 +15,19 @@ import { useTheme } from "@/theme";
 import { categoryIcon, mediaUrl, tintOf, tintTokens } from "./product";
 
 export interface ProductPhotoProps {
-  /** The photo's URL (a thumbnail or the full one; relative ones are the API's); none = the placeholder. */
   url?: string | null;
-  /** Seeds the placeholder's tint (the product id). */
   seed: string;
-  /**
-   * The product's category: its line icon on the placeholder (`null` = a tag). Left out, the
-   * placeholder has no icon (the website's rule).
-   */
   category?: string | null;
-  /** Keep the photo's real shape or fill the box. */
   fit?: "cover" | "contain";
-  /** Sold out: the photo fades (drawing "Épuisé"). */
   dim?: boolean;
-  /** A square of this size (a thumbnail); or `width` / `height`; or a `style` that sizes it. */
   size?: number;
   width?: DimensionValue;
   height?: DimensionValue;
-  /** The corner radius (default `md` for a sized thumbnail, none for a box sized by its parent). */
   radius?: number;
-  /** The placeholder icon's size (default: 42 % of a thumbnail, else 36 as on the website). */
   iconSize?: number;
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * A product photo, or its placeholder in a store tint (the light tint to the deep one, lit from
- * the top corner) with the category's line icon. Decorative: the name is always printed next to it.
- */
 export function ProductPhoto({
   url,
   seed,

@@ -1,8 +1,3 @@
-"""The delivery board of a store (DLV-4): the companies it works with, the parcels on the way, the
-parcels that come back, the money the carriers hold, and the two ticks (the carrier paid it back,
-the parcel came back). Hard rules: no money passes through the site (the store only ticks), no
-buyer phone or address in these answers, a store reads only its own parcels."""
-
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -54,9 +49,6 @@ def carrier_of(board: dict, code_: str) -> dict:
     return next(c for c in board["carriers"] if c["code"] == code_)
 
 
-# ---------- the gate ----------
-
-
 async def test_a_buyer_account_has_no_delivery_board(api, signup):
     headers, _ = await signup("22900011")
     order_id = uuid.uuid4()
@@ -95,11 +87,8 @@ async def test_a_parcel_of_another_store_is_not_found(api, session, signup, veri
     assert r.status_code == 404 and code(r) == "not_found"
     r = await api.post(f"{API}/me/store/orders/{order.id}/came-back", headers=shop.headers)
     assert r.status_code == 404 and code(r) == "not_found"
-    board = await get_board(api, shop.headers)  # and its board does not show it
+    board = await get_board(api, shop.headers)
     assert board["cash"]["orders"] == [] and board["carriers"] == []
-
-
-# ---------- an empty board ----------
 
 
 async def test_a_store_with_no_parcel_has_an_empty_board(api, shop):
@@ -114,9 +103,6 @@ async def test_a_store_with_no_parcel_has_an_empty_board(api, shop):
     }
 
 
-# ---------- the money the carriers hold ----------
-
-
 async def test_the_cash_is_what_delivered_parcels_paid_at_delivery_have_not_paid_back(
     api, session, shop, shopper
 ):
@@ -125,8 +111,6 @@ async def test_the_cash_is_what_delivered_parcels_paid_at_delivery_have_not_paid
     other = await carrier_order(
         session, shop, shopper, total="40.000", carrier="intigo", ago=1 * DAY
     )
-    # not owed: paid in advance, not delivered, picked up at the shop, the store's own delivery,
-    # already paid back
     await carrier_order(session, shop, shopper, payment="d17")
     await carrier_order(session, shop, shopper, status="shipped")
     await carrier_order(session, shop, shopper, mode="pickup", source="market", governorate=None)
@@ -139,7 +123,6 @@ async def test_the_cash_is_what_delivered_parcels_paid_at_delivery_have_not_paid
     cash = board["cash"]
     assert cash["waiting"] == "224.500" and cash["waiting_over"] == "120.500"
     assert cash["paid_back_30_days"] == "50.000" and cash["currency"] == "TND"
-    # oldest first, what the buyer paid at the door, whole days
     assert [o["order_id"] for o in cash["orders"]] == [
         str(late.id),
         str(recent.id),
@@ -150,7 +133,6 @@ async def test_the_cash_is_what_delivered_parcels_paid_at_delivery_have_not_paid
     assert first["carrier"] == {"code": "aramex", "name": "Aramex"}
     assert (first["days"], cash["orders"][1]["days"]) == (10, 3)
     assert set(first) == {"order_id", "reference", "carrier", "amount", "delivered_at", "days"}
-    # by carrier
     aramex = carrier_of(board, "aramex")
     assert aramex["delivered_unpaid"] == 2 and aramex["in_transit"] == 1
     assert aramex["cash_waiting"] == "184.500" and aramex["cash_waiting_over"] == "120.500"
@@ -182,12 +164,11 @@ async def test_the_cash_list_is_cut_at_the_setting(api, session, shop, shopper):
     for days in (5, 4, 3):
         await carrier_order(session, shop, shopper, total="10.000", ago=days * DAY)
     cash = (await get_board(api, shop.headers))["cash"]
-    assert len(cash["orders"]) == 2 and cash["waiting"] == "30.000"  # the totals cover them all
+    assert len(cash["orders"]) == 2 and cash["waiting"] == "30.000"
     assert [o["days"] for o in cash["orders"]] == [5, 4]
 
 
 async def test_no_buyer_phone_or_address_is_in_the_board(api, session, signup, shop):
-    """The board is read over parcels with a delivery contact: nothing of it comes out."""
     _, user_id = await buyer(session, signup)
     product = await make_product(
         session, shop.profile.id, shop.user_id, stock={("beige", "m"): 5}, name="Robe lin beige"
@@ -216,9 +197,6 @@ async def test_no_buyer_phone_or_address_is_in_the_board(api, session, signup, s
     assert len(r.json()["transit"]) == 1 and len(r.json()["returns"]) == 1
 
 
-# ---------- "the carrier paid it back" ----------
-
-
 async def test_the_store_ticks_a_parcel_and_the_cash_moves_from_waiting_to_paid_back(
     api, session, shop, shopper
 ):
@@ -237,7 +215,6 @@ async def test_the_store_ticks_a_parcel_and_the_cash_moves_from_waiting_to_paid_
     assert [o["order_id"] for o in board["cash"]["orders"]] == [str(other.id)]
     aramex = carrier_of(board, "aramex")
     assert aramex["delivered_unpaid"] == 1 and aramex["cash_waiting"] == "20.000"
-    # the tick is written to the audit log
     entry = await session.scalar(select(AuditLog).where(AuditLog.action == "store.order_remitted"))
     assert entry is not None and entry.target_id == str(order.id)
     assert entry.actor_id == shop.user_id
@@ -245,7 +222,7 @@ async def test_the_store_ticks_a_parcel_and_the_cash_moves_from_waiting_to_paid_
 
 async def test_the_carrier_may_pay_back_less_than_the_buyer_paid(api, session, shop, shopper):
     order = await carrier_order(session, shop, shopper, total="96.000")
-    r = await remit(api, shop.headers, order, "91.500")  # its own fee held back
+    r = await remit(api, shop.headers, order, "91.500")
     assert r.status_code == 200 and r.json()["remitted_amount"] == "91.500"
     assert (await get_board(api, shop.headers))["cash"]["paid_back_30_days"] == "91.500"
 
@@ -268,7 +245,7 @@ async def test_a_parcel_is_paid_back_once(api, session, shop, shopper):
     r = await remit(api, shop.headers, order, "10.000")
     assert r.status_code == 409 and code(r) == "already_remitted"
     await session.refresh(order)
-    assert order.remitted_amount == Decimal("96.000")  # the first amount stands
+    assert order.remitted_amount == Decimal("96.000")
 
 
 @pytest.mark.parametrize(
@@ -291,9 +268,6 @@ async def test_only_a_delivered_parcel_paid_at_delivery_and_carried_can_be_paid_
     assert order.remitted_at is None
 
 
-# ---------- the parcels on their way ----------
-
-
 async def test_the_parcels_on_their_way_are_listed_oldest_first_with_their_days(
     api, session, shop, shopper
 ):
@@ -303,7 +277,7 @@ async def test_the_parcels_on_their_way_are_listed_oldest_first_with_their_days(
     older = await carrier_order(
         session, shop, shopper, status="shipped", ago=6 * DAY, carrier=None, governorate="sousse"
     )
-    await carrier_order(session, shop, shopper)  # delivered: not on its way
+    await carrier_order(session, shop, shopper)
     board = await get_board(api, shop.headers)
     assert [t["order_id"] for t in board["transit"]] == [str(older.id), str(newer.id)]
     row = board["transit"][0]
@@ -312,9 +286,6 @@ async def test_the_parcels_on_their_way_are_listed_oldest_first_with_their_days(
     assert board["transit"][1]["carrier"]["code"] == "aramex"
     assert board["transit"][1]["governorate"]["code"] == "sfax"
     assert carrier_of(board, "aramex")["in_transit"] == 1
-
-
-# ---------- the parcels that come back ----------
 
 
 async def test_a_returned_parcel_is_listed_until_it_came_back_then_for_a_while(
@@ -341,7 +312,7 @@ async def test_a_returned_parcel_is_listed_until_it_came_back_then_for_a_while(
     board = await get_board(api, shop.headers)
     ids = [r["order_id"] for r in board["returns"]]
     assert ids == [str(waiting_older.id), str(waiting.id), str(back_now.id)]
-    assert str(forgotten.id) not in ids  # back for more than `store_board_returns_days` days
+    assert str(forgotten.id) not in ids
     older, _, done = board["returns"]
     assert older["status"] == "refused" and older["came_back"] is False
     assert older["return_received_at"] is None and older["reference"] == waiting_older.reference
@@ -375,7 +346,6 @@ async def test_the_store_ticks_a_parcel_that_came_back_and_its_stock_goes_on_sal
         return row.stock
 
     assert await stock() == 7
-    # the parcel is marked as coming back without its stock given back yet
     await session.execute(update(Order).where(Order.id == order.id).values(status="returned"))
     await session.commit()
     r = await api.post(f"{API}/me/store/orders/{order.id}/came-back", headers=shop.headers)
@@ -385,7 +355,6 @@ async def test_the_store_ticks_a_parcel_that_came_back_and_its_stock_goes_on_sal
     assert body["order_id"] == str(order.id) and body["return_received_at"]
     assert await stock() == 10
     first_date = body["return_received_at"]
-    # twice is fine: nothing is given back again, the first date stays
     r = await api.post(f"{API}/me/store/orders/{order.id}/came-back", headers=shop.headers)
     assert r.status_code == 200 and r.json()["return_received_at"] == first_date
     assert await stock() == 10
@@ -397,14 +366,12 @@ async def test_the_store_ticks_a_parcel_that_came_back_and_its_stock_goes_on_sal
     entries = await session.scalars(
         select(AuditLog).where(AuditLog.action == "store.order_came_back")
     )
-    assert len(entries.all()) == 1  # the second tick wrote nothing
+    assert len(entries.all()) == 1
 
 
 async def test_a_parcel_marked_returned_by_the_flow_is_not_given_back_twice(
     api, session, signup, shop
 ):
-    """`order_flow.move()` already puts the stock back when the order is marked returned: ticking
-    "came back" afterwards only records the date."""
     _, user_id = await buyer(session, signup)
     product = await make_product(
         session, shop.profile.id, shop.user_id, stock={("beige", "m"): 10}, name="Robe lin beige"
@@ -424,7 +391,7 @@ async def test_a_parcel_marked_returned_by_the_flow_is_not_given_back_twice(
         .where(ProductVariant.product_id == product.id)
         .execution_options(populate_existing=True)
     )
-    assert row.stock == 10  # 10 - 2 taken + 2 given back once
+    assert row.stock == 10
 
 
 async def test_a_book_order_that_came_back_records_the_date_only(api, session, shop, shopper):
@@ -440,9 +407,6 @@ async def test_only_a_returned_parcel_can_come_back(api, session, shop, shopper,
     assert r.status_code == 409 and code(r) == "not_returned"
     await session.refresh(order)
     assert order.return_received_at is None
-
-
-# ---------- the companies the store works with ----------
 
 
 async def test_a_company_with_nothing_on_the_way_or_owed_is_listed_only_if_used_lately(

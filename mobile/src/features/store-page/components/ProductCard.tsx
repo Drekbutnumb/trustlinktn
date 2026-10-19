@@ -14,12 +14,6 @@ import { label } from "../store/rules";
 
 export type CardSize = "md" | "sm" | "lg" | "look" | "row" | "wide" | "post";
 
-/**
- * One product as the Marché shows it (photo, price tag, name, category, how many ordered), the
- * website's store ProductCard. The card opens the product; `onPin` (the owner's display sheet)
- * adds the "À la une" toggle; `actions` (the owner's tools: who waits for it, "Modifier",
- * "Publier") sit under it. `sm` is the small card of three a row, `look` the lookbook's tall one.
- */
 export function ProductCard({
   p,
   size = "md",
@@ -33,7 +27,6 @@ export function ProductCard({
   p: Any;
   size?: CardSize;
   badge?: string | null;
-  /** Category names by code (the page's categories: {fr, ar, en}). */
   names?: Record<string, unknown>;
   pinned?: boolean;
   onPin?: () => void;

@@ -1,6 +1,3 @@
-"""The OCR benchmark's own logic (scripts/ocr_benchmark.py): Arabic drawn as a phone draws it,
-the expected text kept exact, and the measures."""
-
 import unicodedata
 
 import pytest
@@ -11,16 +8,15 @@ from scripts import ocr_benchmark as bench
 def test_arabic_is_shaped_into_joined_letters():
     shaped = bench._shape("سلام")
     assert all(0xFE70 <= ord(c) <= 0xFEFC for c in shaped)
-    assert unicodedata.normalize("NFKC", shaped) == "سلام"  # lam + alef -> one ligature
+    assert unicodedata.normalize("NFKC", shaped) == "سلام"
     assert len(shaped) == 3
 
 
 @pytest.mark.parametrize(
     ("text", "drawn"),
     [
-        ("Tel 22 123 456", "Tel 22 123 456"),  # left to right: untouched
+        ("Tel 22 123 456", "Tel 22 123 456"),
         ("Salam, نحب robe", "Salam, " + bench._shape("نحب")[::-1] + " robe"),
-        # A phone number after Arabic words: its groups come out in reversed order.
         ("على 22 123 456", "456 123 22 " + bench._shape("على")[::-1]),
         ("الكوموند 7731", "7731 " + bench._shape("الكوموند")[::-1]),
         ("12/09/2026 وصل", bench._shape("وصل")[::-1] + " 12/09/2026"),
@@ -31,7 +27,7 @@ def test_visual_order_follows_the_bidi_rules(text, drawn):
 
 
 def test_visual_matches_python_bidi_when_installed():
-    bidi = pytest.importorskip("bidi")  # PaddleX's dependency (extra ocr-paddle)
+    bidi = pytest.importorskip("bidi")
     lines = [
         "ابعثلي على 55 443 322",
         "120 د.ت والتوصيل 7 د.ت",
@@ -51,7 +47,7 @@ def test_drawn_set_keeps_the_written_text(tmp_path):
     assert {"chat-arabic-01", "chat-arabizi-01", "chat-french-01", "chat-mixed-01"} <= stems
     assert any(s.endswith("-reposted") for s in stems)
     expected = (tmp_path / "chat-arabic-01.txt").read_text(encoding="utf-8").splitlines()
-    assert "ابعثلي على 55 443 322" in expected  # what was written, not what was drawn
+    assert "ابعثلي على 55 443 322" in expected
     assert expected[0] == "14:32"
     tracking = (tmp_path / "tracking-02.txt").read_text(encoding="utf-8")
     assert "Statut : تم التسليم" in tracking
@@ -78,8 +74,8 @@ def test_measures():
     s = bench.score(
         "a.jpg", "rapid", 0.1, "BoutiqueLina\nTel22123456", "Boutique Lina\nTel 22 123 456"
     )
-    assert s.accuracy("all") == 1.0  # spaces are not counted here...
-    assert s.words == (0, 6)  # ...but they are for words
+    assert s.accuracy("all") == 1.0
+    assert s.words == (0, 6)
     assert s.phones_found == s.phones_expected == ["+21622123456"]
     assert s.accuracy("arabic") is None
     wrong = bench.score("b.jpg", "rapid", 0.1, "322 443 55 ىلع", "على 55 443 322")
@@ -97,7 +93,7 @@ def test_report_groups_and_totals():
     t = bench.totals(scores)
     paddle = t["engines"]["paddle"]
     assert paddle["images"] == 3 and paddle["with_expected"] == 2
-    assert paddle["phones_found"] == 1  # the real screenshot's number is counted as read
+    assert paddle["phones_found"] == 1
     assert paddle["acc_digits"] == 0.5
     report = bench.markdown(scores, {"paddle": {"engine": "paddle", "load_seconds": 1.0}})
     assert "| real | `paddle` |" in report and "| reposted | `paddle` |" in report

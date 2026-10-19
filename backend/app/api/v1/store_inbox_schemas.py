@@ -1,9 +1,3 @@
-"""Shapes of a store's inbox (section 9c part J; drawing `dashboard-desktop`, tab Messages). A
-buyer's phone and address are never here (they stay inside one order, logged); a question stays
-anonymous for the store until an order exists; texts are shown as their own screens show them (a
-review's text or answer with a label word is withheld, a message a moderator removed has no
-text)."""
-
 import uuid
 from datetime import datetime
 from typing import Literal

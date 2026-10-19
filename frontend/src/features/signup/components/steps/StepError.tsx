@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * An error line of the sign-up steps: red cross badge + the `signup.errors.<code>` text. A
- * `rate_limited` answer that said when to retry counts down ("Réessayez dans 0:42") and goes
- * away when the wait is over.
- */
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -17,7 +12,6 @@ import { stepErrorKey } from "./errors";
 
 export interface StepErrorProps {
   code: string | null;
-  /** `rateLimitedUntil` of the flow (ms epoch) for a `rate_limited` code. */
   retryAt?: number | null;
   id?: string;
   className?: string;
@@ -47,7 +41,6 @@ function RetryCountdown({
     <ErrorFrame id={id} className={className}>
       {t.rich("retryIn", {
         time: formatClock(seconds),
-        // The clock changes every second: announced once with the line, not at every tick.
         clock: (chunks) => <span aria-live="off">{chunks}</span>,
       })}
     </ErrorFrame>

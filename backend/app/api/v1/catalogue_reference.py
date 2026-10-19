@@ -1,5 +1,3 @@
-"""The lists a product form is built from (CAT-1). Public, no sign-in."""
-
 from fastapi import APIRouter
 
 from app.api.deps import DbSession

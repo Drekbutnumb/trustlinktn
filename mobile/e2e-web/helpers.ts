@@ -1,16 +1,3 @@
-/**
- * Shared bits of the app's flow tests (browser build, phone size, e2e API with the demo seed).
- *
- * - `API`: the e2e API the browser preview talks to (src/lib/config.ts WEB_PREVIEW_API).
- * - `demo`: inputs from the demo seed (backend/app/demo/personas.py, the website's e2e/fixtures.ts);
- *   the demo password and the personas' numbers are read from personas.py itself (one source).
- * - `signInAs(page, key)`: a session without the sign-in screens, for the journeys that are not
- *   about signing in: `POST /dev/login-as` as the app does it (`X-Client-Type: app`, the refresh
- *   token in the body), then the token is put where the app keeps it in the browser build
- *   (localStorage `tl_refresh_token`, src/lib/storage.ts) before the next page load, once per tab.
- *   No password or code is typed anywhere. Call it before a `goto`.
- * - `expectNoLabels(page)`: the wording hard rule (facts, never labels) on the whole page.
- */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -20,14 +7,12 @@ export const API = process.env.API_ORIGIN ?? "http://127.0.0.1:8001";
 
 const PERSONAS_PY = readFileSync(join(__dirname, "../../backend/app/demo/personas.py"), "utf8");
 
-/** `DEMO_PASSWORD = "..."` of personas.py: every demo account signs in with it (dev demo only). */
 function demoPassword(): string {
   const found = PERSONAS_PY.match(/^DEMO_PASSWORD\s*=\s*"([^"]+)"/m)?.[1];
   if (!found) throw new Error("DEMO_PASSWORD not found in backend/app/demo/personas.py");
   return found;
 }
 
-/** The national number of a persona of personas.py, digits only ("22510101"). */
 export function phoneOf(key: string): string {
   const found = PERSONAS_PY.match(new RegExp(`Persona\\(\\s*"${key}",\\s*"([\\d ]+)"`))?.[1];
   if (!found) throw new Error(`persona ${key} not found in backend/app/demo/personas.py`);
@@ -42,16 +27,12 @@ export const demo = {
     store: "chic_owner",
   },
   stores: {
-    /** 3 independent buyers, not answered (the seed's main story). */
     corroborated: "tiktok.com/@bestdeals.tn.demo",
-    /** Resolved by agreement, confirmed orders, ratings. */
     resolved: "instagram.com/chic.store.demo",
-    /** Not in the seed: all zeros. */
     unknown: "instagram.com/nouvelle.boutique.demo",
   },
 } as const;
 
-/** A session of a demo persona, the way the phone gets it (both tokens in the body). */
 export async function loginAs(
   request: APIRequestContext,
   key: string,
@@ -66,7 +47,6 @@ export async function loginAs(
   return { access_token: body.access_token, refresh_token: body.refresh_token! };
 }
 
-/** `Authorization` headers of a fresh session of a demo persona (for API reads and clean-ups). */
 export async function authOf(
   request: APIRequestContext,
   key: string,
@@ -76,11 +56,6 @@ export async function authOf(
 
 let marker = 0;
 
-/**
- * Signs the next page load in as `key` (see the file header). The persona's guide "Premiers pas"
- * is closed first (as the website's e2e `signInAs()` does: a guide another spec left on "Plus tard"
- * would open over the screen); `{ guide: "keep" }` leaves it as it is.
- */
 export async function signInAs(
   page: Page,
   key: string,
@@ -98,7 +73,6 @@ export async function signInAs(
   marker += 1;
   await page.addInitScript(
     ([mark, value]) => {
-      // Once per tab: the app rotates the token afterwards, and a sign-out must stay signed out.
       if (window.sessionStorage.getItem(mark) === "1") return;
       window.sessionStorage.setItem(mark, "1");
       window.localStorage.setItem("tl_refresh_token", value);
@@ -107,7 +81,6 @@ export async function signInAs(
   );
 }
 
-/** Demo tools of the API (`GET /dev/personas` = 200), else the test is skipped. */
 export async function requireDevTools(request: APIRequestContext): Promise<void> {
   let status = 0;
   try {
@@ -120,7 +93,6 @@ export async function requireDevTools(request: APIRequestContext): Promise<void>
   );
 }
 
-/** Words that must never be shown (hard rule: facts, never labels). Same list as the website's. */
 const LABEL_WORDS = [
   /\barnaqu(e|eur|euse)s?\b/i,
   /\bescroc(s|querie)?\b/i,
@@ -128,8 +100,6 @@ const LABEL_WORDS = [
   /\bscam(mer|s)?\b/i,
   /\bcoupable\b/i,
   /\bna[9q]ab\b/i,
-  // "Carte de confiance" is the product's name for the facts card (the user's choice, 2026-10-16):
-  // allowed as that name only, never as a label for a store or a person.
   /(?<!cartes?\s)\bde confiance\b/i,
   /\btrusted\b/i,
   /موثوق/,
@@ -142,7 +112,6 @@ export async function expectNoLabels(page: Page): Promise<void> {
   }
 }
 
-/** The same rule on one part of the screen (a screen whose help text quotes a word it never uses). */
 export async function expectNoLabelsIn(part: Locator): Promise<void> {
   const text = await part.innerText();
   for (const word of LABEL_WORDS) {
@@ -150,7 +119,6 @@ export async function expectNoLabelsIn(part: Locator): Promise<void> {
   }
 }
 
-/** The account menu row of the Profil tab (`menu-<id>`). */
 export function menuRow(page: Page, id: string) {
   return page.getByTestId(`menu-${id}`);
 }

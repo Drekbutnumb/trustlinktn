@@ -1,6 +1,3 @@
-# Packs what Overleaf needs to compile the report (pdfLaTeX works: main.tex is the main file) into
-# docs/report/overleaf.zip: main.tex, preamble.tex, frontmatter/, chapters/, figures/ and the rendered diagrams
-# uml/out/ (Overleaf does not run PlantUML). Usage: powershell -NoProfile -File docs/report/tools/overleaf-zip.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("overleaf-" + [guid]::NewGuid().ToString("N"))

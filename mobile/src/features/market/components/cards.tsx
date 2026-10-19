@@ -1,9 +1,3 @@
-/**
- * The Marché's cards on the phone (the website's MarketCard.tsx): the feed card (the photo montage,
- * the store on glass with its tick and level, the name and price on the photo, "Reçu comme sur la
- * photo", the excerpt, a buyer's first words, the main action, the ⋯), the grid card (the same size
- * for every product, the compare toggle), and a tile of "Arrivés récemment".
- */
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -26,18 +20,13 @@ export interface CardProps {
   card: Card;
   labels: Labels;
   signedIn: boolean;
-  /** Opens the product (or its thread). */
   onOpen: (id: string, focus?: "thread") => void;
   ago: (at: string) => string;
-  /** The ⋯ was tapped: the Marché opens its one menu sheet for this card. */
   onMenu: (card: Card) => void;
-  /** This card's product was reported from its menu. */
   reported?: boolean;
-  /** "Comparer" (the grid): this card is picked, and the toggle. */
   compare?: { on: boolean; toggle: () => void };
 }
 
-/** "Enregistrer" on a card's photo: kept at once, undone when the call fails. */
 function SaveOnPhoto({ id, saved, size }: { id: string; saved: boolean; size?: number }) {
   const t = useTranslations("market");
   const [on, setOn] = useState(saved);
@@ -58,7 +47,6 @@ function SaveOnPhoto({ id, saved, size }: { id: string; saved: boolean; size?: n
   );
 }
 
-/** The card's main action: "Commander", "Me prévenir quand il revient", "Modifier". */
 function MainAction({
   card,
   signedIn,
@@ -110,7 +98,6 @@ function MainAction({
   );
 }
 
-/** "@nadia a commandé · reçue le 21/09 : « … »": the first words of someone who received it. */
 function FirstWords({ card, onOpen }: { card: Card; onOpen: () => void }) {
   const t = useTranslations("market");
   const format = useFormatter();
@@ -158,7 +145,6 @@ function FirstWords({ card, onOpen }: { card: Card; onOpen: () => void }) {
   );
 }
 
-/** A small flag on a card ("Votre produit", "originales"). */
 function Flag({ label, icon, testID }: { label: string; icon?: "image"; testID?: string }) {
   return (
     <Glass style={{ paddingHorizontal: 9, height: 26, gap: 5 }}>
@@ -172,7 +158,6 @@ function Flag({ label, icon, testID }: { label: string; icon?: "image"; testID?:
 
 const FEED_HEIGHT = 320;
 
-/** A card of the feed. */
 export function FeedCard({ card, labels, signedIn, onOpen, ago, onMenu, reported }: CardProps) {
   const t = useTranslations("market");
   const price = usePriceTag();
@@ -256,7 +241,6 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago, onMenu, reported
           </View>
         ) : null}
         <Shade height={150} />
-        {/* the store on glass: its page, its tick, its level; then the card's flags */}
         <View
           style={{
             position: "absolute",
@@ -451,8 +435,6 @@ export function FeedCard({ card, labels, signedIn, onOpen, ago, onMenu, reported
   );
 }
 
-/** A card of the grid: the same size for every product, the photo in 4:5, the compare toggle on
- * it; "Commander" and the question under it (always shown: a phone has no hover). */
 export function GridCard({ card, labels, signedIn, onOpen, onMenu, reported, compare }: CardProps) {
   const t = useTranslations("market");
   const theme = useTheme();
@@ -570,7 +552,6 @@ export function GridCard({ card, labels, signedIn, onOpen, onMenu, reported, com
   );
 }
 
-/** A tile of "Arrivés récemment": the photo with its price and age, the store, the name. */
 export function RecentTile({ card, onOpen, ago }: Pick<CardProps, "card" | "onOpen" | "ago">) {
   const theme = useTheme();
   const price = usePriceTag();

@@ -1,8 +1,3 @@
-/**
- * Fixtures of the verification window's tests: a store per state (the `GET /me/store` shapes of
- * the demo's fictional stores: Chic Store on Instagram, Dar Jasmin born here), its details, and
- * a render inside next-intl with the real catalogs.
- */
 import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
@@ -38,7 +33,6 @@ export const CHALLENGE_ID = "6f1c2b7e-1d1a-4c55-9a0e-3c1f7c2d9e01";
 export const CODE = "TL-7F3K9M";
 export const PAGE_URL = "https://www.instagram.com/chic.store.demo";
 
-/** 47 h 58 from now (the drawing's ticket). */
 export function expiresIn(minutes = 47 * 60 + 58): string {
   return new Date(Date.now() + minutes * 60_000 + 30_000).toISOString();
 }
@@ -58,7 +52,6 @@ const PENDING: StoreVerification = {
   refused_reason: null,
 };
 
-/** A store with a page elsewhere (Instagram), in the given verification state. */
 export function pageStore(verification: Partial<StoreVerification> = {}): StoreSetup {
   return {
     kind: "page",
@@ -85,7 +78,6 @@ export function pageStore(verification: Partial<StoreVerification> = {}): StoreS
   };
 }
 
-/** A store born here (Dar Jasmin), waiting for its e-mail, or verified. */
 export function hereStore(verification: Partial<StoreVerification> = {}): StoreSetup {
   return {
     ...pageStore(),

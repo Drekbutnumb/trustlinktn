@@ -13,11 +13,6 @@ import { Notice } from "./parts";
 
 type Answer = "match" | "noMatch" | "unreadable" | "checkRateLimited" | "checkFailed";
 
-/**
- * "Vérifier que c'est bien eux" (api map 3.3): the number or link the buyer is chatting with goes in
- * the POST body (`POST /public/cards/{slug}/check`), never in the URL or the browser's storage. The
- * answer is match / no match / unreadable, never which number the store has.
- */
 export function CardCheck({ slug, onGone }: { slug: string; onGone: () => void }) {
   const t = useTranslations("publicLinks.card");
   const id = useId();

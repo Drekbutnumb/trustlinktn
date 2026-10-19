@@ -17,24 +17,16 @@ import { followStore } from "../api";
 import { getFollowedStoreIds } from "../feed-api";
 
 interface FollowedStores {
-  /** The store profiles the reader follows (empty while loading, or signed out). */
   ids: ReadonlySet<string>;
-  /** Follow or stop following; the set changes at once and comes back on a failure. Null: signed out. */
   follow: ((profileId: string, on: boolean) => Promise<void>) | null;
 }
 
 const EMPTY: ReadonlySet<string> = new Set();
 const Context = createContext<FollowedStores>({ ids: EMPTY, follow: null });
 
-/**
- * The stores the reader follows, for the whole home (website holes 2026-10-16): read once
- * (`GET /me/following/stores`), shared by the cards' "Suivre la boutique" and the right column's
- * verified stores, so a follow in one place shows in the other.
- */
 export function FollowedStoresProvider({ children }: { children: ReactNode }) {
   const { isSignedIn } = useMe();
   const [ids, setIds] = useState<ReadonlySet<string>>(EMPTY);
-  // follows made before the list arrived win over it
   const local = useRef(new Map<string, boolean>());
 
   useEffect(() => {

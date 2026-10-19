@@ -16,14 +16,6 @@ import { Box } from "../bits";
 import { Words } from "../OwnerTools";
 import { FaqRow, KeptBy } from "./parts";
 
-/**
- * "Infos" (drawing store-desktop), one column on the phone: "À propos", "Le magasin" (the address
- * the store declared, its days, copy the address, Maps), "Livraison · depuis …" (every governorate
- * by region: served or not, the fee, the days), what people ask most, how it was verified (kept by
- * TrustLinkTN), returns, "Quand elle répond" (the reply time day by day, a fact of its answers) and
- * the contact: its SMS-confirmed business number only, never a person's, and whether a pick-up is
- * possible. Its owner edits "À propos" and the returns in place ("Modifier").
- */
 export function InfosTab({
   page,
   owner,
@@ -142,7 +134,6 @@ export function InfosTab({
   );
 }
 
-/** "Le magasin": the address the store declared, its days, copy the address, Maps. */
 function ShopBox({
   page,
   govName,
@@ -331,7 +322,6 @@ function ShopBox({
   );
 }
 
-/** "Livraison · depuis …": every governorate by region, served or not, with the store's fees. */
 function DeliveryBox({
   page,
   reference,
@@ -431,7 +421,6 @@ function DeliveryBox({
   );
 }
 
-/** "Quand elle répond": the reply time day by day (a high bar is a quick answer); tap a day. */
 function ReplyWeek({ page }: { page: Any }) {
   const t = useTranslations("store.infos.reply");
   const theme = useTheme();
@@ -524,7 +513,6 @@ function ReplyWeek({ page }: { page: Any }) {
   );
 }
 
-/** "Contact": the store's SMS-confirmed business number (never a person's), and the pick-up. */
 function Contact({ page, govName }: { page: Any; govName: (code: string) => string }) {
   const t = useTranslations("store.infos.contact");
   const locale = useLocale();

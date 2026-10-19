@@ -128,7 +128,7 @@ describe("the basket and the steps", () => {
 
   it("offers only the store's other products one can still add", () => {
     const list = [
-      { id: "p1" }, // already in the order
+      { id: "p1" },
       { id: "p2", sold_out: true },
       { id: "p3", orderable: false },
       { id: "p4", sold_out: false, orderable: true },
@@ -149,12 +149,9 @@ describe("the basket and the steps", () => {
 
   it("holds a store's single way to deliver (the website's defaultMode), greyed where it does not go", () => {
     const carrier = { code: "carrier", delivered: true };
-    // the rehearsal's Chic Store: one mode, nothing to pick
     expect(defaultMode([carrier])).toBe("carrier");
-    // several: the buyer picks
     expect(defaultMode([carrier, { code: "pickup" }])).toBeNull();
     expect(defaultMode([])).toBeNull();
-    // the card of a mode that does not reach the governorate is greyed (a pick-up never is)
     expect(modeUsable({ code: "carrier", delivered: false }, "tozeur")).toBe(false);
     expect(modeUsable({ code: "carrier", delivered: null }, null)).toBe(true);
     expect(modeUsable({ code: "pickup", delivered: null }, "tozeur")).toBe(true);
@@ -173,7 +170,6 @@ describe("the basket and the steps", () => {
       commitment: true,
     };
     expect(missingOf("delivery", { ...ready, mode: null, delivered: false })).toBe("mode");
-    // empty: "write it"; begun but under the server's minimum (5): "too short"
     expect(missingOf("delivery", { ...ready, address: "" })).toBe("address");
     expect(missingOf("delivery", { ...ready, address: "rue" })).toBe("addressShort");
     expect(missingOf("delivery", { ...ready, address: "1 rue" })).toBeNull();
@@ -224,7 +220,6 @@ describe("the orders", () => {
   it("says where an order stands as the step done and the one awaited, never as already done", () => {
     const at = (status: string, received = false) =>
       routeNow({ status, received, nextAction: null });
-    // just placed: placed, then the store's confirmation (not "Confirmée · en cours")
     expect(at("pending_confirmation")).toEqual({ done: "placed", next: "confirmed" });
     expect(at("confirmed")).toEqual({ done: "confirmed", next: "shipped" });
     expect(at("shipped")).toEqual({ done: "shipped", next: "on_the_way" });
@@ -236,8 +231,8 @@ describe("the orders", () => {
   it("groups 'Toutes' and puts an order a store typed for her in 'À vous'", () => {
     expect(sectionsOf(rows, "all").map((s) => [s.key, s.data.map((o) => o.id)])).toEqual([
       ["toYou", ["1", "3"]],
-      ["waiting", ["5"]], // not shipped yet: the store's move (cancelling is possible, never owed)
-      ["onTheWay", ["2"]], // shipped only
+      ["waiting", ["5"]],
+      ["onTheWay", ["2"]],
       ["done", ["4"]],
     ]);
   });
@@ -248,7 +243,6 @@ describe("the orders", () => {
     expect(group("pending_confirmation", "cancel_possible")).toBe("waiting");
     expect(group("confirmed")).toBe("waiting");
     expect(group("shipped")).toBe("onTheWay");
-    // delivered with nothing left to answer: finished, never still on the way
     expect(group("delivered")).toBe("done");
     expect(group("delivered", "answer_received")).toBe("toYou");
   });
@@ -407,7 +401,6 @@ describe("Mes commandes' head", () => {
     });
     expect(chips.map((c) => c.key)).toEqual(["toYou", "waiting", "onTheWay", "cash"]);
     expect(chips[0]).toEqual({ key: "toYou", value: 0, zero: true, hot: false });
-    // what waits for the store is never red: nothing to do on her side
     expect(chips[1]).toEqual({ key: "waiting", value: 3, zero: false, hot: false });
     expect(chips[2]).toEqual({ key: "onTheWay", value: 4, zero: false, hot: false });
     expect(chips[3]).toEqual({ key: "cash", value: 432, zero: false, hot: false });
@@ -415,7 +408,6 @@ describe("Mes commandes' head", () => {
     expect(factChips(quiet)[0].hot).toBe(true);
     expect(factChips(quiet)[1].zero).toBe(true);
     expect(factChips(quiet)[3].zero).toBe(true);
-    // not known yet: no zero words, no red
     expect(factChips(null).every((c) => c.value === null && !c.zero && !c.hot)).toBe(true);
   });
 

@@ -78,14 +78,6 @@ type Who = Pick<DraftData, "about" | "provider" | "companyTarget" | "carrier" | 
 
 const DEFAULT_ANSWER_DAYS = 10;
 
-/**
- * "Déposer une réclamation" (docs/design/claim-desktop.dc.html, build map 2.5): who it is about
- * (a store, a number or a wallet, a delivery company or one of its agents, a buyer), what happened
- * (with the helper, the person's own words kept), the proofs (each with its kind; at least one
- * photo; personal details masked in the window), who will see what; then the card as it will look
- * (or the private report's) and the checklist. Starts from an order (`?order=`), a draft
- * (`?draft=`) or another claim (`?related=`); kept as a draft on the account while writing.
- */
 export function ClaimWindow() {
   const t = useTranslations("claim");
   return (
@@ -104,11 +96,9 @@ function Window() {
   const params = useSearchParams();
   const { me } = useMe();
   const { data: ref } = useReference();
-  // Only a verified store reports a buyer (hard rule); a store reports a delivery company as the store.
   const store = me?.verified_store ?? false;
   const [start] = useState(() => readStart((key) => params.get(key)));
 
-  // 1 · who
   const [about, setAbout] = useState<About>(start.about);
   const [provider, setProvider] = useState<NumberProvider>("phone");
   const [companyTarget, setCompanyTarget] = useState<CompanyTarget>("company");
@@ -120,7 +110,6 @@ function Window() {
   const [related, setRelated] = useState<string | null>(start.related);
   const [notice, setNotice] = useState<{ dispute: OpenDispute; duplicate: boolean } | null>(null);
   const [carriers, setCarriers] = useState<Carrier[]>([]);
-  // 2 · what happened
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [original, setOriginal] = useState<string | null>(null);
@@ -132,13 +121,10 @@ function Window() {
   const [helperRan, setHelperRan] = useState(false);
   const [helperBusy, setHelperBusy] = useState(false);
   const [timeline, setTimeline] = useState<StoryLine[]>([]);
-  // 3 · proofs
   const limits = ref?.limits ?? null;
   const proofs = useProofs(limits);
   const [masking, setMasking] = useState<string | null>(null);
-  // 4 · before sending
   const [consent, setConsent] = useState(false);
-  // the window
   const [draftId, setDraftId] = useState<string | null>(start.draft);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -155,8 +141,6 @@ function Window() {
   const privateSet: PrivateSet =
     about === "buyer" ? "buyer" : about === "company" ? "agent" : "number";
   const party = about === "company" ? "company" : "store";
-
-  /* ---------- who: confirming a target ---------- */
 
   const resolve = useCallback(
     async (w: Who, quiet = false) => {
@@ -180,7 +164,6 @@ function Window() {
             fromOrder: false,
           };
         } else if (w.carrier) {
-          // one of its agents (a verified store): by number, never public
           const phone = parseTunisianPhone(w.targetInput);
           if (phone)
             next = {
@@ -208,8 +191,6 @@ function Window() {
     },
     [t],
   );
-
-  /* ---------- starting from an order ---------- */
 
   const applyOrderDraft = useCallback((d: OrderDraft, fill: boolean) => {
     const a = aboutOf(d.direction) ?? "store";
@@ -255,7 +236,6 @@ function Window() {
     async (orderId: string, a: About, fill: boolean, signal: AbortSignal) => {
       try {
         if (a === "buyer" || a === "company") {
-          // the store's own order: refused / returned parcel (a buyer), or its delivery company
           const d =
             a === "buyer"
               ? await getOrderClaimDraft(orderId, signal)
@@ -272,7 +252,6 @@ function Window() {
     [applyBuyerOrder, applyOrderDraft],
   );
 
-  // What the window needs, and where it starts: a draft, an order, or nothing.
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -304,7 +283,6 @@ function Window() {
           setTimeline(data.timeline);
           if (data.related) setRelated(data.related);
           proofs.restore(d.evidence, data.names, data.reviewed);
-          // the target is confirmed again (an order's buyer comes back from the order)
           if (data.orderId) await fromOrder(data.orderId, data.about, false, signal);
           else if (data.targetInput.trim() || (data.about === "company" && data.carrier))
             await resolve(data, true);
@@ -316,13 +294,10 @@ function Window() {
     };
     void begin();
     return () => controller.abort();
-    // once, for the address the window opened with
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The open-dispute notice follows the target, the day and the order (said, never blocked).
   useEffect(() => {
-    // a company report: several may be open at once, nothing to say (cleared with the target)
     if (!target || target.api.type === "carrier") return;
     let live = true;
     const timer = window.setTimeout(() => {
@@ -339,8 +314,6 @@ function Window() {
       window.clearTimeout(timer);
     };
   }, [target, incidentDate, order]);
-
-  /* ---------- the draft on the account ---------- */
 
   const all = proofs.proofs;
   const ready = useMemo(() => all.filter((p) => p.status === "ready" && p.id), [all]);
@@ -393,18 +366,14 @@ function Window() {
     setSaved(true);
   }, [draftData, draftId, evidenceIds]);
 
-  // Autosave (CLM-2), a moment after the last change; never after sending.
   useEffect(() => {
     if (!loaded.current || sent || !worthKeeping) return;
     const timer = window.setTimeout(() => {
       saveNow().catch(() => setSaved(false));
     }, 1500);
     return () => window.clearTimeout(timer);
-    // the evidence list is followed through its key
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftData, evidenceKey, sent, worthKeeping]);
-
-  /* ---------- what is ready ---------- */
 
   const reporterRole = store && about === "company" ? "store" : "buyer";
   const claimTypes = (ref?.claim_types ?? []).filter(
@@ -431,7 +400,6 @@ function Window() {
       incidentDate,
       labels,
       required,
-      // nothing of a private report is ever public: no masking is asked for
       proofs: ready.map((p) => ({ ...p, toMask: isPrivate ? false : p.toMask })),
       minPhotos,
       consent,
@@ -477,7 +445,6 @@ function Window() {
     incidentDate
       ? {
           k: t("preview.facts.date"),
-          // the public card says the date in words ("5 oct. 2026"), never the form's 2026-10-05
           v: /^\d{4}-\d{2}-\d{2}$/.test(incidentDate)
             ? format.dateTime(new Date(`${incidentDate}T12:00:00Z`), {
                 day: "numeric",
@@ -489,8 +456,6 @@ function Window() {
       : null,
     chosen ? { k: t("preview.facts.type"), v: lookups.type(chosen.code) ?? chosen.code } : null,
   ].filter((f): f is { k: string; v: string } => f !== null);
-
-  /* ---------- actions ---------- */
 
   const clearTarget = () => {
     setTarget(null);
@@ -517,7 +482,6 @@ function Window() {
     }
     if (!title && out.draft.title) setTitle(out.draft.title.slice(0, 120));
     if (out.draft.text && out.draft.text.trim() !== text.trim()) {
-      // the person's own words stay: one click brings them back
       setOriginal((o) => o ?? text);
       setText(out.draft.text.slice(0, TEXT_MAX));
     }
@@ -567,8 +531,6 @@ function Window() {
     }
   };
 
-  // Closing plays the window's exit first, then "Mes litiges" comes in with the page transition
-  // (the window is the whole page: nothing else would take its place meanwhile).
   const [leaving, setLeaving] = useState(false);
   const presence = usePresence(!leaving);
   const leave = () => setLeaving(true);
@@ -589,7 +551,6 @@ function Window() {
     leave();
   };
 
-  // Ctrl V anywhere in the window: the pasted captures become proofs.
   const add = proofs.add;
   useEffect(() => {
     if (sent) return;
@@ -625,7 +586,6 @@ function Window() {
       {...presence.props}
       className="fixed inset-0 z-60 flex items-center justify-center p-6 max-[760px]:p-0"
       onKeyDown={(e) => {
-        // "Ctrl ↵" sends, as drawn; Escape asks before closing
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void send();
         if (e.key === "Escape" && !masking) {
           if (closing) setClosing(false);
@@ -849,7 +809,6 @@ function Window() {
                         autoPurchaseId={start.proofs}
                         onPick={(files) => {
                           proofs.addKept(files.map((f) => f.evidence));
-                          // a purchase outside: its store link fills the target (still confirmed)
                           const link = files.find((f) => !f.purchase.order)?.purchase.store_url;
                           if (link && about === "store" && !target && !targetInput.trim())
                             setTargetInput(link);

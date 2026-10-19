@@ -30,26 +30,16 @@ import { agoOf } from "../web/rules";
 import type { FeedCard as Card } from "../web/types";
 import { Dot, Flat, Masked, Rise } from "./parts";
 
-/** What the reader can do on a card; a null action is not offered (signed out). */
 export interface CardActions {
   follow: ((profileId: string, follow: boolean) => Promise<void>) | null;
   notInterested: ((caseNumber: string, on: boolean) => Promise<void>) | null;
   why: ((caseNumber: string) => Promise<string>) | null;
-  /** "Même problème ?": the claim window about a store. */
   sameProblem: () => void;
   outcome: (code: string) => string;
-  /** "Dans une communauté": the screen where the community composer opens with this dispute. */
   shareTo?: ((caseNumber: string) => string) | null;
-  /** "Signaler": the ticket window, with this dispute as what is reported. */
   report?: ((card: Card) => void) | null;
 }
 
-/**
- * One public dispute (drawing "public disputes" card): its case strip, the reported store, its
- * state, the claim (masked), the store's voice, where it stands, then share / same problem /
- * see more / open. A tap opens the dispute; a long press (or ⋯) opens its options in a sheet.
- * `followed`: the reader follows the reported store (the home's one list of follows).
- */
 export function FeedCard({
   card,
   now,
@@ -129,7 +119,6 @@ export function FeedCard({
     key: string;
     icon: IconName;
     label: string;
-    /** A second line under the label ("Dans une communauté" says under which name). */
     sub?: string;
     run: () => void;
   }[] = [
@@ -151,7 +140,6 @@ export function FeedCard({
             key: "follow",
             icon: (followed ? "check" : "plus") as IconName,
             label: followed ? t("menu.unfollow") : t("menu.follow"),
-            // the home's list of follows changes at once, and comes back on a failure
             run: () =>
               void actions.follow!(card.target.profileId!, !followed).catch(() => undefined),
           },
@@ -215,7 +203,6 @@ export function FeedCard({
           overflow: "hidden",
         })}
       >
-        {/* the case strip: its number, when, what kind, how much */}
         <View
           style={{
             flexDirection: "row",
@@ -247,7 +234,6 @@ export function FeedCard({
         </View>
 
         <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 10 }}>
-          {/* the reported store / company */}
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
             <View
               style={{
@@ -368,7 +354,6 @@ export function FeedCard({
             </Text>
           ) : null}
 
-          {/* the claim */}
           <View style={{ gap: 4 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View
@@ -493,7 +478,6 @@ export function FeedCard({
             </ScrollView>
           ) : null}
 
-          {/* the other voice */}
           {card.reply ? (
             <View
               style={{
@@ -559,7 +543,6 @@ export function FeedCard({
             </View>
           ) : null}
 
-          {/* where it stands, or how it ended */}
           {card.ending ? (
             <View
               style={{
@@ -630,7 +613,6 @@ export function FeedCard({
           {open ? <ThreadInShort caseNumber={card.caseNumber} /> : null}
         </View>
 
-        {/* share / same problem / see more / open */}
         <View
           style={{
             flexDirection: "row",
@@ -692,10 +674,6 @@ export function FeedCard({
   );
 }
 
-/**
- * "Voir plus" on a card: the thread in short, every entry's side, kind, date and first lines.
- * The turns, the writing and the proof viewer stay on the dispute's page.
- */
 function ThreadInShort({ caseNumber }: { caseNumber: string }) {
   const t = useTranslations("home.short");
   const format = useFormatter();

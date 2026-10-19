@@ -13,23 +13,15 @@ import { ShopFront } from "./ShopFront";
 export interface LockedViewProps {
   store: StoreSetup;
   name: string;
-  /** Opens the verification window ("Vérifier ma boutique", a locked tile, "Réessayer…"). */
   onVerify: () => void;
 }
 
-/**
- * Before verification (drawing start-desktop, stage 1): the hero with what to do next (three
- * versions: waiting for the owner, a moderator looking at a screenshot, a refusal), the closed shop
- * front, the locked tiles (each opens the window) and what the account can already do as a buyer.
- */
 export function LockedView({ store, name, onVerify }: LockedViewProps) {
   const t = useTranslations("setup");
   const native = store.kind === "here";
   const state = heroStateOf(store.verification);
-  // refused: the page is someone else's (a check said so), or a moderator said no (with a reason)
   const taken = isTakenPage(store.verification);
   const reason = taken ? undefined : store.verification.refused_reason?.trim();
-  // a code that ran out is not shown: the window gives a new one
   const code = store.verification.state === "pending" ? store.verification.code : null;
 
   const onPage = isPageReview(store.verification);

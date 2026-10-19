@@ -1,8 +1,3 @@
-/**
- * Small pieces of the delivery screens (website: delivery/components/parts.tsx): the tier of a
- * company's claims, its delivery facts as a grid (or "not enough data yet"), masked public text
- * and a section with its small label.
- */
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
@@ -17,16 +12,9 @@ import type { CompanyClaims, CompanyStats } from "../web/api";
 import type { StatCell } from "../web/data";
 import { claimCounts, tierOf } from "../web/rules";
 
-/** "--tier-one" -> "tierOne" (the synced token names). */
 const tokenKey = (token: string) =>
   token.replace(/^--/, "").replace(/-(w)/g, (_, c: string) => c.toUpperCase()) as keyof ThemeColors;
 
-/**
- * A company's claims as the website's pill (delivery/components/parts.tsx `ClaimsPill`): the
- * counts in words, the same on the list and on the company's page; the tier only tints a 6 px
- * dot (green once settled, grey while under review, none when nothing is on record). Never the
- * tier's name: it counts open reports only and would contradict the counts beside it.
- */
 export function ClaimsTier({ claims }: { claims: CompanyClaims }) {
   const t = useTranslations("delivery.claims");
   const tiers = useTranslations("tiers");
@@ -67,7 +55,6 @@ export function ClaimsTier({ claims }: { claims: CompanyClaims }) {
   );
 }
 
-/** One value of the stats, written for its kind (a count, a share, days), "—" when unknown. */
 export function useStatText(): (cell: StatCell, stats: CompanyStats) => string {
   const format = useFormatter();
   const t = useTranslations("delivery.stats");
@@ -82,11 +69,6 @@ export function useStatText(): (cell: StatCell, stats: CompanyStats) => string {
   };
 }
 
-/**
- * The delivery facts of a company, from orders the buyers confirmed: a grid (two cells on a list
- * card, six on a company), or the "not enough data yet" line while too few orders from too few
- * stores exist (`enough_data`).
- */
 export function StatsGrid({ stats, compact = false }: { stats: CompanyStats; compact?: boolean }) {
   const t = useTranslations("delivery.stats");
   const theme = useTheme();
@@ -143,7 +125,6 @@ export function StatsGrid({ stats, compact = false }: { stats: CompanyStats; com
               </Text>
             </View>
           ))}
-          {/* a short last row keeps its cells the size of the others */}
           {Array.from({ length: columns - row.length }, (_, i) => (
             <View key={`pad-${i}`} style={{ flex: 1, backgroundColor: theme.colors.bg }} />
           ))}
@@ -153,7 +134,6 @@ export function StatsGrid({ stats, compact = false }: { stats: CompanyStats; com
   );
 }
 
-/** Masked public text: plain parts as text, each hidden part a bar nobody sees through. */
 export function Masked({ segments, size = 14.5 }: { segments: Segment[]; size?: number }) {
   const t = useTranslations("delivery.mask");
   const theme = useTheme();
@@ -176,7 +156,6 @@ export function Masked({ segments, size = 14.5 }: { segments: Segment[]; size?: 
   );
 }
 
-/** A section of the company's screen: its small label and a rule, an extra at the end, its body. */
 export function Section({
   label,
   extra,

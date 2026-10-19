@@ -1,16 +1,3 @@
-"""Push notifications of the phone app: `push_devices`, one Expo push token per sign-in.
-
-A row belongs to the user and to the sign-in it was registered from (`session_family_id`, the
-family of refresh tokens; `device_id` when that sign-in sent a device key) and stops with it
-(`revoked_at`, `revoked_reason`: history over overwrite). One live row per token (partial unique
-index). The notification channels are data (services/preferences/data/notification_groups.json),
-not a table: "push" is added there, nothing to seed here. Downgrade drops the table.
-
-Revision ID: 0047
-Revises: 0046
-Create Date: 2026-10-16 09:00:00.000000
-
-"""
 
 from collections.abc import Sequence
 
@@ -18,7 +5,6 @@ import sqlalchemy as sa
 
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0047"
 down_revision: str | Sequence[str] | None = "0046"
 branch_labels: str | Sequence[str] | None = None
@@ -26,7 +12,6 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     op.create_table(
         "push_devices",
         sa.Column("user_id", sa.Uuid(), nullable=False),
@@ -81,7 +66,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index(
         "uq_push_devices_live_token",
         table_name="push_devices",

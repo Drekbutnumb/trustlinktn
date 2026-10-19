@@ -1,65 +1,3 @@
-"""The moderators' working day (slice 10, the pages `/moderation/<section>`): every staff queue
-holds a few realistic items, so the live demo opens on a real morning of moderation, not on empty
-lists.
-
-What it adds, queue by queue (the scenes of `Seeder.run` already left one or two items in some):
-- **Claims** (`GET /moderation/claims`): two new claims the moderator already opened (assigned to
-  `moderator`, `?mine=true`), one with the zones the buyer hid on her own screenshot; two claims of
-  an invented account whose D17 receipt is the same file another account sent earlier (the "reused"
-  flag); two claims waiting for the buyer's extra evidence; two stores that answered with evidence
-  (`stage=disputed`); a claim decided by `moderator2` that the buyer appeals.
-- **Evidence** (`GET /moderation/evidence/to-review`): the files of those claims (boxes the words
-  and the face detector propose, the reporter's own masks, the stores' reply files), and the
-  "name" boxes the AI module proposes once a claim is filed (services/ai/name_masks.py, run here as
-  the worker's claim job would): Sport Zone's answer greets Karim by his first name, so that line
-  of his screenshot waits as a suggested "name" box.
-- **Trust score** (`GET /moderation/scores/pending`): two invented stores with two independent
-  reviewed claims each, not answered: their top tier waits for a moderator's confirmation.
-- **Stores to verify** (`GET /moderation/ownership`): two more screenshots of a code in a bio (one
-  shows another code than the one asked).
-- **Appeals** (`GET /moderation/appeals`): two appeals `moderator` can decide (`moderator2` made
-  both decisions): a claim outcome and a filing suspension.
-- **Users** (`GET /moderation/users/{id}`): the invented account with a lifted and an active
-  sanction; an invented account deleted 10 days ago through the deletion service, whose number
-  waits for a moderator to free it (`POST /moderation/users/{id}/free-phone`).
-- **Tickets** (`GET /admin/tickets`): six more (a delivery company, a post, a sign-in problem, a
-  translation, a message of an order conversation, a new SIM card whose number belonged to the
-  deleted account), one assigned to `moderator`, one to `moderator2`. The message: an invented
-  buyer's Marché order at Mode Sfax (placed and confirmed through the ordering services), where
-  the store asks in the order's conversation to be paid first (flagged for her, never blocked); she
-  reports it, and a moderator can remove it (`POST /admin/conversations/messages/{id}/remove`).
-- **Community** (`GET /moderation/content`, `GET /admin/community-proposals`): a post about a store
-  reported as an accusation (by a ticket and by a member), a comment hidden by three members'
-  reports; three community proposals. The comment ticket T-2041 is about (app/demo/tickets.py) gets
-  a time between its post and its report (the tickets scene writes it "now").
-- **Marché** (`GET /moderation/market`, `GET /admin/products/review`): the store answer that asks
-  to be paid first (reported), a comment pushing to another page, a product whose sheet two buyers
-  question; two products of sensitive categories waiting for a first look.
-- **Reviews** (`GET /moderation/ratings`, `GET /moderation/review-photos`): two receipt ratings and
-  two review photos to check.
-- **AI** (`GET /ai/admin/glossary?active=false`, `GET /ai/admin/watcher`): three Derja words the AI
-  proposed; the watcher runs once more and finds the failing job and the queues that wait.
-- **System** (`GET /admin/jobs`, `GET /admin/audit`): one failing background job (a lock timeout,
-  retried five times) and one parked (no handler yet); every staff action above is in the log.
-- **Identités** (`GET /moderation/identity/suggestions`): Ines's Bijoux Lina chat shows the page's
-  WhatsApp number and two more pages; read in her file they wait as suggested links (reason
-  `found_in_evidence`), next to the photo matches of the seed's scenes.
-- **Rapports acheteurs** (`GET /moderation/buyer-reports/flags`, `POST .../trace`): an invented
-  store, Vitrine Express, checked 28 numbers in 30 days without one order: the nightly scan
-  flags it; the code of the report it read on a demo buyer's number traces back to it.
-
-Everything goes through the services (filing, moderation, outcomes, tickets, reports, ratings,
-reviews, ownership, sanctions, appeals, products), then dates are set to realistic past times as
-the other scenes do. Invented stores (`.demo`) and invented accounts (not personas: nobody signs in
-with them, like the bench's); facts only, never a label. The outbox rows the services wrote are
-removed (nothing runs in the background for demo data) except the two planned jobs. Called once
-by `seed.main`, after `Seeder.run` and the outbox clean-up.
-
-Data first: `MOD_CLAIMS`, `MOD_TICKETS`, `ORDER_TALKS`, `PROPOSALS`, `REVIEW_PRODUCTS`,
-`PENDING_TERMS` are plain rows, so one more item is one more row. Disputes name only the fictional
-delivery company ColisExpress (real company names stay in orders and conversations).
-"""
-
 import asyncio
 import uuid
 from collections.abc import Callable
@@ -130,51 +68,38 @@ from app.services.tickets.staff import TicketStaff
 from app.services.tickets.targets import carrier_ref_id
 from app.services.trust_score import SIDES, TOP_TIER, TrustScoreService
 
-# Invented stores (no account behind them, except the two that ask to be verified below).
 GADGET = "https://www.tiktok.com/@gadget.house.demo"
 SPORT = "https://www.facebook.com/sport.zone.demo"
 BIJOUX = "https://www.instagram.com/bijoux.lina.demo/"
 BEAUTE = "https://www.instagram.com/beaute.corner.demo/"
 PETITS = "https://www.facebook.com/petits.pas.demo"
-MODE = "https://www.facebook.com/mode.sfax.demo"  # seed.MODE (not imported: no import cycle)
-DEMO_CARRIER = "colisexpress"  # the demo's fictional delivery company (seed.py)
+MODE = "https://www.facebook.com/mode.sfax.demo"
+DEMO_CARRIER = "colisexpress"
 
-# Invented accounts of this scene, not personas (key, phone, nickname, name, account type).
 ACCOUNTS = [
     ("mod_hamza", "21 820 201", "hamza.t", "Hamza T.", "buyer"),
     ("mod_gadget_owner", "56 720 140", "nabil.h", "Nabil H.", "store"),
     ("mod_bijoux_owner", "54 730 150", "lina.b", "Lina B.", "store"),
     ("mod_olfa", "21 850 230", "olfa.g", "Olfa G.", "buyer"),
 ]
-# An invented account deleted through the deletion service: asked `DELETION_ASKED_DAYS` ago, done
-# by the daily job `DELETION_DONE_DAYS` ago. Its number answers "409 phone_account_deleted" at
-# sign-up until a moderator frees it; Salma's new SIM card has that number (ticket T-2055).
 DELETED_ACCOUNT = ("mod_deleted", "21 840 220", "rania.s", "Rania S.", "buyer")
 DELETION_ASKED_DAYS, DELETION_DONE_DAYS = 24, 10
 
-# Bijoux Lina's chat (Ines's screenshot) ends with the page's WhatsApp number and two more pages of
-# hers (all invented): read in the file, they wait in "Identités" as suggested links.
 BIJOUX_MORE_LINES = [
     ("them", "WhatsApp : 58 730 412"),
     ("them", "facebook.com/lina.bijoux.demo"),
     ("them", "Promos : @lina.bijoux.promo.demo"),
 ]
-# What reading them gives (identifier type, value): the number, the Facebook page, the page of the
-# Instagram handle (Bijoux Lina is on Instagram).
 BIJOUX_FOUND = [
     ("phone", "+21658730412"),
     ("profile", "https://www.facebook.com/lina.bijoux.demo"),
     ("profile", "https://www.instagram.com/lina.bijoux.promo.demo/"),
 ]
 
-# An invented store whose buyer checks far exceed its orders: verified 75 days ago, 28 buyer
-# checks of different numbers in the last 30 days (the last one on a demo buyer's number, whose
-# report code the moderator traces), no order. The nightly scan flags it.
 VITRINE = "https://www.facebook.com/vitrine.express.demo"
 VITRINE_OWNER = ("mod_vitrine_owner", "56 740 160", "sami.v", "Sami V.", "store")
 VITRINE_CHECKS = 28
 
-# Bench buyers (app/demo/bench.py): invented accounts that file two of the claims below.
 LEILA, WAFA = "bench_buyer_1", "bench_buyer_3"
 
 
@@ -182,23 +107,13 @@ def ago(**kw) -> datetime:
     return datetime.now(UTC) - timedelta(**kw)
 
 
-# ---------- claims ----------
-
-
 @dataclass
 class ModClaim:
-    """A claim of this scene. `stage`: score (reviewed, not answered: its store's top tier waits
-    for a confirmation) | assigned (the moderator opened it) | reused (its receipt goes through the
-    real upload, which finds the same file sent by another account) | requested (the moderator
-    asked for more: `asked_by`, `ask`) | answered (the store answered with evidence: `answer_by`,
-    `answer`) | decided (answered, then `moderator2` set an outcome the buyer appeals).
-    `masks`: zones the buyer hid on her first file before sending (shares of the image)."""
-
     key: str
-    reporter: str  # a key of seeder.users
-    store: str  # the store page reported
+    reporter: str
+    store: str
     stage: str
-    type_code: str | None  # None: the buyer left it empty (a moderator or the AI classifies)
+    type_code: str | None
     title: str
     text: str
     amount: str | None
@@ -212,7 +127,6 @@ class ModClaim:
 
 
 MOD_CLAIMS = [
-    # ----- two invented stores, two independent reviewed claims each: top tier to confirm -----
     ModClaim(
         "gadget_earbuds",
         "buyer_karim",
@@ -265,7 +179,6 @@ MOD_CLAIMS = [
         7,
         timedelta(days=5, hours=4),
     ),
-    # ----- new claims the moderator already opened (assigned to her) -----
     ModClaim(
         "sport_size",
         "buyer_karim",
@@ -291,10 +204,8 @@ MOD_CLAIMS = [
         "39.000",
         9,
         timedelta(hours=5),
-        # her address and her number, hidden by her before sending (chat bubbles 3 and 4)
         masks=[(0.2167, 0.3104, 0.7537, 0.0729), (0.3611, 0.3979, 0.6093, 0.0458)],
     ),
-    # ----- one account, one receipt that another account sent earlier, two stores -----
     ModClaim(
         "hamza_necklace",
         "mod_hamza",
@@ -319,7 +230,6 @@ MOD_CLAIMS = [
         4,
         timedelta(hours=50),
     ),
-    # ----- waiting for the buyer's extra evidence -----
     ModClaim(
         "petits_sole",
         "buyer_mehdi",
@@ -350,7 +260,6 @@ MOD_CLAIMS = [
         ask="Ajoutez la conversation avec la boutique ou le reçu : la photo seule ne montre pas "
         "de quelle boutique vient le parfum.",
     ),
-    # ----- stores that answered with evidence: a moderator records the outcome -----
     ModClaim(
         "tech_battery",
         "buyer_mehdi",
@@ -383,7 +292,6 @@ MOD_CLAIMS = [
         answer="La table a été photographiée emballée avant l'envoi, sans fissure ; le bon "
         "ColisExpress note un choc pendant le transport. Nous proposons un pied de remplacement.",
     ),
-    # ----- decided by moderator2, appealed by the buyer -----
     ModClaim(
         "rayhana_date",
         "buyer_karim",
@@ -409,12 +317,10 @@ APPEAL_TEXT = (
     "J'ai une photo du fond du pot où la date 03/2025 est imprimée avec le numéro de lot. Je peux "
     "l'envoyer."
 )
-# The receipt a buyer sent earlier for BestDeals (seed.scene_bestdeals): the same bytes again.
 REUSED_RECEIPT = ("D17", "30.000", "D17-88412")
 
 
 def pictures(key: str) -> list[tuple[str, bytes]]:
-    """The files of a claim of this scene (kind, bytes), drawn by app/demo/art.py."""
     chat = art.chat_screenshot
     files: dict[str, list[tuple[str, bytes]]] = {
         "gadget_earbuds": [
@@ -485,7 +391,6 @@ def pictures(key: str) -> list[tuple[str, bytes]]:
                     "sport.zone.demo",
                     [
                         ("me", "sabbat foot 43 svp"),
-                        # his first name: the AI module proposes a "name" box on this line
                         ("them", "Bonjour Karim, 43 noté : 70 DT"),
                         ("me", "jatni 41 !"),
                     ],
@@ -559,7 +464,6 @@ def pictures(key: str) -> list[tuple[str, bytes]]:
 
 
 def answer_files(key: str) -> list[tuple[str, bytes]]:
-    """The store's reply files of an answered claim."""
     return {
         "tech_battery": [("item_photo", art.product_photo(37, "TEST 92 %"))],
         "bois_leg": [("item_photo", art.product_photo(39, "TABLE EMBALLEE"))],
@@ -567,15 +471,8 @@ def answer_files(key: str) -> list[tuple[str, bytes]]:
     }[key]
 
 
-# ---------- tickets, proposals, products, words ----------
-
-
 @dataclass
 class ModTicket:
-    """A ticket of this scene. `target`: ("post", key of World.posts) | ("delivery", carrier) |
-    ("message", key of World.messages) | None. `assign`: the staff persona it is assigned to;
-    `answer`: what that moderator wrote."""
-
     number: str
     author: str
     subject: str
@@ -655,18 +552,13 @@ MOD_TICKETS = [
 
 @dataclass
 class OrderTalk:
-    """A Marché order of an invented buyer and its conversation, through the real services: the
-    ordering places it, the store confirms it, then `says` (side, hours ago, text). `reported`:
-    the index in `says` of the message the buyer reports with a ticket (MOD_TICKETS);
-    `pay_first`: that message asks to be paid first, so the conversation flags it."""
-
     key: str
-    buyer: str  # a key of seeder.users
-    store: str  # persona key of the store's owner
-    product: str  # a key of app/demo/market.py DEMO_PRODUCTS
+    buyer: str
+    store: str
+    product: str
     options: dict[str, str]
     delivery: DeliveryRequest
-    placed: float  # hours ago
+    placed: float
     confirmed: float
     says: list[tuple[str, float, str]]
     reported: int
@@ -674,8 +566,6 @@ class OrderTalk:
 
 
 ORDER_TALKS = [
-    # Mode Sfax confirms Olfa's jacket, then asks to be paid first (flagged: she reads a warning,
-    # nothing is blocked); she answers that the Marché is paid at delivery and reports it (T-2054).
     OrderTalk(
         "mode_pay_first",
         "mod_olfa",
@@ -709,7 +599,6 @@ ORDER_TALKS = [
     ),
 ]
 
-# Community proposals: (member, name, what it is about, why it is missing, hours ago)
 PROPOSALS = [
     (
         "buyer_ines",
@@ -737,8 +626,6 @@ PROPOSALS = [
 
 @dataclass
 class ReviewProduct:
-    """A product of a sensitive category the store sends: it waits for a moderator."""
-
     owner: str
     category: str
     type_code: str
@@ -748,7 +635,7 @@ class ReviewProduct:
     stock: int
     facts: list[tuple[str, str, str]]
     hashtags: list[str]
-    photo: Callable[[], bytes]  # the product's picture
+    photo: Callable[[], bytes]
     hours_ago: float
 
 
@@ -767,7 +654,6 @@ REVIEW_PRODUCTS = [
             ("expiry", "Date d'expiration", "2028-01-31"),
         ],
         ["parfum", "jasmin"],
-        # its own photo of the jar (another shot of the line its face cream belongs to)
         lambda: art.own_shot(art.real_photo("creme") or b"", crop=0.12, mirror=True, warmth=10),
         6,
     ),
@@ -785,7 +671,6 @@ REVIEW_PRODUCTS = [
             ("expiry", "Date d'expiration", "2027-12-31"),
         ],
         ["huile", "olive"],
-        # a real photo (photos/huile_olive.jpg, CC0); the drawn bottle only when it is missing
         lambda: (
             art.real_photo("huile_olive")
             or art.studio_bottle(["Huile d'olive", "extra vierge", "Cap Bon", "1 L"])
@@ -794,8 +679,6 @@ REVIEW_PRODUCTS = [
     ),
 ]
 
-# Words the external AI found in claims and proposed (pending until staff confirm them).
-# Not in the starter glossary (a known word is never proposed again).
 PENDING_TERMS = [
     {
         "term": "fasa5li",
@@ -837,12 +720,7 @@ class World:
         return self.seeder.users[key]
 
 
-# ---------- the builder ----------
-
-
 async def build_moderation(seeder) -> None:
-    """Fills the staff queues (see the module docstring). Runs after `Seeder.run`: it needs the
-    personas, the stores, the Marché, the communities and the bench."""
     w = World(seeder)
     s = w.s
     jobs_before = set(await s.scalars(select(OutboxJob.id)))
@@ -888,8 +766,6 @@ async def build_moderation(seeder) -> None:
 
 
 async def _file(w: World, spec: ModClaim) -> Claim:
-    """Files the claim as the app does (its files first; `reused`: through the real upload, which
-    looks for the same file sent by another account)."""
     seeder, s = w.seeder, w.s
     reporter = w.user(spec.reporter)
     if spec.stage == "reused":
@@ -922,8 +798,6 @@ async def _file(w: World, spec: ModClaim) -> Claim:
 
 
 async def _upload(w: World, user: User, kind: str, data: bytes) -> uuid.UUID:
-    """An evidence file through the app's own upload: ticket, bytes to storage, complete (the
-    duplicate check), then the processing the worker would do."""
     seeder = w.seeder
     svc = EvidenceService(w.s, seeder.redis, seeder.s3, seeder.s3_public, seeder.bucket)
     ticket = await svc.create_upload(user.id, kind, "image/jpeg", len(data))
@@ -964,7 +838,6 @@ async def _claims(w: World) -> None:
             await moderation.open_case(w.user("moderator"), claim.id)
     await s.flush()
 
-    # Realistic filing times (the seed's own way), then each reply window from its review.
     earlier = seeder.filed_ago
     seeder.filed_ago = w.filed_ago
     try:
@@ -1015,18 +888,13 @@ async def _proposed_tier(w: World, claim: Claim) -> str | None:
 
 
 async def _name_boxes(w: World) -> None:
-    """The name boxes the worker's claim job proposes once a claim is filed (the seed runs no
-    job): the real `name_masks.propose_for_claim` on each claim of this scene, in its own savepoint
-    as the job does, dated a few minutes after the filing. Files already published are left alone
-    by the service. Sport Zone's answer greets Karim by his first name: that line waits as a
-    suggested "name" box (source `ai`) in the evidence queue."""
     seeder, s = w.seeder, w.s
     for spec in MOD_CLAIMS:
         claim = w.claims[spec.key]
         try:
             async with s.begin_nested():
                 await name_masks.propose_for_claim(s, claim, seeder.crypto)
-        except Exception as exc:  # never stop the seed: say it
+        except Exception as exc:
             seeder.mismatches.append(f"moderation: name boxes of {spec.key} failed ({exc!r})")
             continue
         at = claim.created_at + timedelta(minutes=3)
@@ -1063,8 +931,6 @@ async def _name_boxes(w: World) -> None:
 
 
 async def _appeal_outcome(w: World) -> None:
-    """The buyer appeals the outcome moderator2 set: `moderator` decides it (never the one who
-    made the decision)."""
     claim = w.claims["rayhana_date"]
     appeal = await AppealService(w.s, w.seeder.redis, w.seeder.crypto).file(
         w.user("buyer_karim"), "claim_outcome", claim.id, APPEAL_TEXT
@@ -1077,9 +943,6 @@ async def _appeal_outcome(w: World) -> None:
 
 
 async def _sanctions(w: World) -> None:
-    """hamza.t: lookups suspended three weeks ago and lifted the next day; filing suspended
-    yesterday by moderator2 (his two claims carry a receipt another account sent before), which
-    he appeals."""
     s, redis = w.s, w.seeder.redis
     hamza = w.user("mod_hamza")
     sanctions = SanctionService(s, redis)
@@ -1142,11 +1005,6 @@ async def _sanctions(w: World) -> None:
 
 
 async def _identity_suggestions(w: World) -> None:
-    """Ines's Bijoux Lina chat ends with the page's WhatsApp number and two more pages: read in her
-    file (the local OCR at upload; where it read nothing, the lines as printed on the picture),
-    they become suggested links between Bijoux Lina and them, as at filing
-    (services/identity/evidence_links.py; never her own number, also in the chat). Dated a few
-    minutes after the claim, as the filing would."""
     seeder, s = w.seeder, w.s
     claim = w.claims["bijoux_bracelet"]
     chat_id = seeder.evidence_of[claim.id][0]
@@ -1189,10 +1047,6 @@ async def _identity_suggestions(w: World) -> None:
 
 
 async def _flagged_store(w: World) -> None:
-    """Vitrine Express (invented, verified 75 days ago) checked 28 different numbers in the last 30
-    days through the app's own lookup, with no order: the nightly scan
-    (services/buyer_reports/flags.py, run here as the job would) flags it for a moderator. Its
-    last check was on Problem buyer's number: the code of that report is in the cheat sheet."""
     seeder, s = w.seeder, w.s
     key, phone, nick, name, kind = VITRINE_OWNER
     owner = await _account(seeder, key, phone, nick, name, kind)
@@ -1204,7 +1058,7 @@ async def _flagged_store(w: World) -> None:
     limit_key = counter_key(f"lookup:phone:{owner.id}", 86_400)
     for n, number in enumerate(numbers):
         if seeder.redis is not None and n % 20 == 0:
-            await seeder.redis.delete(limit_key)  # the seed's checks never use up a day
+            await seeder.redis.delete(limit_key)
         await lookups.phone(number, user=owner, ip=None)
     if seeder.redis is not None:
         await seeder.redis.delete(limit_key)
@@ -1213,7 +1067,7 @@ async def _flagged_store(w: World) -> None:
             select(Lookup).where(Lookup.user_id == owner.id).order_by(Lookup.created_at)
         )
     )
-    for n, row in enumerate(rows):  # spread over the last 29 days, the newest two days ago
+    for n, row in enumerate(rows):
         row.created_at = ago(days=29 - n, hours=(7 * n) % 11) if n < len(rows) - 1 else ago(days=2)
     await s.flush()
     flagged = await buyer_check_flags.scan(s)
@@ -1225,7 +1079,6 @@ async def _flagged_store(w: World) -> None:
     if flag is None:
         seeder.mismatches.append(f"moderation: Vitrine Express not flagged ({flagged} flags)")
     else:
-        # the last night's scan (03:50 in Tunis)
         night = datetime.now(TUNIS).replace(hour=3, minute=50, second=0, microsecond=0)
         if night > datetime.now(TUNIS):
             night -= timedelta(days=1)
@@ -1247,16 +1100,12 @@ async def _flagged_store(w: World) -> None:
 
 
 async def _deleted_account(w: World) -> None:
-    """Rania S. (invented) asked to delete her account, with her nickname and password, as the
-    settings page does; the daily job deleted it 14 days later (`DeletionService.finish`). The
-    identity core keeps her number: signing up with it answers `409 phone_account_deleted` until a
-    moderator frees it (Salma's ticket T-2055)."""
     seeder, s = w.seeder, w.s
     key, phone, nick, name, kind = DELETED_ACCOUNT
     user = await _account(seeder, key, phone, nick, name, kind)
     await s.execute(update(User).where(User.id == user.id).values(created_at=ago(days=210)))
     asked, done = ago(days=DELETION_ASKED_DAYS), ago(days=DELETION_DONE_DAYS)
-    deletion = DeletionService(s, None, seeder.crypto, get_settings())  # no Redis: no limits
+    deletion = DeletionService(s, None, seeder.crypto, get_settings())
     with happening_at(asked):
         await deletion.request(user, nick, DEMO_PASSWORD)
     user.deletion_requested_at, user.deletion_due_at = asked, done
@@ -1275,8 +1124,6 @@ async def _deleted_account(w: World) -> None:
 
 
 async def _stores_to_verify(w: World) -> None:
-    """Two owners send a screenshot of their bio: Gadget House shows the code it was given, Bijoux
-    Lina's shows another one."""
     seeder, s = w.seeder, w.s
     ownership = OwnershipService(s, seeder.crypto)
     for key, url, handle, name, bio, same_code, hours in (
@@ -1321,12 +1168,9 @@ async def _stores_to_verify(w: World) -> None:
 
 
 async def _community(w: World) -> None:
-    """A post about a store that a member reports as an accusation (a ticket adds the second
-    report), and a comment pushing to "earn money from home" that three members report: it hides
-    itself until a moderator decides."""
     seeder, s = w.seeder, w.s
     media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
-    posts = PostService(s, None, media)  # no Redis: no posting limits while seeding
+    posts = PostService(s, None, media)
     post = await posts.create(
         w.user("buyer_karim"),
         PostInput(
@@ -1338,7 +1182,7 @@ async def _community(w: World) -> None:
         ),
     )
     w.posts["gadget_post"] = post
-    reports = ContentModerationService(s)  # no Redis: no report limits while seeding
+    reports = ContentModerationService(s)
     await reports.report(
         w.user("buyer_salma"),
         "post",
@@ -1371,7 +1215,6 @@ async def _community(w: World) -> None:
 
 
 async def _date_reports(target_type: str, target_id: uuid.UUID, when: list[datetime], s) -> None:
-    """The open member reports on a target, oldest first, get the given times."""
     ids = list(
         await s.scalars(
             select(ContentReport.id)
@@ -1390,11 +1233,6 @@ async def _date_reports(target_type: str, target_id: uuid.UUID, when: list[datet
 
 
 async def _comment_before_its_report(w: World) -> None:
-    """The comment ticket T-2041 is about (app/demo/tickets.py: a number to order elsewhere, under
-    Chic Store's first post) is written when that scene runs, while the ticket and its report are
-    dated 3 days ago: it gets a time between its post and the report, and its removal (and the two
-    notices it sent) the time of the moderator's decision. A report always follows what it
-    reports."""
     seeder, s = w.seeder, w.s
     ticket = await s.scalar(select(Ticket).where(Ticket.number == "T-2041"))
     comment = await s.get(Comment, ticket.target_id) if ticket and ticket.target_id else None
@@ -1429,10 +1267,6 @@ async def _comment_before_its_report(w: World) -> None:
 
 
 async def _order_talks(w: World) -> None:
-    """Each `ORDER_TALKS` row: the order placed through the ordering service and confirmed through
-    the store's (their events carry their past times: the order history can't be changed later),
-    then the conversation written through the conversation service, as the app does (the store's
-    message asking to be paid first is flagged, never blocked)."""
     seeder, s = w.seeder, w.s
     now = datetime.now(UTC)
     talks = ConversationService(s, None, s3_public=seeder.s3_public, bucket=seeder.bucket)
@@ -1478,7 +1312,7 @@ async def _order_talks(w: World) -> None:
             _, _, message = await talks.send(who, conv.id, text, at=now - timedelta(hours=hours))
             sent.append(message)
         last = now - timedelta(hours=spec.says[-1][1])
-        for reader in (buyer, owner):  # both sides read the last message
+        for reader in (buyer, owner):
             await talks.mark_read(reader, conv.id, at=last + timedelta(minutes=20))
         conv.created_at = first
         await s.flush()
@@ -1592,8 +1426,6 @@ def _product_name(key: str) -> str:
 
 
 async def _market(w: World) -> None:
-    """The Marché's report queue: Mode Sfax's answer asking to be paid first, a comment pushing to
-    another page, the reconditioned phone's sheet that two buyers question."""
     seeder, s = w.seeder, w.s
     reports = ContentModerationService(s)
     pay_first = await s.scalar(
@@ -1659,8 +1491,6 @@ async def _market(w: World) -> None:
 
 
 async def _products_in_review(w: World) -> None:
-    """Dar Rayhana sends a cosmetic and a food product: sensitive categories wait for a moderator
-    (the product service decides it, as in the app)."""
     seeder, s = w.seeder, w.s
     media = MediaService(s, None, seeder.s3, seeder.s3_public, seeder.bucket)
     photos = ProductPhotoService(s, media)
@@ -1702,8 +1532,6 @@ async def _products_in_review(w: World) -> None:
 
 
 async def _ratings_and_photos(w: World) -> None:
-    """Two ratings proved by a receipt photo (a moderator checks the receipt) and two reviews of
-    finished Marché orders of the bench whose photo waits for a moderator."""
     seeder, s = w.seeder, w.s
     ratings = RatingService(s, seeder.crypto)
     for who, store_url, title, amount, ref, scores, text in (
@@ -1788,9 +1616,6 @@ async def _ratings_and_photos(w: World) -> None:
 
 
 async def _jobs(w: World, before: set[uuid.UUID]) -> None:
-    """Nothing the services queued here runs in the background (demo data); two planned jobs stay:
-    one that failed five times (a lock timeout) and waits for an admin's retry, one parked (no
-    handler yet)."""
     s = w.s
     stale = delete(OutboxJob)
     if before:

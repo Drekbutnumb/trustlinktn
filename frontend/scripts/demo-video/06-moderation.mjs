@@ -1,6 +1,3 @@
-// Scene 6: moderation of the claim filed in scene 5 (demo-script steps 5 and 14, moderator scene M18).
-// Persona: moderator. The claim is found by its title in the "Revue finale" queue (a claim whose automatic checks all
-// passed but one is public as "Non vérifié" and waits there); the masking tool opens on the files that wait for a decision.
 import { runIfMain } from "./lib.mjs";
 
 import { CLAIM_TITLE } from "./05-file-claim.mjs";
@@ -31,7 +28,6 @@ export const scene = {
     await s.hold(3200);
     await s.hover(page.getByTestId("mod-claim-ai-check").first(), { hold: 2200 });
     await s.hover(page.getByTestId("mod-claim-ai-check").nth(2), { hold: 2200 });
-    // The decision: confirm the final review (the AI's fast track publishes with weight 0; only this counts).
     await s.click(page.getByTestId("decide-final_confirm"), { after: 900 });
     const dialog = page.getByTestId("mod-claim-dialog");
     await dialog.waitFor({ state: "visible", timeout: 10000 });
@@ -41,7 +37,6 @@ export const scene = {
     await s.hold(1200);
     await s.click(page.getByTestId("mod-claim-dialog-confirm"), { after: 1500 });
     await s.hold(2000);
-    // The masking tool: files that wait for a decision.
     await s.goto("/moderation/evidence", { settle: 1800 });
     await page.getByTestId("evidence-row").first().waitFor({ state: "visible", timeout: 30000 });
     await s.hold(1800);

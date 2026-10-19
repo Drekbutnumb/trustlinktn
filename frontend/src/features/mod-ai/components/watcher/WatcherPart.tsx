@@ -26,12 +26,6 @@ import { AlertDetail } from "./AlertDetail";
 import { AlertRow } from "./AlertRow";
 import { ResolveDialog } from "./ResolveDialog";
 
-/**
- * "IA › Veille": the watcher's findings (spikes, vote rings, new accounts filing together, jobs,
- * backlogs), open ones oldest first with their age. Each finding is facts and ids; the moderator
- * looks, acts where it says, then marks it handled with a written note. "Lancer maintenant" runs
- * the watcher at once (it also runs every hour).
- */
 export function WatcherPart({ round, onChanged }: { round: number; onChanged: () => void }) {
   const t = useTranslations("modAi.watcher");
   const kinds = useTranslations("modAi.watcher.kinds");

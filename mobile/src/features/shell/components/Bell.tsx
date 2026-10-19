@@ -7,11 +7,6 @@ import { useTranslations } from "@/lib/i18n";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
-/**
- * The bell of a title row (the website's shell Bell, in every app page's title row for an
- * account; home-desktop: the bell and its red number): the phone opens the full list
- * (`/notifications`) instead of the website's popover.
- */
 export function Bell({ testID = "bell" }: { testID?: string }) {
   const t = useTranslations("shell.bell");
   const theme = useTheme();

@@ -1,9 +1,3 @@
-/**
- * Small pieces the communities' screens share (the website's `home.module.css` classes and the
- * post page's `parts.tsx`, on the phone): the author's mark, the flat action button, the tag chip,
- * a picture with its full-screen view, a menu as a bottom sheet. The pills, the section labels, the
- * shared product and the haptic tick come from the kit and the brand pieces.
- */
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
@@ -19,14 +13,10 @@ import { absoluteUrl, initials, postWebUrl } from "../data";
 import { agoOf as cardAgoOf } from "../home/rules";
 import { agoOf as pageAgoOf } from "../post/rules";
 
-/** A picture's address (relative URLs are the API's). */
 export function pictureUri(url: string | null | undefined): string | null {
   return absoluteUrl(url, apiOrigin());
 }
 
-/* ---------------------------------------------------------------- times */
-
-/** A feed card's time: "il y a 12 min", "hier", then a date (website home PostCard). */
 export function useCardAgo() {
   const t = useTranslations("home.post.ago");
   const format = useFormatter();
@@ -39,7 +29,6 @@ export function useCardAgo() {
   };
 }
 
-/** The post page's time: "il y a 35 min", "il y a 3 j", then a date (website post `useAgo`). */
 export function usePageAgo() {
   const t = useTranslations("post.ago");
   const format = useFormatter();
@@ -51,12 +40,6 @@ export function usePageAgo() {
   };
 }
 
-/* ---------------------------------------------------------------- share */
-
-/**
- * "Partager": the phone's share sheet with the post's website address; where there is none (the
- * browser preview), the link is copied. Resolves "copied" when it was copied.
- */
 export async function sharePost(id: string, title: string): Promise<"shared" | "copied" | "none"> {
   const url = postWebUrl(webOrigin(), id);
   try {
@@ -70,14 +53,10 @@ export async function sharePost(id: string, title: string): Promise<"shared" | "
   }
 }
 
-/** "Copier le lien". */
 export async function copyPostLink(id: string): Promise<void> {
   await Clipboard.setStringAsync(postWebUrl(webOrigin(), id));
 }
 
-/* ---------------------------------------------------------------- the author's mark */
-
-/** A store as a rounded tile with two letters, a member as a circle with one; the reader in red. */
 export function Mark({
   name,
   store = false,
@@ -89,7 +68,6 @@ export function Mark({
   store?: boolean;
   me?: boolean;
   size?: number;
-  /** The post page's outline (seller / buyer colour). */
   ring?: keyof ThemeColors;
 }) {
   const t = useTheme();
@@ -132,9 +110,6 @@ export function Mark({
   );
 }
 
-/* ---------------------------------------------------------------- buttons */
-
-/** The website's `.flat` action (an icon and a word, no border): 44 px to tap. */
 export function FlatAction({
   icon,
   label,
@@ -181,7 +156,6 @@ export function FlatAction({
   );
 }
 
-/** How the post page's small chips after a name look (website post `Chip`): words and border. */
 const TAG_LOOK = {
   warn: { fg: "warnText", border: "warnText" },
   seller: { fg: "seller", border: "seller" },
@@ -190,16 +164,12 @@ const TAG_LOOK = {
   plain: { fg: "muted", border: "line" },
 } as const satisfies Record<string, { fg: keyof ThemeColors; border: keyof ThemeColors }>;
 
-/** The post page's small chips after a name: the kit's outlined chip in the role's colour. */
 export function Tag({ tone, label }: { tone: keyof typeof TAG_LOOK; label: string }) {
   return (
     <OutlineChip size="sm" label={label} tone={TAG_LOOK[tone].fg} border={TAG_LOOK[tone].border} />
   );
 }
 
-/* ---------------------------------------------------------------- pictures */
-
-/** A picture of a post or a reply; a tap opens it full screen. */
 export function Picture({
   url,
   masked = false,
@@ -255,7 +225,6 @@ export function Picture({
         ) : null}
       </Pressable>
       {uri ? (
-        // the picture on the whole screen: it fades in from slightly smaller (the kit's Window)
         <Window
           open={open}
           onClose={() => setOpen(false)}
@@ -292,24 +261,16 @@ export function Picture({
   );
 }
 
-/* ---------------------------------------------------------------- menus */
-
 export interface MenuItem {
   key: string;
   label: string;
   icon?: IconName;
   onPress: () => void;
-  /** A small label above the first row of a group (the website's "Actions de l'animateur"). */
   group?: string;
-  /** A row that removes something ("Oui, supprimer"). */
   danger?: boolean;
   testID?: string;
 }
 
-/**
- * The website's "…" menus, as a bottom sheet: a line of explanation, then one row per choice (a
- * group's rows under its small label).
- */
 export function MenuSheet({
   open,
   onClose,
@@ -385,10 +346,6 @@ export function MenuSheet({
   );
 }
 
-/**
- * A plain dashed note (a hidden post, a hidden answer, a deleted reply, "no longer in your feed"),
- * with its one action when there is one ("Annuler le masquage", "Annuler") and a line under it.
- */
 export function DashedNote({
   children,
   icon,

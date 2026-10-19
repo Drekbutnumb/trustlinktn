@@ -16,14 +16,6 @@ import { usePages, type ListPage } from "../../hooks";
 
 type State = keyof typeof DISPUTE_STATES;
 
-/**
- * "Litiges" (drawing store-desktop): the store's public disputes, each a public thread — the
- * story, the masked screenshots, the store's answer with its proofs and the outcome. Only masked
- * text shows here (names, numbers, addresses: a bar), the buyer is "Acheteur", the originals stay
- * private. The state chip describes the evidence (Non vérifié, Revue finale, Vérifié par un
- * modérateur); outcomes are facts, never won or lost. On top, three counts of the facts record,
- * kept by TrustLinkTN: the store can neither remove a dispute nor hide these.
- */
 export function DisputesTab({ page, owner }: { page: StorePage; owner: boolean }) {
   const t = useTranslations("store.disputes");
   const p = page as unknown as Any;
@@ -199,7 +191,6 @@ function DisputeCard({ d }: { d: Any }) {
   );
 }
 
-/** A dispute without an outcome yet: where it stands (the API's status codes). */
 function statusKey(status: string): "waiting" | "disputed" | "unanswered" | "open" {
   if (status === "awaiting_response") return "waiting";
   if (status === "disputed") return "disputed";

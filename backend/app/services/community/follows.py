@@ -1,15 +1,3 @@
-"""Following a post (COM-6): told about its new replies.
-
-- Any signed-in member follows any visible post (also their own, also one they commented on),
-  and stops any time (history kept: `removed_at`). Toggles are rate limited per hour (setting).
-- A new comment or reply on a followed post tells its followers (`community.followed_reply`,
-  payload post_id + comment_id), except the writer and anyone who already gets a more specific
-  notification for the same comment (the post's author, the parent's author, a mentioned member).
-  One unread follow notification per post and follower: more replies wait behind it, so a busy
-  post never floods the bell (read it, and the next reply tells again).
-- Following changes nothing about ranking, tiers, facts or ratings.
-"""
-
 import uuid
 from collections.abc import Iterable
 from datetime import UTC, datetime
@@ -37,8 +25,6 @@ class PostFollowService:
         self.redis = redis
 
     async def set_follow(self, user: User, post_id: uuid.UUID, follow: bool) -> bool:
-        """Follow / unfollow (idempotent); returns whether the user follows now. Following needs
-        a visible post of a community that is not archived; unfollowing always works."""
         post = await self.s.get(Post, post_id)
         if post is None or (follow and post.status != "visible"):
             raise NotFoundError("post not found", code="post_not_found")
@@ -74,7 +60,6 @@ class PostFollowService:
         return follow
 
     async def followed(self, user_id: uuid.UUID, post_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
-        """Which of these posts the user follows now."""
         ids = list(set(post_ids))
         if not ids:
             return set()
@@ -91,8 +76,6 @@ class PostFollowService:
     async def notify_followers(
         self, post: Post, comment: Comment, skip: Iterable[uuid.UUID]
     ) -> list[uuid.UUID]:
-        """Tells the followers of `post` about `comment` (no commit); who was told. `skip`: the
-        writer and everyone already notified for this comment."""
         followers = set(
             await self.s.scalars(
                 select(PostFollow.user_id).where(

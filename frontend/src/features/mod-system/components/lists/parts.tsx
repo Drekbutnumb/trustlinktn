@@ -9,11 +9,6 @@ import { cn } from "@/lib/utils";
 
 import { LIMITS, WORD_LANGS, type WordLang, type WordsDraft } from "../../data";
 
-/**
- * The name of a code in the page's locale: the row's own words when the page has the row (the
- * admin lists, fresher than the cached reference), else the reference's, else the app's own
- * words (messages `claimTypes` / `evidenceKinds` / `outcomes`); null when none.
- */
 export function useAppLabel(ns: LookupList) {
   const words = useLookupWords();
   const locale = useLocale();
@@ -21,19 +16,12 @@ export function useAppLabel(ns: LookupList) {
     wordIn(own, locale) ?? words.name(ns, code);
 }
 
-/** A row's description in the page's locale, else its English description. */
 export function useRowDescription() {
   const locale = useLocale();
   return (row: { description: string; descriptions?: Words | null }): string =>
     wordIn(row.descriptions, locale) ?? row.description;
 }
 
-/**
- * A row's words in the three languages (they live in the database; the pages show the one of
- * their locale): per language, its short name and its description (`descriptions` null: the list
- * has none, the names only). Arabic is written right to left. Every name and description is
- * needed.
- */
 export function WordsFields({
   idPrefix,
   name,
@@ -119,7 +107,6 @@ const OUTCOME_FACT_WORDS = {
   applies_to: "directions",
 } as const;
 
-/** The words of an outcome's category, who sets it and the claims it is for (the code if new). */
 export function useOutcomeFact() {
   const t = useTranslations("modSystem.lists");
   return (fact: keyof typeof OUTCOME_FACT_WORDS, code: string): string => {
@@ -128,7 +115,6 @@ export function useOutcomeFact() {
   };
 }
 
-/** A labelled field of an editor (mono uppercase label, the input, a hint under it). */
 export function Field({
   label,
   hint,
@@ -154,7 +140,6 @@ export function Field({
   );
 }
 
-/** A description box with its character count (the API's maximum). */
 export function DescriptionField({
   id,
   value,
@@ -201,7 +186,6 @@ export function DescriptionField({
   );
 }
 
-/** A code typed for a new row: lowercase letters, digits and _ (2 to 32), checked as typed. */
 export function CodeField({
   value,
   onChange,
@@ -245,7 +229,6 @@ export function CodeField({
   );
 }
 
-/** "Actif" / "Inactif" chip of a row. */
 export function ActiveChip({ active }: { active: boolean }) {
   const t = useTranslations("modSystem.lists");
   return (
@@ -260,7 +243,6 @@ export function ActiveChip({ active }: { active: boolean }) {
   );
 }
 
-/** A toggle pill (a choice among a few, several may be on). */
 export function TogglePill({
   on,
   onClick,

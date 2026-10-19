@@ -11,10 +11,6 @@ import styles from "./monitor.module.css";
 import { maskPhone } from "../../rules";
 import type { SignupStep, Transition } from "../../types";
 
-/**
- * `true` for `LOG_MS` after a step change (`state.transition.at`), while the step it announced
- * is still the current one. The timer flips it off; a new transition turns it on again.
- */
 export function useSystemLog(transition: Transition | null, step: SignupStep): boolean {
   const at = transition?.at ?? null;
   const [endedAt, setEndedAt] = useState<number | null>(null);
@@ -29,17 +25,12 @@ export function useSystemLog(transition: Transition | null, step: SignupStep): b
 
 export interface SystemLogProps {
   transitionKey: Transition["key"];
-  /** 8 digits: printed masked. */
   phone: string;
-  /** Done: the API sent a confirmation link. */
   emailSent: boolean;
-  /** Done, store account: an ownership code was created with the account. */
   storeCode: boolean;
-  /** Done, store born here: its page was created, the e-mail verifies it. */
   nativeStore?: boolean;
 }
 
-/** The three typed lines between two scenes, under a red sweep (then the scene takes over). */
 export function SystemLog({
   transitionKey,
   phone,

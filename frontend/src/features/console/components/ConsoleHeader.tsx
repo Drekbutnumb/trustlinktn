@@ -12,12 +12,10 @@ export interface ConsoleHeaderProps {
   mode: ScanMode;
   chrome: ConsoleChrome;
   scanId: string | null;
-  /** `null` before hydration (placeholder shown). */
   clock: string | null;
   onReset: () => void;
 }
 
-/** LEDs + title on the left; scan id, live clock, "Analyse" spinner or "Nouveau scan" on the right. */
 export function ConsoleHeader({ mode, chrome, scanId, clock, onReset }: ConsoleHeaderProps) {
   const t = useTranslations("console");
   return (
@@ -34,7 +32,6 @@ export function ConsoleHeader({ mode, chrome, scanId, clock, onReset }: ConsoleH
       </span>
       <span className="flex items-center gap-3 font-mono text-[11.5px] text-faint">
         {chrome.done && scanId ? <Mono className="text-muted">#{scanId}</Mono> : null}
-        {/* Named with hidden text, not aria-label: generic/time roles are name-prohibited (ARIA 1.2). */}
         <span className="tabular-nums" suppressHydrationWarning>
           <VisuallyHidden>{t("status.clock")}</VisuallyHidden>{" "}
           {clock ? <time dateTime={clock}>{clock}</time> : "--:--:--"}
@@ -49,7 +46,6 @@ export function ConsoleHeader({ mode, chrome, scanId, clock, onReset }: ConsoleH
           <Button
             variant="subtle"
             size="sm"
-            // 30px as drawn on desktop; 44px touch target on phones (< md).
             className="h-[30px] rounded-sm px-2.5 text-[12.5px] max-md:min-h-11"
             onClick={onReset}
           >

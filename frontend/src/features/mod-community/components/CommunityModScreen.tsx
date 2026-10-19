@@ -15,10 +15,6 @@ import { AnimateursPart } from "./animateurs/AnimateursPart";
 import { ContentPart } from "./content/ContentPart";
 import { ProposalsPart } from "./proposals/ProposalsPart";
 
-/**
- * Moderation › Communautés (`/moderation/community`): reported posts and comments, community
- * proposals, animateurs. The part is `?part=`, the open case `?id=` (a link opens the same case).
- */
 export function CommunityModScreen() {
   const t = useTranslations("modCommunity");
   const params = useSearchParams();

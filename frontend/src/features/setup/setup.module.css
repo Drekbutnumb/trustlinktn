@@ -1,17 +1,4 @@
-/*
- * The new-store page (docs/design/start-desktop.dc.html): the stations line, the locked hero, the
- * shop front, the locked tiles, the live copy of the store page, the open screen. Colours come
- * from src/styles/tokens.css only: the drawing's --card is --panel, --card-solid is --paper, the
- * store's tint is --tint-<code> (light) / --tint-<code>-deep, set on `.page` by the component
- * (`tintVars()` in data.ts). Radii and easing are tokens where one exists; the drawing's own sizes
- * (20 px, 26 px corners) and timings stay as drawn. The global reduced-motion switch of globals.css
- * stops every animation and transition here.
- */
-
-/* ---------- the page: the store's tint ---------- */
-
 .page {
-  /* --st: the deep tint; --stx: the tint as text (light tint on dark, deep tint on light) */
   --stx: var(--st-light);
   --tc: var(--warn-text);
   position: relative;
@@ -39,8 +26,6 @@
   position: relative;
   z-index: 1;
 }
-
-/* ---------- shared bits ---------- */
 
 .k {
   font-family: var(--font-mono);
@@ -96,7 +81,6 @@
   background: var(--panel);
 }
 
-/* the red action of the drawing (hm-go), and its quiet sibling (hm-ghost) */
 .go {
   position: relative;
   display: inline-flex;
@@ -188,8 +172,6 @@
   outline: 2px solid var(--red);
   outline-offset: 2px;
 }
-
-/* ---------- the stations line ---------- */
 
 .line {
   position: relative;
@@ -298,8 +280,6 @@
   color: var(--muted);
 }
 
-/* ---------- the locked hero (drawing "tape") ---------- */
-
 .hero {
   position: relative;
   display: grid;
@@ -385,8 +365,6 @@
   letter-spacing: 0.14em;
   color: var(--tc);
 }
-
-/* ---------- the shop front ---------- */
 
 .front {
   position: relative;
@@ -556,8 +534,6 @@
   font-weight: 700;
 }
 
-/* ---------- before verification: locked tiles and what one can already do ---------- */
-
 .two {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -642,8 +618,6 @@
   border-radius: 11px;
   background: var(--panel2);
 }
-
-/* ---------- after verification: unlocked chips, the live copy of the page ---------- */
 
 .unlocked {
   display: inline-flex;
@@ -819,8 +793,6 @@
   animation: rise-in 0.45s ease both;
 }
 
-/* ---------- open ---------- */
-
 .open {
   position: relative;
   display: grid;
@@ -912,8 +884,6 @@
   color: var(--sc);
 }
 
-/* ---------- smaller screens (the drawing's 1180 px rule) ---------- */
-
 @media (max-width: 1180px) {
   .hero,
   .open {
@@ -951,8 +921,6 @@
     display: none;
   }
 }
-
-/* ---------- motion (module-local names) ---------- */
 
 @keyframes wiggle {
   0%,

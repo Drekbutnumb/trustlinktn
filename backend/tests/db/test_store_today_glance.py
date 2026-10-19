@@ -1,7 +1,3 @@
-"""The top of "Ma boutique", tab Aujourd'hui (DSH-1): one number for what waits and the most urgent
-task, what moved since yesterday at this hour, orders today against yesterday at the same hour, the
-cash the carriers hold, seven days of orders; and the numbers on the tabs. Invented stores."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -56,9 +52,9 @@ async def test_a_quiet_store(api, w):
 
 async def test_orders_today_against_yesterday_and_the_week(session, w):
     now = datetime.now(UTC)
-    await order_at(session, w)  # placed now: today, waits for a confirmation
-    await order_at(session, w, created=now - timedelta(days=1, minutes=5))  # yesterday, earlier
-    await order_at(session, w, created=now - timedelta(days=10))  # the week before
+    await order_at(session, w)
+    await order_at(session, w, created=now - timedelta(days=1, minutes=5))
+    await order_at(session, w, created=now - timedelta(days=10))
     user = await session.get_one(User, w.shop.user_id)
     g = await GlanceService(session).glance(user, now)
     assert g.orders_today == 1
@@ -78,8 +74,8 @@ async def test_the_cash_the_carriers_hold(api, session, w):
 
 
 async def test_the_tab_counts_follow_the_queue(api, session, w):
-    await order_at(session, w)  # to confirm
-    await order_at(session, w, steps=("confirmed",))  # to ship
+    await order_at(session, w)
+    await order_at(session, w, steps=("confirmed",))
     today = (await api.get(f"{API}/me/store/today", headers=w.shop.headers)).json()
     counts = (await api.get(f"{API}/me/store/tab-counts", headers=w.shop.headers)).json()
     assert counts["today"] == sum(len(g["tasks"]) for g in today["groups"])

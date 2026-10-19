@@ -1,16 +1,11 @@
 "use client";
 
-/**
- * "Nous lisons votre page." (drawing `w.isChecking`): what the scanner does, line by line, while
- * the beam passes over the page copy on the right. Readable as text, still under reduced motion.
- */
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Tick } from "./bits";
 import { READS } from "./data";
 
-/** Handles and codes keep their own direction inside an Arabic sentence. */
 const isolate = (chunks: ReactNode) => <bdi dir="ltr">{chunks}</bdi>;
 
 export function CheckingScreen({ pageText, code }: { pageText: string; code: string }) {

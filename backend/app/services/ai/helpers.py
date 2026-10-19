@@ -1,19 +1,3 @@
-"""AI helpers for people: translation, claim helper, reply draft (store copilot), post
-caption, and the moderator's claim brief. Plus the small text utilities the assistant
-shares (language, normalization, label words, phone masking, data files).
-
-Every helper works without an external provider: internal models (a2) and rules give a
-complete, useful answer; an external provider (provider.py) makes it better when one is
-configured. `engine` in each result says which one answered (internal|external|rules).
-
-Rules kept here:
-- The AI only sees what the current user may see (ClaimsService.detail decides).
-- External providers never receive phone numbers: they are masked before sending.
-- Outputs with label words ("scammer", "nassab"...) are refused and replaced by the rules
-  answer; citations are checked against the ids actually given.
-- The AI suggests and explains; it never decides, dismisses or judges anyone.
-"""
-
 import json
 import logging
 import re
@@ -48,7 +32,6 @@ logger = logging.getLogger(__name__)
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 LANGUAGES = ("ar", "fr", "en")
-# How to ask the external model to write (keys: answer languages + Arabizi Derja).
 LANGUAGE_NAMES = {
     "ar": "Arabic (simple Modern Standard Arabic)",
     "fr": "French",
@@ -69,12 +52,8 @@ class StoreRequiredError(ForbiddenError):
     code = "verified_store_required"
 
 
-# =============================================================================== utilities
-
-
 @lru_cache
 def load_data(name: str) -> dict[str, Any]:
-    """A JSON file of app/services/ai/data (loaded once per process)."""
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
 
@@ -103,8 +82,6 @@ _DERJA_WORDS = frozenset(
 
 
 def detect_language(text: str) -> str:
-    """ar | derja (Arabizi) | fr | en. Cheap heuristics, good enough to pick the answer
-    language; the original text is always kept."""
     letters = len(_LETTER.findall(text))
     if letters and len(_ARABIC.findall(text)) / letters > 0.3:
         return "ar"
@@ -117,16 +94,12 @@ def detect_language(text: str) -> str:
 
 
 def answer_language(detected: str, user: User | None, fallback: str = "fr") -> str:
-    """ar | fr | en for fixed texts: the message's language; Arabizi Derja -> the
-    user's language setting (Tunisians read it), else French."""
     if detected in LANGUAGES:
         return detected
     return user.language if user is not None and user.language in LANGUAGES else fallback
 
 
 def normalize(text: str) -> str:
-    """Matching form (Derja/Arabizi/French/Arabic): the internal models' normalizer when
-    available (a2), else the community filter's, else lowercase."""
     try:
         from app.services.ai.internal import normalize_derja
 
@@ -141,7 +114,6 @@ def normalize(text: str) -> str:
 
 
 async def label_words_in(session: AsyncSession, text: str) -> list[str]:
-    """Label words (setting `label_words`) used in the text, as written."""
     if not text:
         return []
     try:
@@ -155,8 +127,6 @@ async def label_words_in(session: AsyncSession, text: str) -> list[str]:
 
 
 def phone_spans(text: str) -> list[tuple[int, int]]:
-    """Spans of the phone numbers written in the text. Dates, times, amounts with their
-    currency and ids are blanked first (numbers.py): "2026-09-28" is not a phone number."""
     shielded = numbers.blanked(text)
     try:
         from app.services.community.filters import find_phone_numbers
@@ -167,7 +137,6 @@ def phone_spans(text: str) -> list[tuple[int, int]]:
 
 
 def mask_phones(text: str | None, mask: str = "[phone]") -> str:
-    """Phone numbers replaced by a mask (external providers never receive them)."""
     text = text or ""
     for start, end in sorted(phone_spans(text), reverse=True):
         text = text[:start] + mask + text[end:]
@@ -177,7 +146,6 @@ def mask_phones(text: str | None, mask: str = "[phone]") -> str:
 async def check_rate(
     session: AsyncSession, redis: Redis, key: str, setting: str, window: int = 3600
 ) -> None:
-    """Per user / IP rate limit (429 rate_limited), limit from a setting."""
     await hit(redis, f"ai:{key}", int(await get_setting(session, setting)), window)
 
 
@@ -198,7 +166,6 @@ def _fields_text(fields: dict | None) -> str:
 
 
 def _software(ev: Evidence) -> str | None:
-    """EXIF "Software" of an image (evidence processing keeps it under exif.exif)."""
     meta = ev.exif if isinstance(ev.exif, dict) else {}
     tags = meta.get("exif") if isinstance(meta.get("exif"), dict) else {}
     value = str(tags.get("Software") or "").strip()
@@ -208,7 +175,6 @@ def _software(ev: Evidence) -> str | None:
 def _evidence_line(
     ev: Evidence, kinds: dict[str, str], chars: int, where: str, with_text: bool = True
 ) -> str:
-    """One evidence description for a prompt: id + kind + (masked) OCR text as data."""
     parts = [f"[evidence:{ev.id}] kind: {ev.kind_code} ({kinds.get(ev.kind_code, '')}); {where}"]
     if ev.duplicate_of_id:
         parts.append("note: the same file was also uploaded by another account")
@@ -229,8 +195,6 @@ _CITE = re.compile(r"\[(evidence|entry):([0-9a-fA-F-]{36})\]")
 
 
 def _strip_unknown_citations(text: str, allowed: set[str]) -> tuple[str, list[str]]:
-    """Removes [evidence:<id>] / [entry:<id>] citations of ids that weren't given;
-    returns the text and the kept ids (in order, once)."""
     kept: list[str] = []
 
     def keep(m: re.Match) -> str:
@@ -244,29 +208,22 @@ def _strip_unknown_citations(text: str, allowed: set[str]) -> tuple[str, list[st
     return _CITE.sub(keep, text), kept
 
 
-# ============================================================================= translate
-
-
 @dataclass
 class Translation:
-    translated: str | None  # None = no provider available
+    translated: str | None
     target: str
     source_language: str | None
-    engine: str  # external | none
+    engine: str
     cached: bool = False
-    reason: str | None = None  # "unavailable" when translated is None
-    note: str | None = None  # "simple_reading": the internal engine's plain reading, no translation
-    terms: list[tuple[str, str]] = field(default_factory=list)  # (word, meaning) the reading kept
+    reason: str | None = None
+    note: str | None = None
+    terms: list[tuple[str, str]] = field(default_factory=list)
 
 
 SIMPLE_READING = "simple_reading"
 
 
 async def simple_reading(session: AsyncSession, text: str, target: str) -> Translation | None:
-    """Without an AI provider (F7): the Derja / Arabizi normaliser's plain reading of a message in
-    Arabic script or Arabizi (spellings unified, glossary words in their canonical form) with what
-    the glossary says the words mean. Not a translation: `note` says so. A French or English text
-    has nothing for a word list to read: None."""
     detected = detect_language(text)
     if detected not in ("ar", "derja"):
         return None
@@ -288,9 +245,6 @@ async def simple_reading(session: AsyncSession, text: str, target: str) -> Trans
 
 
 async def translate(session: AsyncSession, redis: Redis, text: str, target: str) -> Translation:
-    """Translation by an external provider (cached). Phone numbers are masked. Without a
-    provider: the internal engine's simple reading of a Derja / Arabizi text (`engine "internal"`,
-    `note "simple_reading"`), else translated None, reason "unavailable" (never an error)."""
     target = target if target in LANGUAGES else "en"
     names = {"ar": "Arabic", "fr": "French", "en": "English"}
     result = await prompts.ask(
@@ -319,34 +273,28 @@ async def translate(session: AsyncSession, redis: Redis, text: str, target: str)
     )
 
 
-# ========================================================================== claim helper
-
-
 @dataclass
 class TypeSuggestion:
     code: str
     description: str
-    confidence: float | None  # internal model probability; None when from the external AI
-    explanation: list[str]  # words that pointed to this type
-    source: str  # internal | external
+    confidence: float | None
+    explanation: list[str]
+    source: str
 
 
 @dataclass
 class ClaimDraft:
     title: str
     text: str
-    timeline: list[dict[str, Any]]  # [{"at": "2026-09-01" | None, "event": "..."}]
+    timeline: list[dict[str, Any]]
     type_suggestion: TypeSuggestion | None
-    required_evidence: list[list[str]]  # groups: one kind from every group
-    label_words_found: list[str]  # in the story: describe what happened instead
+    required_evidence: list[list[str]]
+    label_words_found: list[str]
 
 
 @dataclass(frozen=True)
 class MissingFact:
-    """What the claim still lacks, for the window: the form field it goes to and a code (the fact
-    asked about, or a rule such as photo_required): never free text, the page words it (CLM-4)."""
-
-    field: str  # story | incident_date | amount | platform | carrier | evidence
+    field: str
     code: str
 
 
@@ -354,15 +302,12 @@ class MissingFact:
 class ClaimHelp:
     questions: list[str]
     draft: ClaimDraft
-    engine: str  # external | internal | rules
+    engine: str
     missing: list[MissingFact] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class ClaimKnown:
-    """What the claim window already holds (all optional): the helper only reports what is
-    really missing. evidence_kinds / photos: None = the window did not say (no evidence checks)."""
-
     type_code: str | None = None
     incident_date: date | None = None
     amount: Decimal | None = None
@@ -374,21 +319,15 @@ class ClaimKnown:
 
 _DMY = re.compile(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b")
 _ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
-# Where a sentence may end: . ! ? ؟ … (one or more) before a space or the end, or a line break.
-# A dot with no space after it is inside a handle ("electro.bizerte.demo"), a link, an e-mail, a
-# number ("12.5", "05.10.2026"): never an end.
-_SENTENCE_END = re.compile(r"[.!?؟…]+(?=\s|$)|\n")  # the Arabic question mark too
-# Words whose dot is not a sentence end ("M. Ali", "réf. 123", "Av. Habib Bourguiba").
+_SENTENCE_END = re.compile(r"[.!?؟…]+(?=\s|$)|\n")
 _ABBREVIATIONS = frozenset(
     {"m", "mm", "mme", "mlle", "mr", "dr", "pr", "st", "ste", "av", "bd", "réf", "ref", "tél"}
     | {"tel", "no", "n°", "num", "ex", "cf", "env", "approx"}
 )
-# Clauses of a sentence (for a title when the sentence has a label word).
-_CLAUSE_END = re.compile(r"[,;:،؛]\s+")  # the Arabic comma and semicolon too
+_CLAUSE_END = re.compile(r"[,;:،؛]\s+")
 
 
 def _abbreviation_before(text: str, dot: int) -> bool:
-    """The dot at `dot` closes an abbreviation or an initial ("M.", "A.")."""
     word = re.search(r"[\w°]+$", text[:dot])
     if not word:
         return False
@@ -397,9 +336,6 @@ def _abbreviation_before(text: str, dot: int) -> bool:
 
 
 def sentences(text: str) -> list[str]:
-    """The sentences of a story, each on one line with its end mark. A sentence ends at a
-    line break or at . ! ? followed by a space or the end, never at a dot inside a handle, a
-    link, an e-mail, a number or after an abbreviation."""
     out, start = [], 0
     for m in _SENTENCE_END.finditer(text):
         if m.group() == "." and _abbreviation_before(text, m.start()):
@@ -426,7 +362,6 @@ def _date_in(sentence: str, today: date) -> str | None:
 
 
 def rules_timeline(story: str, today: date | None = None) -> list[dict[str, Any]]:
-    """Sentences of the story that carry a date, as dated events (oldest first)."""
     today = today or tunis_today()
     events = []
     for event in sentences(story):
@@ -437,7 +372,6 @@ def rules_timeline(story: str, today: date | None = None) -> list[dict[str, Any]
 
 
 def rules_questions(story: str, type_code: str | None, direction: str, lang: str) -> list[str]:
-    """Questions about the facts a claim of this type usually needs and the story lacks."""
     data = load_data("help_claim_questions.json")
     wanted = data["by_type"].get(type_code or "") or data["by_direction"].get(direction, [])
     lowered = story.lower()
@@ -462,9 +396,6 @@ def rules_missing(
     min_photos: int = 1,
     today: date | None = None,
 ) -> list[MissingFact]:
-    """The facts a claim of this type usually needs that neither the story nor the fields already
-    given have, each with the field it goes to (data: help_claim_questions.json, "fields"). Works
-    without any AI. Evidence facts are judged on the files only when the window sent their kinds."""
     data = load_data("help_claim_questions.json")
     wanted = data["by_type"].get(type_code or "") or data["by_direction"].get(direction, [])
     lowered = story.lower()
@@ -500,9 +431,6 @@ def rules_missing(
 
 
 def _rules_title(story: str, suggestion: TypeSuggestion | None, avoid: list[str]) -> str:
-    """The story's first factual sentence (no label word); in a sentence that has one, its
-    first clause without any (three words at least: "Page X na9ab, khallast 35 dt..." gives
-    "Khallast 35 dt..."); else the type. Sentences never end inside a handle or a link."""
     avoid = [w.casefold() for w in avoid if w.strip()]
 
     def factual(part: str) -> bool:
@@ -537,10 +465,6 @@ async def claim_helper(
     target_hint: str | None = None,
     known: ClaimKnown | None = None,
 ) -> ClaimHelp:
-    """Turns a free story into a claim draft: title, factual text, storyline, questions
-    about missing facts, type suggestion + the evidence that type needs, label words, and
-    `missing` (per form field, as codes) judged against what the window already holds (`known`).
-    Nothing is filed: the user edits and submits the claim form."""
     await check_rate(session, redis, f"helpers:{user.id}", "ai_helpers_per_hour")
     story = story.strip()
     detected = detect_language(story)
@@ -581,7 +505,6 @@ async def claim_helper(
         types=type_list or "(none)",
         type_hint=f"{suggestion.code} ({suggestion.confidence})" if suggestion else "none",
         story=prompts.data_block("story", mask_phones(story)),
-        # the user's words: a data block in the user message (prompt v2), never the system
         target_hint=prompts.data_block("target_hint", _clip(hint, 120)) if hint else "",
     )
     data = result.data if result is not None and isinstance(result.data, dict) else None
@@ -605,11 +528,6 @@ async def claim_helper(
             timeline = ext_timeline[:30]
         engine = "external"
 
-    # The form's type (task claim_type_prefill, low risk, router.py): the local model's
-    # suggestion is used at once. Without one, the external AI's type from the draft
-    # call above (no extra call) is used and becomes a silver training label. No teacher
-    # re-check when the local model answered: the teacher saw the local hint (type_hint),
-    # so comparing would be biased.
     ext_type = data.get("type_code") if data is not None else None
     teacher_answer = (
         router.TeacherResult.from_provider(
@@ -631,8 +549,6 @@ async def claim_helper(
         code = str(routed.label)
         suggestion = TypeSuggestion(code, types[code].description, None, [], "external")
 
-    # What is missing per field (rules, so it works with the AI off): the type the person picked
-    # decides the facts and the evidence asked for; else the type the helper suggested.
     known = known or ClaimKnown()
     wanted_type = known.type_code if known.type_code in types else None
     if wanted_type is None and suggestion is not None:
@@ -662,7 +578,6 @@ async def claim_helper(
 
 
 def _valid_iso(value: Any) -> str | None:
-    """An ISO date ("2026-09-12") or date-time from the model, else None."""
     if not isinstance(value, str) or not value.strip():
         return None
     value = value.strip()
@@ -674,20 +589,17 @@ def _valid_iso(value: Any) -> str | None:
         return None
 
 
-# ============================================================================ reply draft
-
-
 @dataclass
 class ReplyDraft:
     claim_id: uuid.UUID
-    role: str  # claimant | respondent
-    entry_type: str | None  # what the user can post now (response / rebuttal / correction)
+    role: str
+    entry_type: str | None
     can_post: bool
     draft: str
-    cited_evidence_ids: list[uuid.UUID]  # cited in the draft (thread files or new files)
-    attach_evidence_ids: list[uuid.UUID]  # the user's new files to attach when posting
+    cited_evidence_ids: list[uuid.UUID]
+    attach_evidence_ids: list[uuid.UUID]
     missing: list[str]
-    engine: str  # external | rules
+    engine: str
 
 
 _REPLY_TEMPLATES = {
@@ -740,7 +652,6 @@ _EVIDENCE_LINE = {
     "fr": "- {kind} [evidence:{id}] : [ce qu'elle montre]",
     "ar": "- {kind} [evidence:{id}]: [ما يُظهره]",
 }
-# Evidence that usually answers a claim, per side (codes of evidence_kinds).
 _REPLY_EVIDENCE = {
     "respondent": ["chat_screenshot", "tracking_screenshot", "delivery_slip", "packing_video"],
     "claimant": ["chat_screenshot", "payment_receipt", "unboxing_video", "item_photo"],
@@ -755,9 +666,6 @@ async def draft_reply(
     evidence_ids: list[uuid.UUID] | None = None,
     notes: str | None = None,
 ) -> ReplyDraft:
-    """A calm, factual reply draft for a party of the claim, citing evidence ids (the
-    thread's and the user's own new files). Never admits or denies on the user's behalf:
-    positions are left as [placeholders]. Nothing is posted."""
     await check_rate(session, redis, f"helpers:{user.id}", "ai_helpers_per_hour")
     detail = await ClaimsService(session, redis, get_crypto()).detail(user, claim_id)
     role = detail.viewer_role
@@ -788,7 +696,6 @@ async def draft_reply(
     thread_evidence = [ev for e in detail.entries for ev in detail.evidence.get(e.id, [])]
     allowed = {str(e.id) for e in [*own, *thread_evidence]}
 
-    # ---- rules draft (also the fallback)
     lines = [
         _EVIDENCE_LINE[lang].format(kind=kinds.get(e.kind_code, e.kind_code), id=e.id) for e in own
     ]
@@ -811,7 +718,6 @@ async def draft_reply(
         "rules",
     )
 
-    # ---- external draft
     claim_text = (
         f"type: {claim.claim_type_code or 'not classified'}; status: {claim.status};"
         f" incident date: {claim.incident_date.isoformat()};"
@@ -862,14 +768,11 @@ async def draft_reply(
     return draft
 
 
-# ============================================================================ post caption
-
-
 @dataclass
 class Caption:
     caption: str
     hashtags: list[str]
-    engine: str  # external | rules
+    engine: str
 
 
 _HASHTAG = re.compile(r"[^\w]", re.UNICODE)
@@ -892,7 +795,6 @@ async def post_caption(
     notes: str | None = None,
     language: str | None = None,
 ) -> Caption:
-    """Caption for a store post (verified stores). No phone numbers, no label words."""
     if not await has_verified_store(session, user):
         raise StoreRequiredError("only verified stores can use the post caption helper")
     await check_rate(session, redis, f"helpers:{user.id}", "ai_helpers_per_hour")
@@ -918,13 +820,10 @@ async def post_caption(
     return caption
 
 
-# ================================================================ moderator claim brief
-
-
 @dataclass
 class BriefPoint:
     text: str
-    cites: list[str]  # "entry:<id>" | "evidence:<id>"
+    cites: list[str]
 
 
 @dataclass
@@ -941,18 +840,16 @@ class ClaimBrief:
     points: list[BriefPoint]
     evidence_notes: list[EvidenceNote]
     missing: list[str]
-    engine: str  # external | rules
+    engine: str
 
 
 async def summarize_claim(
     session: AsyncSession, redis: Redis, user: User, claim_id: uuid.UUID
 ) -> ClaimBrief:
-    """Neutral case brief for a moderator: summary, cited key facts, what each evidence
-    shows / doesn't show, what is missing. Never a verdict. Staff only, not a party."""
     if not is_staff(user):
         raise StaffOnlyError("moderators only")
     detail = await ClaimsService(session, redis, get_crypto()).detail(user, claim_id)
-    if detail.viewer_role != "staff":  # a moderator who is a party of this claim
+    if detail.viewer_role != "staff":
         raise ForbiddenError(
             "you are a party of this claim: another moderator handles it",
             code="conflict_of_interest",
@@ -1005,7 +902,6 @@ async def summarize_claim(
         claim=claim_text,
         entries=entries_text or "(none)",
         evidence=evidence_text or "(none)",
-        # evidence-derived strings (amounts as written, words): data, never instructions
         checks=prompts.data_block(
             "checks", mask_phones(json.dumps(checks, ensure_ascii=False, default=str)[:3000])
         )
@@ -1088,7 +984,6 @@ def _rules_brief(claim, entries, evidence_by_entry, kinds, ctype) -> ClaimBrief:
 
 
 async def _checked_brief(session, claim_id, data, entries, evidence) -> ClaimBrief | None:
-    """The external brief, kept only with valid citations and no label words."""
     allowed = {f"entry:{e.id}" for e in entries} | {f"evidence:{ev.id}" for ev in evidence}
     evidence_ids = {str(ev.id) for ev in evidence}
     summary = str(data.get("summary") or "").strip()
@@ -1099,7 +994,7 @@ async def _checked_brief(session, claim_id, data, entries, evidence) -> ClaimBri
         text = str(p.get("text") or "").strip()
         cites = [str(c).strip().lower().strip("[]") for c in p.get("cites") or [] if str(c).strip()]
         cites = [c for c in cites if c in allowed]
-        if text and cites and not await label_words_in(session, text):  # uncited = dropped
+        if text and cites and not await label_words_in(session, text):
             points.append(BriefPoint(_clip(text, 500), cites))
     notes = []
     for n in data.get("evidence_notes") or []:

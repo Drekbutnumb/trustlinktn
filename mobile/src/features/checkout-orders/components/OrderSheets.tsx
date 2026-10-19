@@ -1,8 +1,3 @@
-/**
- * The one-order page's forms as bottom sheets (the website shows them inline or as `<select>`s):
- * a reason to choose (decline, came back, cancel), "Je ne serai pas là", another day for the store,
- * the tracking number fixed, "Noter la boutique".
- */
 import { Image } from "expo-image";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -20,9 +15,6 @@ import { RadioRow } from "./parts";
 
 const DAY_CHIP = { weekday: "short", day: "2-digit", month: "2-digit" } as const;
 
-/* ---------------------------------------------------------------- a reason */
-
-/** Pick a reason, then do it (the website's `<select>` beside its button). */
 export function ReasonSheet<T extends string>({
   open,
   onClose,
@@ -72,9 +64,6 @@ export function ReasonSheet<T extends string>({
   );
 }
 
-/* ---------------------------------------------------------------- "Je ne serai pas là" */
-
-/** The buyer proposes another day; it goes to the store as a message of the order. */
 export function AnotherDaySheet({
   open,
   onClose,
@@ -161,9 +150,6 @@ export function AnotherDaySheet({
   );
 }
 
-/* ---------------------------------------------------------------- the store's other day */
-
-/** The store answers a proposed day with another one (the buyer is told the new expected day). */
 export function OtherDaySheet({
   open,
   onClose,
@@ -212,9 +198,6 @@ export function OtherDaySheet({
   );
 }
 
-/* ---------------------------------------------------------------- the tracking number */
-
-/** "Corriger le numéro": the store fixes a mistyped tracking number (the history keeps both). */
 export function TrackingFixSheet({
   open,
   onClose,
@@ -266,15 +249,11 @@ export function TrackingFixSheet({
   );
 }
 
-/* ---------------------------------------------------------------- "Noter la boutique" */
-
 interface Photo {
   id: string;
   uri: string;
 }
 
-/** Stars, "comme annoncé", a few words, up to 3 photos (shown once a moderator checked them).
- * One review per order. Photos from the camera or the gallery. */
 export function ReviewSheet({
   open,
   onClose,

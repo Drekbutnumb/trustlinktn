@@ -15,12 +15,6 @@ import { SHORTCUTS, type Eye } from "../web/data";
 type Switches = { show_finished_orders?: boolean; show_governorate?: boolean };
 const SWITCHES = ["show_finished_orders", "show_governorate"] as const;
 
-/**
- * Her side of the profile (drawing profile-desktop), under her record on the phone: "Qui voit quoi"
- * with her two switches, "Qui a regardé" (every store that saw her record, her phone or her
- * address, and why: the whole list, a page at a time), and her shortcuts with the guide "Premiers
- * pas" ("Guide de démarrage", as on the website's profile).
- */
 export function OwnerSide({
   eye,
   mine,
@@ -34,10 +28,8 @@ export function OwnerSide({
   mine: MyProfile | null;
   onSaved: (m: MyProfile) => void;
   views: RecordView[];
-  /** More of "Qui a regardé" to read (`next_cursor`). */
   viewsMore?: boolean;
   onMoreViews?: () => Promise<void>;
-  /** The tint as text. */
   stx: keyof ThemeColors;
 }) {
   const t = useTranslations("profile.side");
@@ -259,7 +251,6 @@ export function OwnerSide({
             </View>
           ))}
           <Divider inset={44} />
-          {/* the guide "Premiers pas" (the home's old tour, "relancer depuis le profil") */}
           <ListRow
             testID="profile-guide"
             icon="flag"
@@ -273,10 +264,6 @@ export function OwnerSide({
   );
 }
 
-/**
- * A store's side inside a confirmed order with her: that order, and "Un problème avec cette
- * commande ?". Their two actions sit in the screen's footer (`StoreOrderActions`).
- */
 export function StoreOrderSide({ reference }: { reference: string }) {
   const t = useTranslations("profile.side");
   return (

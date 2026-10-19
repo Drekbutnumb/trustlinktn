@@ -1,9 +1,3 @@
-/**
- * "Paramètres" on the phone (website: SettingsScreen; drawing settings-desktop): the account card,
- * a search that looks in every section, and the numbered list of sections (the website's list on
- * the left) with what is left to do, the lock and the open tickets. One section opens as its own
- * screen (`/settings/<key>`). Everything saves by itself.
- */
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -47,7 +41,6 @@ function Home() {
   );
 }
 
-/** "réglages d'un acheteur" as the screen's subtitle: its first letter in capitals. */
 function capitalized(words: string): string {
   return words ? words.charAt(0).toLocaleUpperCase() + words.slice(1) : words;
 }
@@ -62,7 +55,6 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
   const sections = useMemo(() => sectionsFor(audience), [audience]);
   const settings = useLoad(getSettings);
   const tickets = useLoad(myTickets);
-  // "1 en cours" next to "Restrictions et recours" while a restriction is in force
   const sanctions = useLoad(mySanctions);
   const th = useTranslations("settings.hints2");
   const [q, setQ] = useState("");

@@ -26,15 +26,8 @@ export interface RailProps {
   account: AccountInfo | null;
 }
 
-/** Hidden below 900px: the rail keeps its icons only (drawing `.hm-label`); the words stay for
- * screen readers, so every link and button keeps its name. */
 const LABEL = "max-[900px]:sr-only";
 
-/**
- * The left menu of every app page (docs/design/home-desktop.dc.html `.hm-rail`): the logo, the
- * menu of this audience with its badges, the claim button (buyer "Réclamation", store
- * "Signaler") or the two ways in for a guest, then the account button at the bottom.
- */
 export function Rail({ audience, counters, account }: RailProps) {
   const t = useTranslations("shell");
   const pathname = usePathname();
@@ -107,7 +100,6 @@ export function Rail({ audience, counters, account }: RailProps) {
 
 type ShellT = ReturnType<typeof useTranslations<"shell">>;
 
-/** The badge's words for screen readers ("1 réponse attendue"). */
 function badgeText(
   t: ShellT,
   item: MenuItem,
@@ -116,7 +108,6 @@ function badgeText(
 ): string {
   const count = badgeCount(item, counters);
   if (!count || !item.badge) return "";
-  // A store that is not verified yet has one to-do: the verification itself.
   if (item.badge === "store_to_do" && storeToVerify) return t("badges.store_to_verify");
   return t(`badges.${item.badge}`, { count });
 }
@@ -164,7 +155,6 @@ function RailItem({ item, href, current, count, badgeText, label }: RailItemProp
   );
 }
 
-/** No account: the rail offers the two ways in, nothing else (dispute-desktop, guest). */
 function GuestDoors() {
   const t = useTranslations("shell.guest");
   return (

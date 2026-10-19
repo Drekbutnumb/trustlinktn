@@ -1,11 +1,3 @@
-"""Shapes of the public store page (build map section 8a, SPG-1…6), fixed before the services:
-`store_page.py` (routes) and `app/services/store_page/*` build them.
-
-Wording: facts only, never labels. The facts record is kept by TrustLinkTN: nothing here is written
-by the store, and no field carries the trust score. A lookup's lists carry labels in the three
-languages of the app (`Labels`): the web app shows its locale's.
-"""
-
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -17,8 +9,6 @@ from app.api.v1.community_schemas import CommunityRefOut, PostCardOut
 from app.api.v1.market_card_schemas import MarketCardOut
 from app.api.v1.my_store_schemas import Labels, ShopHours
 from app.api.v1.review_schemas import ReviewCountsOut, ReviewShapeOut
-
-# ---------- the page ----------
 
 
 class CodeNameOut(BaseModel):
@@ -37,7 +27,7 @@ class PictureOut(BaseModel):
 class PageAccountOut(BaseModel):
     """A page elsewhere the owner proved they control (the confirmed accounts)."""
 
-    platform: str  # instagram | facebook | tiktok | tayara
+    platform: str
     handle: str | None
     url: str
 
@@ -85,7 +75,7 @@ class FaqLineOut(BaseModel):
 
 
 class DeliveryZoneOut(BaseModel):
-    code: str  # governorates code
+    code: str
     fee: Decimal | None
     delay_days: int | None
 
@@ -100,18 +90,15 @@ class PageDeliveryOut(BaseModel):
 
 
 class PageCountsOut(BaseModel):
-    followers: int  # the number only: followers' names are never listed
-    products: int  # on the Marché now (none once the store is closed)
-    posts: int  # visible posts of the store
-    reviews: int  # published reviews of verified purchases
-    disputes: int  # public disputes (masked): section 2's listed disputes
-
-
-# ---------- the facts record (SPG-2) ----------
+    followers: int
+    products: int
+    posts: int
+    reviews: int
+    disputes: int
 
 
 class OrdersMonthOut(BaseModel):
-    month: str  # YYYY-MM (Tunis)
+    month: str
     n: int
 
 
@@ -119,7 +106,7 @@ class PageRecordOrdersOut(BaseModel):
     """Finished orders: delivered, and the buyer said she received it (or the timer counted it)."""
 
     finished_total: int
-    by_month: list[OrdersMonthOut]  # the last 12 months, oldest first, zeros included
+    by_month: list[OrdersMonthOut]
 
 
 class PageAsPicturedOut(BaseModel):
@@ -141,35 +128,33 @@ class AsDescribedOut(BaseModel):
 
 
 class RecordRatingsOut(BaseModel):
-    # of published ratings, one decimal: the stars of a review, the four criteria's mean of an
-    # older rating (1-5)
     average: float | None
     count: int
-    spread: dict[str, int]  # "1".."5": how many ratings round to each mark
+    spread: dict[str, int]
     as_described: AsDescribedOut
 
 
 class RecordDisputesOut(BaseModel):
-    public: int  # public disputes about the store
-    answered: int  # the store replied in the thread
-    resolved: int  # settled by both sides
+    public: int
+    answered: int
+    resolved: int
 
 
 class FactsRecordOut(BaseModel):
     """The store's facts record, kept by TrustLinkTN: the store can neither edit nor hide it.
     Built from facts (orders, answers, ratings, disputes), never from the trust score."""
 
-    record_number: str  # TL-XXXXXX, stable
-    evidence_state: str  # the public tier code (GET /reference): describes the evidence only
+    record_number: str
+    evidence_state: str
     orders: PageRecordOrdersOut
     as_pictured: PageAsPicturedOut
-    reply_hours: float | None  # median reply time in hours; null under the minimum of answers
+    reply_hours: float | None
     ratings: RecordRatingsOut
     last_active_at: datetime | None
-    delivery_days_median: float | None  # days from the order taken to the parcel received
-    photos_elsewhere: int  # its photos that another store had registered as its original
+    delivery_days_median: float | None
+    photos_elsewhere: int
     disputes: RecordDisputesOut
-    since: datetime | None  # first verification
+    since: datetime | None
 
 
 class ReplyDayOut(BaseModel):
@@ -184,21 +169,15 @@ class ReplyDayOut(BaseModel):
     answers: int = Field(description="how many answers the median is over")
 
 
-# ---------- the showcase ----------
-
-
 class ShowcaseOut(BaseModel):
     """The Vitrine. `blocks`: the blocks shown, in order (the store's choice, else the default
     order); the products of every block are given, so the page can show or hide them."""
 
     blocks: list[str]
-    pinned: list[MarketCardOut]  # "À la une", in the store's order
-    new: list[MarketCardOut]  # newest first
-    most_ordered: list[MarketCardOut]  # by the number of orders the store took
+    pinned: list[MarketCardOut]
+    new: list[MarketCardOut]
+    most_ordered: list[MarketCardOut]
     latest_posts: list[PostCardOut]
-
-
-# ---------- the reader: "Vous et cette boutique" (SPG-4) ----------
 
 
 class PageMyOrderOut(BaseModel):
@@ -211,14 +190,14 @@ class PageMyOrderOut(BaseModel):
 
 class MyOrdersOut(BaseModel):
     count: int
-    items: list[PageMyOrderOut]  # the latest ones
+    items: list[PageMyOrderOut]
 
 
 class MyDisputeOut(BaseModel):
-    id: uuid.UUID  # the reader's own claim (GET /claims/{id})
+    id: uuid.UUID
     title: str
-    state: str  # the claim's status
-    case_number: str | None  # once it is a public dispute: its page
+    state: str
+    case_number: str | None
     created_at: datetime
 
 
@@ -240,22 +219,16 @@ class PageViewerOut(BaseModel):
     follows: bool
     notify_products: bool
     is_owner: bool
-    you_and_store: YouAndStoreOut | None  # signed in and not the owner
-    # true: the owner looks at her store while it is still in preparation (nobody else can: no
-    # follow, no order, nothing recorded)
+    you_and_store: YouAndStoreOut | None
     preview: bool = False
 
 
 class PublicStorePageOut(BaseModel):
     profile_id: uuid.UUID
-    # null only in the owner's own answer to PATCH /me/store/page before the store opened
     slug: str | None
     name: str
-    handle: str | None  # the store's own account name (a store born here: its short name)
+    handle: str | None
     platform: str
-    # open | paused (a public page, its products stay on the Marché: no new orders) | closed (the
-    # page stays with its facts, reviews and disputes: no shop, no products) | in_preparation (only
-    # in the owner's own answer to PATCH /me/store/page: that store has no page)
     status: Literal["open", "paused", "in_preparation", "closed"]
     tagline: str | None
     description: str | None
@@ -271,9 +244,6 @@ class PublicStorePageOut(BaseModel):
     returns: ReturnsOut | None
     faq: list[FaqLineOut]
     delivery: PageDeliveryOut
-    # The store's SMS-confirmed business number ("+216 22 123 456"), only when the owner switched
-    # "show the number without a click" on (null otherwise: the number then shows on a click, in
-    # the store's lookup). Never the owner's own phone.
     business_phone: str | None
     has_business_phone: bool = Field(
         default=False,
@@ -284,28 +254,21 @@ class PublicStorePageOut(BaseModel):
     facts: FactsRecordOut
     showcase: ShowcaseOut
     viewer: PageViewerOut
-    # "Quand elle répond": the reply time day by day, Monday first; null under the minimum of
-    # answers (the same rule as `facts.reply_hours`). A fact of the store's answers, never a mark.
     reply_week: list[ReplyDayOut] | None = None
 
 
 class StoreSlugOut(BaseModel):
     slug: str
-    # the store's name, and whether the page asked for is one of its linked pages elsewhere (a
-    # page its owner verified, e.g. the Instagram of a store born here) rather than its own page
     name: str | None = None
     linked: bool = False
 
 
 class BusinessPhoneShownOut(BaseModel):
-    phone: str  # the store's SMS-confirmed business number, "+216 22 123 456"
-
-
-# ---------- products of the store (SPG-5) ----------
+    phone: str
 
 
 class MonthGroupOut(BaseModel):
-    month: str  # YYYY-MM (Tunis), by the day the product went online
+    month: str
     count: int
 
 
@@ -326,18 +289,15 @@ class StoreProductsOut(BaseModel):
     categories: list[CategoryCountOut]
 
 
-# ---------- reviews (SPG-5) ----------
-
-
 class HowItWentOut(BaseModel):
-    good: int  # finished orders whose buyer said "comme sur la photo"
-    problem: int  # finished orders whose buyer said not as pictured, or not received
+    good: int
+    problem: int
 
 
 class ReviewRatingsOut(BaseModel):
     average: float | None
     count: int
-    spread: dict[str, int]  # "1".."5": how many ratings round to each mark
+    spread: dict[str, int]
     as_described: AsDescribedOut
 
 
@@ -352,7 +312,7 @@ class ReviewSummaryOut(BaseModel):
 
 
 class ReviewAuthorOut(BaseModel):
-    nickname: str | None  # the reviewer's public nickname
+    nickname: str | None
 
 
 class PageReviewOut(ReviewShapeOut):
@@ -360,11 +320,11 @@ class PageReviewOut(ReviewShapeOut):
     Its shape (a review as drawn, or the older four marks), the checked photos and "utile" come
     from `ReviewShapeOut`."""
 
-    id: uuid.UUID  # the store answers with it (POST /ratings/{id}/reply), once, never deletes
-    stars: int  # a review's stars, or the four marks' mean rounded: 1-5
-    criteria: dict[str, int] | None  # the older four marks; null for a review as drawn
+    id: uuid.UUID
+    stars: int
+    criteria: dict[str, int] | None
     text: str | None
-    text_hidden: bool  # the text used a label word: not shown, the marks stay
+    text_hidden: bool
     created_at: datetime
     verified_purchase: bool
     store_reply: str | None
@@ -376,9 +336,6 @@ class ReviewsPageOut(BaseModel):
     summary: ReviewSummaryOut
     items: list[PageReviewOut]
     next_cursor: str | None
-
-
-# ---------- the owner (SPG-6) ----------
 
 
 class StorePagePatchIn(BaseModel):
@@ -407,7 +364,7 @@ class PostTargetOut(BaseModel):
 
 
 class PostTargetsOut(BaseModel):
-    limit_per_day: int  # `store_product_posts_per_day` per community
+    limit_per_day: int
     items: list[PostTargetOut]
 
 
@@ -415,10 +372,10 @@ class PostOwnerNumbersOut(BaseModel):
     """What only the store's owner sees under each of its posts: the raw numbers (every reader,
     counted or not, which the public numbers leave out)."""
 
-    views: int  # readers who opened the post
-    reactions: int  # every reaction, whatever its kind
+    views: int
+    reactions: int
     reactions_by_kind: dict[str, int]
-    comments: int  # visible comments and replies
+    comments: int
     saves: int
     shares: int
 

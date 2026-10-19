@@ -10,10 +10,8 @@ import { cn } from "@/lib/utils";
 
 import { ROLE_CHIP, ROLES, shortId, STATUS_DOT, STATUSES, type Tone, TONE_TEXT } from "../data";
 
-/** A status as a neutral outline with its text and a 6 px dot. */
 export const OUTLINE_CHIP = "border-line-hi bg-transparent text-text";
 
-/** The small mono uppercase label of a card (as on "Ma boutique"), with an optional count. */
 export function SectionLabel({
   children,
   count,
@@ -47,7 +45,6 @@ export function SectionLabel({
   );
 }
 
-/** An id, short in mono, with a button that copies it whole. */
 export function CopyId({
   id,
   label,
@@ -88,20 +85,17 @@ export function CopyId({
   );
 }
 
-/** The role of an account, as a chip. */
 export function RoleChip({ role }: { role: string }) {
   const t = useTranslations("modUsers.roles");
   const lookups = useLookupWords();
   const known = (ROLES as readonly string[]).includes(role);
   return (
     <Chip variant={ROLE_CHIP[role] ?? "neutral"} data-testid="account-role">
-      {/* a role this page does not word yet: the database's word in the page's locale */}
       {known ? t(role as (typeof ROLES)[number]) : lookups.named("roles", role)}
     </Chip>
   );
 }
 
-/** The status of an account (active / suspended / deleted), as a chip with a dot. */
 export function StatusChip({ status }: { status: string }) {
   const t = useTranslations("modUsers.statuses");
   const known = (STATUSES as readonly string[]).includes(status);
@@ -118,7 +112,6 @@ export function StatusChip({ status }: { status: string }) {
   );
 }
 
-/** One fact tile of the strip (label, value, line under it). */
 export function Tile({
   label,
   value,
@@ -145,7 +138,6 @@ export function Tile({
   );
 }
 
-/** The one line a moderator sees where an admin has a button. */
 export function AdminOnlyLine({ className }: { className?: string }) {
   const t = useTranslations("modUsers");
   return (
@@ -159,10 +151,8 @@ export function AdminOnlyLine({ className }: { className?: string }) {
   );
 }
 
-/** A key hint next to a button label. */
 export function KeyHint({ k }: { k: string }) {
   return (
-    // in the button's own colour: the faint grey of a Kbd disappears on a red primary button
     <Kbd
       className="ms-1 border-current/40 px-1 py-0 text-[10px] text-current uppercase opacity-80 max-sm:hidden"
       aria-hidden
@@ -172,7 +162,6 @@ export function KeyHint({ k }: { k: string }) {
   );
 }
 
-/** A thin bar for a count among others (claims by status). */
 export function Bar({ value, max, tone = "normal" }: { value: number; max: number; tone?: Tone }) {
   const pct = max > 0 ? Math.max(4, Math.round((value / max) * 100)) : 0;
   return (
@@ -188,10 +177,6 @@ export function Bar({ value, max, tone = "normal" }: { value: number; max: numbe
   );
 }
 
-/**
- * The empty state of the moderator pages (as on "Réclamations"): the viewfinder corners, a 24 px
- * title, one sentence, the red "open the oldest ↵" when there is one, the keys of the list.
- */
 export function EmptyCase({
   icon,
   title,

@@ -6,7 +6,6 @@ import type { Segment } from "@/lib/masked-text";
 
 import styles from "../home.module.css";
 
-/** Text with masked parts: a bar the public never sees through ("Numéro masqué"). */
 export function Masked({ segments }: { segments: Segment[] }) {
   const t = useTranslations("home.mask");
   return (

@@ -1,18 +1,3 @@
-/**
- * The Marché and an order on the phone (market-desktop, order-desktop, dashboard-desktop "Commandes"):
- * the Marché lists products, a product screen opens, the product goes to the basket, the basket opens
- * the ordering page with its order slip; the buyer places the order (paid at delivery, nothing here);
- * the store confirms it from Ma boutique › Commandes.
- *
- * Re-runnable on the shared demo database:
- * - the product: the first Chic Store product the Marché shows that the API says is orderable with a
- *   size / colour in stock (each run takes one piece of stock);
- * - the buyer: the first demo buyer the "one order at a time" rule lets order now (a new account, or
- *   one with two missed deliveries since its last received parcel, has one open order at a time;
- *   the website's run turns buyer_amira's parcel back each time, so she is often at her limit);
- * - the order stays confirmed: cancelling it would add a cancellation to the store's facts.
- * The second test shows the rule itself on a buyer at her limit, when the database has one.
- */
 import { API, authOf, demo, requireDevTools, signInAs } from "./helpers";
 import { expect, test, type APIRequestContext, type Page } from "./pw";
 
@@ -36,7 +21,6 @@ interface Product {
   axes: { code: string; values: { code: string; name: { fr: string } }[] }[];
 }
 
-/** The Marché's products in its own order (newest first), with their stock. */
 async function marketProducts(request: APIRequestContext): Promise<Product[]> {
   const page = await request.get(`${API}/api/v1/market/products?limit=50`);
   expect(page.ok()).toBe(true);
@@ -53,7 +37,6 @@ function inStock(p: Product) {
   return p.orderable && !p.sold_out && p.variants.some((v) => v.in_stock);
 }
 
-/** Empties a buyer's basket (a run that stopped half-way leaves lines in it). */
 async function emptyBasket(request: APIRequestContext, headers: Record<string, string>) {
   const basket = (await (await request.get(`${API}/api/v1/me/basket`, { headers })).json()) as {
     groups: { lines: { id: string }[] }[];
@@ -63,7 +46,6 @@ async function emptyBasket(request: APIRequestContext, headers: Record<string, s
   }
 }
 
-/** Why a buyer could not order this product now (`null`: she can), read from her basket. */
 async function blockerFor(
   request: APIRequestContext,
   key: string,
@@ -85,7 +67,6 @@ async function blockerFor(
   return group ? group.blocked : "no_group";
 }
 
-/** The Marché's card of a product (scrolls the list until the card is drawn). */
 async function openCard(page: Page, name: string) {
   const card = page.locator(
     `[data-testid="market-card"][aria-label="${name.replace(/"/g, '\\"')}"]`,
@@ -121,7 +102,6 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
   }
   expect(buyer, "every demo buyer is at her open-orders limit").not.toBeNull();
 
-  // 1 · the Marché lists products; a product screen opens
   await signInAs(page, buyer!);
   await page.goto("/market");
   await expect(page.getByTestId("market")).toBeVisible();
@@ -133,7 +113,6 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
   await expect(win).toContainText(product.name);
   await expect(page.getByTestId("product-store")).toContainText("Chic Store");
 
-  // 2 · the options of a variant in stock (the API says which), then "Ajouter au panier"
   const variant = product.variants.find((v) => v.in_stock)!;
   for (const axis of product.axes) {
     const value = axis.values.find((v) => v.code === variant.options[axis.code])!;
@@ -146,11 +125,9 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
   await add.click();
   await expect(add).toContainText("Dans le panier");
 
-  // 3 · the basket: one group per store, its button opens the ordering page
   await page.getByTestId("basket-button").filter({ visible: true }).click();
   const panel = page.getByTestId("basket-panel");
   await expect(panel).toBeVisible();
-  // (a store's group has no testID in the Marché's basket sheet: its button is found by its words)
   await expect(panel).toContainText(product.name);
   await panel.getByRole("button", { name: "Commander chez Chic Store" }).click();
   await expect(page).toHaveURL(/\/checkout\?store=/);
@@ -161,7 +138,6 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
   await expect(slip).toContainText("n° à venir");
   await expect(slip).toContainText(product.name);
 
-  // 4 · the delivery (the product step is ready: its options came from the product screen)
   await page.getByTestId("checkout-governorate").click();
   await page.getByTestId("gov-sheet").getByTestId("gov-tunis").click();
   await page
@@ -173,10 +149,8 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
   await page.getByTestId("checkout-address").fill("rue de la plage, n° 12");
   await page.getByTestId("checkout-recipient").fill("Client e2e");
   await page.getByTestId("checkout-next").click();
-  // 5 · what the store will see: the consent
   await page.getByTestId("checkout-consent").click();
   await page.getByTestId("checkout-next").click();
-  // 6 · check and confirm: not before the commitment
   const confirm = page.getByTestId("checkout-confirm");
   await expect(confirm).toBeDisabled();
   await page.getByTestId("checkout-commitment").click();
@@ -187,7 +161,6 @@ test("a buyer orders from the basket on the ordering page; the store confirms it
   const reference = (await slip.innerText()).match(/ORD-[A-Z0-9]+/)?.[0];
   expect(reference, "the slip carries the order's number").toBeTruthy();
 
-  // 7 · the store confirms it from Ma boutique › Commandes
   await signInAs(page, demo.personas.store);
   await page.goto("/dashboard/orders");
   await expect(page.getByTestId("orders-board")).toBeVisible();
@@ -224,7 +197,6 @@ test("a buyer at her open-orders limit: the basket keeps the order for later", a
     "no demo buyer is at her open-orders limit in this database right now",
   );
 
-  // her basket holds the product; the store's button is off and says why
   const headers = await authOf(request, limited!);
   const options = product!.variants.find((v) => v.in_stock)!.options;
   await request.put(`${API}/api/v1/me/basket/lines`, {

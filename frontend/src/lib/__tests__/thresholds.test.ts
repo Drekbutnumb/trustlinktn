@@ -33,7 +33,6 @@ describe("the landing words take the thresholds", () => {
     const tEn = createTranslator({ locale: "en", messages: en });
     expect(tEn("levels.tiers.corroborated.count", { minReporters: 2 })).toBe("≥ 2 · confirmed");
     const tAr = createTranslator({ locale: "ar", messages: ar });
-    // two keeps its dual form, as before the setting
     expect(tAr("levels.tiers.multiple_reports.text", { minReporters: 2 })).toBe(
       "تبليغان مستقلّان أو أكثر، دون العتبة",
     );

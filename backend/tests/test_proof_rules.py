@@ -1,5 +1,3 @@
-"""The proof locker's pure rules (services/proofs/rules.py) and the recorder's mime cleaning."""
-
 from datetime import UTC, datetime, timedelta
 
 from app.services.evidence import sniff_matches
@@ -32,9 +30,9 @@ def test_completion_waits_until_the_session_expires():
 
 def test_a_video_longer_than_the_server_window_does_not_fit():
     assert rules.fits_window(30, T0, at(31), 20) is True
-    assert rules.fits_window(51, T0, at(31), 20) is True  # within the slack
-    assert rules.fits_window(52, T0, at(31), 20) is False  # filmed before the session opened
-    assert rules.fits_window(None, T0, at(31), 20) is None  # length not read yet
+    assert rules.fits_window(51, T0, at(31), 20) is True
+    assert rules.fits_window(52, T0, at(31), 20) is False
+    assert rules.fits_window(None, T0, at(31), 20) is None
     assert rules.fits_window(-1, T0, at(31), 20) is None
 
 

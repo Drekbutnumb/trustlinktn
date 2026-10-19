@@ -1,10 +1,3 @@
-"""Demo tools (APP_ENV=dev and DEMO_TOOLS on; otherwise every route here is a 404).
-
-For the live demo: switch between demo accounts without OTP, read the SMS/WhatsApp
-messages the app sent, and skip a claim's reply window instead of waiting 14 days.
-Personas come from app/demo/personas.py: add one line there and it shows up here.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
@@ -53,11 +46,11 @@ class AccountOut(BaseModel):
 class PersonaOut(BaseModel):
     key: str
     label: str
-    kind: str  # moderator | store | buyer | carrier_rep | number
-    role: str  # account role; "" = a number with no account (can't sign in)
-    phone: str  # E.164 (demo numbers only)
+    kind: str
+    role: str
+    phone: str
     can_sign_in: bool
-    account: AccountOut | None  # null: not created yet (login-as creates it)
+    account: AccountOut | None
 
 
 @router.get("/personas", response_model=list[PersonaOut], summary="Demo personas")
@@ -107,7 +100,6 @@ async def dev_login_as(
     """Anyone, demo tools only. Sign in as a persona without OTP (creates the account
     the first time). Same response as /auth/otp/verify (web clients sending
     `X-Client-Type: web` get the refresh token as a cookie).
-
     Errors: `404 persona_not_found`, `422 no_account` (a number without an account),
     `403 account_inactive`."""
     p = _persona(body.key)
@@ -126,9 +118,9 @@ async def dev_login_as(
 
 class DevMessageOut(BaseModel):
     at: datetime
-    channel: str  # sms | whatsapp | email
-    to: str  # E.164 phone, or the email address (channel email)
-    persona: str | None  # persona key when the number is a demo persona
+    channel: str
+    to: str
+    persona: str | None
     text: str
 
 
@@ -140,7 +132,6 @@ async def read_dev_inbox(
 ) -> list[DevMessageOut]:
     """Anyone, demo tools only. The last messages the app sent (OTP codes, claim
     notices), newest first.
-
     Errors: `404 persona_not_found`."""
     to_persona = _phone_to_persona()
     phone = normalize_phone(_persona(persona).phone) if persona else None
@@ -155,8 +146,6 @@ async def read_dev_inbox(
 
 
 class ExpireIn(BaseModel):
-    # passed: reply window over now -> "not answered" job runs.
-    # soon: deadline in 1 day -> the "deadline soon" reminder job runs.
     when: Literal["passed", "soon"] = Field(
         default="passed",
         description='passed: reply window over now ("not answered" job runs); soon: '
@@ -183,7 +172,6 @@ async def dev_expire_deadline(
     """Anyone, demo tools only. Skip the reply window of a claim awaiting a response,
     then run the scheduled jobs now (same code the worker runs; credibility and score
     follow via the outbox).
-
     Errors: `404 not_found`, `409 not_awaiting_response`."""
     when = body.when if body else "passed"
     claim = await session.get(Claim, claim_id, with_for_update=True)

@@ -70,12 +70,6 @@ import { DayStub, RouteLine, useStamp } from "./parts";
 
 type Order = MyOrder | StoreOrder;
 
-/**
- * One order (docs/design/orders-desktop.dc.html; build map ORD-4…7): the journey card (one plain
- * sentence, the route line with its times, the tracking line), "what to do now" for who looks, and
- * on the right the amount for the delivery person, the other side, the data of this order. The buyer
- * by default; `?as=store` for the store of the order.
- */
 export function OrderScreen({ id }: { id: string }) {
   const t = useTranslations("orders");
   const params = useSearchParams();
@@ -103,17 +97,13 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const [backReason, setBackReason] = useState<(typeof RETURN_REASONS)[number]>("unreachable");
   const [cancelReason, setCancelReason] =
     useState<(typeof STORE_CANCEL_REASONS)[number]>("out_of_stock");
-  // A notification links the order without saying which side reads it: a verified store that is
-  // not the buyer of this order goes to the store's view.
   const { me } = useMe();
   const isStore = !!me?.verified_store;
   const format = useFormatter();
   const tiers = useTranslations("tiers");
   const [today] = useState(() => new Date());
-  // the time left before an unconfirmed Marché order cancels itself (`confirm_by`), live
   const now = useNow();
   const leftWords = useLeftWords();
-  // The store's facts kept by TrustLinkTN: its state beside its name, and the "La boutique" lines.
   const facts = useStoreFacts(!store && order ? ((order as MyOrder).store?.slug ?? null) : null);
 
   const load = useCallback(
@@ -151,8 +141,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       setBusy(false);
     }
   };
-  // An answer that says something went wrong continues into the claim window, which reads the
-  // order and fills the claim in (the draft the answer returns is the same order's facts).
   const toClaim = (run: () => Promise<unknown>, about: ClaimAbout) =>
     void act(async () => {
       await run();
@@ -176,9 +164,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     nextAction: o.next_action ?? null,
   };
   const sentence = sentenceOf(like);
-  // An order the store typed in its order book names nobody to the store (the number it typed is
-  // not tied to an account here): "client · …103", the last 3 digits of the number it typed, like
-  // the board, never a bare "@".
   const buyerName = o.buyer?.nickname
     ? `@${o.buyer.nickname}`
     : t("one.bookBuyer", { tail: o.buyer_phone_tail ?? "•••" });
@@ -188,7 +173,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const lines = o.lines ?? [];
   const total = formatDinars(o.total, locale);
   const statusName = (o.status_name as Record<string, string>)[locale] ?? o.status;
-  // The expected day in words (drawing: "arrive demain"); none when it is unknown or past.
   const dueIn = (() => {
     const d = dayParts(o.expected_on);
     if (!d) return null;
@@ -205,7 +189,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     !store && sentence === "shipped" && dueIn
       ? t("one.arrives", { when: dueIn })
       : t(`${store ? "sentenceStore" : "sentence"}.${sentence}`);
-  // The day on the parcel label: red while it moves, amber when the buyer must answer.
   const stub =
     sentence === "delivered"
       ? { label: t("stub.delivered"), tone: "warn" as const, iso: o.expected_on }
@@ -226,7 +209,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         : like.received || o.status === "received"
           ? "bg-mint"
           : "bg-faint";
-  // The buyer's parcel is on its way: get the amount ready (drawing: "PRÉPAREZ").
   const prepare = !store && o.status === "shipped" && !o.next_action;
   const urgent = store
     ? ["pending_confirmation", "confirmed", "shipped"].includes(o.status) || !!o.next_action
@@ -234,8 +216,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const tierLabel = facts
     ? tiers(`${facts.evidence_state as Tier}.label` as "resolved.label")
     : null;
-  // "Écrire un message": the message box is on this page (drawing: it takes the focus); without it
-  // (a closed conversation) the conversation opens in Messages
   const write = () => {
     const field = document.getElementById(ORDER_MESSAGE_FIELD_ID);
     if (field) return field.focus();
@@ -245,7 +225,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     });
   };
   const oneProduct = lines.length === 1 && lines[0].quantity === 1;
-  // The right column; on screens without it (the frame hides it below 1181px) it ends the page.
   const side = (
     <div className="flex flex-col gap-[18px]">
       <section
@@ -282,7 +261,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         <section className="px-1" data-testid="buyer-side">
           <Kicker>{t("one.buyerK")}</Kicker>
           {o.buyer?.nickname ? (
-            // her record opens inside this order (the page reads `?order=`; each display logged)
             <Link
               href={`${profileHref(o.buyer.nickname)}?order=${encodeURIComponent(o.id)}`}
               className="mt-2.5 block text-[14px] font-bold text-text no-underline hover:underline"
@@ -326,7 +304,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
               <Icon name={f === "phone" ? "phone" : "mapPin"} size={15} className="text-muted" />
               {shown[f] ? (
                 f === "phone" ? (
-                  // "+216 23 510 102", grouped like the masked form, left to right on /ar
                   <Mono className="text-[12.5px]" data-testid="contact-phone">
                     {parseTunisianPhone(shown.phone ?? "")?.display ?? shown.phone}
                   </Mono>
@@ -441,7 +418,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         </>
       )}
 
-      {/* "Mes preuves" for this order: private to each side (the proof locker) */}
       <OrderProofs orderId={o.id} side={store ? "store" : "buyer"} status={o.status} />
 
       <section className="px-1">
@@ -645,10 +621,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           <OrderTalk
             orderId={o.id}
             store={store}
-            // an order-book buyer has no name here: the messages say "L'autre partie"
             them={store ? (o.buyer?.nickname ? `@${o.buyer.nickname}` : "") : (o.store?.name ?? "")}
-            // An order-book order has a conversation when its buyer has an account: the server
-            // decides, and the box says so when the number has none (409 buyer_without_account).
             hasMessages={!!o.last_message}
           />
         </section>
@@ -900,8 +873,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       );
     }
     if (o.status === "confirmed") {
-      // the buttons follow the moves the API allows and the delivery mode (open question 26):
-      // "Remis au livreur" only when a carrier takes the parcel
       const mode = o.delivery?.mode ?? null;
       const moves = confirmedMoves(o.actions ?? [], mode);
       const kind = mode === "pickup" ? "pickup" : mode === "own" ? "own" : null;
@@ -990,7 +961,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         </>
       );
     }
-    // the store's view: its own next actions (the buyer's and the store's codes differ)
     if ((o.next_action as string | null | undefined) === "answer_how_it_went")
       return (
         <>
@@ -1015,8 +985,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         </>
       );
     if (o.status === "refused" || o.status === "returned")
-      // the parcel came back: a claim about the buyer, or about the delivery company that carried
-      // it, starts from this order (the claim window fills it in)
       return (
         <>
           <p className="m-0 mt-1 text-[13.5px]">{t(`todo.waitStore.${sentence}`)}</p>
@@ -1045,18 +1013,15 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   }
 }
 
-/** The title and the text of "what to do now" (drawing orders-desktop: 19px title, 14px text). */
 const TODO_TITLE = "m-0 mt-1.5 font-display text-[19px] font-bold tracking-[-0.01em]";
 const TODO_TEXT = "m-0 mt-1 text-[14px] leading-[1.55] text-muted";
 
-/** Two letters for a name's avatar ("Atelier Bois Sousse" → "AB"). */
 function initials(name: string): string {
   const words = name.replace(/^@/, "").trim().split(/\s+/).filter(Boolean);
   if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
   return (words[0] ?? "").slice(0, 2).toUpperCase();
 }
 
-/** The store's facts kept by TrustLinkTN (its public page), once per store; none for `null`. */
 function useStoreFacts(slug: string | null): StoreFacts | null {
   const [got, setGot] = useState<{ slug: string; facts: StoreFacts } | null>(null);
   useEffect(() => {
@@ -1071,8 +1036,6 @@ function useStoreFacts(slug: string | null): StoreFacts | null {
   return slug && got?.slug === slug ? got.facts : null;
 }
 
-/** The order's "La boutique" lines (drawing orders-desktop): three facts kept by TrustLinkTN
- * (finished orders, reply time, "comme sur la photo"); never a score, never a label. */
 function StoreFactsLines({ facts }: { facts: StoreFacts }) {
   const t = useTranslations("orders.one.facts");
   const rows: [string, string][] = [
@@ -1104,8 +1067,6 @@ function StoreFactsLines({ facts }: { facts: StoreFacts }) {
   );
 }
 
-/** "Corriger le numéro" (open question 27): the store fixes a mistyped tracking number while the
- * parcel is on its way; the order's history keeps the old and the new one. */
 function TrackingFix({ orderId, onSaved }: { orderId: string; onSaved: () => void }) {
   const t = useTranslations("orders.one.fixTracking");
   const [open, setOpen] = useState(false);
@@ -1151,8 +1112,6 @@ function TrackingFix({ orderId, onSaved }: { orderId: string; onSaved: () => voi
   );
 }
 
-/** "Je ne serai pas là" (drawing orders-desktop): the buyer proposes another day; it goes to the
- * store as a message of the order, and the store moves the expected day itself. */
 function AnotherDay({ orderId, onSent }: { orderId: string; onSent: () => void }) {
   const t = useTranslations("orders.another");
   const format = useFormatter();
@@ -1241,9 +1200,6 @@ function AnotherDay({ orderId, onSent }: { orderId: string; onSent: () => void }
   );
 }
 
-/** "Noter la boutique" (drawings orders-desktop and store-desktop): stars, "comme annoncé", a few
- * words, up to 3 photos (shown only once a moderator checked them). One review per order. The order
- * says whether it has one (`rated`), so nothing is asked of the server to know it. */
 function ReviewBox({ orderId, reviewed }: { orderId: string; reviewed: boolean }) {
   const t = useTranslations("orders.review");
   const [state, setState] = useState<"none" | "done" | "open">("none");
@@ -1367,13 +1323,8 @@ function ReviewBox({ orderId, reviewed }: { orderId: string; reviewed: boolean }
   );
 }
 
-/** How often an open order looks for new messages (paused while the tab is hidden). */
 const TALK_POLL_MS = 15_000;
 
-/** The thread inside the order page (drawing orders-desktop, "Messages avec ..."): the newest
- * messages and the order's steps between them, then the message box (`OrderMessageBox` of
- * `@/features/messages`: the same conversation and guards as the Messages page). A store's
- * message asking to be paid first carries its warning for the buyer. */
 function OrderTalk({
   orderId,
   them,
@@ -1383,7 +1334,6 @@ function OrderTalk({
   orderId: string;
   them: string;
   store: boolean;
-  /** The order already has a message (else the first one opens the conversation). */
   hasMessages: boolean;
 }) {
   const t = useTranslations("orders.talk");
@@ -1410,7 +1360,6 @@ function OrderTalk({
     void load(c.signal);
     return () => c.abort();
   }, [hasMessages, load]);
-  // the other side's answers while the page is open, once there is a conversation
   useEffect(() => {
     if (!convId) return;
     const timer = window.setInterval(() => {
@@ -1419,7 +1368,6 @@ function OrderTalk({
     return () => window.clearInterval(timer);
   }, [convId, load]);
 
-  // drawing orders-desktop: "30/09 · 10:14" on a message, "mar. 29/09 21:40" on a step
   const when = (at: string, weekday?: boolean) => {
     const d = new Date(at);
     const day = format.dateTime(d, {
@@ -1454,7 +1402,6 @@ function OrderTalk({
               </li>
             ) : (
               <li key={it.id} className="flex gap-[11px] pt-3 pb-1" data-testid="order-message">
-                {/* the store's square avatar, the buyer's round one (drawing orders-desktop) */}
                 <span
                   aria-hidden
                   className={cn(
@@ -1480,7 +1427,6 @@ function OrderTalk({
                     </strong>
                     <span className="font-mono text-[11px] text-faint">{when(it.at)}</span>
                   </span>
-                  {/* a message keeps its own direction (French words on the Arabic page) */}
                   <span
                     dir="auto"
                     className="mt-0.5 block text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]"
@@ -1529,8 +1475,6 @@ function OrderTalk({
   );
 }
 
-/** A day the buyer proposed ("Je ne serai pas là"): the store takes it, or sets another one; the
- * buyer is told the new expected day. */
 function DayProposal({
   orderId,
   day,

@@ -1,17 +1,9 @@
-"""free-form claims
-
-Revision ID: 0006
-Revises: 0005
-Create Date: 2026-09-28 20:13:39.541541
-
-"""
 from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
 
 
-# revision identifiers, used by Alembic.
 revision: str = '0006'
 down_revision: Union[str, Sequence[str], None] = '0005'
 branch_labels: Union[str, Sequence[str], None] = None
@@ -19,8 +11,6 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Claims are free-form: title + text; type optional, classified later."""
-    # server_default only to fill existing rows, then dropped.
     op.add_column(
         "claims", sa.Column("title", sa.String(length=120), nullable=False, server_default="")
     )
@@ -35,7 +25,6 @@ def upgrade() -> None:
     op.alter_column(
         "claims", "claim_type_code", existing_type=sa.VARCHAR(length=32), nullable=True
     )
-    # Type may now change (classification). Who / against whom / direction stay frozen.
     op.execute("""
         CREATE OR REPLACE FUNCTION tl_claims_guard() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN
@@ -65,7 +54,6 @@ def downgrade() -> None:
           RETURN NEW;
         END $$;
     """)
-    # Unclassified claims can't exist in the old schema; never invent a type for them.
     op.execute("""
         DO $$ BEGIN
           IF EXISTS (SELECT 1 FROM claims WHERE claim_type_code IS NULL) THEN

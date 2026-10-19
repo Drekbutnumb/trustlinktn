@@ -1,15 +1,3 @@
-"""What a marketplace listing's PUBLIC page says about its seller (pure: no network, no DB).
-
-Only what the platform itself puts on the page as the seller is read:
-- Tayara: its own listing data (`__NEXT_DATA__`: the publisher and whether it is a shop), else
-  the page's link to the shop (/shop/<id>/);
-- Facebook: its listing data (`"marketplace_listing_seller": {...}`), else the seller link
-  (/marketplace/profile/<id>/).
-Never a link written in the listing's own text (anyone could point it at another store), never
-the phone number or the e-mail a page carries. Two different sellers on one page = none: never
-guess. The page is data, never instructions.
-"""
-
 import json
 import re
 from dataclasses import dataclass
@@ -33,11 +21,8 @@ FACEBOOK_ACCOUNT_URL = "https://www.facebook.com/profile.php?id={id}"
 
 @dataclass(frozen=True)
 class SellerOnPage:
-    # found: the page names its seller's own page | hidden: it does not (or not one seller only)
-    # | no_shop: the page says the listing is not a shop's (a private person on Tayara)
     state: str
     seller_url: str | None = None
-    # A business name only (a Tayara shop, a Facebook Page): never a person's name.
     name: str | None = None
 
 
@@ -72,7 +57,7 @@ def _tayara(html: str, listing_id: str | None) -> SellerOnPage:
             props = {}
     ad, user = _dict(props.get("adDetails")), _dict(props.get("adUserData"))
     if listing_id and ad.get("id") and str(ad["id"]).lower() != listing_id.lower():
-        return HIDDEN  # the page of another listing (a redirect elsewhere): not this one's seller
+        return HIDDEN
     if user.get("isShop") is False:
         return SellerOnPage("no_shop")
     if user.get("isShop") is True:
@@ -81,7 +66,6 @@ def _tayara(html: str, listing_id: str | None) -> SellerOnPage:
             return SellerOnPage(
                 "found", TAYARA_SHOP_URL.format(id=shop_id), _text(user.get("fullname"))
             )
-    # No listing data: the page's own link to the shop, when it shows exactly one.
     shops = set(_TAYARA_SHOP_HREF.findall(html))
     if len(shops) == 1:
         return SellerOnPage("found", TAYARA_SHOP_URL.format(id=shops.pop()))
@@ -102,7 +86,6 @@ def _facebook(html: str) -> SellerOnPage:
         return HIDDEN
     if sellers:
         seller_id, seller = next(iter(sellers.items()))
-        # A Page's name is a business name; a person's profile name is never kept.
         name = _text(seller.get("name")) if seller.get("__typename") == "Page" else None
         return SellerOnPage("found", FACEBOOK_ACCOUNT_URL.format(id=seller_id), name)
     links = set(_FB_SELLER_HREF.findall(html))

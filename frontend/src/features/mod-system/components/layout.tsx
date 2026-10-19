@@ -9,10 +9,6 @@ import { cn } from "@/lib/utils";
 
 import { shortcutsFor, type PartId } from "../data";
 
-/**
- * The split view of every moderator queue: the list on the start side, the opened item on the
- * other (desktop); on a phone the list, then the item with a back button.
- */
 export function SplitView({
   list,
   detail,
@@ -64,10 +60,6 @@ export function SplitView({
   );
 }
 
-/**
- * The empty right side, in the one empty state of the moderator pages (as on "Réclamations"): the
- * viewfinder corners, a 24 px title, what opens here, the keys of the list.
- */
 export function PickHint({ text }: { text: ReactNode }) {
   const t = useTranslations("modSystem.common");
   const keys = useTranslations("modSystem.keys");
@@ -101,7 +93,6 @@ export function PickHint({ text }: { text: ReactNode }) {
   );
 }
 
-/** A row of a list: a real button, the opened one marked, the keyboard cursor ringed. */
 export function ListRow({
   active,
   cursor,
@@ -145,7 +136,6 @@ export function ListRow({
   );
 }
 
-/** The search field of a list ("/" puts the cursor in it). */
 export const SearchField = forwardRef<
   HTMLInputElement,
   { value: string; onChange: (v: string) => void; placeholder: string; testId?: string }
@@ -167,7 +157,6 @@ export const SearchField = forwardRef<
   );
 });
 
-/** The keys of a part, as <Kbd>, under its list. */
 export function ShortcutBar({ part }: { part: PartId }) {
   const t = useTranslations("modSystem.keys");
   return (
@@ -188,10 +177,8 @@ export function ShortcutBar({ part }: { part: PartId }) {
   );
 }
 
-/** A key hint inside a primary (red) button. */
 export const KBD_ON_RED = "ms-1 border-on-red/40 text-on-red max-sm:hidden";
 
-/** The sticky bar at the bottom of an opened item, with its main actions. */
 export function ActionBar({ children }: { children: ReactNode }) {
   return (
     <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-2 border-t border-line2 bg-panel/95 px-4 py-3 backdrop-blur-sm">
@@ -200,7 +187,6 @@ export function ActionBar({ children }: { children: ReactNode }) {
   );
 }
 
-/** The head of an opened item: kind label, title, facts on the side. */
 export function DetailHead({
   label,
   title,

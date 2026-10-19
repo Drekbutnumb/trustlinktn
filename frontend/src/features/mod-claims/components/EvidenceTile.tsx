@@ -12,10 +12,6 @@ import { isKnown, sizeParts } from "../data";
 import { Code, StatusChip, useLabels, When } from "./bits";
 import { useThumb } from "./thumbs";
 
-/**
- * One evidence file of an entry: P<n>, its picture through the API's staff view (audited), its kind,
- * size and state; a click opens it on the evidence page (/moderation/evidence/<id>) to mask it.
- */
 export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number }) {
   const t = useTranslations("modClaims.evidence");
   const labels = useLabels();
@@ -23,7 +19,6 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
   const thumb = useThumb(image ? ev.id : null);
   const size = sizeParts(ev.size_bytes);
   const openOriginal = () => {
-    // A blank tab first (allowed by pop-up blockers), then the short-lived link.
     const w = window.open("", "_blank");
     void getEvidenceUrl(ev.id, "original").then(
       (url) => {

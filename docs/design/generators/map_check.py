@@ -1,5 +1,6 @@
 """Checks docs/build-map.md: every `METHOD /path` it names must exist in the live API (or in
 docs/design/openapi.json with --saved), and every gap id it uses must be defined in its gap tables."""
+
 import json
 import pathlib
 import re
@@ -12,8 +13,10 @@ if "--saved" in sys.argv:
 else:
     sys.path.insert(0, str(ROOT / "backend"))
     import os
+
     os.environ.setdefault("TRUSTLINK_AUTOSTART", "0")
     from app.main import app  # noqa: E402
+
     spec = app.openapi()
 ops = {(m.upper(), p) for p, o in spec["paths"].items() for m in o}
 named = set(re.findall(r"`(GET|POST|PUT|PATCH|DELETE) (/[^`\s]*)`", text))

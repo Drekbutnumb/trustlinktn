@@ -1,8 +1,3 @@
-"""TKT-1 (the staff side): the queue (open first, oldest first, due dates), one ticket in full (the
-author, the thing, the proofs, the report, the conversation of a message ticket), answers, status,
-assignment, removing a message of an order conversation. Moderators and admins only; a party to the
-ticket cannot handle it; every sensitive reading and decision is in the audit log."""
-
 import uuid
 from datetime import timedelta
 
@@ -56,7 +51,7 @@ async def shop(session, signup, verified_stores):
 
 @pytest.fixture
 async def mod(session, signup):
-    return await make_staff(signup, session)  # (headers, user id)
+    return await make_staff(signup, session)
 
 
 async def send(api, headers, **fields) -> dict:
@@ -66,7 +61,6 @@ async def send(api, headers, **fields) -> dict:
 
 
 async def put_ticket(session, author_id, *, age: timedelta, status: str = "received", **fields):
-    """A ticket row written directly, with its age (the queue is ordered by it)."""
     values = {
         "subject_code": "account",
         "reason_code": "account_other",
@@ -95,9 +89,6 @@ async def staff_get(api, headers, ticket_id) -> dict:
     return r.json()
 
 
-# ---------- who may ----------
-
-
 async def test_the_staff_routes_are_for_moderators_and_admins(api, session, signup, mod):
     headers, _ = await buyer(session, signup)
     created = await send(api, headers)
@@ -120,9 +111,6 @@ async def test_the_staff_routes_are_for_moderators_and_admins(api, session, sign
     assert (await api.get(STAFF, headers=mod[0])).status_code == 200
 
 
-# ---------- the queue ----------
-
-
 async def test_the_queue_is_open_first_then_oldest_first(api, session, signup, mod):
     _, uid = await buyer(session, signup)
     day = timedelta(days=1)
@@ -135,7 +123,6 @@ async def test_the_queue_is_open_first_then_oldest_first(api, session, signup, m
     assert r.status_code == 200, r.text
     expected = [in_progress, middle, newest, oldest_handled, old_handled]
     assert [t["id"] for t in r.json()["items"]] == [str(t.id) for t in expected]
-    # paged with a cursor, across the line between open and handled
     seen, cursor = [], None
     while True:
         params = {"limit": 2, **({"cursor": cursor} if cursor else {})}
@@ -201,12 +188,9 @@ async def test_due_dates_and_overdue_follow_the_setting_and_the_first_answer(
     r = await row(old)
     assert r["overdue"] is False and r["first_answer_at"] and r["messages_count"] == 1
     assert r["last_message_at"] == r["first_answer_at"]
-    from app.services.tickets.settings import DEFAULTS  # the contract's default is 48 hours
+    from app.services.tickets.settings import DEFAULTS
 
     assert DEFAULTS["ticket_answer_hours"] == 48
-
-
-# ---------- a ticket in full ----------
 
 
 async def test_a_ticket_in_full_shows_the_author_the_thing_and_the_proofs(
@@ -256,8 +240,7 @@ async def test_a_ticket_in_full_shows_the_author_the_thing_and_the_proofs(
     assert p["url"].startswith("http")
     assert (t["content_report"], t["conversation"], t["messages"]) == (None, None, [])
     assert [h["status"] for h in t["history"]] == ["received"]
-    assert "+216" not in str(t) and t["handled_at"] is None  # a nickname, never a phone number
-    # opening an original is audited, with the staff member's name
+    assert "+216" not in str(t) and t["handled_at"] is None
     views = await audits(session, "evidence.view_original", proof)
     assert [a.actor_id for a in views] == [mod[1]]
     assert (await api.get(f"{STAFF}/{uuid.uuid4()}", headers=mod[0])).status_code == 404
@@ -326,8 +309,6 @@ async def test_a_ticket_about_a_comment_shows_the_report_filed_with_it(
         "comment",
     )
     assert report["target_id"] == str(comment.id)
-    # the community queue keeps working: a moderator removes the comment through it, the ticket's
-    # author is told the report was decided and the comment's author never learns who reported
     r = await api.post(
         f"{API}/moderation/content/comment/{comment.id}/decision",
         json={"action": "remove", "reason": "Numéro de téléphone", "reason_code": "personal_info"},
@@ -364,9 +345,6 @@ async def test_a_ticket_about_a_product_comment_names_its_product(api, session, 
     assert t["target"]["link"] == f"/products/{product.id}" and t["content_report"] is not None
 
 
-# ---------- the conversation of a message ticket ----------
-
-
 async def test_a_message_ticket_shows_its_conversation_and_the_reading_is_audited(
     api, session, signup, shop, mod
 ):
@@ -399,7 +377,7 @@ async def test_a_message_ticket_shows_its_conversation_and_the_reading_is_audite
         target_id=str(rows[1].id),
         body="La boutique demande un acompte avant l'envoi dans les messages.",
     )
-    assert await audits(session, "ticket.conversation_read") == []  # nothing read yet
+    assert await audits(session, "ticket.conversation_read") == []
     t = await staff_get(api, mod[0], created["id"])
     conv = t["conversation"]
     assert (conv["kind"], conv["order_reference"], conv["store_name"]) == (
@@ -451,7 +429,6 @@ async def test_the_conversation_cap_keeps_the_last_messages(api, session, signup
 async def test_a_party_cannot_handle_the_ticket_or_read_its_conversation(
     api, session, signup, shop, mod
 ):
-    # a moderator who wrote a ticket does not handle it
     created = await send(api, mod[0])
     other, _ = await make_staff(signup, session)
     t = created["id"]
@@ -464,9 +441,8 @@ async def test_a_party_cannot_handle_the_ticket_or_read_its_conversation(
         r = await call
         assert r.status_code == 403 and code(r) == "conflict_of_interest"
     assert (await api.get(f"{STAFF}/{t}", headers=other)).status_code == 200
-    # a moderator who is a side of the conversation does not read it through a ticket either
     product = await make_product(session, shop.profile.id, shop.user_id)
-    order = await add_order(session, mod[1], shop, product)  # the moderator bought at the shop
+    order = await add_order(session, mod[1], shop, product)
     _, rows = await add_conversation(
         session, mod[1], shop, order, [("buyer", "Bonjour"), ("store", "Payez avant")]
     )
@@ -483,9 +459,6 @@ async def test_a_party_cannot_handle_the_ticket_or_read_its_conversation(
     assert r.status_code == 403 and code(r) == "conflict_of_interest"
     assert await audits(session, "ticket.conversation_read") == []
     assert (await api.get(f"{STAFF}/{created['id']}", headers=other)).status_code == 200
-
-
-# ---------- answering ----------
 
 
 async def test_an_answer_tells_the_author_and_a_first_answer_opens_the_ticket(
@@ -511,7 +484,6 @@ async def test_an_answer_tells_the_author_and_a_first_answer_opens_the_ticket(
         mod[1],
     )
     assert len(await audits(session, "ticket.answered", created["id"])) == 1
-    # a second answer: told again, no new status move
     await api.post(url, json={"body": "Voici la suite."}, headers=mod[0])
     assert len(await kinds_of(session, uid, "ticket.answered")) == 2
     assert len(await audits(session, "ticket.status", created["id"])) == 1
@@ -537,11 +509,8 @@ async def test_an_answer_needs_words_and_may_follow_a_handled_ticket(api, sessio
     await api.post(f"{STAFF}/{created['id']}/status", json={"status": "handled"}, headers=mod[0])
     r = await api.post(url, json={"body": "Précision après coup."}, headers=mod[0])
     assert r.status_code == 201, r.text
-    assert (await staff_get(api, mod[0], created["id"]))["status"] == "handled"  # still handled
+    assert (await staff_get(api, mod[0], created["id"]))["status"] == "handled"
     assert await kinds_of(session, uid, "ticket.status") != []
-
-
-# ---------- status ----------
 
 
 async def test_a_status_change_tells_the_author_and_handled_sets_the_date(
@@ -563,12 +532,10 @@ async def test_a_status_change_tells_the_author_and_handled_sets_the_date(
         ("received", None, None),
         ("handled", "Numéro changé", str(mod[1])),
     ]
-    # the same status again changes nothing and tells nobody
     r = await api.post(url, json={"status": "handled"}, headers=mod[0])
     assert r.json()["changed"] is False and r.json()["handled_at"] == out["handled_at"]
     assert len(await kinds_of(session, uid, "ticket.status")) == 1
     assert len(await audits(session, "ticket.status", created["id"])) == 1
-    # reopened: no longer handled
     r = await api.post(url, json={"status": "in_progress"}, headers=mod[0])
     assert (r.json()["status"], r.json()["handled_at"]) == ("in_progress", None)
     assert len(await kinds_of(session, uid, "ticket.status")) == 2
@@ -600,22 +567,19 @@ async def test_an_unknown_or_switched_off_status_is_refused(api, session, signup
     ).status_code == 404
 
 
-# ---------- assignment ----------
-
-
 async def test_a_ticket_is_taken_handed_over_or_released(api, session, signup, mod):
     headers, uid = await buyer(session, signup)
     other, other_id = await make_staff(signup, session, "admin")
     created = await send(api, headers)
     url = f"{STAFF}/{created['id']}/assign"
-    r = await api.post(url, headers=mod[0])  # no body: I take it
+    r = await api.post(url, headers=mod[0])
     assert r.status_code == 200, r.text
     assert r.json()["assigned_to"]["user_id"] == str(mod[1])
     row = (await api.get(STAFF, headers=other)).json()["items"][0]
     assert row["assigned_to"]["user_id"] == str(mod[1]) and row["assigned_to"]["nickname"]
     r = await api.post(url, json={"assignee_id": str(other_id)}, headers=mod[0])
     assert r.json()["assigned_to"]["user_id"] == str(other_id)
-    for bad in (str(uid), str(uuid.uuid4())):  # a buyer, an unknown account
+    for bad in (str(uid), str(uuid.uuid4())):
         r = await api.post(url, json={"assignee_id": bad}, headers=mod[0])
         assert r.status_code == 422 and code(r) == "invalid_assignee"
     r = await api.post(url, json={"release": True}, headers=other)
@@ -627,9 +591,7 @@ async def test_a_ticket_is_taken_handed_over_or_released(api, session, signup, m
         str(other_id),
         None,
     ]
-    # nobody is told: assigning is the platform's own business
     assert await kinds_of(session, uid) == []
-    # a moderator who wrote the ticket is not given it
     own = await send(api, mod[0])
     r = await api.post(
         f"{STAFF}/{own['id']}/assign", json={"assignee_id": str(mod[1])}, headers=other
@@ -640,9 +602,6 @@ async def test_a_ticket_is_taken_handed_over_or_released(api, session, signup, m
     await session.commit()
     r = await api.post(url, json={"assignee_id": str(suspended_id)}, headers=mod[0])
     assert code(r) == "invalid_assignee"
-
-
-# ---------- removing a message ----------
 
 
 async def conversation_ticket(api, session, signup, shop, mod, *, message_index: int = 1):
@@ -671,7 +630,6 @@ async def test_a_message_is_removed_only_through_a_ticket_with_a_written_reason(
     url = f"{REMOVE}/{rows[1].id}/remove"
     r = await api.post(url, json={"reason": "  "}, headers=mod[0])
     assert r.status_code == 422 and code(r) == "reason_required"
-    # a message nobody made a ticket about cannot be reached by staff
     r = await api.post(
         f"{REMOVE}/{rows[0].id}/remove", json={"reason": "Pas signalé"}, headers=mod[0]
     )
@@ -688,7 +646,7 @@ async def test_a_message_is_removed_only_through_a_ticket_with_a_written_reason(
     row = await session.get(ConversationMessage, rows[1].id)
     await session.refresh(row)
     assert row.removed_at is not None and row.removed_by == mod[1]
-    assert row.body == "Payez avant la livraison"  # soft: the text stays for staff
+    assert row.body == "Payez avant la livraison"
     [entry] = await audits(session, "message.removed", rows[1].id)
     assert entry.actor_id == mod[1] and entry.target_type == "conversation_message"
     assert entry.detail == {
@@ -700,7 +658,6 @@ async def test_a_message_is_removed_only_through_a_ticket_with_a_written_reason(
     assert r.status_code == 409 and code(r) == "already_removed"
     conv = (await staff_get(api, mod[0], created["id"]))["conversation"]
     assert [m["removed"] for m in conv["messages"]] == [False, True]
-    # the removal is not a verdict: the ticket keeps its status, nobody is told here
     assert (await staff_get(api, mod[0], created["id"]))["status"] == "received"
     assert await kinds_of(session, uid) == [] and await kinds_of(session, shop.user_id) == []
 
@@ -709,7 +666,6 @@ async def test_a_side_of_the_conversation_cannot_remove_its_messages(
     api, session, signup, shop, mod
 ):
     _, _, conversation, rows, _ = await conversation_ticket(api, session, signup, shop, mod)
-    # a moderator becomes the buyer of that conversation (a ticket exists about its message)
     other, other_id = await make_staff(signup, session)
     await session.execute(
         update(Conversation)
@@ -721,9 +677,6 @@ async def test_a_side_of_the_conversation_cannot_remove_its_messages(
     assert r.status_code == 403 and code(r) == "conflict_of_interest"
     r = await api.post(f"{REMOVE}/{rows[1].id}/remove", json={"reason": "Raison"}, headers=mod[0])
     assert r.status_code == 200, r.text
-
-
-# ---------- privacy ----------
 
 
 async def test_the_reported_side_never_learns_who_wrote_a_ticket(api, session, signup, shop, mod):
@@ -745,20 +698,17 @@ async def test_the_reported_side_never_learns_who_wrote_a_ticket(api, session, s
         headers=mod[0],
     )
     await api.post(f"{STAFF}/{created['id']}/status", json={"status": "handled"}, headers=mod[0])
-    # the store reads nothing about it: no list about it, no way to open it, no notice
     assert (await api.get(TICKETS, headers=shop.headers)).json()["items"] == []
     assert (await api.get(f"{TICKETS}/{created['id']}", headers=shop.headers)).status_code == 404
     assert (await api.get(f"{STAFF}/{created['id']}", headers=shop.headers)).status_code == 403
     assert await kinds_of(session, shop.user_id) == []
-    # and no route lists the tickets about someone: the only lists are mine and the staff's
     paths = {p for p in fastapi_app.openapi()["paths"] if "ticket" in p}
     assert not any("about" in p or "against" in p for p in paths)
-    # the same ticket seen by its author is the author's alone
     other, _ = await buyer(session, signup)
     assert (await api.get(f"{TICKETS}/{created['id']}", headers=other)).status_code == 404
     thread = TicketMessage
     rows = list(await session.scalars(select(thread.author_user_id)))
-    assert rows == [mod[1]]  # only the platform's own message exists in the thread
+    assert rows == [mod[1]]
 
 
 async def test_a_ticket_is_never_an_accusation_or_a_verdict(api, session, signup, shop, mod):
@@ -780,4 +730,4 @@ async def test_a_ticket_is_never_an_accusation_or_a_verdict(api, session, signup
     for word in ("scammer", "fraud", "guilty", "arnaque", "coupable", "won", "lost"):
         assert word not in shown and word not in staff_view
     ticket = await session.get(Ticket, uuid.UUID(created["id"]))
-    assert ticket.status_code == "handled"  # a status of the ticket, nothing about the store
+    assert ticket.status_code == "handled"

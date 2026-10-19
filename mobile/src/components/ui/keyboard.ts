@@ -1,16 +1,3 @@
-/**
- * The keyboard on the phone, once for the kit (Screen, the "Ma boutique" frame, Sheet):
- *
- * - `KEYBOARD_BEHAVIOR`: a KeyboardAvoidingView pads itself on both platforms. Expo SDK 57 draws
- *   edge to edge on Android, so the window is no longer resized under the keyboard and Android
- *   needs the same padding as iOS (the footer then rides on the keyboard).
- * - `useKeyboardShown()`: the keyboard is up (the footer drops its bottom safe area meanwhile).
- * - `useFieldInView()`: on iOS a scroll view does not bring a focused field above the keyboard by
- *   itself (Android does, when the view shrinks): once the keyboard is up, scroll the field into the
- *   space left. Only fields inside that scroll view (a sheet's field is measured and left alone).
- *
- * The browser preview has no keyboard events: everything here is quiet there.
- */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
   Keyboard,
@@ -30,7 +17,6 @@ export const KEYBOARD_BEHAVIOR = "padding" as const;
 const ios = Platform.OS === "ios";
 const web = Platform.OS === "web";
 
-/** The keyboard is up (iOS: as it starts to rise; Android: once it is shown). */
 export function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(() => !web && Keyboard.isVisible());
   useEffect(() => {
@@ -45,15 +31,12 @@ export function useKeyboardShown(): boolean {
 }
 
 export interface FieldInView {
-  /** Give to the ScrollView's `innerViewRef` (the fields are measured against it). */
   innerRef: RefObject<View | null>;
   onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   onLayout: (e: LayoutChangeEvent) => void;
-  /** How often `onScroll` reports (iOS only needs the offset; elsewhere nothing is listened to). */
   scrollEventThrottle: number | undefined;
 }
 
-/** iOS: scroll the focused field of this scroll view above the keyboard once it is up. */
 export function useFieldInView(
   scroll: RefObject<ScrollView | null>,
   animated: boolean,
@@ -72,7 +55,6 @@ export function useFieldInView(
       > | null;
       if (!view || !inner || !input) return;
       try {
-        // Fails (onFail) when the field is not inside this scroll view.
         input.measureLayout(
           inner,
           (_x, y, _w, h) => {
@@ -84,9 +66,7 @@ export function useFieldInView(
           },
           () => {},
         );
-      } catch {
-        // a field that went away meanwhile: nothing to show
-      }
+      } catch {}
     });
     return () => sub.remove();
   }, [scroll, animated]);

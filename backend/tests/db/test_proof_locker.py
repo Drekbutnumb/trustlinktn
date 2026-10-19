@@ -1,7 +1,3 @@
-"""The proof locker "Mes preuves" (services/proofs/locker.py, keep.py): purchases of an order or
-outside the platform, files kept before any problem and attached to a claim in one tap (the same
-evidence, no re-upload), the Vérifier proof of purchase shown in the locker, privacy."""
-
 import pytest
 from sqlalchemy import select
 
@@ -66,7 +62,6 @@ async def test_a_purchase_outside_keeps_its_proofs_privately(api, signup):
     )
     assert [f["evidence"]["id"] for f in kinds.json()] == [paid]
 
-    # nobody else reads it, or adds to it
     other, _ = await signup(STRANGER)
     assert (await api.get(f"/api/v1/me/proofs/{p['id']}", headers=other)).status_code == 404
     assert (await api.get("/api/v1/me/proofs", headers=other)).json()["items"] == []
@@ -75,7 +70,6 @@ async def test_a_purchase_outside_keeps_its_proofs_privately(api, signup):
         f"/api/v1/me/proofs/{p['id']}/files", json={"evidence_ids": [mine]}, headers=other
     )
     assert r.status_code == 404
-    # ...and her files can't be kept by another account
     r = await api.post(
         "/api/v1/me/proofs", json={"label": "x", "evidence_ids": [chat]}, headers=other
     )
@@ -85,7 +79,7 @@ async def test_a_purchase_outside_keeps_its_proofs_privately(api, signup):
 async def test_an_order_has_one_purchase(api, shop, signup):
     owner, store = shop
     order = (await new_order(api, owner))["order"]
-    buyer, _ = await signup(BUYER)  # the order's number: an order-book order of hers
+    buyer, _ = await signup(BUYER)
     first = await api.post("/api/v1/me/proofs", json={"order_id": order["id"]}, headers=buyer)
     assert first.status_code == 201, first.text
     p = first.json()
@@ -110,7 +104,6 @@ async def test_an_order_has_one_purchase(api, shop, signup):
 
     byorder = await api.get(f"/api/v1/me/proofs/orders/{order['id']}", headers=buyer)
     assert byorder.json()["purchase"]["id"] == p["id"]
-    # the store keeps its own side apart (nothing yet), and a stranger has no such order
     store_side = await api.get(
         f"/api/v1/me/proofs/orders/{order['id']}", params={"side": "store"}, headers=owner
     )
@@ -172,7 +165,6 @@ async def test_kept_files_go_into_a_claim_in_one_tap(api, signup):
     r = await api.post("/api/v1/claims", json=claim_body(picked), headers=buyer)
     assert r.status_code == 201, r.text
     claim = r.json()
-    # the same files, not copies
     assert {e["id"] for e in claim["entries"][0]["evidence"]} == set(ids)
 
     assert (await api.get("/api/v1/me/proofs/files", headers=buyer)).json() == []
@@ -202,7 +194,6 @@ async def test_a_verifier_proof_of_purchase_shows_in_the_locker(api, shop, signu
         "status": "pending",
     }
 
-    # a receipt kept first, then sent from Vérifier: the same row gets the rating, no new purchase
     kept = await kept_upload(api, buyer, "delivery_slip", 21)
     q = await keep_outside(api, buyer, evidence_ids=[kept])
     r = await api.post(
@@ -227,7 +218,6 @@ async def test_taking_out_of_the_locker_keeps_the_evidence(api, signup, session)
         await api.delete(f"/api/v1/me/proofs/{p['id']}/files/{file_a}", headers=buyer)
     ).status_code == 404
 
-    # a file kept elsewhere moves (one live place per file)
     q = await keep_outside(api, buyer, label="Sac", evidence_ids=[b])
     assert [f["evidence"]["id"] for f in q["files"]] == [b]
     assert (await api.get(f"/api/v1/me/proofs/{p['id']}", headers=buyer)).json()["files"] == []
@@ -235,7 +225,6 @@ async def test_taking_out_of_the_locker_keeps_the_evidence(api, signup, session)
     assert (await api.delete(f"/api/v1/me/proofs/{q['id']}", headers=buyer)).status_code == 204
     assert (await api.get(f"/api/v1/me/proofs/{q['id']}", headers=buyer)).status_code == 404
     assert len((await api.get("/api/v1/me/proofs", headers=buyer)).json()["items"]) == 1
-    # history over overwrite: the rows stay, marked removed; the evidence is untouched
     rows = list(await session.scalars(select(ProofFile).where(ProofFile.removed_at.is_not(None))))
     assert len(rows) == 3
     assert (await session.get(Evidence, b)).status == "uploaded"

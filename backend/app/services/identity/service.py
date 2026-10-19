@@ -1,13 +1,3 @@
-"""Identity graph operations: add identifiers, link them, merge and split clusters.
-
-Invariants:
-- Every identifier has exactly one active link to an active cluster.
-- A cluster is a connected component of *active* edges. Suggested edges (similar
-  names, shared photos) never merge clusters; a moderator promotes them.
-- Graph changes run under one transaction-scoped advisory lock, so concurrent
-  merges/splits can't interleave.
-"""
-
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -34,14 +24,11 @@ from app.models.system import OutboxJob
 from app.services.identity.normalize import NormalizationError, Normalized, normalize
 from app.services.identity.profile_url import ParsedPhoneLink, ParsedProfile, parse_profile_url
 
-_GRAPH_LOCK_KEY = 7_401_001  # arbitrary constant, unique to the identity graph
-_DISPLAY_MAX = 128  # identifiers.display_hint length
+_GRAPH_LOCK_KEY = 7_401_001
+_DISPLAY_MAX = 128
 
 
 class EdgeStateError(AppError):
-    """A decision that does not fit the link's state (confirming a link that is not a
-    suggestion, unlinking a suggestion...)."""
-
     status_code = 409
     code = "conflict"
 
@@ -60,7 +47,6 @@ class ClusterView:
 
 
 def resolve(type_code: str, raw: str, provider: str | None = None) -> Resolved:
-    """Raw input -> canonical value. Profile links may turn out to be phones (wa.me)."""
     if type_code != "profile":
         return Resolved(normalize(type_code, raw, provider))
     parsed = parse_profile_url(raw)
@@ -74,12 +60,9 @@ class IdentityService:
         self.s = session
         self.crypto = crypto
 
-    # ---------- identifiers ----------
-
     async def add(
         self, type_code: str, raw: str, provider: str | None = None, source: str = "manual"
     ) -> tuple[Identifier, bool]:
-        """Get or create. Returns (identifier, created)."""
         resolved = resolve(type_code, raw, provider)
         ident, created = await self._get_or_create(resolved, source)
         if resolved.normalized.linked_phone:
@@ -102,7 +85,6 @@ class IdentityService:
         )
 
     def reveal(self, ident: Identifier) -> str:
-        """Clear value. Only for moderator-level code paths."""
         return self.crypto.decrypt(ident.value_encrypted, aad=ident.type_code)
 
     async def _get_or_create(self, r: Resolved, source: str) -> tuple[Identifier, bool]:
@@ -164,8 +146,6 @@ class IdentityService:
                 )
             )
 
-    # ---------- clusters ----------
-
     async def cluster_id_of(self, identifier_id: uuid.UUID) -> uuid.UUID:
         cid = await self.s.scalar(
             select(IdentifierLink.cluster_id).where(
@@ -204,8 +184,6 @@ class IdentityService:
         )
         return ClusterView(cluster.id, members, edges)
 
-    # ---------- edges ----------
-
     async def _lock_graph(self) -> None:
         await self.s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _GRAPH_LOCK_KEY})
 
@@ -221,14 +199,6 @@ class IdentityService:
         respect_removed: bool = True,
         merge_reason: str | None = None,
     ) -> IdentifierEdge:
-        """Link two identifiers (active reasons merge their clusters).
-
-        A link that was removed (a moderator's unlink) is never re-created by an
-        automatic source (snapshots, photo matches, wallets): the removed edge is
-        returned instead. Only an explicit decision re-creates it: a moderator
-        (actor_id set) or a caller passing respect_removed=False. `merge_reason`: the
-        words kept with the merge (a moderator's written reason), else the edge's id.
-        """
         if a_id == b_id:
             raise AppError("cannot link an identifier to itself", code="self_link")
         a_id, b_id = sorted((a_id, b_id))
@@ -289,9 +259,6 @@ class IdentityService:
     async def confirm_edge(
         self, edge_id: uuid.UUID, *, reason: str, actor_id: uuid.UUID | None
     ) -> IdentifierEdge:
-        """A moderator promotes a suggestion (shared photos, a number read in evidence...) to a
-        link: the edge becomes active (its reason and source stay, who and why are kept) and the
-        two clusters merge if they differ. `409 edge_not_suggested` for any other edge."""
         await self._lock_graph()
         edge = await self.s.get(IdentifierEdge, edge_id, with_for_update=True)
         if edge is None:
@@ -318,8 +285,6 @@ class IdentityService:
         before: dict,
         after: dict,
     ) -> ClusterAction:
-        """One row of the append-only cluster history (a staff decision: link, unlink, confirm,
-        reject; merges and splits write their own)."""
         row = ClusterAction(
             action=action,
             cluster_id=cluster_id,
@@ -334,7 +299,6 @@ class IdentityService:
     async def remove_edge(
         self, edge_id: uuid.UUID, *, reason: str, actor_id: uuid.UUID | None = None
     ) -> list[uuid.UUID]:
-        """Remove an edge; split the cluster if it falls apart. Returns resulting cluster ids."""
         await self._lock_graph()
         edge = await self.s.get(IdentifierEdge, edge_id, with_for_update=True)
         if edge is None or edge.status == "removed":
@@ -351,8 +315,6 @@ class IdentityService:
         if not was_active:
             return [cluster_id]
         return await self._split_if_disconnected(cluster_id, actor_id, reason)
-
-    # ---------- merge / split ----------
 
     async def _member_ids(self, cluster_id: uuid.UUID) -> list[uuid.UUID]:
         return list(
@@ -385,7 +347,6 @@ class IdentityService:
         self, c1: uuid.UUID, c2: uuid.UUID, actor_id: uuid.UUID | None, reason: str
     ) -> uuid.UUID:
         m1, m2 = await self._member_ids(c1), await self._member_ids(c2)
-        # Bigger cluster survives (fewer rows to move); tie -> older id (uuidv7 is time-ordered).
         keep, drop = (c1, c2) if (len(m1), c2) >= (len(m2), c1) else (c2, c1)
         moved = m2 if keep == c1 else m1
         before = {"clusters": {str(c1): _ids(m1), str(c2): _ids(m2)}}
@@ -432,7 +393,6 @@ class IdentityService:
         if len(components) == 1:
             return [cluster_id]
 
-        # Largest part keeps the id; tie -> the part with the oldest identifier (uuidv7).
         components.sort(key=lambda c: (-len(c), min(c)))
         result = [cluster_id]
         for comp in components[1:]:
@@ -460,10 +420,6 @@ class IdentityService:
         return result
 
     def _cluster_changed(self, cluster_ids: list[uuid.UUID], dropped: list[uuid.UUID]) -> None:
-        """Trust scores are keyed by cluster: recompute them after a merge or split.
-
-        Same transaction as the graph change (outbox), so the job can't be lost.
-        """
         self.s.add(
             OutboxJob(
                 job_type="cluster.changed",

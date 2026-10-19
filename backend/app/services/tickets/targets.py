@@ -1,23 +1,3 @@
-"""The thing a ticket is about ("Lequel, exactement ?").
-
-- `suggest_targets`: what the account met recently, for one subject (at most `ticket_targets_max`):
-  products of its orders, its basket and its comments; stores of its orders, follows and checks;
-  buyers of a verified store's orders and accounts that commented under its posts; posts and
-  comments around the account; reviews on its store and its own; the last message of its order
-  conversations; delivery companies of its orders; public disputes it filed or follows (subject
-  "personal_info"). Nothing for "my account" or "a bug or an idea".
-- `check_target`: a named thing must exist and be fair game (not yours; a message only by a side of
-  its conversation; a dispute only while it is public).
-- `resolve_target_url`: a pasted link that names a known thing (a public dispute's page,
-  `/disputes/TL-2026-0143`) becomes that thing, so a reader who is not a party (no claim id is
-  ever public) reports the dispute by its public link.
-- `describe_many`: the name and the app path of things, in batch (one query per kind).
-
-A delivery company is a lookup row with a text code, but a ticket keeps a UUID: its id here is
-derived from the code (`carrier_ref_id`), the same everywhere. A public dispute is its claim
-(`target_type` "dispute", the claim id), shown by its case number.
-"""
-
 import re
 import uuid
 from collections import defaultdict
@@ -47,21 +27,17 @@ from app.services.permissions import has_verified_store
 from app.services.public_disputes import listed_sql
 from app.services.settings import get_setting
 
-# The kinds of thing a ticket can name.
 CONTENT_TYPES = ("post", "comment", "pcomment")
-# A fixed namespace: the id of a delivery company is uuid5(namespace, code), forever.
 CARRIER_NAMESPACE = uuid.UUID("6f0a3f1e-52c8-4b8f-9a3e-7d2a1c5b9e10")
 _PREVIEW = 60
-_POOL = 50  # rows read per source before they are merged and cut
+_POOL = 50
 
 
 def carrier_ref_id(code: str) -> uuid.UUID:
-    """The stable id a ticket (and the targets list) uses for a delivery company."""
     return uuid.uuid5(CARRIER_NAMESPACE, code)
 
 
 def accepted_types(subject_target_type: str | None) -> tuple[str, ...]:
-    """The `target_type` values a subject takes: its own kind, or the three of content."""
     if subject_target_type is None:
         return ()
     if subject_target_type == "content":
@@ -77,11 +53,10 @@ def _preview(text: str | None, size: int = _PREVIEW) -> str:
 @dataclass
 class Described:
     label: str | None
-    link: str | None  # an app path (/products/<id>, /stores/<slug>...), null when there is none
+    link: str | None
 
 
 async def my_store_ids(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UUID]:
-    """The stores the account owns right now."""
     return set(
         await session.scalars(
             select(OwnershipPeriod.profile_id).where(
@@ -91,9 +66,6 @@ async def my_store_ids(session: AsyncSession, user_id: uuid.UUID) -> set[uuid.UU
             )
         )
     )
-
-
-# ---------- checking a named target ----------
 
 
 def _invalid(message: str = "this does not exist") -> ValidationFailedError:
@@ -130,7 +102,7 @@ async def _check_content(model: type, s: AsyncSession, user: User, target_id: uu
     row = await s.get(model, target_id)
     if row is None or row.status == "removed":
         raise _invalid()
-    if row.author_user_id == user.id:  # the same answer as reporting your own content
+    if row.author_user_id == user.id:
         raise ForbiddenError("you can't report your own content", code="own_content")
 
 
@@ -152,21 +124,19 @@ async def _check_rating(s: AsyncSession, user: User, target_id: uuid.UUID) -> No
 
 
 async def _check_message(s: AsyncSession, user: User, target_id: uuid.UUID) -> None:
-    """A message of a conversation the account is a side of, written by the other side."""
     message = await s.get(ConversationMessage, target_id)
     conversation = await s.get(Conversation, message.conversation_id) if message else None
     if conversation is None or user.id not in (
         conversation.buyer_user_id,
         conversation.store_user_id,
     ):
-        raise NotFoundError("message not found")  # not yours to see: the same answer
+        raise NotFoundError("message not found")
     mine_side = "buyer" if user.id == conversation.buyer_user_id else "store"
     if message.side == mine_side:
         raise _invalid("this message is yours")
 
 
 async def carrier_of(s: AsyncSession, ref_id: uuid.UUID) -> Carrier | None:
-    """The delivery company behind a derived id (a handful of rows: found by deriving each)."""
     for carrier in await s.scalars(select(Carrier)):
         if carrier_ref_id(carrier.code) == ref_id:
             return carrier
@@ -180,13 +150,10 @@ async def _check_carrier(s: AsyncSession, user: User, target_id: uuid.UUID) -> N
 
 
 async def _public_claim(s: AsyncSession, *where) -> Claim | None:
-    """The public dispute matching `where` (a case number, public, not removed), or None."""
     return await s.scalar(select(Claim).where(listed_sql(), *where))
 
 
 async def _check_dispute(s: AsyncSession, user: User, target_id: uuid.UUID) -> None:
-    """A public dispute. Anyone may say it shows something personal, its parties too (their own
-    number or face in the public version): there is no "yours" here."""
     if await _public_claim(s, Claim.id == target_id) is None:
         raise _invalid("this dispute is not public")
 
@@ -206,18 +173,12 @@ _CHECKS = {
 
 
 async def check_target(s: AsyncSession, user: User, kind: str, target_id: uuid.UUID) -> None:
-    """The named thing exists and is fair game, or: `422 invalid_target` (not there, or yours),
-    `403 own_content` (your own post or comment), `404` (a message you are not a side of)."""
     check = _CHECKS.get(kind)
     if check is None:
         raise _invalid("this kind of thing is not on offer here")
     await check(s, user, target_id)
 
 
-# ---------- a pasted link that names a known thing ----------
-
-# A dispute's page on the site, with or without the locale ("/ar/disputes/TL-2026-0143"): the
-# public case number, or a party's own link (the claim id).
 _DISPUTE_PATH = re.compile(r"/disputes/([^/?#\s]+)/?$")
 
 
@@ -239,14 +200,9 @@ _LINKS = {"dispute": _dispute_of_link}
 
 
 async def resolve_target_url(s: AsyncSession, kind: str | None, url: str) -> uuid.UUID | None:
-    """The id of the thing a pasted link names, for the kinds a link can name (a public dispute);
-    None for the other kinds (the link stays as it is). `422 invalid_target` when the link should
-    name one and does not (not a dispute's page, or a dispute that is not public)."""
     resolve = _LINKS.get(kind or "")
     return await resolve(s, url) if resolve is not None else None
 
-
-# ---------- naming targets (batch) ----------
 
 Key = tuple[str, uuid.UUID]
 
@@ -302,7 +258,6 @@ async def _d_ratings(s: AsyncSession, ids: list[uuid.UUID]) -> dict[Key, Describ
 
 
 async def _d_messages(s: AsyncSession, ids: list[uuid.UUID]) -> dict[Key, Described]:
-    """A message is named by its conversation: the order's reference, or the product asked about."""
     rows = (
         await s.execute(
             select(ConversationMessage.id, Order.reference, Product.name)
@@ -328,8 +283,6 @@ async def _d_carriers(s: AsyncSession, ids: list[uuid.UUID]) -> dict[Key, Descri
 
 
 async def _d_disputes(s: AsyncSession, ids: list[uuid.UUID]) -> dict[Key, Described]:
-    """A dispute by its public case number (never its title: that is what may show something
-    personal), linked to its public page."""
     rows = await s.execute(
         select(Claim.id, Claim.case_number).where(Claim.id.in_(ids), Claim.case_number.is_not(None))
     )
@@ -353,7 +306,6 @@ _DESCRIBERS = {
 async def describe_many(
     s: AsyncSession, pairs: Iterable[tuple[str | None, uuid.UUID | None]]
 ) -> dict[Key, Described]:
-    """The name and link of each (kind, id); a thing that is gone is simply missing."""
     by_kind: dict[str, set[uuid.UUID]] = defaultdict(set)
     for kind, target_id in pairs:
         if kind in _DESCRIBERS and target_id is not None:
@@ -364,13 +316,8 @@ async def describe_many(
     return out
 
 
-# ---------- "Lequel, exactement ?" ----------
-
-
 @dataclass
 class _Seen:
-    """The best (latest) time and way the account met each id."""
-
     best: dict[uuid.UUID, tuple[datetime, str]]
 
     @classmethod
@@ -507,7 +454,6 @@ async def _stores(s: AsyncSession, user: User, limit: int) -> list[TicketTargetO
 
 
 async def _buyers(s: AsyncSession, user: User, limit: int) -> list[TicketTargetOut]:
-    """Nicknames only: a verified store's buyers (from its orders), and anyone's commenters."""
     seen: dict[uuid.UUID, tuple[datetime, str, str | None]] = {}
 
     def keep(user_id: uuid.UUID, at: datetime, via: str, sub: str | None) -> None:
@@ -655,7 +601,6 @@ async def _reviews(s: AsyncSession, user: User, limit: int) -> list[TicketTarget
 
 
 async def _messages(s: AsyncSession, user: User, limit: int) -> list[TicketTargetOut]:
-    """The last message the other side wrote in each of the account's order conversations."""
     my_side = case((Conversation.buyer_user_id == user.id, "buyer"), else_="store")
     rows = (
         await s.execute(
@@ -680,7 +625,7 @@ async def _messages(s: AsyncSession, user: User, limit: int) -> list[TicketTarge
         )
     ).all()
     first: dict[uuid.UUID, tuple] = {}
-    for row in rows:  # newest first: keep each conversation's last message
+    for row in rows:
         first.setdefault(row[2], row)
     picked = list(first.values())[:limit]
     lines = await store_lines(s, [r[4] for r in picked])
@@ -735,8 +680,6 @@ async def _delivery(s: AsyncSession, user: User, limit: int) -> list[TicketTarge
 
 
 async def _disputes(s: AsyncSession, user: User, limit: int) -> list[TicketTargetOut]:
-    """Public disputes the account filed or follows, by case number (the store or company named
-    below it, never the buyer)."""
     seen = _Seen.of(
         (
             "mine",
@@ -785,8 +728,6 @@ _SUGGESTERS = {
 
 
 async def suggest_targets(s: AsyncSession, user: User, subject_code: str) -> list[TicketTargetOut]:
-    """Up to `ticket_targets_max` things the account met, newest first; none for a subject that
-    points at nothing. (The subject code is checked by the caller.)"""
     suggester = _SUGGESTERS.get(subject_code)
     if suggester is None:
         return []

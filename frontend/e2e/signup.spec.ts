@@ -1,8 +1,3 @@
-/**
- * Sign-up page (docs/design/signup-desktop.dc.html) against the real backend: the SMS code is
- * read from the dev inbox (`GET /dev/inbox`), never faked. Each run uses a fresh number and
- * nickname, so the tests can run again without re-seeding.
- */
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import {
@@ -14,7 +9,6 @@ import {
   test,
 } from "./fixtures";
 
-/** A Tunisian number nobody has: 2 + 7 digits from the clock and the worker. */
 function freshPhone(seed: number): string {
   return `2${String(Date.now() + seed * 7919).slice(-7)}`;
 }
@@ -23,16 +17,13 @@ function freshNickname(seed: number): string {
   return `e2e${(Date.now() + seed).toString(36)}`.slice(0, 20);
 }
 
-/** The 6 digits of the last SMS sent to `+216<digits>` (polls the dev inbox briefly). */
 async function lastCode(request: APIRequestContext, digits: string): Promise<string> {
   for (let i = 0; i < 20; i += 1) {
     let items: { to: string; text: string; channel: string }[] = [];
     try {
       const res = await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`);
       items = (await res.json()) as typeof items;
-    } catch {
-      // A dropped connection on a busy machine: try again.
-    }
+    } catch {}
     const sms = items.find(
       (item) => item.channel === "sms" && item.to.replace(/\D/g, "").endsWith(digits),
     );
@@ -54,11 +45,6 @@ async function startWithPhone(
   return lastCode(request, digits);
 }
 
-/** The last e-mail the app sent to `address` (polls the dev inbox briefly). */
-/**
- * The newest e-mail to `address` in the dev inbox; `notBefore`: the texts already there (a resent
- * e-mail replaces the earlier link, so the caller waits for one it has not seen).
- */
 async function lastEmail(
   request: APIRequestContext,
   address: string,
@@ -69,9 +55,7 @@ async function lastEmail(
     try {
       const res = await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`);
       items = (await res.json()) as typeof items;
-    } catch {
-      // A dropped connection on a busy machine: try again.
-    }
+    } catch {}
     const mail = items.find(
       (item) => item.channel === "email" && item.to === address && !notBefore.has(item.text),
     );
@@ -81,7 +65,6 @@ async function lastEmail(
   throw new Error(`no e-mail for ${address} in the dev inbox`);
 }
 
-/** The texts of the e-mails to `address` in the dev inbox now. */
 async function emailsTo(request: APIRequestContext, address: string): Promise<string[]> {
   try {
     const res = await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`);
@@ -92,7 +75,6 @@ async function emailsTo(request: APIRequestContext, address: string): Promise<st
   }
 }
 
-/** The phone and code steps done: the profile form is open. */
 async function openProfile(page: Page, request: APIRequestContext, digits: string): Promise<void> {
   const code = await startWithPhone(page, request, digits);
   await page.getByRole("textbox", { name: "Code reçu par SMS" }).fill(code);
@@ -113,7 +95,6 @@ async function fillAccount(page: Page, nickname: string): Promise<void> {
 const chooseStore = (page: Page) =>
   page.getByRole("radiogroup", { name: "Vous êtes" }).getByRole("radio", { name: /Boutique/ });
 
-/** A 1x1 PNG: a real image the backend accepts as a `profile_screenshot` upload. */
 const PNG_1X1 = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   "base64",
@@ -151,7 +132,6 @@ test.describe("sign-up", () => {
     ).toBeVisible({
       timeout: 10_000,
     });
-    // Signed in: the header shows the account instead of "Se connecter".
     await expect(page.getByRole("banner").getByRole("link", { name: "Se connecter" })).toHaveCount(
       0,
     );
@@ -177,13 +157,10 @@ test.describe("sign-up", () => {
       timeout: 10_000,
     });
 
-    // `amira` belongs to a demo persona.
     await page.getByLabel("Pseudo").fill("amira");
     await expect(page.getByRole("button", { name: /Prendre @amira\.tn/ })).toBeVisible();
   });
 
-  // The store part of the drawing: "Votre boutique a-t-elle déjà une page ailleurs ?".
-  // Needs the backend's store-born-here part (`store_kind: "here"`, `native_store`).
   test("a store born here: its name, then its e-mail is its verification", async ({
     page,
     request,
@@ -202,7 +179,6 @@ test.describe("sign-up", () => {
       "true",
     );
     await question.getByRole("radio", { name: /Non, elle commence ici/ }).click();
-    // The link goes away, the name takes its place with the live hint.
     await expect(page.getByLabel("Lien de votre boutique")).toHaveCount(0);
     await expect(page.getByText("C'est le nom affiché sur votre page.")).toBeVisible();
     await page.getByLabel("Nom de votre boutique").fill("Da");
@@ -215,7 +191,6 @@ test.describe("sign-up", () => {
     );
     await page.getByRole("button", { name: "Créer mon compte" }).click();
 
-    // The last step is "Confirmez votre e-mail", not a code to paste.
     await expect(page.getByRole("heading", { name: "Confirmez votre e-mail" })).toBeVisible({
       timeout: 15_000,
     });
@@ -230,12 +205,9 @@ test.describe("sign-up", () => {
     await expect(page.getByLabel("Importer une capture de ma page")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Plus tard" })).toHaveAttribute("href", "/setup");
 
-    // The link was not opened yet.
     await page.getByRole("button", { name: "J'ai ouvert le lien" }).click();
     await expect(page.locator('[data-slot="native-not-yet"]')).toContainText("Pas encore confirmé");
 
-    // "Renvoyer" sends the link now; opening it is what the e-mail page does (POST the token). The
-    // earlier link stops working: wait for the new e-mail.
     const sent = new Set(await emailsTo(request, `${nickname}@exemple.tn`));
     await page.getByRole("button", { name: "Renvoyer" }).click();
     await expect(page.getByRole("button", { name: "Envoyé ✓" })).toBeVisible();
@@ -278,7 +250,6 @@ test.describe("sign-up", () => {
     await expect(page.getByText("Le code reste valable 48 h.")).toBeVisible();
     await expect(page.locator('[data-slot="store-code"]')).toContainText("TL-");
 
-    // A real file picker: the input takes images only.
     const picker = page.getByLabel("Importer une capture de ma page");
     await expect(picker).toHaveAttribute("accept", "image/png,image/jpeg,image/webp");
     await picker.setInputFiles({ name: "capture-bio.png", mimeType: "image/png", buffer: PNG_1X1 });
@@ -290,13 +261,11 @@ test.describe("sign-up", () => {
       "1 Ko · importée ✓ · un modérateur vérifie, en moins de 24 heures",
     );
 
-    // "Retirer" drops it: the picker is back, nothing was handed to a moderator.
     await row.getByRole("button", { name: "Retirer" }).click();
     await expect(row).toHaveAttribute("data-state", "none");
     await picker.setInputFiles({ name: "capture-bio.png", mimeType: "image/png", buffer: PNG_1X1 });
     await expect(row).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
 
-    // "Continuer" hands it to the moderators (POST /stores/ownership/{id}/screenshot), then the set-up.
     const handedOver = page.waitForResponse(
       (response) =>
         response.url().includes("/stores/ownership/") &&

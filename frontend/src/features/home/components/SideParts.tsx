@@ -25,7 +25,6 @@ import { subOf } from "../rules";
 import { useFollowedStores } from "./FollowedStores";
 import { SideSection } from "./LitigesSide";
 
-/** Load once on mount (signed-in parts wait for the session). */
 function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true): T | null {
   const [value, setValue] = useState<T | null>(null);
   useEffect(() => {
@@ -37,16 +36,11 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true): 
   return value;
 }
 
-/**
- * "VOS ÉCHÉANCES": the next seven days, a dot on each day something is due (HOME-2): the disputes'
- * turns and the orders' timers (to confirm, to collect, received?, how it went, parcels today).
- */
 export function Agenda() {
   const t = useTranslations("home.agenda");
   const format = useFormatter();
   const { isSignedIn } = useMe();
   const data = useLoad<Deadlines>(getDeadlines, isSignedIn);
-  // drawing: the week's items until a day is picked; a second click on that day shows the week again
   const [picked, setPicked] = useState<string | null>(null);
   if (!data) return null;
   const day = (iso: string, opts: DateTimeFormatOptions) =>
@@ -183,7 +177,6 @@ export function Agenda() {
   );
 }
 
-/** "CETTE SEMAINE SUR TRUSTLINKTN": filed, answered in time, resolved, and the days (HOME-3). */
 export function WeekStats() {
   const t = useTranslations("home.week");
   const format = useFormatter();
@@ -262,13 +255,6 @@ export function WeekStats() {
 
 type NewsItem = News["items"][number];
 
-/**
- * "CHEZ LES BOUTIQUES SUIVIES": what moved at the stores the reader follows (HOME-4): their public
- * disputes, their products (put online, a new price, back in stock) and their finished orders, facts
- * only; under it verified stores to follow (the opt-in directory; never a ranking, never paid). With
- * nothing followed yet the section is "BOUTIQUES VÉRIFIÉES" with the directory only. A follow here
- * is the cards' follow too (one list for the home).
- */
 export function StoreNews() {
   const t = useTranslations("home.news");
   const sug = useTranslations("home.side.suggested");
@@ -331,7 +317,6 @@ export function StoreNews() {
       id="side-news"
       title={items.length ? t("title") : sug("title")}
       action={
-        // "Tout voir": the whole directory of verified stores (both kinds, neutral order)
         <Link
           href={ROUTES.stores}
           className="inline-flex h-[30px] items-center gap-1 rounded-sm ps-2.5 pe-1.5 text-[13px] font-semibold whitespace-nowrap text-muted no-underline hover:bg-panel2 hover:text-text"

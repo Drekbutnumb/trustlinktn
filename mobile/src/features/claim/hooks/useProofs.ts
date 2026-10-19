@@ -1,9 +1,3 @@
-/**
- * The proofs of the claim flow (the website's `hooks/useProofs.ts`, on the phone): uploads from the
- * camera or the gallery with their progress (each with its kind), removal, a new kind (the file is
- * sent again with it, its masks carried over), the proposed zones once the image is read, the
- * reporter's masks, and a draft's proofs shown again. A refused file is named with its reason.
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -31,7 +25,6 @@ import { refusalOf, type Box, type Refusal } from "../web/rules";
 
 type Evidence = components["schemas"]["EvidenceOut"];
 
-/** A file that was not added, and why ("x n'a pas été ajoutée : format / taille"). */
 export interface RefusedFile {
   key: string;
   name: string;
@@ -61,7 +54,6 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
     setProofs((prev) => prev.map((p) => (p.key === key ? { ...p, ...change } : p)));
   }, []);
 
-  /** Asks for the proposed zones until the image is read (a few seconds after the upload). */
   const watch = useCallback(async (key: string, id: string) => {
     for (let i = 0; i < POLLS && alive.current; i++) {
       await wait(i === 0 ? 1200 : 2000);
@@ -83,7 +75,6 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
     ]);
   }, []);
 
-  /** Adds picked files, each sent with the kind `kindFor` picks for its type. */
   const add = useCallback(
     async (assets: readonly PickedAsset[], kindFor: (mime: string) => string) => {
       for (const asset of assets) {
@@ -152,17 +143,12 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
     setProofs((prev) => prev.filter((p) => p.key !== key));
   }, []);
 
-  /**
-   * Another kind for a proof: the file goes again with that kind (an evidence keeps the kind it
-   * was sent with), the masks drawn on it follow. Resolves false when it could not be sent.
-   */
   const changeKind = useCallback(
     async (key: string, kind: string): Promise<boolean> => {
       const p = current.current.find((x) => x.key === key);
       if (!p || p.status !== "ready" || p.kind === kind) return true;
       patch(key, { status: "uploading", kind, ratio: 0 });
       try {
-        // A proof resumed from a draft: its file comes back from storage first.
         const uri = p.local && p.uri ? p.uri : await evidenceViewUrl(p.id);
         if (!uri) throw new Error("no view link");
         const file = await fileFrom(uri, p.name || "capture", p.mime);
@@ -186,7 +172,6 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
     [patch, watch],
   );
 
-  /** "Terminé": the zones kept hidden on this proof (a moderator still checks them). */
   const saveMasks = useCallback(
     async (key: string, boxes: Box[]) => {
       const p = current.current.find((x) => x.key === key);
@@ -198,10 +183,6 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
     [patch],
   );
 
-  /**
-   * A draft's proofs, back in the list (their names and the masking already done), with their
-   * pictures from a view link (the website shows an icon until its file is in memory).
-   */
   const restore = useCallback(
     (evidence: readonly Evidence[], names: Record<string, string>, reviewed: readonly string[]) => {
       setProofs(proofsFromDraft(evidence, names, reviewed));
@@ -221,11 +202,6 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
     [patch, watch],
   );
 
-  /**
-   * Files kept in "Mes preuves" join the proofs as they are (the same evidence, no re-upload; the
-   * website's `addKept`); one already in the list is not added twice. Their pictures come from a
-   * view link, their proposed zones as for any image.
-   */
   const addKept = useCallback(
     (evidence: readonly Evidence[], names: Record<string, string> = {}) => {
       const known = new Set(current.current.map((p) => p.id));

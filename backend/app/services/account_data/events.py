@@ -1,10 +1,3 @@
-"""Outbox job type of "Mes données" (registered in services/outbox.py). Keep this file import-free
-(no cycles).
-
-- account.data_export {"export_id"}  a copy of her data was asked for: the worker builds the zip
-  (`build_data_export_job`), written in the same transaction as the `data_exports` row.
-"""
-
 from collections.abc import Callable
 from typing import Any
 

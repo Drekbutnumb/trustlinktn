@@ -8,7 +8,6 @@ import { useLookupWords } from "@/lib/lookups";
 
 import { ACTIONS, ERROR_CODES, known, MATCHED_BY, SOURCES } from "../data";
 
-/** An API error in words: the app's `errors.codes`, then this page's own, else a general line. */
 export function useErrorText() {
   const t = useTranslations("modIdentity");
   const codes = useTranslations("errors.codes");
@@ -30,8 +29,6 @@ export function useErrorText() {
   );
 }
 
-/** The words of the codes on this page: link reasons and identifier types come from the
- * database (`GET /reference`), the rest from this page's messages; an unknown code shows itself. */
 export function useCodeWords() {
   const t = useTranslations("modIdentity");
   const lookups = useLookupWords();

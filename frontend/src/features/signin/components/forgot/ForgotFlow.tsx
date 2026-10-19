@@ -1,16 +1,5 @@
 "use client";
 
-/**
- * "Mot de passe oublié" (docs/design/signin-desktop.dc.html, screen "forgot"), drawn inside
- * the sign-in card in place of the tabs: "← Retour à la connexion" and three progress bars,
- * then three steps under the eyebrow "MOT DE PASSE OUBLIÉ · ÉTAPE n/3":
- *   1. the number (`POST /auth/password/reset/start`, Tunisian numbers only);
- *   2. the SMS code (`…/reset/verify` -> a single-use reset token), same boxes as the
- *      "Code SMS" tab: wrong code, too many tries, a number without an account; "changer"
- *      goes back to the number, a new code can be asked for a minute after the last one;
- *   3. the new password (`POST /auth/password/reset`): signed in right after, every other
- *      device signed out. An expired reset token goes back to step 1 ("Session expirée").
- */
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
@@ -40,7 +29,6 @@ import styles from "../sms-forgot.module.css";
 
 export interface ForgotFlowProps {
   onSignedIn: () => void;
-  /** "Retour à la connexion". */
   onBack: () => void;
   onDemoTarget: OnDemoTarget;
 }
@@ -48,11 +36,8 @@ export interface ForgotFlowProps {
 type ForgotStep = "phone" | "code" | "new";
 
 const STEPS: readonly ForgotStep[] = ["phone", "code", "new"];
-/** "Code confirmé" before the new password step opens (the sign-up page's pause). */
 const CODE_OK_MS = 700;
-/** The code lifetime when the API did not say it (backend: 300 s). */
 const DEFAULT_TTL_SECONDS = 300;
-/** A new code can be asked for a minute after the last one (the sign-up page's wait). */
 const RESEND_SECONDS = 60;
 
 export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps) {
@@ -60,7 +45,6 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
   const tsms = useTranslations("signin.sms");
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
-  /** `reset_token_invalid`: back at step 1 with "Session expirée, recommencez". */
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -130,9 +114,7 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
     }
     try {
       await getMe();
-    } catch {
-      // Signed in (the token is stored): the profile loads again with the next screen.
-    }
+    } catch {}
     if (alive.current) setSaving(false);
     signedIn.current();
   }
@@ -175,7 +157,6 @@ export function ForgotFlow({ onSignedIn, onBack, onDemoTarget }: ForgotFlowProps
                 phone: formatFullPhone(s.digits),
                 minutes: Math.max(1, Math.round((s.ttlSeconds ?? DEFAULT_TTL_SECONDS) / 60)),
                 num: (chunks) => <Mono>{chunks}</Mono>,
-                // The same "changer" as the "Code SMS" tab: back to the number.
                 change: (chunks) => (
                   <button
                     type="button"
@@ -247,7 +228,6 @@ function PhoneStep({
         digits={s.digits}
         onChange={challenge.setPhone}
         placeholder={t("phonePlaceholder")}
-        // Opening "Mot de passe oublié" moves the focus here (the link that opened it is gone).
         focus
         invalid={Boolean(error)}
         describedBy={error ? errorId : undefined}
@@ -282,7 +262,6 @@ function CodeStep({ challenge }: { challenge: CodeChallenge }) {
   const waiting = s.codeError === "rate_limited" && secondsUntil(s.rateLimitedUntil, now) > 0;
   const readOnly =
     s.codeState === "checking" || s.codeState === "ok" || s.codeState === "locked" || noAccount;
-  // Sent at `expiresAt - lifetime`: the resend button works a minute after that.
   const sentAt =
     s.expiresAt === null ? null : s.expiresAt - (s.ttlSeconds ?? DEFAULT_TTL_SECONDS) * 1000;
   const resendIn = sentAt === null ? 0 : secondsUntil(sentAt + RESEND_SECONDS * 1000, now);

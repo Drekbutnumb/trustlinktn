@@ -14,11 +14,6 @@ import { PhotoGallery } from "./PhotoGallery";
 import { ReviewStore } from "./StoreCard";
 import { useCatalogue } from "./useCatalogue";
 
-/**
- * A product of a sensitive category waiting for its first publication (or a new one after a
- * refusal), opened: its photos and their facts, the sheet as the store wrote it, the store with its
- * tier, the earlier refusal, what the Marché never sells. The decision bar comes from the part.
- */
 export function ReviewCase({ item, bar }: { item: ReviewItem; bar: ReactNode }) {
   const t = useTranslations("modMarket");
   const locale = useLocale();

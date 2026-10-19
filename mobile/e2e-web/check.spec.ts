@@ -1,9 +1,3 @@
-/**
- * Vérifier (the website's /check, verify-desktop drawing): a demo store link shows its report with the
- * evidence-state tier the API computes (`POST /lookup/store`), the reports and "Pourquoi ce niveau";
- * a number needs an account: a guest gets the sign-in gate, a buyer the private report. A number
- * never travels in the address.
- */
 import fr from "../src/shared/messages/fr.json";
 import { API, demo, expectNoLabelsIn, requireDevTools, signInAs } from "./helpers";
 import { expect, test, type APIRequestContext, type Page } from "./pw";
@@ -20,7 +14,6 @@ async function tierOf(request: APIRequestContext, url: string): Promise<string> 
 }
 
 async function check(page: Page, value: string) {
-  // after an answer the search is folded into its bar: "Nouveau scan" brings the box back
   const again = page.getByTestId("verify-new-scan");
   if (await again.isVisible()) await again.click();
   const box = page.getByTestId("verify-input");
@@ -37,7 +30,6 @@ async function expectStoreReport(page: Page, request: APIRequestContext, link: s
   await expect(report.getByTestId("report-tier")).toHaveText(TIERS[tier].label);
   await expect(report.getByTestId("report-brief")).toContainText("Vous décidez.");
   await expect(report.getByTestId("report-reports")).toBeVisible();
-  // "Pourquoi ce niveau" opens the rule and closes again
   await report.getByTestId("report-why").click();
   await expect(report).toContainText("RÈGLE");
   await report.getByTestId("report-why").click();
@@ -53,14 +45,11 @@ test("a guest checks a store link: the report and its tier; a number asks for an
   await page.goto("/check");
   await expect(page.getByTestId("verify-screen")).toBeVisible();
 
-  // the seed's main story: three independent buyers
   const tier = await expectStoreReport(page, request, demo.stores.corroborated);
   expect(tier).toBe("corroborated");
   await expect(page.getByTestId("store-report").getByTestId("report-row").first()).toBeVisible();
-  // a guest's claim goes through the sign-in first
   await expect(page.getByTestId("verify-file")).toBeVisible();
 
-  // a number: the sign-in gate, never a report, never in the address
   await check(page, "22123456");
   const gate = page.getByTestId("phone-gate");
   await expect(gate).toContainText("Un numéro se vérifie avec un compte");
@@ -72,7 +61,6 @@ test("a guest checks a store link: the report and its tier; a number asks for an
 
 test("a buyer: a store's tier, then a number's private report", async ({ page, request }) => {
   await requireDevTools(request);
-  // A number has 30 checks per account and day: the next demo buyer when one is used up (re-runs).
   const buyers = ["buyer_salma", "buyer_karim", "buyer_ines", "buyer_mehdi"];
   let reported = false;
   for (const [i, buyer] of buyers.entries()) {
@@ -85,7 +73,6 @@ test("a buyer: a store's tier, then a number's private report", async ({ page, r
       );
       const tier = await expectStoreReport(page, request, demo.stores.resolved);
       expect(tier).toBe("resolved");
-      // "+ Suivre" starts from the report's own state for a signed-in reader (`viewer.following`)
       const viewer = ((await (await answer).json()) as { viewer?: { following: boolean } | null })
         .viewer;
       expect(viewer, "a signed-in reader gets her own follow state").toBeTruthy();
@@ -99,7 +86,6 @@ test("a buyer: a store's tier, then a number's private report", async ({ page, r
     const refused = page.getByTestId("verify-error");
     await expect(report.or(refused).first()).toBeVisible();
     if (await refused.isVisible()) continue;
-    // the number as the API shows it back: masked but its end
     await expect(report).toContainText(/\+216 •+456/);
     await expect(report).toContainText("Rapport privé · filigrané");
     await expect(page.getByTestId("phone-gate")).toHaveCount(0);

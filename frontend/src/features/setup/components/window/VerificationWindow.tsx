@@ -1,16 +1,5 @@
 "use client";
 
-/**
- * The verification window of the new-store page (drawing start-desktop, `the verification
- * window`): a modal over the page, three columns: the steps on the left, the current screen in
- * the middle, the small copy of the store's own page on the right.
- *
- * `store.verification.state` drives it (`view.ts`): a store with a page elsewhere publishes a code
- * and we read the page (or a moderator reads a screenshot); a store born here confirms its e-mail
- * with six code boxes. Every action calls the API, then `refresh()`; the page hands the new store
- * back through the props. "Plus tard", the X, Escape and a click outside call `onClose` (the lock
- * stays); "Passer à la mise en route" after the seal calls `onDone`.
- */
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 
@@ -41,7 +30,6 @@ import { WindowSide } from "./WindowSide";
 import { isPageReview, MODERATOR_HREF, tintVars } from "../../data";
 import type { VerificationWindowProps } from "../../types";
 
-/** The drawing's entrance (`tk-box`: tl-up .35s); nothing moves under reduced motion. */
 export function VerificationWindow(props: VerificationWindowProps) {
   const { open, onClose } = props;
   return (
@@ -97,7 +85,6 @@ function WindowContent({
   const name = useStoreName(store, details);
   const pageText = usePageText(store);
   const hintId = useId();
-  // The screen the window opened on is not announced; every later one is.
   const [firstView] = useState(flow.view);
 
   const { view } = flow;
@@ -249,8 +236,6 @@ function WindowContent({
   );
 }
 
-/* ---------- the footer ---------- */
-
 interface FooterProps {
   view: WindowView;
   flow: WindowFlow;
@@ -260,7 +245,6 @@ interface FooterProps {
   onDone: () => void;
 }
 
-/** "Plus tard" while something is left to do (drawing `w.canLater`), then the step's button. */
 function Footer({ view, flow, blocked, canRenew, onClose, onDone }: FooterProps) {
   const t = useTranslations("setup.window");
   const later =
@@ -371,7 +355,6 @@ function Footer({ view, flow, blocked, canRenew, onClose, onDone }: FooterProps)
 
 type WindowT = ReturnType<typeof useTranslations<"setup.window">>;
 
-/** The footer line when nothing went wrong (drawing `w.hint`). */
 function hintOf(view: WindowView, flow: WindowFlow, t: WindowT): string {
   switch (view) {
     case "code":
@@ -390,9 +373,6 @@ function hintOf(view: WindowView, flow: WindowFlow, t: WindowT): string {
   }
 }
 
-/* ---------- errors ---------- */
-
-/** An action waiting out a `rate_limited` delay. */
 function isBlocked(error: WindowError | null, action: WindowAction, now: number): boolean {
   return (
     error?.action === action &&
@@ -402,10 +382,6 @@ function isBlocked(error: WindowError | null, action: WindowAction, now: number)
   );
 }
 
-/**
- * The error as one line, with the time left on a rate limit (null once it has run out), and the
- * clock it was read with (the buttons waiting out the same delay use it).
- */
 function useErrorText(
   error: WindowError | null,
   maxMb: number,

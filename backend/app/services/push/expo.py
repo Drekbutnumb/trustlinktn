@@ -1,19 +1,3 @@
-"""The Expo Push API: one HTTP call sends up to 100 messages to phones of the app.
-
-`POST https://exp.host/--/api/v2/push/send` with a JSON array of messages answers, in the same
-order, one ticket per message: `{"status": "ok", "id": ...}` or `{"status": "error", "message":
-..., "details": {"error": "DeviceNotRegistered"}}` (the app was removed from that phone: its token
-is dead). The access token (`EXPO_ACCESS_TOKEN`) is optional: Expo asks for it only when the
-project turns on "enhanced push security".
-
-What is retried: a network error, a 429 or a 5xx raise `PushSendError` (the outbox job fails and
-the job system runs it again, like every other job). A request Expo refuses as a whole (another
-4xx) gives an error ticket per message: sending it again would be refused again.
-
-Tests plug an `httpx.MockTransport` in with `use_transport` (or give one to the client): no test
-reaches the network.
-"""
-
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -26,28 +10,26 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 
 EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
-MAX_BATCH = 100  # messages per request (Expo's limit)
+MAX_BATCH = 100
 DEVICE_NOT_REGISTERED = "DeviceNotRegistered"
 
 _transport: httpx.AsyncBaseTransport | None = None
 
 
 def use_transport(transport: httpx.AsyncBaseTransport | None) -> None:
-    """Tests: every client made by `get_push_sender` goes through this transport (None = the
-    network)."""
     global _transport
     _transport = transport
 
 
 class PushSendError(Exception):
-    """Expo could not be reached, or asked to come back later: the job is run again."""
+    pass
 
 
 @dataclass(frozen=True)
 class PushTicket:
     ok: bool
     id: str | None = None
-    error: str | None = None  # details.error ("DeviceNotRegistered", "MessageTooBig"...) or a code
+    error: str | None = None
     message: str | None = None
 
 
@@ -84,8 +66,6 @@ class ExpoPushClient:
             self.headers["Authorization"] = f"Bearer {access_token}"
 
     async def send(self, messages: Sequence[dict[str, Any]]) -> list[PushTicket]:
-        """One ticket per message, in their order (batches of `MAX_BATCH`). Raises
-        `PushSendError` when a batch must be tried again (network, 429, 5xx)."""
         tickets: list[PushTicket] = []
         if not messages:
             return tickets
@@ -115,7 +95,7 @@ class ExpoPushClient:
             code = str(first.get("code") or f"http_{r.status_code}")
             logger.warning("Expo refused a push request (%s): %s", r.status_code, code)
             return [PushTicket(False, error=code) for _ in batch]
-        if isinstance(data, dict):  # one message sent alone may be answered with one ticket
+        if isinstance(data, dict):
             data = [data]
         tickets = [_ticket(t) for t in data[: len(batch)]]
         tickets += [PushTicket(False, error="no_ticket")] * (len(batch) - len(tickets))

@@ -19,7 +19,6 @@ import { NOTE, REMOVE_REASONS } from "../data";
 import { useErrorText } from "./parts";
 import { ReasonField } from "./ReasonField";
 
-/** Confirm the removal of a conversation message, with a written reason (it goes to the audit log). */
 export function RemoveMessageDialog({
   message,
   onOpenChange,

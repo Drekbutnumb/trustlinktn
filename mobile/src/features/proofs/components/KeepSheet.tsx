@@ -1,10 +1,3 @@
-/**
- * "Ajouter un achat" / "Ajouter des fichiers" / "Garder une preuve" on the phone (the website's
- * `KeepDialog`; no drawing): files from the camera, the gallery or the phone's files (a PDF), each
- * sent at once with the chosen kind (the reference's kinds, the usual ones first), then kept with
- * one call; for a purchase outside the platform, the store link, what was bought, the day and a
- * private note. Mounted only while open: each opening starts fresh.
- */
 import { useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
@@ -45,7 +38,6 @@ import { canKeep, keepWordOf, kindsInOrder, tunisToday } from "../logic";
 import { useProofsReference } from "../web/hooks/useProofsReference";
 import { useKindName } from "./parts";
 
-/** Where the files go: a purchase of the locker, an order of the account, or a new purchase. */
 export type KeepTarget =
   { purchaseId: string } | { orderId: string; side: Side } | { outside: true };
 
@@ -64,7 +56,6 @@ export function KeepSheet(props: {
   target: KeepTarget;
   onKept: (purchase: Purchase) => void;
 }) {
-  // a fresh form each time it opens, kept while it closes
   return (
     <Presence open={props.open}>
       <KeepBody {...props} />

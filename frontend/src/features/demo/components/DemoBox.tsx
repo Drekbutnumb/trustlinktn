@@ -21,33 +21,17 @@ import { useLastSms } from "../hooks/useLastSms";
 import { loginErrorKey, personaName, splitAtCode } from "../logic";
 
 export interface DemoBoxProps {
-  /** E.164 number whose last SMS code the box shows (null before a number is typed). */
   phone: string | null;
-  /** Fills the page's code input with the code read from the dev inbox (code step only). */
   onFillCode?: (code: string) => void;
-  /** "Recommencer depuis le début". */
   onReset?: () => void;
 }
 
-/**
- * The dev-only demo box of docs/design/signup-desktop.dc.html: a glass card with a dashed
- * border, bottom-left, folded into its pill until opened (or until the code step needs it). It exists only when `GET /dev/personas` answers (the backend
- * serves the demo tools with `APP_ENV=dev` and `DEMO_TOOLS` on, a 404 everywhere else): until
- * then, and whenever it does not, it renders nothing.
- *
- * Header row: the handle (grip, "DÉMO", "en local seulement"; drag it anywhere, it snaps to
- * the nearest corner; arrow keys on the grip do the same) and the fold button (folds into a
- * small "DÉMO" pill). Inside: the last SMS the app sent to `phone` with "Remplir le code",
- * "Recommencer depuis le début", and "Se connecter en tant que" one of the demo personas.
- * Nothing here is simulated: codes come from the real inbox, sign-in from the real API.
- */
 export function DemoBox(props: DemoBoxProps) {
   const personas = useDemoPersonas();
   if (!personas) return null;
   return <DemoCard personas={personas} {...props} />;
 }
 
-/** The generic button feedback: a press scales to `--press-scale`. */
 const PRESS =
   "cursor-pointer transition-[scale,background-color,border-color,color] duration-200 active:scale-(--press-scale) motion-reduce:active:scale-100";
 
@@ -66,15 +50,12 @@ function DemoCard({
   const router = useRouter();
   const bodyId = useId();
   const personasLabelId = useId();
-  // the code step wants the box open: the last SMS and "Remplir le code"
   const { boxRef, corner, open, toggleOpen, drag, onHandlePointerDown, onHandleKeyDown } =
     useDemoBox(onFillCode !== undefined);
-  // Reading again at once when the page reaches its code step (`onFillCode` appears).
   const sms = useLastSms(phone, open, onFillCode !== undefined);
   const phoneDisplay = phone ? parseTunisianPhone(phone)?.display : undefined;
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<LoginError | null>(null);
-  // The persona list is long (16 accounts): folded by default so the box never covers the page.
   const [showPersonas, setShowPersonas] = useState(false);
 
   const accounts = personas.filter((persona) => persona.can_sign_in);
@@ -111,7 +92,6 @@ function DemoCard({
         open ? "w-[min(300px,calc(100vw-48px))]" : "w-[150px]",
       )}
     >
-      {/* The handle: the whole row drags (the drawing's .tl-grip), the fold button does not. */}
       <div
         data-slot="demo-handle"
         onPointerDown={onHandlePointerDown}
@@ -143,7 +123,6 @@ function DemoCard({
         <button
           type="button"
           onClick={toggleOpen}
-          // A press on the fold button never starts a drag (the drawing's stopDrag).
           onPointerDown={(event) => event.stopPropagation()}
           aria-label={open ? t("fold") : t("unfold")}
           aria-expanded={open}

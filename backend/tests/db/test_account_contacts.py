@@ -1,10 +1,3 @@
-"""Changing the e-mail and the sign-in phone (ACC-3).
-
-Hard rules under test: an e-mail address changes only once the new one is confirmed; a phone moves
-only with the SMS code sent to the NEW number, never to a number another account has, and the OLD
-number is told; phones stay HMAC + encrypted; an audit row records each move (never the number or
-the address); an SMS code never creates an account."""
-
 import re
 import uuid
 from datetime import UTC, datetime
@@ -37,15 +30,11 @@ THIRD_PHONE = "+21622300402"
 ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
 
-# ---------- helpers ----------
-
-
 async def ask_email(api, a: Acct, email: str = NEW_EMAIL):
     return await api.post(f"{API}/email/change", json={"email": email}, headers=a.headers)
 
 
 def read_mail(mail) -> tuple[str, str, str]:
-    """(to, link token, 6-digit code) of the last e-mail."""
     to, _, text = mail.sent[-1]
     token = re.search(r"email_token=([A-Za-z0-9_-]+)", text).group(1)
     code_ = re.search(r"\b(\d{6})\b", re.sub(r"https?://\S+", "", text)).group(1)
@@ -72,18 +61,15 @@ async def verify_phone(api, a: Acct, challenge_id, code_: str):
     )
 
 
-# ---------- e-mail ----------
-
-
 async def test_the_new_address_is_mailed_and_nothing_changes_until_it_is_confirmed(api, sms, mail):
     a = await make_account(api, sms)
     r = await ask_email(api, a)
     assert r.status_code == 200 and r.json() == {"sent": True}
     to, subject, body = mail.sent[-1]
-    assert to == NEW_EMAIL  # the NEW address gets it, not the old one
+    assert to == NEW_EMAIL
     assert "TrustLinkTN" in subject and "/settings/account?email_token=" in body
     s = await settings_of(api, a.headers)
-    assert s["email"] == a.email and s["email_verified"] is False  # still the old one
+    assert s["email"] == a.email and s["email_verified"] is False
 
 
 async def test_the_link_changes_the_address_and_confirms_it(api, sms, mail, session):
@@ -101,7 +87,6 @@ async def test_the_link_changes_the_address_and_confirms_it(api, sms, mail, sess
     assert s["email"] == NEW_EMAIL and s["email_verified"] is True
     assert s["protection"]["email"] is True and s["protection"]["score"] == 4
 
-    # the new address signs in, the old one no longer does
     ok = await api.post(
         f"{AUTH}/login", json={"identifier": NEW_EMAIL, "password": SIGNUP_PASSWORD}
     )
@@ -109,7 +94,6 @@ async def test_the_link_changes_the_address_and_confirms_it(api, sms, mail, sess
     old = await api.post(f"{AUTH}/login", json={"identifier": a.email, "password": SIGNUP_PASSWORD})
     assert old.status_code == 401
 
-    # stored the way every e-mail is: HMAC + ciphertext, never the address itself
     user = await session.get_one(User, a.user_id, populate_existing=True)
     assert user.email_hmac == email_hmac(get_crypto(), NEW_EMAIL)
     assert NEW_EMAIL.encode() not in user.email_encrypted
@@ -170,7 +154,7 @@ async def test_a_link_only_works_for_the_account_that_asked(api, sms, mail):
     assert (await confirm(api, b, token=token)).status_code == 400
     assert (await confirm(api, b, code=typed)).status_code == 400
     assert (await settings_of(api, b.headers))["email"] == b.email
-    assert (await confirm(api, a, token=token)).status_code == 200  # hers still works
+    assert (await confirm(api, a, token=token)).status_code == 200
 
 
 async def test_confirming_needs_exactly_the_token_or_the_code(api, sms):
@@ -184,21 +168,20 @@ async def test_confirming_needs_exactly_the_token_or_the_code(api, sms):
 async def test_an_address_that_is_hers_or_taken_or_wrong_is_refused(api, sms, mail):
     a = await make_account(api, sms)
     b = await make_account(api, sms, SECOND_PHONE)
-    r = await ask_email(api, a, a.email.upper())  # hers already (any case)
+    r = await ask_email(api, a, a.email.upper())
     assert r.status_code == 409 and code(r) == "email_unchanged"
     r = await ask_email(api, a, b.email)
     assert r.status_code == 409 and code(r) == "email_taken"
     for bad in ("not-an-address", "a@b", "a..b@example.test"):
         r = await ask_email(api, a, bad)
         assert r.status_code == 422 and code(r) == "email_invalid", bad
-    assert mail.sent == []  # nothing was sent for any of them
+    assert mail.sent == []
 
 
 async def test_an_address_taken_while_the_link_waits_is_refused_at_confirmation(api, sms, mail):
     a = await make_account(api, sms)
     await ask_email(api, a)
     _, token, _ = read_mail(mail)
-    # someone signs up with that address before she confirms
     await signup_flow(api, sms, SECOND_PHONE, email=NEW_EMAIL)
     r = await confirm(api, a, token=token)
     assert r.status_code == 409 and code(r) == "email_taken"
@@ -235,7 +218,7 @@ async def test_an_e_mail_server_that_fails_leaves_no_pending_change(api, sms, ma
     r = await ask_email(api, a)
     assert r.status_code == 503 and code(r) == "email_unavailable"
     mail.send = working
-    assert (await confirm(api, a, code="123456")).status_code == 400  # nothing to confirm
+    assert (await confirm(api, a, code="123456")).status_code == 400
 
 
 async def test_the_e_mail_is_in_her_language(api, sms, mail):
@@ -270,13 +253,10 @@ async def test_a_new_address_verifies_a_store_born_here_that_waited_for_its_e_ma
     assert await native.is_verified(user) is True
 
 
-# ---------- phone: the code goes to the NEW number ----------
-
-
 async def test_the_code_goes_to_the_new_number_and_the_account_keeps_the_old_one(api, sms):
     a = await make_account(api, sms)
     before = len(sms.sent)
-    r = await ask_phone(api, a, "22 555 666")  # any usual writing
+    r = await ask_phone(api, a, "22 555 666")
     assert r.status_code == 200, r.text
     out = r.json()
     assert set(out) == {"challenge_id", "expires_at"}
@@ -284,7 +264,7 @@ async def test_the_code_goes_to_the_new_number_and_the_account_keeps_the_old_one
     assert len(sms.sent) == before + 1
     to, text = sms.sent[-1]
     assert to == NEW_PHONE and re.search(r"\d{6}", text)
-    assert (await settings_of(api, a.headers))["phone"] == PHONE  # not moved yet
+    assert (await settings_of(api, a.headers))["phone"] == PHONE
 
 
 async def test_the_code_moves_the_account_to_the_new_number(api, sms, session):
@@ -296,13 +276,12 @@ async def test_the_code_moves_the_account_to_the_new_number(api, sms, session):
     assert r.json() == {"phone": NEW_PHONE}
     assert (await settings_of(api, a.headers))["phone"] == NEW_PHONE
 
-    # the new number signs in to the same account; the old one has none
     again = await sign_in(api, sms, NEW_PHONE)
     assert again["user_id"] == str(a.user_id) and again["is_new"] is False
     old = await api.post(f"{AUTH}/otp/request", json={"phone": PHONE})
     assert old.status_code == 202
     r = await api.post(f"{AUTH}/otp/verify", json={"phone": PHONE, "code": sms.last_code()})
-    assert r.status_code == 404 and code(r) == "no_account"  # a code never creates an account
+    assert r.status_code == 404 and code(r) == "no_account"
 
 
 async def test_the_phone_stays_hmac_and_encrypted(api, sms, session):
@@ -325,10 +304,10 @@ async def test_the_old_number_is_told_without_a_code(api, sms):
     typed = sms.last_code()
     await verify_phone(api, a, out["challenge_id"], typed)
     to, text = sms.sent[-1]
-    assert to == PHONE  # the OLD number
-    assert mask_phone(NEW_PHONE) in text  # only the end of the new one
+    assert to == PHONE
+    assert mask_phone(NEW_PHONE) in text
     assert NEW_PHONE not in text and typed not in text
-    assert not re.search(r"\d{6}", text)  # no code in a notice
+    assert not re.search(r"\d{6}", text)
 
 
 async def test_the_notice_is_in_her_language(api, sms):
@@ -372,9 +351,6 @@ async def test_the_move_is_audited_without_the_numbers(api, sms, session):
     assert PHONE[-8:] not in str(row.detail) and NEW_PHONE[-8:] not in str(row.detail)
 
 
-# ---------- phone: the refusals ----------
-
-
 async def test_a_number_that_is_not_tunisian_or_not_a_number_is_refused(api, sms):
     a = await make_account(api, sms)
     before = len(sms.sent)
@@ -388,7 +364,7 @@ async def test_a_number_that_is_not_tunisian_or_not_a_number_is_refused(api, sms
 async def test_her_own_number_is_not_a_change(api, sms):
     a = await make_account(api, sms)
     before = len(sms.sent)
-    r = await ask_phone(api, a, "22 300 400")  # hers, written another way
+    r = await ask_phone(api, a, "22 300 400")
     assert r.status_code == 409 and code(r) == "phone_unchanged"
     assert len(sms.sent) == before
 
@@ -399,14 +375,14 @@ async def test_a_number_of_another_account_is_refused_before_any_code_is_sent(ap
     before = len(sms.sent)
     r = await ask_phone(api, a, SECOND_PHONE)
     assert r.status_code == 409 and code(r) == "phone_taken"
-    assert len(sms.sent) == before  # no code to a number that belongs to someone else
+    assert len(sms.sent) == before
 
 
 async def test_a_number_taken_while_the_code_waits_is_refused_at_verification(api, sms):
     a = await make_account(api, sms)
     out = (await ask_phone(api, a, THIRD_PHONE)).json()
     typed = sms.last_code()
-    await make_account(api, sms, THIRD_PHONE)  # someone signs up with it meanwhile
+    await make_account(api, sms, THIRD_PHONE)
     r = await verify_phone(api, a, out["challenge_id"], typed)
     assert r.status_code == 409 and code(r) == "phone_taken"
     assert (await settings_of(api, a.headers))["phone"] == PHONE
@@ -431,7 +407,7 @@ async def test_too_many_wrong_codes_lock_the_challenge(api, sms):
     wrong = "000000" if typed != "000000" else "111111"
     for _ in range(5):
         assert (await verify_phone(api, a, out["challenge_id"], wrong)).status_code == 401
-    r = await verify_phone(api, a, out["challenge_id"], typed)  # even the right one
+    r = await verify_phone(api, a, out["challenge_id"], typed)
     assert r.status_code == 401 and code(r) == "otp_locked"
     assert (await settings_of(api, a.headers))["phone"] == PHONE
 
@@ -450,7 +426,7 @@ async def test_a_challenge_is_hers_only(api, sms):
     b = await make_account(api, sms, SECOND_PHONE)
     out = (await ask_phone(api, a)).json()
     typed = sms.last_code()
-    r = await verify_phone(api, b, out["challenge_id"], typed)  # the right code, the wrong account
+    r = await verify_phone(api, b, out["challenge_id"], typed)
     assert r.status_code == 401 and code(r) == "otp_invalid"
     assert (await settings_of(api, b.headers))["phone"] == SECOND_PHONE
     assert (await verify_phone(api, a, out["challenge_id"], typed)).status_code == 200
@@ -475,10 +451,9 @@ async def test_only_the_newest_code_works(api, sms):
 
 
 async def test_a_code_of_another_purpose_does_not_move_the_account(api, sms):
-    """The sign-in code of the new number is not a phone-change code."""
     a = await make_account(api, sms)
     out = (await ask_phone(api, a)).json()
-    await api.post(f"{AUTH}/otp/request", json={"phone": NEW_PHONE})  # a "login" code, newer
+    await api.post(f"{AUTH}/otp/request", json={"phone": NEW_PHONE})
     login_code = sms.last_code()
     r = await verify_phone(api, a, out["challenge_id"], login_code)
     assert r.status_code == 401
@@ -508,11 +483,7 @@ async def test_a_phone_change_needs_an_active_signed_in_account(api, sms, sessio
     assert r.status_code == 403 and code(r) == "account_inactive"
 
 
-# ---------- phone: what moves with it ----------
-
-
 async def test_the_link_between_her_phone_and_her_store_moves_to_the_new_number(api, sms, session):
-    """ "This phone and this store are one person" (owner_linked) says it of the new number."""
     a = await make_account(api, sms)
     crypto = get_crypto()
     identity = IdentityService(session, crypto)
@@ -544,7 +515,6 @@ async def test_the_link_between_her_phone_and_her_store_moves_to_the_new_number(
 
 
 async def test_the_old_number_stays_a_number_nobody_owns(api, sms, session):
-    """Claims about the old number are about the number: it is not deleted."""
     a = await make_account(api, sms)
     old_id = (await session.get_one(User, a.user_id)).phone_identifier_id
     out = (await ask_phone(api, a)).json()
@@ -561,4 +531,4 @@ async def test_her_sessions_survive_a_phone_change(api, sms):
     await verify_phone(api, a, out["challenge_id"], sms.last_code())
     assert (await api.get(f"{API}/settings", headers=a.headers)).status_code == 200
     me = await api.get(API, headers=bearer(a.body))
-    assert me.status_code == 200 and me.json()["phone"] != NEW_PHONE  # /me stays masked
+    assert me.status_code == 200 and me.json()["phone"] != NEW_PHONE

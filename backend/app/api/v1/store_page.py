@@ -1,26 +1,3 @@
-"""The public store page (build map section 8a, SPG-1…6): one page per verified store, readable
-without an account, by the store's short name (`/stores/<slug>` on the site).
-
-- `GET /public/stores/{slug}`          the whole page (the owner's view is the same page);
-- `GET /public/stores/{slug}/products` its products: search inside the store, categories, sorts,
-  a timeline;
-- `GET /public/stores/{slug}/reviews`  reviews of verified purchases and "how it went";
-- `GET /public/stores/{slug}/disputes` its public disputes (masked, section 2's cards);
-- `GET /public/stores/by-profile/{id}` the short name of a store known by its profile id;
-- `POST /public/stores/{slug}/business-phone` "Afficher le numéro": its business number, logged;
-- `PATCH /me/store/page`               the owner's pins, blocks and look;
-- `GET /me/store/post-targets`         where the store may share its products from its page.
-
-The follow button keeps its route (`PUT /stores/{profile_id}/follow`, now with
-`notify_products`) and the store's posts keep theirs (`GET /stores/{profile_id}/posts`, with the
-owner's numbers): both in community_feed.py. Shapes: store_page_schemas.py. Logic:
-app/services/store_page/.
-
-Hard rules: no sign-in to read; the facts record is kept by TrustLinkTN (nothing here lets a store
-edit, hide or curate it, and no field carries the trust score); only public disputes, masked; "vous
-et cette boutique" is the reader's own and private; facts only, never a label.
-"""
-
 import uuid
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -52,7 +29,7 @@ from app.services.store_page.phone import show_business_phone
 from app.services.store_page.reviews import reviews_page
 
 router = APIRouter(prefix="/api/v1", tags=["store page"])
-Pres = Annotated[Presenter, Depends(get_presenter)]  # short-lived picture links
+Pres = Annotated[Presenter, Depends(get_presenter)]
 
 SLUG = Path(
     min_length=1, max_length=80, description="the store's short name", examples=["chic-store"]
@@ -80,10 +57,6 @@ def _page_service(
     )
 
 
-# ---------- anyone ----------
-
-
-# Before `/public/stores/{slug}`: "by-profile" is a route, not a short name.
 @router.get(
     "/public/stores/by-profile/{profile_id}",
     response_model=StoreSlugOut,
@@ -101,7 +74,6 @@ async def get_store_slug(
     store report): where the store's page is. Same rule as the page. A page elsewhere that the
     store's owner verified and linked to her store (e.g. the Instagram of a store born here)
     answers with that store, `linked: true`.
-
     Errors: `404 store_not_found` (not verified, closed, not open yet, or no short name)."""
     return await _page_service(request, session, settings, viewer, redis).slug_of(profile_id)
 
@@ -131,7 +103,6 @@ async def get_public_store_page(
     `viewer.is_owner`. A store still in preparation has no page for anyone but its signed-in owner,
     who gets it as a preview (`viewer.preview: true`; nothing is recorded, nobody can follow or
     order).
-
     Errors: `404 store_not_found` (not verified, or not open yet and not yours), `422
     unknown_governorate`."""
     return await _page_service(request, session, settings, viewer, redis).by_slug(slug, governorate)
@@ -182,7 +153,6 @@ async def list_store_products(
     `categories` counts the store's categories among what the search finds; `groups` (with
     `group=month`) is the timeline: how many products went online each month. The signed-in owner
     of a store still in preparation gets her own published products (the preview of the page).
-
     Errors: `404 store_not_found`, `422 invalid_cursor`, `unknown_governorate`, `invalid_sort`."""
     store = await find_page_store(session, viewer, slug=slug)
     catalogue = StoreCatalogue(
@@ -237,7 +207,6 @@ async def list_store_reviews(
     shows it). Photos are the checked ones only; signed in, `viewer_useful` says whether the
     reader marked a review useful (`PUT /reviews/{id}/useful`). "Utile" only orders the list: it
     never touches a tier, a fact or a rating.
-
     Errors: `404 store_not_found`, `422 invalid_cursor`, `invalid_input` (an unknown filter or
     sort)."""
     store = await find_public_store(session, slug=slug)
@@ -269,7 +238,6 @@ async def list_store_page_disputes(
     and proofs are masked; people, buyers, delivery agents and seller-to-buyer claims are never
     here. A profile id in place of the short name is also accepted
     (`GET /public/stores/{profile_id}/disputes` of the public disputes).
-
     Errors: `404 store_not_found` (a short name), `404 not_found` (a profile id), `422
     invalid_cursor`."""
     try:
@@ -298,7 +266,6 @@ async def post_store_business_phone(
     `"+216 22 123 456"`. Never a person's phone: a store with no business number has none to show.
     Every display is logged (the account when signed in, else a hash of the device) and one reader
     may ask `business_phone_views_per_hour` times an hour (10).
-
     Errors: `404 store_not_found` (no page), `404 no_business_phone` (the store has none to
     show), `429 rate_limited` (`retry_after_seconds`)."""
     who = Viewer(
@@ -310,9 +277,6 @@ async def post_store_business_phone(
     phone = await show_business_phone(session, redis, who, slug)
     await session.commit()
     return BusinessPhoneShownOut(phone=phone)
-
-
-# ---------- the owner ----------
 
 
 @router.patch("/me/store/page", response_model=PublicStorePageOut, summary="Change my store's page")
@@ -329,7 +293,6 @@ async def patch_my_store_page(
     products (the store's own published ones, in order), the blocks shown and their order (an empty
     list = the default order), the cover and the logo (finished uploads of the owner). The facts
     record, the reviews and the disputes are not the owner's to change.
-
     Errors: `404 no_store`, `403 store_not_verified`, `422 unknown_code` (`field`: layout_code,
     tint_code, showcase_blocks), `422 too_many_pins`, `422 pin_invalid`, `422 duplicate_pin`,
     `422 duplicate_block`, `422 media_not_found`, `422 media_flagged` (a phone number is visible
@@ -357,7 +320,6 @@ async def get_my_store_post_targets(
     """The store owner. The category communities of the store's categories (the rule of shared
     products: a store shares its products in category communities only, a few a day), each with how
     many it shared there today and how many it still may.
-
     Errors: `404 no_store`, `403 store_not_verified`."""
     return await OwnerPage(
         session,

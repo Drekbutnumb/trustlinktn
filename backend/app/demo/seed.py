@@ -1,23 +1,3 @@
-"""Demo world for the jury: realistic Tunisian cases, every feature in a known state.
-
-    uv run python -m app.demo.seed --yes-wipe [--admin-phone "22 123 456"]
-        [--moderator-phone "20 111 222" --moderator-phone "20 333 444"] [--guide-seen]
-
-WIPES all data first (lookup tables and settings are kept). Everything is generated
-(images, chats, numbers); nothing is fetched from the internet and no message is
-sent (background jobs created while seeding are cleared at the end).
-Store handles end with ".demo" so they can't be confused with real accounts.
-Sign in as any demo account with its number: the OTP code appears in the backend log
-(or use the dev account switcher, GET /api/v1/dev/personas).
-
-Changing the demo later:
-- a new account (moderator, store, buyer): one line in app/demo/personas.py;
-- a new story: one `async def scene_...` method below, added to SCENES (order matters:
-  later scenes may use what earlier ones created, kept on `self`);
-- community talk: COMMUNITIES / DEMO_POSTS below (data only; scene_community posts it).
-Then re-run the seed. The cheat sheet printed at the end lists the ids the demo needs.
-"""
-
 import argparse
 import asyncio
 import hashlib
@@ -177,7 +157,6 @@ DATA_TABLES = [
     "clusters",
 ]
 
-# Account age by what the persona plays (older accounts look established).
 ACCOUNT_AGE_DAYS = {"moderator": 200, "admin": 200, "store": 300, "buyer": 150, "carrier_rep": 90}
 CHIC = "https://www.instagram.com/chic.store.demo/"
 BESTDEALS_OLD = "https://www.tiktok.com/@bestdeals.demo"
@@ -186,27 +165,21 @@ MODE = "https://www.facebook.com/mode.sfax.demo"
 ELECTRO = "https://www.facebook.com/electro.bizerte.demo"
 NEWSHOP = "https://www.instagram.com/nouveau.shop.demo/"
 PROMO = "https://www.facebook.com/promo.nabeul.demo"
-ATELIER = "https://www.instagram.com/atelier.lin.demo/"  # /setup: the code is not placed yet
-JASMIN = "https://www.facebook.com/jasmin.deco.demo"  # /setup: verified, two steps of four
-MONTRES = "https://www.instagram.com/montres.sousse.demo/"  # the fast-tracked claim (step 14)
-PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]  # order lines
-# Chic Store's registered originals: its own product photos (real photos, app/demo/photos: the
-# Marché shows the same) and its shop's photo. BestDeals copies four of them (STOLEN), Promo
-# Nabeul reposts the skirt in a community post (REPOSTED), a buyer screenshots it (Ines's claim).
+ATELIER = "https://www.instagram.com/atelier.lin.demo/"
+JASMIN = "https://www.facebook.com/jasmin.deco.demo"
+MONTRES = "https://www.instagram.com/montres.sousse.demo/"
+PRODUCTS = ["SAC CUIR", "NIKE AIR 42", "ROBE ETE", "MONTRE", "PARFUM", "CASQUE"]
 CHIC_ORIGINALS = ["sac", "jupe", "robe", "chemise", "robe_rayee", "cover_chic"]
-STOLEN = [0, 2, 3, 4]  # the photos BestDeals copies from Chic
-REPOSTED = 1  # the photo Promo Nabeul reposts
+STOLEN = [0, 2, 3, 4]
+REPOSTED = 1
 
 
 def chic_original(i: int) -> bytes:
-    """Chic Store's registered original number i (a real photo)."""
     data = art.real_photo(CHIC_ORIGINALS[i])
     assert data is not None, CHIC_ORIGINALS[i]
     return data
 
 
-# When TrustLinkTN first saw each store (the fact sheet's "first seen"): Chic is old,
-# BestDeals renamed itself recently, the new shop just appeared.
 STORE_AGE_DAYS = {
     "https://www.facebook.com/dar.rayhana.demo": 80,
     "https://www.instagram.com/atelier.bois.sousse.demo/": 120,
@@ -220,8 +193,6 @@ STORE_AGE_DAYS = {
     PROMO: 30,
     MONTRES: 45,
 }
-# Examples a moderator adds on the AI dashboard ("teach", step 15) before the nightly
-# retrain: Derja in Arabic script, Arabizi, French. (text, claim type)
 TEACH_EXAMPLES = [
     ("Khallast avance 40dt 3al D17 w ba3d blokani, ma jani chay", "paid_not_received"),
     ("Précommande men el live, 3 jem3at w el colis ma wsolch", "preorder_not_delivered"),
@@ -231,11 +202,9 @@ TEACH_EXAMPLES = [
 ]
 
 
-DEMO_CARRIER = "colisexpress"  # fictional: demo reports never name a real company
+DEMO_CARRIER = "colisexpress"
 
 
-# ---------- community world (scene_community, demo step 12) ----------
-# Short names used below -> persona keys (app/demo/personas.py).
 WHO = {
     "amira": "buyer_amira",
     "youssef": "buyer_youssef",
@@ -250,9 +219,8 @@ WHO = {
     "promo": "promo_owner",
     "rep": "colisexpress_rep",
 }
-STORE_OF = {"chic": CHIC, "mode": MODE, "promo": PROMO}  # store posts / answers as a store
+STORE_OF = {"chic": CHIC, "mode": MODE, "promo": PROMO}
 
-# slug, name (the drawings' French names, F6), icon (UI icon name), category, description
 COMMUNITIES = [
     (
         "fashion",
@@ -319,13 +287,10 @@ STORE_FOLLOWS = {"chic": "amira ines karim salma mehdi", "mode": "salma"}
 
 @dataclass
 class Talk:
-    """A demo comment and its replies. who: a WHO name; as_store: answers as the
-    author's verified store; up / helpful: who reacts (space-separated WHO names)."""
-
     who: str
     body: str
     replies: list["Talk"] = field(default_factory=list)
-    key: str = ""  # to point at it (accepted answer, report)
+    key: str = ""
     as_store: bool = False
     up: str = ""
     helpful: str = ""
@@ -337,11 +302,6 @@ def talk(who: str, body: str, *replies: Talk, **kw) -> Talk:
 
 @dataclass
 class DemoPost:
-    """A demo post. store_post kind = posted as the author's store (STORE_OF).
-    hours_ago spreads posts over the last days (Hot and Top then differ from Latest).
-    Reactions come from accounts older than the vote minimum, each account spread over
-    several authors (no vote-ring pattern for the watcher)."""
-
     key: str
     community: str
     who: str
@@ -351,22 +311,17 @@ class DemoPost:
     hours_ago: float
     comments: list[Talk] = field(default_factory=list)
     price: str | None = None
-    # art.product_photo args, or the key of one of the store's own real photos (app/demo/photos)
     photos: list[tuple[int, str] | str] = field(default_factory=list)
-    reposted: bool = False  # photos re-uploaded from another page (resized, recompressed)
+    reposted: bool = False
     up: str = ""
     saves: str = ""
     shares: str = ""
-    accepted: str = ""  # key of the accepted answer (question posts)
+    accepted: str = ""
 
 
 @dataclass
 class MoreDispute:
-    """One more public dispute (scene_more_disputes): an invented store, a buyer of the demo,
-    her chat with the store (its handle shows the target in the evidence) and the other files
-    the type asks for. verify: a moderator approves it (Vérifié), else it stays Non vérifié."""
-
-    who: str  # buyer persona without "buyer_"
+    who: str
     url: str
     handle: str
     type_code: str
@@ -564,7 +519,7 @@ DEMO_POSTS = [
             ),
         ],
         price="65.000",
-        photos=["chemise"],  # its own product's photo (the Marché shows the same)
+        photos=["chemise"],
         up="karim youssef",
         saves="salma",
     ),
@@ -628,7 +583,7 @@ DEMO_POSTS = [
             ),
         ],
         price="82.000",
-        photos=["robe_mode"],  # its own product's photo (the Marché shows the same)
+        photos=["robe_mode"],
         up="salma amira",
     ),
     DemoPost(
@@ -686,7 +641,7 @@ DEMO_POSTS = [
             ),
         ],
         price="75.000",
-        photos=["robe_rayee"],  # its own product's photo (the Marché shows the same)
+        photos=["robe_rayee"],
         up="salma ines",
         saves="amira",
     ),
@@ -975,7 +930,6 @@ DEMO_POSTS = [
             ),
         ],
         price="23.000",
-        # Chic Store's registered photo of its skirt, re-uploaded (resized, recompressed)
         photos=[CHIC_ORIGINALS[REPOSTED]],
         reposted=True,
         up="mehdi",
@@ -1046,8 +1000,6 @@ DEMO_POSTS = [
         "blasa... chnowa zeda?",
         3,
     ),
-    # Everyday talk, the way people write here: Derja in Latin letters or in Arabic script,
-    # French, English, often mixed. Facts and tips, never a person named or labelled.
     DemoPost(
         "fashion_soldes",
         "fashion",
@@ -1364,21 +1316,17 @@ class Seeder:
         self.s, self.redis, self.s3, self.bucket = session, redis, s3, bucket
         self.s3_public = s3_public or s3
         self.crypto = get_crypto()
-        self.demo_password_hash = hash_password(DEMO_PASSWORD)  # once: argon2 is slow on purpose
+        self.demo_password_hash = hash_password(DEMO_PASSWORD)
         self.identity = IdentityService(session, self.crypto)
         self.redaction = RedactionService(session, s3, s3_public or s3, bucket)
         self.users: dict[str, User] = {}
-        self.evidence_of: dict[uuid.UUID, list[uuid.UUID]] = {}  # claim id -> its evidence
-        # claim id -> how long ago it was filed (backdate_claims: realistic filing times)
+        self.evidence_of: dict[uuid.UUID, list[uuid.UUID]] = {}
         self.filed_ago: dict[uuid.UUID, timedelta] = {}
-        self.report: list[str] = []  # what the jury will look at
-        self.cheat: list[tuple[str, str]] = []  # (what, id or url) for the presenter
-        self.mismatches: list[str] = []  # tiers that differ from what the demo script says
-
-    # ---------- basics ----------
+        self.report: list[str] = []
+        self.cheat: list[tuple[str, str]] = []
+        self.mismatches: list[str] = []
 
     async def accounts(self) -> None:
-        """One account per persona that has a role (numbers-only personas get none)."""
         for p in PERSONAS:
             if p.role:
                 await self.user(p.key, p.role, ACCOUNT_AGE_DAYS.get(p.kind, 120), p.label)
@@ -1414,8 +1362,6 @@ class Seeder:
         return user
 
     async def promote(self, phone: str, role: str) -> str:
-        """--admin-phone / --moderator-phone: that number gets the role (account created
-        if needed; the owner signs in normally with it)."""
         e164 = normalize_phone(phone)
         ident, _ = await self.identity.add("phone", e164, source="demo")
         user = await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
@@ -1494,7 +1440,6 @@ class Seeder:
         order_id=None,
         filed_ago: timedelta | None = None,
     ) -> Claim:
-        """filed_ago: when the reporter filed it (default: the day after the incident)."""
         ev_ids = [await self.evidence(reporter, k, data) for k, data in kinds]
         claim = await ClaimsService(self.s, self.redis, self.crypto).file_claim(
             reporter,
@@ -1518,8 +1463,6 @@ class Seeder:
         return claim
 
     async def live_claim_kit(self, folder: Path = LIVE_FOLDER) -> LiveKit:
-        """Step 23: the files of a claim the presenter files live (app/demo/live_claim.py), written
-        into `folder`, and the cheat sheet's line (the persona's daily claim count forgotten)."""
         kit = await write_live_kit(self.s, folder)
         if kit.persona is None:
             self.mismatches.append("live claim: no demo buyer is in good standing to file it")
@@ -1529,14 +1472,10 @@ class Seeder:
         return kit
 
     async def forget_daily_limit(self, user_id: uuid.UUID) -> None:
-        """A claim the seed files never uses up the account's daily limit
-        (claims_per_user_per_day): on demo day the demo accounts file claims live."""
         if self.redis is not None:
             await self.redis.delete(counter_key(daily_claims_key(user_id), DAILY_CLAIMS_WINDOW))
 
     async def review_boxes(self, claim_id: uuid.UUID) -> None:
-        """The moderator decides every suggested blur box on the claim's evidence (the
-        generated images have no real faces, so detector hits are rejected)."""
         boxes = list(
             await self.s.scalars(
                 select(Redaction)
@@ -1553,13 +1492,11 @@ class Seeder:
         await ModerationService(self.s, self.crypto, self.redaction).approve(
             self.users["moderator"], claim.id, None, note, target_confirmed=True
         )
-        if claim.case_number:  # a public dispute: the moderator also checked the masking
+        if claim.case_number:
             await self.redaction.publish_claim(claim.id, self.users["moderator"])
 
     async def close(self, claim: Claim) -> None:
         await apply_claim_closed(self.s, self.redis, claim.id)
-
-    # ---------- the world ----------
 
     async def run(
         self, admin_phones: list[str] | None = None, moderator_phones: list[str] | None = None
@@ -1574,7 +1511,6 @@ class Seeder:
             await getattr(self, scene)()
         await self.backdate_claims()
         await self.age_stores()
-        # Scores of every target (buyers and carriers too), as the nightly job would.
         await TrustScoreService(self.s).recompute_all()
         await self.s.flush()
         await self.check_tiers()
@@ -1582,13 +1518,11 @@ class Seeder:
         return self.report
 
     async def demo_carrier(self) -> None:
-        """A made-up delivery company for the demo reports (never a real company)."""
         if await self.s.get(Carrier, DEMO_CARRIER) is None:
             self.s.add(Carrier(code=DEMO_CARRIER, name="ColisExpress", active=True))
             await self.s.flush()
 
     async def age_stores(self) -> None:
-        """Backdate when each store was first seen, so store ages look real."""
         now = datetime.now(UTC)
         for url, days in STORE_AGE_DAYS.items():
             profile = await self.profile(url)
@@ -1600,7 +1534,6 @@ class Seeder:
         await self.s.flush()
 
     async def tier(self, claim: Claim) -> str:
-        """The stored tier of the claim's target, on the claim's side."""
         tier = await self.s.scalar(
             select(TrustScore.tier)
             .join(IdentifierLink, IdentifierLink.cluster_id == TrustScore.cluster_id)
@@ -1613,7 +1546,6 @@ class Seeder:
         return tier or "not scored"
 
     async def check_tiers(self) -> None:
-        """What the demo script promises, checked before anyone is on stage."""
         for name, claim, expected in (
             ("BestDeals (store)", self.c1, "corroborated"),
             ("Chic Store", self.c5, "resolved"),
@@ -1629,13 +1561,6 @@ class Seeder:
                 self.report.append(f"Tier check: {name} = {actual} (EXPECTED {expected})")
 
     async def backdate_claims(self) -> None:
-        """Every claim is filed at its own realistic time (filed_ago), not all at the
-        seed's moment: the watcher then sees only the planned spike (3 buyers on Electro
-        Bizerte in the last day), and review times in the admin stats look real (the
-        moderator reviewed a few hours after filing).
-        A claim's filing time is frozen by the claims_guard trigger; demo data only, the
-        seed lifts it inside its own transaction (DDL is transactional: a failed seed
-        rolls it back) and puts it back at once."""
         now = datetime.now(UTC)
         await self.s.flush()
         await self.s.execute(text("ALTER TABLE claims DISABLE TRIGGER claims_guard"))
@@ -1655,9 +1580,6 @@ class Seeder:
                 .execution_options(synchronize_session=False)
             )
         await self.s.execute(text("ALTER TABLE claims ENABLE TRIGGER claims_guard"))
-        # The thread follows: the opening entry at filing, each later entry after the review,
-        # spread before now (the dispute page shows these dates). Same lift, entries trigger.
-        # (pending deferred checks fire first: a table with pending trigger events can't change)
         entries_guard = "ALTER TABLE claim_entries {} TRIGGER claim_entries_immutable"
         await self.s.execute(text("SET CONSTRAINTS ALL IMMEDIATE"))
         await self.s.execute(text(entries_guard.format("DISABLE")))
@@ -1694,12 +1616,6 @@ class Seeder:
         settled: datetime,
         ago: timedelta,
     ) -> None:
-        """The other moments of a backdated claim follow its own filing, not the seed's run (the
-        home's disputes feed groups them by day, its cards say "il y a ..."): the automatic
-        checks publish it a minute or two after the filing (Non vérifié, Revue finale); its
-        outcome and an agreed settlement come after its last entry and before now. A claim the
-        system closed as unanswered: its reply window ran from its review (its type's days), the
-        outcome an hour after it ran out, when that is in the past."""
         published = filed + min(timedelta(minutes=2), ago / 4)
         claim = await self.s.get_one(Claim, claim_id)
         if claim.outcome_code == "unanswered" and claim.claim_type_code:
@@ -1714,8 +1630,6 @@ class Seeder:
                 )
                 settled = due + timedelta(hours=1)
         elif claim.status == "closed_by_moderation":
-            # A moderator's decision stays open to appeal on demo day ("Faire appel", script step
-            # 19): it falls inside the appeal window, still after the thread's last entry.
             window = int(await get_setting(self.s, "appeal_window_days"))
             settled = max(settled, datetime.now(UTC) - timedelta(days=max(1, window - 2)))
         for column in (Claim.unverified_published_at, Claim.fast_tracked_at):
@@ -1747,9 +1661,6 @@ class Seeder:
         )
 
     async def watch(self) -> None:
-        """The platform watcher, run once as the hourly job would. Planned: exactly one
-        alert, a claim spike on Electro Bizerte (3 buyers filed in the last day, none
-        before). Anything else is an accident of the demo data."""
         await watcher.run(self.s)
         alerts = list(
             await self.s.scalars(select(WatcherAlert).where(WatcherAlert.resolved_at.is_(None)))
@@ -1806,8 +1717,6 @@ class Seeder:
     )
 
     async def scene_chic(self) -> None:
-        """1. Chic Store: honest, verified, originals registered, a business number its owner
-        confirmed by SMS (its page shows it on a click: "Afficher le numéro"; "sans clic" off)."""
         u = self.users
         chic = await self.verified_store(u["chic_owner"], CHIC, days_ago=120)
         await BusinessPhoneService(self.s, self.crypto).confirmed(
@@ -1832,7 +1741,6 @@ class Seeder:
         )
 
     async def scene_bestdeals(self) -> None:
-        """2. BestDeals (TikTok): renamed, photos copied from Chic, 3 independent claims."""
         u = self.users
         old = await self.profile(BESTDEALS_OLD)
         new = await self.profile(BESTDEALS)
@@ -1860,7 +1768,7 @@ class Seeder:
             text_="Commandit sac cuir men el page, jani sac plastique mouch kif taswira. "
             "Ba3thtlou msg w ma jawebnich.",
             kinds=[
-                ("listing_screenshot", art.copied(chic_original(0))),  # Chic's bag, copied
+                ("listing_screenshot", art.copied(chic_original(0))),
                 ("item_photo", art.product_photo(7, "SAC PLASTIQUE")),
                 (
                     "chat_screenshot",
@@ -1954,7 +1862,6 @@ class Seeder:
         ]
 
     async def scene_mode(self) -> None:
-        """3. Mode Sfax: verified store that answered a claim with evidence."""
         u = self.users
         scores = TrustScoreService(self.s)
         await self.verified_store(u["mode_owner"], MODE, days_ago=200)
@@ -1963,9 +1870,6 @@ class Seeder:
             {"type": "profile", "value": MODE},
             type_code="wrong_variant",
             title="Taille différente de la commande",
-            # what the public page masks (dark bars, demo step 19): the buyer's name, the
-            # delivery agent's number (personas: colisexpress_agent); the store's reply below
-            # gives the delivery address
             text_="Commandit robe taille L, el commande b esmi Karim. Jatni taille M. El livreur "
             f"3ayatli men {PHONES['colisexpress_agent']} 9bal ma ywassel w 9alli el colis "
             "7addretou el page.",
@@ -1989,8 +1893,6 @@ class Seeder:
             u["mode_owner"],
             c4.id,
             "response",
-            # the address ends at its comma (the masking stops there); no "Sfax" alone: the
-            # owner's account carries the store's name, a part of it reads as a person's name
             "Le colis, livré au 14 rue Habib Thameur, contenait bien la taille L (bon de "
             "livraison et photo au départ).",
             [proof],
@@ -2004,11 +1906,10 @@ class Seeder:
         )
         await self.close(c4)
         await scores.recompute_for_claim(c4.id)
-        self.c4 = c4  # the buyer appeals it in scene_live_queues
+        self.c4 = c4
         self.cheat.append(("Step 7: Mode Sfax claim answered with a delivery slip", str(c4.id)))
 
     async def scene_chic_commerce(self) -> None:
-        """4. Chic: a settled claim (refunded), orders, ratings, receipt, trust card."""
         u = self.users
         scores = TrustScoreService(self.s)
         c5 = await self.claim(
@@ -2018,7 +1919,6 @@ class Seeder:
             title="Couleur différente",
             text_="Jatni couleur okhra, 7kit m3ahom w rajja3ouli flousi.",
             kinds=[
-                # a screenshot of the listing (Chic's skirt; not the store's own file)
                 ("listing_screenshot", art.copied(chic_original(REPOSTED))),
                 ("item_photo", art.product_photo(10, "JUPE MARRON")),
                 (
@@ -2038,7 +1938,6 @@ class Seeder:
             amount="189.500",
             days_ago=60,
         )
-        # The buyer's card number on her receipt: blurred before the store sees it.
         receipt = self.evidence_of[c5.id][3]
         await self.redaction.add_box(u["moderator"], receipt, "rib", *art.RECEIPT_ACCOUNT_BOX)
         self.cheat.append(
@@ -2059,12 +1958,12 @@ class Seeder:
             await orders.confirm(u[key], o.confirm_token)
             for st in ("shipped", "delivered"):
                 await orders.set_status(u["chic_owner"], o.id, st, None, f"AR{1000 + i}")
-            await self.s.execute(  # realistic delivery time for the carrier stats
+            await self.s.execute(
                 update(Order)
                 .where(Order.id == o.id)
                 .values(created_at=datetime.now(UTC) - timedelta(days=2 + i % 3))
             )
-            if i < 2:  # these buyers also answered "received" from their order page
+            if i < 2:
                 await self.buyer_received(orders, u[key], o)
             rating = await ratings.rate(
                 u[key],
@@ -2110,8 +2009,6 @@ class Seeder:
         ]
 
     async def scene_refused_parcels(self) -> None:
-        """5. A buyer who refuses parcels, reported by two verified stores (each with its
-        own proof: independent reporters)."""
         u = self.users
         orders = OrderService(self.s, self.redis, self.crypto)
         proofs = {
@@ -2158,10 +2055,8 @@ class Seeder:
         await maintenance.close_unanswered(self.s)
 
     async def scene_delivery(self) -> None:
-        """5b. Delivery: the refused-parcel buyer shows the agent never called; a store's
-        COD cash not paid back; the company's representative settles another one."""
         u = self.users
-        linked = self.refused_claims[0]  # chic's refused-parcel claim
+        linked = self.refused_claims[0]
         agent_report = await self.delivery_claim(
             u["buyer_problem"],
             {"type": "phone", "value": PHONES["colisexpress_agent"]},
@@ -2245,8 +2140,6 @@ class Seeder:
         await outcomes.accept(u["mode_owner"], settled.id, proposal.id)
         await self.close(settled)
         await TrustScoreService(self.s).recompute_for_claim(unpaid.id)
-        # Mode Sfax also ships with ColisExpress: carrier stats need buyer-confirmed orders from
-        # at least 2 stores (setting carrier_stats_min_stores), Chic's alone don't count.
         orders = OrderService(self.s, self.redis, self.crypto)
         for i, (key, end) in enumerate(
             [
@@ -2260,7 +2153,7 @@ class Seeder:
             path = ["shipped", "delivered"] + (["returned"] if end == "returned" else [])
             for st in path:
                 await orders.set_status(u["mode_owner"], o.id, st, None, f"IN-{5100 + i}")
-            await self.s.execute(  # realistic delivery time for the carrier stats
+            await self.s.execute(
                 update(Order)
                 .where(Order.id == o.id)
                 .values(created_at=datetime.now(UTC) - timedelta(days=3 + i))
@@ -2277,8 +2170,6 @@ class Seeder:
         ]
 
     async def scene_live_queues(self) -> None:
-        """6. Queues for the live demo: a claim to review, a store to verify, a pending
-        rating, an open appeal."""
         u = self.users
         electro = await self.claim(
             u["buyer_mehdi"],
@@ -2297,14 +2188,14 @@ class Seeder:
             ],
             amount="50.000",
             days_ago=5,
-            filed_ago=timedelta(hours=21),  # 3 buyers filed on Electro in the last day
+            filed_ago=timedelta(hours=21),
         )
-        self.electro = electro  # its store gets the planned watcher alert (watch)
+        self.electro = electro
         self.cheat.append(
             ("Step 5: claim waiting in the moderation queue (Electro)", str(electro.id))
         )
         newshop = await self.profile(NEWSHOP)
-        code = new_code()  # the screenshot shows this exact code in the bio
+        code = new_code()
         ch = OwnershipChallenge(
             user_id=u["newshop_owner"].id,
             profile_id=newshop.id,
@@ -2347,8 +2238,6 @@ class Seeder:
         await self.s.flush()
 
     async def scene_moderation_stages(self) -> None:
-        """7. One claim in each moderator tab: a label word flagged in the queue, a claim
-        waiting for the claimant's extra evidence, and an answered claim to decide."""
         u = self.users
         flagged = await self.claim(
             u["buyer_youssef"],
@@ -2425,18 +2314,10 @@ class Seeder:
         await self.s.flush()
 
     async def scene_community(self) -> None:
-        """8. Communities: buyers and stores talk (Derja in Arabic script, Arabizi,
-        French), store posts with prices and photos (Promo Nabeul reposts Chic's
-        registered photo: public fact on the post + AI flag for moderators), questions
-        with accepted answers, a COD payback thread, a member report, follows, saves and
-        notifications. Everything goes through the community services (counters, scores
-        and notifications as in the app); afterwards the posts are spread over the last
-        days, so Hot and Top differ from Latest."""
         u = self.users
         await self.verified_store(u["promo_owner"], PROMO, days_ago=20)
         self.stores = {name: await self.profile(url) for name, url in STORE_OF.items()}
         media = MediaService(self.s, None, self.s3, self.s3_public, self.bucket)
-        # No Redis: no posting limits while seeding, and no counters left for the demo.
         posts = PostService(self.s, None, media)
         comments = CommentService(self.s, None, media)
         reactions = ReactionService(self.s, None)
@@ -2449,7 +2330,7 @@ class Seeder:
                 icon=icon,
                 category=category,
                 description=description,
-                product_category_code=COMMUNITY_CATEGORIES.get(slug),  # stores share products here
+                product_category_code=COMMUNITY_CATEGORIES.get(slug),
             )
         members: dict[str, set[str]] = defaultdict(set)
         for who, slugs in COMMUNITY_FOLLOWS.items():
@@ -2460,7 +2341,7 @@ class Seeder:
         self.posts: dict[str, Post] = {}
         self.talks: dict[str, Comment] = {}
         threads: dict[str, list[Comment]] = {}
-        for spec in sorted(DEMO_POSTS, key=lambda p: -p.hours_ago):  # oldest first
+        for spec in sorted(DEMO_POSTS, key=lambda p: -p.hours_ago):
             post = await self.demo_post(posts, media, spec)
             made: list[tuple[Talk, Comment]] = []
             await self.demo_talks(comments, post, spec.comments, None, made)
@@ -2476,7 +2357,7 @@ class Seeder:
                     for who in names.split():
                         await reactions.react(self.who(who), "comment", c.id, kind)
                         active.add(who)
-            for who in sorted(members[spec.community] | active):  # readers: one view each
+            for who in sorted(members[spec.community] | active):
                 await posts.record_view(post, self.who(who))
             if spec.accepted:
                 await comments.accept(self.who(spec.who), post.id, self.talks[spec.accepted].id)
@@ -2485,9 +2366,6 @@ class Seeder:
         for store, names in STORE_FOLLOWS.items():
             for who in names.split():
                 await discovery.set_follow(self.who(who), self.stores[store].id, True)
-        # Content queue: one member report (a promo dropped under a question) and the AI
-        # flag the worker files for the reposted photo (the seed clears the outbox, so the
-        # handler runs here; with the AI switched off, the same flag is filed directly).
         await ContentModerationService(self.s).report(
             self.who("salma"),
             "comment",
@@ -2533,9 +2411,6 @@ class Seeder:
         ]
 
     async def scene_ai_first_models(self) -> None:
-        """0. The internal AI models, first version: trained from the seed files only,
-        as the worker does on its first start (training.ensure_model). Dated two weeks
-        ago; scene_ai_learning trains claim_type again with what people taught it."""
         for name in training.SPECS:
             await training.ensure_model(self.s, name)
         await self.s.execute(
@@ -2546,10 +2421,6 @@ class Seeder:
         await self.s.flush()
 
     async def scene_ai_learning(self) -> None:
-        """8. The AI learns: moderators' decisions on the claims above (types they
-        approved) + examples a moderator added on the AI dashboard (Derja, Arabizi,
-        French) -> the nightly retrain makes claim_type v2 (activated only if it doesn't
-        do worse than v1, else kept inactive with the reason)."""
         mod = self.users["moderator"]
         two_days_ago = datetime.now(UTC) - timedelta(days=2)
         for text_, label in TEACH_EXAMPLES:
@@ -2561,7 +2432,7 @@ class Seeder:
         if result.skipped or result.row is None:
             self.mismatches.append(f"claim_type retrain: {result.reason}")
             return
-        result.row.created_at = datetime.now(UTC) - timedelta(hours=20)  # last night
+        result.row.created_at = datetime.now(UTC) - timedelta(hours=20)
         await self.s.flush()
         m = result.row.metrics
         self.report.append(
@@ -2576,11 +2447,6 @@ class Seeder:
         )
 
     async def scene_fast_track(self) -> None:
-        """9. AI fast-track without an external AI key: an established buyer files a
-        claim with the type she chose; her chat screenshot shows the store's handle, the
-        order date and the amount. The real checks run as the worker runs them
-        (fasttrack.analyze_claim): they pass, so the claim goes live "under final review"
-        (count + type, no details) and waits for a moderator's final review."""
         u = self.users
         days_ago = 24
         ordered = date.today() - timedelta(days=days_ago)
@@ -2627,16 +2493,6 @@ class Seeder:
         ]
 
     async def scene_public_disputes(self) -> None:
-        """19. Public disputes (build map section 2): every claim against a store or a
-        delivery company is a public, masked thread once published, in one of three states.
-        Verified by a moderator: BestDeals, Chic, Mode Sfax (twice), ColisExpress (twice),
-        their files masked by the moderator. Revue finale: the fast-tracked Montres Sousse
-        claim (scene_fast_track). Non vérifié (this scene): a buyer in good standing files
-        about Promo Nabeul; every required check passes (the store's handle is in her chat
-        screenshot), but the amount she typed (the total with delivery) is not in the
-        screenshot and her photo went through an editor (a sign, not a proof), so the
-        confidence stays under the fast-track threshold: the claim goes public at once as
-        "Non vérifié", weight 0, its photos waiting for a moderator's masking."""
         u = self.users
         claim = await self.claim(
             u["buyer_salma"],
@@ -2691,11 +2547,6 @@ class Seeder:
         self.cheat.append(("Step 19: the public disputes feed", "GET /api/v1/public/disputes"))
 
     async def scene_more_disputes(self) -> None:
-        """19b. More public disputes, the way buyers write them here (Derja, French), against
-        invented stores of every platform and the made-up delivery company: most stay "Non
-        vérifié" (weight 0: no store's level moves), two are verified by a moderator. Each one
-        passes the automatic checks: the store's handle is in the chat screenshot, the files the
-        type asks for are there."""
         u = self.users
         made = []
         for row in MORE_DISPUTES:
@@ -2711,21 +2562,16 @@ class Seeder:
                 kinds=kinds,
                 amount=row.amount,
                 days_ago=row.days_ago,
-                # waiting for a moderator: filed (and published, a minute later) in the last
-                # 18 hours: the watcher counts a claim that waits longer than
-                # ai_watch_backlog_hours, or a fast-tracked one longer than
-                # ai_watch_final_review_hours (24), as a backlog; the margin covers the hours
-                # between the seed and the demo
                 filed_ago=(
                     timedelta(days=row.days_ago - 1, hours=2, minutes=17 + len(made))
                     if row.verify
                     else timedelta(hours=2 + 3 * len(made), minutes=7)
                 ),
             )
-            if row.verify:  # a moderator reviewed it: Vérifié
+            if row.verify:
                 await self.approve(claim)
                 outcome = "verified"
-            else:  # the automatic checks publish it: Non vérifié
+            else:
                 outcome = await fasttrack.analyze_claim(self.s, claim.id, self.crypto, wait=False)
             made.append((row.title, outcome))
         delayed = await self.delivery_claim(
@@ -2741,7 +2587,7 @@ class Seeder:
                     art.tracking_screenshot("ColisExpress", "CE-4410", "Au dépôt de Sfax"),
                 ),
             ],
-            filed_ago=timedelta(hours=26, minutes=13),  # its own moment (no two claims share one)
+            filed_ago=timedelta(hours=26, minutes=13),
         )
         await fasttrack.analyze_claim(self.s, delayed.id, self.crypto, wait=False)
         self.report.append(
@@ -2751,145 +2597,67 @@ class Seeder:
         )
 
     async def scene_market(self) -> None:
-        """20. The Marché (build map section 6): products of open stores (fashion with colours and
-        sizes, cosmetics, furniture, a reconditioned phone), comments and one store answer that asks
-        to be paid first (flagged), a waiting list for a sold-out basket, products shared in the
-        category communities. Written by app/demo/market.py."""
         await build_market(self, {"chic_owner": CHIC, "mode_owner": MODE, "promo_owner": PROMO})
-        # The directory (opt-in: a published trust card) holds both kinds of store side by side:
-        # pages elsewhere ("Vérifiée") and the store born here ("Vérifiée sur TrustLinkTN").
         cards = TrustCardService(self.s, self.redis, self.crypto)
         for key in ("mode_owner", "darrayhana_owner", "safa_owner"):
             card = await cards.create(self.users[key], None)
             self.report.append(f"{key} trust card: {card_url(card.slug)}")
 
     async def scene_tickets(self) -> None:
-        """23. Tickets to the moderators (build map section 7b): the six tickets of the settings
-        drawing, three for buyer_amira and three for chic_owner, each with the platform's answer
-        (written by app/demo/tickets.py through the real services)."""
         await build_tickets(self, {"chic": CHIC, "mode": MODE})
 
     async def scene_store_page(self) -> None:
-        """24. The store page (build map section 8a, SPG-1…6): Chic Store's page with 3 pinned
-        products and its own block order, a follower who asked to hear of new products, and a short
-        name for every verified store (app/demo/store_page.py). The facts record, the reviews and
-        the disputes it shows come from the scenes before."""
         await build_store_page(self, {"chic": CHIC, "mode": MODE})
 
     async def scene_profiles(self) -> None:
-        """25. The buyer profile (build map section 8a, ACC-1 / ACC-2): Amira's line, tint and both
-        switches on, Youssef's with both off, and the stores that looked at Amira ("Qui a regardé":
-        Chic Store, Tech Monastir, Atelier Bois Sousse, and Tech Monastir's buyer check). Written by
-        app/demo/profiles.py through the real services; after the Marché, it needs her orders."""
         await build_profiles(self)
 
     async def scene_account(self) -> None:
-        """26. The account and its security (build map section 8b, ACC-3 / ACC-6): Amira's two
-        devices signed in (an Android phone, an older laptop), the sign-in alert on and her
-        e-mail still to confirm, so the settings page shows "compte protégé 3 sur 4"
-        (app/demo/account.py)."""
         await build_account(self)
 
     async def scene_preferences(self) -> None:
-        """27. Notification choices and saved addresses (build map section 8b, ACC-4 / ACC-5):
-        Amira's two delivery addresses (Sfax default, Tunis) and her default word, her quiet hours
-        22 h to 7 h and one group of notifications switched off (app/demo/preferences.py)."""
         await build_preferences(self)
 
     async def scene_saved(self) -> None:
-        """28. The saved page (build map section 8c, SAV-1 / SAV-2): Amira keeps three products (the
-        dress whose price dropped, the watch back in stock, a tray with a note), a post with a
-        note, Chic Store, one public dispute that moved; two lists, "Cadeaux" and "Pour la
-        maison" (app/demo/saved.py). After the Marché and the public disputes."""
         await build_saved(self)
 
     async def scene_saved_alerts(self) -> None:
-        """29. The saved page's alerts and the store's extras (build map section 8c, SAV-3 /
-        SAV-4): Amira's saved searches ("robe lin" with two new results), Chic Store's "Prix à
-        suivre" (two Mode Sfax products, the jeans' price down) and the week's saves of its own
-        products; the daily price alerts run once (app/demo/saved_alerts.py). After the Marché,
-        it needs its products."""
         await build_saved_alerts(self)
 
     async def scene_store_settings(self) -> None:
-        """31. A store's settings (build map section 8b-2, ACC-8): no store paused or closed (the
-        presenter does it live); the morning summary runs once, so the stores with something
-        waiting have it in the bell (app/demo/store_settings.py). After the orders and the
-        questions."""
         await build_store_settings(self)
 
     async def scene_account_data(self) -> None:
-        """30. Account data (build map section 8b-2, ACC-7): Amira hides the promo store's owner
-        (its posts leave her feed); no copy of her data built in advance, no account being
-        deleted (app/demo/account_data.py). After the community."""
         await build_account_data(self)
 
     async def scene_store_board(self) -> None:
-        """33. Delivery board (build map DLV-4, section 9a): Chic Store's ColisExpress parcels, the
-        cash waiting (one for more than 7 days) and paid back, one on the way to Gabès, a returned
-        parcel not back yet and one that came back (app/demo/store_board.py). The reputation tab
-        reads what the scenes before made."""
         await build_store_board(self, {"chic": CHIC})
 
     async def scene_store_today(self) -> None:
-        """32. "Aujourd'hui" and the automatic rules (build map DSH-1, DSH-2, ACC-8, section 9a):
-        Chic Store's queue holds every kind of task (orders to confirm and to ship, a "call
-        before", a delivered order waiting for "how it went", a public dispute to answer), its
-        rules are on (confirm at once, call before Gabès) and the Monday summary runs once
-        (app/demo/store_today.py). After everything it reads."""
         await build_store_today(self, {"chic": CHIC}, art.edited)
 
     async def scene_store_analysis(self) -> None:
-        """34. Analyse and Audience (build map DSH-4, DSH-5, section 9b): Chic Store's product
-        views over 30 days and the 30 before (places, governorates, hours; the saved page and
-        Tataouine are "moins de 5"), a few Marché searches, and its returned parcels with their
-        fee and reason, two more to Gabès (app/demo/store_analysis.py). After the scenes that
-        make its orders, saves, questions and posts."""
         await build_store_analysis(self, {"chic": CHIC})
 
     async def scene_store_market(self) -> None:
-        """35. Marché tab, watch and stock (build map DSH-6, DSH-7, DSH-8, section 9b): three
-        products of other stores close to Chic's (Mode Sfax's dress went under Chic's: the alert
-        waits for the worker), Marché searches week by week (three find nothing), four readers
-        waiting for the XL of Chic's dress, two followed stores, one scheduled product
-        (app/demo/store_market.py). After the Marché, the saved page and the delivery scenes."""
         await build_store_market(self, {"chic": CHIC, "mode": MODE, "promo": PROMO})
 
     async def scene_bench(self) -> None:
-        """36. The category bench (section 9c, B1 and B3): six invented stores of fashion with
-        five finished Marché orders each over 60 days (reply times, delivery days, "comme sur la
-        photo" answers) and two finished orders with an answer for Chic Store, so "Vous et votre
-        catégorie" shows numbers (app/demo/bench.py). After every scene that reads Chic's
-        numbers."""
         await build_bench(self, {"chic": CHIC})
 
     async def scene_reviews(self) -> None:
-        """37. Reviews as drawn (section 9c, REV-1, E6): two reviews on Chic Store's bench orders,
-        one with a checked photo and three useful votes, one "pas comme annoncé" with the store's
-        answer and a photo waiting in the moderators' queue (app/demo/reviews.py). After the bench
-        (it uses its two finished orders)."""
         await build_reviews(self, {"chic": CHIC})
 
     async def scene_drawn_gaps(self) -> None:
-        """38. The last drawn gaps (section 9c, Part G): a FAQ proposal for Chic Store (three buyers
-        asked the same), "Pour vous" ahead of "Récents" for Amira, a store's big card and Amira's
-        mini line ("achat vérifié") in communities, an order taken on Facebook and a parcel photo
-        on Chic's board, Amira's "Je ne serai pas là" on her shipped order (app/demo/drawn_gaps.py).
-        After every scene it reads."""
         await build_drawn_gaps(self, {"chic": CHIC})
 
     async def scene_proofs(self) -> None:
-        """39. The proof locker "Mes preuves" (project-context 14): Amira keeps the chat that
-        confirmed a dress bought from an invented Instagram store, its listing and a note, before
-        any problem; her Vérifier proofs of purchase show there too. Recordings are filmed live
-        (app/demo/proofs.py). After every scene (it only adds)."""
         await build_proofs(self)
 
     def who(self, name: str) -> User:
         return self.users[WHO[name]]
 
     async def community_photo(self, media: MediaService, owner: User, data: bytes) -> uuid.UUID:
-        """A picture uploaded the way the app does it: ticket, bytes to storage, complete."""
         ticket = await media.create_upload(owner, "image/jpeg", len(data))
         await asyncio.to_thread(
             self.s3.put_object,
@@ -2934,7 +2702,6 @@ class Seeder:
         parent: Comment | None,
         made: list[tuple[Talk, Comment]],
     ) -> None:
-        """Comments and their replies, depth first (made: in creation order)."""
         for t in talks:
             comment = await comments.create(
                 self.who(t.who),
@@ -2949,8 +2716,6 @@ class Seeder:
             await self.demo_talks(comments, post, t.replies, comment, made)
 
     async def spread_in_time(self, threads: dict[str, list[Comment]]) -> None:
-        """Posts at their hours_ago, comments minutes apart after them (and their
-        notifications with them), then scores again: the hot score depends on age."""
         now = datetime.now(UTC)
         weights = await load_weights(self.s)
         for spec in DEMO_POSTS:
@@ -2970,7 +2735,6 @@ class Seeder:
         await self.s.flush()
 
     async def buyer_received(self, orders: OrderService, buyer: User, order: Order) -> None:
-        """The buyer answered "received" on their order page."""
         await orders.mark_received(buyer, order_id=order.id)
 
     async def delivery_claim(
@@ -3012,7 +2776,6 @@ class Seeder:
         await self.forget_daily_limit(reporter.id)
         return claim
 
-    # url, owner, name, tagline, type, categories, hashtags, tint, ships from, returns, days open
     OPEN_STORES = (
         (
             CHIC,
@@ -3056,10 +2819,6 @@ class Seeder:
     )
 
     async def scene_store_setup(self) -> None:
-        """18. The new-store page (/setup, build map section 1): the verified stores selling in
-        the demo are open with their details and delivery; Atelier Lin waits for its code (the
-        lock), Nouveau Shop's screenshot is with a moderator (scene_live_queues), Jasmin Déco is
-        verified and two of its four steps are done (the set-up and the live page)."""
         u = self.users
         now = datetime.now(UTC)
         for row in self.OPEN_STORES:
@@ -3189,16 +2948,11 @@ class Seeder:
 
 
 def _step(item: tuple[str, str]) -> int:
-    """Cheat sheet order: by demo-script step."""
     m = re.match(r"Step (\d+)", item[0])
     return int(m.group(1)) if m else 99
 
 
 async def mark_guide_seen(session) -> int:
-    """`--guide-seen`: every account of the demo has closed the guide "Premiers pas" ("Ne plus
-    afficher"), so it never opens by itself (the e2e copy: its specs are not covered by the
-    window). Without the flag no account has a row: the guide opens on each one's first visit.
-    Returns the rows written."""
     result = await session.execute(
         text(
             "INSERT INTO user_guides (user_id, guide, status, dismissed_at) "
@@ -3210,7 +2964,6 @@ async def mark_guide_seen(session) -> int:
     return result.rowcount
 
 
-# The cheat sheet's line about the guide (docs/contracts/guide.md "Demo seed").
 GUIDE_OFF = (
     "Guide: opens on each account's first visit; turn it off: Système › Réglages › "  # noqa: RUF001
     "guide_auto_start = false, or 'Ne plus afficher'"
@@ -3221,11 +2974,9 @@ GUIDE_ASK = "it opens from the account menu (Guide de démarrage) or Paramètres
 async def main(
     admin_phones: list[str], moderator_phones: list[str], guide_seen: bool = False
 ) -> None:
-    if hasattr(sys.stdout, "reconfigure"):  # accents and masked numbers in any console
+    if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     settings = get_settings()
-    # Pre-flight: without the image model the seed still works, but photo similarity
-    # (stolen photos, step 6) would be missing from the demo.
     if not await asyncio.to_thread(embeddings.warm_up):
         print("WARNING: image model unavailable: run `uv run python -m app.services.embeddings`")
         print("         once while online, then re-run the seed.")
@@ -3239,10 +2990,9 @@ async def main(
                 session, redis, s3, settings.s3_bucket_evidence, create_s3_client(public=True)
             )
             report = await seeder.run(admin_phones, moderator_phones)
-            # Nothing should run in the background for demo data (no real fetches, no messages).
             await session.execute(text("TRUNCATE outbox"))
-            await build_moderation(seeder)  # every staff queue holds a few items (slice 10)
-            await seeder.live_claim_kit()  # the files of the live claim (step 23)
+            await build_moderation(seeder)
+            await seeder.live_claim_kit()
             guide_rows = await mark_guide_seen(session) if guide_seen else 0
             await session.commit()
     finally:

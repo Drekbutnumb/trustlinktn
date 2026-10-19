@@ -40,12 +40,6 @@ import { memberIcon } from "../data";
 import { SuggestionCase } from "./SuggestionCase";
 import { useCodeWords, useErrorText } from "./words";
 
-/**
- * The suggested links to decide: the list (newest first, a chip per reason with its count, a
- * search in what the list holds), the opened suggestion beside it with both ends and where it was
- * read, the decision with a written reason (C confirm, X refuse: R stays "Actualiser"); then the
- * next one opens.
- */
 export function SuggestionsPart({ queue }: { queue: Loaded<Suggestions> }) {
   const t = useTranslations("modIdentity");
   const words = useCodeWords();
@@ -212,7 +206,6 @@ export function SuggestionsPart({ queue }: { queue: Loaded<Suggestions> }) {
   );
 }
 
-/** One suggestion in the list: both ends, the reason, how long it waits. */
 function Row({
   s,
   open,

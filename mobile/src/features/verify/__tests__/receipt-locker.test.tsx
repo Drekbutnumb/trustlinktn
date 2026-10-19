@@ -1,9 +1,3 @@
-/**
- * "Ajouter une preuve d'achat" with a receipt already kept in "Mes preuves" (the website's
- * ReceiptWindow + FromLocker): picking it replaces a picked photo, the rating goes with its
- * evidence id (no upload), a receipt already used is dropped, and the moderator's wait links to
- * the locker.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -47,7 +41,6 @@ jest.mock("@/lib/api", () => {
   };
 });
 
-// "Depuis mes preuves" (the proofs feature's own tests cover its sheet): one tap picks a kept receipt
 const mockPicked = {
   id: "kf1",
   evidence: { id: "ev-kept", kind: "payment_receipt", mime: "image/jpeg" },
@@ -139,13 +132,11 @@ describe("a receipt from Mes preuves", () => {
   it("goes with its evidence id, never uploaded again, then links to the locker", async () => {
     api.sendRating.mockResolvedValue({ status: "pending" });
     await render(app(sheet()));
-    // the receipt kinds only, pictures only, one file
     expect(screen.getByText(/locker 4 1 images/)).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId("receipt-camera"));
     expect(await screen.findByTestId("receipt-file")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("from-locker"));
-    // the kept receipt replaces the photo
     expect(screen.getByTestId("receipt-kept")).toBeTruthy();
     expect(screen.queryByTestId("receipt-file")).toBeNull();
     expect(screen.getByText(/Gardé dans Mes preuves/)).toBeTruthy();

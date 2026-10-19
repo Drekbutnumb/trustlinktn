@@ -14,10 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("home") };
 }
 
-/**
- * "Accueil" (docs/design/home-desktop.dc.html, build map 2.3): the public disputes and the
- * communities, open to guests (a signed-in reader also gets what is due).
- */
 export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);

@@ -1,8 +1,4 @@
 // @vitest-environment jsdom
-/**
- * Sheet parts and sides. The shared overlay behaviour (focus trap, Escape, backdrop, scroll
- * lock) is covered by dialog.test.tsx and overlay.test.tsx; `side="auto"` by dialog.test.tsx.
- */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,7 +17,6 @@ import {
   type SheetSide,
 } from "../sheet";
 
-// Reduced motion on: the panel is in its final state at once (no slide to wait for).
 beforeEach(() => {
   vi.stubGlobal(
     "matchMedia",
@@ -93,7 +88,6 @@ describe("Sheet", () => {
     for (const part of ["sheet-header", "sheet-description", "sheet-body", "sheet-footer"]) {
       expect(sheet.querySelector(`[data-slot="${part}"]`)).not.toBeNull();
     }
-    // The body is the part that scrolls; wheel input stays in the panel (Lenis).
     expect(sheet.querySelector('[data-slot="sheet-body"]')?.className).toContain("overflow-y-auto");
     expect(sheet).toHaveAttribute("data-lenis-prevent");
   });

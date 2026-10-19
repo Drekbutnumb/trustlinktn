@@ -1,15 +1,3 @@
-/**
- * The Marché on the phone (the website's MarketScreen, drawing home-desktop feed = market): neutral
- * sorts (newest, price, followed stores; never "recommended"), the search that turns words into
- * filters with its answers while typing (a hashtag is a search key), the stores it found, the photo
- * search (and whose photo it is), the filters with their removable chips, "Enregistrer la
- * recherche" / "Me prévenir quand ça arrive", the categories, "Livré à" for the totals, "Arrivés
- * récemment" by date (left out while the list itself is the newest of everything), grid (first) or
- * feed, "Comparer" (three products of the grid, facts side by side), "Voir plus" (never endless),
- * the basket; at the end, my order on its way and a store's "À vous". On the phone the order, "Livré
- * à" and "Filtres" share one row (the order opens a sheet) and "Essayer :" shows only while nothing
- * is listed, so the products come first. A product opens as its own screen and walks this list.
- */
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -107,7 +95,6 @@ export function MarketScreen() {
   const { rtl } = useAppLocale();
   const params = useLocalSearchParams<{ q?: string }>();
   const { me } = useMe();
-  // the guide "Premiers pas" lights the neutral sorts up ("Le Marché")
   const anchor = useGuideAnchor("market");
   const signedIn = me !== null;
   const market = useMarketReference();
@@ -121,16 +108,13 @@ export function MarketScreen() {
   const [sort, setSort] = useState<Sort>("newest");
   const [category, setCategory] = useState("");
   const [filters, setFilters] = useState<FilterState>(NO_FILTERS);
-  // the grid first: four products in sight on a phone (the feed is one tap away)
   const [layout, setLayout] = useState<Layout>("grid");
-  // A hashtag tapped on a product arrives as ?q=<hashtag>.
   const [q, setQ] = useState(() => (typeof params.q === "string" ? params.q : ""));
   const [asked, setAsked] = useState(() => (typeof params.q === "string" ? params.q : ""));
   const [focused, setFocused] = useState(false);
   const [chips, setChips] = useState<UnderstoodChip[]>([]);
   const [stores, setStores] = useState<SearchOut["stores"]>([]);
   const [cards, setCards] = useState<Card[]>([]);
-  // "Chercher avec une photo": the results replace the list until the next search or filter
   const [photo, setPhoto] = useState<PhotoState | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
@@ -139,7 +123,6 @@ export function MarketScreen() {
   const [round, setRound] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
-  // the search last saved from here ("Enregistrer la recherche", "Me prévenir quand ça arrive")
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [menuFor, setMenuFor] = useState<Card | null>(null);
@@ -147,7 +130,6 @@ export function MarketScreen() {
   const [reported, setReported] = useState<string[]>([]);
   const [compare, setCompare] = useState<Card[]>([]);
 
-  // A new ?q= (a hashtag tapped on a product while the Marché stays open) runs that search.
   const paramQ = typeof params.q === "string" ? params.q : "";
   const [seenQ, setSeenQ] = useState(paramQ);
   if (paramQ !== seenQ) {
@@ -158,7 +140,6 @@ export function MarketScreen() {
     }
   }
 
-  // Back from a product: its "Livré à" and its basket may have changed.
   useFocusEffect(
     useCallback(() => {
       sync();
@@ -243,7 +224,6 @@ export function MarketScreen() {
     Keyboard.dismiss();
   }, []);
 
-  /** A product of the Marché: its screen walks the list shown here (‹ ›, a swipe). */
   const openProduct = useCallback(
     (id: string, focus?: "thread") => {
       letGo();
@@ -283,7 +263,6 @@ export function MarketScreen() {
     setStores([]);
   };
 
-  /** A category: the rows of another category (type, options, sheet lines) do not apply any more. */
   const pickCategory = (code: string) => {
     setCategory(code);
     setFilters((f) => ({ ...f, type: "", options: [], facts: [] }));
@@ -296,7 +275,6 @@ export function MarketScreen() {
   };
 
   const searchPhoto = async (source: "camera" | "library") => {
-    // a sheet closing while the picker opens is refused on iOS: let it close first
     await new Promise((r) => setTimeout(r, 350));
     const picked = await pickFiles({ camera: source === "camera" }).catch(() => []);
     const asset = picked[0];
@@ -357,7 +335,6 @@ export function MarketScreen() {
     />
   );
 
-  // Four categories in sight, the others in "Toutes les catégories"; a chosen one stays in sight.
   const allCategories = market.categories;
   const categories = allCategories.filter((c, i) => i < CATEGORIES_SHOWN || c.code === category);
   const ready = loadedKey === key;
@@ -366,9 +343,7 @@ export function MarketScreen() {
   const shopTags = chips.filter((c) => c.kind === "hashtag").map((c) => `#${c.value}`);
   const foundStores = stores.filter((s) => s.slug);
   const comparing = layout === "grid" && compare.length > 0;
-  // "Essayer :" helps while nothing is listed; once products are there, they come first
   const tryExamples = ready && data.length === 0 && !focused;
-  // "Arrivés récemment" repeats the list itself when it is the newest of everything, unfiltered
   const recentInList = sort === "newest" && !asked && !category && nFilters === 0;
 
   const header = (
@@ -391,7 +366,6 @@ export function MarketScreen() {
       />
       {viewSwitch}
 
-      {/* the search of the Marché: words become filters; a hashtag is a search key */}
       <View
         accessibilityRole="search"
         style={{
@@ -530,8 +504,6 @@ export function MarketScreen() {
         </View>
       ) : null}
 
-      {/* what the search understood (removable as a whole), or examples to try while nothing is
-          listed (once products are there, they come first) */}
       {chips.length > 0 || tryExamples ? (
         <ScrollView
           horizontal
@@ -574,7 +546,6 @@ export function MarketScreen() {
                 {t("try")}
               </Text>
               {SAMPLES.map((k) => {
-                // the reader's own language's example ("فستان كتان…" on /ar)
                 const s = t(`samples.${k}`);
                 return <Pill key={k} label={s} mono onPress={() => run(s)} />;
               })}
@@ -583,8 +554,6 @@ export function MarketScreen() {
         </ScrollView>
       ) : null}
 
-      {/* one row: the order (neutral sorts only: newest, price, the stores I follow; never
-          "recommended"), "Livré à", "Filtres", "Enregistrer la recherche" */}
       <View {...anchor}>
         <ScrollRow gap={8}>
           <PickChip

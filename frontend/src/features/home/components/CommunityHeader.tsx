@@ -16,11 +16,6 @@ import {
   type HiddenPost,
 } from "../api";
 
-/**
- * One community open in the feed (drawing "one community picked"): what it is, who animates it,
- * its week in numbers and what is new since the reader's last visit; then a line per post hidden
- * while a moderator decides (no text, no author). Opening it counts as a visit.
- */
 export function CommunityHeader({ community }: { community: Community }) {
   const t = useTranslations("home.community.open");
   const { isSignedIn } = useMe();
@@ -31,7 +26,6 @@ export function CommunityHeader({ community }: { community: Community }) {
     const controller = new AbortController();
     getCommunityWeek(community.slug, controller.signal).then(setWeek, () => undefined);
     getHiddenPosts(community.slug, controller.signal).then(setHidden, () => undefined);
-    // The visit is recorded after the "new since" numbers were read, so they show once.
     const visit =
       isSignedIn && community.viewer.following
         ? window.setTimeout(() => void visitCommunity(community.slug).catch(() => undefined), 1500)
@@ -102,13 +96,8 @@ export function CommunityHeader({ community }: { community: Community }) {
   );
 }
 
-/** Codes that mean the hide is no longer hers to take back (another's, or decided). */
 const RESTORE_GONE = ["not_hidden_by_you", "not_visible", "not_animateur", "conflict"];
 
-/**
- * A post hidden while a moderator decides: one line, no text, no author. The animateur who hid it
- * may take it back ("Annuler le masquage") until a moderator decided.
- */
 function HiddenLine({ line, onRestored }: { line: HiddenPost; onRestored: () => void }) {
   const t = useTranslations("home.community.open");
   const [canRestore, setCanRestore] = useState(line.can_restore);

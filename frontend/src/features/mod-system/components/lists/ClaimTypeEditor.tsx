@@ -42,11 +42,6 @@ function toDraft(t: ClaimType): ClaimTypeDraft {
   };
 }
 
-/**
- * A claim type, opened or new: its name and description in fr / ar / en, direction, who may file
- * it, the evidence it asks for (groups: at least one kind of each), its weight in the score, the
- * days to answer, active. Only what changed is sent; Ctrl+Enter saves.
- */
 export function ClaimTypeEditor({
   type,
   kinds,

@@ -21,7 +21,6 @@ import {
   useItemTitle,
 } from "./parts";
 
-/** The thresholds of a claim stage's queue (ages are coloured the same everywhere). */
 function limitsOf(stage: MyStage | "ticket") {
   const id = stage === "ticket" ? "tickets" : `claims_${stage}`;
   return QUEUES.find((q) => q.id === id) ?? { warnH: 24, lateH: 48, waitsOn: "staff" as const };
@@ -36,7 +35,6 @@ function rowsOf(work: MyWork): Row[] {
   ];
 }
 
-/** "Mon travail" on the side of "Aujourd'hui": the five oldest things held by me. */
 export function MyWorkCard({
   mine,
   now,
@@ -80,18 +78,12 @@ export function MyWorkCard({
   );
 }
 
-/**
- * "Mon travail" in full: the claims a moderator holds (opening a claim to review reserves it), by
- * stage, and the open tickets assigned to them; then the oldest claims nobody decided yet. J / K
- * moves, Enter opens.
- */
 export function MinePart({
   mine,
   next,
   now,
 }: {
   mine: Slot<MyWork>;
-  /** The oldest claims waiting for a first review (the queue's head). */
   next: WaitingItem[];
   now: number;
 }) {
@@ -222,7 +214,6 @@ export function MinePart({
   );
 }
 
-/** One thing held by me: its stage, its title and reference, its age, its links. */
 function WorkRow({
   row,
   now,

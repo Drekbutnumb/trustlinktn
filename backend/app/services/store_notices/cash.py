@@ -1,18 +1,3 @@
-"""The notice "the carrier still holds your cash" (`store.cash_waiting`, the switch "Le reversement
-du livreur").
-
-The rule is the delivery board's (store_board/common.py): a parcel's cash waits when it was
-delivered, paid at the door, carried by a company and not ticked as paid back yet; it waits too
-long after `cash_waiting_days` (the board shows that part as late). No money passes through the
-site: the store ticks what its carrier paid back.
-
-An hourly check writes, per verified store, one outbox row `store.cash_waiting` for the parcels
-that crossed the delay and were never told (at most one row per store and Tunis day; the rows are
-the memory, so an owner who switched the app channel off is not told again by e-mail the next
-day). The row's handler counts what still waits of those parcels (one paid back meanwhile is left
-out) and tells the owner: how many parcels, since how many days, the amount (facts only).
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -29,12 +14,11 @@ from app.services.store_board.common import cash_waiting_sql, since_delivered_sq
 from app.services.store_notices.common import verified_owner
 
 KIND = "store.cash_waiting"
-ROW = "store.cash_waiting"  # the outbox row: the job and the memory of what was told
+ROW = "store.cash_waiting"
 THREE = Decimal("0.001")
 
 
 async def queue_cash_waiting(session: AsyncSession, *, now: datetime | None = None) -> int:
-    """The hourly check: writes the rows of the stores with parcels newly late. How many rows."""
     now = now or datetime.now(UTC)
     days = int(await get_setting(session, "cash_waiting_days"))
     late = (
@@ -96,7 +80,6 @@ async def notify_cash_waiting(
     *,
     now: datetime | None = None,
 ) -> bool:
-    """The row's handler: tells the owner what still waits of these parcels. True when told."""
     now = now or datetime.now(UTC)
     if await verified_owner(session, profile_id, now) != user_id:
         return False

@@ -1,5 +1,3 @@
-"""Text masking before a text is public (services/text_masking.py, build map PUB-3)."""
-
 import pytest
 
 from app.services.settings import DEFAULTS
@@ -27,7 +25,7 @@ NO_PARTIES = RULES.with_people([], ["Chic Store", "chic.store"])
 
 def shown(text: str, rules: MaskRules = PEOPLE) -> tuple[str | None, list[str]]:
     m = mask(text, rules)
-    if m.text is not None:  # every mask points at a "•••" in the masked text
+    if m.text is not None:
         assert all(m.text[x.start : x.end] == MASK for x in m.masks)
     return m.text, [x.kind for x in m.masks]
 
@@ -60,7 +58,6 @@ def test_emails_addresses_and_names():
     text, kinds = shown("Le livreur (Sami) a appelé Amira Ben Salah puis @amira.bs.")
     assert text == f"Le livreur ({MASK}) a appelé {MASK} puis {MASK}."
     assert kinds == ["name", "name", "name"]
-    # A part of the full name alone, any case.
     assert shown("Bonjour amira, merci.") == (f"Bonjour {MASK}, merci.", ["name"])
 
 
@@ -70,7 +67,6 @@ def test_addresses_end_with_their_clause():
         ["address"],
     )
     assert shown("Sakna fi نهج الحرية عدد 5، تونس") == (f"Sakna fi {MASK}، تونس", ["address"])
-    # "en route" is not an address; "route de ..." is.
     assert shown("Le colis était en route depuis 3 jours.") == (
         "Le colis était en route depuis 3 jours.",
         [],
@@ -78,11 +74,11 @@ def test_addresses_end_with_their_clause():
     assert shown("Livré route de Bizerte km 4.")[1] == ["address"]
     long = "avenue " + "x" * 200
     text, _ = shown(long)
-    assert text.startswith(MASK) and len(text) < len(long)  # capped, the rest stays visible
+    assert text.startswith(MASK) and len(text) < len(long)
 
 
 def test_store_names_are_never_masked():
-    rules = RULES.with_people(["Chic"], ["Chic Store"])  # a name that is also the store's
+    rules = RULES.with_people(["Chic"], ["Chic Store"])
     assert shown("Chic Store a répondu, Chic a remboursé.", rules) == (
         f"Chic Store a répondu, {MASK} a remboursé.",
         ["name"],

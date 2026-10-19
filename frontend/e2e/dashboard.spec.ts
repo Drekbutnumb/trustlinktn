@@ -1,9 +1,3 @@
-/**
- * "Ma boutique" (docs/design/dashboard-desktop; build map section 9a), against the real backend and
- * the demo seed, as Chic Store's owner: the shared tabs, Aujourd'hui (tiles, the queue of the day),
- * Livraison (its sections, the money with the carriers), Réputation (six months, reviews),
- * Réglages (the rules). Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 test.beforeEach(({ backend }) => {
@@ -51,7 +45,6 @@ test("the search bar finds a product of the store, and the keyboard opens it", a
   await box.fill("robe");
   const list = page.getByRole("listbox", { name: "Résultats" });
   await expect(list).toContainText(/Robe/i);
-  // ArrowDown highlights the first result, Enter opens it (an order or a product)
   await box.press("ArrowDown");
   await expect(list.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
   await box.press("Enter");

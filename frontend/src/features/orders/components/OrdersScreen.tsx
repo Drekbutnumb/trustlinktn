@@ -29,14 +29,6 @@ import { DayStub, RouteLine } from "./parts";
 const TABS = Object.keys(LIST_TABS) as ListTab[];
 const GROUPS: readonly Group[] = ["toYou", "waiting", "onTheWay", "done"];
 
-/**
- * "Mes commandes" (docs/design/orders-desktop.dc.html, view list; build map ORD-7): five facts, tabs,
- * the orders grouped (à vous, en attente, en route, terminées) as parcel labels: one plain
- * sentence, the route
- * line, the day, the amount for the delivery person; a red button only when something waits. The
- * facts and the counts are the API's (`/me/orders/summary`), the tab and the search are asked of
- * the API, "Voir plus" reads the older orders.
- */
 export function OrdersScreen() {
   const t = useTranslations("orders");
   return (
@@ -58,7 +50,6 @@ function Orders() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [summary, setSummary] = useState<MySummary | null>(null);
 
-  // the search follows what is typed, after a short pause
   useEffect(() => {
     const timer = window.setTimeout(() => setQ(typed.trim()), 250);
     return () => window.clearTimeout(timer);
@@ -103,7 +94,6 @@ function Orders() {
           : l,
       );
     } catch {
-      // the button stays: one more click tries again
     } finally {
       setLoadingMore(false);
     }
@@ -115,7 +105,6 @@ function Orders() {
     nextAction: o.next_action ?? null,
   });
   const count = (k: ListTab): number | null => (summary ? summary[LIST_TABS[k]] : null);
-  // on the "Toutes" tab the orders are grouped; a group's tab shows its own orders only
   const sections = (rows ?? []).length
     ? tab === "all"
       ? GROUPS.map((g) => [g, (rows ?? []).filter((o) => groupOf(like(o)) === g)] as const)
@@ -253,7 +242,6 @@ function Orders() {
   );
 }
 
-/** One order as a parcel label (biggest for "à vous", one calm line when finished). */
 function OrderLabel({
   o,
   group,
@@ -278,7 +266,6 @@ function OrderLabel({
     setBusy(false);
     onChanged();
   };
-  // "Confirmer ma commande": an order a store typed for this number
   const confirm = async () => {
     setBusy(true);
     setFailed(null);

@@ -1,13 +1,5 @@
-/**
- * The search box's suggestion list (drawing verify-desktop, "cmd-pal"): what the box would check
- * (VÉRIFIER), a delivery company named in words (its public page), words that are not checked here
- * (PAS ICI), the reader's own store checks (VOS VÉRIFICATIONS RÉCENTES, from `GET /me/checks`: stores
- * only, never a number) and a tip while the box is empty (ASTUCE). Pure: the groups are data, the
- * component renders them.
- */
 import { detect, type LinkPlatform } from "@/lib/scan";
 
-/** A store the reader checked (or follows): what the list shows and what a pick re-checks. */
 export interface RecentStore {
   url: string;
   name: string;
@@ -15,20 +7,17 @@ export interface RecentStore {
   tier: string;
 }
 
-/** A delivery company of `GET /reference` `carriers`. */
 export interface CarrierName {
   code: string;
   name: string;
 }
 
-/** One line of the list that does something (Entrée runs it). */
 export type Suggestion =
   | { id: string; group: "check"; kind: "store"; platform: LinkPlatform; value: string }
   | { id: string; group: "check"; kind: "phone"; value: string; display: string }
   | { id: string; group: "company"; code: string; name: string }
   | { id: string; group: "recent"; store: RecentStore };
 
-/** The groups in the drawing's order; `notHere` and `tip` are one line of words, not choices. */
 export type SuggestionGroup =
   | { key: "check" | "company" | "recent"; items: Suggestion[] }
   | { key: "notHere"; query: string }
@@ -36,16 +25,12 @@ export type SuggestionGroup =
 
 export interface Suggestions {
   groups: SuggestionGroup[];
-  /** The lines ↑ ↓ move through, in order. */
   choices: Suggestion[];
 }
 
-/** At most this many of the reader's checks in the list. */
 export const RECENT_MAX = 5;
-/** A company name is looked for from this many letters. */
 export const COMPANY_MIN_CHARS = 3;
 
-/** Lower case, no accents, words separated by single spaces: "Colis-Express" -> "colis express". */
 export function fold(text: string): string {
   return text
     .normalize("NFD")
@@ -55,7 +40,6 @@ export function fold(text: string): string {
     .trim();
 }
 
-/** Delivery companies the words name ("colisexpress", "Colis Express", its code). */
 export function matchCarriers(query: string, carriers: readonly CarrierName[]): CarrierName[] {
   const q = fold(query);
   if (q.replace(/ /g, "").length < COMPANY_MIN_CHARS) return [];
@@ -74,7 +58,6 @@ export function matchCarriers(query: string, carriers: readonly CarrierName[]): 
     .slice(0, 3);
 }
 
-/** The reader's checks that fit what is typed (all of them while the box is empty). */
 export function matchRecent(query: string, recent: readonly RecentStore[]): RecentStore[] {
   const q = fold(query);
   const rows = q
@@ -140,7 +123,6 @@ export function suggest(
   return { groups, choices };
 }
 
-/** The reader's checks for the list: followed stores first, then the others, each store once. */
 export function recentStores(
   checks: {
     followed: readonly {

@@ -1,13 +1,5 @@
 "use client";
 
-/**
- * The store's ending (drawing: "Vérifiez votre boutique"): paste the TL code in the store's
- * bio, then "Vérifier maintenant" (our robot reads the public page, api map 6.1). Found: the
- * account is the store's verified owner. Not found: say so and retry. Whatever happens before,
- * "Pas possible ? Importez une capture de votre page" imports a screenshot for a moderator
- * (`ShotImport`). "Plus tard" and "Continuer" go to the set-up page (the code stays valid until
- * it expires).
- */
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -24,7 +16,6 @@ import { ShotImport } from "./ShotImport";
 import { useNow } from "../../hooks/useNow";
 import type { StoreShot, StoreVerification } from "../../types";
 
-/** How long "Copié" stays on the button (drawing: 1.6 s). */
 export const COPIED_MS = 1600;
 const HOUR_MS = 3_600_000;
 
@@ -35,15 +26,12 @@ const SECONDARY_CLASS =
 
 export interface StoreEndingProps {
   challenge: SignupChallenge;
-  /** The handle typed in the form, when the server returned none. */
   fallbackHandle?: string | null;
   verification: StoreVerification;
   onVerify: () => void;
-  /** The screenshot import (the flow's `shot` and its actions). */
   shot: StoreShot;
   onChooseShot: (file: File) => void;
   onRemoveShot: () => void;
-  /** Hands the imported screenshot to the moderators; `true` once it went. */
   onSubmitShot: () => Promise<boolean>;
 }
 

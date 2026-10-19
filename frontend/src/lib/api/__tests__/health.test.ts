@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkHealth, checkLiveness } from "../health";
 import { json } from "./helpers";
 
-/** The app client resolves `globalThis.fetch` at call time: stub it per test. */
 function stubFetch(respond: (request: Request) => Response | Promise<Response>) {
   const mock = vi.fn(async (request: Request) => respond(request));
   vi.stubGlobal("fetch", mock);

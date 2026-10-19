@@ -1,6 +1,3 @@
-"""The AI admin pages' texts as codes + values (the screens word them in fr / ar / en): a model
-version's note (services/ai/training.py) and the watcher briefing's facts (watcher.py)."""
-
 from app.models.ai import AiModel
 from app.services.ai import training, watcher
 

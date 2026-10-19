@@ -1,12 +1,3 @@
-"""The buyer profile (build map ACC-1, ACC-2): the public profile by nickname, my own profile, my
-record and who looked at it.
-
-A profile is reached by its nickname only: there is no list, no search and no suggestion of people.
-The record is private: she reads it, and a store reads it only through her profile inside an order
-confirmed with her (watermarked, each display logged, she sees who looked). Logic lives in
-`app.services.profiles`; these routes only translate.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -57,18 +48,15 @@ async def get_public_profile(
     """Anyone, no sign-in. The profile of a buyer: nickname, one line, a colour, member since, what
     is confirmed (never the number), counts, the "utile" received. Her orders, parcels and disputes
     are never here; `shown` holds the two numbers she chose to show (both off at the start).
-
     A store's nickname answers `{kind: "store", slug}` only: its profile is its page.
-
     With a verified store's token and `?order_id=`: when that store has a confirmed order with this
     buyer (confirmed, not declined or cancelled, inside the access window), the answer adds her
     record (`record`: the same numbers she reads at `GET /me/record`), the order and a watermark;
     the display is logged (she sees it in "Qui a regardé"). In every other case, for any reason,
     the answer is the public profile and says nothing about orders.
-
     Errors: `404 profile_not_found` (unknown, suspended or deleted), `422 invalid_input`."""
     out = await PublicProfileService(session).view(nickname, viewer, order_id)
-    await session.commit()  # the logged display of the record, if any
+    await session.commit()
     return out
 
 
@@ -122,9 +110,6 @@ async def list_public_profile_communities(
     return Page[CommunityOut](items=await pres.communities(rows), next_cursor=next_cursor)
 
 
-# ---------- mine ----------
-
-
 @router.get("/me/profile", response_model=MyProfileOut, summary="My profile")
 async def get_my_profile(user: CurrentUserAllowSuspended, session: DbSession) -> MyProfileOut:
     """Signed in. What the public sees of me, plus my two switches and my governorate.
@@ -139,7 +124,6 @@ async def update_my_profile(
     """Signed in, active. Send only what changes: `bio` (120 characters; null or empty clears it),
     `tint_code` (one of the six tints), `governorate_code`, and `switches` (`show_finished_orders`,
     `show_governorate`, both off at the start).
-
     The line is public next to my nickname, so it follows the community text rules: `422
     phone_number_not_allowed` and `422 accusation_not_allowed` (label words, always) with `field:
     "bio"` and the `spans`. Also `422 invalid_tint`, `422 invalid_governorate`, `422 invalid_input`

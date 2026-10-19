@@ -1,17 +1,3 @@
-"""DSH-7, "Veille": what happens to the products of the stores the owner follows.
-
-The stores are the ones the account follows (the follow of the store page, `store_follows`; nothing
-new to set up). The events are the public history of their products over the last
-`store_watch_days` (30) days, newest first, at most `store_watch_events_max` (100): a product put
-online (`added`), a price that moved (`price_changed`, from and to: a promotion that starts or ends
-is a price that moved), a size or a colour back in stock (`back_in_stock`) or sold out
-(`sold_out`). Only products the Marché shows now are listed: a paused or removed product, a store
-that is not open or verified tells nothing. `close_to` lists my published products it is close to
-(same category, a similar name: the rule of `close.py`, with no cap).
-
-Only public facts of other stores are read; nobody is told that they are watched.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -38,7 +24,6 @@ from app.services.settings import get_setting
 from app.services.store_market.common import int_setting, name_words, similarity, store_names
 from app.services.store_market.prices import my_published_products
 
-# The history kinds the watch reads.
 WATCHED_KINDS = (
     "published",
     "price_changed",
@@ -52,9 +37,6 @@ WATCHED_KINDS = (
 def read_event(
     kind: str, data: dict[str, Any]
 ) -> tuple[str, Decimal | None, Decimal | None] | None:
-    """(watch kind, price before, price after) of a history line, or None when the watch does not
-    tell it. A promotion that starts is the price moving from the real one to the promotion's; one
-    that ends, back; one replaced by another says nothing (the new one tells it)."""
     if kind == "published":
         return "added", None, None
     if kind == "price_changed":
@@ -79,7 +61,6 @@ class WatchService:
         return MarketWatchOut(stores=stores, events=events)
 
     async def _followed(self, user: User, ref: MyStoreRef) -> list[MarketWatchedStoreOut]:
-        """The stores the account follows, the latest follow first (not my own store)."""
         rows = (
             await self.s.execute(
                 select(StoreFollow.profile_id, StoreFollow.created_at, Profile.current_handle)
@@ -106,8 +87,6 @@ class WatchService:
             return []
         since = datetime.now(UTC) - timedelta(days=await int_setting(self.s, "store_watch_days"))
         cap = await int_setting(self.s, "store_watch_events_max")
-        # A line the watch does not tell (a promotion replaced by another) must not use a place of
-        # the cap: read a little more than the cap, then cut.
         rows = (
             await self.s.execute(
                 select(ProductEvent, Product.name, Product.category_code, Product.profile_id)

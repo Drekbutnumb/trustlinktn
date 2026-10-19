@@ -11,7 +11,6 @@ import { shortId } from "../data";
 import { useLoad } from "../hooks";
 import { Code, CopyId, Label, Panel, Section, StatusChip, useLabels, When } from "./bits";
 
-/** Counts by claim status as chips ("2 · en attente de réponse"). */
 function StatusCounts({ counts }: { counts: Record<string, number> }) {
   const entries = Object.entries(counts).filter(([, n]) => n > 0);
   if (!entries.length) return <span className="text-[12.5px] text-muted">—</span>;
@@ -26,16 +25,11 @@ function StatusCounts({ counts }: { counts: Record<string, number> }) {
   );
 }
 
-/**
- * Who the claim is about (store page, number, delivery company) with its links, who filed it (their
- * account page and record), and the claims linked to this one.
- */
 export function TargetPart({ c }: { c: ClaimCase }) {
   const t = useTranslations("modClaims.target");
   const parts = useTranslations("modClaims.parts");
   const labels = useLabels();
   const k = c.claim;
-  // The public side of a published dispute names the store's page (its slug) and its link.
   const pub = useLoad(
     k.case_number && k.visibility === "public" ? `pub:${k.case_number}` : null,
     (signal) => getPublicRespondent(k.case_number!, signal),

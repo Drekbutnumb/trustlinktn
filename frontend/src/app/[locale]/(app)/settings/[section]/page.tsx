@@ -14,7 +14,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t("title") };
 }
 
-/** One section of "Paramètres" (docs/design/settings-desktop.dc.html; build map ACC-3…6, TKT-2). */
 export default async function Page({ params }: PageProps) {
   const { locale, section } = await params;
   setRequestLocale(locale);

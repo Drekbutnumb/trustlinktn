@@ -9,14 +9,12 @@ import { ROUTER_LINK_ATTRIBUTE } from "@/test/router-link";
 import { demoUser, renderChrome, settleCommunities, signIn } from "./helpers";
 import { SiteHeader } from "../components/SiteHeader";
 
-// Router links carry `data-router-link`, so a test can tell them from a plain `<a>`.
 vi.mock("next/link", async (importOriginal) =>
   (await import("@/test/router-link")).markRouterLinks(
     await importOriginal<{ default: unknown }>(),
   ),
 );
 
-// The header reads the current path from Next; outside the app router we choose it per test.
 const nav = vi.hoisted(() => ({ pathname: "/" }));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
@@ -27,25 +25,20 @@ vi.mock("next/navigation", async (importOriginal) => {
   };
 });
 
-// No network: the sign-out call is the feature's only API call.
 const api = vi.hoisted(() => ({ logout: vi.fn(() => Promise.resolve()) }));
 vi.mock("../api", () => api);
 
-// The communities probe (`GET /community/reference`) answers from the test (see helpers).
 vi.mock("@/lib/api/reference", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/reference")>()),
   getCommunityReference: vi.fn(),
 }));
 
 beforeEach(async () => {
-  // The module is on and already detected; modules.test.tsx covers the other answers.
   await settleCommunities("on");
   nav.pathname = "/";
   window.localStorage.clear();
   document.documentElement.removeAttribute(THEME_ATTRIBUTE);
   api.logout.mockClear();
-  // The phone menu is a modal layer of the shared overlay core: reduced motion on (no exit
-  // animation to wait for) and a synchronous requestAnimationFrame (focus lands at once).
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -73,7 +66,6 @@ afterEach(() => {
 });
 
 function primaryNav() {
-  // The desktop pill nav (the sheet has one too, but only while open).
   return screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
 }
 
@@ -95,7 +87,6 @@ describe("SiteHeader (desktop)", () => {
     expect(links[1]).not.toHaveAttribute("aria-current");
     expect(links[1]!.querySelector("[data-active-dot]")).toBeNull();
     expect(links[2]).toHaveAttribute("href", "/communities");
-    // On the landing the section is on this page: a plain anchor, never highlighted.
     expect(links[3]).toHaveAttribute("href", "#verif");
     expect(links[3]).not.toHaveAttribute("aria-current");
   });
@@ -103,7 +94,6 @@ describe("SiteHeader (desktop)", () => {
   it("leaves 'Comment on vérifie' to the browser on the landing, to the router elsewhere", () => {
     const { unmount } = renderChrome(<SiteHeader progress={false} />);
     const links = within(primaryNav()).getAllByRole("link");
-    // Native fragment navigation: the keyboard goes on from the section, not from the header.
     expect(links[3]).not.toHaveAttribute(ROUTER_LINK_ATTRIBUTE);
     expect(links[0]).toHaveAttribute(ROUTER_LINK_ATTRIBUTE);
     unmount();
@@ -169,7 +159,6 @@ describe("SiteHeader (desktop)", () => {
 
   it("stays still during a page transition: the header is named apart from the page", () => {
     renderChrome(<SiteHeader progress={false} />);
-    // globals.css "Page transitions" keeps this name still while the page under it crossfades.
     expect(screen.getByRole("banner").style.viewTransitionName).toBe(HEADER_TRANSITION_NAME);
   });
 
@@ -194,7 +183,6 @@ describe("SiteHeader (desktop)", () => {
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Se déconnecter" }));
     await waitFor(() => expect(api.logout).toHaveBeenCalledTimes(1));
 
-    // The helper clears the store in real life; here the mock does not, so do it by hand.
     act(() => store.markSignedOut());
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Se connecter" })).toBeInTheDocument();
@@ -229,11 +217,8 @@ describe("SiteHeader (phone)", () => {
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
     expect(menuButton).toHaveAttribute("aria-controls", sheet.id);
     expect(sheet).toHaveAttribute("aria-modal", "true");
-    // The shared overlay core (same as Dialog / Sheet): a portal at the end of <body>, the
-    // panel keeps its own wheel scrolling native, the page behind is locked.
     expect(sheet).toHaveAttribute("data-slot", "modal-panel");
     expect(sheet).toHaveAttribute("data-lenis-prevent");
-    // panel < frame < the layer's root (it carries the open / close motion state) < <body>
     const root = sheet.closest('[data-slot="modal-root"]');
     expect(root).toHaveAttribute("data-presence", "enter");
     expect(root?.parentElement).toBe(document.body);
@@ -294,7 +279,6 @@ describe("SiteHeader (phone)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const sheet = await screen.findByRole("dialog", { name: "Menu" });
 
-    // The first tabbable is the logo link, the last one the theme toggle.
     const first = within(sheet).getByRole("link", { name: "TrustLinkTN — accueil" });
     const last = within(sheet).getByRole("button", { name: "Changer de mode clair / sombre" });
     act(() => last.focus());
@@ -304,7 +288,6 @@ describe("SiteHeader (phone)", () => {
     expect(last).toHaveFocus();
   });
 
-  /** The pill opened by the compact button (the desktop pill is the other "Langue" nav). */
   function languagePopover() {
     return document.querySelector<HTMLElement>("[data-slot='language-popover']");
   }
@@ -316,22 +299,18 @@ describe("SiteHeader (phone)", () => {
     expect(languagePopover()).toBeNull();
 
     fireEvent.click(compact);
-    // The button is still there (the header row keeps its width: Menu is never pushed out).
     expect(screen.getByRole("button", { name: "Langue" })).toBe(compact);
     expect(compact).toHaveAttribute("aria-expanded", "true");
     const popover = languagePopover()!;
     expect(compact).toHaveAttribute("aria-controls", popover.id);
-    // Out of the flow, anchored to the button's wrapper.
     expect(popover).toHaveClass("absolute");
     expect(popover.parentElement).toBe(compact.parentElement);
     expect(screen.getByRole("button", { name: "Menu" })).toBeInTheDocument();
 
-    // Desktop pill + the one that just opened.
     expect(screen.getAllByRole("navigation", { name: "Langue" })).toHaveLength(2);
     const links = within(popover).getAllByRole("link");
     expect(links.map((l) => l.textContent)).toEqual(["FR", "ع", "EN"]);
     expect(within(popover).getByRole("link", { name: "العربية" })).toHaveAttribute("href", "/ar");
-    // Focus lands on the current language.
     expect(within(popover).getByRole("link", { name: "Français" })).toHaveFocus();
   });
 
@@ -353,7 +332,6 @@ describe("SiteHeader (phone)", () => {
     expect(compact).toHaveFocus();
 
     fireEvent.click(compact);
-    // A press inside (the pill itself) keeps it open; a press anywhere else closes it.
     fireEvent.pointerDown(languagePopover()!);
     expect(languagePopover()).not.toBeNull();
     fireEvent.pointerDown(document.body);
@@ -365,7 +343,6 @@ describe("SiteHeader (phone)", () => {
     const compact = screen.getByRole("button", { name: "Langue" });
     const menuButton = screen.getByRole("button", { name: "Menu" });
 
-    // Tab from the last language reaches the Menu button: the popover closes, focus stays there.
     fireEvent.click(compact);
     act(() => within(languagePopover()!).getByRole("link", { name: "English" }).focus());
     expect(languagePopover()).not.toBeNull();
@@ -375,7 +352,6 @@ describe("SiteHeader (phone)", () => {
 
     fireEvent.click(compact);
     const arabic = within(languagePopover()!).getByRole("link", { name: "العربية" });
-    // jsdom does not navigate; the app router is not mounted here.
     arabic.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(arabic);
     expect(languagePopover()).toBeNull();

@@ -1,6 +1,3 @@
-"""Alerts, "me prévenir quand il revient" (CAT-9): a reader waits for a sold-out product (or one
-size or colour of it) and is told once when it is back. The store only sees counts, never who."""
-
 import uuid
 from typing import Annotated
 
@@ -28,7 +25,6 @@ async def put_market_alert(
     (`options` null) or for one option of it (`{"size_clothes": "xl"}`). You are told once
     (`product.back_in_stock`, payload `product_id` and the `options` that came back). Only for
     what is sold out now. Idempotent. Returns your live alerts on this product.
-
     Errors: `404 product_not_found`, `409 in_stock` (it can be bought now), `409 own_product`,
     `409 too_many_alerts` (setting `product_alerts_max`), `422 options_invalid` (no such
     option)."""
@@ -65,6 +61,5 @@ async def get_my_product_alerts(
 ) -> MarketAlertCountsOut:
     """The product's own store. How many readers wait for each option to come back: counts only,
     never who (buyers are never listed or ranked).
-
     Errors: `404 product_not_found` (not your product)."""
     return await AlertService(session).counts_for_store(user, product_id)

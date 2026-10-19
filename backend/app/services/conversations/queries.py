@@ -1,11 +1,3 @@
-"""The SQL of "unread" and "to answer": one definition for the list, its tabs and counts, the menu
-badge (`GET /me/counters`) and the notification rule.
-
-- **Unread** (for me): the other side's messages written after my last read (every one of them when
-  I never read). A message a moderator removed counts for nothing.
-- **To answer** (a store's): the last message of the conversation is the buyer's.
-"""
-
 import uuid
 from datetime import datetime
 
@@ -24,7 +16,6 @@ FILTERS = ("all", "orders", "questions", "unread", "todo")
 
 
 def mine(user_id: uuid.UUID) -> ColumnElement[bool]:
-    """The conversations the account is a side of (as the buyer, or as the store's account)."""
     return or_(Conversation.buyer_user_id == user_id, Conversation.store_user_id == user_id)
 
 
@@ -38,7 +29,6 @@ def _unread_from(side: str, read_at) -> ColumnElement[bool]:
 
 
 def unread(user_id: uuid.UUID) -> ColumnElement[bool]:
-    """Something is unread for this account, on either side."""
     return or_(
         and_(
             Conversation.buyer_user_id == user_id, _unread_from(STORE, Conversation.buyer_read_at)
@@ -50,7 +40,6 @@ def unread(user_id: uuid.UUID) -> ColumnElement[bool]:
 
 
 def to_answer(user_id: uuid.UUID) -> ColumnElement[bool]:
-    """The account is the store of the conversation and the buyer wrote last."""
     last_side = (
         select(ConversationMessage.side)
         .where(
@@ -69,7 +58,6 @@ def of_kind(kind: str) -> ColumnElement[bool]:
 
 
 def tab(name: str, user_id: uuid.UUID) -> ColumnElement[bool] | None:
-    """The condition of one tab of the list (None: all)."""
     return {
         "orders": of_kind(ORDER),
         "questions": of_kind(QUESTION),
@@ -83,9 +71,6 @@ def _like(text: str) -> str:
 
 
 def matching(user_id: uuid.UUID, q: str) -> ColumnElement[bool]:
-    """The search: the product's name, the order reference or what it holds, the other side's name
-    (a store's name when I am the buyer, a buyer's nickname when I am the store, order
-    conversations only: a question stays anonymous)."""
     like = _like(q.strip())
     return or_(
         Conversation.product_id.in_(
@@ -126,12 +111,10 @@ def matching(user_id: uuid.UUID, q: str) -> ColumnElement[bool]:
 
 
 def activity():
-    """Newest activity first: the last message, else the day the conversation was opened."""
     return func.coalesce(Conversation.last_message_at, Conversation.created_at)
 
 
 async def messages_unread(session: AsyncSession, user_id: uuid.UUID) -> int:
-    """The menu badge: conversations with something unread for me, both sides."""
     return int(
         await session.scalar(
             select(func.count()).select_from(Conversation).where(mine(user_id), unread(user_id))
@@ -143,7 +126,6 @@ async def messages_unread(session: AsyncSession, user_id: uuid.UUID) -> int:
 async def other_has_unread(
     session: AsyncSession, conv_id: uuid.UUID, my_side: str, other_read_at: datetime | None
 ) -> bool:
-    """Before I write: does the other side already have something of mine it has not read?"""
     conditions = [
         ConversationMessage.conversation_id == conv_id,
         ConversationMessage.side == my_side,

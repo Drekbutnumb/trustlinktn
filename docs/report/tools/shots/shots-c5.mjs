@@ -1,8 +1,3 @@
-// Chapter 5 screenshots (Sprint 5: the Marché, orders, messages, the proof locker, the guide, the phone app).
-// For every website shot it saves four files: <name>.png (website, light), <name>-dark.png (website, dark),
-// <name>-app.png (the same feature in the phone app, light) and <name>-app-dark.png (dark).
-// Usage, from D:\trustlinktn:   node docs/report/tools/shots/shots-c5.mjs [name ...]
-// Ids (orders, conversations, products) are read at run time from the API or the UI, never hard-coded.
 import {
   API,
   appPage,
@@ -17,14 +12,12 @@ import {
 
 const APP_DEV = ['[data-testid="demo-personas"]'];
 
-/** Opens a phone-app route, hides the dev box, waits for the page. */
 async function openApp(page, route, ms = 1500) {
   await page.goto(route);
   await settle(page, ms);
   await hideDevPanels(page, APP_DEV);
 }
 
-/** An API read as `persona` (ids that change with each seed). */
 async function apiGet(browser, persona, path, client = "web") {
   const ctx = await browser.newContext();
   try {
@@ -40,7 +33,6 @@ async function apiGet(browser, persona, path, client = "web") {
 }
 
 
-/** An authenticated API call as `persona`; returns the parsed JSON (null for 204). */
 async function apiCall(browser, persona, method, path, data, client = "web") {
   const ctx = await browser.newContext();
   try {
@@ -57,7 +49,6 @@ async function apiCall(browser, persona, method, path, data, client = "web") {
   }
 }
 
-/** Amira's basket lines, flat: what a capture must give back as it found it. */
 export async function basketLines(browser, persona = "buyer_amira") {
   const b = await apiGet(browser, persona, "/me/basket");
   return b.groups.flatMap((g) =>
@@ -72,7 +63,6 @@ export async function basketLines(browser, persona = "buyer_amira") {
   );
 }
 
-/** Puts a basket back to `saved` (from basketLines): extra lines removed, changed ones patched, missing ones added. */
 export async function restoreBasket(browser, saved, persona = "buyer_amira") {
   const now = await basketLines(browser, persona);
   const keep = new Map(saved.map((l) => [l.id, l]));
@@ -97,7 +87,6 @@ export async function restoreBasket(browser, saved, persona = "buyer_amira") {
       });
 }
 
-/** c5-market: the Marché in feed view, newest first, delivered to Tunis, the strip and the first cards. */
 export async function market(browser, theme) {
   const { context, page } = await webPage(browser, { theme, persona: "buyer_amira" });
   try {
@@ -135,7 +124,6 @@ export async function market(browser, theme) {
 const ROBE = "Robe lin beige, coupe droite";
 const CHIC_PROFILE_PATH = "/public/stores/chic-store";
 
-/** The ordering page of Chic Store, from the robe's window, up to step 3 with the consent not ticked. */
 async function webCheckoutToStep3(context, page) {
   await page.goto("/market");
   await settle(page);
@@ -155,25 +143,20 @@ async function webCheckoutToStep3(context, page) {
   await co.waitForURL(/\/checkout\?store=/);
   await co.getByTestId("checkout").waitFor();
   await settle(co, 1000);
-  // 1 - the product: the shirt still needs its size
   await co.getByTestId("checkout").getByRole("button", { name: "M", exact: true }).first().click();
   await co.getByTestId("checkout-next").click();
-  // 2 - the delivery
   await co.getByTestId("checkout-governorate").selectOption("tunis");
   await co.getByTestId("checkout-city").fill("Le Lac 2");
   await co.getByTestId("checkout-address").fill("Rue du Lac Turkana, immeuble 12");
   await co.getByTestId("checkout-recipient").fill("Amira Trabelsi");
   await co.getByTestId("checkout-next").click();
-  // 3 - what the store will see: open, consent not ticked
   await co.getByTestId("checkout-consent").waitFor();
   await settle(co, 1200);
   return co;
 }
 
-/** c5-checkout: step 3 open, steps 1 and 2 in one line each, the slip filled; nothing is confirmed. */
 export async function checkout(browser, theme) {
   const saved = await basketLines(browser);
-  // exactly one robe in the basket when the capture starts
   for (const l of saved.filter((l) => l.name === ROBE))
     await apiCall(browser, "buyer_amira", "DELETE", `/me/basket/lines/${l.id}`);
   const base = saved.filter((l) => l.name !== ROBE);
@@ -195,7 +178,6 @@ export async function checkout(browser, theme) {
       await context.close();
     }
 
-    // the same page in the phone app: the basket now holds the shirt and the robe, with their sizes
     const basket = await apiGet(browser, "buyer_amira", "/me/basket");
     const chic = basket.groups.find((g) => g.store.slug === "chic-store");
     const app = await appPage(browser, { theme, persona: "buyer_amira" });
@@ -220,7 +202,6 @@ export async function checkout(browser, theme) {
   }
 }
 
-/** Amira's confirmed order at Chic Store (the camel bag), read at run time. */
 async function amiraChicOrder(browser) {
   const orders = await apiGet(browser, "buyer_amira", "/me/orders");
   const o = orders.find((x) => x.status === "confirmed" && x.store?.name === "Chic Store");
@@ -228,7 +209,6 @@ async function amiraChicOrder(browser) {
   return o;
 }
 
-/** c5-order: the buyer's view of her confirmed order, with "Vos données, pour cette commande". */
 export async function order(browser, theme) {
   const o = await amiraChicOrder(browser);
   const { context, page } = await webPage(browser, { theme, persona: "buyer_amira" });
@@ -251,7 +231,6 @@ export async function order(browser, theme) {
   }
 }
 
-/** c5-board: Chic Store's order board in its five columns, the toolbar with "+ Commande hors Marché". */
 export async function board(browser, theme) {
   const { context, page } = await webPage(browser, { theme, persona: "chic_owner" });
   try {
@@ -263,7 +242,6 @@ export async function board(browser, theme) {
   } finally {
     await context.close();
   }
-  // the app shows the five columns as a strip of tabs: the first one, "À confirmer", with its cards
   const app = await appPage(browser, { theme, persona: "chic_owner" });
   try {
     await openApp(app.page, "/dashboard/orders", 2500);
@@ -274,7 +252,6 @@ export async function board(browser, theme) {
   }
 }
 
-/** c5-messages: Youssef's question to Mode Sfax, with the store's message asking to be paid first and the warning. */
 export async function messages(browser, theme) {
   const list = await apiGet(browser, "buyer_youssef", "/me/conversations");
   const c = list.items.find((x) => x.kind === "question" && x.other?.name === "Mode Sfax");
@@ -303,7 +280,6 @@ export async function messages(browser, theme) {
 
 const COMPOSER_TEXT = "Page electro.bizerte.demo na9ab, khallast w ma jani chay";
 
-/** c5-composer: the writing box of "Avant d'acheter" refusing a label word, with the link to the claim window. */
 export async function composer(browser, theme) {
   const { context, page } = await webPage(browser, { theme, persona: "buyer_karim" });
   try {
@@ -344,7 +320,6 @@ export async function composer(browser, theme) {
   }
 }
 
-/** c5-recorder: Chic Store's "Mes envois": the packing video filmed in the app, level 2, server times and fingerprint. */
 export async function recorder(browser, theme) {
   const { context, page } = await webPage(browser, { theme, persona: "chic_owner" });
   try {
@@ -375,12 +350,10 @@ export async function recorder(browser, theme) {
   }
 }
 
-/** Gives the guide back closed for `persona` (a capture must never leave it open on shared data). */
 async function closeGuide(browser, persona) {
   await apiCall(browser, persona, "PUT", "/me/guide", { action: "dismiss" });
 }
 
-/** c5-guide-step: the first step of the guide on Vérifier (web: from the account menu; app: from Profil). */
 export async function guideStep(browser, theme) {
   const persona = "buyer_salma";
   try {
@@ -398,7 +371,6 @@ export async function guideStep(browser, theme) {
       await shot(page, outFile("c5-guide-step", { theme }), {
         clip: { x: 300, y: 0, width: 1140, height: 640 },
       });
-      // afterwards: Quitter, then the choice not to see it again
       await page.getByTestId("guide-quit").click();
       const dismiss = page.getByRole("button", { name: /Ne plus afficher/ });
       if (await dismiss.isVisible().catch(() => false)) await dismiss.click();
@@ -426,7 +398,6 @@ export async function guideStep(browser, theme) {
   }
 }
 
-/** c5-app-market: phone only. The Marché feed, delivered to Tunis, the first cards with their total for the courier. */
 export async function appMarket(browser, theme) {
   const app = await appPage(browser, { theme, persona: "buyer_amira" });
   try {
@@ -444,7 +415,6 @@ export async function appMarket(browser, theme) {
   }
 }
 
-/** c5-app-proofs: phone only. Mes preuves, reached from Mes commandes: the purchase made outside, its files, "Filmer le déballage". */
 export async function appProofs(browser, theme) {
   const app = await appPage(browser, { theme, persona: "buyer_amira" });
   try {
@@ -460,7 +430,6 @@ export async function appProofs(browser, theme) {
   }
 }
 
-/** c5-app-ar-orders: phone only, in Arabic in both themes. Mes commandes right to left. */
 export async function appArOrders(browser, theme) {
   const app = await appPage(browser, { theme, persona: "buyer_amira", locale: "ar" });
   try {
@@ -479,7 +448,6 @@ const SHOTS = { "c5-market": market, "c5-checkout": checkout, "c5-order": order,
   "c5-app-ar-orders": appArOrders,
 };
 
-// Runner: `node docs/report/tools/shots/shots-c5.mjs [name ...]` captures the named shots (or all), light then dark.
 if (process.argv[1] && process.argv[1].replace(/\\/g, "/").endsWith("shots-c5.mjs")) {
   const wanted = process.argv.slice(2);
   const names = wanted.length ? wanted : Object.keys(SHOTS);

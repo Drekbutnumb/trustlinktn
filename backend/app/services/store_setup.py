@@ -1,15 +1,3 @@
-"""Where the account's store stands, skip the first product, open the store (build map section 1:
-STO-4, the set-up part of STO-6; drawing `start-desktop`, page `/setup`).
-
-- Which store: `services/my_store.py` (one account = one store).
-- Verification: the store's active ownership period (verified) or its latest challenge.
-- Before verification a store account is a buyer: the store actions are locked (every one of them
-  answers 403 on its own route; `tests/db/test_store_setup.py` guards it).
-- The four set-up steps are read from the store's details and delivery (no row = not done).
-- Every change writes a `store_detail_changes` row (history over overwrite).
-Shapes: `api/v1/my_store_schemas.py`.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -38,7 +26,6 @@ from app.services.signup import user_email
 from app.services.store_page.slugs import free_slug
 from app.services.store_settings.common import StoreClosedError
 
-# What verification unlocks (codes; the app words them), in the order the page shows them.
 LOCKED_UNTIL_VERIFIED: tuple[str, ...] = (
     "add_product",
     "receive_orders",
@@ -48,20 +35,13 @@ LOCKED_UNTIL_VERIFIED: tuple[str, ...] = (
     "public_page",
     "claim_as_store",
 )
-# What a store account can do before verification, like any buyer.
 AVAILABLE_ACTIONS: tuple[str, ...] = ("browse", "buy", "read", "contact_moderator")
-# The four set-up steps, in the page's order.
 STEP_KEYS: tuple[str, ...] = ("identity", "delivery", "returns", "first_product")
-# What each fee plan needs before the delivery step counts as done: fields of `store_delivery`
-# that must be set, or "zones" (at least one served governorate with a fee). A plan added later
-# without an entry here only needs to be picked.
 FEE_PLAN_NEEDS: dict[str, tuple[str, ...]] = {
     "flat": ("flat_fee",),
     "flat_south": ("flat_fee", "south_fee"),
     "per_governorate": ("zones",),
 }
-# Ownership challenge status -> what the page shows. `verified` without an active period: the
-# verification ran out (or the store changed hands), so it must be done again.
 CHALLENGE_STATES: dict[str, str] = {
     "pending": "pending",
     "failed": "pending",
@@ -71,7 +51,7 @@ CHALLENGE_STATES: dict[str, str] = {
     "expired": "expired",
     "verified": "expired",
 }
-EMAIL_METHOD = "email"  # the challenge of a store born here (its e-mail confirms it)
+EMAIL_METHOD = "email"
 
 
 class AlreadyOpenError(ConflictError):
@@ -91,7 +71,6 @@ class SetupIncompleteError(ConflictError):
 
 
 def mask_email(email: str) -> str:
-    """Where the code went, without showing it all: "amira@gmail.com" -> "a•••@gmail.com"."""
     local, _, domain = email.partition("@")
     return f"{local[:1]}•••@{domain}"
 
@@ -102,24 +81,17 @@ class StoreSetupService:
         self.crypto = crypto
         self.public_base_url = public_base_url.rstrip("/")
 
-    # ---------- read ----------
-
     async def view(self, user: User) -> StoreSetupOut:
-        """GET /me/store: any signed-in account (a buyer answers `kind: null`)."""
         return await self._present(user, await resolve_my_store(self.s, user))
 
     async def share_qr(self, user: User) -> bytes:
-        """The QR code of the store's public page, to share once it is open (the open screen)."""
         ref = await require_my_verified_store(self.s, user)
         details = await self.s.get(StoreDetails, ref.profile.id)
         if details is None or details.opened_at is None:
             raise StoreNotOpenError("the store is not open yet")
         return qr_png(self._page_url(ref, details))
 
-    # ---------- write ----------
-
     async def skip_first_product(self, user: User) -> StoreSetupOut:
-        """Skip for now ("Passer pour l'instant"): the fourth step counts as done (skipped)."""
         ref = await require_my_verified_store(self.s, user)
         details = await self._details_for_update(ref.profile.id, user, create=True)
         assert details is not None
@@ -131,25 +103,23 @@ class StoreSetupService:
         return await self._present(user, ref)
 
     async def open(self, user: User) -> StoreSetupOut:
-        """Open the store ("Lever le rideau"): in_preparation -> open (buyers can order)."""
         ref = await require_my_verified_store(self.s, user)
         details = await self._details_for_update(ref.profile.id, user, create=False)
         if details is not None and details.status in ("open", "paused"):
             raise AlreadyOpenError("the store is already open")
         if details is not None and details.status == "closed":
-            raise StoreClosedError  # a closed store is reopened (POST /me/store/reopen), not opened
+            raise StoreClosedError
         steps = await self._steps(ref.profile.id, details)
         missing = [step.key for step in steps if not step.done]
-        if details is None or missing:  # no details row: no step can be done
+        if details is None or missing:
             raise SetupIncompleteError(missing)
         old = details.status
         details.status = "open"
-        # A store paused or closed later keeps the date it first opened (history in the log).
         if details.opened_at is None:
             details.opened_at = datetime.now(UTC)
-        if details.slug is None:  # its page's short name, kept for good (shared links, QR)
+        if details.slug is None:
             if ref.kind == "here" and ref.profile.current_handle:
-                details.slug = ref.profile.current_handle  # born here: its handle (unique)
+                details.slug = ref.profile.current_handle
             else:
                 details.slug = await self._free_slug(details.name or ref.profile.current_handle)
             self._log(ref, user, "slug", None, details.slug)
@@ -157,12 +127,9 @@ class StoreSetupService:
         await self.s.flush()
         return await self._present(user, ref)
 
-    # ---------- internals ----------
-
     async def _details_for_update(
         self, profile_id: uuid.UUID, user: User, *, create: bool
     ) -> StoreDetails | None:
-        """The store's details row, locked (two clicks never open twice); made if asked."""
         if create:
             await self.s.execute(
                 pg_insert(StoreDetails)
@@ -227,16 +194,12 @@ class StoreSetupService:
         )
 
     def _page_url(self, ref: MyStoreRef, details: StoreDetails | None) -> str:
-        """The store's page on TrustLinkTN, by its short name (set when it opened)."""
         slug = (details.slug if details else None) or (
             ref.profile.current_handle if ref.kind == "here" else None
         )
         return f"{self.public_base_url}/stores/{slug or ref.profile.id}"
 
     async def _free_slug(self, name: str | None) -> str:
-        """A short name from the store's name, not taken by another store: "chic-store",
-        else "chic-store-2", "-3"... (the stores born here hold their handle as theirs); never a
-        word that is a route next to the page (store_page/slugs.py)."""
         return await free_slug(self.s, name)
 
     def _email_hint(self, user: User) -> str | None:
@@ -278,7 +241,6 @@ class StoreSetupService:
             )
         native = ref.kind == "here" or challenge.method == EMAIL_METHOD
         state = CHALLENGE_STATES.get(challenge.status, "pending")
-        # A code past its 48 h is shown as expired even before an action marks it so.
         if not native and state == "pending" and challenge.expires_at <= datetime.now(UTC):
             state = "expired"
         return VerificationOut(
@@ -334,8 +296,6 @@ class StoreSetupService:
             SetupStepOut(key="identity", done=identity),
             SetupStepOut(key="delivery", done=await self._delivery_done(profile_id)),
             SetupStepOut(key="returns", done=returns),
-            # Done by a product that is online, scheduled or in review (a moderator is checking it),
-            # or by "Passer pour l'instant" (skipped).
             SetupStepOut(key="first_product", done=has_product or skipped, skipped=skipped),
         ]
 

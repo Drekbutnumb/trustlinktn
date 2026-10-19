@@ -1,12 +1,3 @@
-/**
- * The new-store page `/setup` (build map section 1, drawing start-desktop) against the real
- * backend and the demo seed (scenario 18 of docs/demo-script.md):
- * - the seeded stores in each state: Atelier Lin (code not placed), Nouveau Shop (screenshot with
- *   a moderator), Jasmin Déco (verified, two of four steps done);
- * - the whole journey of a store born here, fresh on every run: sign-up through the API, the
- *   e-mail's 6-digit code typed in the window, the four steps, "Lever le rideau", the open screen.
- * Codes are read from the dev inbox (`GET /dev/inbox`), never faked.
- */
 import type { APIRequestContext, Page } from "@playwright/test";
 
 import {
@@ -26,11 +17,10 @@ async function inbox(request: APIRequestContext): Promise<InboxItem[]> {
     const res = await request.get(`${API_ORIGIN}/api/v1/dev/inbox?limit=50`);
     return (await res.json()) as InboxItem[];
   } catch {
-    return []; // a dropped connection on a busy machine: the caller polls again
+    return [];
   }
 }
 
-/** Polls the dev inbox for the first message that `pick` reads a value from. */
 async function fromInbox(
   request: APIRequestContext,
   pick: (item: InboxItem) => string | undefined,
@@ -46,11 +36,6 @@ async function fromInbox(
   throw new Error(`nothing in the dev inbox: ${what}`);
 }
 
-/**
- * A new store born here, signed in in this browser: the three sign-up calls go through the web
- * origin, so the refresh cookie lands here as after the real form, then the session marker is
- * written before the app starts (as `signInAs` does).
- */
 async function signUpStoreBornHere(page: Page, request: APIRequestContext, seed: number) {
   const digits = `2${String(Date.now() + seed * 7919).slice(-7)}`;
   const nickname = `e2e${(Date.now() + seed).toString(36)}`.slice(0, 20);
@@ -98,7 +83,6 @@ async function signUpStoreBornHere(page: Page, request: APIRequestContext, seed:
   return { email, name };
 }
 
-/** Opens one step of "Mise en route" (one is open at a time; a click on an open one closes it). */
 async function openStep(page: Page, title: string): Promise<void> {
   const header = page.getByRole("button", { name: new RegExp(`^${title}`) });
   if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
@@ -132,7 +116,7 @@ test.describe("new store /setup", () => {
     await expect(dialog.getByRole("button", { name: "Vérifier maintenant" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(hero).toBeVisible(); // "Plus tard": the lock stays
+    await expect(hero).toBeVisible();
   });
 
   test("a screenshot with a moderator: the page says so", async ({ page }) => {
@@ -160,7 +144,6 @@ test.describe("new store /setup", () => {
   test("Remplir depuis ma page: the page's proposal fills the first step, nothing is saved", async ({
     page,
   }) => {
-    // STO-8: the demo seed keeps a reading of Jasmin Déco's Facebook page (app/demo/store_prefill.py)
     await signInAs(page, "jasmin_owner");
     await page.goto("/setup");
     await openStep(page, "L'enseigne");
@@ -173,7 +156,6 @@ test.describe("new store /setup", () => {
     await fill.click();
     await expect(fill).toHaveText("Rempli depuis votre page Facebook ✓ : vérifiez et corrigez");
     await expect(fill).toHaveAttribute("aria-pressed", "true");
-    // the line without the page's counters, its name and its phone number; its hashtags below
     await expect(tagline).toHaveValue(
       "Coussins, nappes et rideaux brodés à la main à Sousse. Commandes en message",
     );
@@ -183,7 +165,6 @@ test.describe("new store /setup", () => {
     await expect(page.locator('[data-slot="hashtag"]', { hasText: "#broderie" })).toBeVisible();
     await expect(page.getByTestId("live-preview")).toContainText("rideaux brodés");
 
-    // "Annuler": the form is as before, and nothing was saved (read again from the server)
     await page.getByTestId("prefill-undo").click();
     await expect(tagline).toHaveValue(saved);
     await expect(fill).toHaveAttribute("aria-pressed", "false");
@@ -200,18 +181,16 @@ test.describe("new store /setup", () => {
     request,
   }, testInfo) => {
     test.setTimeout(120_000);
-    await closeGuideWhenItOpens(page); // a new account: the guide's welcome on its first page
+    await closeGuideWhenItOpens(page);
     const { email, name } = await signUpStoreBornHere(page, request, testInfo.workerIndex);
     await page.goto("/setup");
 
-    // 1. Verify: the e-mail's 6 digits, typed in the window.
     const hero = page.getByTestId("setup-hero");
     await expect(
       hero.getByRole("heading", { name: `Confirmez votre e-mail : ${name} sera vérifiée.` }),
     ).toBeVisible();
     await hero.getByRole("button", { name: "Vérifier ma boutique" }).click();
     const dialog = page.getByRole("dialog", { name: "Vérifier votre boutique" });
-    // "Renvoyer" makes the earlier code invalid: wait for a code this e-mail did not carry before
     const codeOf = (item: InboxItem) =>
       item.channel === "email" && item.to === email
         ? item.text.match(/^(?!.*https?:\/\/).*?(\d{6})\s*$/m)?.[1]
@@ -234,27 +213,26 @@ test.describe("new store /setup", () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByText("DÉVERROUILLÉ")).toBeVisible();
 
-    // 2. Prepare: the four steps (each saves itself; the steps' state comes from the server).
     const open = page.getByTestId("open-store");
     await expect(open).toHaveText("Encore 4 étapes avant d'ouvrir");
 
     await openStep(page, "L'enseigne");
-    await expect(page.getByTestId("prefill-button")).toHaveCount(0); // no page elsewhere to read
+    await expect(page.getByTestId("prefill-button")).toHaveCount(0);
     await page
       .getByRole("textbox", { name: "Votre boutique en une phrase" })
       .fill("Des sacs en cuir cousus à la main, à Tunis.");
-    await page.getByRole("radio", { name: /Je fabrique/ }).check({ force: true }); // the input sits under its drawn tile
-    await page.getByRole("checkbox", { name: "Fashion" }).check({ force: true }); // the input sits under its drawn tile
+    await page.getByRole("radio", { name: /Je fabrique/ }).check({ force: true });
+    await page.getByRole("checkbox", { name: "Fashion" }).check({ force: true });
     await expect(open).toHaveText("Encore 3 étapes avant d'ouvrir", { timeout: 10_000 });
 
     await openStep(page, "La livraison");
-    await page.getByRole("radio", { name: "Tunis", exact: true }).check({ force: true }); // the input sits under its drawn tile
-    await page.getByRole("checkbox", { name: /Un transporteur/ }).check({ force: true }); // the input sits under its drawn tile
-    await page.getByRole("radio", { name: /DT partout/ }).check({ force: true }); // the input sits under its drawn tile
+    await page.getByRole("radio", { name: "Tunis", exact: true }).check({ force: true });
+    await page.getByRole("checkbox", { name: /Un transporteur/ }).check({ force: true });
+    await page.getByRole("radio", { name: /DT partout/ }).check({ force: true });
     await expect(open).toHaveText("Encore 2 étapes avant d'ouvrir", { timeout: 10_000 });
 
     await openStep(page, "Les retours");
-    await page.getByRole("radio", { name: /Échange à 7 jours/ }).check({ force: true }); // the input sits under its drawn tile
+    await page.getByRole("radio", { name: /Échange à 7 jours/ }).check({ force: true });
     await expect(open).toHaveText("Encore 1 étape avant d'ouvrir", { timeout: 10_000 });
 
     await openStep(page, "Un premier produit");
@@ -262,7 +240,6 @@ test.describe("new store /setup", () => {
     await expect(open).toHaveText("Lever le rideau : ouvrir la boutique", { timeout: 10_000 });
     await expect(page.getByTestId("shop-front")).toHaveAttribute("data-shutter", "12");
 
-    // 3. Open.
     await open.click();
     await expect(page.getByRole("heading", { name: `${name} est ouverte.` })).toBeVisible();
     await expect(page.getByTestId("setup-state")).toHaveText("ouverte");

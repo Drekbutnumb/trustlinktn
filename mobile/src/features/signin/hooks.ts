@@ -1,8 +1,3 @@
-/**
- * The screen's hooks on the phone: the last method used on this device (the website keeps it in
- * localStorage, the phone in its own store), the card's shake and the pulsing dot (both off when
- * the reader asked for less motion), and the dev demo help (the persona probe, the last SMS).
- */
 import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useState } from "react";
 import { Animated, Platform } from "react-native";
@@ -22,7 +17,6 @@ import {
   type SigninMethod,
 } from "./data";
 
-/** "Dernière méthode utilisée sur cet appareil": read once, saved after a sign-in. */
 export function useLastMethod(): [SigninMethod | null, (method: SigninMethod) => void] {
   const [last, setLast] = useState<SigninMethod | null>(() => {
     const stored = getItem(LAST_METHOD_KEY);
@@ -35,7 +29,6 @@ export function useLastMethod(): [SigninMethod | null, (method: SigninMethod) =>
   return [last, save];
 }
 
-/** A light tap of the phone (never in the browser preview). */
 export function haptic(kind: "success" | "error" | "warning"): void {
   if (Platform.OS === "web") return;
   const type =
@@ -47,10 +40,6 @@ export function haptic(kind: "success" | "error" | "warning"): void {
   void Haptics.notificationAsync(type);
 }
 
-/**
- * The website's shake of a refused card or wrong code: `shake()` moves the value left and right;
- * with less motion it stays still (the red border and the buzz still say it).
- */
 export function useShake(): { offset: Animated.Value; shake: () => void } {
   const t = useTheme();
   const [offset] = useState(() => new Animated.Value(0));
@@ -68,7 +57,6 @@ export function useShake(): { offset: Animated.Value; shake: () => void } {
   return { offset, shake };
 }
 
-/** The pulsing red dot of the eyebrow (`tl-pulse`); still with less motion. */
 export function usePulse(): Animated.Value {
   const t = useTheme();
   const [value] = useState(() => new Animated.Value(1));
@@ -97,10 +85,6 @@ export function usePulse(): Animated.Value {
   return value;
 }
 
-/**
- * The demo accounts when the API serves the demo tools (`GET /dev/personas`), else `null`: the
- * demo help then shows nothing (a 404 outside the demo, as on the website).
- */
 export function useDemoPersonas(): DevPersona[] | null {
   const [personas, setPersonas] = useState<DevPersona[] | null>(null);
   useEffect(() => {
@@ -120,11 +104,6 @@ export function useDemoPersonas(): DevPersona[] | null {
   return personas;
 }
 
-/**
- * The last SMS code the app sent to `phone` (E.164), read from `GET /dev/inbox` every 2 s while
- * `active`. Changing `wake` (the screen reaching its code step) reads again at once. A failed
- * read keeps what was found before (the website's `useLastSms`).
- */
 export function useLastSms(phone: string | null, active: boolean, wake?: unknown): LastSms | null {
   const [found, setFound] = useState<{ phone: string; sms: LastSms } | null>(null);
   useEffect(() => {
@@ -152,7 +131,6 @@ export function useLastSms(phone: string | null, active: boolean, wake?: unknown
           return { phone, sms };
         });
       } catch {
-        // offline or the API restarting: keep the last code, the next tick tries again
       } finally {
         busy = false;
       }

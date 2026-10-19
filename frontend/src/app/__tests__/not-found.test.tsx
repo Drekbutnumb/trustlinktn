@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The branded 404 page (src/app/[locale]/not-found.tsx): built from the shared primitives, so it
- * has the panel radius and the outline button of the rest of the app. Guards the regression
- * where a wiped Tailwind default (`rounded-2xl`) left the card with square corners.
- */
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -13,8 +8,6 @@ import { ROUTES } from "@/lib/routes";
 import fr from "../../../messages/fr.json";
 import NotFound from "../[locale]/not-found";
 
-// The i18n Link reads the current route from Next; outside the app router we pretend the
-// visitor is on the French (unprefixed) site.
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
   return {
@@ -24,7 +17,6 @@ vi.mock("next/navigation", async (importOriginal) => {
   };
 });
 
-// Server helper of next-intl: read the French catalog directly.
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: string) => (key: string) => {
     const value = `${namespace}.${key}`
@@ -44,7 +36,6 @@ async function renderPage() {
   );
 }
 
-/** Tailwind defaults that src/app/globals.css wipes: they compile to nothing. */
 const WIPED = /(?<![\w-])(?:rounded(?:-[a-z]{1,2})?-(?:2xl|3xl|4xl)|shadow-(?:2xs|xs|sm|xl|2xl))\b/;
 
 describe("not-found page", () => {

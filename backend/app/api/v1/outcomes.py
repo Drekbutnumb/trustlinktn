@@ -26,7 +26,7 @@ Staff = Annotated[User, Depends(require_role("moderator", "admin"))]
 
 class ClaimOutcomeOut(WordedOut):
     code: str
-    description: str  # English; `name` / `descriptions` carry fr / ar / en
+    description: str
     category: str = Field(description="resolved | unanswered | contested | dismissed")
     set_by: str = Field(description="both_parties | moderator | system")
     applies_to: str = Field(description="buyer_to_seller | seller_to_buyer | either")
@@ -98,7 +98,6 @@ async def propose_resolution(
 ) -> ResolutionOut:
     """The claimant or the respondent. Propose how the claim was settled (e.g.
     refunded). It applies only once the other party accepts. Returns the proposal.
-
     Errors: `404 not_found`, `409 claim_not_open`, `400 resolution_pending` (answer the
     other party's proposal first), `422 invalid_outcome`."""
     resolution = await svc.propose(user, claim_id, body.outcome, body.note)
@@ -116,7 +115,6 @@ async def accept_resolution(
 ) -> ClaimSummaryOut:
     """The other party (not the one who proposed it). The claim closes with that
     outcome; returns the claim.
-
     Errors: `404 not_found` (no open proposal), `403 own_proposal`, `409
     claim_not_open`."""
     claim = await svc.accept(user, claim_id, resolution_id)
@@ -134,7 +132,6 @@ async def decline_resolution(
 ) -> None:
     """The claimant or the respondent. Closes the open proposal without changing the
     claim. No body.
-
     Errors: `404 not_found` (no open proposal)."""
     await svc.decline(user, claim_id, resolution_id)
     await svc.s.commit()
@@ -150,7 +147,6 @@ async def set_claim_outcome(
 ) -> ClaimSummaryOut:
     """Moderator or admin. Contested / dismissed outcomes, with a written reason citing
     the evidence. Returns the claim. Later changes go through appeals.
-
     Errors: `403 forbidden`, `403 conflict_of_interest` (your own claim), `404
     not_found`, `409 claim_not_open` (outcome already recorded), `409 not_answered`
     (this outcome needs the other party's answer first), `422 invalid_outcome`."""

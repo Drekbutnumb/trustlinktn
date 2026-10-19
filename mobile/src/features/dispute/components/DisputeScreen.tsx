@@ -1,12 +1,3 @@
-/**
- * One dispute on the phone (website `DisputeScreen` + `DisputePage`, drawing dispute-desktop):
- * by the parties' claim id (originals) or by its public case number (masked, readable signed out).
- * The band, the thread as a timeline with the reader's turn, the ending, the outside reader's
- * cards; the reader's next step sits in the sticky footer; windows are sheets (composer, proof
- * viewer, share, appeal, the "⋯" menu, the ticket window); pull to refresh reloads the thread.
- * While a party sees the originals (its own view, not "voir la version publique"), the phone
- * blocks screenshots and recordings (`useNoScreenCapture`); the public version never does.
- */
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
@@ -71,11 +62,9 @@ import { ProofViewer } from "./ProofViewer";
 import { AppealSheet, MoreSheet, ShareSheet } from "./Sheets";
 import { Thread } from "./Thread";
 
-/** One dispute, by the parties' claim id or the public case number (route `/disputes/[id]`). */
 export function DisputeScreen({ id }: { id: string }) {
   const t = useTranslations("dispute.screen");
   const { state, reload } = useDispute(id);
-  // pulled on this state: refreshing until the next one arrives
   const [pulledOn, setPulledOn] = useState<DisputeState | null>(null);
   const refreshing = pulledOn !== null && pulledOn === state;
   const refresh = () => {
@@ -125,7 +114,6 @@ export function DisputeScreen({ id }: { id: string }) {
   );
 }
 
-/** The title row: back, "Litige", and the crumb (Mes litiges · store, Litiges publics · store…). */
 function DisputeHead({ crumb }: { crumb?: string }) {
   const t = useTranslations("dispute.screen");
   return (
@@ -141,10 +129,8 @@ function DisputeHead({ crumb }: { crumb?: string }) {
   );
 }
 
-/** What the reader can do; a null action is not offered (module off, not allowed). */
 interface DisputeActions {
   preview: (text: string) => Promise<PublicPreview>;
-  /** `kept`: evidence ids of files from "Mes preuves" (the same files, no re-upload). */
   publish: (
     kind: ComposerKind,
     text: string,
@@ -155,15 +141,12 @@ interface DisputeActions {
   propose: ((outcome: string) => Promise<void>) | null;
   answerProposal: ((accept: boolean) => Promise<void>) | null;
   appeal: (() => void) | null;
-  /** "Traduire" an entry: its text in the reader's language (null when the AI module is off). */
   translate: ((entry: Entry) => Promise<Translation | null>) | null;
   follow: (() => void) | null;
   save: (() => void) | null;
-  /** "Signaler une info personnelle visible": the ticket window on this public dispute. */
   reportPersonal: (() => void) | null;
 }
 
-/** The outside reader's card (website `outside`): the store's other disputes, its level, its pages. */
 interface OutsideCard {
   others: OtherDispute[];
   level: string | null;
@@ -194,7 +177,6 @@ function Loaded({
   const [ticketOpen, setTicketOpen] = useState(false);
   const { claim, pub } = data;
 
-  // A signed-in reader who is not a party can follow (and so keep) the public dispute.
   const canFollow = !claim && pub !== null && auth.isSignedIn;
   const caseNumber = pub?.case_number ?? null;
   const [following, setFollowingState] = useState(false);
@@ -211,7 +193,6 @@ function Loaded({
     setFollowing(caseNumber, on).catch(() => setFollowingState(!on));
   };
 
-  // "Traduire": the AI module answers 404 when it is off, then the page stops offering it
   const [translateOff, setTranslateOff] = useState(false);
   const translate = async (entry: Entry): Promise<Translation | null> => {
     const text = translatableText(entry);
@@ -224,7 +205,6 @@ function Loaded({
     }
   };
 
-  // The outside reader's card: the store's public level (its facts' evidence state) and its page
   const slug = pub?.respondent.slug ?? null;
   const outsideReader = !claim && pub !== null;
   const [levelCode, setLevelCode] = useState<string | null>(null);
@@ -235,9 +215,7 @@ function Loaded({
     return () => c.abort();
   }, [outsideReader, slug]);
 
-  // A party without its originals (or a reader who isn't one) sees the public version.
   const asPublic = !claim || (publicWanted && pub !== null);
-  // the originals on screen (a party's own view): no screenshot, no recording meanwhile
   useNoScreenCapture(!asPublic);
   const view = useMemo(() => {
     const pubView = pub
@@ -249,7 +227,6 @@ function Loaded({
         : fromClaim(claim!, {
             labels,
             proofUrls: data.proofUrls,
-            // What only the public thread knows: the store's link, the order, the year.
             target: pubView?.target ?? null,
             order: pubView?.order ?? null,
             claimantSince: pubView?.claimantSince ?? null,
@@ -263,8 +240,6 @@ function Loaded({
     reload();
   };
 
-  // "Signaler une info personnelle visible": the ticket window on this public dispute, named by
-  // its public link (no claim id is public; a party's claim id names it too), signing in first
   const reportPersonal = caseNumber
     ? () => {
         if (!auth.isSignedIn) {
@@ -274,7 +249,6 @@ function Loaded({
         setTicketOpen(true);
       }
     : null;
-  // `targetUrl` (website `TicketPreset.targetUrl`): a non-party has only the public link
   const ticketPreset: TicketPreset & { targetUrl?: string } = caseNumber
     ? {
         subject: "personal_info",
@@ -325,13 +299,11 @@ function Loaded({
   const name = view.target?.name ?? "";
   const crumb = t(`screen.crumb.${crumbKey(view.viewer)}`, { name });
   const shareUrl = pub ? `${webOrigin()}${disputeHref(pub.case_number)}` : null;
-  // "Dans une communauté" needs an account: a guest signs in first and lands on the composer
   const communityHref = pub
     ? auth.isSignedIn
       ? communityShareHref(pub.case_number)
       : signInNext(communityShareHref(pub.case_number))
     : null;
-  // "Copier le lien": the public link, or (a private claim) the parties' own page
   const copyUrl = shareUrl ?? (claimId ? `${webOrigin()}${disputeHref(claimId)}` : null);
   const outside: OutsideCard | null = pub
     ? {
@@ -388,9 +360,7 @@ function DisputePage(props: {
   onAsPublic: (asPublic: boolean) => void;
   actions: DisputeActions;
   shareUrl: string | null;
-  /** Where "Dans une communauté" goes (null: not offered). */
   communityHref: string | null;
-  /** The link "Copier le lien" of the thread's menu copies. */
   copyUrl: string | null;
   followed: boolean;
   saved: boolean;
@@ -412,8 +382,6 @@ function DisputePage(props: {
   const [shareOpen, setShareOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
-  // the viewer is a sheet (its own window on Android, which takes the block only when it opens):
-  // with the originals in it, it opens once the block holds (and again after "voir l'original")
   const viewerSafe = useNoScreenCaptureFirst(!asPublic && viewerAt !== null);
   const [dealBusy, setDealBusy] = useState<"accept" | "decline" | null>(null);
 
@@ -636,7 +604,6 @@ function DisputePage(props: {
   );
 }
 
-/** The folded card's next step: the plan with its words and taps (website `nextStep`). */
 function buildNext(
   plan: NextPlan,
   view: ThreadView,

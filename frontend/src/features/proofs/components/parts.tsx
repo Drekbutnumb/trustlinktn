@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import type { KeptFile } from "../api";
 import { clockLabel, shortHash } from "../rules";
 
-/** A section's small title, as on the order page. */
 export function Kicker({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
@@ -28,13 +27,11 @@ export function Kicker({ children, className }: { children: ReactNode; className
   );
 }
 
-/** An evidence kind's name (the lookup's words, else the code made readable). */
 export function useKindName(): (code: string) => string {
   const lookups = useLookupWords();
   return (code) => lookups.kind(code) ?? code.replace(/_/g, " ");
 }
 
-/** The picture of a kept file: the image itself (a short-lived link), else its type's icon. */
 export function FileThumb({ file, className }: { file: KeptFile; className?: string }) {
   const t = useTranslations("proofs.file");
   const ev = file.evidence;
@@ -63,7 +60,6 @@ export function FileThumb({ file, className }: { file: KeptFile; className?: str
   );
 }
 
-/** What is known about a kept file: filmed here with the server's times, its level, its claim. */
 export function FileFacts({ file }: { file: KeptFile }) {
   const t = useTranslations("proofs.file");
   const format = useFormatter();

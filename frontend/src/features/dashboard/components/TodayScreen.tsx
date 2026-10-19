@@ -34,25 +34,14 @@ import { GROUP_COLOR, GROUPS, QUEUE_KEYS, TASK_LOOK, TILES, UNDO_MS, WATCH_MINI 
 import { doneKey, isTyping, moveCursor, readDone, type DoneRow } from "../tools";
 import { StoreGate } from "./StoreGate";
 
-/** What a task's first action gives in "Fait aujourd'hui" (each with its words). */
 type Result = "confirmed" | "declined" | "wentWell";
 
-/** An action waiting for its "Annuler" time before it is sent. */
 interface Pending {
   key: string;
   timer: number;
   work: () => Promise<unknown>;
 }
 
-/**
- * "Ma boutique › Aujourd'hui" (drawing dashboard-desktop, tab today; build map DSH-1): the four
- * tiles, then the queue of the day on a time ruler (before tonight, before tomorrow night, when you
- * can), each task with what it is about and where it is done. A task without a hard deadline can
- * wait until tomorrow ("Rappeler demain"; "Les remettre" brings them back). A task done here goes
- * to "Fait aujourd'hui", with "Annuler" for a few seconds before it is sent. J / K move along the
- * queue, Enter runs the task's first action. On the side: the last 7 days, the stores followed,
- * what the public sees.
- */
 export function TodayScreen() {
   return (
     <StoreGate>
@@ -68,10 +57,8 @@ function TodayTab() {
   const format = useFormatter();
   const [today, setToday] = useState<Today | null>(null);
   const [glance, setGlance] = useState<Glance | null>(null);
-  // the reply tile also says the category's median ("médiane du Marché", drawn), when known
   const [median, setMedian] = useState<number | null>(null);
   const [round, setRound] = useState(0);
-  // "Fait aujourd'hui": this device's list of the day, and the actions still in their undo time
   const [done, setDone] = useState<DoneRow[]>([]);
   const [waiting, setWaiting] = useState<Set<string>>(() => new Set());
   const pending = useRef<Map<string, Pending>>(new Map());
@@ -90,7 +77,6 @@ function TodayTab() {
   }, [round]);
   const reload = useCallback(() => setRound((n) => n + 1), []);
 
-  // the list of the day, read back once (per-device convenience: never a fact)
   useEffect(() => {
     let rows: DoneRow[] = [];
     try {
@@ -106,14 +92,11 @@ function TodayTab() {
       const next = update(rows);
       try {
         window.localStorage.setItem(doneKey(new Date()), JSON.stringify(next));
-      } catch {
-        // private window or blocked storage: the list lives on this page only
-      }
+      } catch {}
       return next;
     });
   }, []);
 
-  // leaving the page sends what still waits for its "Annuler" time
   useEffect(() => {
     const map = pending.current;
     return () => {
@@ -125,7 +108,6 @@ function TodayTab() {
     };
   }, []);
 
-  /** A task's action: shown done at once, sent after the "Annuler" time. */
   const perform = useCallback(
     (task: Task, result: Result, work: () => Promise<unknown>) => {
       if (pending.current.has(task.key)) return;
@@ -183,7 +165,6 @@ function TodayTab() {
         .filter((g) => g.tasks.length),
     [today, waiting],
   );
-  // the queue in its order on screen (the keys walk it)
   const flat = useMemo(
     () => GROUPS.flatMap((k) => groups.find((g) => g.key === k)?.tasks ?? []),
     [groups],
@@ -204,8 +185,6 @@ function TodayTab() {
       } else if (key === QUEUE_KEYS.run && current !== null) {
         const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
         if (tag === "button" || tag === "a") return;
-        // Enter takes the task's first button in hand (its focus ring shows what it does); a
-        // second Enter presses it. A key never confirms an order by itself.
         const task = flat[current];
         const first = task
           ? document
@@ -349,7 +328,6 @@ function TodayTab() {
                     className="relative pe-3.5 pt-0.5 text-end max-[700px]:pe-0 max-[700px]:text-start"
                     style={{ "--rc": GROUP_COLOR[key] } as React.CSSProperties}
                   >
-                    {/* the ruler: a dotted line, a dot at each group */}
                     <span
                       aria-hidden
                       className="absolute end-0 top-1 bottom-[-18px] border-e border-dashed border-line-hi max-[700px]:hidden"
@@ -458,7 +436,6 @@ function TodayTab() {
   );
 }
 
-/** "7 derniers jours": orders per day, today last, and the week against the one before. */
 function Week({ glance }: { glance: Glance }) {
   const t = useTranslations("dashboard.today");
   const format = useFormatter();
@@ -511,7 +488,6 @@ function Week({ glance }: { glance: Glance }) {
   );
 }
 
-/** "Chez les boutiques suivies" (drawn on the side): the watch's latest events, with Veille. */
 function WatchMini() {
   const t = useTranslations("dashboard.today.side");
   const tm = useTranslations("dashboard.market");
@@ -584,8 +560,6 @@ function WatchMini() {
   );
 }
 
-/** "Ce que le public voit" (drawn on the side): the evidence-state tier and the disputes, as on
- * the store's page (never a score), with Réputation. */
 function PublicState() {
   const t = useTranslations("dashboard.today.side");
   const tiers = useTranslations("tiers");
@@ -642,7 +616,6 @@ function PublicState() {
   );
 }
 
-/** Where a task is done (its link). */
 function hrefOf(task: Task): string {
   const o = task.order;
   return task.kind === "dispute_to_answer" && task.claim
@@ -770,9 +743,6 @@ function TaskRow({
   );
 }
 
-/** The words of a task (its kind's title and line), also used for "La plus pressée". Names,
- * references and quotes are isolated on the Arabic page (`isolate`): a Latin "ORD-…" or product
- * name never pulls the sentence's punctuation into its own direction. */
 function valuesOf(task: Task, locale: string) {
   const o = task.order;
   const own = (text: string) => isolate(text, locale);
@@ -790,7 +760,6 @@ function valuesOf(task: Task, locale: string) {
   };
 }
 
-/** "avant 18:00" today, else the day and the hour. */
 function dueOf(iso: string, format: ReturnType<typeof useFormatter>): string {
   const d = new Date(iso);
   const now = new Date();
@@ -812,7 +781,6 @@ function nameOf(name: unknown, locale: string): string {
   return n[locale] ?? n.fr ?? "";
 }
 
-/** A masked public title ({text, masks}) or a plain string. */
 function textOf(v: unknown): string {
   if (typeof v === "string") return v;
   const o = (v ?? {}) as { text?: unknown };

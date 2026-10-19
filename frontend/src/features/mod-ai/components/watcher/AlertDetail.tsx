@@ -20,10 +20,6 @@ import { useKindTitle } from "../names";
 import { Block } from "../predictions/OutputView";
 import { ActionBar } from "../SplitView";
 
-/**
- * One finding: what the watcher saw (its numbers, as the API gives them), the claims and accounts it
- * names (staff pages), where to act, and its history. Never a verdict on anyone.
- */
 export function AlertDetail({ a, onResolve }: { a: WatcherAlert; onResolve: () => void }) {
   const t = useTranslations("modAi.watcher");
   const kinds = useTranslations("modAi.watcher.kinds");

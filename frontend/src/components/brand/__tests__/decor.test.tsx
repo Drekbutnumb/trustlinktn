@@ -1,9 +1,4 @@
 /** @vitest-environment jsdom */
-/**
- * The decorative brand pieces: `LiveDot`, `DerjaStamp`, `Radar`, `ScanBeam`, `ScanlineOverlay`,
- * `Led`. CSS modules resolve to `{}` under Vitest, so these assert structure, ARIA, `data-*`
- * and the CSS custom properties the stylesheet reads, never class names.
- */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -48,7 +43,6 @@ describe("DerjaStamp", () => {
     expect(line.getAttribute("dir")).toBe("rtl");
     expect(line.getAttribute("lang")).toBe("ar");
     expect(stamp.contains(line)).toBe(true);
-    // Real text: read by screen readers, in Arabic.
     expect(stamp.hasAttribute("aria-hidden")).toBe(false);
   });
 
@@ -66,7 +60,6 @@ describe("DerjaStamp", () => {
 });
 
 describe("Radar", () => {
-  /** disc > [vertical axis, horizontal axis, sweep, 3 blips, centre] */
   const parts = (container: HTMLElement) => Array.from(host(container).children[0].children);
   const blips = (container: HTMLElement) => parts(container).slice(3, 6) as HTMLElement[];
 
@@ -75,7 +68,6 @@ describe("Radar", () => {
     const radar = host(container);
     expect(radar.getAttribute("aria-hidden")).toBe("true");
     expect(cssVar(radar, "--tl-radar")).toBe("150px");
-    // No caption unless a label is given.
     expect(radar.children).toHaveLength(1);
     expect(parts(container)).toHaveLength(7);
     expect(radar.textContent).toBe("");
@@ -124,7 +116,6 @@ describe("ScanBeam", () => {
     const beam = host(container);
     expect(beam.getAttribute("aria-hidden")).toBe("true");
     expect(cssVar(beam, "--tl-beam-h")).toBe("90px");
-    // No override: the stylesheet falls back to the theme token.
     expect(cssVar(beam, "--tl-beam-bg")).toBe("");
   });
 

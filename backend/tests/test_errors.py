@@ -1,5 +1,3 @@
-"""Every error answers with the same envelope: {"error": {"code", "message", ...}}."""
-
 from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel
@@ -48,7 +46,6 @@ async def crash() -> dict:
 
 
 def client() -> AsyncClient:
-    # raise_app_exceptions=False: see the 500 the browser would get.
     transport = ASGITransport(app=app, raise_app_exceptions=False)
     return AsyncClient(transport=transport, base_url="http://test")
 
@@ -62,8 +59,6 @@ async def test_app_error():
 
 
 async def test_rate_limited_says_when_to_retry():
-    """429 carries the wait in the body and as the standard header (clients show a
-    countdown); without a known wait, neither is sent."""
     async with client() as c:
         r = await c.get("/rate-limited", params={"wait": 42})
         assert r.status_code == 429

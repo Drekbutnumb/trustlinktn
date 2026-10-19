@@ -1,8 +1,3 @@
-/**
- * The words of lookup codes on the dispute (claim types, outcomes, evidence kinds): the database's
- * word in the reader's language (`GET /reference` `names`), else the dispute's own word, else
- * "other" (the website's `useLookupWords().fromApi` + its fallbacks).
- */
 import { useCallback, useMemo } from "react";
 
 import { useReference } from "@/lib/api";
@@ -19,7 +14,6 @@ function useFromApi(): (list: LookupList, code: string) => string | null {
   return useCallback((list, code) => lookupName(data, list, code, locale), [data, locale]);
 }
 
-/** An outcome's words ("Remboursement", "Réponse avec des preuves contraires"). */
 export function useOutcomeWords(): (code: string) => string {
   const t = useTranslations("dispute.outcome");
   const fromApi = useFromApi();
@@ -30,7 +24,6 @@ export function useOutcomeWords(): (code: string) => string {
   );
 }
 
-/** The adapters' words: an evidence kind, a claim type. */
 export function useLabels(): Labels {
   const t = useTranslations("dispute");
   const tk = useTranslations("dispute.kinds");

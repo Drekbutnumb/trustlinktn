@@ -1,14 +1,5 @@
 "use client";
 
-/**
- * The password's live check under the two password fields (drawing: step 3). Open while a
- * password field has the focus or while a rule still fails: strength label + bar (width = the
- * score, red -> amber -> green, a light running through) and the three rules, red with a cross
- * until met, then green with a check. Once the focus left and every rule passes it folds into
- * one green line, "Mot de passe solide".
- *
- * The rules mirror the backend (`checkPassword()` in rules.ts); the server keeps the last word.
- */
 import { useTranslations } from "next-intl";
 
 import { Icon, VisuallyHidden } from "@/components/ui";
@@ -17,7 +8,6 @@ import { cn } from "@/lib/utils";
 import styles from "./profile.module.css";
 import { PASSWORD_MIN, type PasswordCheck, type PasswordLevel } from "../../rules";
 
-/** Colour of the level word (drawing pwLevelColor). */
 const LEVEL_TEXT: Record<PasswordLevel, string> = {
   empty: "text-faint",
   too_short: "text-red-text",
@@ -30,7 +20,6 @@ const LEVEL_TEXT: Record<PasswordLevel, string> = {
 export interface PasswordPanelProps {
   id: string;
   check: PasswordCheck;
-  /** Something typed: the frame turns red or green. */
   hasPassword: boolean;
 }
 
@@ -112,7 +101,6 @@ export function PasswordPanel({ id, check, hasPassword }: PasswordPanelProps) {
   );
 }
 
-/** The folded state: every rule passes and the focus left the password fields. */
 export function PasswordCompact({ id, level }: { id: string; level: PasswordLevel }) {
   const t = useTranslations("signup.profile.password");
   return (

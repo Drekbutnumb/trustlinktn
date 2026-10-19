@@ -23,10 +23,8 @@ import {
   toneOf,
 } from "../data";
 
-/** The small mono uppercase label of every panel (as on "Ma boutique"). */
 export const LABEL = "font-mono text-[10.5px] tracking-[0.12em] text-muted uppercase";
 
-/** Ticks now and then so the ages stay true while the page is open. */
 export function useNow(ms = 60_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -36,7 +34,6 @@ export function useNow(ms = 60_000): number {
   return now;
 }
 
-/** A panel of the case: the section's dot, a mono title, an optional count and an end slot. */
 export function Section({
   title,
   count,
@@ -79,13 +76,11 @@ const KNOWN_STATUS = new Set<string>([
   ...ACCOUNT_STATUSES,
 ]);
 
-/** A state in words (a code this build doesn't know reads as itself). */
 export function useStatusWord(): (status: string) => string {
   const t = useTranslations("modMarket.status");
   return useCallback((s: string) => (KNOWN_STATUS.has(s) ? t(s as "open") : s), [t]);
 }
 
-/** A state as a chip (a comment, a product, a report, an account), its colour from data.ts. */
 export function StatusChip({ status, size = "sm" }: { status: string; size?: "sm" | "md" }) {
   const word = useStatusWord();
   return (
@@ -95,7 +90,6 @@ export function StatusChip({ status, size = "sm" }: { status: string; size?: "sm
   );
 }
 
-/** An evidence tier, the same filled chip as everywhere in the app. */
 export function TierChip({ tier }: { tier: string | null | undefined }) {
   const tiers = useTranslations("tiers");
   if (!tier || !isTier(tier)) return null;
@@ -112,7 +106,6 @@ export function TierChip({ tier }: { tier: string | null | undefined }) {
   );
 }
 
-/** How long ago, coloured once it waits past the thresholds of data.ts; the date on hover. */
 export function Age({ at, now }: { at: string | null | undefined; now: number }) {
   const format = useFormatter();
   const hours = ageHours(at, now);
@@ -133,7 +126,6 @@ export function Age({ at, now }: { at: string | null | undefined; now: number })
   );
 }
 
-/** A full date and time, in mono. */
 export function When({ at }: { at: string | null | undefined }) {
   const format = useFormatter();
   if (!at) return <span className="text-faint">—</span>;
@@ -144,7 +136,6 @@ export function When({ at }: { at: string | null | undefined }) {
   );
 }
 
-/** An id, short in mono, with a copy button (the whole id goes to the clipboard). */
 export function CopyId({ id, label }: { id: string; label?: string }) {
   const t = useTranslations("modMarket.copy");
   const copy = () =>
@@ -170,7 +161,6 @@ export function CopyId({ id, label }: { id: string; label?: string }) {
   );
 }
 
-/** A link of the case (to another page of the app); `external` opens a new tab. */
 export function CaseLink({
   href,
   children,
@@ -209,7 +199,6 @@ export function CaseLink({
   );
 }
 
-/** Turns an API error into words: this section's codes, else the app's, else a generic line. */
 export function useErrorText(): (e: unknown) => string {
   const t = useTranslations("modMarket.errors");
   const codes = useTranslations("errors.codes");
@@ -227,7 +216,6 @@ export function useErrorText(): (e: unknown) => string {
   );
 }
 
-/** A 403: one line, never a broken page. */
 export function isForbidden(e: unknown): boolean {
   return e instanceof ApiError && e.status === 403;
 }
@@ -244,7 +232,6 @@ export function Denied() {
   );
 }
 
-/** An error line with a retry button. */
 export function ErrorLine({ text, onRetry }: { text: string; onRetry?: () => void }) {
   const t = useTranslations("modMarket");
   return (

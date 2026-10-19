@@ -23,12 +23,6 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-/*
- * Hidden override (no UI): open any page once with `?motion=on` (animations on even when
- * the OS asks for reduced motion), `?motion=off`, or `?motion=auto` (back to the OS).
- * Remembered in localStorage and mirrored as `data-motion` on <html> for the CSS
- * (globals.css `motion-reduce` variant and the `@media (prefers-reduced-motion)` blocks).
- */
 const STORAGE_KEY = "tl-motion";
 type MotionOverride = "on" | "off" | null;
 let override: MotionOverride = null;
@@ -59,28 +53,16 @@ function getServerSnapshot(): boolean {
   return false;
 }
 
-/**
- * `true` when the visitor asked the OS for reduced motion.
- *
- * Hydration-safe: the server and the first client render both return
- * `false` (so the markup matches), then the real preference is applied
- * right after hydration and followed live if it changes. Every component
- * in `src/components/motion` uses this to switch itself off.
- */
 export function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-/** The visible switch of Paramètres ("Réduire les animations"): `true` reduces, `false` keeps the
- * animations, `null` follows the OS again. Same storage as the hidden `?motion=` override. */
 export function setReducedMotion(reduce: boolean | null): void {
   override = reduce === null ? null : reduce ? "off" : "on";
   try {
     if (override) window.localStorage.setItem(STORAGE_KEY, override);
     else window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // private window: this visit only
-  }
+  } catch {}
   if (override) document.documentElement.dataset.motion = override;
   else delete document.documentElement.dataset.motion;
   for (const fn of listeners) fn();

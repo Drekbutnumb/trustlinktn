@@ -26,8 +26,6 @@ import { useShortcuts } from "../../hooks";
 import { DecisionDialog } from "../DecisionDialog";
 import { ActionBar, Age, BackToList, CopyId, SectionLabel, useErrorText, useWhen } from "../kit";
 
-/** One proposal: what the member asks for and why, who, since when, the communities with a close
- * name, then accept (creates the community) or refuse, always with a written reason. */
 export function ProposalCase({
   proposal: p,
   communities,

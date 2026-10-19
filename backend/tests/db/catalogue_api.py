@@ -1,7 +1,3 @@
-"""Helpers of the store-catalogue tests (section 6, part A): a verified store and its products
-through the API, so the tests exercise the real routes (rows written directly: `catalogue_factory`).
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -29,7 +25,6 @@ def in_days(days: float) -> str:
 
 
 async def upload_picture(api, headers, seed: int = 1) -> str:
-    """A picture upload as the community does it: presigned PUT, then complete."""
     data = make_image(seed=seed)
     r = await api.post(
         f"{API}/media/uploads",
@@ -87,8 +82,6 @@ async def ready_product(
     cells: list[dict] | None = None,
     **fields,
 ) -> dict:
-    """A draft that has everything publishing needs: name, price, one photo, stock (a fashion
-    product by default: colour x size). Returns the product as the API shows it."""
     axes = FASHION_AXES if axes is None and category == "fashion" else (axes or [])
     if cells is None:
         cells = (
@@ -111,7 +104,6 @@ async def publish(api, headers, product_id: str, **body):
 
 
 def event_kinds(product: dict) -> list[str]:
-    """The kinds of the product's latest events, oldest first."""
     return [e["kind"] for e in reversed(product["events"])]
 
 

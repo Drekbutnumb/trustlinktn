@@ -14,7 +14,6 @@ import { useCategoryName, useModelText, useModelTitle } from "../names";
 
 type Go = (part: AiPart, extra?: Record<string, string | null>) => void;
 
-/** The external providers in the order the router asks them, with today's calls. */
 export function ProvidersCard({ providers, go }: { providers: AiProviders | null; go: Go }) {
   const t = useTranslations("modAi.overview.providers");
   const format = useFormatter();
@@ -92,7 +91,6 @@ export function ProvidersCard({ providers, go }: { providers: AiProviders | null
   );
 }
 
-/** The Derja glossary in numbers: applied words, suggestions to confirm, categories. */
 export function GlossaryCard({ glossary, go }: { glossary: AiOverview["glossary"]; go: Go }) {
   const t = useTranslations("modAi.overview.glossary");
   const categoryName = useCategoryName();
@@ -147,7 +145,6 @@ export function GlossaryCard({ glossary, go }: { glossary: AiOverview["glossary"
   );
 }
 
-/** What people and staff told the AI in 7 days (examples, re-checks, helpful answers...). */
 export function FeedbackCard({ rows }: { rows: AiOverview["feedback_7d"] }) {
   const t = useTranslations("modAi.overview.feedback");
   const signals = useTranslations("modAi.overview.signals");
@@ -178,7 +175,6 @@ export function FeedbackCard({ rows }: { rows: AiOverview["feedback_7d"] }) {
   );
 }
 
-/** The fast-track: claims the AI published as "Revue finale" (weight 0) until a moderator decides. */
 export function FastTrackCard({ stats }: { stats: AiOverview["fast_track"] }) {
   const t = useTranslations("modAi.overview.fastTrack");
   return (
@@ -219,7 +215,6 @@ export function FastTrackCard({ stats }: { stats: AiOverview["fast_track"] }) {
   );
 }
 
-/** The internal models side by side: status, active version, its macro-F1, today's answers. */
 export function ModelsRow({ models, go }: { models: AiModel[]; go: Go }) {
   const t = useTranslations("modAi.overview.models");
   const title = useModelTitle();

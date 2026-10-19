@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * The buyer's ending (drawing: "Compte créé"): what the account can do, the optional e-mail
- * confirmation (masked address, "Renvoyer"), then back to where the visitor came from
- * (`?next=`, else the scanner) or "Mon espace".
- */
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, type ReactNode } from "react";
@@ -18,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { useErrorText } from "./errors";
 import { useEmailResend } from "./useEmailResend";
 
-/** `amira@exemple.tn` -> `a•••@exemple.tn` (drawing emailMasked). */
 export function maskEmail(email: string): string {
   const value = email.trim();
   const at = value.indexOf("@");
@@ -59,7 +53,6 @@ function EmailBox({ email, emailSent }: BuyerEndingProps) {
   const errorText = useErrorText();
   const { status, error, resend } = useEmailResend();
   const masked = maskEmail(email);
-  // A new link was just sent (or is on its way): no second one from this screen.
   const busy = status === "sending" || status === "sent";
   const mono = (chunks: ReactNode) => <Mono className="text-text">{chunks}</Mono>;
 
@@ -110,7 +103,6 @@ function EmailBox({ email, emailSent }: BuyerEndingProps) {
   );
 }
 
-/** Where "continue" goes: the `?next=` path the visitor came from, else the scanner. */
 function ContinueFromQuery() {
   const t = useTranslations("signup.done.buyer.continue");
   const next = useSearchParams()?.get("next") ?? null;

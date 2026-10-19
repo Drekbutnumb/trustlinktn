@@ -1,10 +1,3 @@
-/**
- * The phone's own small rules for the new-store page (`/setup`). Everything the website already
- * decides lives in `./web/*` (synced from frontend/src/features/setup); this file only adds what
- * the phone needs on top: absolute picture URLs, the store's tint as theme colours, a platform's
- * name, the step summaries without next-intl, the rate-limit countdown. Pure, tested in
- * `__tests__/logic.test.ts`.
- */
 import type { Reference } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { ROUTES } from "@/lib/routes";
@@ -21,9 +14,6 @@ import type {
 import { ERROR_LINES, type ErrorLine } from "./web/components/window/data";
 import { DEFAULT_TINT, labelOf, type ChipState, type HeroState } from "./web/data";
 
-/* ---------- pictures ---------- */
-
-/** A picture's URL as the phone can load it (the API may give a path: "/api/v1/media/..."). */
 export function absUrl(
   url: string | null | undefined,
   origin: string = apiOrigin(),
@@ -33,9 +23,6 @@ export function absUrl(
   return `${origin.replace(/\/+$/, "")}/${url.replace(/^\/+/, "")}`;
 }
 
-/* ---------- the store's tint ---------- */
-
-/** The token names of a tint code (`sable` -> `tintSable`, `tintSableDeep`). */
 export function tintTokenNames(code: string | null | undefined): { light: string; deep: string } {
   const clean = code && /^[a-z]+$/.test(code) ? code : DEFAULT_TINT;
   const cap = clean.charAt(0).toUpperCase() + clean.slice(1);
@@ -43,19 +30,11 @@ export function tintTokenNames(code: string | null | undefined): { light: string
 }
 
 export interface TintColors {
-  /** The deep tint: awnings, the logo's ground, a picked card's bar (website `--st`). */
   st: string;
-  /** The tint as text or a light mark: the light tint on dark, the deep one on light (`--stx`). */
   stx: string;
-  /** The light tint (a swatch's first stop). */
   light: string;
 }
 
-/**
- * A tint code as colours of the theme (an unknown code falls back to the default tint). On the
- * light theme the tint as text is the deep tint brought 20 % towards the text colour, as the
- * website does, so every tint reads on the page.
- */
 export function tintColors(
   code: string | null | undefined,
   colors: Readonly<Record<string, string>>,
@@ -72,7 +51,6 @@ export function tintColors(
   };
 }
 
-/** `a` and `b` (#rrggbb) mixed: `weight` of `a`. Anything else comes back as `a`. */
 export function mixHex(a: string, b: string, weight: number): string {
   const pa = parseHex(a);
   const pb = parseHex(b);
@@ -89,9 +67,6 @@ function parseHex(hex: string): [number, number, number] | null {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/* ---------- names and tones ---------- */
-
-/** A platform code as people know it: the reference's word in the locale, its name, the code. */
 export function platformName(
   reference: Pick<Reference, "platforms"> | null | undefined,
   code: string | null | undefined,
@@ -106,19 +81,16 @@ export function platformName(
   return code.charAt(0).toUpperCase() + code.slice(1);
 }
 
-/** The colour token of the header chip (website `CHIP_TONE`: green, blue, warn). */
 export function chipToneOf(chip: ChipState): "green" | "stepBlue" | "warnText" {
   if (chip === "open") return "green";
   if (chip === "preparing") return "stepBlue";
   return "warnText";
 }
 
-/** The locked hero's colour (`--tc`): blue while a moderator looks, warn otherwise. */
 export function heroToneOf(state: HeroState): "stepBlue" | "warnText" {
   return state === "review" ? "stepBlue" : "warnText";
 }
 
-/** "Lever le rideau" refused: the codes the page words (`setup.errors.<key>`). */
 export function openErrorKey(
   code: string,
 ): "setupIncomplete" | "alreadyOpen" | "notVerified" | "generic" {
@@ -128,16 +100,10 @@ export function openErrorKey(
   return "generic";
 }
 
-/* ---------- step summaries (website summaries.ts, without next-intl) ---------- */
-
 export interface SummaryWords {
-  /** "depuis {place}" */
   from: (place: string) => string;
-  /** "votre règle" */
   ownRule: string;
-  /** "un transporteur", "vous-même", "retrait" */
   modeShort: (code: DescribedMode) => string;
-  /** "7 DT partout", "7 DT, 9 DT au Sud" */
   plan: (code: PricedPlan, fee: string, south: string) => string;
 }
 
@@ -147,7 +113,6 @@ function isDescribedMode(code: string): code is DescribedMode {
   return (DESCRIBED_MODES as readonly string[]).includes(code);
 }
 
-/** The fee plan's words ("7 DT partout"), shared by the delivery step and its summary. */
 export function feePlanLabel(
   code: string,
   delivery: DeliveryDraft,
@@ -163,7 +128,6 @@ export function feePlanLabel(
   return plan ? labelOf(plan.name, locale) : code;
 }
 
-/** A delivery mode in a few words ("un transporteur", "retrait"). */
 export function modeShortLabel(
   code: string,
   reference: StoreReference,
@@ -175,7 +139,6 @@ export function modeShortLabel(
   return mode ? labelOf(mode.name, locale).toLowerCase() : code;
 }
 
-/** The line under a step once it is done (what was chosen); null while it is to do. */
 export function stepSummaries(
   input: {
     details: DetailsDraft;
@@ -224,9 +187,6 @@ export function stepSummaries(
   };
 }
 
-/* ---------- the live copy of the page ---------- */
-
-/** Which fee line the live copy shows (website LivePreview): `preview.fee`, `feeRange`, `feeByRegion`. */
 export function previewFee(
   delivery: DeliveryDraft,
 ): { key: "fee" | "feeRange" | "feeByRegion"; fee: number | null; south: number | null } | null {
@@ -242,21 +202,16 @@ export function previewFee(
   return delivery.fee_plan ? { key: "feeByRegion", fee: null, south: null } : null;
 }
 
-/** A fee as the live copy writes it ("7", "7,5"), Latin digits. */
 export function feeText(value: number | null, locale: string): string {
   return value === null ? "" : formatFee(value, locale);
 }
 
-/* ---------- the verification window ---------- */
-
-/** A backend code as one of the window's error lines (website `ERROR_LINES`). */
 export function errorLineOf(code: string): ErrorLine | "rate_limited" {
   if (code === "rate_limited") return "rate_limited";
   const lines: Record<string, ErrorLine> = ERROR_LINES;
   return lines[code] ?? "generic";
 }
 
-/** What is left of a rate limit, in the window's words: null once it has run out. */
 export function retryLeft(
   retryUntil: number,
   now: number,
@@ -268,9 +223,6 @@ export function retryLeft(
     : { unit: "minutes", n: Math.ceil(seconds / 60) };
 }
 
-/* ---------- the set-up card's error lines (website steps/parts.tsx) ---------- */
-
-/** The error codes the steps have words for (`setup.steps.errors.<code>`); others say `unknown`. */
 export const STEP_ERROR_CODES = [
   "unknown_code",
   "too_many_hashtags",
@@ -298,7 +250,6 @@ export const STEP_ERROR_CODES = [
 
 export type StepErrorCode = (typeof STEP_ERROR_CODES)[number];
 
-/** A code of the API (or of the page: "network") as one of the steps' error lines. */
 export function stepErrorKey(code: string): StepErrorCode | "unknown" {
   if (code === "network_error") return "network";
   return (STEP_ERROR_CODES as readonly string[]).includes(code)
@@ -306,10 +257,6 @@ export function stepErrorKey(code: string): StepErrorCode | "unknown" {
     : "unknown";
 }
 
-/**
- * The fields a step shows its own error for (website SetupCard `SHOWN_FIELDS`); any other refused
- * field is said in the card's header.
- */
 export const SHOWN_FIELDS: ReadonlySet<string> = new Set([
   "name",
   "tagline",
@@ -333,24 +280,15 @@ export const SHOWN_FIELDS: ReadonlySet<string> = new Set([
   "return_policy_text",
 ]);
 
-/** The first refused field no step shows (or the network), for the card's header. */
 export function otherErrorOf(errors: Readonly<Record<string, string | undefined>>): string | null {
   const found = Object.entries(errors).find(([field, code]) => code && !SHOWN_FIELDS.has(field));
   return found?.[1] ?? null;
 }
 
-/* ---------- the store's page, open ---------- */
-
-/** The open store's page inside the app (`/stores/<slug>`) from the backend's link, else null. */
 export function storePathOf(pageUrl: string | null | undefined): string | null {
   if (!pageUrl) return null;
   const m = /^(?:https?:\/\/[^/]+)?(\/stores\/[^?#\s]+)/i.exec(pageUrl.trim());
   return m ? m[1].replace(/\/+$/, "") : null;
 }
 
-/**
- * "Publier ma première annonce": the communities feed, writing as the store (the website's
- * `OPEN_LINKS.firstPost` is `/home?feed=community&compose=store`). On the phone that feed is the
- * Communautés tab, so the same ask is `/communities?compose=store` (the tab opens its composer).
- */
 export const FIRST_POST_HREF = `${ROUTES.communities}?compose=store`;

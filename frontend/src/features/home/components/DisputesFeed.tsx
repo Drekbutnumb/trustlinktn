@@ -25,12 +25,6 @@ import type { FeedFilter } from "./LitigesSide";
 
 type Load = { status: "loading" } | { status: "error" } | { status: "ready" };
 
-/**
- * The public disputes (drawing "public disputes"): title and count, "Réclamation ▾", the platform
- * chips, then the cards grouped by day (AUJOURD'HUI, HIER, CETTE SEMAINE, a date), newest move first.
- * Sorted by time only: nothing is ranked or recommended. J / K walk the cards, O opens the one in the
- * viewfinder, Esc lets go; newer disputes are counted while the page is shown ("N nouveaux litiges").
- */
 export function DisputesFeed({
   tab,
   labels,
@@ -43,16 +37,13 @@ export function DisputesFeed({
   labels: CardLabels;
   actions: CardActions;
   followedStores: ReadonlySet<string>;
-  /** The reading guide's filter (state and edge), applied to the loaded cards. */
   filter: FeedFilter;
-  /** The loaded cards, for the reading guide's counts. */
   onCards: (cards: Card[]) => void;
 }) {
   const t = useTranslations("home.feed");
   const reduced = usePrefersReducedMotion();
   const [platform, setPlatform] = useState<PlatformFilter>("all");
   const [attempt, setAttempt] = useState(0);
-  // The loaded page belongs to one query; another query (tab, platform) is "loading" until it lands.
   const key = `${tab}|${platform}|${attempt}`;
   const [page, setPage] = useState<{
     key: string;
@@ -62,10 +53,8 @@ export function DisputesFeed({
   } | null>(null);
   const [more, setMore] = useState(false);
   const [now] = useState(() => new Date());
-  // the card in the viewfinder (J / K) and the one opened ("Voir plus", O): one at a time
   const [cur, setCur] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  // newer disputes counted for the query on screen
   const [fresh, setFresh] = useState<{ key: string; n: number } | null>(null);
 
   useEffect(() => {
@@ -83,7 +72,6 @@ export function DisputesFeed({
   const items = useMemo(() => (page?.key === key ? page.items : []), [page, key]);
   const next = page?.key === key ? page.next : null;
 
-  // "N nouveaux litiges": the first page read again now and then, while the page is shown
   useEffect(() => {
     if (load.status !== "ready") return;
     const shown = {
@@ -150,7 +138,6 @@ export function DisputesFeed({
   const current = cur !== null && ids.includes(cur) ? cur : null;
   const opened = openId !== null && ids.includes(openId) ? openId : null;
 
-  // J / K walk the disputes, O opens the one in the viewfinder, Esc lets go (drawing `onDocKey`)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (isTyping(event) || document.querySelector('[role="dialog"]')) return;
@@ -249,7 +236,6 @@ export function DisputesFeed({
         <div className="tl-loaded" data-testid="disputes-feed">
           {newCount > 0 ? <NewPill n={newCount} onClick={seeNew} /> : null}
           {groups.map((g, gi) => (
-            // "Pour vous" is not in date order: the same day can come back as a later group
             <div key={`${g.key}:${gi}`}>
               <div className={styles.day}>
                 <span aria-hidden="true" className="size-2 rounded-full border border-line-hi" />
@@ -308,7 +294,6 @@ export function DisputesFeed({
   );
 }
 
-/** "3 nouveaux litiges" (drawing `hasNewPill`): a click shows them. */
 function NewPill({ n, onClick }: { n: number; onClick: () => void }) {
   const t = useTranslations("home.feed");
   return (
@@ -338,16 +323,11 @@ function DayLabel({ dayKey }: { dayKey: string }) {
   return <>{t(dayKey as "today" | "yesterday" | "week")}</>;
 }
 
-/**
- * "Réclamation ▾": who the claim is about, each to the claim window (drawing `claimKinds`), and her
- * newest draft to take up again (drawing `claimHasDraft`).
- */
 function ClaimPicker() {
   const t = useTranslations("home.claim");
   const format = useFormatter();
   const { me, isSignedIn } = useMe();
   const [open, setOpen] = useState(false);
-  // undefined: not asked yet; null: no draft
   const [draft, setDraft] = useState<
     { id: string; savedAt: string; when: ReturnType<typeof draftDay> } | null | undefined
   >(undefined);

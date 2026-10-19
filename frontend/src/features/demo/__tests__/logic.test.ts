@@ -102,7 +102,6 @@ describe("moveCorner", () => {
   });
 
   it("follows the screen, not the text, in a right-to-left page", () => {
-    // Bottom start is bottom-right in Arabic: left goes to the end.
     expect(moveCorner("bs", "ArrowLeft", true)).toBe("be");
     expect(moveCorner("be", "ArrowRight", true)).toBe("bs");
   });

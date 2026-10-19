@@ -1,19 +1,3 @@
-"""Product views are recorded (DSH-5): `POST /market/views`, from the Marché, a store page, a
-community post, the saved page or the home.
-
-What is kept: a product, where it was seen (`place`), the reader's governorate if known, whether the
-window was opened, and `viewer_key`, a keyed hash of the account (else the device, else the address
-and browser) used only to count people once. Never who: the key is not shown to anyone, and the
-store reads numbers only (Audience, Analyse), with every cell under 5 people hidden.
-
-Rules that bite:
-- the same viewer, product and place count once per `views_dedupe_minutes` (a later "opened" in
-  that time marks the same view);
-- a store's own views of its own products are not counted;
-- only products the Marché shows count (anything else is left out, silently: nothing says which);
-- the web app says where it is calling from (`place`, a code of `product_view_places`).
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -47,17 +31,12 @@ class NothingToRecordError(ValidationFailedError):
 
 @dataclass(frozen=True)
 class Viewer:
-    """Who is looking, as far as counting goes: the account, the device key header, the address and
-    the browser (only the keyed hash of one of them is kept)."""
-
     user: User | None
     device_key: str | None
     ip: str
     user_agent: str
 
     def key(self) -> str:
-        """The keyed hash that stands for this reader (64 hex characters). An account wins over a
-        device, a device over the address; the three never collide (the kind is in the hash)."""
         crypto = get_crypto()
         if self.user is not None:
             return crypto.hmac("view_user", str(self.user.id)).hex()
@@ -80,9 +59,6 @@ class ViewRecorder:
         opened_id: uuid.UUID | None = None,
         governorate: str | None = None,
     ) -> int:
-        """Writes the views (the caller commits). Returns how many new views were counted.
-        `422 invalid_place`, `422 too_many_products`, `422 nothing_to_record`,
-        `422 unknown_governorate`; `429 rate_limited`."""
         places = [str(p) for p in await get_setting(self.s, "product_view_places")]
         if place not in places:
             exc = InvalidPlaceError(f"unknown place: {place}")
@@ -125,7 +101,7 @@ class ViewRecorder:
             )
             .order_by(ProductView.created_at)
         ):
-            recent[row.product_id] = row  # the latest one wins
+            recent[row.product_id] = row
         counted = 0
         for pid in wanted:
             if pid not in shown:
@@ -151,7 +127,6 @@ class ViewRecorder:
         return counted
 
     async def _own_profiles(self, user: User | None) -> set[uuid.UUID]:
-        """The stores this account owns now (their products' views are not counted)."""
         if user is None:
             return set()
         return set(

@@ -1,11 +1,3 @@
-"""The store's morning summary (ACC-8, section 8b-2): `store.daily_summary` with three numbers
-(orders to confirm, questions without an answer, products nearly out of stock), at
-`store_daily_summary_hour` Tunis time, only for open or paused stores that kept it on, only when
-something waits, once per store and day.
-
-Hard rules under test: numbers and ids only in the payload; the kind belongs to the store group
-`orders` (the owner switches it there); nothing here touches a store's facts or level."""
-
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -33,7 +25,7 @@ from tests.db.store_settings_world import (
 pytestmark = pytest.mark.integration
 
 M = {"colour": "beige", "size_clothes": "m"}
-MORNING = datetime(2026, 10, 6, 8, 10, tzinfo=TUNIS)  # 8:10 in Tunis
+MORNING = datetime(2026, 10, 6, 8, 10, tzinfo=TUNIS)
 
 
 @pytest.fixture(autouse=True)
@@ -57,14 +49,12 @@ async def summaries(session, user_id) -> list[Notification]:
 
 
 async def a_waiting_store(session, signup, shop):
-    """Chic Store with two orders to confirm, one question without an answer and two products
-    nearly out of stock (and what must NOT be counted around them)."""
     robe = await make_product(
         session, shop.profile.id, shop.user_id, name="Robe lin beige", stock={("beige", "m"): 30}
     )
     _, buyer_id = await buyer(session, signup)
     _, other_id = await buyer(session, signup)
-    for who in (buyer_id, other_id):  # two orders the store has not taken yet
+    for who in (buyer_id, other_id):
         await make_market_order(
             session,
             store_profile_id=shop.profile.id,
@@ -72,7 +62,7 @@ async def a_waiting_store(session, signup, shop):
             buyer_user_id=who,
             lines=[(robe, M, 1)],
         )
-    _, taken_id = await buyer(session, signup)  # one it already confirmed: a parcel to hand over
+    _, taken_id = await buyer(session, signup)
     await make_market_order(
         session,
         store_profile_id=shop.profile.id,
@@ -81,7 +71,6 @@ async def a_waiting_store(session, signup, shop):
         lines=[(robe, M, 1)],
         steps=("confirmed",),
     )
-    # questions: one open, one answered by the store, one removed, one hidden, one that is a comment
     kw = {"product_id": robe.id, "author_user_id": buyer_id}
     session.add_all(
         [
@@ -104,7 +93,6 @@ async def a_waiting_store(session, signup, shop):
             body="Oui, en 2 jours.",
         )
     )
-    # stock: "plus que 2" counts (2 is the limit), 3 and 0 do not, a draft does not
     plain = {"axes": (), "type_code": None}
     await make_product(
         session, shop.profile.id, shop.user_id, name="Presque fini", stock={(): 2}, **plain
@@ -128,9 +116,6 @@ async def a_waiting_store(session, signup, shop):
     await session.commit()
 
 
-# ---------- what it says ----------
-
-
 async def test_the_summary_counts_what_waits_and_nothing_else(api, session, signup, shop):
     await a_waiting_store(session, signup, shop)
     assert await run_daily_summary(session, now=MORNING) == 1
@@ -140,11 +125,10 @@ async def test_the_summary_counts_what_waits_and_nothing_else(api, session, sign
         "profile_id": str(shop.profile.id),
         "date": "2026-10-06",
         "orders_to_confirm": 2,
-        "parcels_to_hand_over": 1,  # the one it confirmed and has not shipped
+        "parcels_to_hand_over": 1,
         "questions_unanswered": 1,
         "low_stock": 2,
     }
-    # it is a bell row the owner reads like any other
     bell = (await api.get(f"{API}/me/notifications", headers=shop.headers)).json()
     assert KIND in str(bell)
 
@@ -185,7 +169,6 @@ async def test_a_question_is_answered_once_the_store_replied_to_it(session, sign
     await session.commit()
     assert await run_daily_summary(session, now=MORNING) == 1
     assert (await summaries(session, shop.user_id))[0].payload["questions_unanswered"] == 1
-    # a reply from another reader is not the store's answer
     session.add(
         ProductComment(
             product_id=robe.id,
@@ -199,7 +182,6 @@ async def test_a_question_is_answered_once_the_store_replied_to_it(session, sign
     day_after = MORNING + timedelta(days=1)
     await run_daily_summary(session, now=day_after)
     assert (await summaries(session, shop.user_id))[-1].payload["questions_unanswered"] == 1
-    # the store's own answer closes it
     session.add(
         ProductComment(
             product_id=robe.id,
@@ -213,10 +195,7 @@ async def test_a_question_is_answered_once_the_store_replied_to_it(session, sign
     await session.commit()
     before = len(await summaries(session, shop.user_id))
     await run_daily_summary(session, now=day_after + timedelta(days=1))
-    assert len(await summaries(session, shop.user_id)) == before  # nothing waits any more
-
-
-# ---------- who gets it, and when ----------
+    assert len(await summaries(session, shop.user_id)) == before
 
 
 async def test_a_paused_store_gets_it_a_closed_one_or_one_in_preparation_does_not(
@@ -266,10 +245,8 @@ async def test_it_runs_at_the_set_hour_in_tunis_time_only(session, shop):
     )
     assert await run_daily_summary(session, now=MORNING.replace(hour=9)) == 0
     assert await run_daily_summary(session, now=MORNING.replace(hour=7, minute=59)) == 0
-    # 7:10 in UTC is 8:10 in Tunis (UTC+1): the hour is the Tunis one
     assert await run_daily_summary(session, now=datetime(2026, 10, 6, 7, 10, tzinfo=UTC)) == 1
     assert await run_daily_summary(session, now=datetime(2026, 10, 7, 8, 10, tzinfo=UTC)) == 0
-    # the hour is a setting
     session.add(Setting(key="store_daily_summary_hour", value=9))
     await session.commit()
     assert await run_daily_summary(session, now=datetime(2026, 10, 7, 8, 10, tzinfo=UTC)) == 1
@@ -328,15 +305,11 @@ async def test_a_store_that_is_no_longer_verified_gets_nothing(session, shop):
     assert await run_daily_summary(session, now=MORNING) == 0
 
 
-# ---------- where it belongs ----------
-
-
 def test_the_kind_is_in_the_store_group_orders():
     assert groups_for_kind(KIND) == {"store": "orders"}
 
 
 async def test_the_owner_switches_it_with_her_orders(api, session, shop):
-    """Switching the store's `orders` group off in the app silences the summary too."""
     await make_product(
         session,
         shop.profile.id,
@@ -355,9 +328,6 @@ async def test_the_owner_switches_it_with_her_orders(api, session, shop):
     await run_daily_summary(session, now=MORNING)
     await session.commit()
     assert await summaries(session, shop.user_id) == []
-
-
-# ---------- the worker ----------
 
 
 def test_the_worker_runs_the_summary_every_hour_and_the_job_checks_the_hour():

@@ -14,21 +14,11 @@ import {
 } from "@/features/shell";
 import { useTranslations } from "@/lib/i18n";
 
-/** The tabs' layout itself threw: the error screen in place of the tab bar (the website's error.tsx). */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
   return <LayoutErrorBoundary {...props} />;
 }
 
-/**
- * The bottom bar of the website's phone drawing (`hm-tabbar`), per audience, drawn by the shell's
- * `TabBar` (Réclamer raised in the middle, hidden while its form is open). The Marché is a tab
- * too, without a button of its own: the bar stays under it. Each tab screen has its error
- * boundary, keyed by the signed-in account: when another account takes over (a demo persona, a
- * sign-out then a sign-in), the open tabs are drawn again for it, as the website's pages are after
- * its demo box's sign-in.
- */
 export default function TabsLayout() {
-  // a tab switch is a quick crossfade (the motion language, @/components/ui transitions.tsx)
   const motion = useTabMotion();
   const tr = useTranslations("shell.tabs");
   const views = useTranslations("home.views");
@@ -39,9 +29,6 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} tabs={tabs} />}
-      // "Dismiss to" a sibling tab (the Marché's view switch: `router.dismissTo("/home")`, written
-      // when the Marché was pushed above the tabs) is a jump between tabs: the tab router has no
-      // pop of its own, and the action would otherwise reach the stack above and do nothing.
       UNSTABLE_router={(original) => ({
         getStateForAction(state, action, options) {
           const name = (action.payload as { name?: unknown } | undefined)?.name;
@@ -76,10 +63,6 @@ export default function TabsLayout() {
               ? views(name as (typeof VIEW_TABS)[number])
               : tr(name as Parameters<typeof tr>[0]),
           }}
-          // Réclamer has no bar: once a pushed screen covers it (Mes litiges after closing, the
-          // dispute just sent, a dispute looked at), Accueil waits under it, so going back never
-          // lands on a form without a way to the other tabs. A jump (not a navigate): the pushed
-          // screen stays in front.
           listeners={
             name === "claim"
               ? ({ navigation }) => ({

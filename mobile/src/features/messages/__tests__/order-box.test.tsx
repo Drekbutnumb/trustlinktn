@@ -1,10 +1,3 @@
-/**
- * The message box inside an order on the phone (the website's order-box tests): the first message
- * opens the order's conversation, a later one goes to the conversation that exists, a number is
- * said to be masked, a label word holds the message back (the live check, then the server's
- * `accusation_not_allowed`), a closed conversation stays closed and readable, and one the server
- * closed meanwhile turns closed.
- */
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";

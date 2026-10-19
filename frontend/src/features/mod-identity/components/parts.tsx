@@ -11,10 +11,8 @@ import type { Member } from "../api";
 import { EDGE_DOT, EDGE_STATUSES, known, memberIcon, memberTitle, memberValue } from "../data";
 import { useCodeWords } from "./words";
 
-/** A status as a neutral outline with its text and a 6 px dot (as on the other staff pages). */
 export const OUTLINE_CHIP = "border-line-hi bg-transparent text-text";
 
-/** How a link stands: live, waiting for a moderator, removed. */
 export function EdgeStatusChip({ status }: { status: string }) {
   const t = useTranslations("modIdentity.statuses");
   const k = known(EDGE_STATUSES, status);
@@ -31,7 +29,6 @@ export function EdgeStatusChip({ status }: { status: string }) {
   );
 }
 
-/** The reason of a link (the database's words). */
 export function ReasonChip({ reason }: { reason: string }) {
   const words = useCodeWords();
   return (
@@ -41,14 +38,12 @@ export function ReasonChip({ reason }: { reason: string }) {
   );
 }
 
-/** One identifier on one line: its icon, what names it, its value under it. */
 export function MemberLine({
   m,
   full = false,
   className,
 }: {
   m: Member;
-  /** The clear value (a group's view, staff only), else the masked hint. */
   full?: boolean;
   className?: string;
 }) {
@@ -77,7 +72,6 @@ export function MemberLine({
   );
 }
 
-/** One identifier with what staff need around it: its value in full, its page, store, account. */
 export function MemberCard({
   m,
   full = false,
@@ -86,7 +80,6 @@ export function MemberCard({
 }: {
   m: Member;
   full?: boolean;
-  /** The link to its group (none when it is the group shown). */
   groupHref?: string | null;
   current?: boolean;
 }) {

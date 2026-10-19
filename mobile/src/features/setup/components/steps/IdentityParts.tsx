@@ -1,9 +1,3 @@
-/**
- * The rest of "L'enseigne" (website steps/HashtagsField.tsx, ShopFields.tsx, LogoRow.tsx): the
- * shop hashtags, "Avez-vous un magasin où l'on peut venir ?" with the address, the governorate (a
- * sheet of the 24), the ready opening hours and the Maps link, then the logo and the page's tint.
- * The logo comes from the phone's photos or its camera (`pickFiles({ camera })`).
- */
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -34,8 +28,6 @@ import {
 import type { SetupCardProps } from "../../web/components/steps/types";
 import { DEFAULT_TINT, labelOf } from "../../web/data";
 import { FieldError, GovernorateSheet, Note, PickerField, StoreLogo } from "../parts";
-
-/* ---------------------------------------------------------------- hashtags */
 
 export function HashtagsField({ reference, details, onDetailsChange, errors }: SetupCardProps) {
   const t = useTheme();
@@ -149,8 +141,6 @@ export function HashtagsField({ reference, details, onDetailsChange, errors }: S
   );
 }
 
-/* ---------------------------------------------------------------- the real shop */
-
 const MAPS_TONE: Record<MapsState, "muted" | "green" | "warnText"> = {
   empty: "muted",
   ok: "green",
@@ -236,7 +226,6 @@ export function ShopFields({ reference, details, onDetailsChange, errors }: Setu
                     testID={`hours-${preset.id}`}
                     label={tr(`hoursPresets.${preset.id}`)}
                     on={on}
-                    // a second tap on the picked one clears it
                     onPress={() =>
                       onDetailsChange({ shop_hours: on ? null : hoursOfPreset(preset.id) })
                     }
@@ -258,11 +247,6 @@ export function ShopFields({ reference, details, onDetailsChange, errors }: Setu
   );
 }
 
-/**
- * "LIEN GOOGLE MAPS": the field, its chip ("facultatif", "lien reconnu ✓", "pas un lien Maps") and
- * "Coller". Only a real Maps link (or nothing) goes up, so a half-typed link never blocks the
- * other changes of the same save.
- */
 function MapsField({
   value,
   error,
@@ -325,9 +309,7 @@ function MapsField({
             try {
               const pasted = (await Clipboard.getStringAsync()).trim();
               if (pasted) take(pasted);
-            } catch {
-              // nothing to paste
-            }
+            } catch {}
           }}
         />
       </View>
@@ -336,8 +318,6 @@ function MapsField({
     </View>
   );
 }
-
-/* ---------------------------------------------------------------- the logo */
 
 type Upload = { status: "idle" } | { status: "busy" } | { status: "error"; code: string };
 

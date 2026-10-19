@@ -1,12 +1,3 @@
-/**
- * "Vérification de la boutique" (website: StoreAccounts; drawing settings-desktop, shop section;
- * kept by TrustLinkTN): the pages whose ownership the account proved (`GET /stores/mine`), each with
- * how long it stays verified ("Vérifiée jusqu'au …", "Revérifier" near the end or once it lapsed);
- * the pages being proved or refused (`GET /me/ownership-challenges`, "Reprendre", "Faire appel");
- * and "Ajouter un compte", which runs the same proof: a code to put on the page, then "Vérifier
- * maintenant". Phone touch: the link and the proof open in sheets; the code is copied with the
- * clipboard; when the platform hides the page, a screenshot comes from the phone's photos.
- */
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
@@ -45,7 +36,6 @@ import { openAttempts, verificationState } from "../web/rules";
 import { AppealSheet } from "./AppealSheet";
 import { Locked, useErrorText, useLoad } from "./parts";
 
-/** How often, and how many times, a running page check is read again (the website's numbers). */
 const POLL_MS = 2500;
 const POLL_MAX = 12;
 
@@ -56,14 +46,11 @@ export function StoreAccounts() {
   const words = useLookupWords();
   const stores = useLoad(myStores);
   const attempts = useLoad(myVerifications);
-  // one sheet: the page's link first ("Ajouter un compte"), then its proof; "Revérifier" and
-  // "Reprendre" open it on the proof (two sheets one after the other would cross on the phone)
   const [flow, setFlow] = useState<{ challenge: Ownership | null; name: string } | null>(null);
   const [appealing, setAppealing] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const errorText = useErrorText(t("failed"));
-  // the guide "Premiers pas" lights the pages elsewhere up ("Reliez vos pages", "Vos autres pages")
   const anchor = useGuideAnchor("store-accounts");
   const reload = () => {
     stores.reload();
@@ -282,11 +269,6 @@ function ChainTile() {
   );
 }
 
-/**
- * One proof: "Ajouter un compte" starts with the page's link ("Prouver que c'est à moi"); then the
- * code to put on the page, "Vérifier maintenant" (a job reads the page; the answer is read again
- * until it comes), and when the platform hides the page, a screenshot of the bio for a moderator.
- */
 function OwnershipSheet({
   challenge: first,
   name: firstName,
@@ -294,7 +276,6 @@ function OwnershipSheet({
   onClose,
   onChanged,
 }: {
-  /** null: the link is asked first. */
   challenge: Ownership | null;
   name: string;
   addTitle: string;
@@ -326,7 +307,6 @@ function OwnershipSheet({
   );
 }
 
-/** "Ajouter un compte": the page's link, then "Prouver que c'est à moi". */
 function LinkStep({
   title,
   onClose,
@@ -444,7 +424,6 @@ function ProofStep({
     setError(null);
     try {
       const source = await toUploadSource(picked);
-      // the website's call takes a browser File; the phone's picked file is the same kind of Blob
       const next = await sendOwnershipScreenshot(c.id, source as unknown as File);
       if (alive.current) setC(next);
       onChanged();

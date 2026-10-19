@@ -1,6 +1,3 @@
-"""The store's products (CAT-2, CAT-4, CAT-5): drafts that autosave, the checks of each field, the
-stock grid, publishing, status changes, the history, the list, the set-up step."""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -37,7 +34,6 @@ BEIGE_L = {"colour": "beige", "size_clothes": "l"}
 
 @pytest.fixture
 def store(signup, verified_stores):
-    """A verified store account: (headers, user id, profile)."""
 
     async def _store():
         headers, user_id = await signup(next(PHONES))
@@ -57,9 +53,6 @@ async def events_of(session, product_id: str) -> list[ProductEvent]:
     )
 
 
-# ---------- who ----------
-
-
 async def test_a_buyer_has_no_store_and_a_visitor_no_session(api, signup):
     headers, _ = await signup(next(PHONES))
     for r in (
@@ -74,7 +67,6 @@ async def test_a_buyer_has_no_store_and_a_visitor_no_session(api, signup):
 
 @pytest.mark.parametrize("kind", ["page", "here"])
 async def test_a_store_not_verified_yet_has_no_products(api, signup, session, kind):
-    """The lock: before verification a store account is a buyer (add_product is locked)."""
     headers, _, _ = await unverified_store(kind, signup, session)
     for r in (
         await api.get(PRODUCTS, headers=headers),
@@ -114,9 +106,6 @@ async def test_a_product_of_another_store_is_not_found(api, store):
     assert (await get_product(api, headers, pid))["name"] == "Robe lin beige"
 
 
-# ---------- a draft ----------
-
-
 async def test_a_new_draft_is_empty_and_says_what_is_missing(api, store):
     headers, _, profile = await store()
     p = await draft(api, headers, "fashion")
@@ -126,7 +115,7 @@ async def test_a_new_draft_is_empty_and_says_what_is_missing(api, store):
     assert p["parcel_size_code"] == "small" and p["warranty_months"] is None
     assert p["option_axes"] == [] and p["variants"] == [] and p["photos"] == []
     assert p["stock_total"] == 0 and p["sold_out"] is False
-    assert p["missing"] == ["name", "price", "photo", "stock"]  # a size axis is never needed
+    assert p["missing"] == ["name", "price", "photo", "stock"]
     assert 0 < p["completeness"] < 50
     assert p["published_at"] is None and p["release_at"] is None and p["review_note"] is None
     assert event_kinds(p) == ["added"]
@@ -136,7 +125,7 @@ async def test_the_form_sets_the_defaults(api, store):
     headers, _, _ = await store()
     phone = await draft(api, headers, "electronics")
     assert phone["warranty_months"] == 12 and phone["warranty_by"] == "store"
-    assert "brand" in phone["missing"]  # the form's needed line
+    assert "brand" in phone["missing"]
     sofa = await draft(api, headers, "home")
     assert sofa["parcel_size_code"] == "large" and sofa["warranty_months"] is None
     general = await draft(api, headers, "sport")
@@ -150,7 +139,7 @@ async def test_the_category_must_be_a_real_one_and_never_a_forbidden_one(api, st
     for code in ("medicine", "weapons", "alcohol", "tobacco", "counterfeit", "animals"):
         r = await api.post(PRODUCTS, json={"category_code": code}, headers=headers)
         assert r.status_code == 422 and err(r)["code"] == "category_forbidden", code
-    assert (await api.post(PRODUCTS, json={}, headers=headers)).status_code == 422  # required
+    assert (await api.post(PRODUCTS, json={}, headers=headers)).status_code == 422
 
 
 async def test_a_draft_can_start_with_fields(api, store):
@@ -170,10 +159,7 @@ async def test_a_draft_can_start_with_fields(api, store):
         PRODUCTS, json={"category_code": "fashion", "price": "0.01"}, headers=headers
     )
     assert r.status_code == 422 and err(r)["code"] == "price_invalid"
-    assert (await api.get(PRODUCTS, headers=headers)).json()["counts"]["all"] == 1  # none made
-
-
-# ---------- PATCH: each field ----------
+    assert (await api.get(PRODUCTS, headers=headers)).json()["counts"]["all"] == 1
 
 
 async def test_patch_checks_everything_before_it_writes_anything(api, store):
@@ -183,10 +169,10 @@ async def test_patch_checks_everything_before_it_writes_anything(api, store):
     assert r.status_code == 422 and err(r)["code"] == "price_invalid"
     assert err(r)["field"] == "price"
     now = await get_product(api, headers, p["id"])
-    assert now["name"] == "Robe" and now["price"] == "50.000"  # the good name did not go in
+    assert now["name"] == "Robe" and now["price"] == "50.000"
     r = await patch(api, headers, p["id"], name="Robe lin", price="55")
     assert r.status_code == 200 and r.json()["name"] == "Robe lin"
-    assert (await patch(api, headers, p["id"])).status_code == 200  # nothing to change
+    assert (await patch(api, headers, p["id"])).status_code == 200
 
 
 async def test_name_and_description_rules(api, store, session):
@@ -201,7 +187,7 @@ async def test_name_and_description_rules(api, store, session):
     await set_setting(session, "product_description_max", 60)
     r = await patch(api, headers, p["id"], description="y" * 61)
     assert r.status_code == 422 and err(r)["code"] == "description_invalid"
-    r = await patch(api, headers, p["id"], name=None, description=None)  # null clears
+    r = await patch(api, headers, p["id"], name=None, description=None)
     assert r.json()["name"] == "" and r.json()["description"] == ""
 
 
@@ -240,11 +226,11 @@ async def test_price_rules(api, store):
     for bad in ("0", "0.05", "1000001"):
         r = await patch(api, headers, p["id"], price=bad)
         assert r.status_code == 422 and err(r)["code"] == "price_invalid", bad
-    r = await patch(api, headers, p["id"], price="12.3456")  # more than three decimals
+    r = await patch(api, headers, p["id"], price="12.3456")
     assert r.status_code == 422 and err(r)["code"] == "invalid_input"
     r = await patch(api, headers, p["id"], price="12.5")
     assert r.json()["price"] == "12.500"
-    r = await patch(api, headers, p["id"], price=None)  # a draft can lose its price
+    r = await patch(api, headers, p["id"], price=None)
     assert r.status_code == 200 and r.json()["price"] is None and "price" in r.json()["missing"]
 
 
@@ -253,18 +239,18 @@ async def test_the_promotion_rules(api, store):
     p = await draft(api, headers, price="100")
     ends = in_days(5)
     for bad in (
-        {"promo_price": "70"},  # an end date comes with it
-        {"promo_ends_at": ends},  # a price comes with it
-        {"promo_price": "100", "promo_ends_at": ends},  # not under the price
+        {"promo_price": "70"},
+        {"promo_ends_at": ends},
+        {"promo_price": "100", "promo_ends_at": ends},
         {"promo_price": "120", "promo_ends_at": ends},
-        {"promo_price": "70", "promo_ends_at": in_days(-1)},  # already over
-        {"promo_price": "70", "promo_ends_at": in_days(400)},  # too far
+        {"promo_price": "70", "promo_ends_at": in_days(-1)},
+        {"promo_price": "70", "promo_ends_at": in_days(400)},
     ):
         r = await patch(api, headers, p["id"], **bad)
         assert r.status_code == 422 and err(r)["code"] == "promo_invalid", bad
     r = await patch(api, headers, p["id"], promo_price="70", promo_ends_at=ends)
     assert r.status_code == 200 and r.json()["promo_price"] == "70.000"
-    r = await patch(api, headers, p["id"], price="60")  # the price may not fall under the promo
+    r = await patch(api, headers, p["id"], price="60")
     assert r.status_code == 422 and err(r)["code"] == "promo_invalid"
     r = await patch(api, headers, p["id"], promo_price=None)
     assert r.json()["promo_price"] is None and r.json()["promo_ends_at"] is None
@@ -283,11 +269,11 @@ async def test_condition_warranty_and_parcel(api, store):
     )
     out = r.json()
     assert out["condition_code"] == "refurbished" and out["parcel_size_code"] == "medium"
-    assert out["warranty_months"] == 6 and out["warranty_by"] == "store"  # by default
+    assert out["warranty_months"] == 6 and out["warranty_by"] == "store"
     out = (await patch(api, headers, p["id"], warranty_by="maker")).json()
     assert out["warranty_by"] == "maker"
     out = (await patch(api, headers, p["id"], warranty_months=0)).json()
-    assert out["warranty_months"] is None and out["warranty_by"] is None  # none
+    assert out["warranty_months"] is None and out["warranty_by"] is None
     for field, code in (
         ("condition_code", "mint"),
         ("parcel_size_code", "huge"),
@@ -305,7 +291,7 @@ async def test_type_must_belong_to_the_category(api, store):
     p = await draft(api, headers, "fashion", type_code="dress")
     r = await patch(api, headers, p["id"], type_code="sofa")
     assert r.status_code == 422 and err(r)["code"] == "type_invalid"
-    r = await patch(api, headers, p["id"], category_code="home")  # the type no longer fits
+    r = await patch(api, headers, p["id"], category_code="home")
     assert r.status_code == 200 and r.json()["type_code"] is None
     r = await patch(api, headers, p["id"], category_code="electronics", type_code="phone")
     assert r.json()["type_code"] == "phone" and r.json()["category_code"] == "electronics"
@@ -322,7 +308,6 @@ async def test_the_category_is_fixed_once_the_product_is_sent(api, store):
     r = await patch(api, headers, product["id"], category_code="medicine")
     assert r.status_code == 422 and err(r)["code"] == "category_forbidden"
     assert (await patch(api, headers, product["id"], category_code=None)).status_code == 422
-    # paused: the store may move it (a sensitive category then waits for a moderator)
     assert (await api.post(f"{PRODUCTS}/{product['id']}/pause", headers=headers)).status_code == 200
     r = await patch(api, headers, product["id"], category_code="beauty")
     assert r.status_code == 200 and r.json()["category_code"] == "beauty"
@@ -335,7 +320,7 @@ async def test_hashtags_are_search_keys(api, store, session):
     p = await draft(api, headers)
     r = await patch(api, headers, p["id"], hashtags=["#Lin", "kattan", "كتان", "Robe", "robe"])
     assert r.status_code == 200, r.text
-    assert r.json()["hashtags"] == ["lin", "robe"]  # one key for every spelling, no duplicates
+    assert r.json()["hashtags"] == ["lin", "robe"]
     row = await session.scalar(select(Product).where(Product.id == uuid.UUID(p["id"])))
     await session.refresh(row)
     assert row.hashtags == ["lin", "robe"]
@@ -372,7 +357,7 @@ async def test_the_sheet_ready_lines_and_own_lines(api, store, session):
         p["id"],
         facts=[
             {"field": "brand", "value": "Samsung"},
-            {"field": "battery", "value": "87,5"},  # a number line takes a number
+            {"field": "battery", "value": "87,5"},
             {"field": None, "label": "Couleur de la boîte", "value": "Bleue"},
         ],
         extra_lines=[{"label": "Fabriqué", "value": "en Corée"}],
@@ -385,21 +370,21 @@ async def test_the_sheet_ready_lines_and_own_lines(api, store, session):
         {"field": None, "label": "Couleur de la boîte", "value": "Bleue"},
     ]
     assert out["extra_lines"] == [{"label": "Fabriqué", "value": "en Corée"}]
-    assert "brand" not in out["missing"]  # the form's needed line is there
+    assert "brand" not in out["missing"]
     for bad in (
-        [{"field": "nope", "value": "x"}],  # not a ready line
-        [{"field": "brand", "value": "a"}, {"field": "brand", "value": "b"}],  # twice
-        [{"field": "battery", "value": "plein"}],  # not a number
-        [{"field": "battery", "value": "21622123456"}],  # too long for a number
-        [{"field": "expiry", "value": "12/10"}],  # not a date
-        [{"field": None, "value": "sans nom"}],  # an own line has a label
+        [{"field": "nope", "value": "x"}],
+        [{"field": "brand", "value": "a"}, {"field": "brand", "value": "b"}],
+        [{"field": "battery", "value": "plein"}],
+        [{"field": "battery", "value": "21622123456"}],
+        [{"field": "expiry", "value": "12/10"}],
+        [{"field": None, "value": "sans nom"}],
     ):
         r = await patch(api, headers, p["id"], facts=bad)
         assert r.status_code == 422 and err(r)["code"] == "facts_invalid", bad
     r = await patch(api, headers, p["id"], facts=[{"field": "expiry", "value": "2027-03-01"}])
     assert r.json()["facts"][0]["value"] == "2027-03-01"
     r = await patch(api, headers, p["id"], extra_lines=[{"label": " ", "value": "x"}])
-    assert r.status_code == 422  # a blank label: refused by the shape or by the rule
+    assert r.status_code == 422
     await set_setting(session, "product_facts_max", 3)
     r = await patch(
         api,
@@ -409,7 +394,6 @@ async def test_the_sheet_ready_lines_and_own_lines(api, store, session):
         extra_lines=[{"label": "a", "value": "b"}, {"label": "c", "value": "d"}],
     )
     assert r.status_code == 422 and err(r)["code"] == "too_many_facts"
-    # the brand takes away from publishing's list only while it is there
     assert (await patch(api, headers, p["id"], facts=[])).json()["missing"].count("brand") == 1
 
 
@@ -420,10 +404,10 @@ async def test_size_guide_free_option_and_excluded_governorates(api, store):
     r = await patch(api, headers, p["id"], size_guide=guide)
     assert r.status_code == 200 and r.json()["size_guide"] == guide
     for bad in (
-        {"columns": ["Taille", "Poitrine"], "rows": [["S"]]},  # a cell is missing
-        {"columns": ["Taille"], "rows": []},  # no row
-        {"columns": [], "rows": [[]]},  # no column
-        {"columns": ["T"], "rows": [["x" * 25]]},  # too long
+        {"columns": ["Taille", "Poitrine"], "rows": [["S"]]},
+        {"columns": ["Taille"], "rows": []},
+        {"columns": [], "rows": [[]]},
+        {"columns": ["T"], "rows": [["x" * 25]]},
     ):
         r = await patch(api, headers, p["id"], size_guide=bad)
         assert r.status_code == 422 and err(r)["code"] in ("size_guide_invalid", "invalid_input")
@@ -445,9 +429,6 @@ async def test_size_guide_free_option_and_excluded_governorates(api, store):
     assert r.json()["excluded_governorates"] == ["tozeur", "kebili"]
     r = await patch(api, headers, p["id"], excluded_governorates=["atlantis"])
     assert r.status_code == 422 and err(r)["code"] == "excluded_governorates_invalid"
-
-
-# ---------- the stock grid ----------
 
 
 async def test_the_axes_come_from_the_lists(api, store):
@@ -479,7 +460,7 @@ async def test_the_grid_is_replaced_as_a_whole(api, store, session):
         (BEIGE_L, 2, "95.000"),
     ]
     assert out["stock_total"] == 5 and out["sold_out"] is False
-    assert [v["low_stock"] for v in out["variants"]] == [False, True]  # 2 left: "plus que 2"
+    assert [v["low_stock"] for v in out["variants"]] == [False, True]
 
     r = await put_grid(api, headers, p["id"], [{"options": BEIGE_M, "stock": 1}])
     assert [(v["options"], v["stock"]) for v in r.json()["variants"]] == [(BEIGE_M, 1)]
@@ -488,9 +469,8 @@ async def test_the_grid_is_replaced_as_a_whole(api, store, session):
             select(ProductVariant).where(ProductVariant.product_id == uuid.UUID(p["id"]))
         )
     )
-    assert len(rows) == 2 and sorted(v.removed_at is None for v in rows) == [False, True]  # soft
+    assert len(rows) == 2 and sorted(v.removed_at is None for v in rows) == [False, True]
 
-    # back again: a new live cell, the old one stays in the history
     await put_grid(
         api, headers, p["id"], [{"options": BEIGE_M, "stock": 1}, {"options": BEIGE_L, "stock": 4}]
     )
@@ -512,11 +492,11 @@ async def test_cells_must_use_the_products_axes_and_known_values(api, store, ses
     headers, _, _ = await store()
     p = await draft(api, headers, "fashion", option_axes=["colour", "size_clothes"])
     for bad in (
-        [{"options": {"colour": "beige"}, "stock": 1}],  # a size is missing
+        [{"options": {"colour": "beige"}, "stock": 1}],
         [{"options": {"colour": "beige", "size_clothes": "m", "storage": "64"}, "stock": 1}],
-        [{"options": {"colour": "purple", "size_clothes": "m"}, "stock": 1}],  # unknown value
+        [{"options": {"colour": "purple", "size_clothes": "m"}, "stock": 1}],
         [{"options": {}, "stock": 1}],
-        [{"options": BEIGE_M, "stock": 1}, {"options": BEIGE_M, "stock": 2}],  # twice
+        [{"options": BEIGE_M, "stock": 1}, {"options": BEIGE_M, "stock": 2}],
     ):
         r = await put_grid(api, headers, p["id"], bad)
         assert r.status_code == 422 and err(r)["code"] == "variants_invalid", bad
@@ -528,7 +508,7 @@ async def test_cells_must_use_the_products_axes_and_known_values(api, store, ses
         api, headers, p["id"], [{"options": BEIGE_M, "stock": 1}, {"options": BEIGE_L, "stock": 1}]
     )
     assert r.status_code == 422 and err(r)["code"] == "variants_invalid"
-    plain = await draft(api, headers, "sport")  # no axes: one cell with no options
+    plain = await draft(api, headers, "sport")
     r = await put_grid(api, headers, plain["id"], [{"options": {}, "stock": 7}])
     assert r.json()["stock_total"] == 7
     r = await put_grid(api, headers, plain["id"], [{"options": {"colour": "red"}, "stock": 7}])
@@ -549,12 +529,10 @@ async def test_the_free_option_makes_the_grid_of_a_general_product(api, store):
     assert r.status_code == 200 and r.json()["stock_total"] == 4
     r = await put_grid(api, headers, p["id"], [{"options": {"free": "Lavande"}, "stock": 1}])
     assert r.status_code == 422 and err(r)["code"] == "variants_invalid"
-    # a value that leaves the option takes its cell with it
     r = await patch(api, headers, p["id"], free_option={"name": "Parfum", "values": ["Rose"]})
     assert [v["options"] for v in r.json()["variants"]] == [{"free": "Rose"}]
-    # a colour axis and the free option can share the grid
     r = await patch(api, headers, p["id"], option_axes=["colour"])
-    assert r.json()["variants"] == []  # the grid belongs to its axes: send it again
+    assert r.json()["variants"] == []
     r = await put_grid(
         api, headers, p["id"], [{"options": {"colour": "red", "free": "Rose"}, "stock": 2}]
     )
@@ -572,7 +550,6 @@ async def test_a_cell_crossing_zero_writes_events_and_a_job_once_the_product_was
         headers,
         cells=[{"options": BEIGE_M, "stock": 3}, {"options": BEIGE_L, "stock": 1}],
     )
-    # a draft's grid is not news
     await put_grid(
         api, headers, p["id"], [{"options": BEIGE_M, "stock": 0}, {"options": BEIGE_L, "stock": 1}]
     )
@@ -597,7 +574,6 @@ async def test_a_cell_crossing_zero_writes_events_and_a_job_once_the_product_was
         api, headers, p["id"], [{"options": BEIGE_M, "stock": 0}, {"options": BEIGE_L, "stock": 0}]
     )
     assert r.json()["sold_out"] is True and r.json()["stock_total"] == 0
-    # stock changing without crossing 0 is not an event
     n = len(r.json()["events"])
     r = await put_grid(
         api, headers, p["id"], [{"options": BEIGE_M, "stock": 0}, {"options": BEIGE_L, "stock": 0}]
@@ -615,9 +591,6 @@ async def test_a_cell_crossing_zero_writes_events_and_a_job_once_the_product_was
         )
     )
     assert [j.payload for j in jobs] == [{"product_id": p["id"], "options": BEIGE_M}]
-
-
-# ---------- publishing ----------
 
 
 async def test_publishing_says_what_is_missing(api, store):
@@ -644,7 +617,6 @@ async def test_publish_a_complete_product(api, store):
     out = (await publish(api, headers, p["id"])).json()
     assert out["status"] == "published" and out["release_at"] is None
     assert event_kinds(out) == ["added", "published"]
-    # publishing again, or a product that is not a draft: 409
     r = await publish(api, headers, p["id"])
     assert r.status_code == 409 and err(r)["code"] == "product_state_invalid"
     assert err(r)["status"] == "published"
@@ -673,7 +645,6 @@ async def test_a_future_release_schedules_the_product(api, store, session):
     r = await publish(api, headers, p["id"], release_at=in_days(3))
     assert r.status_code == 200 and r.json()["status"] == "scheduled"
     assert r.json()["release_at"] is not None and r.json()["published_at"] is None
-    # not yet: the job leaves it alone; on the day it goes online
     assert await maintenance.release_scheduled_products(session) == 0
     await session.commit()
     assert (await get_product(api, headers, p["id"]))["status"] == "scheduled"
@@ -684,7 +655,6 @@ async def test_a_future_release_schedules_the_product(api, store, session):
     assert out["status"] == "published" and out["release_at"] is None
     assert out["published_at"] is not None and event_kinds(out) == ["added", "published"]
     assert await release_scheduled(session, now) == 0
-    # a scheduled product can be published at once, or moved to another day
     q = await ready_product(api, headers, name="Jupe", seed=2)
     await publish(api, headers, q["id"], release_at=in_days(2))
     r = await publish(api, headers, q["id"], release_at=in_days(6))
@@ -697,7 +667,7 @@ async def test_pause_resume_and_delete(api, store):
     p = await ready_product(api, headers)
     pid = p["id"]
     for r in (
-        await api.post(f"{PRODUCTS}/{pid}/pause", headers=headers),  # a draft cannot be paused
+        await api.post(f"{PRODUCTS}/{pid}/pause", headers=headers),
         await api.post(f"{PRODUCTS}/{pid}/resume", headers=headers),
     ):
         assert r.status_code == 409 and err(r)["code"] == "product_state_invalid"
@@ -711,7 +681,7 @@ async def test_pause_resume_and_delete(api, store):
     assert (await api.post(f"{PRODUCTS}/{pid}/resume", headers=headers)).status_code == 409
 
     assert (await api.delete(f"{PRODUCTS}/{pid}", headers=headers)).status_code == 204
-    out = await get_product(api, headers, pid)  # still readable by its store
+    out = await get_product(api, headers, pid)
     assert out["status"] == "removed" and event_kinds(out)[-1] == "removed"
     assert out["events"][0]["data"] == {"by": "store"}
     for r in (
@@ -721,9 +691,7 @@ async def test_pause_resume_and_delete(api, store):
         await api.post(f"{PRODUCTS}/{pid}/pause", headers=headers),
     ):
         assert r.status_code == 409 and err(r)["code"] == "product_state_invalid"
-    assert (
-        await api.delete(f"{PRODUCTS}/{pid}", headers=headers)
-    ).status_code == 204  # again: nothing
+    assert (await api.delete(f"{PRODUCTS}/{pid}", headers=headers)).status_code == 204
     assert len((await get_product(api, headers, pid))["events"]) == 5
 
 
@@ -737,20 +705,17 @@ async def test_a_sold_out_product_can_be_resumed(api, store):
     assert r.status_code == 200 and r.json()["status"] == "published" and r.json()["sold_out"]
 
 
-# ---------- price history and promotions ----------
-
-
 async def test_the_price_of_a_published_product_logs_its_change(api, store):
     headers, _, _ = await store()
     p = await ready_product(api, headers)
-    await patch(api, headers, p["id"], price="95")  # a draft: nothing to log
+    await patch(api, headers, p["id"], price="95")
     assert event_kinds(await get_product(api, headers, p["id"])) == ["added"]
     await publish(api, headers, p["id"])
     r = await patch(api, headers, p["id"], price="79.9")
     ev = r.json()["events"][0]
     assert ev["kind"] == "price_changed" and ev["data"] == {"old": "95.000", "new": "79.900"}
     n = len(r.json()["events"])
-    assert len((await patch(api, headers, p["id"], price="79.9")).json()["events"]) == n  # same
+    assert len((await patch(api, headers, p["id"], price="79.9")).json()["events"]) == n
     assert len((await patch(api, headers, p["id"], name="Robe lin")).json()["events"]) == n
 
 
@@ -763,7 +728,6 @@ async def test_a_promotion_starts_and_a_job_ends_it(api, store, session):
     ev = r.json()["events"][0]
     assert ev["kind"] == "promo_started" and ev["data"]["price"] == "100.000"
     assert ev["data"]["promo_price"] == "80.000"
-    # not yet over: the job leaves it
     assert await maintenance.end_promotions(session) == 0
     later = datetime.now(UTC) + timedelta(days=4)
     assert await end_promotions(session, later) == 1
@@ -773,7 +737,6 @@ async def test_a_promotion_starts_and_a_job_ends_it(api, store, session):
     ended = out["events"][0]
     assert ended["kind"] == "promo_ended" and ended["data"]["reason"] == "ended"
     assert await end_promotions(session, later) == 0
-    # a promotion taken off by the store, and one replaced
     r = await patch(api, headers, p["id"], promo_price="90", promo_ends_at=ends)
     r = await patch(api, headers, p["id"], promo_price="85")
     kinds = [e["kind"] for e in r.json()["events"][:3]]
@@ -790,9 +753,9 @@ async def test_the_maintenance_run_does_both_jobs(api, store, session):
     live = await ready_product(api, headers, price="100")
     await publish(api, headers, live["id"])
     await patch(api, headers, live["id"], promo_price="70", promo_ends_at=in_days(2))
-    pending = await draft(api, headers, price="50")  # a draft's promotion ends without an event
+    pending = await draft(api, headers, price="50")
     await patch(api, headers, pending["id"], promo_price="40", promo_ends_at=in_days(1))
-    assert await maintenance.run_catalogue_schedule(session) == 0  # nothing is due yet
+    assert await maintenance.run_catalogue_schedule(session) == 0
 
     past = datetime.now(UTC) - timedelta(minutes=5)
     for product_id, column in (
@@ -804,9 +767,9 @@ async def test_the_maintenance_run_does_both_jobs(api, store, session):
             update(Product).where(Product.id == uuid.UUID(product_id)).values(**column)
         )
     await session.commit()
-    assert await maintenance.run_catalogue_schedule(session) == 3  # 1 released + 2 promotions
+    assert await maintenance.run_catalogue_schedule(session) == 3
     await session.commit()
-    assert await maintenance.run_catalogue_schedule(session) == 0  # and only once
+    assert await maintenance.run_catalogue_schedule(session) == 0
 
     out = await get_product(api, headers, soon["id"])
     assert out["status"] == "published" and event_kinds(out) == ["added", "published"]
@@ -829,16 +792,13 @@ async def test_a_promotion_already_over_when_the_product_goes_online_is_dropped(
     assert out["promo_price"] is None and event_kinds(out) == ["added", "published"]
 
 
-# ---------- the list and the history ----------
-
-
 async def test_the_list_pages_filters_and_counts(api, store):
     headers, _, _ = await store()
     robe = await ready_product(api, headers, name="Robe lin", hashtags=["#kattan"])
     await publish(api, headers, robe["id"])
     jupe = await ready_product(api, headers, name="Jupe plissée", seed=2)
     await publish(api, headers, jupe["id"])
-    await put_grid(api, headers, jupe["id"], [{"options": BEIGE_M, "stock": 0}])  # sold out
+    await put_grid(api, headers, jupe["id"], [{"options": BEIGE_M, "stock": 0}])
     huile = await ready_product(api, headers, category="food_craft", name="Huile d'olive", seed=3)
     await draft(api, headers, "sport", name="Ballon")
     r = await api.get(PRODUCTS, headers=headers)
@@ -879,12 +839,10 @@ async def test_the_list_pages_filters_and_counts(api, store):
         huile["name"]
     ]
     sold = (await names("status=sold_out")).json()["items"]
-    assert [i["name"] for i in sold] == ["Jupe plissée"]  # the count of the tab, as a filter
+    assert [i["name"] for i in sold] == ["Jupe plissée"]
     assert [i["name"] for i in (await names("q=plis")).json()["items"]] == ["Jupe plissée"]
-    assert [i["name"] for i in (await names("q=kattan")).json()["items"]] == [
-        "Robe lin"
-    ]  # a hashtag
-    assert (await names("q=%25")).json()["items"] == []  # a % is not a wildcard
+    assert [i["name"] for i in (await names("q=kattan")).json()["items"]] == ["Robe lin"]
+    assert (await names("q=%25")).json()["items"] == []
     r = await names("status=nope")
     assert r.status_code == 422 and err(r)["code"] == "status_invalid"
     assert (await names("limit=0")).status_code == 422
@@ -915,7 +873,6 @@ async def test_events_are_listed_newest_first_and_page(api, store, session):
     assert [e["kind"] for e in second["items"]] == ["paused", "published", "added"]
     assert second["next_cursor"] is None
     assert all({"id", "kind", "data", "created_at"} <= set(e) for e in first["items"])
-    # the product shows only the latest ten
     for _ in range(4):
         await api.post(f"{PRODUCTS}/{p['id']}/pause", headers=headers)
         await api.post(f"{PRODUCTS}/{p['id']}/resume", headers=headers)
@@ -924,20 +881,16 @@ async def test_events_are_listed_newest_first_and_page(api, store, session):
     assert (await api.get(f"{url}?limit=500", headers=headers)).status_code == 422
 
 
-# ---------- the set-up step ----------
-
-
 async def test_the_first_product_step_follows_the_catalogue(api, signup, session):
     headers, *_ = await here_store(signup, session, verified=True, days_ago=30)
     assert steps_of(await my_store(api, headers))["first_product"] == (False, False)
-    p = await ready_product(api, headers)  # a draft is not a product yet
+    p = await ready_product(api, headers)
     assert steps_of(await my_store(api, headers))["first_product"] == (False, False)
     assert (await publish(api, headers, p["id"])).status_code == 200
     assert steps_of(await my_store(api, headers))["first_product"] == (True, False)
-    await api.delete(f"{PRODUCTS}/{p['id']}", headers=headers)  # removed: back to nothing
+    await api.delete(f"{PRODUCTS}/{p['id']}", headers=headers)
     assert steps_of(await my_store(api, headers))["first_product"] == (False, False)
 
-    # scheduled and in review count too; skipping stays possible
     q = await ready_product(api, headers, name="Jupe", seed=2)
     await publish(api, headers, q["id"], release_at=in_days(2))
     assert steps_of(await my_store(api, headers))["first_product"] == (True, False)
@@ -948,7 +901,7 @@ async def test_the_first_product_step_follows_the_catalogue(api, signup, session
     await api.delete(f"{PRODUCTS}/{s['id']}", headers=headers)
     r = await api.post(f"{API}/me/store/skip-first-product", headers=headers)
     assert steps_of(r.json())["first_product"] == (True, True)
-    await ready_product(api, headers, name="Chemise", seed=4)  # still only a draft: skipped
+    await ready_product(api, headers, name="Chemise", seed=4)
     assert steps_of(await my_store(api, headers))["first_product"] == (True, True)
 
 

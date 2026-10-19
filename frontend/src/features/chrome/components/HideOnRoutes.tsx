@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 
 import { usePathname } from "@/i18n/navigation";
 
-/** Renders its (server-rendered) children except on the given routes: the sign-in page has no footer. */
 export function HideOnRoutes({
   routes,
   children,

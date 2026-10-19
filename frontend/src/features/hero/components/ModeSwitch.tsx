@@ -14,7 +14,6 @@ export type ModeSwitchProps = Omit<
   "options" | "value" | "defaultValue" | "onValueChange"
 >;
 
-/** "Je suis acheteur / Je suis une boutique", bound to the shared scan mode. */
 export function ModeSwitch({ className, ...rest }: ModeSwitchProps) {
   const t = useTranslations("hero");
   const { mode, setMode } = useScanMode();

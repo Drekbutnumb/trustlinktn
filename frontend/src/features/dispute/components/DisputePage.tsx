@@ -23,7 +23,6 @@ import { OutsideReader, type OtherDispute } from "./Outside";
 import { ProofViewer } from "./ProofViewer";
 import { Thread, useOutcomeWords } from "./Thread";
 
-/** What the reader can do; a null action is not offered (module off, not allowed). */
 export interface DisputeActions {
   preview: (text: string) => Promise<PublicPreview>;
   publish: (kind: ComposerKind, text: string, files: File[], kept?: string[]) => Promise<void>;
@@ -31,37 +30,26 @@ export interface DisputeActions {
   propose: ((outcome: string) => Promise<void>) | null;
   answerProposal: ((accept: boolean) => Promise<void>) | null;
   appeal: (() => void) | null;
-  /** "Traduire" an entry: its text in the reader's language (null when the AI module is off). */
   translate: ((entry: Entry) => Promise<Translation | null>) | null;
   follow: (() => void) | null;
   save: (() => void) | null;
-  /** "Signaler une info personnelle visible": the ticket window on this public dispute. */
   reportPersonal?: (() => void) | null;
 }
 
 export interface DisputePageProps {
-  /** The thread as the reader sees it now (originals, or the public version). */
   view: ThreadView;
-  /** A party looks at the public (masked) version. */
   asPublic: boolean;
   onAsPublic: (asPublic: boolean) => void;
   actions: DisputeActions;
   shareUrl: string | null;
-  /**
-   * Where "Dans une communauté" goes (the community composer on this dispute, or signing in
-   * first); unset: the page builds it from the case number.
-   */
   communityHref?: string | null;
-  /** The link "Copier le lien" of the thread's menu copies (unset: the share link). */
   copyUrl?: string | null;
   followed: boolean;
   saved: boolean;
-  /** A reader who is not a party: the store's other public disputes and its public level. */
   outside: {
     others: OtherDispute[];
     level: string | null;
     reportHref: string | null;
-    /** The store's page here, when it has one. */
     storeHref?: string | null;
   } | null;
 }
@@ -72,7 +60,6 @@ const TONES = {
   warn: "var(--warn-text)",
 } as const;
 
-/** Unfold the thread and put the cursor in the composer (drawing `goReply`). */
 function focusComposer() {
   window.setTimeout(() => {
     const el = document.getElementById("reply");
@@ -83,11 +70,6 @@ function focusComposer() {
   }, 120);
 }
 
-/**
- * One dispute (docs/design/dispute-desktop.dc.html): the sticky band, the thread with the reader's
- * composer and the ending, the outside reader's cards, and the proof viewer. Data-free: the screen
- * (`DisputeScreen`) loads the thread and gives the actions.
- */
 export function DisputePage(props: DisputePageProps) {
   const { view, asPublic, actions } = props;
   const t = useTranslations("dispute");
@@ -247,7 +229,6 @@ export function DisputePage(props: DisputePageProps) {
   );
 }
 
-/** The folded card's next step: the plan with its words and clicks. */
 function nextStep(
   plan: NextPlan,
   ctx: {

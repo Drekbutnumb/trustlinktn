@@ -1,9 +1,3 @@
-"""The AI system: provider cache, internal model registry, predictions log, feedback,
-assistant messages, platform-watcher alerts, Derja glossary.
-
-AI output is data about evidence and content, never a verdict about people.
-"""
-
 import uuid
 from datetime import datetime
 from typing import Any
@@ -29,12 +23,9 @@ from app.models.base import CreatedAt, UUIDPk
 
 
 class AiCache(Base):
-    """External AI answers by input hash: the same question never costs twice, and a
-    rehearsed demo replays even when the free quota is gone."""
-
     __tablename__ = "ai_cache"
 
-    key: Mapped[str] = mapped_column(String(64), primary_key=True)  # sha256 hex
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
     task: Mapped[str] = mapped_column(String(32))
     provider: Mapped[str] = mapped_column(String(24))
     model: Mapped[str] = mapped_column(String(64))
@@ -48,27 +39,23 @@ class AiCache(Base):
 
 
 class AiModel(UUIDPk, CreatedAt, Base):
-    """Internal (local, trained on our data) model versions."""
-
     __tablename__ = "ai_models"
     __table_args__ = (
         UniqueConstraint("name", "version"),
         Index("uq_ai_models_active", "name", unique=True, postgresql_where=text("active")),
     )
 
-    name: Mapped[str] = mapped_column(String(48))  # claim_type, accusation, help_intent...
+    name: Mapped[str] = mapped_column(String(48))
     version: Mapped[int] = mapped_column(Integer)
     samples: Mapped[int] = mapped_column(Integer)
-    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB)  # accuracy, per class, ...
-    storage_key: Mapped[str] = mapped_column(String(256))  # the serialized model
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    storage_key: Mapped[str] = mapped_column(String(256))
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     trained_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     notes: Mapped[str | None] = mapped_column(Text)
 
 
 class AiPrediction(UUIDPk, CreatedAt, Base):
-    """Every AI output (append-only): what, which model/provider, confidence, why."""
-
     __tablename__ = "ai_predictions"
     __table_args__ = (
         CheckConstraint("source IN ('internal', 'external', 'rules')", name="source"),
@@ -78,7 +65,7 @@ class AiPrediction(UUIDPk, CreatedAt, Base):
 
     task: Mapped[str] = mapped_column(String(32))
     source: Mapped[str] = mapped_column(String(8))
-    model: Mapped[str] = mapped_column(String(64))  # "claim_type@v3" or "gemini/<model>"
+    model: Mapped[str] = mapped_column(String(64))
     target_type: Mapped[str | None] = mapped_column(String(24))
     target_id: Mapped[uuid.UUID | None] = mapped_column()
     output: Mapped[dict[str, Any]] = mapped_column(JSONB)
@@ -87,9 +74,6 @@ class AiPrediction(UUIDPk, CreatedAt, Base):
 
 
 class AiFeedback(UUIDPk, CreatedAt, Base):
-    """Signals the AI learns from: not interested, helpful / unhelpful answer, a
-    moderator's correction, a clicked suggestion..."""
-
     __tablename__ = "ai_feedback"
     __table_args__ = (Index("ix_ai_feedback_signal", "signal", "created_at"),)
 
@@ -111,13 +95,10 @@ class AssistantMessage(UUIDPk, CreatedAt, Base):
     conversation_id: Mapped[uuid.UUID] = mapped_column()
     role: Mapped[str] = mapped_column(String(16))
     content: Mapped[str] = mapped_column(Text)
-    # sources, suggested actions, which engine answered (internal / external / rules)
     meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class WatcherAlert(UUIDPk, CreatedAt, Base):
-    """Platform watcher findings for the admin (spikes, vote rings, stuck jobs...)."""
-
     __tablename__ = "watcher_alerts"
     __table_args__ = (
         CheckConstraint("severity IN ('info', 'attention')", name="severity"),
@@ -128,7 +109,6 @@ class WatcherAlert(UUIDPk, CreatedAt, Base):
     severity: Mapped[str] = mapped_column(String(16), server_default="info")
     subject_type: Mapped[str | None] = mapped_column(String(24))
     subject_id: Mapped[uuid.UUID | None] = mapped_column()
-    # Stable key so the same finding isn't raised twice while open.
     dedup_key: Mapped[str] = mapped_column(String(128), index=True)
     detail: Mapped[dict[str, Any]] = mapped_column(JSONB)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -136,14 +116,12 @@ class WatcherAlert(UUIDPk, CreatedAt, Base):
 
 
 class DerjaTerm(Base):
-    """Derja / Arabizi glossary; grows as moderators confirm words."""
-
     __tablename__ = "derja_terms"
 
-    term: Mapped[str] = mapped_column(String(64), primary_key=True)  # as written (lowercase)
-    normalized: Mapped[str] = mapped_column(String(64))  # canonical form / French gloss
+    term: Mapped[str] = mapped_column(String(64), primary_key=True)
+    normalized: Mapped[str] = mapped_column(String(64))
     meaning: Mapped[str | None] = mapped_column(Text)
-    category: Mapped[str | None] = mapped_column(String(32))  # payment, delivery, insult...
+    category: Mapped[str | None] = mapped_column(String(32))
     added_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(

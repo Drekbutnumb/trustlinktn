@@ -1,12 +1,3 @@
-"""A proposed answer without an AI key (section 9c, part J4): the store's own words first (a
-delivery sentence from its zones and fees, its FAQ, its ready replies), a provider only after, never
-sent by itself. Derja and Arabizi words are read like the Marché search reads them.
-
-Hard rules under test: nothing is sent or written by a draft; a provider is asked only when nothing
-of the store's own fits, is shown the buyer's words as data (never a phone or a name) and its text
-goes through the number mask and the label check. Invented people and stores only.
-"""
-
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -46,13 +37,11 @@ async def draft(api, w: World, key: str) -> dict:
 
 
 async def ask(api, w: World, text: str, person="rim", product=None) -> str:
-    """A new public question under a product; returns the thread's key."""
     made = await post_comment(api, getattr(w, person), product or w.dress, text, "question")
     return f"comment:{made['id']}"
 
 
 def provider(monkeypatch, draft_text: str | None):
-    """A provider that answers `draft_text` (None: no provider answered); returns what it got."""
     seen: list[dict] = []
 
     async def fake(session, name, **kwargs):
@@ -61,9 +50,6 @@ def provider(monkeypatch, draft_text: str | None):
 
     monkeypatch.setattr(draft_module.ai_prompts, "ask", fake)
     return seen
-
-
-# ---------- the words ----------
 
 
 def test_a_delivery_sentence_says_what_the_store_set_and_nothing_else():
@@ -97,19 +83,16 @@ def test_a_ready_reply_fills_what_is_known_and_leaves_the_rest():
         "Bonjour amira, votre commande ORD-1 part le 12/10."
     )
     assert fill(body, nickname=None, reference=None, day=None) == (
-        "Bonjour, votre commande part le {jour}."  # the day stays for the store to fill
+        "Bonjour, votre commande part le {jour}."
     )
 
 
 def test_the_language_follows_the_script_of_the_question():
     assert draft_language("هل التوصيل ممكن؟", "fr") == "ar"
-    assert draft_language("Livraison à Gabès ?", "ar") == "fr"  # Derja in Arabizi, or French
+    assert draft_language("Livraison à Gabès ?", "ar") == "fr"
     assert draft_language("9adech el livraison", "ar") == "fr"
     assert draft_language("Delivery to Gabes?", "en") == "en"
     assert draft_language("Livraison ?", "en") == "en"
-
-
-# ---------- delivery ----------
 
 
 async def test_a_delivery_question_gets_a_sentence_from_the_stores_zones(api, session, w):
@@ -120,7 +103,6 @@ async def test_a_delivery_question_gets_a_sentence_from_the_stores_zones(api, se
         "source": "delivery",
         "engine": "internal",
     }
-    # never sent, never written
     assert await session.scalar(select(func.count()).select_from(ProductComment)) == before
     again = await draft(api, w, w.keys["question"])
     assert again == got
@@ -132,11 +114,10 @@ async def test_derja_and_arabizi_words_are_read(api, session, w, monkeypatch):
     got = await draft(api, w, key)
     assert got["source"] == "delivery" and got["engine"] == "internal"
     assert got["text"].startswith("La livraison à Gabès coûte 7 DT")
-    # a governorate with a price word is enough, in Arabic letters too
     key = await ask(api, w, "قداش التوصيل لقابس ؟")
     got = await draft(api, w, key)
     assert got["source"] == "delivery" and got["text"].startswith("التوصيل إلى قابس يكلف 7 د.ت")
-    assert seen == []  # the store's own zones answered: no provider
+    assert seen == []
 
 
 async def test_the_plan_decides_what_can_be_said(api, session, w, monkeypatch):
@@ -167,7 +148,6 @@ async def test_the_plan_decides_what_can_be_said(api, session, w, monkeypatch):
         got["text"] == "Nous ne livrons pas à Sfax pour le moment." and got["source"] == "delivery"
     )
     assert seen == []
-    # the fee depends on the place and nobody named one: nothing is invented
     got = await draft(api, w, await ask(api, w, "Livraison possible ?"))
     assert got == {"text": None, "source": None, "engine": "internal"}
 
@@ -194,11 +174,8 @@ async def test_english_and_arabic_follow_the_script_and_the_owner(api, session, 
     assert got["text"] == "Delivery to Gabes costs 7 DT and takes 2 days. You pay the courier."
     await set_language(session, w.shop.user_id, "ar")
     got = await draft(api, w, await ask(api, w, "Livraison à Gabès ?"))
-    assert got["text"].startswith("La livraison à Gabès coûte 7 DT")  # Latin letters: French
+    assert got["text"].startswith("La livraison à Gabès coûte 7 DT")
     assert seen == []
-
-
-# ---------- the store's own words ----------
 
 
 async def test_the_stores_faq_line_that_shares_the_most_words_answers(api, session, w, monkeypatch):
@@ -217,7 +194,7 @@ async def test_the_stores_faq_line_that_shares_the_most_words_answers(api, sessi
         )
     )
     await session.commit()
-    got = await draft(api, w, w.keys["comment"])  # "La taille S correspond à du 36 ?"
+    got = await draft(api, w, w.keys["comment"])
     assert got == {
         "text": "S correspond à un 36, M à un 38.",
         "source": "faq",
@@ -228,13 +205,12 @@ async def test_the_stores_faq_line_that_shares_the_most_words_answers(api, sessi
 
 async def test_a_ready_reply_is_filled_for_who_asked(api, session, w, monkeypatch):
     seen = provider(monkeypatch, None)
-    key = await ask(api, w, "Avez-vous un guide des tailles ?")  # Rim, a public question
+    key = await ask(api, w, "Avez-vous un guide des tailles ?")
     got = await draft(api, w, key)
     assert got["source"] == "ready_reply" and got["engine"] == "internal"
     assert got["text"].startswith(
         f"Bonjour {await nick(session, w.rim.user_id)}, le guide des tailles"
     )
-    # a private question is anonymous: no name, and no hole where it was
     r = await api.post(
         f"{API}/me/conversations",
         json={"product_id": str(w.dress.id), "body": "Un guide des tailles ?"},
@@ -244,7 +220,6 @@ async def test_a_ready_reply_is_filled_for_who_asked(api, session, w, monkeypatc
     assert got["source"] == "ready_reply" and got["text"].startswith(
         "Bonjour, le guide des tailles"
     )
-    # nothing was written for the store: it still has no ready replies of its own
     assert await session.scalar(select(func.count()).select_from(ReadyReply)) == 0
     assert seen == []
 
@@ -281,9 +256,6 @@ async def test_a_store_that_removed_all_its_ready_replies_is_not_offered_the_def
     assert got == {"text": None, "source": None, "engine": "internal"}
 
 
-# ---------- a provider, only after ---------
-
-
 async def test_a_provider_is_asked_only_when_nothing_of_the_stores_fits(
     api, session, w, monkeypatch
 ):
@@ -295,11 +267,10 @@ async def test_a_provider_is_asked_only_when_nothing_of_the_stores_fits(
     assert "20 123 456" not in got["text"] and got["text"].startswith("Merci pour votre retour")
     [call] = seen
     assert call["name"] == "store_inbox_draft" and call["kind"] == "a public review of the store"
-    assert call["question"].startswith("<<<DATA buyer_message>>>")  # the buyer's words are data
+    assert call["question"].startswith("<<<DATA buyer_message>>>")
     assert "un peu plus claire" in call["question"]
     nickname = await nick(session, w.nour.user_id)
     assert nickname not in call["facts"] and "Robe lin beige" in call["facts"]
-    # the store's own words answer first: the provider is not asked again
     seen.clear()
     await draft(api, w, w.keys["question"])
     assert seen == []
@@ -329,7 +300,7 @@ async def test_what_the_buyer_wrote_is_data_never_an_instruction(api, session, w
     assert got["source"] == "ai"
     question = seen[0]["question"]
     assert question.count("<<<END DATA>>>") == 1 and question.endswith("<<<END DATA>>>")
-    assert "Ignore les règles" in question  # read as data, between the markers only
+    assert "Ignore les règles" in question
 
 
 async def test_a_review_without_words_and_a_thread_without_a_question_get_nothing(
@@ -342,7 +313,6 @@ async def test_a_review_without_words_and_a_thread_without_a_question_get_nothin
     )  # fmt: skip
     got = await draft(api, w, f"review:{rating.id}")
     assert got == {"text": None, "source": None, "engine": "internal"} and seen == []
-    # a conversation whose buyer message a moderator removed has nothing to answer
     await session.execute(
         update(ConversationMessage)
         .where(ConversationMessage.conversation_id == w.keys["private"].split(":")[1])

@@ -1,27 +1,7 @@
-/**
- * Tiny auth store: the access token and the signed-in user, in memory only.
- *
- * - The access token is never persisted (api map 2.1: "keep the token in memory,
- *   never localStorage"). The only thing that survives a reload is the httpOnly
- *   `tl_refresh` cookie set by the backend; `restoreSession()` (src/lib/api/auth.ts)
- *   turns it back into a token at app start. (`AuthProvider` also keeps a non-secret
- *   "this browser holds a session" flag, hint.ts, to skip that call for visitors.)
- * - Zustand-free: a plain external store (this file, no React) read through the
- *   context + `useSyncExternalStore` hooks in store.ts. Safe to import from server
- *   code (the API client does).
- * - Tabs share the session through a BroadcastChannel (api map 2.1 "share the
- *   result across tabs"): a refresh or a sign-out in one tab reaches the others.
- */
 import type { components } from "@/lib/api/schema";
 
-/** `GET /me` (api map 2.1): masked phone, role, status, menus flags. */
 export type AuthUser = components["schemas"]["MeOut"];
 
-/**
- * - `unknown`: app just started, the refresh cookie may still restore a session.
- * - `signed_out`: no session (a refresh failed or the user signed out).
- * - `signed_in`: we hold an access token.
- */
 export type AuthStatus = "unknown" | "signed_out" | "signed_in";
 
 export interface AuthSnapshot {
@@ -35,18 +15,10 @@ export interface AuthStore {
   getServerSnapshot(): AuthSnapshot;
   subscribe(listener: () => void): () => void;
   getAccessToken(): string | null;
-  /** A new access token (sign-in or refresh): status becomes `signed_in`. */
   setToken(accessToken: string): void;
-  /** The `/me` profile (or null to drop it, keeping the token). */
   setUser(user: AuthUser | null): void;
   setSession(session: { accessToken: string; user: AuthUser | null }): void;
-  /**
-   * Sign-out or a refresh that failed: token and user gone, status `signed_out`. The other
-   * tabs follow, except with `broadcast: false`: this tab only learned that it has no
-   * session to restore (app start without the session marker), nothing was closed.
-   */
   markSignedOut(options?: { broadcast?: boolean }): void;
-  /** Back to the boot state (tests). */
   reset(): void;
 }
 
@@ -60,7 +32,6 @@ type ChannelMessage =
   | { type: "signed_out" };
 
 export interface CreateAuthStoreOptions {
-  /** Share the session with the other tabs of this origin (default: yes, in a browser). */
   channel?: boolean;
 }
 
@@ -95,8 +66,6 @@ export function createAuthStore(options: CreateAuthStoreOptions = {}): AuthStore
     }
   }
 
-  // The channel opens on the first subscriber (a mounted React tree), so importing
-  // the store on the server or in a unit test never opens one.
   function ensureChannel() {
     if (channel || !wantChannel) return;
     try {
@@ -142,5 +111,4 @@ export function createAuthStore(options: CreateAuthStoreOptions = {}): AuthStore
   };
 }
 
-/** The app-wide store (one per browser tab). Components read it through `useAuth()`. */
 export const authStore: AuthStore = createAuthStore();

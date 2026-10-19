@@ -1,8 +1,3 @@
-/**
- * The notes of the calculation (AiPart): the fast-track's reasons (`reason_codes`, backend
- * fasttrack.py REASON_CODES) and the router's reason (router.py REASONS) in words, in fr, ar and
- * en; a reason stored before the codes keeps the API's text.
- */
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
@@ -38,7 +33,6 @@ const words = {
   type: (code: string) => `t(${code})`,
 };
 
-/** Values like the backend's, for every reason code. */
 const SAMPLES: Record<(typeof FT_REASON_CODES)[number], Record<string, unknown>> = {
   fast_track_off: {},
   more_evidence_requested: {},

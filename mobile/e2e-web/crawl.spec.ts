@@ -1,7 +1,3 @@
-/**
- * Every screen of the app, as each kind of user, in the browser build: no crash, no console error,
- * no failed API call (5xx). The cheap net for what a demo would show.
- */
 import { API, signInAs } from "./helpers";
 import { expect, test, type ConsoleMessage, type Page } from "./pw";
 
@@ -110,7 +106,7 @@ async function visit(page: Page, path: string): Promise<string[]> {
 
 for (const v of ["guest", "buyer", "store"] as Visitor[]) {
   test(`every screen opens cleanly for a ${v}`, async ({ page, request }) => {
-    test.setTimeout(20 * 60_000); // the dev server builds each screen on its first visit
+    test.setTimeout(20 * 60_000);
     if (v !== "guest") await signInAs(page, PERSONA[v]);
     const found: string[] = [];
     for (const path of screensFor(v, await ids(request))) {

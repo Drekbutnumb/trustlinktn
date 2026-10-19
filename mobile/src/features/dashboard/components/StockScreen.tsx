@@ -14,12 +14,6 @@ import { cellLabel, digits, productEditorHref, receptionCells } from "../logic";
 import { getReleases, getStock, receiveStock, type StockBoard } from "../web/api";
 import { LoadBlock } from "./parts";
 
-/**
- * "Ma boutique › Produits › Stock" (drawing dashboard-desktop, products / stock; the website's
- * StockScreen): each product's cells with their stock, the last 14 days' sales, the days left and
- * the waiting list; a reception adds several quantities at once (the waiting list is told). On the
- * phone each cell is a row with its numbers under it and the quantity received at its end.
- */
 export function StockScreen() {
   const [round, setRound] = useState(0);
   return (
@@ -175,7 +169,6 @@ function Fact({ k, v, warn = false }: { k: string; v: string; warn?: boolean }) 
   );
 }
 
-/** "Ma boutique › Produits › Sorties": scheduled products, and how the last ones started. */
 export function ReleasesScreen() {
   const [round, setRound] = useState(0);
   return (

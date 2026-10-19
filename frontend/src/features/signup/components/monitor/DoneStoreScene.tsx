@@ -11,16 +11,9 @@ import { SceneTitle, titleTags } from "./SceneTitle";
 import type { StoreVerification } from "../../types";
 
 export interface DoneStoreSceneProps {
-  /**
-   * A store with a page: its handle, without the @ (from the ownership challenge or the typed
-   * link). A store born here (`native`): its name.
-   */
   handle: string;
-  /** A store born here: no bio, no robot reading a page: the e-mail is its verification. */
   native?: boolean;
-  /** The detected link platform (`instagram`, `tiktokShare`...). */
   platform: string | null;
-  /** The TL-XXXXXX code to put in the bio (null when the challenge could not start). */
   code: string | null;
   verification: StoreVerification["status"];
 }
@@ -31,12 +24,6 @@ function statusColor(status: StoreVerification["status"]): string {
   return "text-amber";
 }
 
-/**
- * The end, store side: the public page as the robot reads it. The bio chip waits for the code,
- * a red beam sweeps while the check runs, green + "Propriétaire vérifié" once the code is found.
- * A store born here shows its page on TrustLinkTN instead: no bio line, the e-mail check is the
- * status, and the tag once verified is "Vérifiée sur TrustLinkTN".
- */
 export function DoneStoreScene({
   handle,
   native = false,

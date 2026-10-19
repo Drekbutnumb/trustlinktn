@@ -11,14 +11,7 @@ import { ApiError, useMe } from "@/lib/api";
 
 import { getBriefing, getMyWork, getOpenAlerts, getStats } from "../api";
 import { PARTS, type PartId, parsePart, REFRESH_MS, totalWaiting } from "../data";
-import {
-  readySummaries,
-  useNow,
-  useQueues,
-  useResource,
-  useShortcuts,
-  type Slot,
-} from "../hooks";
+import { readySummaries, useNow, useQueues, useResource, useShortcuts, type Slot } from "../hooks";
 import { Hero } from "./Hero";
 import { MinePart, MyWorkCard } from "./MyWork";
 import { NumbersPart } from "./NumbersPart";
@@ -27,16 +20,8 @@ import { Since, useHelpKeys } from "./Shortcuts";
 import { SystemCard } from "./SystemCard";
 import { WatchCard } from "./WatchCard";
 
-/** How many open alerts the side card reads (the tile counts them all). */
 const ALERTS_SHOWN = 20;
 
-/**
- * The moderator's home (`/moderation`): what waits in every queue with its oldest item and age,
- * what I hold ("Mon travail"), the platform's numbers and days, the watcher's briefing and alerts,
- * the background work that fails. Parts in `?part=` (Aujourd'hui, Mon travail, Chiffres); it
- * reloads itself every minute while visible, and on R.
- */
-/** What a moderator's page shows for the administrators' numbers, without asking the API. */
 const ADMIN_ONLY = {
   state: "error",
   error: new ApiError({ status: 403, code: "forbidden", message: "administrators only" }),
@@ -68,7 +53,6 @@ export function OverviewScreen() {
   const now = useNow(30_000);
   const slots = useQueues(round, staff);
   const mine = useResource(getMyWork, true, round, staff);
-  // the platform's numbers are an administrator's: a moderator never asks (it would be a 403)
   const admin = me?.role === "admin";
   const asked = useResource(getStats, true, round, staff && admin);
   const stats: Slot<Awaited<ReturnType<typeof getStats>>> = staff && !admin ? ADMIN_ONLY : asked;
@@ -106,7 +90,6 @@ export function OverviewScreen() {
   const mineHref = `${pathname}?part=mine`;
   const helpKeys = useHelpKeys(part);
   const sys = stats.state === "ready" ? stats.data.queues : null;
-  // the tabs' numbers, as this page already read them (the same meaning as each section's)
   const tabCounts = {
     claims: ready.claims_submitted?.count,
     tickets: ready.tickets?.count,

@@ -12,10 +12,8 @@ import { cn } from "@/lib/utils";
 import type { CheckNumbers, Flag, Revocation } from "../api";
 import { ERROR_CODES, known, ratioOf, STATUS_DOT } from "../data";
 
-/** A status as a neutral outline with its text and a 6 px dot (as on the other staff pages). */
 const OUTLINE_CHIP = "border-line-hi bg-transparent text-text";
 
-/** An API error in words: the app's `errors.codes`, then this page's own, else a general line. */
 export function useErrorText() {
   const t = useTranslations("modBuyerReports");
   const codes = useTranslations("errors.codes");
@@ -52,14 +50,12 @@ export function FlagStatusChip({ status }: { status: Flag["status"] }) {
   );
 }
 
-/** The checks of an account against its orders over the window, as tiles. */
 export function NumbersStrip({
   n,
   over,
   testId,
 }: {
   n: CheckNumbers;
-  /** The scan's rule holds (the ratio tile turns red). */
   over?: boolean;
   testId?: string;
 }) {
@@ -95,7 +91,6 @@ export function NumbersStrip({
   );
 }
 
-/** Who checked: the account (its staff page) and the store it ran then (its public page). */
 export function WhoChecked({ account, store }: { account: Flag["account"]; store: Flag["store"] }) {
   const t = useTranslations("modBuyerReports");
   return (
@@ -141,7 +136,6 @@ export function WhoChecked({ account, store }: { account: Flag["account"]; store
   );
 }
 
-/** The account's buyer reports are revoked now: since when, until when, why. */
 export function RevocationLine({ r }: { r: Revocation }) {
   const t = useTranslations("modBuyerReports.revocation");
   return (

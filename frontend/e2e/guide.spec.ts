@@ -1,11 +1,3 @@
-/**
- * The guide "Premiers pas" (docs/contracts/guide.md section 2) against the real backend. Every
- * scenario sets the account's guide itself (`PUT /me/guide` through `setGuide()`), never relying on
- * the seed: the welcome from the account menu, the steps across pages with their part lit, the
- * quit question, "Ne plus afficher", "Reprendre", the replay from Paramètres › Aide, a store's
- * chapters from "Ma boutique", Arabic, the light theme and the phone's docked popover.
- * Words are the app's messages (French unless said).
- */
 import type { Locator, Page } from "@playwright/test";
 
 import {
@@ -25,10 +17,6 @@ test.beforeEach(({ backend }) => {
 
 const isWide = (page: Page) => (page.viewportSize()?.width ?? 1440) > 900;
 
-/**
- * One persona per scenario and project: the guide's state is the account's, so two scenarios
- * running at once on one account would see each other's moves.
- */
 const WHO = {
   menu: "buyer_amira",
   dismiss: "buyer_youssef",
@@ -39,7 +27,6 @@ const WHO = {
   phone: "buyer_problem",
 } as const;
 
-/** The persona's guide from the start, closed: nothing opens by itself. */
 async function freshGuide(page: Page, persona: string): Promise<string> {
   const token = await signInAs(page, persona, { guide: "keep" });
   await setGuide(page, token, { action: "restart" });
@@ -47,7 +34,6 @@ async function freshGuide(page: Page, persona: string): Promise<string> {
   return token;
 }
 
-/** The popover once its step has found its part, the page and the popover at rest. */
 async function stepShown(page: Page, title: string | RegExp): Promise<Locator> {
   const pop = page.getByTestId("guide-popover");
   const tour = page.getByTestId("guide-tour");
@@ -57,7 +43,6 @@ async function stepShown(page: Page, title: string | RegExp): Promise<Locator> {
   return pop;
 }
 
-/** The cut-out sits on the lit part (the ring is the part's box plus its room, 8 px). */
 async function expectLit(page: Page, anchor: string): Promise<void> {
   const part = page.locator(`[data-guide="${anchor}"]`).first();
   await expect(part).toBeVisible();
@@ -67,7 +52,6 @@ async function expectLit(page: Page, anchor: string): Promise<void> {
         const a = await part.boundingBox();
         const r = await page.getByTestId("guide-ring").boundingBox();
         if (!a || !r) return Number.POSITIVE_INFINITY;
-        // a part taller than the room is cut where the popover starts: compare its top and sides
         return Math.max(
           Math.abs(a.x - 8 - r.x),
           Math.abs(a.y - 8 - r.y),
@@ -77,7 +61,6 @@ async function expectLit(page: Page, anchor: string): Promise<void> {
       { timeout: 10_000 },
     )
     .toBeLessThan(2.5);
-  // the popover never covers the part's visible box
   const pop = await page.getByTestId("guide-popover").boundingBox();
   const ring = await page.getByTestId("guide-ring").boundingBox();
   const view = page.viewportSize()!;
@@ -113,7 +96,6 @@ test("the account menu opens the welcome; the steps go across pages, lit; 'Repre
   await expect(welcome.getByTestId("guide-step-list").getByRole("listitem")).toHaveCount(6);
   await welcome.getByTestId("guide-start").click();
 
-  // 1 / 6 on Vérifier: the check box is lit
   await expect(page).toHaveURL(/\/check$/);
   const pop = await stepShown(page, "Vérifier avant de payer");
   await expect(pop).toContainText("L'essentiel · 1 / 6");
@@ -121,24 +103,20 @@ test("the account menu opens the welcome; the steps go across pages, lit; 'Repre
   await expectLit(page, "check-box");
   await expectNoLabels(page);
 
-  // 2 / 6: another page, the public feed
   await pop.getByTestId("guide-next").click();
   await expect(page).toHaveURL(/\/home$/);
   await stepShown(page, "Les litiges publics");
   await expectLit(page, "feed");
 
-  // the keys move it too
   await page.keyboard.press("ArrowRight");
   await stepShown(page, "Trois états, une seule vérification");
   await page.getByTestId("guide-back").click();
   await stepShown(page, "Les litiges publics");
   expect((await getGuide(page, token)).step).toBe("feed");
 
-  // the page under it holds no clicks while the guide is on screen
   await page.mouse.click(10, 10);
   await expect(page.getByTestId("guide-tour")).toBeVisible();
 
-  // Quitter: the question, then "Reprendre plus tard"
   await page.getByTestId("guide-quit").click();
   await expect(page.getByTestId("guide-quit-question")).toContainText("Quitter le guide ?");
   await page.getByTestId("guide-quit-later").click();
@@ -165,14 +143,11 @@ test("'Ne plus afficher' closes it for good; a guide under way offers 'Reprendre
     await expect(page.getByTestId(id)).toHaveCount(0);
   }
 
-  // restarted in this sign-in: nothing opens by itself (a guide left under way never comes back at
-  // every page load) ...
   await setGuide(page, token, { action: "restart" });
   await page.reload();
   await expect(page.getByTestId("feed-card").first()).toBeVisible();
   await page.waitForTimeout(1500);
   await expect(page.getByTestId("guide-resume")).toHaveCount(0);
-  // ... the next sign-in offers to resume
   await signInAs(page, WHO.dismiss, { guide: "keep" });
   await page.reload();
   const resume = page.getByTestId("guide-resume");
@@ -181,7 +156,6 @@ test("'Ne plus afficher' closes it for good; a guide under way offers 'Reprendre
   await resume.getByTestId("guide-resume-go").click();
   await expect(page).toHaveURL(/\/check$/);
   await stepShown(page, "Vérifier avant de payer");
-  // Escape asks, "Ne plus afficher" ends it
   await page.keyboard.press("Escape");
   await page.getByTestId("guide-quit-dismiss").click();
   await expect(page.getByTestId("guide-tour")).toHaveCount(0);
@@ -223,7 +197,6 @@ test("a store's guide: its essentials from 'Visite guidée', then its chapter 'M
   await page.getByTestId("guide-quit").click();
   await page.getByTestId("guide-quit-dismiss").click();
 
-  // the essentials done: "Visite guidée" is the chapter "Ma boutique"
   await setGuide(page, token, { action: "chapter_done", chapter: "essentials" });
   await page.reload();
   await page.getByTestId("dashboard-tour-open").click();
@@ -231,7 +204,6 @@ test("a store's guide: its essentials from 'Visite guidée', then its chapter 'M
   const pop = await stepShown(page, "Réputation");
   await expect(pop).toContainText("Ma boutique · 1 / 4");
   await expectNoLabels(page);
-  // its last step ends on "Pour aller plus loin", above the claim window
   for (let i = 0; i < 3; i += 1) await page.getByTestId("guide-next").click();
   await stepShown(page, "Signaler un acheteur");
   await page.getByTestId("guide-next").click();
@@ -255,7 +227,6 @@ test("in Arabic the guide reads right to left and the arrows follow", async ({ p
   await expect(page).toHaveURL(/\/ar\/check$/);
   await stepShown(page, "تحقّق قبل أن تدفع");
   await expectLit(page, "check-box");
-  // the popover sits beside the part on the reading side, and "next" is the left arrow
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/\/ar\/home$/);
   await stepShown(page, "النزاعات العلنية");
@@ -269,12 +240,11 @@ test("the light theme dims the page with its own token", async ({ page, request 
   await page.addInitScript(() => window.localStorage.setItem("tl-theme", "light"));
   const token = await freshGuide(page, WHO.light);
   await setGuide(page, token, { action: "restart" });
-  await signInAs(page, WHO.light, { guide: "keep" }); // "Reprendre" comes at the next sign-in
+  await signInAs(page, WHO.light, { guide: "keep" });
   await page.goto("/home");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByTestId("guide-resume").getByTestId("guide-resume-go").click();
   await stepShown(page, "Vérifier avant de payer");
-  // the dimmed layer is painted with the light value of --guide-dim (tokens.css)
   const fill = await page
     .getByTestId("guide-tour")
     .locator("svg > rect")

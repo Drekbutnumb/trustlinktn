@@ -1,13 +1,3 @@
-/**
- * "Modération › Identités" and "Modération › Rapports acheteurs", against the real backend and the
- * demo seed (app/demo/moderation.py: three links read in Ines's Bijoux Lina chat wait next to the
- * photo matches; Vitrine Express, sami.v, is flagged for 28 buyer checks without an order). Other
- * specs share the database: every test reads what the page lists instead of expecting one exact
- * item, and the seeded suggestions and flags only open their dialogs, which are cancelled. The
- * only real decisions are taken on what the test makes itself: a link from a seeded store to a
- * new invented number (then removed again), and the trace of a buyer report the test's own check
- * shows. Words are the app's French messages.
- */
 import type { APIRequestContext } from "@playwright/test";
 
 import {
@@ -29,7 +19,6 @@ test.beforeEach(({ backend }, testInfo) => {
   requireBackend(backend);
 });
 
-/** A bearer for a persona, through the dev tools. */
 async function bearer(request: APIRequestContext, key: string): Promise<Record<string, string>> {
   const login = await request.post(`${API_ORIGIN}/api/v1/dev/login-as`, { data: { key } });
   expect(login.status(), await login.text()).toBe(200);
@@ -37,7 +26,6 @@ async function bearer(request: APIRequestContext, key: string): Promise<Record<s
   return { Authorization: `Bearer ${access_token}` };
 }
 
-/** A new invented number for this run (never a persona's). */
 function inventedNumber(): string {
   const tail = String(Date.now() % 1_000_000).padStart(6, "0");
   return `+216 28 ${tail.slice(0, 3)} ${tail.slice(3)}`;
@@ -55,7 +43,6 @@ test.describe("Identités", () => {
     await expect(page.getByTestId("mod-sub-suggestions")).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("queue-row").first()).toBeVisible();
 
-    // The reason chips: the links read in a claimant's evidence are one of them.
     await page.getByTestId("filter-found_in_evidence").click();
     const kase = page.getByTestId("suggestion-case");
     await expect(kase).toBeVisible();
@@ -64,7 +51,6 @@ test.describe("Identités", () => {
     await expect(kase.getByTestId("suggestion-claim")).toContainText("Ouvrir la réclamation");
     await expect(page.getByTestId("shortcuts")).toContainText("confirmer");
 
-    // Confirm (key C): nothing written, too short, then a ready reason; cancelled.
     await page.keyboard.press("c");
     const dialog = page.getByTestId("identity-dialog");
     await expect(dialog).toBeVisible();
@@ -126,7 +112,6 @@ test.describe("Identités", () => {
     const digits = number.replace(/\D/g, "");
     await expect(view.getByTestId("members")).toContainText(digits);
 
-    // Remove that link again (the newest live link is the one just made).
     const row = view
       .getByTestId("live-links")
       .getByTestId("edge-row")
@@ -181,7 +166,6 @@ test.describe("Rapports acheteurs", () => {
 
   test("a buyer report's code traces back to the store that read it", async ({ page, request }) => {
     await requireDevTools(request);
-    // The test's own check: a verified store reads a buyer's report (its code is logged).
     const store = await bearer(request, demo.personas.verifiedStoreOwner);
     const check = await request.post(`${API_ORIGIN}/api/v1/lookup/phone`, {
       headers: store,

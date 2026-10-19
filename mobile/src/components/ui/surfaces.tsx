@@ -1,8 +1,3 @@
-/**
- * Surfaces of the website's kit, on the phone: Card (panel, line border, top highlight), Chip,
- * OutlineChip, Badge, Divider, Avatar, Skeleton, EmptyState, ListRow. A pressable Card, Chip or
- * ListRow shrinks a little under the finger with a light tick (see `press.tsx`).
- */
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, View, type PressableProps, type ViewProps, type ViewStyle } from "react-native";
 
@@ -14,13 +9,9 @@ import { ROW_PRESS_SCALE, ScalePressable } from "./press";
 import { SurfaceProvider } from "./surface";
 import { Text } from "./Text";
 
-/* ---------------------------------------------------------------- Card */
-
 export interface CardProps extends ViewProps {
   padded?: boolean;
-  /** A left accent bar in a colour token (an urgent card: `red`). */
   accent?: keyof ThemeColors;
-  /** Pressable card (a list item that opens something). */
   onPress?: PressableProps["onPress"];
 }
 
@@ -78,9 +69,6 @@ export function Card({ padded = true, accent, onPress, style, children, ...rest 
   );
 }
 
-/* ---------------------------------------------------------------- Chip */
-
-/** The website's chip variants (frontend/src/components/ui/chip.tsx). */
 export type ChipVariant = "neutral" | "strong" | "red" | "accent" | "green" | "warn" | "faint";
 
 export function Chip({
@@ -96,7 +84,6 @@ export function Chip({
   variant?: ChipVariant;
   icon?: IconName;
   size?: "sm" | "md";
-  /** A chip that does something when tapped: it shrinks under the finger with a light tick. */
   onPress?: () => void;
   accessibilityLabel?: string;
   testID?: string;
@@ -134,7 +121,6 @@ export function Chip({
     </>
   );
   if (onPress) {
-    // drawn 22-26 px high: the finger gets 44
     const slop = Math.max(0, Math.ceil((44 - (size === "sm" ? 18 : 24)) / 2));
     return (
       <ScalePressable
@@ -159,8 +145,6 @@ export function Chip({
   );
 }
 
-/* ---------------------------------------------------------------- OutlineChip */
-
 const OUTLINE_SIZES = {
   sm: { h: 22, pad: 7, font: 11, icon: 11, dot: 6 },
   md: { h: 24, pad: 8, font: 11.5, icon: 12, dot: 6 },
@@ -169,26 +153,18 @@ const OUTLINE_SIZES = {
 
 export interface OutlineChipProps {
   label: string;
-  /** The words' (and icon's) colour token. */
   tone?: keyof ThemeColors;
-  /** The border's colour token. */
   border?: keyof ThemeColors;
   icon?: IconName;
-  /** A dot before the words: in the words' colour (`true`) or in its own. */
   dot?: boolean | keyof ThemeColors;
   mono?: boolean;
-  /** Small mono capitals. */
   caps?: boolean;
-  /** A dashed border (something not settled yet). */
   dashed?: boolean;
-  /** Fully round ends instead of the small radius. */
   round?: boolean;
-  /** sm 22 px, md 24 px (the default), lg 26 px. */
   size?: keyof typeof OUTLINE_SIZES;
   testID?: string;
 }
 
-/** The website's quiet outlined chip (`.chip`, `.hm-chip`): a status, a type, a fact in a word. */
 export function OutlineChip({
   label,
   tone = "muted",
@@ -247,9 +223,6 @@ export function OutlineChip({
   );
 }
 
-/* ---------------------------------------------------------------- Badge */
-
-/** A count on a tab or a row: red when it asks for action now. */
 export function Badge({ count, hot = false }: { count: number; hot?: boolean }) {
   const t = useTheme();
   if (!count) return null;
@@ -272,19 +245,11 @@ export function Badge({ count, hot = false }: { count: number; hot?: boolean }) 
   );
 }
 
-/* ---------------------------------------------------------------- Divider */
-
 export function Divider({ inset = 0 }: { inset?: number }) {
   const t = useTheme();
   return <View style={{ height: 1, backgroundColor: t.colors.line2, marginStart: inset }} />;
 }
 
-/* ---------------------------------------------------------------- Avatar */
-
-/**
- * A person's or a store's initial on the avatar's dark ground: dark in both themes, as the
- * website's `--avatar-bg` (its light initial would vanish on a light panel).
- */
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const t = useTheme();
   const letter = (name.replace(/^@/, "").trim()[0] ?? "?").toUpperCase();
@@ -308,9 +273,6 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   );
 }
 
-/* ---------------------------------------------------------------- Skeleton */
-
-/** A placeholder while loading; it pulses unless the reader asked for less motion. */
 export function Skeleton({
   height = 16,
   width = "100%",
@@ -349,8 +311,6 @@ export function Skeleton({
     />
   );
 }
-
-/* ---------------------------------------------------------------- EmptyState */
 
 export function EmptyState({
   icon = "info",
@@ -392,23 +352,16 @@ export function EmptyState({
   );
 }
 
-/* ---------------------------------------------------------------- ListRow */
-
 export interface ListRowProps {
   title: string;
   subtitle?: string;
   icon?: IconName;
-  /** Something on the end side (a chip, a badge, a time). */
   end?: ReactNode;
   onPress?: () => void;
   chevron?: boolean;
   testID?: string;
 }
 
-/**
- * A tappable row of a list (an account menu item, a dispute, an order): it shrinks a little under
- * the finger with a light tick.
- */
 export function ListRow({
   title,
   subtitle,

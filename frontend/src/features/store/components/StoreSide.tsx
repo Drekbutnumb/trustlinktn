@@ -21,11 +21,6 @@ const num = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Any[]) : []);
 const GOV_KEY = "tl_market_gov";
 
-/**
- * The side cards (drawing store-desktop): "Vous et cette boutique" (your own orders and disputes
- * with it: you only), the delivery to your governorate, the shop with its hours and Maps, what
- * people ask most, returns, the store's hashtags.
- */
 export function StoreSide({ page, onInfos }: { page: StorePage; onInfos: () => void }) {
   const t = useTranslations("store.side");
   const locale = useLocale();
@@ -35,7 +30,6 @@ export function StoreSide({ page, onInfos }: { page: StorePage; onInfos: () => v
   const you = obj(obj(p.viewer).you_and_store);
   const delivery = obj(p.delivery);
   const zones = list(delivery.governorates);
-  // the governorates' names (the page gives the zones by code)
   const [govNames, setGovNames] = useState<Record<string, unknown>>({});
   useEffect(() => {
     const c = new AbortController();
@@ -128,9 +122,7 @@ export function StoreSide({ page, onInfos }: { page: StorePage; onInfos: () => v
                   setGov(e.target.value);
                   try {
                     window.localStorage.setItem(GOV_KEY, e.target.value);
-                  } catch {
-                    // per-device convenience only
-                  }
+                  } catch {}
                 }}
                 className="h-9 w-full rounded-md border border-line bg-input px-2 text-[13.5px] font-bold text-text"
               >
@@ -160,7 +152,6 @@ export function StoreSide({ page, onInfos }: { page: StorePage; onInfos: () => v
       ) : null}
 
       {str(p.business_phone) ? (
-        // shown only when the store chose "sans clic" (ACC-8): its business number, never a person's
         <Card k={t("number.k")}>
           <a
             href={`tel:${str(p.business_phone).replace(/\s+/g, "")}`}

@@ -1,8 +1,3 @@
-/**
- * Mes litiges and the claim window (docs/design/disputes-desktop.dc.html, claim-desktop.dc.html, build
- * map section 5), against the real backend and the demo seed. A claim needs a photo; it lands on its
- * dispute page. Words are the app's French messages.
- */
 import { demo, expect, requireBackend, requireDevTools, signInAs, test } from "./fixtures";
 
 const PNG_1X1 = Buffer.from(
@@ -10,7 +5,6 @@ const PNG_1X1 = Buffer.from(
   "base64",
 );
 
-/** A past day that changes with each run: one open claim per incident (same store, same day). */
 function incidentDay(): string {
   const d = new Date(Date.now() - (30 + Math.floor(Math.random() * 300)) * 86_400_000);
   return d.toISOString().slice(0, 10);
@@ -41,13 +35,11 @@ test("a claim needs a photo, then lands on its dispute page", async ({ page, req
   const win = page.getByTestId("claim-window");
   await expect(win).toBeVisible();
 
-  // 1 · who: a store, by its link (Enter confirms)
   const link = win.getByRole("textbox", { name: /Lien de la boutique/ });
   await link.fill(`https://www.${demo.stores.resolved}/`);
   await link.press("Enter");
   await expect(page.getByTestId("claim-preview")).toContainText("Chic Store");
 
-  // 2 · what happened
   await win
     .getByRole("textbox", { name: /Racontez avec vos mots/ })
     .fill(
@@ -56,32 +48,26 @@ test("a claim needs a photo, then lands on its dispute page", async ({ page, req
   await win.getByRole("textbox", { name: /Titre/ }).fill("Robe reçue dans une autre couleur");
   await win.getByLabel("Date de l'incident").fill(incidentDay());
 
-  // Without a photo it can't go.
   const send = page.getByTestId("claim-send");
   await expect(send).toBeDisabled();
 
-  // 3 · a screenshot
   await win.locator('input[type="file"]').setInputFiles({
     name: "capture.png",
     mimeType: "image/png",
     buffer: PNG_1X1,
   });
   await expect(win.getByText("capture.png")).toBeVisible();
-  // the photo is there: only "J'ai compris qui verra quoi" is left (step 4 below)
   await expect(page.getByTestId("claim-preview")).toBeVisible();
 
-  // The proof carries a kind; the public preview shows facts, no label.
   await expect(win.getByTestId("proof-kind")).toHaveValue("other");
   const preview = (await page.getByTestId("claim-preview").innerText()).toLowerCase();
   expect(preview).not.toMatch(/arnaqu|escroc|fraude|voleur/);
 
-  // 4 · sending waits for "J'ai compris qui verra quoi"
   await expect(send).toBeDisabled();
   await win.getByRole("checkbox", { name: "J'ai compris qui verra quoi" }).click();
   await expect(send).toBeEnabled();
 
   await send.click();
-  // the sent state, then the dispute
   const sent = win.getByTestId("claim-sent");
   await expect(sent).toBeVisible({ timeout: 15_000 });
   await expect(sent).toContainText("RÉCLAMATION ENVOYÉE");
@@ -97,7 +83,6 @@ test("a number or a wallet: never public, the private card instead", async ({ pa
   const win = page.getByTestId("claim-window");
   await expect(win).toBeVisible();
 
-  // D17 / Flouci pills under "a number"
   await win.getByTestId("provider-d17").click();
   await expect(win.getByTestId("provider-d17")).toHaveAttribute("aria-pressed", "true");
   const number = win.getByRole("textbox", { name: /portefeuille/ });
@@ -105,7 +90,6 @@ test("a number or a wallet: never public, the private card instead", async ({ pa
   await number.press("Enter");
   const target = win.getByTestId("claim-target");
   await expect(target).toContainText("D17");
-  // never shown in full
   await expect(target).not.toContainText("123 456");
 
   await expect(page.getByTestId("claim-preview")).toHaveCount(0);
@@ -160,8 +144,6 @@ test("a click on the drop zone opens the file picker and the window stays in pla
   await win.getByTestId("claim-drop").click();
   await (await chooser).setFiles({ name: "capture.png", mimeType: "image/png", buffer: PNG_1X1 });
   await expect(win.getByTestId("claim-proof")).toHaveCount(1);
-  // The frame itself never scrolls: focusing the hidden file input once pulled the whole window up by
-  // ~340 px (its header cut off, a blank band under the footer) until it was closed.
   expect(await win.evaluate((el) => el.scrollTop)).toBe(0);
   await expect(win.getByRole("heading", { name: "Déposer une réclamation" })).toBeInViewport();
 });

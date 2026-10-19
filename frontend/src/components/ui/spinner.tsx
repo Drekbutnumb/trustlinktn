@@ -3,11 +3,9 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export interface SpinnerProps extends React.SVGProps<SVGSVGElement> {
-  /** Pixel size (default 16). */
   size?: number;
 }
 
-/** The drawing's quarter-arc spinner (`tl-spin`, .9s linear). Stops under reduced motion. */
 export function Spinner({ size = 16, className, ...props }: SpinnerProps) {
   return (
     <svg

@@ -98,15 +98,6 @@ type Order = MyOrder | StoreOrder;
 type SheetId =
   null | "decline" | "back" | "cancel" | "another" | "otherDay" | "review" | "fixTracking";
 
-/**
- * One order (docs/design/orders-desktop.dc.html; build map ORD-4…7), on the phone: the journey card
- * (one plain sentence, the day on the parcel label), the route as a timeline with its times, the
- * tracking line, "what to do now" with its buttons fixed in the footer, how it went, the thread, then
- * the amount for the delivery person, the other side, the data of this order. The buyer by default;
- * `?as=store` for the store of the order (its buyer's phone and address shown only here, each display
- * logged and shown to the buyer; while they or her record are on screen, no screenshot). An answer that says something went wrong continues into the claim
- * window with the order (`/disputes/new?order=<id>&about=store|buyer|company`).
- */
 export function OrderScreen({ id }: { id: string }) {
   const { as } = useLocalSearchParams<{ as?: string }>();
   const store = as === "store";
@@ -119,7 +110,6 @@ export function OrderScreen({ id }: { id: string }) {
   );
 }
 
-/** The store's view needs a verified store (`has_verified_store`), as the website's guard. */
 function StoreGate({ store, children }: { store: boolean; children: ReactNode }) {
   const t = useTranslations("orders");
   const { me } = useMe();
@@ -158,8 +148,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const theme = useTheme();
   const toast = useToast();
   const counters = useCounters();
-  // A notification links the order without saying which side reads it: a verified store that is
-  // not the buyer of this order goes to the store's view.
   const { me } = useMe();
   const isStore = !!me?.verified_store;
   const [order, setOrder] = useState<Order | null>(null);
@@ -170,14 +158,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState<SheetId>(null);
   const [refreshing, setRefreshing] = useState(false);
-  // "Noter la boutique" sent from this screen (the order's own `rated` says it on the next read)
   const [reviewed, setReviewed] = useState(false);
   const [today] = useState(() => new Date());
-  // the time left before an unconfirmed order cancels itself (`confirm_by`), live
   const now = useNow();
   const leftWords = useLeftWords();
   const facts = useStoreFacts(!store && order ? ((order as MyOrder).store?.slug ?? null) : null);
-  // the message box's field (null while the conversation is closed or there is none)
   const messageField = useRef<TextInput>(null);
 
   const load = useCallback(
@@ -221,8 +206,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       setBusy(false);
     }
   };
-  // An answer that says something went wrong continues into the claim window, which reads the
-  // order and fills the claim in; it opens only once the answer went through.
   const toClaim = (run: () => Promise<unknown>, about: ClaimAbout) =>
     void act(async () => {
       await run();
@@ -231,8 +214,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
 
   const back = () => goBack(store ? dashboardHref("orders") : ROUTES.orders);
 
-  // the store's side: her phone or address on screen (each display logged), or her record of
-  // finished orders: no screenshot, no recording meanwhile
   const privateShown =
     store && (Object.values(shown).some(Boolean) || !!(order as StoreOrder | null)?.buyer_record);
   useNoScreenCapture(privateShown);
@@ -283,30 +264,22 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       ? t("one.arrives", { when: dueIn })
       : t(`${store ? "sentenceStore" : "sentence"}.${sentence}`);
   const stub = stubOf(sentence, o.expected_on, times.received);
-  // The buyer's parcel is on its way: get the amount ready (drawing: "PRÉPAREZ").
   const prepare = !store && o.status === "shipped" && !o.next_action;
   const urgent = store
     ? ["pending_confirmation", "confirmed", "shipped"].includes(o.status) || !!o.next_action
     : prepare || !!o.next_action || !!o.can_cancel;
   const tierLabel = facts ? tiers(`${facts.evidence_state as Tier}.label`) : null;
-  // An order the store typed in its order book names nobody to the store (the number it typed is
-  // not tied to an account here): "client · …103", the last 3 digits of that number, like the
-  // board, never a bare "@".
   const buyerName = o.buyer?.nickname
     ? `@${o.buyer.nickname}`
     : t("one.bookBuyer", { tail: o.buyer_phone_tail ?? "•••" });
-  // the messages' other side: an order-book buyer has no name here ("L'autre partie")
   const them = store ? (o.buyer?.nickname ? `@${o.buyer.nickname}` : "") : (o.store?.name ?? "");
   const oneProduct = lines.length === 1 && lines[0].quantity === 1;
   const proposal =
     (o as { another_day?: { day: string; note: string | null } | null }).another_day ?? null;
-  // her record opens inside this order (the profile reads `?order=`; each display logged)
   const buyerProfile = o.buyer?.nickname
     ? `${profileHref(o.buyer.nickname)}?order=${encodeURIComponent(o.id)}`
     : null;
 
-  // "Écrire un message": the message box is on this screen (it takes the focus); without it (a
-  // closed conversation) the conversation opens in Messages
   const write = () => {
     if (messageField.current) return messageField.current.focus();
     void act(async () => {
@@ -324,8 +297,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       day: "2-digit",
       month: "2-digit",
     });
-
-  /* ---------------- what to do now: the card's words, its inline controls, the footer's buttons */
 
   const todo = store ? storeTodo() : buyerTodo();
 
@@ -383,7 +354,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         }
       />
 
-      {/* the journey card */}
       <Card padded={false} style={{ borderRadius: theme.radii.xl }}>
         <View style={{ flexDirection: "row", gap: 14, padding: 16 }}>
           <ProductPhoto
@@ -532,7 +502,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         ) : null}
       </Card>
 
-      {/* what to do now */}
       <Card
         accent={urgent ? "red" : undefined}
         style={{ borderColor: urgent ? theme.colors.lineHi : theme.colors.line, gap: 8 }}
@@ -569,7 +538,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         </Card>
       ) : null}
 
-      {/* the order's messages */}
       <View testID="order-messages" style={{ gap: 6, marginTop: 4 }}>
         <View
           style={{
@@ -591,13 +559,11 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           store={store}
           them={them}
           hasMessages={!!o.last_message}
-          // an order typed in the order book for a buyer without an account has no conversation
           canTalk={!store || !!o.buyer}
           inputRef={messageField}
         />
       </View>
 
-      {/* the amount for the delivery person */}
       <Card accent="red" style={{ gap: 8 }}>
         <Kicker header tone="redText">
           {t(store ? "one.toCollect" : "toCourier")}
@@ -621,10 +587,8 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
 
       {store ? buyerSide() : storeSide()}
 
-      {/* "Mes preuves" for this order: private to each side (the proof locker) */}
       <OrderProofs orderId={o.id} side={store ? "store" : "buyer"} status={o.status} />
 
-      {/* a problem */}
       <Card style={{ gap: 8 }}>
         <SideKicker>{t("one.problemK")}</SideKicker>
         <Text size={13} tone="muted">
@@ -651,7 +615,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         </View>
       </Card>
 
-      {/* the sheets */}
       <ReasonSheet
         testID="decline-sheet"
         open={sheet === "decline"}
@@ -751,10 +714,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     </Screen>
   );
 
-  /* ---------------- the buyer */
-
   function buyerTodo(): { body: ReactNode; actions?: ReactNode } {
-    // an order a store typed for her number: she confirms it only if it is hers
     if (o.next_action === "confirm")
       return {
         body: (
@@ -906,8 +866,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         body: (
           <>
             <TodoTitle>{t(`todo.wait.${sentence}`)}</TodoTitle>
-            {/* one review per order: the order says whether it has one (`rated`), so nothing is
-                asked of the server to know it (no GET …/review and its 404 on every order) */}
             {reviewed || o.rated ? (
               <Text size={13} tone="green" testID="review-done">
                 {t("review.done")}
@@ -927,8 +885,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       };
     return { body: <TodoTitle>{t(`todo.wait.${sentence}`)}</TodoTitle> };
   }
-
-  /* ---------------- the store */
 
   function storeTodo(): { body: ReactNode; actions?: ReactNode } {
     const steps = storeSteps();
@@ -1068,8 +1024,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       };
     }
     if (o.status === "confirmed") {
-      // the buttons follow the moves the API allows and the delivery mode (open question 26):
-      // "Remis au livreur" only when a carrier takes the parcel
       const mode = o.delivery?.mode ?? null;
       const moves = confirmedMoves(o.actions ?? [], mode);
       const kind = mode === "pickup" ? "pickup" : mode === "own" ? "own" : null;
@@ -1166,7 +1120,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         ),
       };
     }
-    // the store's view: its own next actions (the buyer's and the store's codes differ)
     if ((o.next_action as string | null | undefined) === "answer_how_it_went")
       return {
         body: <TodoTitle>{t("todo.wentTitle")}</TodoTitle>,
@@ -1197,8 +1150,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         ),
       };
     if (o.status === "refused" || o.status === "returned")
-      // the parcel came back: a claim about the buyer, or about the delivery company that carried
-      // it, starts from this order (the claim window fills it in)
       return {
         body: (
           <>
@@ -1240,8 +1191,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       ),
     };
   }
-
-  /* ---------------- the other side */
 
   function buyerSide() {
     return (
@@ -1296,7 +1245,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             {shown[f] ? (
               <>
                 <Text face="mono" size={13} style={{ flex: 1 }} testID={`contact-${f}`} selectable>
-                  {/* the phone grouped ("+216 23 510 102"), left to right in Arabic too */}
                   {f === "phone"
                     ? `⁦${parseTunisianPhone(shown[f]!)?.display ?? shown[f]}⁩`
                     : shown[f]}
@@ -1459,8 +1407,6 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   }
 }
 
-/* ---------------------------------------------------------------- small pieces */
-
 function TodoTitle({ children }: { children: ReactNode }) {
   return (
     <Text face="display" weight={700} size={18.5} lineHeight={24}>
@@ -1477,7 +1423,6 @@ function TodoText({ children }: { children: ReactNode }) {
   );
 }
 
-/** What is left before the order cancels itself, with the timer (website `confirm-left`). */
 function LeftLine({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
     <View testID={testID} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
@@ -1491,7 +1436,6 @@ function LeftLine({ children, testID }: { children: ReactNode; testID?: string }
   );
 }
 
-/** Two buttons side by side in the footer (the main one first). */
 function Pair({ first, second }: { first: ReactNode; second: ReactNode }) {
   return (
     <View style={{ flexDirection: "row", gap: 10 }}>
@@ -1501,7 +1445,6 @@ function Pair({ first, second }: { first: ReactNode; second: ReactNode }) {
   );
 }
 
-/** A fact's line: its name, its value at the end. */
 function FactRow({
   k,
   children,
@@ -1511,7 +1454,6 @@ function FactRow({
   k: string;
   children: ReactNode;
   last?: boolean;
-  /** Amounts in the mono face (the website's font-mono); facts in bold sans. */
   mono?: boolean;
 }) {
   const theme = useTheme();
@@ -1536,7 +1478,6 @@ function FactRow({
   );
 }
 
-/** The store's facts kept by TrustLinkTN (its public page), once per store; none for `null`. */
 function useStoreFacts(slug: string | null): StoreFacts | null {
   const [got, setGot] = useState<{ slug: string; facts: StoreFacts } | null>(null);
   useEffect(() => {
@@ -1551,8 +1492,6 @@ function useStoreFacts(slug: string | null): StoreFacts | null {
   return slug && got?.slug === slug ? got.facts : null;
 }
 
-/** The order's "La boutique" lines (drawing orders-desktop): three facts kept by TrustLinkTN
- * (finished orders, reply time, "comme sur la photo"); never a score, never a label. */
 function StoreFactsLines({ facts }: { facts: StoreFacts }) {
   const t = useTranslations("orders.one.facts");
   const rows: [string, string][] = [

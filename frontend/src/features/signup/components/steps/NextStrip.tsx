@@ -1,7 +1,3 @@
-/**
- * A step still ahead: dashed strip, dashed number, the step's name, what it will ask and a
- * padlock (drawing: 54px, faint).
- */
 import { Icon } from "@/components/ui";
 
 export interface NextStripProps {

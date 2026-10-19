@@ -1,8 +1,3 @@
-/**
- * The Marché's small sheets: the phone's form of the website's selects ("Livré à", "Toutes les
- * catégories", the sort buttons) and of the photo search's file button. "Filtres" has its own file
- * (Filters.tsx).
- */
 import { Pressable, View } from "react-native";
 
 import { Divider, Icon, Label, ListRow, Sheet, Text } from "@/components/ui";
@@ -14,7 +9,6 @@ import { PHOTO_SOURCES } from "../data";
 import type { Governorate } from "../hooks";
 import type { Labels } from "../web/components/labels";
 
-/** A row of a picking list: the name, a check on the chosen one. */
 function PickRow({
   label,
   on,
@@ -51,8 +45,6 @@ function PickRow({
   );
 }
 
-/** "Livré à": "Choisir" (none: no totals, the account forgets it), then the 24 governorates in
- * their seven regions. */
 export function GovernorateSheet({
   open,
   onClose,
@@ -94,7 +86,6 @@ export function GovernorateSheet({
   );
 }
 
-/** "Toutes les catégories": every category of the catalogue, "Tout" first. */
 export function CategoriesSheet({
   open,
   onClose,
@@ -132,7 +123,6 @@ export function CategoriesSheet({
   );
 }
 
-/** "Chercher avec une photo": take one with the camera, or choose one on the phone. */
 export function PhotoSourceSheet({
   open,
   onClose,
@@ -166,10 +156,6 @@ export function PhotoSourceSheet({
   );
 }
 
-/**
- * "Nouveautés ▾": the order of the products (the website's sort buttons): newest, price, the
- * stores I follow (signed in). Neutral sorts only: never "recommended", nothing paid.
- */
 export function SortSheet<S extends string>({
   open,
   onClose,

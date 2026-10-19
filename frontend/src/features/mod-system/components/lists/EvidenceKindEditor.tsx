@@ -36,10 +36,6 @@ function toDraft(kind: EvidenceKind | null): KindDraft {
   };
 }
 
-/**
- * An evidence kind, opened or new: its name and description in fr / ar / en and active; the
- * claim types that ask for it (each opens that type).
- */
 export function EvidenceKindEditor({
   kind,
   codes,
