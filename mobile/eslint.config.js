@@ -9,4 +9,9 @@ module.exports = defineConfig([
   {
     ignores: ["dist/*", ".expo/*", "src/lib/api/schema.d.ts", "src/shared/*"],
   },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**", "src/**/*.test.{ts,tsx}"],
+    rules: { "max-lines": ["warn", { max: 600, skipBlankLines: true, skipComments: true }] },
+  },
 ]);

@@ -16,6 +16,12 @@
         "use": "Passer en {lang}",
         "same": "comme l'appli"
       }
+    },
+    "offline": {
+      "band": "Hors ligne · données du {day} à {time}",
+      "actionsOff": "Les actions reviennent avec le réseau.",
+      "switchK": "Copie hors ligne sur ce téléphone",
+      "switchSub": "Vos commandes, vos vérifications et vos litiges restent lisibles sans réseau, sur ce téléphone seulement. Effacée à la déconnexion."
     }
   },
   "ar": {
@@ -35,6 +41,12 @@
         "use": "التحويل إلى {lang}",
         "same": "مثل التطبيق"
       }
+    },
+    "offline": {
+      "band": "غير متصل · بيانات {day} على الساعة {time}",
+      "actionsOff": "تعود الإجراءات عند عودة الشبكة.",
+      "switchK": "نسخة دون اتصال على هذا الهاتف",
+      "switchSub": "تبقى طلباتك وعمليات التحقق ونزاعاتك مقروءة دون شبكة، على هذا الهاتف فقط. تُمحى عند تسجيل الخروج."
     }
   },
   "en": {
@@ -54,6 +66,12 @@
         "use": "Switch to {lang}",
         "same": "same as the app"
       }
+    },
+    "offline": {
+      "band": "Offline · data from {day} at {time}",
+      "actionsOff": "Actions come back with the network.",
+      "switchK": "Offline copy on this phone",
+      "switchSub": "Your orders, checks and disputes stay readable without a network, on this phone only. Deleted when you sign out."
     }
   }
 }

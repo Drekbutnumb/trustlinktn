@@ -139,6 +139,12 @@ const eslintConfig = defineConfig([
   },
 
   {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**", "src/**/*.test.{ts,tsx}", "src/lib/api/schema.d.ts"],
+    rules: { "max-lines": ["warn", { max: 600, skipBlankLines: true, skipComments: true }] },
+  },
+
+  {
     files: ["src/components/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}", "src/i18n/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": restrictedImports(

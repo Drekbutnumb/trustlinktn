@@ -5,6 +5,7 @@ import { Animated, Pressable, View, type ViewStyle } from "react-native";
 import { Button, EmptyState, Icon, Screen, Skeleton, Text, type IconName } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
+import { useStartedOffline } from "@/lib/offline";
 import { useTheme, type ThemeColors } from "@/theme";
 
 import { STEP_ICONS, STEP_STATUS } from "../data";
@@ -429,8 +430,10 @@ export function Dot({
 
 export function SignedIn({ children }: { children: ReactNode }) {
   const { me, isSignedIn, loading } = useMe();
+  const offline = useStartedOffline();
   const tErr = useTranslations("errors.codes");
   const tHead = useTranslations("header");
+  if (offline && !isSignedIn && loading) return <>{children}</>;
   if (!isSignedIn && !me && loading)
     return (
       <Screen>

@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 
 import { Card, Divider, Icon, OutlineChip, Text } from "@/components/ui";
 import { useFormatter, useTranslations } from "@/lib/i18n";
+import { OFFLINE_KEYS, withOffline } from "@/lib/offline";
 import { useTheme } from "@/theme";
 
 import { forgetCheck, myChecks, type MyCheck, type MyChecks as Checks } from "../api";
@@ -11,15 +12,26 @@ import { Mark, TextAction } from "./parts";
 
 export function useMyChecks(signedIn: boolean) {
   const [checks, setChecks] = useState<Checks | null>(null);
+  const [offlineAt, setOfflineAt] = useState<number | null>(null);
   const reload = useCallback(async () => {
     if (!signedIn) return;
-    await myChecks().then(setChecks, () => undefined);
+    await withOffline(OFFLINE_KEYS.checks, () => myChecks()).then(
+      (c) => {
+        setChecks(c.value);
+        setOfflineAt(c.offlineAt);
+      },
+      () => undefined,
+    );
   }, [signedIn]);
   useEffect(() => {
     if (!signedIn) return;
     let live = true;
-    myChecks().then(
-      (c) => live && setChecks(c),
+    withOffline(OFFLINE_KEYS.checks, () => myChecks()).then(
+      (c) => {
+        if (!live) return;
+        setChecks(c.value);
+        setOfflineAt(c.offlineAt);
+      },
       () => undefined,
     );
     return () => {
@@ -32,7 +44,12 @@ export function useMyChecks(signedIn: boolean) {
     );
     await forgetCheck(id).catch(() => undefined);
   }, []);
-  return { checks: signedIn ? checks : null, reload, forget };
+  return {
+    checks: signedIn ? checks : null,
+    offlineAt: signedIn ? offlineAt : null,
+    reload,
+    forget,
+  };
 }
 
 export function MyChecks({

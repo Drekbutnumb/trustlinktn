@@ -19,6 +19,8 @@ import { useMe, useReference } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
 import { LoadFailure } from "@/lib/load";
 import { segmentsText, toSegments } from "@/lib/masked-text";
+import { useStartedOffline } from "@/lib/offline";
+import { OfflineBand } from "@/lib/offline/OfflineBand";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -56,6 +58,7 @@ export function MyDisputesScreen() {
   const tShell = useTranslations("shell.guest");
   const tBack = useTranslations("dispute.screen");
   const { me, loading } = useMe();
+  const offline = useStartedOffline();
   const head = {
     title: t("title"),
     back: () => goBack("/(tabs)/profile"),
@@ -63,14 +66,14 @@ export function MyDisputesScreen() {
     backTestID: "my-disputes-back",
   };
 
-  if (loading) {
+  if (loading && !offline) {
     return (
       <Screen edges={["top", "bottom"]} testID="my-disputes-screen" {...head}>
         <Skeleton height={180} />
       </Screen>
     );
   }
-  if (!me) {
+  if (!me && !offline) {
     return (
       <Screen edges={["top", "bottom"]} testID="my-disputes-screen" {...head}>
         <EmptyState
@@ -88,7 +91,7 @@ export function MyDisputesScreen() {
       </Screen>
     );
   }
-  return <Loaded store={me.verified_store ?? false} />;
+  return <Loaded store={me?.verified_store ?? false} />;
 }
 
 function Loaded({ store }: { store: boolean }) {
@@ -256,6 +259,7 @@ function Loaded({ store }: { store: boolean }) {
           size="lg"
           block
           onPress={() => router.push(ROUTES.newClaim as Href)}
+          disabled={data.offlineAt !== null}
           testID="my-disputes-file"
         />
       }
@@ -287,6 +291,7 @@ function Loaded({ store }: { store: boolean }) {
         }
         ListHeaderComponent={
           <View {...anchor} style={{ gap: 12 }}>
+            {data.offlineAt !== null ? <OfflineBand at={data.offlineAt} /> : null}
             <Tiles counts={counts} drafts={drafts} filter={filter} onPick={pickTile} />
             {data.moved > 0 ? <MovedBanner n={data.moved} onSeeAll={data.seeAll} /> : null}
             <TabSwitch

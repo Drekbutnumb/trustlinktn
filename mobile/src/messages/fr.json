@@ -263,6 +263,12 @@
       "same": "comme l'appli"
     }
   },
+  "offline": {
+    "band": "Hors ligne · données du {day} à {time}",
+    "actionsOff": "Les actions reviennent avec le réseau.",
+    "switchK": "Copie hors ligne sur ce téléphone",
+    "switchSub": "Vos commandes, vos vérifications et vos litiges restent lisibles sans réseau, sur ce téléphone seulement. Effacée à la déconnexion."
+  },
   "setup": {
     "back": "Retour",
     "signInText": "Connectez-vous pour vérifier et préparer votre boutique.",

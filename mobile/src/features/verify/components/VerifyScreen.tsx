@@ -16,6 +16,8 @@ import {
   type StoreLookup,
 } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
+import { OFFLINE_KEYS, useStartedOffline, withOffline } from "@/lib/offline";
+import { OfflineBand } from "@/lib/offline/OfflineBand";
 import { ROUTES, RECEIPT_PARAM, addReceiptHref, deliveryCompanyHref } from "@/lib/routes";
 
 import {
@@ -47,11 +49,17 @@ export type VerifyState =
   | { step: "idle" }
   | { step: "words" }
   | { step: "scanning"; kind: "store" | "phone"; target: string }
-  | { step: "store"; result: StoreLookup; input: string }
+  | { step: "store"; result: StoreLookup; input: string; offlineAt: number | null }
   | { step: "phone"; result: PhoneLookup }
   | { step: "unresolved"; input: string; why: UnresolvedWhy | null }
   | { step: "signIn" }
   | { step: "error"; code: string };
+
+function keptReport(result: StoreLookup): StoreLookup | undefined {
+  if (result.link_unresolved || !result.store) return undefined;
+  if (result.buyer_report || result.delivery_agent_report) return undefined;
+  return result;
+}
 
 function stripStep(state: VerifyState): StripStep {
   return state.step === "phone"
@@ -66,6 +74,7 @@ export function VerifyScreen() {
   const tApp = useTranslations("app.verify");
   const toast = useToast();
   const { me, isSignedIn } = useMe();
+  const startedOffline = useStartedOffline();
   const reference = useReference();
   const params = useLocalSearchParams<{ q?: string | string[]; receipt?: string | string[] }>();
   const q = Array.isArray(params.q) ? params.q[0] : params.q;
@@ -79,7 +88,12 @@ export function VerifyScreen() {
   const focusBox = useRef(false);
   const lastRun = useRef("");
   const seq = useRef(0);
-  const { checks, reload: reloadChecks, forget } = useMyChecks(isSignedIn);
+  const {
+    checks,
+    offlineAt: checksOfflineAt,
+    reload: reloadChecks,
+    forget,
+  } = useMyChecks(isSignedIn || startedOffline);
   const recent = useMemo(() => recentStores(checks), [checks]);
   const verifiedStore = me?.verified_store ?? false;
 
@@ -104,10 +118,14 @@ export function VerifyScreen() {
       if (target.kind === "phone") {
         next = { step: "phone", result: await lookupPhone(target.value) };
       } else {
-        const result = await lookupStore(target.value);
+        const { value: result, offlineAt } = await withOffline(
+          OFFLINE_KEYS.report(target.value),
+          () => lookupStore(target.value),
+          keptReport,
+        );
         next = result.link_unresolved
           ? { step: "unresolved", input: target.value, why: result.unresolved ?? null }
-          : { step: "store", result, input: target.value };
+          : { step: "store", result, input: target.value, offlineAt };
       }
     } catch (error) {
       next =
@@ -213,7 +231,7 @@ export function VerifyScreen() {
       (receipt === "auto" && receiptFor !== null && receiptFor === state.input.trim()));
 
   const footer =
-    state.step === "store" ? (
+    state.step === "store" && state.offlineAt !== null ? undefined : state.step === "store" ? (
       <View style={{ flexDirection: "row", gap: 10 }}>
         <Button
           testID="verify-file"
@@ -324,6 +342,12 @@ export function VerifyScreen() {
         <Text size={14} tone="redText" accessibilityRole="alert" testID="verify-error">
           {state.code === "rate_limited" ? t("errors.rateLimited") : t("errors.generic")}
         </Text>
+      ) : null}
+      {state.step === "store" && state.offlineAt !== null ? (
+        <OfflineBand at={state.offlineAt} />
+      ) : null}
+      {(state.step === "idle" || state.step === "words") && checksOfflineAt !== null ? (
+        <OfflineBand at={checksOfflineAt} actions={false} />
       ) : null}
       {state.step === "store" ? (
         <StoreReport

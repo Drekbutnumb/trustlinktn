@@ -6,6 +6,7 @@ import { Button, Icon, Input, Kicker, Sheet, Text, useToast } from "@/components
 import { logout, useMe } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useTranslations } from "@/lib/i18n";
+import { offlineEnabled, setOfflineEnabled } from "@/lib/offline";
 import { useTheme } from "@/theme";
 
 import { absoluteUrl, nameMatches } from "../logic";
@@ -46,6 +47,7 @@ function StorePrivacy() {
       <Block>
         <HiddenAccounts />
         <MyData isStore />
+        <OfflineRow />
       </Block>
       <Text size={12.5} tone="muted">
         {t("never")}
@@ -102,6 +104,7 @@ function BuyerPrivacy() {
       <Block>
         <HiddenAccounts />
         <MyData isStore={false} />
+        <OfflineRow />
       </Block>
       <Text size={12.5} tone="muted">
         {t("never")}
@@ -113,6 +116,29 @@ function BuyerPrivacy() {
         onChanged={() => undefined}
       />
     </View>
+  );
+}
+
+function OfflineRow() {
+  const t = useTranslations("app.offline");
+  const [on, setOn] = useState(offlineEnabled);
+  return (
+    <Row
+      k={t("switchK")}
+      sub={t("switchSub")}
+      testID="offline-row"
+      end={
+        <Toggle
+          on={on}
+          label={t("switchK")}
+          testID="switch-offline"
+          onFlip={() => {
+            setOfflineEnabled(!on);
+            setOn(!on);
+          }}
+        />
+      }
+    />
   );
 }
 

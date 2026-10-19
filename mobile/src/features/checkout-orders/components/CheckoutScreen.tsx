@@ -1,35 +1,24 @@
 import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Animated, BackHandler, Linking, Pressable, View } from "react-native";
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { BackHandler, View } from "react-native";
 
-import { PriceTag, ProductPhoto } from "@/components/brand";
 import {
-  animatedSpring,
   Button,
   buzz,
   Card,
-  Chip,
   EmptyState,
   goBack,
   Header,
-  Icon,
-  Input,
-  Kicker,
-  OptionRow,
-  Pill,
   Screen,
-  Sheet,
   Skeleton,
-  SPRINGS,
   Text,
   useToast,
 } from "@/components/ui";
 import { ApiError, useCounters } from "@/lib/api";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
-import { formatDinars, totalOf } from "@/lib/money";
+import { formatDinars } from "@/lib/money";
 import { orderHref, ROUTES } from "@/lib/routes";
 import { getItem, setItem } from "@/lib/storage";
-import { useTheme } from "@/theme";
 
 import {
   addToBasket,
@@ -37,51 +26,27 @@ import {
   getProduct,
   getStorePage,
   getStoreProducts,
-  patchLine,
   placeOrder,
-  removeLine,
   type Basket,
-  type BasketGroup,
   type PlacedOrder,
   type StoreProduct,
   type StoreShop,
 } from "../checkout/api";
-import { NEVER_SEES, NEXT_STEPS, NOTE_CHOICES, RULES, SEES } from "../checkout/data";
-import {
-  ADDRESS_MIN,
-  defaultMode,
-  missingOf,
-  slipFilled,
-  stepReady,
-  STEPS,
-  type CheckoutState,
-  type Step,
-} from "../checkout/rules";
-import { GOV_KEY, NOTE_MAX } from "../data";
-import {
-  addableProducts,
-  articleCount,
-  expectedDay,
-  firstStep,
-  modeKey,
-  modeUsable,
-  nextStepOf,
-  pickGroup,
-  storeOff,
-} from "../logic";
+import { checkoutReducer, checkoutView, initialForm, orderOf } from "../checkout/flow";
+import type { Step } from "../checkout/rules";
+import { GOV_KEY } from "../data";
+import { articleCount, firstStep, modeKey, pickGroup } from "../logic";
 import { nameIn, useRefs, type Names } from "../refs";
 import { BasketView } from "./BasketView";
-import { ShopHours, StoreLine } from "./extras";
+import { ConfirmStep, DataStep } from "./checkout/DataSteps";
+import { DeliveryStep } from "./checkout/DeliveryStep";
+import { CheckoutFooter, StepList } from "./checkout/Frame";
+import { Blocked, CheckoutBelow, LeaveSheet } from "./checkout/Head";
+import { AddOtherSheet, ProductStep } from "./checkout/ProductStep";
+import { Done, Slip } from "./checkout/Slip";
+import type { Axis, CheckoutCtx } from "./checkout/types";
 import { GovSheet } from "./GovSheet";
-import { CheckRow, SelectField, SignedIn } from "./parts";
-
-type Axis = { code: string; values: { code: string; hex?: string | null; in_stock: boolean }[] };
-type Mode = {
-  code: string;
-  fee: string | null;
-  delivered: boolean | null;
-  delay_days: number | null;
-};
+import { SignedIn } from "./parts";
 
 export function CheckoutScreen() {
   const { store } = useLocalSearchParams<{ store?: string }>();
@@ -90,28 +55,19 @@ export function CheckoutScreen() {
 
 function Checkout({ storeId }: { storeId: string }) {
   const t = useTranslations("checkout");
-  const tApp = useTranslations("app.checkoutOrders");
   const tActions = useTranslations("common.actions");
   const errors = useTranslations("errors.codes");
   const locale = useLocale();
   const format = useFormatter();
-  const theme = useTheme();
   const toast = useToast();
   const counters = useCounters();
   const refs = useRefs();
   const [basket, setBasket] = useState<Basket | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [axes, setAxes] = useState<Record<string, Axis[]>>({});
-  const [open, setOpen] = useState<Step | null>(null);
-  const [picked, setMode] = useState<string | null>(null);
-  const [gov, setGov] = useState<string | null>(() => getItem(GOV_KEY) || null);
-  const [city, setCity] = useState("");
-  const [address, setAddress] = useState("");
-  const [recipient, setRecipient] = useState("");
-  const [phone2, setPhone2] = useState("");
-  const [note, setNote] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [commitment, setCommitment] = useState(false);
+  const [form, dispatch] = useReducer(checkoutReducer, null, () =>
+    initialForm(getItem(GOV_KEY) || null),
+  );
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [lineBusy, setLineBusy] = useState<string | null>(null);
@@ -124,6 +80,7 @@ function Checkout({ storeId }: { storeId: string }) {
   const [others, setOthers] = useState<StoreProduct[] | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [shop, setShop] = useState<StoreShop | null>(null);
+  const gov = form.governorate;
   const name = (n: Names | undefined, code: string) => nameIn(n, locale, code);
 
   const [attempt, setAttempt] = useState(0);
@@ -133,7 +90,7 @@ function Checkout({ storeId }: { storeId: string }) {
       (b) => {
         setBasket(b);
         setLoadFailed(false);
-        setOpen((o) => o ?? firstStep(pickGroup(b, storeId)));
+        dispatch({ type: "loaded", step: firstStep(pickGroup(b, storeId)) });
       },
       () => {
         if (!c.signal.aborted) setLoadFailed(true);
@@ -142,9 +99,9 @@ function Checkout({ storeId }: { storeId: string }) {
     return () => c.abort();
   }, [gov, storeId, attempt]);
 
-  const group: BasketGroup | null = pickGroup(basket, storeId);
-  const modes = (group?.modes ?? []) as Mode[];
-  const mode = picked ?? defaultMode(modes);
+  const group = pickGroup(basket, storeId);
+  const view = checkoutView(form, group, now);
+  const { mode, fee, total, expected } = view;
 
   const productIds = (group?.lines ?? []).map((l) => l.product.id).join(",");
   useEffect(() => {
@@ -197,28 +154,7 @@ function Checkout({ storeId }: { storeId: string }) {
     }, [placed]),
   );
 
-  const chosenMode = modes.find((m) => m.code === mode) ?? null;
-  const state: CheckoutState = {
-    lines: (group?.lines ?? []).map((l) => ({
-      optionsComplete: l.missing_options.length === 0,
-      quantity: l.quantity,
-      inStock: l.in_stock,
-    })),
-    mode,
-    governorate: gov,
-    city,
-    address,
-    recipient,
-    delivered: mode === "pickup" || !!chosenMode?.delivered,
-    consent,
-    commitment,
-  };
-  const step = open ?? "product";
-  const fee = mode === "pickup" ? "0" : (chosenMode?.fee ?? null);
-  const total = totalOf(group?.subtotal ?? null, fee);
   const totalText = total !== null ? formatDinars(total, locale) : "—";
-  const filled = slipFilled(state);
-  const expected = expectedDay(now, chosenMode?.delay_days);
   const dayWord = expected ? format.dateTime(expected, { weekday: "long" }) : t("dayUnknown");
   const govName = gov ? name(refs?.govs.find((g) => g.code === gov)?.name, gov) : null;
   const value = (axis: string, code: string) => name(refs?.values.get(`${axis}:${code}`), code);
@@ -256,7 +192,7 @@ function Checkout({ storeId }: { storeId: string }) {
     try {
       await addToBasket(productId);
       setAddOpen(false);
-      setOpen("product");
+      dispatch({ type: "open", step: "product" });
       await reload();
     } catch (e) {
       fail(e);
@@ -266,31 +202,11 @@ function Checkout({ storeId }: { storeId: string }) {
   };
 
   const confirm = async () => {
-    if (!group || !stepReady("confirm", state) || busy) return;
+    if (!group || !view.canConfirm || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const out = await placeOrder({
-        store_profile_id: group.store.profile_id,
-        lines: group.lines.map((l) => ({
-          product_id: l.product.id,
-          options: (l.options ?? {}) as Record<string, string>,
-          quantity: l.quantity,
-        })),
-        delivery: {
-          mode: mode ?? "carrier",
-          governorate: mode === "pickup" ? null : gov,
-          city,
-          address,
-          recipient,
-          phone2: phone2 || null,
-          note: note || null,
-        },
-        consent,
-        commitment,
-        basket_line_ids: group.lines.map((l) => l.id),
-      });
-      setPlaced(out);
+      setPlaced(await placeOrder(orderOf(form, group, mode)));
       buzz("success");
       counters.reload().catch(() => undefined);
     } catch (e) {
@@ -301,8 +217,6 @@ function Checkout({ storeId }: { storeId: string }) {
   };
 
   const leave = () => goBack(ROUTES.market);
-  const next = nextStepOf(step);
-  const missing = missingOf(step, state);
 
   if (!basket)
     return (
@@ -353,10 +267,47 @@ function Checkout({ storeId }: { storeId: string }) {
       </Screen>
     );
 
-  const firstOrder = group.blocked === "first_order_pending";
-  const off = storeOff(group);
-  const blocked = firstOrder || off;
-  const first = group.lines[0];
+  const summaryOf = (s: Step): string => {
+    if (s === "product")
+      return t("summary.product", {
+        n: articleCount(group),
+        sub: formatDinars(group.subtotal, locale),
+      });
+    if (s === "delivery")
+      return [govName ?? "", mode ? t(`modes.${modeKey(mode)}.title`) : ""]
+        .filter(Boolean)
+        .join(" · ");
+    if (s === "data") return t("summary.data");
+    return "";
+  };
+  const c: CheckoutCtx = {
+    group,
+    basket,
+    form,
+    dispatch,
+    view,
+    dayWord,
+    govName,
+    name,
+    value,
+    summaryOf,
+  };
+  const stepBody = (s: Step) =>
+    s === "product" ? (
+      <ProductStep
+        c={c}
+        axes={axes}
+        lineBusy={lineBusy}
+        editLine={editLine}
+        onAddOpen={() => setAddOpen(true)}
+      />
+    ) : s === "delivery" ? (
+      <DeliveryStep c={c} shop={shop} onGovOpen={() => setGovOpen(true)} />
+    ) : s === "data" ? (
+      <DataStep c={c} />
+    ) : (
+      <ConfirmStep c={c} totalText={totalText} />
+    );
 
   const footer = placed ? (
     <View style={{ gap: 8 }}>
@@ -376,61 +327,7 @@ function Checkout({ storeId }: { storeId: string }) {
       />
     </View>
   ) : (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        {first ? (
-          <ProductPhoto
-            url={first.product.photo?.thumb_url}
-            seed={first.product.id}
-            category={first.product.category_code}
-            size={40}
-          />
-        ) : null}
-        <View style={{ flex: 1 }}>
-          <Text weight={700} size={13.5} numberOfLines={1}>
-            {t("bar.items", { n: articleCount(group), store: group.store.name })}
-          </Text>
-          <Text size={12} tone="muted" numberOfLines={1}>
-            {t("bar.toCourier")} · {t("slip.filled", { n: filled })}
-          </Text>
-        </View>
-        <PriceTag amount={totalText} unit={t("dt")} />
-      </View>
-      {step === "confirm" ? (
-        <Button
-          testID="checkout-confirm"
-          block
-          size="lg"
-          label={t("confirm")}
-          iconEnd="arrowRight"
-          loading={busy}
-          disabled={!stepReady("confirm", state) || busy || blocked}
-          onPress={() => void confirm()}
-        />
-      ) : (
-        <Button
-          testID="checkout-next"
-          block
-          size="lg"
-          label={next ? t("continue", { step: t(`steps.${next}.short`) }) : t("confirm")}
-          iconEnd="arrowRight"
-          disabled={!stepReady(step, state) || blocked}
-          onPress={() => setOpen(next)}
-        />
-      )}
-      {missing && !blocked ? (
-        <Text
-          testID="checkout-missing"
-          size={12.5}
-          tone="muted"
-          numberOfLines={2}
-          accessibilityLiveRegion="polite"
-          style={{ textAlign: "center" }}
-        >
-          {t(`missing.${missing}`, { min: ADDRESS_MIN })}
-        </Text>
-      ) : null}
-    </View>
+    <CheckoutFooter c={c} totalText={totalText} busy={busy} onConfirm={() => void confirm()} />
   );
 
   return (
@@ -440,136 +337,16 @@ function Checkout({ storeId }: { storeId: string }) {
         title={placed ? t("thanks") : t("title")}
         backLabel={t("back")}
         back={() => (placed ? leave() : setLeaving(true))}
-        below={
-          <View style={{ gap: 8 }}>
-            <Text size={13.5} tone="muted">
-              {placed ? t("thanksSub") : tApp("sub")}
-            </Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-              <View
-                testID="checkout-store"
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                  maxWidth: "100%",
-                  borderWidth: 1,
-                  borderColor: theme.colors.lineHi,
-                  backgroundColor: theme.colors.panel2,
-                  borderRadius: theme.radii.sm,
-                  paddingHorizontal: 9,
-                  paddingVertical: 4,
-                }}
-              >
-                <Icon name="store" size={13} tone="text" />
-                <StoreLine store={group.store} tier={storeTier} size={12.5} />
-              </View>
-              <Chip label={t("payAtDelivery")} icon="deal" />
-            </View>
-          </View>
-        }
+        below={<CheckoutBelow group={group} tier={storeTier} placed={!!placed} />}
       />
 
       <Card>
         {placed ? (
           <Done store={group.store.name} dayWord={dayWord} />
-        ) : off ? (
-          <View testID="checkout-store-off" style={warnBox(theme)}>
-            <Text weight={700} tone="warnText">
-              {errors(group.blocked as "store_paused")}
-            </Text>
-          </View>
-        ) : blocked ? (
-          <View testID="checkout-blocked" style={[warnBox(theme), { gap: 6 }]}>
-            <Text weight={700} tone="warnText">
-              {t("firstOrder.title")}
-            </Text>
-            <Text size={13.5}>{t("firstOrder.text")}</Text>
-            <Button
-              variant="ghost"
-              size="sm"
-              label={t("firstOrder.link")}
-              iconEnd="chevronRight"
-              onPress={() => router.push(ROUTES.orders as Href)}
-              style={{ paddingHorizontal: 0 }}
-            />
-          </View>
+        ) : view.blocked ? (
+          <Blocked group={group} off={view.off} />
         ) : (
-          <View style={{ gap: 10 }}>
-            {STEPS.map((s, i) => {
-              const ready = stepReady(s, state);
-              const isOpen = s === step;
-              return (
-                <View
-                  key={s}
-                  testID={`step-${s}`}
-                  style={
-                    isOpen
-                      ? {
-                          borderWidth: 1,
-                          borderColor: theme.colors.line,
-                          backgroundColor: theme.colors.bg,
-                          borderRadius: theme.radii.lg,
-                          padding: 12,
-                        }
-                      : undefined
-                  }
-                >
-                  <Pressable
-                    accessibilityRole="button"
-                    aria-expanded={isOpen}
-                    aria-disabled={!(ready && !isOpen)}
-                    accessibilityLabel={`${i + 1}. ${t(`steps.${s}.title`)}${ready && !isOpen ? `, ${t("edit")}` : ""}`}
-                    disabled={!(ready && !isOpen)}
-                    onPress={() => setOpen(s)}
-                    style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
-                  >
-                    <View
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 14,
-                        borderWidth: 1,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderColor:
-                          ready && !isOpen
-                            ? theme.colors.text
-                            : isOpen
-                              ? theme.colors.red
-                              : theme.colors.lineHi,
-                        backgroundColor: ready && !isOpen ? theme.colors.text : "transparent",
-                      }}
-                    >
-                      {ready && !isOpen ? (
-                        <Icon name="check" size={13} strokeWidth={3} tone="bg" />
-                      ) : (
-                        <Text size={12} weight={700} tone={isOpen ? "redText" : "muted"}>
-                          {i + 1}
-                        </Text>
-                      )}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text weight={700} size={15} tone={!isOpen && !ready ? "muted" : "text"}>
-                        {t(`steps.${s}.title`)}
-                      </Text>
-                      {ready && !isOpen ? (
-                        <Text size={12.5} tone="muted" numberOfLines={1}>
-                          {summaryOf(s)}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {ready && !isOpen ? (
-                      <Text size={13} weight={700}>
-                        {t("edit")}
-                      </Text>
-                    ) : null}
-                  </Pressable>
-                  {isOpen ? <View style={{ marginTop: 12 }}>{stepBody(s)}</View> : null}
-                </View>
-              );
-            })}
-          </View>
+          <StepList c={c} body={stepBody} />
         )}
         {error ? (
           <Text size={13} tone="redText" accessibilityRole="alert" style={{ marginTop: 10 }}>
@@ -581,923 +358,38 @@ function Checkout({ storeId }: { storeId: string }) {
       <Slip
         group={group}
         placed={placed}
-        recipient={recipient}
-        address={address}
-        city={city}
+        recipient={form.recipient}
+        address={form.address}
+        city={form.city}
         govName={govName}
         mode={mode}
         fee={fee}
         totalText={totalText}
-        filled={filled}
+        filled={view.filled}
         arrives={expected ? t("slip.arrives", { day: dayWord }) : null}
         value={value}
         tier={storeTier}
       />
 
-      <Sheet
-        open={leaving}
-        onClose={() => setLeaving(false)}
-        title={t("leave.title")}
-        footer={
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <Button
-              variant="secondary"
-              label={t("leave.throw")}
-              style={{ flex: 1 }}
-              block
-              onPress={() => {
-                setLeaving(false);
-                leave();
-              }}
-            />
-            <Button
-              label={t("leave.stay")}
-              style={{ flex: 1 }}
-              block
-              onPress={() => setLeaving(false)}
-            />
-          </View>
-        }
-      >
-        <Text tone="muted">{t("leave.text")}</Text>
-      </Sheet>
+      <LeaveSheet open={leaving} onStay={() => setLeaving(false)} onLeave={leave} />
       <GovSheet
         open={govOpen}
         onClose={() => setGovOpen(false)}
         value={gov}
         onPick={(code) => {
-          setGov(code);
+          dispatch({ type: "governorate", code });
           setItem(GOV_KEY, code);
         }}
       />
-      <Sheet
+      <AddOtherSheet
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title={t("addOther", { store: group.store.name })}
-        testID="checkout-others"
-      >
-        {others === null ? (
-          <View style={{ gap: 8 }}>
-            <Skeleton height={52} />
-            <Skeleton height={52} />
-          </View>
-        ) : addableProducts(
-            others,
-            group.lines.map((l) => l.product.id),
-          ).length === 0 ? (
-          <Text tone="muted" size={13.5}>
-            {t("addNone", { store: group.store.name })}
-          </Text>
-        ) : (
-          <View style={{ gap: 2 }}>
-            {addableProducts(
-              others,
-              group.lines.map((l) => l.product.id),
-            ).map((p) => (
-              <Pressable
-                key={p.id}
-                testID="checkout-other"
-                accessibilityRole="button"
-                accessibilityLabel={`${p.name}, ${formatDinars(p.promo_price ?? p.price, locale)} ${t("dt")}`}
-                disabled={!!adding}
-                onPress={() => void addOther(p.id)}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 12,
-                  minHeight: 56,
-                  paddingHorizontal: 8,
-                  borderRadius: theme.radii.md,
-                  backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-                  opacity: adding && adding !== p.id ? 0.5 : 1,
-                })}
-              >
-                <ProductPhoto
-                  url={p.photos[0]?.thumb_url ?? p.photos[0]?.url}
-                  seed={p.id}
-                  category={p.category_code}
-                  size={40}
-                />
-                <Text weight={700} size={14} numberOfLines={2} style={{ flex: 1 }}>
-                  {p.name}
-                </Text>
-                <Text face="mono" weight={700} size={13}>
-                  {formatDinars(p.promo_price ?? p.price, locale)} {t("dt")}
-                </Text>
-                <Icon name="plus" size={16} tone="muted" />
-              </Pressable>
-            ))}
-          </View>
-        )}
-      </Sheet>
+        storeName={group.store.name}
+        inOrder={group.lines.map((l) => l.product.id)}
+        others={others}
+        adding={adding}
+        onAdd={(id) => void addOther(id)}
+      />
     </Screen>
   );
-
-  function summaryOf(s: Step): string {
-    if (s === "product")
-      return t("summary.product", {
-        n: articleCount(group!),
-        sub: formatDinars(group!.subtotal, locale),
-      });
-    if (s === "delivery")
-      return [govName ?? "", mode ? t(`modes.${modeKey(mode)}.title`) : ""]
-        .filter(Boolean)
-        .join(" · ");
-    if (s === "data") return t("summary.data");
-    return "";
-  }
-
-  function stepBody(s: Step) {
-    if (s === "product")
-      return (
-        <View style={{ gap: 12 }}>
-          {group!.lines.map((l) => (
-            <View
-              key={l.id}
-              style={{
-                flexDirection: "row",
-                gap: 12,
-                padding: 12,
-                borderRadius: theme.radii.lg,
-                borderWidth: 1,
-                borderColor: theme.colors.line,
-                backgroundColor: theme.colors.panel,
-                opacity: lineBusy === l.id ? 0.6 : 1,
-              }}
-            >
-              <ProductPhoto
-                url={l.product.photo?.thumb_url}
-                seed={l.product.id}
-                category={l.product.category_code}
-                size={64}
-              />
-              <View style={{ flex: 1, gap: 10 }}>
-                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 6 }}>
-                  <Text weight={700} size={14} style={{ flex: 1 }}>
-                    {l.product.name}
-                  </Text>
-                  <Text face="mono" size={13}>
-                    {formatDinars(l.line_total, locale)} {t("dt")}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("removeLine")}
-                    hitSlop={8}
-                    onPress={() => void editLine(l.id, () => removeLine(l.id))}
-                    style={{
-                      width: 32,
-                      height: 32,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      marginTop: -6,
-                    }}
-                  >
-                    <Icon name="close" size={15} tone="muted" />
-                  </Pressable>
-                </View>
-                {(axes[l.product.id] ?? []).map((axis) => (
-                  <View key={axis.code} style={{ gap: 6 }}>
-                    <Text
-                      size={12.5}
-                      tone={l.missing_options.includes(axis.code) ? "warnText" : "muted"}
-                    >
-                      {axis.code === "colour" ? t("colour") : t("size")}
-                    </Text>
-                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                      {axis.values.map((v) => {
-                        const on =
-                          (l.options as Record<string, string> | null)?.[axis.code] === v.code;
-                        const pick = () =>
-                          void editLine(l.id, () =>
-                            patchLine(l.id, {
-                              options: {
-                                ...((l.options ?? {}) as Record<string, string>),
-                                [axis.code]: v.code,
-                              },
-                            }),
-                          );
-                        return axis.code === "colour" ? (
-                          <Pressable
-                            key={v.code}
-                            accessibilityRole="radio"
-                            accessibilityLabel={value(axis.code, v.code)}
-                            aria-checked={on}
-                            aria-disabled={!v.in_stock}
-                            disabled={!v.in_stock}
-                            onPress={pick}
-                            style={{
-                              width: 44,
-                              height: 44,
-                              borderRadius: 22,
-                              borderWidth: 2,
-                              borderColor: on ? theme.colors.text : theme.colors.line,
-                              padding: 3,
-                              opacity: v.in_stock ? 1 : 0.4,
-                            }}
-                          >
-                            <View
-                              style={{
-                                flex: 1,
-                                borderRadius: 18,
-                                backgroundColor: v.hex ?? theme.colors.panel2,
-                              }}
-                            />
-                          </Pressable>
-                        ) : (
-                          <Pressable
-                            key={v.code}
-                            accessibilityRole="radio"
-                            accessibilityLabel={value(axis.code, v.code)}
-                            aria-checked={on}
-                            aria-disabled={!v.in_stock}
-                            disabled={!v.in_stock}
-                            onPress={pick}
-                            style={{
-                              minWidth: 44,
-                              height: 44,
-                              paddingHorizontal: 10,
-                              borderRadius: theme.radii.sm,
-                              borderWidth: 1,
-                              alignItems: "center",
-                              justifyContent: "center",
-                              borderColor: on ? theme.colors.text : theme.colors.line,
-                              backgroundColor: on ? theme.colors.panel2 : "transparent",
-                              opacity: v.in_stock ? 1 : 0.4,
-                            }}
-                          >
-                            <Text
-                              face="mono"
-                              size={13}
-                              weight={on ? 700 : 400}
-                              style={
-                                v.in_stock ? undefined : { textDecorationLine: "line-through" }
-                              }
-                            >
-                              {value(axis.code, v.code)}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                ))}
-                <Text size={12.5} tone="muted">
-                  {t("quantity")}
-                </Text>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    gap: 8,
-                    marginTop: -4,
-                  }}
-                >
-                  <StepButton
-                    icon="minus"
-                    label={t("less")}
-                    disabled={l.quantity <= 1}
-                    onPress={() =>
-                      void editLine(l.id, () => patchLine(l.id, { quantity: l.quantity - 1 }))
-                    }
-                  />
-                  <Text face="mono" size={15} weight={700} style={{ minWidth: 24 }} align="center">
-                    {l.quantity}
-                  </Text>
-                  <StepButton
-                    icon="plus"
-                    label={t("more")}
-                    onPress={() =>
-                      void editLine(l.id, () => patchLine(l.id, { quantity: l.quantity + 1 }))
-                    }
-                  />
-                  {!l.in_stock ? (
-                    <Text size={12.5} tone="redText">
-                      {t("outOfStock")}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-            </View>
-          ))}
-          <Pressable
-            testID="checkout-add-other"
-            accessibilityRole="button"
-            onPress={() => setAddOpen(true)}
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              alignSelf: "flex-start",
-              gap: 6,
-              minHeight: 44,
-              paddingHorizontal: 12,
-              borderRadius: theme.radii.md,
-              borderWidth: 1,
-              borderStyle: "dashed",
-              borderColor: theme.colors.lineHi,
-              backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-            })}
-          >
-            <Icon name="plus" size={14} strokeWidth={2.4} />
-            <Text size={13} weight={700} style={{ flexShrink: 1 }}>
-              {t("addOther", { store: group!.store.name })}
-            </Text>
-          </Pressable>
-          <Text size={12.5} tone="muted">
-            {t("oneStore")}
-          </Text>
-        </View>
-      );
-
-    if (s === "delivery")
-      return (
-        <View style={{ gap: 12 }}>
-          <Kicker header tone="muted">
-            {t("how")}
-          </Kicker>
-          <View accessibilityRole="radiogroup" accessibilityLabel={t("how")} style={{ gap: 8 }}>
-            {modes.map((m) => {
-              const usable = modeUsable(m, gov);
-              return (
-                <OptionRow
-                  key={m.code}
-                  testID={`mode-${m.code}`}
-                  icon={m.code === "pickup" ? "storefront" : m.code === "own" ? "van" : "truck"}
-                  label={t(`modes.${modeKey(m.code)}.title`)}
-                  hint={usable ? t(`modes.${modeKey(m.code)}.text`) : t("notDelivered")}
-                  selected={mode === m.code}
-                  disabled={!usable}
-                  onPress={() => setMode(m.code)}
-                  end={
-                    m.fee !== null ? (
-                      <Text face="mono" weight={700} size={13}>
-                        {formatDinars(m.fee, locale)} {t("dt")}
-                      </Text>
-                    ) : null
-                  }
-                />
-              );
-            })}
-          </View>
-          {mode !== "pickup" ? (
-            <>
-              <Kicker header tone="muted">
-                {t("where")}
-              </Kicker>
-              <SelectField
-                testID="checkout-governorate"
-                label={t("governorate")}
-                value={govName}
-                placeholder={t("governorate")}
-                onPress={() => setGovOpen(true)}
-              />
-              <Input
-                testID="checkout-city"
-                label={t("city")}
-                value={city}
-                onChangeText={setCity}
-                autoComplete="postal-address-locality"
-                textContentType="addressCity"
-              />
-              <Input
-                testID="checkout-address"
-                label={t("address")}
-                value={address}
-                onChangeText={setAddress}
-                autoComplete="street-address"
-                textContentType="fullStreetAddress"
-              />
-            </>
-          ) : (
-            <View
-              testID="checkout-pickup"
-              style={[box(theme), { flexDirection: "row", alignItems: "flex-start", gap: 10 }]}
-            >
-              <View style={{ paddingTop: 2 }}>
-                <Icon name="mapPin" size={16} tone="muted" />
-              </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text weight={700} size={13.5}>
-                  {shop?.address
-                    ? t("pickup.at", {
-                        address: [
-                          shop.address,
-                          shop.governorate
-                            ? name(shop.governorate.name as Names, shop.governorate.code)
-                            : "",
-                        ]
-                          .filter(Boolean)
-                          .join(", "),
-                      })
-                    : t("pickup.atShop", { store: group!.store.name })}
-                </Text>
-                <ShopHours hours={shop?.hours ?? null} />
-                <Text size={13}>{t("pickup.ready")}</Text>
-                {shop?.maps_url ? (
-                  <Button
-                    testID="checkout-pickup-map"
-                    variant="ghost"
-                    size="sm"
-                    icon="mapPin"
-                    label={t("pickup.map")}
-                    onPress={() => void Linking.openURL(shop.maps_url!)}
-                    style={{ alignSelf: "flex-start", paddingHorizontal: 0 }}
-                  />
-                ) : null}
-              </View>
-            </View>
-          )}
-          <Kicker header tone="muted">
-            {t("forWhom")}
-          </Kicker>
-          <Input
-            testID="checkout-recipient"
-            label={mode === "pickup" ? t("pickup.recipient") : t("recipient")}
-            value={recipient}
-            onChangeText={setRecipient}
-            autoComplete="name"
-            textContentType="name"
-          />
-          <Input
-            label={t("phone2")}
-            value={phone2}
-            onChangeText={setPhone2}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-          />
-          {basket?.phone_masked ? (
-            <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-start" }}>
-              <Icon name="check" size={13} tone="green" />
-              <Text size={12.5} tone="textSoft" style={{ flex: 1 }}>
-                {t("phoneGoes", { phone: basket.phone_masked })}
-              </Text>
-            </View>
-          ) : null}
-          <Kicker header tone="muted">
-            {t("noteK")}
-          </Kicker>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {NOTE_CHOICES.map((k) => (
-              <Pill
-                size="lg"
-                key={k}
-                label={t(`notes.${k}`)}
-                on={note === t(`notes.${k}`)}
-                onPress={() => setNote(t(`notes.${k}`))}
-              />
-            ))}
-          </View>
-          <Input
-            value={note}
-            onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))}
-            placeholder={t("notePh")}
-            accessibilityLabel={t("noteK")}
-            maxLength={NOTE_MAX}
-            multiline
-          />
-        </View>
-      );
-
-    if (s === "data")
-      return (
-        <View style={{ gap: 12 }}>
-          <View style={box(theme)}>
-            <Kicker header tone="green">
-              {t("sees.k")}
-            </Kicker>
-            {SEES.map((k) => (
-              <View key={k} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-                <Icon name="check" size={13} tone="green" />
-                <Text size={13} style={{ flex: 1 }}>
-                  <Text size={13} weight={700}>
-                    {t(`sees.${k}.b`)}
-                  </Text>{" "}
-                  <Text size={13} tone="muted">
-                    {t(`sees.${k}.text`)}
-                  </Text>
-                </Text>
-              </View>
-            ))}
-          </View>
-          <View style={box(theme)}>
-            <Kicker header tone="muted">
-              {t("never.k")}
-            </Kicker>
-            {NEVER_SEES.map((k) => (
-              <View key={k} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-                <Icon name="close" size={13} tone="muted" />
-                <Text size={13} tone="muted" style={{ flex: 1 }}>
-                  {t(`never.${k}`)}
-                </Text>
-              </View>
-            ))}
-          </View>
-          <Text size={12.5} tone="muted">
-            {t("dataNote")}
-          </Text>
-          <CheckRow
-            testID="checkout-consent"
-            checked={consent}
-            onChange={setConsent}
-            label={t("consent", { store: group!.store.name })}
-          />
-        </View>
-      );
-
-    return (
-      <View style={{ gap: 12 }}>
-        <View style={[box(theme), { gap: 6 }]}>
-          {(
-            [
-              ["recap.products", summaryOf("product")],
-              [
-                "recap.delivery",
-                `${mode ? t(`modes.${modeKey(mode)}.title`) : "—"}${fee !== null ? ` · ${formatDinars(fee, locale)} ${t("dt")}` : ""}`,
-              ],
-              ["recap.arrives", dayWord],
-              ["recap.at", [recipient, city].filter(Boolean).join(" · ")],
-            ] as const
-          ).map(([k, v]) => (
-            <View key={k} style={{ flexDirection: "row", gap: 10 }}>
-              <Text size={13} tone="muted" style={{ flex: 1 }}>
-                {t(k)}
-              </Text>
-              <Text size={13} weight={700} style={{ flexShrink: 1 }}>
-                {v}
-              </Text>
-            </View>
-          ))}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 6 }}>
-            <Text size={13} weight={700} style={{ flex: 1 }}>
-              {t("recap.toCourier")}
-            </Text>
-            <PriceTag amount={totalText} unit={t("dt")} size="sm" />
-          </View>
-        </View>
-        <View style={{ gap: 8 }}>
-          {RULES.map((k) => (
-            <View key={k} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-              <Icon name="check" size={13} tone="muted" />
-              <Text size={13} style={{ flex: 1 }}>
-                <Text size={13} weight={700}>
-                  {t(`rules.${k}.b`, { store: group!.store.name })}
-                </Text>{" "}
-                <Text size={13} tone="muted">
-                  {t(`rules.${k}.text`, { store: group!.store.name })}
-                </Text>
-              </Text>
-            </View>
-          ))}
-        </View>
-        <View style={[box(theme), { borderColor: theme.colors.warnText, gap: 8 }]}>
-          <Kicker header tone="warnText">
-            {t("missed.k")}
-          </Kicker>
-          <Text face="display" weight={700} size={16}>
-            {t("missed.title")}
-          </Text>
-          {(["call", "nobody"] as const).map((k, i) => (
-            <View key={k} style={{ flexDirection: "row", gap: 8 }}>
-              <Text size={13} weight={700}>
-                {i + 1}.
-              </Text>
-              <Text size={13} style={{ flex: 1 }}>
-                <Text size={13} weight={700}>
-                  {t(`missed.${k}.b`)}
-                </Text>{" "}
-                <Text size={13} tone="muted">
-                  {t(`missed.${k}.text`)}
-                </Text>
-              </Text>
-            </View>
-          ))}
-          <Text size={13} tone="muted">
-            {t("missed.free")}
-          </Text>
-          <CheckRow
-            testID="checkout-commitment"
-            checked={commitment}
-            onChange={setCommitment}
-            label={t("commitment", { day: dayWord, phone: basket?.phone_masked ?? "" })}
-          />
-        </View>
-      </View>
-    );
-  }
 }
-
-function StepButton({
-  icon,
-  label,
-  disabled,
-  onPress,
-}: {
-  icon: "minus" | "plus";
-  label: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-disabled={!!disabled}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: theme.radii.sm,
-        borderWidth: 1,
-        borderColor: theme.colors.line,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: pressed ? theme.colors.panel2 : "transparent",
-        opacity: disabled ? 0.4 : 1,
-      })}
-    >
-      <Icon name={icon} size={16} />
-    </Pressable>
-  );
-}
-
-function Slip({
-  group,
-  placed,
-  recipient,
-  address,
-  city,
-  govName,
-  mode,
-  fee,
-  totalText,
-  filled,
-  arrives,
-  value,
-  tier,
-}: {
-  group: BasketGroup;
-  placed: PlacedOrder | null;
-  recipient: string;
-  address: string;
-  city: string;
-  govName: string | null;
-  mode: string | null;
-  fee: string | null;
-  totalText: string;
-  filled: number;
-  arrives: string | null;
-  value: (axis: string, code: string) => string;
-  tier: string | null;
-}) {
-  const t = useTranslations("checkout");
-  const locale = useLocale();
-  const theme = useTheme();
-  const [stamp] = useState(() => new Animated.Value(placed ? 1 : 0));
-  useEffect(() => {
-    if (!placed) return;
-    if (theme.reducedMotion) {
-      stamp.setValue(1);
-      return;
-    }
-    Animated.spring(stamp, {
-      ...animatedSpring(SPRINGS.rise),
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
-  }, [placed, stamp, theme.reducedMotion]);
-  const row = (k: string, body: ReactNode) => (
-    <View style={{ flexDirection: "row", gap: 12 }}>
-      <Text caps size={11} tone="muted" style={{ width: 52, paddingTop: 2 }}>
-        {t(k)}
-      </Text>
-      <View style={{ flex: 1 }}>{body}</View>
-    </View>
-  );
-  return (
-    <Card
-      testID="order-slip"
-      accessibilityLabel={t("slip.k")}
-      style={{ borderStyle: "dashed", borderColor: theme.colors.lineHi, gap: 12 }}
-    >
-      <View>
-        <Kicker header tone="redText">
-          {t("slip.k")}
-        </Kicker>
-        <Text face="mono" weight={700} size={14}>
-          {placed ? placed.reference : t("slip.number")}
-        </Text>
-      </View>
-      {row("slip.from", <StoreLine store={group.store} tier={tier} />)}
-      {row(
-        "slip.to",
-        recipient || address || city ? (
-          <>
-            <Text weight={700}>{recipient}</Text>
-            <Text tone="muted" size={13}>
-              {[city, govName ?? ""].filter(Boolean).join(", ")}
-            </Text>
-          </>
-        ) : (
-          <Dots />
-        ),
-      )}
-      {row(
-        "slip.what",
-        <View style={{ gap: 6 }}>
-          {group.lines.map((l) => (
-            <View key={l.id} style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Text size={13.5}>
-                  {l.quantity} × {l.product.name}
-                </Text>
-                <Text size={11.5} tone="muted">
-                  {Object.entries(l.options ?? {})
-                    .map(([a, v]) => value(a, String(v)))
-                    .join(", ")}
-                </Text>
-              </View>
-              <Text face="mono" size={13}>
-                {formatDinars(l.line_total, locale)}
-              </Text>
-            </View>
-          ))}
-        </View>,
-      )}
-      {row(
-        "slip.when",
-        mode ? (
-          <>
-            <Text weight={700}>{arrives ?? t(`modes.${modeKey(mode)}.title`)}</Text>
-            <Text tone="muted" size={13}>
-              {t(`modes.${modeKey(mode)}.title`)}
-              {fee !== null ? ` · ${formatDinars(fee, locale)} ${t("dt")}` : ""}
-            </Text>
-          </>
-        ) : (
-          <Dots />
-        ),
-      )}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 10,
-          borderTopWidth: 1,
-          borderTopColor: theme.colors.line2,
-          paddingTop: 10,
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <Text caps size={11} tone="muted">
-            {t("slip.toCourier")}
-          </Text>
-          {fee !== null ? (
-            <Text size={12} tone="muted">
-              {t("slip.split", {
-                sub: formatDinars(group.subtotal, locale),
-                fee: formatDinars(fee, locale),
-              })}
-            </Text>
-          ) : null}
-        </View>
-        <PriceTag amount={totalText} unit={t("dt")} />
-      </View>
-      <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Text size={11.5} tone="muted" style={{ flex: 1 }}>
-            {t("slip.filled", { n: filled })}
-          </Text>
-          <Text size={11.5} tone="muted">
-            {t("slip.nothingNow")}
-          </Text>
-        </View>
-        <View
-          style={{ flexDirection: "row", gap: 4 }}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {[0, 1, 2, 3].map((i) => (
-            <View
-              key={i}
-              style={{
-                flex: 1,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: i < filled ? theme.colors.text : theme.colors.line,
-              }}
-            />
-          ))}
-        </View>
-      </View>
-      <Animated.View
-        testID="order-stamp"
-        style={{
-          height: 64,
-          borderRadius: theme.radii.md,
-          borderWidth: 1,
-          borderStyle: "dashed",
-          alignItems: "center",
-          justifyContent: "center",
-          borderColor: placed ? theme.colors.green : theme.colors.line,
-          transform: placed
-            ? [
-                { rotate: "-4deg" },
-                { scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [1.6, 1] }) },
-              ]
-            : [],
-          opacity: placed ? stamp : 1,
-        }}
-      >
-        <Text caps size={11} tone={placed ? "green" : "muted"}>
-          {placed ? t("slip.stamp") : t("slip.stampEmpty")}
-        </Text>
-      </Animated.View>
-    </Card>
-  );
-}
-
-function Dots() {
-  const theme = useTheme();
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: 112,
-        height: 12,
-        borderBottomWidth: 1,
-        borderStyle: "dotted",
-        borderColor: theme.colors.lineHi,
-      }}
-    />
-  );
-}
-
-function Done({ store, dayWord }: { store: string; dayWord: string }) {
-  const t = useTranslations("checkout");
-  const theme = useTheme();
-  return (
-    <View testID="checkout-done" style={{ gap: 10 }}>
-      <Kicker header tone="green">
-        {t("done.k")}
-      </Kicker>
-      <Text face="display" weight={700} size={21}>
-        {t("done.title", { store })}
-      </Text>
-      <Text size={13.5} tone="muted">
-        {t("done.text")}
-      </Text>
-      <View style={{ gap: 10, marginTop: 4 }}>
-        {NEXT_STEPS.map((k, i) => (
-          <View key={k} style={{ flexDirection: "row", gap: 10 }}>
-            <View
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: 13,
-                borderWidth: 1,
-                borderColor: i === 0 ? theme.colors.red : theme.colors.lineHi,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text size={11.5} weight={700} tone={i === 0 ? "redText" : "muted"}>
-                {i + 1}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text weight={700} size={13.5}>
-                {t(`done.next.${k}.b`, { store })}
-              </Text>
-              <Text size={13} tone="muted">
-                {t(`done.next.${k}.text`, { day: dayWord })}
-              </Text>
-            </View>
-          </View>
-        ))}
-      </View>
-      <View style={warnBox(theme)}>
-        <Text size={13}>{t("done.phone", { day: dayWord, store })}</Text>
-      </View>
-    </View>
-  );
-}
-
-const box = (theme: ReturnType<typeof useTheme>) => ({
-  gap: 8,
-  padding: 12,
-  borderRadius: theme.radii.lg,
-  borderWidth: 1,
-  borderColor: theme.colors.line,
-});
-
-const warnBox = (theme: ReturnType<typeof useTheme>) => ({
-  padding: 12,
-  borderRadius: theme.radii.lg,
-  borderWidth: 1,
-  borderColor: theme.colors.warnText,
-  backgroundColor: theme.colors.warnBg,
-});

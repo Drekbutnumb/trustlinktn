@@ -33,4 +33,6 @@ export const KEYS = {
   reducedMotion: "tl_reduced_motion",
   pushDevice: "tl_push_device",
   pushAsked: "tl_push_asked",
+  offlineOff: "tl_offline_off",
+  offlineOwner: "tl_offline_owner",
 } as const;

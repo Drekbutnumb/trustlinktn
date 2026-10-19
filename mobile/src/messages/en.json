@@ -263,6 +263,12 @@
       "same": "same as the app"
     }
   },
+  "offline": {
+    "band": "Offline · data from {day} at {time}",
+    "actionsOff": "Actions come back with the network.",
+    "switchK": "Offline copy on this phone",
+    "switchSub": "Your orders, checks and disputes stay readable without a network, on this phone only. Deleted when you sign out."
+  },
   "setup": {
     "back": "Back",
     "signInText": "Sign in to verify your store and get it ready.",

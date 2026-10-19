@@ -1,8 +1,10 @@
 [
   "../checkout/api.ts",
   "../checkout/data.ts",
+  "../checkout/flow.ts",
   "../checkout/rules.ts",
   "../orders/api.ts",
   "../orders/data.ts",
+  "../orders/flow.ts",
   "../orders/rules.ts"
 ]

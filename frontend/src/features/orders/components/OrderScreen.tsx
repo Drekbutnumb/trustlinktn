@@ -2,73 +2,37 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 
-import { PriceTag, ProductPhoto } from "@/components/brand";
-import { Button, Icon, Mono } from "@/components/ui";
-import {
-  ORDER_MESSAGE_FIELD_ID,
-  OrderMessageBox,
-  PayFirstNote,
-  type OrderConversationRef,
-} from "@/features/messages";
-import { OrderProofs } from "@/features/proofs";
+import { ProductPhoto } from "@/components/brand";
+import { Icon } from "@/components/ui";
+import { ORDER_MESSAGE_FIELD_ID } from "@/features/messages";
 import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { ApiError, ApiErrorCode, useMe, type Tier } from "@/lib/api";
-import { uploadMedia } from "@/lib/api/uploads";
 import { RequireAuth } from "@/lib/auth/guard";
 import { formatDinars } from "@/lib/money";
-import {
-  dashboardHref,
-  productHref,
-  profileHref,
-  ROUTES,
-  storeHref,
-  storeOrderHref,
-} from "@/lib/routes";
-import { parseTunisianPhone } from "@/lib/scan";
-import { tierLook } from "@/lib/tiers";
+import { dashboardHref, productHref, profileHref, ROUTES, storeOrderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import {
-  asPictured,
-  cancelMine,
-  contact,
-  getMine,
-  getStore,
-  openOrderConversation,
-  notReceived,
-  received,
-  storeAction,
-  wentWell,
-  type MyOrder,
-  type StoreOrder,
-  getStoreFacts,
-  type StoreFacts,
-  fixTracking,
-  anotherDay,
-  refusedAtDoor,
-  storeCancel,
-  writeReview,
-  orderThread,
-  type ThreadItem,
-  setExpected,
-  confirmMine,
-} from "../api";
-import { ANOTHER_DAY_MAX, DECLINE_REASONS, RETURN_REASONS, STORE_CANCEL_REASONS } from "../data";
-import {
-  claimFromOrder,
-  confirmedMoves,
-  dayParts,
-  sentenceOf,
-  timeLeft,
-  type ClaimAbout,
-} from "../rules";
-import { Kicker, MyReceipt, OrderNote, StoreReceipt, useLeftWords, useNow } from "./extras";
-import { DayStub, RouteLine, useStamp } from "./parts";
+import { getMine, getStore, openOrderConversation, type MyOrder } from "../api";
+import { ORDER_UI, orderUiReducer, orderView, type DotTone } from "../flow";
+import { claimFromOrder, type ClaimAbout } from "../rules";
+import { useNow } from "./extras";
+import { BuyerTodo } from "./order/BuyerTodo";
+import { OrderSide, useStoreFacts } from "./order/OrderSide";
+import { OrderTalk } from "./order/OrderTalk";
+import { StoreTodo } from "./order/StoreTodo";
+import type { FullOrder, Order, OrderDeps } from "./order/types";
+import { TrackingFix } from "./order/widgets";
+import { DayStub, RouteLine } from "./parts";
 
-type Order = MyOrder | StoreOrder;
+const DOT: Record<DotTone, string> = {
+  blue: "bg-blue",
+  amber: "bg-amber",
+  mint: "bg-mint",
+  faint: "bg-faint",
+};
 
 export function OrderScreen({ id }: { id: string }) {
   const t = useTranslations("orders");
@@ -85,25 +49,16 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   const t = useTranslations("orders");
   const errors = useTranslations("errors.codes");
   const locale = useLocale();
-  const stamp = useStamp();
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [tracking, setTracking] = useState("");
-  const [shown, setShown] = useState<{ phone?: string; address?: string }>({});
-  const [busy, setBusy] = useState(false);
-  const [reason, setReason] = useState<(typeof DECLINE_REASONS)[number]>("out_of_stock");
-  const [backReason, setBackReason] = useState<(typeof RETURN_REASONS)[number]>("unreachable");
-  const [cancelReason, setCancelReason] =
-    useState<(typeof STORE_CANCEL_REASONS)[number]>("out_of_stock");
+  const [ui, dispatch] = useReducer(orderUiReducer, ORDER_UI);
   const { me } = useMe();
   const isStore = !!me?.verified_store;
   const format = useFormatter();
   const tiers = useTranslations("tiers");
   const [today] = useState(() => new Date());
   const now = useNow();
-  const leftWords = useLeftWords();
   const facts = useStoreFacts(!store && order ? ((order as MyOrder).store?.slug ?? null) : null);
 
   const load = useCallback(
@@ -126,19 +81,19 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
   }, [load]);
 
   const act = async (run: () => Promise<unknown>) => {
-    setBusy(true);
-    setNotice(null);
+    dispatch({ type: "start" });
     try {
       await run();
       await load();
+      dispatch({ type: "done" });
     } catch (e) {
-      setNotice(
-        e instanceof ApiError && errors.has(e.code as never)
-          ? errors(e.code as never)
-          : t("one.failed"),
-      );
-    } finally {
-      setBusy(false);
+      dispatch({
+        type: "failed",
+        notice:
+          e instanceof ApiError && errors.has(e.code as never)
+            ? errors(e.code as never)
+            : t("one.failed"),
+      });
     }
   };
   const toClaim = (run: () => Promise<unknown>, about: ClaimAbout) =>
@@ -157,62 +112,41 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
     );
   if (!order) return <AppPage title={t("one.title")} narrow />;
 
-  const o = order as MyOrder & StoreOrder;
-  const like = {
-    status: o.status,
-    received: o.buyer_answer === "received",
-    nextAction: o.next_action ?? null,
+  const o = order as FullOrder;
+  const view = orderView(o, store, today);
+  const { like, sentence, times, stub, urgent, prepare } = view;
+  const deps: OrderDeps = {
+    o,
+    view,
+    busy: ui.busy,
+    act,
+    toClaim,
+    reload: () => void load(),
   };
-  const sentence = sentenceOf(like);
   const buyerName = o.buyer?.nickname
     ? `@${o.buyer.nickname}`
     : t("one.bookBuyer", { tail: o.buyer_phone_tail ?? "•••" });
-  const times: Record<string, string | null> = {};
-  for (const s of o.steps ?? []) times[s.status] = s.at;
-  if (o.buyer_answer === "received") times.received = o.last_event?.at ?? null;
   const lines = o.lines ?? [];
   const total = formatDinars(o.total, locale);
   const statusName = (o.status_name as Record<string, string>)[locale] ?? o.status;
-  const dueIn = (() => {
-    const d = dayParts(o.expected_on);
-    if (!d) return null;
-    const base = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
-    const n = Math.round((d.date.getTime() - base.getTime()) / 86_400_000);
-    if (n < 0) return null;
-    if (n === 0) return t("one.when.today");
-    if (n === 1) return t("one.when.tomorrow");
-    return t("one.when.on", {
-      day: format.dateTime(d.date, { weekday: "long", day: "numeric", month: "long" }),
-    });
-  })();
+  const dueIn =
+    view.dueDays === null
+      ? null
+      : view.dueDays === 0
+        ? t("one.when.today")
+        : view.dueDays === 1
+          ? t("one.when.tomorrow")
+          : t("one.when.on", {
+              day: format.dateTime(new Date(`${(o.expected_on ?? "").slice(0, 10)}T12:00:00`), {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              }),
+            });
   const heading =
     !store && sentence === "shipped" && dueIn
       ? t("one.arrives", { when: dueIn })
       : t(`${store ? "sentenceStore" : "sentence"}.${sentence}`);
-  const stub =
-    sentence === "delivered"
-      ? { label: t("stub.delivered"), tone: "warn" as const, iso: o.expected_on }
-      : sentence === "shipped"
-        ? { label: t("stub.arrives"), tone: "red" as const, iso: o.expected_on }
-        : sentence === "received"
-          ? {
-              label: t("stub.received"),
-              tone: "faint" as const,
-              iso: times.received ?? o.expected_on,
-            }
-          : { label: t("stub.expected"), tone: "faint" as const, iso: o.expected_on };
-  const dot =
-    o.status === "shipped" || o.status === "confirmed"
-      ? "bg-blue"
-      : o.status === "delivered"
-        ? "bg-amber"
-        : like.received || o.status === "received"
-          ? "bg-mint"
-          : "bg-faint";
-  const prepare = !store && o.status === "shipped" && !o.next_action;
-  const urgent = store
-    ? ["pending_confirmation", "confirmed", "shipped"].includes(o.status) || !!o.next_action
-    : prepare || !!o.next_action || !!o.can_cancel;
   const tierLabel = facts
     ? tiers(`${facts.evidence_state as Tier}.label` as "resolved.label")
     : null;
@@ -224,226 +158,17 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
       router.push(`${ROUTES.messages}?c=${(c as { id: string }).id}`);
     });
   };
-  const oneProduct = lines.length === 1 && lines[0].quantity === 1;
   const side = (
-    <div className="flex flex-col gap-[18px]">
-      <section
-        className="relative rounded-lg border border-line bg-panel ps-[17px] pe-3.5 pt-[13px] pb-3"
-        style={{ boxShadow: "inset 3px 0 0 var(--red)" }}
-      >
-        <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-red-text uppercase">
-          {t(store ? "one.toCollect" : "toCourier")}
-        </h2>
-        <div className="mt-2 flex items-center gap-2">
-          <PriceTag amount={total} unit={t("dt")} />
-          <span className="text-[12.5px] text-muted">{t("one.atDelivery")}</span>
-        </div>
-        <dl className="m-0 mt-0.5 text-[13px]">
-          <div className="mt-2 flex justify-between gap-2.5">
-            <dt className="text-muted">{t(oneProduct ? "one.product" : "one.products")}</dt>
-            <dd className="m-0 font-mono font-semibold">
-              {formatDinars(o.subtotal ?? Number(o.total) - Number(o.fee ?? 0), locale)} {t("dt")}
-            </dd>
-          </div>
-          <div className="mt-2 flex justify-between gap-2.5">
-            <dt className="text-muted">{t("one.delivery")}</dt>
-            <dd className="m-0 font-mono font-semibold">
-              {formatDinars(o.fee ?? 0, locale)} {t("dt")}
-            </dd>
-          </div>
-        </dl>
-        <p className="m-0 mt-2.5 border-t border-line2 pt-[9px] text-[12px] leading-[1.45] text-faint">
-          {t("one.noMoneyHere")}
-        </p>
-      </section>
-
-      {store ? (
-        <section className="px-1" data-testid="buyer-side">
-          <Kicker>{t("one.buyerK")}</Kicker>
-          {o.buyer?.nickname ? (
-            <Link
-              href={`${profileHref(o.buyer.nickname)}?order=${encodeURIComponent(o.id)}`}
-              className="mt-2.5 block text-[14px] font-bold text-text no-underline hover:underline"
-              data-testid="buyer-profile-link"
-            >
-              @{o.buyer.nickname}
-            </Link>
-          ) : (
-            <strong className="mt-2.5 block text-[14px]" data-testid="buyer-book">
-              {buyerName}
-            </strong>
-          )}
-          {o.buyer_record ? (
-            <dl className="m-0 mt-1 text-[13px]">
-              {(
-                [
-                  ["record.received", o.buyer_record.orders_received],
-                  ["record.returned", o.buyer_record.orders_returned],
-                  ["record.notPickedUp", o.buyer_record.not_picked_up],
-                ] as const
-              ).map(([k, v]) => (
-                <div
-                  key={k}
-                  className="flex justify-between gap-2.5 border-b border-line2 py-[7px]"
-                >
-                  <dt className="text-muted">{t(k)}</dt>
-                  <dd className="m-0 font-bold">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="m-0 mt-[9px] text-[12.5px] leading-normal text-muted">
-              {t("record.afterConfirm")}
-            </p>
-          )}
-          <div className="mt-[18px]">
-            <Kicker>{t("one.toDeliver")}</Kicker>
-          </div>
-          {(["phone", "address"] as const).map((f) => (
-            <div key={f} className="mt-[9px] flex items-center gap-2.5 text-[13px]">
-              <Icon name={f === "phone" ? "phone" : "mapPin"} size={15} className="text-muted" />
-              {shown[f] ? (
-                f === "phone" ? (
-                  <Mono className="text-[12.5px]" data-testid="contact-phone">
-                    {parseTunisianPhone(shown.phone ?? "")?.display ?? shown.phone}
-                  </Mono>
-                ) : (
-                  <span className="font-mono text-[12.5px]" data-testid="contact-address">
-                    {shown.address}
-                  </span>
-                )
-              ) : (
-                <button
-                  type="button"
-                  disabled={!o.contact_open}
-                  className="border-0 bg-transparent p-0 text-[13px] font-bold text-text underline disabled:text-muted disabled:no-underline"
-                  onClick={() =>
-                    void act(async () => {
-                      const out = await contact(o.id, f);
-                      setShown((s) => ({
-                        ...s,
-                        [f]: String((out as { value?: string }).value ?? ""),
-                      }));
-                    })
-                  }
-                >
-                  {t(`one.show.${f}`)}
-                </button>
-              )}
-            </div>
-          ))}
-          <p className="m-0 mt-[9px] text-[12px] leading-normal text-faint">
-            {t("one.contactNote")}
-          </p>
-          {["confirmed", "shipped", "delivered"].includes(o.status) ? (
-            <div className="mt-[18px]">
-              <StoreReceipt orderId={o.id} number={o.receipt_number ?? null} />
-            </div>
-          ) : null}
-          <div className="mt-[18px]">
-            <OrderNote key={o.id} orderId={o.id} note={o.note ?? null} />
-          </div>
-        </section>
-      ) : (
-        <>
-          <section className="px-1" data-testid="store-side">
-            <Kicker>{t("one.storeK")}</Kicker>
-            <div className="mt-2.5 flex items-center gap-2.5">
-              <span
-                aria-hidden
-                className="grid size-[34px] shrink-0 place-items-center rounded-tile bg-avatar font-display text-[11px] font-bold text-avatar-text"
-              >
-                {initials(o.store?.name ?? "")}
-              </span>
-              <div className="min-w-0 flex-1">
-                <strong className="block truncate text-[14px]">
-                  {o.store?.slug ? (
-                    <Link
-                      href={storeHref(o.store.slug)}
-                      className="text-text no-underline hover:underline"
-                    >
-                      {o.store?.name}
-                    </Link>
-                  ) : (
-                    o.store?.name
-                  )}
-                </strong>
-                {facts ? (
-                  <span className="flex items-center gap-1.5 text-[12.5px] text-muted">
-                    <span
-                      aria-hidden
-                      className="size-[7px] rounded-full"
-                      style={{ background: `var(${tierLook(facts.evidence_state as Tier).color})` }}
-                    />
-                    {tierLabel}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-            {facts ? <StoreFactsLines facts={facts} /> : null}
-          </section>
-          <section className="px-1" data-testid="my-data">
-            <Kicker>{t("one.myDataK")}</Kicker>
-            {(["phone", "address"] as const).map((f) => (
-              <p key={f} className="m-0 mt-[9px] flex items-center gap-2.5">
-                <Icon name={f === "phone" ? "phone" : "mapPin"} size={15} className="text-muted" />
-                <span className="font-mono text-[12.5px]">
-                  {f === "phone"
-                    ? t("one.yourPhone")
-                    : o.delivery?.city
-                      ? t("one.yourAddressIn", { city: o.delivery.city })
-                      : t("one.yourAddress")}
-                </span>
-              </p>
-            ))}
-            <p className="m-0 mt-[9px] text-[12px] leading-normal text-faint">
-              {t("one.myDataText", { store: o.store?.name ?? "" })}
-            </p>
-            {(o.contact_views ?? []).length > 0 ? (
-              <ul className="m-0 mt-1.5 list-none p-0 text-[12px] text-faint">
-                {(o.contact_views ?? []).map((v, i) => {
-                  const at = stamp(v.at);
-                  return (
-                    <li key={i}>
-                      {t(`one.viewed.${v.field as "phone"}`)} · {at.day} · {at.time}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-          </section>
-          {o.receipt_number ? (
-            <MyReceipt orderId={o.id} number={o.receipt_number} store={o.store?.name ?? ""} />
-          ) : null}
-        </>
-      )}
-
-      <OrderProofs orderId={o.id} side={store ? "store" : "buyer"} status={o.status} />
-
-      <section className="px-1">
-        <Kicker>{t("one.problemK")}</Kicker>
-        <p className="m-0 mt-[9px] text-[12.5px] leading-normal text-muted">
-          {t(store ? "one.problemStore" : "one.problemBuyer")}
-        </p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-bold">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={write}
-            className="h-8 border-0 bg-transparent p-0 font-bold text-text hover:underline"
-          >
-            {t("talk.write")}
-          </button>
-          <Link
-            href={claimFromOrder(o.id, store ? "buyer" : "store")}
-            className="text-text hover:underline"
-            data-testid="order-open-dispute"
-          >
-            {t("one.openDispute")} ›
-          </Link>
-        </div>
-      </section>
-    </div>
+    <OrderSide
+      deps={deps}
+      store={store}
+      facts={facts}
+      tierLabel={tierLabel}
+      buyerName={buyerName}
+      shown={ui.shown}
+      onShown={(field, value) => dispatch({ type: "shown", field, value })}
+      onWrite={write}
+    />
   );
 
   return (
@@ -467,7 +192,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
             className="inline-flex h-7 items-center gap-[5px] rounded-[7px] border border-line px-2 text-[12.5px] font-bold whitespace-nowrap text-text"
             data-testid="order-status"
           >
-            <span aria-hidden className={cn("size-2 rounded-full", dot)} />
+            <span aria-hidden className={cn("size-2 rounded-full", DOT[view.dot])} />
             {statusName}
           </span>
         </span>
@@ -524,7 +249,7 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
                 {!store && tierLabel ? <span>· {tierLabel}</span> : null}
               </p>
             </div>
-            <DayStub iso={stub.iso} label={stub.label} tone={stub.tone} big />
+            <DayStub iso={stub.iso} label={t(`stub.${stub.label}`)} tone={stub.tone} big />
           </div>
           <div className="mx-5 mt-[22px]">
             <RouteLine order={like} times={times} big due={o.expected_on} />
@@ -579,10 +304,19 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
           >
             {prepare ? t("one.prepareK") : t("one.toYouK")}
           </p>
-          {store ? storeTodo() : buyerTodo()}
-          {notice ? (
+          {store ? (
+            <StoreTodo
+              deps={deps}
+              now={now}
+              tracking={ui.tracking}
+              onTracking={(value) => dispatch({ type: "tracking", value })}
+            />
+          ) : (
+            <BuyerTodo deps={deps} now={now} total={total} dueIn={dueIn} />
+          )}
+          {ui.notice ? (
             <p className="m-0 mt-2 text-[12.5px] text-red" role="alert">
-              {notice}
+              {ui.notice}
             </p>
           ) : null}
         </section>
@@ -628,909 +362,5 @@ function OneOrder({ id, store }: { id: string; store: boolean }) {
         <div className="min-[1181px]:hidden">{side}</div>
       </div>
     </AppPage>
-  );
-
-  function buyerTodo() {
-    if (o.next_action === "confirm")
-      return (
-        <div data-testid="confirm-mine-box">
-          <p className={TODO_TITLE}>{t("todo.typed.title", { store: o.store?.name ?? "" })}</p>
-          <p className={TODO_TEXT}>{t("todo.typed.text")}</p>
-          <div className="mt-3.5 flex flex-wrap items-center gap-3">
-            <Button
-              disabled={busy}
-              onClick={() => void act(() => confirmMine(o.id))}
-              data-testid="confirm-mine"
-            >
-              {t("todo.typed.button")}
-            </Button>
-            <span className="text-[13px] text-muted">{t("todo.typed.notMine")}</span>
-          </div>
-        </div>
-      );
-    const left = timeLeft(o.confirm_by, now);
-    if (o.can_cancel)
-      return (
-        <>
-          <p className={TODO_TITLE}>{t("todo.cancelTitle")}</p>
-          {left ? (
-            <p className={cn(TODO_TEXT, "flex items-center gap-1.5")} data-testid="confirm-left">
-              <Icon name="timer" size={15} className="shrink-0 text-warn-text" />
-              {left.past
-                ? t("todo.left.storePast")
-                : t("todo.left.storeHas", { left: leftWords(left) })}
-            </p>
-          ) : null}
-          <p className={TODO_TEXT}>{t("todo.cancelText")}</p>
-          <Button
-            variant="secondary"
-            className="mt-3.5"
-            disabled={busy}
-            onClick={() => void act(() => cancelMine(o.id))}
-            data-testid="cancel-order"
-          >
-            {t("todo.cancel")}
-          </Button>
-        </>
-      );
-    if (o.next_action === "answer_received")
-      return (
-        <>
-          <p className={TODO_TITLE}>{t("todo.receivedTitle")}</p>
-          <p className={TODO_TEXT}>{t("todo.receivedText")}</p>
-          <div className="mt-3.5 flex gap-2">
-            <Button
-              disabled={busy}
-              onClick={() => void act(() => received(o.id))}
-              data-testid="received-yes"
-            >
-              {t("todo.yesReceived")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => toClaim(() => notReceived(o.id), "store")}
-              data-testid="received-no"
-            >
-              {t("todo.notReceived")}
-            </Button>
-          </div>
-        </>
-      );
-    if (o.next_action === "answer_as_pictured")
-      return (
-        <>
-          <p className={TODO_TITLE}>{t("todo.asPicturedTitle")}</p>
-          <div className="mt-3.5 flex gap-2">
-            <Button
-              disabled={busy}
-              onClick={() => void act(() => asPictured(o.id, true))}
-              data-testid="as-pictured-yes"
-            >
-              {t("todo.yes")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => toClaim(() => asPictured(o.id, false), "store")}
-              data-testid="as-pictured-no"
-            >
-              {t("todo.no")}
-            </Button>
-          </div>
-        </>
-      );
-    if (o.status === "shipped" || o.status === "confirmed")
-      return (
-        <>
-          {prepare ? (
-            <>
-              <p className={TODO_TITLE}>
-                {t("one.prepareTitle", { total, when: dueIn ?? t("one.when.atDelivery") })}
-              </p>
-              <p className={TODO_TEXT}>{t("one.prepareText")}</p>
-            </>
-          ) : (
-            <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>
-          )}
-          {o.another_day ? (
-            <p className="m-0 mt-2.5 text-[13.5px] text-muted" data-testid="another-day-pending">
-              {t("another.pending", {
-                day: format.dateTime(new Date(`${o.another_day.day}T12:00:00`), {
-                  weekday: "long",
-                  day: "2-digit",
-                  month: "2-digit",
-                }),
-              })}
-            </p>
-          ) : (
-            <div className="mt-1.5">
-              <AnotherDay orderId={o.id} onSent={() => void load()} />
-            </div>
-          )}
-        </>
-      );
-    if (o.buyer_answer === "received")
-      return (
-        <>
-          <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>
-          <ReviewBox orderId={o.id} reviewed={!!o.rated} />
-        </>
-      );
-    return <p className={TODO_TITLE}>{t(`todo.wait.${sentence}`)}</p>;
-  }
-
-  function storeTodo() {
-    const proposal = (o as { another_day?: { day: string; note: string | null } | null })
-      .another_day;
-    if (proposal && (o.status === "confirmed" || o.status === "shipped"))
-      return (
-        <>
-          <DayProposal
-            orderId={o.id}
-            day={proposal.day}
-            note={proposal.note}
-            onDone={() => void load()}
-          />
-          {storeSteps()}
-        </>
-      );
-    return storeSteps();
-  }
-
-  function storeSteps() {
-    if (o.status === "shipped")
-      return (
-        <>
-          <p className="m-0 mt-1 font-bold">{t("todo.shippedTitle")}</p>
-          <p className="m-0 text-[13px] text-muted">{t("todo.shippedText")}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button
-              disabled={busy}
-              onClick={() => void act(() => storeAction(o.id, "delivered"))}
-              data-testid="store-delivered"
-            >
-              {t("todo.delivered")}
-            </Button>
-            <select
-              value={backReason}
-              onChange={(e) => setBackReason(e.target.value as (typeof RETURN_REASONS)[number])}
-              aria-label={t("todo.backWhy")}
-              className="h-10 rounded-md border border-line bg-input px-2 text-[13px] text-text"
-            >
-              {RETURN_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {t(`back.${r}`)}
-                </option>
-              ))}
-            </select>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() =>
-                void act(() => storeAction(o.id, "returned", { note: `reason: ${backReason}` }))
-              }
-              data-testid="store-returned"
-            >
-              {t("todo.cameBack")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void act(() => refusedAtDoor(o.id))}
-              data-testid="store-refused"
-            >
-              {t("todo.refused")}
-            </Button>
-          </div>
-        </>
-      );
-    if (o.status === "pending_confirmation") {
-      const left = timeLeft(o.confirm_by, now);
-      return (
-        <>
-          <p className="m-0 mt-1 font-bold">{t("todo.confirmTitle")}</p>
-          <p
-            className="m-0 flex items-center gap-1.5 text-[13px] text-muted"
-            data-testid={left ? "confirm-left" : undefined}
-          >
-            {left ? <Icon name="timer" size={14} className="shrink-0 text-warn-text" /> : null}
-            {left
-              ? left.past
-                ? t("todo.left.youPast")
-                : t("todo.left.youHave", { left: leftWords(left) })
-              : t("todo.confirmText")}
-          </p>
-          <div className="mt-2 flex gap-2">
-            <Button
-              disabled={busy}
-              onClick={() => void act(() => storeAction(o.id, "confirm"))}
-              data-testid="store-confirm"
-            >
-              {t("todo.confirm")}
-            </Button>
-            <select
-              value={reason}
-              onChange={(e) => setReason(e.target.value as (typeof DECLINE_REASONS)[number])}
-              aria-label={t("todo.declineWhy")}
-              className="h-10 rounded-md border border-line bg-input px-2 text-[13px] text-text"
-            >
-              {DECLINE_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {t(`decline.${r}`)}
-                </option>
-              ))}
-            </select>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void act(() => storeAction(o.id, "decline", { reason }))}
-            >
-              {t("todo.decline")}
-            </Button>
-          </div>
-        </>
-      );
-    }
-    if (o.status === "confirmed") {
-      const mode = o.delivery?.mode ?? null;
-      const moves = confirmedMoves(o.actions ?? [], mode);
-      const kind = mode === "pickup" ? "pickup" : mode === "own" ? "own" : null;
-      return (
-        <>
-          <p className="m-0 mt-1 font-bold">
-            {kind ? t(`todo.mode.${kind}.title`) : t("todo.shipTitle")}
-          </p>
-          <p className="m-0 text-[13px] text-muted">
-            {kind ? t(`todo.mode.${kind}.text`) : t("todo.shipText")}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {moves.ship ? (
-              <>
-                <input
-                  value={tracking}
-                  onChange={(e) => setTracking(e.target.value)}
-                  placeholder={t("todo.trackingPh")}
-                  aria-label={t("todo.trackingPh")}
-                  className="h-10 min-w-56 flex-1 rounded-md border border-line bg-input px-3 font-mono text-[13px] text-text"
-                  data-testid="tracking-input"
-                />
-                <Button
-                  disabled={busy}
-                  onClick={() =>
-                    void act(() => storeAction(o.id, "ship", { tracking_number: tracking || null }))
-                  }
-                  data-testid="store-ship"
-                >
-                  {t("todo.ship")}
-                </Button>
-              </>
-            ) : null}
-            {moves.handOver ? (
-              <Button
-                variant={moves.ship ? "secondary" : "primary"}
-                disabled={busy}
-                onClick={() => void act(() => storeAction(o.id, "delivered"))}
-                data-testid="store-handed-over"
-              >
-                {moves.handOver === "to_buyer" ? t("todo.handedToBuyer") : t("todo.handedOver")}
-              </Button>
-            ) : null}
-            {moves.notPickedUp ? (
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void act(() => storeAction(o.id, "not-picked-up"))}
-                data-testid="store-not-picked-up"
-              >
-                {t("todo.notPickedUp")}
-              </Button>
-            ) : null}
-          </div>
-          {moves.pickupWaits ? (
-            <p className="m-0 mt-2 text-[12.5px] text-muted" data-testid="pickup-waits">
-              {t("todo.mode.pickup.wait")}
-            </p>
-          ) : null}
-          {moves.cancel ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line2 pt-3">
-              <select
-                value={cancelReason}
-                onChange={(e) =>
-                  setCancelReason(e.target.value as (typeof STORE_CANCEL_REASONS)[number])
-                }
-                aria-label={t("todo.cancelWhy")}
-                className="h-9 rounded-md border border-line bg-input px-2 text-[13px] text-text"
-              >
-                {STORE_CANCEL_REASONS.map((r) => (
-                  <option key={r} value={r}>
-                    {t(`storeCancel.${r}`)}
-                  </option>
-                ))}
-              </select>
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void act(() => storeCancel(o.id, cancelReason))}
-                data-testid="store-cancel"
-              >
-                {t("todo.storeCancel")}
-              </Button>
-            </div>
-          ) : null}
-        </>
-      );
-    }
-    if ((o.next_action as string | null | undefined) === "answer_how_it_went")
-      return (
-        <>
-          <p className="m-0 mt-1 font-bold">{t("todo.wentTitle")}</p>
-          <div className="mt-2 flex gap-2">
-            <Button
-              disabled={busy}
-              onClick={() => void act(() => wentWell(o.id, true))}
-              data-testid="went-well-yes"
-            >
-              {t("todo.yes")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => toClaim(() => wentWell(o.id, false), "buyer")}
-              data-testid="went-well-no"
-            >
-              {t("todo.aProblem")}
-            </Button>
-          </div>
-        </>
-      );
-    if (o.status === "refused" || o.status === "returned")
-      return (
-        <>
-          <p className="m-0 mt-1 text-[13.5px]">{t(`todo.waitStore.${sentence}`)}</p>
-          <p className="m-0 mt-1 text-[12.5px] leading-normal text-muted">{t("todo.reportNote")}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Link
-              href={claimFromOrder(o.id, "buyer")}
-              className="inline-flex h-9 items-center rounded-md border border-line-hi px-3 text-[13px] font-bold text-text no-underline hover:bg-panel2"
-              data-testid="report-buyer"
-            >
-              {t("todo.reportBuyer")}
-            </Link>
-            {o.tracking?.carrier_code ? (
-              <Link
-                href={claimFromOrder(o.id, "company")}
-                className="inline-flex h-9 items-center rounded-md border border-line-hi px-3 text-[13px] font-bold text-text no-underline hover:bg-panel2"
-                data-testid="report-company"
-              >
-                {t("todo.reportCompany")}
-              </Link>
-            ) : null}
-          </div>
-        </>
-      );
-    return <p className="m-0 mt-1 text-[13.5px]">{t(`todo.waitStore.${sentence}`)}</p>;
-  }
-}
-
-const TODO_TITLE = "m-0 mt-1.5 font-display text-[19px] font-bold tracking-[-0.01em]";
-const TODO_TEXT = "m-0 mt-1 text-[14px] leading-[1.55] text-muted";
-
-function initials(name: string): string {
-  const words = name.replace(/^@/, "").trim().split(/\s+/).filter(Boolean);
-  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
-  return (words[0] ?? "").slice(0, 2).toUpperCase();
-}
-
-function useStoreFacts(slug: string | null): StoreFacts | null {
-  const [got, setGot] = useState<{ slug: string; facts: StoreFacts } | null>(null);
-  useEffect(() => {
-    if (!slug) return;
-    const c = new AbortController();
-    getStoreFacts(slug, c.signal).then(
-      (facts) => setGot({ slug, facts }),
-      () => undefined,
-    );
-    return () => c.abort();
-  }, [slug]);
-  return slug && got?.slug === slug ? got.facts : null;
-}
-
-function StoreFactsLines({ facts }: { facts: StoreFacts }) {
-  const t = useTranslations("orders.one.facts");
-  const rows: [string, string][] = [
-    [t("finished"), String(facts.orders.finished_total)],
-    [
-      t("reply"),
-      facts.reply_hours == null
-        ? t("none")
-        : facts.reply_hours < 1
-          ? t("minutes", { n: Math.max(1, Math.round(facts.reply_hours * 60)) })
-          : t("hours", { n: Math.round(facts.reply_hours) }),
-    ],
-    [
-      t("pictured"),
-      facts.as_pictured.answered
-        ? t("outOf", { yes: facts.as_pictured.yes, n: facts.as_pictured.answered })
-        : t("none"),
-    ],
-  ];
-  return (
-    <dl className="m-0 mt-1 text-[13px]" data-testid="store-facts">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-2.5 border-b border-line2 py-[7px]">
-          <dt className="text-muted">{k}</dt>
-          <dd className="m-0 text-end font-bold">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function TrackingFix({ orderId, onSaved }: { orderId: string; onSaved: () => void }) {
-  const t = useTranslations("orders.one.fixTracking");
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-  if (!open)
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="ms-auto border-0 bg-transparent p-0 text-[12px] font-bold text-text underline"
-        data-testid="tracking-fix"
-      >
-        {t("open")}
-      </button>
-    );
-  return (
-    <span className="ms-auto flex items-center gap-1.5">
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        aria-label={t("aria")}
-        maxLength={64}
-        className="h-8 w-36 rounded-md border border-line bg-input px-2 font-mono text-[12px] text-text"
-        data-testid="tracking-fix-input"
-      />
-      <button
-        type="button"
-        disabled={busy || !value.trim()}
-        onClick={async () => {
-          setBusy(true);
-          await fixTracking(orderId, value.trim()).catch(() => undefined);
-          setBusy(false);
-          setOpen(false);
-          onSaved();
-        }}
-        className="h-8 rounded-md border border-line-hi bg-transparent px-2.5 text-[12px] font-bold text-text disabled:opacity-50"
-        data-testid="tracking-fix-save"
-      >
-        {t("save")}
-      </button>
-    </span>
-  );
-}
-
-function AnotherDay({ orderId, onSent }: { orderId: string; onSent: () => void }) {
-  const t = useTranslations("orders.another");
-  const format = useFormatter();
-  const [open, setOpen] = useState(false);
-  const [day, setDay] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-  const [state, setState] = useState<"idle" | "busy" | "sent" | "failed">("idle");
-  const [base] = useState(() => Date.now());
-  const days = Array.from({ length: ANOTHER_DAY_MAX }, (_, i) => {
-    const d = new Date(base + (i + 1) * 86_400_000);
-    return d.toISOString().slice(0, 10);
-  });
-  if (state === "sent")
-    return (
-      <p className="m-0 mt-2 text-[13px] text-green" data-testid="another-day-sent">
-        {t("sent")}
-      </p>
-    );
-  if (!open)
-    return (
-      <Button
-        variant="secondary"
-        className="mt-2"
-        onClick={() => setOpen(true)}
-        data-testid="another-day"
-      >
-        {t("open")}
-      </Button>
-    );
-  return (
-    <div className="mt-2 flex flex-col gap-2" data-testid="another-day-form">
-      <p className="m-0 text-[12.5px] text-muted">{t("lead")}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {days.map((d) => (
-          <button
-            key={d}
-            type="button"
-            aria-pressed={day === d}
-            onClick={() => setDay(d)}
-            className={
-              day === d
-                ? "h-8 rounded-full border border-text bg-text px-3 text-[12.5px] font-bold text-bg"
-                : "h-8 rounded-full border border-line bg-transparent px-3 text-[12.5px] font-bold text-text"
-            }
-          >
-            {format.dateTime(new Date(`${d}T12:00:00`), {
-              weekday: "short",
-              day: "2-digit",
-              month: "2-digit",
-            })}
-          </button>
-        ))}
-      </div>
-      <input
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        maxLength={300}
-        placeholder={t("notePh")}
-        aria-label={t("notePh")}
-        className="h-9 rounded-md border border-line bg-input px-3 text-[13px] text-text"
-      />
-      <div className="flex gap-2">
-        <Button
-          disabled={!day || state === "busy"}
-          onClick={async () => {
-            if (!day) return;
-            setState("busy");
-            try {
-              await anotherDay(orderId, day, note.trim());
-              setState("sent");
-              onSent();
-            } catch {
-              setState("failed");
-            }
-          }}
-          data-testid="another-day-send"
-        >
-          {t("send")}
-        </Button>
-        <Button variant="secondary" onClick={() => setOpen(false)}>
-          {t("cancel")}
-        </Button>
-      </div>
-      {state === "failed" ? <p className="m-0 text-[12.5px] text-red-text">{t("failed")}</p> : null}
-    </div>
-  );
-}
-
-function ReviewBox({ orderId, reviewed }: { orderId: string; reviewed: boolean }) {
-  const t = useTranslations("orders.review");
-  const [state, setState] = useState<"none" | "done" | "open">("none");
-  const [stars, setStars] = useState(0);
-  const [described, setDescribed] = useState<boolean | null>(null);
-  const [text, setText] = useState("");
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (reviewed || state === "done")
-    return (
-      <p className="m-0 mt-2 text-[13px] text-green" data-testid="review-done">
-        {t("done")}
-      </p>
-    );
-  if (state === "none")
-    return (
-      <Button
-        variant="secondary"
-        className="mt-2"
-        onClick={() => setState("open")}
-        data-testid="review-open"
-      >
-        {t("open")}
-      </Button>
-    );
-  return (
-    <div className="mt-2 flex flex-col gap-2" data-testid="review-form">
-      <div role="radiogroup" aria-label={t("starsAria")} className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <button
-            key={i}
-            type="button"
-            role="radio"
-            aria-checked={stars === i}
-            aria-label={t("starsN", { n: i })}
-            onClick={() => setStars(i)}
-            className="grid size-9 place-items-center rounded-md border border-line bg-transparent text-warn-text"
-          >
-            <Icon name="star" size={16} className={i <= stars ? "" : "opacity-25"} />
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <span className="text-muted">{t("described")}</span>
-        {([true, false] as const).map((v) => (
-          <button
-            key={String(v)}
-            type="button"
-            aria-pressed={described === v}
-            onClick={() => setDescribed(v)}
-            className={
-              described === v
-                ? "h-8 rounded-full border border-text bg-text px-3 font-bold text-bg"
-                : "h-8 rounded-full border border-line bg-transparent px-3 font-bold text-text"
-            }
-          >
-            {v ? t("yes") : t("no")}
-          </button>
-        ))}
-      </div>
-      <textarea
-        rows={3}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        maxLength={1000}
-        placeholder={t("textPh")}
-        aria-label={t("textPh")}
-        className="rounded-md border border-line bg-input px-3 py-2 text-[13.5px] text-text"
-      />
-      <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-[12.5px] font-bold text-text">
-        <Icon name="image" size={14} />
-        {t("photos", { n: photos.length })}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          hidden
-          disabled={photos.length >= 3}
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            try {
-              const m = await uploadMedia(file);
-              setPhotos((p) => [...p, m.id].slice(0, 3));
-            } catch {
-              setError(t("photoFailed"));
-            }
-          }}
-        />
-      </label>
-      <p className="m-0 text-[11.5px] text-muted">{t("note")}</p>
-      {error ? <p className="m-0 text-[12.5px] text-red-text">{error}</p> : null}
-      <div>
-        <Button
-          disabled={busy || stars === 0 || described === null}
-          onClick={async () => {
-            if (described === null) return;
-            setBusy(true);
-            setError(null);
-            try {
-              await writeReview(orderId, {
-                stars,
-                as_described: described,
-                text: text.trim(),
-                photo_media_ids: photos,
-              });
-              setState("done");
-            } catch {
-              setError(t("failed"));
-            } finally {
-              setBusy(false);
-            }
-          }}
-          data-testid="review-send"
-        >
-          {t("send")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-const TALK_POLL_MS = 15_000;
-
-function OrderTalk({
-  orderId,
-  them,
-  store,
-  hasMessages,
-}: {
-  orderId: string;
-  them: string;
-  store: boolean;
-  hasMessages: boolean;
-}) {
-  const t = useTranslations("orders.talk");
-  const format = useFormatter();
-  const locale = useLocale();
-  const [thread, setThread] = useState<{
-    conversation: OrderConversationRef | null;
-    items: ThreadItem[];
-  } | null>(hasMessages ? null : { conversation: null, items: [] });
-  const convId = thread?.conversation?.id ?? null;
-  const load = useCallback(
-    (signal?: AbortSignal, knownId?: string | null) =>
-      orderThread(orderId, signal, knownId).then(
-        (r) => setThread({ conversation: r.conversation, items: r.items.slice(-8) }),
-        () => {
-          if (!signal?.aborted) setThread((th) => th ?? { conversation: null, items: [] });
-        },
-      ),
-    [orderId],
-  );
-  useEffect(() => {
-    if (!hasMessages) return;
-    const c = new AbortController();
-    void load(c.signal);
-    return () => c.abort();
-  }, [hasMessages, load]);
-  useEffect(() => {
-    if (!convId) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load(undefined, convId);
-    }, TALK_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [convId, load]);
-
-  const when = (at: string, weekday?: boolean) => {
-    const d = new Date(at);
-    const day = format.dateTime(d, {
-      ...(weekday ? { weekday: "short" as const } : {}),
-      day: "2-digit",
-      month: "2-digit",
-    });
-    const time = format.dateTime(d, { hour: "2-digit", minute: "2-digit" });
-    return weekday ? `${day} ${time}` : `${day} · ${time}`;
-  };
-  const items = thread?.items ?? [];
-  return (
-    <>
-      {items.length ? (
-        <ul className="m-0 mt-1.5 flex list-none flex-col p-0" data-testid="order-thread">
-          {items.map((it, i) =>
-            it.type === "event" ? (
-              <li
-                key={`e${i}`}
-                className="flex items-center gap-2.5 pt-2.5 pb-0.5 text-[12px] text-faint"
-              >
-                <span
-                  aria-hidden
-                  className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--line))]"
-                />
-                {(it.status_name as Record<string, string> | null)?.[locale] ?? it.status} ·{" "}
-                {when(it.at, true)}
-                <span
-                  aria-hidden
-                  className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]"
-                />
-              </li>
-            ) : (
-              <li key={it.id} className="flex gap-[11px] pt-3 pb-1" data-testid="order-message">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "grid size-[34px] shrink-0 place-items-center font-display font-bold",
-                    it.mine === store
-                      ? "rounded-tile bg-avatar text-[11px] text-avatar-text"
-                      : it.mine
-                        ? "rounded-full bg-red text-[12px] text-white"
-                        : "rounded-full border border-line bg-input text-[12px] text-text",
-                  )}
-                >
-                  {it.mine ? t("meShort") : initials(them) || t("themShort")}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-[7px]">
-                    <strong
-                      className={cn(
-                        "text-[13.5px]",
-                        it.mine === store ? "text-seller" : "text-buyer",
-                      )}
-                    >
-                      {it.mine ? t("me") : them || t("them")}
-                    </strong>
-                    <span className="font-mono text-[11px] text-faint">{when(it.at)}</span>
-                  </span>
-                  <span
-                    dir="auto"
-                    className="mt-0.5 block text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]"
-                  >
-                    {it.removed ? <em className="text-muted">{t("removed")}</em> : (it.body ?? "")}
-                  </span>
-                  {!it.mine && it.pay_first && !store ? (
-                    <PayFirstNote className="mt-[7px]" />
-                  ) : null}
-                </span>
-              </li>
-            ),
-          )}
-        </ul>
-      ) : null}
-      {thread ? (
-        <OrderMessageBox
-          orderId={orderId}
-          side={store ? "store" : "buyer"}
-          conversation={thread.conversation}
-          placeholder={t(store ? "phStore" : "ph")}
-          hint={t("hint")}
-          onSent={(item, id) =>
-            setThread((th) => ({
-              conversation: th?.conversation ?? {
-                id,
-                closed: false,
-                can_write: true,
-                closes_at: null,
-              },
-              items: [...(th?.items ?? []), item],
-            }))
-          }
-        />
-      ) : null}
-      {convId ? (
-        <Link
-          href={`${ROUTES.messages}?c=${convId}`}
-          className="mt-2 inline-block text-[12.5px] font-bold text-muted hover:text-text"
-          data-testid="order-open-messages"
-        >
-          {t("open")} ›
-        </Link>
-      ) : null}
-    </>
-  );
-}
-
-function DayProposal({
-  orderId,
-  day,
-  note,
-  onDone,
-}: {
-  orderId: string;
-  day: string;
-  note: string | null;
-  onDone: () => void;
-}) {
-  const t = useTranslations("orders.another");
-  const format = useFormatter();
-  const [other, setOther] = useState("");
-  const [busy, setBusy] = useState(false);
-  const take = async (d: string) => {
-    setBusy(true);
-    await setExpected(orderId, d).catch(() => undefined);
-    setBusy(false);
-    onDone();
-  };
-  return (
-    <div
-      className="mb-3 rounded-md border border-warn-text/50 bg-warn-bg px-3 py-2.5 text-[13px]"
-      data-testid="day-proposal"
-    >
-      <p className="m-0 font-bold">
-        {t("proposed", {
-          day: format.dateTime(new Date(`${day}T12:00:00`), {
-            weekday: "long",
-            day: "2-digit",
-            month: "2-digit",
-          }),
-        })}
-      </p>
-      {note ? <p className="m-0 mt-0.5 text-muted">« {note} »</p> : null}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Button size="sm" disabled={busy} onClick={() => void take(day)} data-testid="day-take">
-          {t("take")}
-        </Button>
-        <input
-          type="date"
-          value={other}
-          onChange={(e) => setOther(e.target.value)}
-          aria-label={t("otherAria")}
-          className="h-8 rounded-md border border-line bg-input px-2 text-[12.5px] text-text"
-        />
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy || !other}
-          onClick={() => void take(other)}
-        >
-          {t("setOther")}
-        </Button>
-      </div>
-    </div>
   );
 }

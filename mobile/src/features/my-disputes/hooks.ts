@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isTransient } from "@/lib/load";
+import { OFFLINE_KEYS, withOffline } from "@/lib/offline";
+
 import {
   answerProposal,
   deleteDraft,
@@ -36,6 +38,7 @@ export function useMyDisputes(followedWanted: boolean) {
   const [seenMoved, setSeenMoved] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [offlineAt, setOfflineAt] = useState<number | null>(null);
   const controller = useRef<AbortController | null>(null);
 
   const loadAll = useCallback(() => {
@@ -43,9 +46,12 @@ export function useMyDisputes(followedWanted: boolean) {
     const c = new AbortController();
     controller.current = c;
     const s = c.signal;
-    const main = Promise.all([getFiled(s), getAbout(s), getTodo(s).catch(() => [])]).then(
-      ([filed, about, todo]) => {
+    const main = withOffline(OFFLINE_KEYS.disputes, () =>
+      Promise.all([getFiled(s), getAbout(s), getTodo(s).catch(() => [])]),
+    ).then(
+      ({ value: [filed, about, todo], offlineAt: at }) => {
         setRows(buildRows(filed, about, todo));
+        setOfflineAt(at);
         setFailure(null);
       },
       (error: unknown) => {
@@ -54,7 +60,10 @@ export function useMyDisputes(followedWanted: boolean) {
         else setRows((prev) => prev ?? []);
       },
     );
-    const numbers = getCounts(s).then(setCounts, () => undefined);
+    const numbers = withOffline(OFFLINE_KEYS.disputesCounts, () => getCounts(s)).then(
+      (c) => setCounts(c.value),
+      () => undefined,
+    );
     const kept = getDrafts(s).then(setDrafts, () => {
       if (!s.aborted) setDrafts((prev) => prev ?? []);
     });
@@ -187,6 +196,7 @@ export function useMyDisputes(followedWanted: boolean) {
     moved,
     refreshing,
     now,
+    offlineAt,
     refresh,
     loadDetail,
     markOpened,
