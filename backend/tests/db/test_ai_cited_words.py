@@ -77,7 +77,7 @@ async def test_old_checks_without_word_ids_fall_back_to_the_file(
 async def test_the_case_brief_and_viewer_show_the_cited_lines(
     api, signup, session, s3, test_bucket, no_type_model
 ):
-    claim, result = await _claim(api, signup, session, s3, test_bucket)
+    claim, _ = await _claim(api, signup, session, s3, test_bucket)
     mod, _ = await staff(signup, session, MOD)
     case = (await api.get(f"/api/v1/moderation/claims/{claim.id}", headers=mod)).json()
     checks = {c["code"]: c for c in case["ai_checks"]["checks"]}

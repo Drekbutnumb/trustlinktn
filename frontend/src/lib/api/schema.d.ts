@@ -18851,6 +18851,16 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * LineLevelOut
+         * @description How much one OCR line changes when the picture is saved again (error level).
+         */
+        LineLevelOut: {
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+        };
         /** LiveOut */
         LiveOut: {
             /**
@@ -23510,6 +23520,30 @@ export interface components {
             thumb_url: string | null;
         };
         /**
+         * PictureSignOut
+         * @description A sign found inside the picture (staff only): a fact to look at, never a proof of
+         *     editing (WhatsApp re-compresses, people crop).
+         */
+        PictureSignOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "clock_before_messages" | "line_compressed_differently" | "not_a_screen_ratio";
+            /**
+             * Params
+             * @description clock_before_messages: clock, latest, minutes; line_compressed_differently: lines, level, median, factor; not_a_screen_ratio: width, height, ratio
+             */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Words
+             * @description the OCR lines it is about (`ocr_words` ids)
+             */
+            words: string[];
+        };
+        /**
          * PlatformRef
          * @description `name` is the older field (the English name); `names` has it in fr / ar / en.
          */
@@ -27066,6 +27100,8 @@ export interface components {
              * @description the claim's passed checks that cite lines of this file (empty: none, or checked before the word ids)
              */
             cited?: components["schemas"]["EvidenceCiteOut"][];
+            /** @description signs inside the picture; null: not looked at (not an image) */
+            signs?: components["schemas"]["SignsOut"] | null;
         };
         /** ReviewPhotoDecidedOut */
         ReviewPhotoDecidedOut: {
@@ -28293,6 +28329,33 @@ export interface components {
             };
             /** Tier */
             tier: string;
+        };
+        /**
+         * SignsOut
+         * @description What the worker looked at inside the picture (staff only): the status-bar clock against
+         *     the message times, the error level of each text line, the screen size. Signs, never a
+         *     verdict; they only lower the fast-track confidence (check `screenshot_signs`).
+         */
+        SignsOut: {
+            /** Signs */
+            signs: components["schemas"]["PictureSignOut"][];
+            /** Lines */
+            lines: components["schemas"]["LineLevelOut"][];
+            /**
+             * Ratio
+             * @description long side / short side of the picture
+             */
+            ratio: number | null;
+            /**
+             * Ela Quality
+             * @description the JPEG quality the error levels were read at
+             */
+            ela_quality: number | null;
+            /**
+             * Ela Url
+             * @description the error-level picture (bright = changes more when saved again), a short-lived link; a derived file, staff only
+             */
+            ela_url: string | null;
         };
         /**
          * SignupChallengeOut

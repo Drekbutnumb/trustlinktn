@@ -4,7 +4,17 @@ import ar from "../../../../messages/ar.json";
 import en from "../../../../messages/en.json";
 import fr from "../../../../messages/fr.json";
 import type { OcrWord } from "../api";
-import { citedIds, citeMarks, MAX_URL_WORDS, wordsParam } from "../data";
+import {
+  citedIds,
+  citeMarks,
+  MAX_URL_WORDS,
+  PARTS,
+  partOf,
+  SIGN_CODES,
+  signLayers,
+  signValues,
+  wordsParam,
+} from "../data";
 
 const word = (id: string, x: number, page: number | null = null): OcrWord => ({
   id,
@@ -45,6 +55,33 @@ describe("cited OCR lines", () => {
     for (const m of [fr, ar, en]) {
       const cites = (m as { modEvidence: { cites: Record<string, unknown> } }).modEvidence.cites;
       expect(Object.keys(cites).sort()).toEqual(["checks", "legend", "lines", "linked", "phone"]);
+    }
+  });
+});
+
+describe("signs inside the picture", () => {
+  it("offers the error-level layer only when there is one", () => {
+    expect(signLayers(true)).toEqual(["lines", "ela", "plain"]);
+    expect(signLayers(false)).toEqual(["lines", "plain"]);
+  });
+
+  it("keeps only plain values for the words", () => {
+    expect(signValues({ clock: "09:12", minutes: 293, words: ["w0"], x: null })).toEqual({
+      clock: "09:12",
+      minutes: 293,
+    });
+  });
+
+  it("is its own part", () => {
+    expect(PARTS).toContain("signs");
+    expect(partOf("signs")).toBe("signs");
+  });
+
+  it("has a title and a text for every sign in every language", () => {
+    for (const m of [fr, ar, en]) {
+      const signs = (m as { modEvidence: { signs: { codes: Record<string, unknown> } } })
+        .modEvidence.signs;
+      for (const code of SIGN_CODES) expect(signs.codes[code]).toBeTruthy();
     }
   });
 });

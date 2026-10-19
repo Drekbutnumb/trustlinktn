@@ -67,6 +67,12 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
   amount_found: { amount: "89.500", currency: "TND", files: 1 },
   amount_not_found: { amount: "89.500", currency: "TND", read: ["75 DT", "120 DT"] },
   edit_signs: { count: 3, editor_software: 1, two_versions: 2 },
+  picture_signs: {
+    count: 2,
+    clock_before_messages: 1,
+    line_compressed_differently: 1,
+    not_a_screen_ratio: 0,
+  },
   model_agrees: { type: "not_delivered", confidence: 0.91 },
   model_reads_other: { type: "not_delivered", confidence: 0.6, reporter_type: "other" },
   model_type_unfit: { type: "not_delivered", confidence: 0.6 },

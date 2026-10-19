@@ -17,6 +17,9 @@ from app.models.users import User
 from app.services.ai.cites import found_in_lines
 from app.services.claims import missing_groups
 from app.services.credibility import score_of as credibility_score
+from app.services.forensics import SIGN_CODES as PICTURE_SIGN_CODES
+from app.services.forensics import facts_of as forensic_facts
+from app.services.forensics import signs_of
 from app.services.identity.service import IdentityService
 from app.services.imaging import hamming64
 from app.services.moderation import find_label_words
@@ -43,7 +46,9 @@ CODES = (
     "amount_in_evidence",
     "no_edit_signs",
     "type_confident",
+    "screenshot_signs",
 )
+
 DETAIL_CODES: dict[str, tuple[str, ...]] = {
     "target_in_evidence": (
         "no_text_read",
@@ -64,6 +69,7 @@ DETAIL_CODES: dict[str, tuple[str, ...]] = {
         "amount_not_found",
     ),
     "no_edit_signs": ("no_processed_image", "edit_signs", "no_edit_signs"),
+    "screenshot_signs": ("not_looked_at", "picture_signs", "no_picture_signs"),
     "type_confident": (
         "no_model",
         "model_agrees",
@@ -187,6 +193,7 @@ async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCryp
         await _amount_in_evidence(session, m),
         await _no_edit_signs(session, m),
         type_check,
+        _screenshot_signs(m),
     ]
     weights = dict(await get_setting(session, "ai_check_weights"))
     for c in checks:
@@ -605,6 +612,38 @@ async def _no_edit_signs(session: AsyncSession, m: _Material) -> Check:
             },
         )
     return Check(code, True, "no edit signs in the image metadata", detail_code="no_edit_signs")
+
+
+def _screenshot_signs(m: _Material) -> Check:
+    code = "screenshot_signs"
+    looked = [
+        e
+        for e in m.images
+        if e.processing_status == "done" and forensic_facts(e.extracted_fields) is not None
+    ]
+    if not looked:
+        return Check(
+            code, None, "no picture was looked at for signs yet", detail_code="not_looked_at"
+        )
+    found = {str(e.id): signs_of(e.extracted_fields) for e in looked}
+    found = {ev_id: signs for ev_id, signs in found.items() if signs}
+    if not found:
+        return Check(
+            code,
+            True,
+            "no sign inside the pictures (clock, compression, screen size)",
+            detail_code="no_picture_signs",
+        )
+    codes = [s["code"] for signs in found.values() for s in signs]
+    return Check(
+        code,
+        False,
+        f"{len(found)} file(s) with signs inside the picture: {', '.join(sorted(set(codes)))}",
+        list(found),
+        data={"signs": {ev_id: [s["code"] for s in signs] for ev_id, signs in found.items()}},
+        detail_code="picture_signs",
+        detail_params={"count": len(found), **{c: codes.count(c) for c in PICTURE_SIGN_CODES}},
+    )
 
 
 async def _type_confident(

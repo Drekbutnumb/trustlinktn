@@ -21,6 +21,7 @@ from app.services.ai.helpers import detect_language, mask_phones, phone_spans, s
 from app.services.ai.internal import Prediction
 from app.services.ai.provider import log_prediction
 from app.services.claims import missing_groups
+from app.services.forensics import signs_of
 from app.services.moderation import Case, find_label_words
 from app.services.ocr import (
     amounts_in_text,
@@ -57,6 +58,13 @@ CHECK_NAMES = {
     "amount_in_evidence": "The claim's amount in the files",
     "no_edit_signs": "No edit signs in the files",
     "type_confident": "The claim type model's reading",
+    "screenshot_signs": "No signs inside the pictures",
+}
+_SIGN_TEXTS = {
+    "clock_before_messages": "the status-bar clock ({clock}) is earlier than the latest message "
+    "time read ({latest})",
+    "line_compressed_differently": "{lines} line(s) of text compressed differently from the rest",
+    "not_a_screen_ratio": "its size ({width}x{height}) is not a phone screen's",
 }
 _WHAT = {
     "phone": "number",
@@ -601,6 +609,22 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
         if software := (edits.get("software") or {}).get(str(ev.id)):
             params["software"] = ctx.quote(str(software), 40)
         notes.append(Item(f"Edit sign: {sign}", cite, "edit_sign", params))
+    for sign in signs_of(ev.extracted_fields):
+        sign_params = {k: v for k, v in (sign.get("params") or {}).items() if v is not None}
+        text = _SIGN_TEXTS[sign["code"]]
+        with contextlib.suppress(KeyError, IndexError, ValueError):
+            text = text.format(**sign_params)
+        notes.append(
+            Item(
+                f"Sign inside the picture: {text} (a sign, never a proof)",
+                cite,
+                "picture_sign",
+                {"sign_code": sign["code"], **sign_params},
+                words={str(ev.id): [str(w) for w in sign.get("words") or []]}
+                if sign.get("words")
+                else {},
+            )
+        )
     description = _external(ev).get("description")
     return EvidenceFacts(
         evidence_id=str(ev.id),

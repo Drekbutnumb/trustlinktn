@@ -367,6 +367,7 @@ export const CLAIM_CHECKS = [
   "amount_in_evidence",
   "no_edit_signs",
   "type_confident",
+  "screenshot_signs",
 ] as const;
 
 export interface CheckRow {

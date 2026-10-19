@@ -332,7 +332,7 @@ async def test_without_provider_processing_is_unchanged(api, signup, session, s3
     await session.commit()
     ev = await session.get(Evidence, ev_id, populate_existing=True)
     assert ev.ocr_text == "Order confirmed\nThanks"
-    assert set(ev.extracted_fields) == {"ocr"}
+    assert set(ev.extracted_fields) == {"ocr", "forensics"}
     assert await session.scalar(select(func.count()).select_from(AiPrediction)) == 0
 
 

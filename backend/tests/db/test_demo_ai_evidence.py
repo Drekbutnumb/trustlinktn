@@ -1,0 +1,29 @@
+import uuid
+
+from app.demo.ai_evidence import build_ai_evidence
+from app.demo.seed import Seeder
+from app.models.claims import Claim
+from app.storage import create_s3_client
+
+
+def _scene(seeder: Seeder, prefix: str) -> uuid.UUID:
+    return uuid.UUID(next(v for k, v in seeder.cheat if k.startswith(prefix)))
+
+
+async def test_the_ai_evidence_scenes_are_seeded(session, redis, test_bucket, tmp_path):
+    seeder = Seeder(session, redis, create_s3_client(), test_bucket)
+    await seeder.demo_carrier()
+    await seeder.accounts()
+    await build_ai_evidence(seeder, tmp_path)
+    await session.commit()
+    assert seeder.mismatches == []
+
+    forged = await session.get(Claim, _scene(seeder, "Moderator scene E1"))
+    checks = {c["code"]: c for c in forged.ai_checks["checks"]}
+    signs = checks["screenshot_signs"]
+    assert signs["passed"] is False and len(signs["evidence_ids"]) == 2
+    assert checks["required_evidence"]["passed"] is True
+    assert sorted(f.name for f in tmp_path.glob("*.jpg")) == [
+        "1-conversation-horloge.jpg",
+        "2-recu-d17.jpg",
+    ]

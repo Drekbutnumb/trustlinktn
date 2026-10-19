@@ -11,7 +11,7 @@ import type {
   Review,
 } from "./api";
 
-export const PARTS = ["mask", "reading", "similar", "file"] as const;
+export const PARTS = ["mask", "reading", "similar", "file", "signs"] as const;
 export type Part = (typeof PARTS)[number];
 
 export function partOf(value: string | null | undefined): Part {
@@ -130,6 +130,28 @@ export const BOX_COLOR: Record<BoxTag, string> = {
 };
 export const REPORTER_COLOR = "var(--text)";
 export const CITE_COLOR = "var(--seller)";
+export const SIGN_COLOR = "var(--warn-text)";
+export const SIGN_CODES = [
+  "clock_before_messages",
+  "line_compressed_differently",
+  "not_a_screen_ratio",
+] as const;
+export const SIGN_LAYERS = ["lines", "ela", "plain"] as const;
+export type SignLayer = (typeof SIGN_LAYERS)[number];
+
+export function signLayers(hasEla: boolean): SignLayer[] {
+  return SIGN_LAYERS.filter((l) => l !== "ela" || hasEla);
+}
+
+export function signValues(
+  params: Record<string, unknown> | undefined,
+): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params ?? {})) {
+    if (typeof v === "number" || typeof v === "string") out[k] = v;
+  }
+  return out;
+}
 export const MAX_URL_WORDS = 24;
 
 export function wordsParam(value: string | null | undefined): string[] {
@@ -251,7 +273,12 @@ export function partCounts(review: Review | null): Partial<Record<Part, number>>
   const facts = r
     ? r.phones.length + r.handles.length + r.links.length + r.dates.length + r.amounts.length
     : 0;
-  return { mask: waitingOf(review).total, reading: facts, similar: review.similar.length };
+  return {
+    mask: waitingOf(review).total,
+    reading: facts,
+    similar: review.similar.length,
+    ...(review.signs?.signs.length ? { signs: review.signs.signs.length } : {}),
+  };
 }
 
 export const CLAIM_STATUSES = [

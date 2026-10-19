@@ -5,6 +5,28 @@
         "phone": "le numéro",
         "lines": "{n, plural, one {# ligne} other {# lignes}}",
         "open": "{n} · {read} : ouvrir le fichier, les lignes lues encadrées"
+      },
+      "codes": {
+        "checks": {
+          "screenshot_signs": "Aucun signe dans l'image"
+        }
+      },
+      "ai": {
+        "details": {
+          "screenshot_signs": {
+            "not_looked_at": "Aucune image encore examinée (horloge, compression, format)",
+            "picture_signs": "{count, plural, one {# fichier porte un signe dans l'image} other {# fichiers portent un signe dans l'image}} (horloge avant les messages : {clock_before_messages} ; ligne compressée autrement : {line_compressed_differently} ; format hors écran : {not_a_screen_ratio}). Des signes, jamais une preuve : ils baissent seulement la confiance de la voie rapide.",
+            "no_picture_signs": "Aucun signe dans les images (horloge, compression, format d'écran)"
+          }
+        }
+      },
+      "brief": {
+        "file": {
+          "picture_sign": "Un signe a été relevé dans l'image (un signe, pas une preuve)",
+          "picture_sign_clock": "Signe dans l'image : l'horloge de la barre d'état ({clock}) est avant l'heure du dernier message lu ({latest}) (un signe, pas une preuve)",
+          "picture_sign_ela": "Signe dans l'image : {lines, plural, one {# ligne de texte compressée} other {# lignes de texte compressées}} autrement que le reste (un signe, pas une preuve)",
+          "picture_sign_ratio": "Signe dans l'image : sa taille ({width}×{height}) n'est pas celle d'un écran de téléphone (un signe, pas une preuve)"
+        }
       }
     }
   },
@@ -14,6 +36,28 @@
         "phone": "الرقم",
         "lines": "{n, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
         "open": "{n} · {read}: فتح الملف مع تأطير الأسطر المقروءة"
+      },
+      "codes": {
+        "checks": {
+          "screenshot_signs": "لا علامات داخل الصورة"
+        }
+      },
+      "ai": {
+        "details": {
+          "screenshot_signs": {
+            "not_looked_at": "لم تُفحص أي صورة بعد (الساعة، الضغط، المقاس)",
+            "picture_signs": "{count, plural, zero {لا ملف فيه علامة داخل الصورة} one {ملف واحد فيه علامة داخل الصورة} two {ملفان فيهما علامة داخل الصورة} few {# ملفات فيها علامة داخل الصورة} many {# ملفًا فيها علامة داخل الصورة} other {# ملف فيها علامة داخل الصورة}} (ساعة قبل الرسائل: {clock_before_messages}؛ سطر مضغوط بشكل مختلف: {line_compressed_differently}؛ مقاس ليس لشاشة: {not_a_screen_ratio}). علامات، لا دليل أبدًا: تُخفّض فقط ثقة المسار السريع.",
+            "no_picture_signs": "لا علامات داخل الصور (الساعة، الضغط، مقاس الشاشة)"
+          }
+        }
+      },
+      "brief": {
+        "file": {
+          "picture_sign": "رُصدت علامة داخل الصورة (علامة، لا دليل)",
+          "picture_sign_clock": "علامة داخل الصورة: ساعة شريط الحالة ({clock}) قبل وقت آخر رسالة مقروءة ({latest}) (علامة، لا دليل)",
+          "picture_sign_ela": "علامة داخل الصورة: {lines, plural, zero {لا أسطر} one {سطر نصي واحد مضغوط} two {سطران نصيان مضغوطان} few {# أسطر نصية مضغوطة} many {# سطرًا نصيًا مضغوطًا} other {# سطر نصي مضغوط}} بشكل مختلف عن البقية (علامة، لا دليل)",
+          "picture_sign_ratio": "علامة داخل الصورة: مقاسها ({width}×{height}) ليس مقاس شاشة هاتف (علامة، لا دليل)"
+        }
       }
     }
   },
@@ -23,6 +67,28 @@
         "phone": "the number",
         "lines": "{n, plural, one {# line} other {# lines}}",
         "open": "{n} · {read}: open the file with the lines read boxed"
+      },
+      "codes": {
+        "checks": {
+          "screenshot_signs": "No signs inside the picture"
+        }
+      },
+      "ai": {
+        "details": {
+          "screenshot_signs": {
+            "not_looked_at": "No picture looked at yet (clock, compression, size)",
+            "picture_signs": "{count, plural, one {# file has a sign inside the picture} other {# files have a sign inside the picture}} (clock before the messages: {clock_before_messages}; a line compressed differently: {line_compressed_differently}; not a screen size: {not_a_screen_ratio}). Signs, never a proof: they only lower the fast-track confidence.",
+            "no_picture_signs": "No signs inside the pictures (clock, compression, screen size)"
+          }
+        }
+      },
+      "brief": {
+        "file": {
+          "picture_sign": "A sign was found inside the picture (a sign, not a proof)",
+          "picture_sign_clock": "Sign inside the picture: the status-bar clock ({clock}) is earlier than the latest message time read ({latest}) (a sign, not a proof)",
+          "picture_sign_ela": "Sign inside the picture: {lines, plural, one {# line of text compressed} other {# lines of text compressed}} differently from the rest (a sign, not a proof)",
+          "picture_sign_ratio": "Sign inside the picture: its size ({width}×{height}) is not a phone screen's (a sign, not a proof)"
+        }
       }
     }
   }

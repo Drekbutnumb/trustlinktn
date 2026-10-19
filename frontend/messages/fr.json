@@ -11182,7 +11182,8 @@
       "mask": "Masquage",
       "reading": "Lecture",
       "similar": "Images semblables",
-      "file": "Fichier"
+      "file": "Fichier",
+      "signs": "Signes"
     },
     "actions": {
       "refresh": "Actualiser"
@@ -11554,6 +11555,40 @@
         "target_in_evidence": "Partie signalée",
         "amount_in_evidence": "Montant",
         "dates_consistent": "Date"
+      }
+    },
+    "signs": {
+      "none": "Pas examinée",
+      "pending": "L'image est encore en traitement.",
+      "noneText": "Seules les images traitées sont examinées (horloge, compression, format).",
+      "rule": "Des signes, jamais une preuve : WhatsApp recompresse les images et on recadre ses captures. Ils baissent seulement la confiance de la voie rapide ; vous décidez en regardant le fichier.",
+      "found": "Signes relevés",
+      "noSigns": "Aucun signe relevé dans cette image.",
+      "layerAria": "Ce que montre l'image",
+      "layers": {
+        "lines": "Lignes concernées",
+        "ela": "Niveau d'erreur (ELA)",
+        "plain": "Original"
+      },
+      "alt": "L'original, les lignes concernées encadrées",
+      "altEla": "Le niveau d'erreur de l'image : plus c'est clair, plus la zone change quand l'image est enregistrée à nouveau",
+      "linesNote": "Encadré : la ligne entière lue par l'OCR dont parle le signe.",
+      "elaNote": "Niveau d'erreur : une zone collée après coup ressort souvent plus claire que le texte autour. Les bords et les couleurs vives ressortent aussi : comparez avec l'original.",
+      "ratio": "Rapport largeur/hauteur",
+      "quality": "Qualité JPEG du test",
+      "codes": {
+        "clock_before_messages": {
+          "title": "L'horloge est avant les messages",
+          "text": "L'horloge de la barre d'état indique {clock}, mais le dernier message lu porte {latest}. Une capture d'une conversation d'hier sans le séparateur « Hier » peut aussi le donner."
+        },
+        "line_compressed_differently": {
+          "title": "Une ligne compressée autrement",
+          "text": "{lines, plural, one {# ligne de texte change} other {# lignes de texte changent}} bien plus que le reste quand l'image est enregistrée à nouveau (niveau {level} contre {median} au milieu). Une zone collée après coup peut le donner."
+        },
+        "not_a_screen_ratio": {
+          "title": "Pas le format d'un écran",
+          "text": "{width}×{height} (rapport {ratio}) ne correspond à aucun écran de téléphone : une capture recadrée ou retouchée peut le donner."
+        }
       }
     }
   },
@@ -12228,6 +12263,11 @@
           "model_type_unfit": "Le modèle lit {type} ({confidence, number, percent}), un type qui ne convient pas à cette réclamation",
           "model_unsure": "Le modèle hésite : {type} ({confidence, number, percent})",
           "model_reads": "Le modèle lit {type} ({confidence, number, percent})"
+        },
+        "screenshot_signs": {
+          "not_looked_at": "Aucune image encore examinée (horloge, compression, format)",
+          "picture_signs": "{count, plural, one {# fichier porte un signe dans l'image} other {# fichiers portent un signe dans l'image}} (horloge avant les messages : {clock_before_messages} ; ligne compressée autrement : {line_compressed_differently} ; format hors écran : {not_a_screen_ratio}). Des signes, jamais une preuve : ils baissent seulement la confiance de la voie rapide.",
+          "no_picture_signs": "Aucun signe dans les images (horloge, compression, format d'écran)"
         }
       },
       "problems": {
@@ -12644,7 +12684,8 @@
         "dates_consistent": "Dates cohérentes",
         "amount_in_evidence": "Montant lu dans les preuves",
         "no_edit_signs": "Aucune trace de retouche",
-        "type_confident": "Type reconnu par le modèle"
+        "type_confident": "Type reconnu par le modèle",
+        "screenshot_signs": "Aucun signe dans l'image"
       },
       "ftDecisions": {
         "fast_tracked": "Publiée par la voie rapide (Revue finale)",
@@ -12749,7 +12790,11 @@
         "edit_sign_editor": "Signe de retouche : le logiciel « {software} » est nommé dans les métadonnées (un signe, pas une preuve)",
         "edit_sign_versions": "Signe de retouche : deux versions de la même image parmi les fichiers (un signe, pas une preuve)",
         "reused_file": "Le même fichier est dans la réclamation d'un autre déclarant",
-        "reused_picture": "La même image est dans la réclamation d'un autre déclarant"
+        "reused_picture": "La même image est dans la réclamation d'un autre déclarant",
+        "picture_sign": "Un signe a été relevé dans l'image (un signe, pas une preuve)",
+        "picture_sign_clock": "Signe dans l'image : l'horloge de la barre d'état ({clock}) est avant l'heure du dernier message lu ({latest}) (un signe, pas une preuve)",
+        "picture_sign_ela": "Signe dans l'image : {lines, plural, one {# ligne de texte compressée} other {# lignes de texte compressées}} autrement que le reste (un signe, pas une preuve)",
+        "picture_sign_ratio": "Signe dans l'image : sa taille ({width}×{height}) n'est pas celle d'un écran de téléphone (un signe, pas une preuve)"
       },
       "list": {
         "amount_differs": "La réclamation donne {amount} ; les montants lus dans les fichiers sont {read}",
@@ -13440,7 +13485,8 @@
         "dates_consistent": "Dates cohérentes",
         "amount_in_evidence": "Montant visible dans les preuves",
         "no_edit_signs": "Aucune trace de retouche",
-        "type_confident": "Type du litige reconnu"
+        "type_confident": "Type du litige reconnu",
+        "screenshot_signs": "Aucun signe dans l'image"
       }
     },
     "models": {

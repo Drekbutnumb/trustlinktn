@@ -23,6 +23,7 @@ import { DocumentView } from "./DocumentView";
 import { FilePanel } from "./FilePanel";
 import { MaskTool } from "./MaskTool";
 import { ReadingPanel } from "./ReadingPanel";
+import { SignsPanel } from "./SignsPanel";
 import { SimilarPanel } from "./SimilarPanel";
 import { VideoReview } from "./VideoReview";
 
@@ -168,6 +169,8 @@ export function CaseView({
           <ReadingPanel review={review} />
         ) : part === "similar" ? (
           <SimilarPanel review={review} onOpen={onOpen} />
+        ) : part === "signs" ? (
+          <SignsPanel review={review} />
         ) : (
           <FilePanel
             review={review}

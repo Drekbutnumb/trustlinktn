@@ -11182,7 +11182,8 @@
       "mask": "Masking",
       "reading": "Reading",
       "similar": "Similar images",
-      "file": "File"
+      "file": "File",
+      "signs": "Signs"
     },
     "actions": {
       "refresh": "Refresh"
@@ -11554,6 +11555,40 @@
         "target_in_evidence": "Reported party",
         "amount_in_evidence": "Amount",
         "dates_consistent": "Date"
+      }
+    },
+    "signs": {
+      "none": "Not looked at",
+      "pending": "The image is still being processed.",
+      "noneText": "Only processed images are looked at (clock, compression, size).",
+      "rule": "Signs, never a proof: WhatsApp re-compresses pictures and people crop their screenshots. They only lower the fast-track confidence; you decide by looking at the file.",
+      "found": "Signs found",
+      "noSigns": "No sign found in this image.",
+      "layerAria": "What the image shows",
+      "layers": {
+        "lines": "Lines concerned",
+        "ela": "Error level (ELA)",
+        "plain": "Original"
+      },
+      "alt": "The original, with the lines concerned boxed",
+      "altEla": "The image's error level: the brighter, the more the area changes when the image is saved again",
+      "linesNote": "Boxed: the whole line the OCR read that the sign is about.",
+      "elaNote": "Error level: an area pasted afterwards often stands out brighter than the text around it. Edges and bright colours stand out too: compare with the original.",
+      "ratio": "Width/height ratio",
+      "quality": "JPEG quality of the test",
+      "codes": {
+        "clock_before_messages": {
+          "title": "The clock is before the messages",
+          "text": "The status-bar clock shows {clock}, but the latest message read says {latest}. A screenshot of yesterday's chat without the \"Yesterday\" separator can also give this."
+        },
+        "line_compressed_differently": {
+          "title": "A line compressed differently",
+          "text": "{lines, plural, one {# line of text changes} other {# lines of text change}} much more than the rest when the image is saved again (level {level} against {median} in the middle). An area pasted afterwards can give this."
+        },
+        "not_a_screen_ratio": {
+          "title": "Not a screen's size",
+          "text": "{width}×{height} (ratio {ratio}) matches no phone screen: a cropped or edited screenshot can give this."
+        }
       }
     }
   },
@@ -12228,6 +12263,11 @@
           "model_type_unfit": "The model reads {type} ({confidence, number, percent}), a type that does not fit this claim",
           "model_unsure": "The model is unsure: {type} ({confidence, number, percent})",
           "model_reads": "The model reads {type} ({confidence, number, percent})"
+        },
+        "screenshot_signs": {
+          "not_looked_at": "No picture looked at yet (clock, compression, size)",
+          "picture_signs": "{count, plural, one {# file has a sign inside the picture} other {# files have a sign inside the picture}} (clock before the messages: {clock_before_messages}; a line compressed differently: {line_compressed_differently}; not a screen size: {not_a_screen_ratio}). Signs, never a proof: they only lower the fast-track confidence.",
+          "no_picture_signs": "No signs inside the pictures (clock, compression, screen size)"
         }
       },
       "problems": {
@@ -12644,7 +12684,8 @@
         "dates_consistent": "Consistent dates",
         "amount_in_evidence": "Amount read in the evidence",
         "no_edit_signs": "No signs of editing",
-        "type_confident": "Type recognised by the model"
+        "type_confident": "Type recognised by the model",
+        "screenshot_signs": "No signs inside the picture"
       },
       "ftDecisions": {
         "fast_tracked": "Published by the fast-track (Final review)",
@@ -12749,7 +12790,11 @@
         "edit_sign_editor": "Edit sign: the software “{software}” is named in the metadata (a sign, not a proof)",
         "edit_sign_versions": "Edit sign: two versions of the same picture among the files (a sign, not a proof)",
         "reused_file": "The same file is in another reporter's claim",
-        "reused_picture": "The same picture is in another reporter's claim"
+        "reused_picture": "The same picture is in another reporter's claim",
+        "picture_sign": "A sign was found inside the picture (a sign, not a proof)",
+        "picture_sign_clock": "Sign inside the picture: the status-bar clock ({clock}) is earlier than the latest message time read ({latest}) (a sign, not a proof)",
+        "picture_sign_ela": "Sign inside the picture: {lines, plural, one {# line of text compressed} other {# lines of text compressed}} differently from the rest (a sign, not a proof)",
+        "picture_sign_ratio": "Sign inside the picture: its size ({width}×{height}) is not a phone screen's (a sign, not a proof)"
       },
       "list": {
         "amount_differs": "The claim gives {amount}; the amounts read in the files are {read}",
@@ -13440,7 +13485,8 @@
         "dates_consistent": "Dates consistent",
         "amount_in_evidence": "Amount visible in the evidence",
         "no_edit_signs": "No sign of editing",
-        "type_confident": "Dispute type recognised"
+        "type_confident": "Dispute type recognised",
+        "screenshot_signs": "No signs inside the picture"
       }
     },
     "models": {

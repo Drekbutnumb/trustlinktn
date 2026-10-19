@@ -53324,6 +53324,25 @@
     ],
     "title": "LiftIn"
    },
+   "LineLevelOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "level": {
+      "type": "number",
+      "title": "Level"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "level"
+    ],
+    "title": "LineLevelOut",
+    "description": "How much one OCR line changes when the picture is saved again (error level)."
+   },
    "LiveOut": {
     "properties": {
      "status": {
@@ -65286,6 +65305,41 @@
     "title": "PictureOut",
     "description": "The logo or the cover: short-lived links (a picture of the community's media)."
    },
+   "PictureSignOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "clock_before_messages",
+       "line_compressed_differently",
+       "not_a_screen_ratio"
+      ],
+      "title": "Code"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "description": "clock_before_messages: clock, latest, minutes; line_compressed_differently: lines, level, median, factor; not_a_screen_ratio: width, height, ratio"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Words",
+      "description": "the OCR lines it is about (`ocr_words` ids)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "params",
+     "words"
+    ],
+    "title": "PictureSignOut",
+    "description": "A sign found inside the picture (staff only): a fact to look at, never a proof of\nediting (WhatsApp re-compresses, people crop)."
+   },
    "PlatformRef": {
     "properties": {
      "code": {
@@ -74381,6 +74435,17 @@
       "type": "array",
       "title": "Cited",
       "description": "the claim's passed checks that cite lines of this file (empty: none, or checked before the word ids)"
+     },
+     "signs": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SignsOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "signs inside the picture; null: not looked at (not an image)"
      }
     },
     "type": "object",
@@ -77217,6 +77282,70 @@
      "tier"
     ],
     "title": "SideOut"
+   },
+   "SignsOut": {
+    "properties": {
+     "signs": {
+      "items": {
+       "$ref": "#/components/schemas/PictureSignOut"
+      },
+      "type": "array",
+      "title": "Signs"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/LineLevelOut"
+      },
+      "type": "array",
+      "title": "Lines"
+     },
+     "ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratio",
+      "description": "long side / short side of the picture"
+     },
+     "ela_quality": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ela Quality",
+      "description": "the JPEG quality the error levels were read at"
+     },
+     "ela_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ela Url",
+      "description": "the error-level picture (bright = changes more when saved again), a short-lived link; a derived file, staff only"
+     }
+    },
+    "type": "object",
+    "required": [
+     "signs",
+     "lines",
+     "ratio",
+     "ela_quality",
+     "ela_url"
+    ],
+    "title": "SignsOut",
+    "description": "What the worker looked at inside the picture (staff only): the status-bar clock against\nthe message times, the error level of each text line, the screen size. Signs, never a\nverdict; they only lower the fast-track confidence (check `screenshot_signs`)."
    },
    "SignupChallengeOut": {
     "properties": {

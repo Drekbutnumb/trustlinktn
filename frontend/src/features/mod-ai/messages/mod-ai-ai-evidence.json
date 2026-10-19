@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "modAi": {
+      "checks": {
+        "code": {
+          "screenshot_signs": "Aucun signe dans l'image"
+        }
+      }
+    }
+  },
+  "ar": {
+    "modAi": {
+      "checks": {
+        "code": {
+          "screenshot_signs": "لا علامات داخل الصورة"
+        }
+      }
+    }
+  },
+  "en": {
+    "modAi": {
+      "checks": {
+        "code": {
+          "screenshot_signs": "No signs inside the picture"
+        }
+      }
+    }
+  }
+}

@@ -20,6 +20,7 @@ from app.db import SessionLocal, engine
 from app.demo import art
 from app.demo.account import build_account
 from app.demo.account_data import build_account_data
+from app.demo.ai_evidence import build_ai_evidence
 from app.demo.bench import build_bench
 from app.demo.drawn_gaps import build_drawn_gaps
 from app.demo.live_claim import FOLDER as LIVE_FOLDER
@@ -2992,6 +2993,7 @@ async def main(
             report = await seeder.run(admin_phones, moderator_phones)
             await session.execute(text("TRUNCATE outbox"))
             await build_moderation(seeder)
+            await build_ai_evidence(seeder)
             await seeder.live_claim_kit()
             guide_rows = await mark_guide_seen(session) if guide_seen else 0
             await session.commit()

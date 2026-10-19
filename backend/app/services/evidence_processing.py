@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.models.claims import Evidence, Redaction
 from app.models.images import Image
-from app.services import embeddings, faces, imaging, ocr_masks, video_evidence
+from app.services import embeddings, faces, forensics, imaging, ocr_masks, video_evidence
 from app.services.ai import prompts, provider
 from app.services.ocr import (
     READING_LISTS,
@@ -87,6 +87,7 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
             for box in await imaging.find_faces(img):
                 session.add(_suggestion(ev.id, "face_detector", "face", box))
         await _read_text(session, ev, shown, reading)
+        await _look_for_signs(session, s3, bucket, ev, shown)
 
         ev.processing_status = "done"
     except Exception:
@@ -141,6 +142,26 @@ async def _read_text(session: AsyncSession, ev: Evidence, shown, reading: dict |
     ev.extracted_fields = provider.strip_nul(fields)
     if words:
         await _suggest_masks(session, ev, words, shown)
+
+
+def _put(s3, bucket: str, key: str, body: bytes, content_type: str) -> None:
+    s3.put_object(Bucket=bucket, Key=key, Body=body, ContentType=content_type)
+
+
+async def _look_for_signs(session: AsyncSession, s3, bucket: str, ev: Evidence, shown) -> None:
+    try:
+        if not await get_setting(session, "forensics_enabled"):
+            return
+        params = await forensics.load_params(session)
+        words = ((ev.extracted_fields or {}).get("ocr") or {}).get("words") or []
+        result = await asyncio.to_thread(forensics.analyse, shown, words, ev.kind_code, params)
+        key = None
+        if result.heat:
+            key = forensics.heat_key(ev.id)
+            await asyncio.to_thread(_put, s3, bucket, key, result.heat, "image/png")
+        ev.extracted_fields = {**(ev.extracted_fields or {}), "forensics": result.as_json(key)}
+    except Exception:
+        logger.exception("looking for signs failed on evidence %s", ev.id)
 
 
 async def _suggest_masks(session: AsyncSession, ev: Evidence, words, shown) -> None:

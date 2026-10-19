@@ -7,6 +7,7 @@ from app.services.ocr import phone_spans
 CITE_KINDS = ("phone", "wallet", "store", "amount", "date")
 MAX_CITED_WORDS = 12
 QUOTE_CHARS = 40
+STAFF_ONLY_CHECKS = ("screenshot_signs", "no_instruction_text")
 
 
 def ocr_words(ev: Evidence) -> list[dict[str, Any]]:

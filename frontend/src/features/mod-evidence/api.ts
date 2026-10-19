@@ -20,6 +20,7 @@ export type WebResult = S["WebResult"];
 export type ClaimPublish = S["ClaimPublishOut"];
 export type OcrWord = S["OcrWordOut"];
 export type EvidenceCite = S["EvidenceCiteOut"];
+export type PictureSign = S["PictureSignOut"];
 
 export const listToReview = (limit: number, signal?: AbortSignal) =>
   unwrap(

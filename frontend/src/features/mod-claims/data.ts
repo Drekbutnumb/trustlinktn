@@ -531,6 +531,10 @@ export const BRIEF_CODES = {
     "edit_sign",
     "edit_sign_editor",
     "edit_sign_versions",
+    "picture_sign",
+    "picture_sign_clock",
+    "picture_sign_ela",
+    "picture_sign_ratio",
   ],
   list: [
     "amount_differs",
@@ -580,6 +584,14 @@ export const BRIEF_VARIANTS: Partial<
     reused: {
       param: "how_code",
       keys: { same_file: "reused_file", same_picture: "reused_picture" },
+    },
+    picture_sign: {
+      param: "sign_code",
+      keys: {
+        clock_before_messages: "picture_sign_clock",
+        line_compressed_differently: "picture_sign_ela",
+        not_a_screen_ratio: "picture_sign_ratio",
+      },
     },
   },
 };
@@ -702,6 +714,7 @@ export const CHECK_DETAIL_CODES = {
   dates_consistent: ["no_dates", "date_near", "dates_far"],
   amount_in_evidence: ["no_claim_amount", "no_amounts_read", "amount_found", "amount_not_found"],
   no_edit_signs: ["no_processed_image", "edit_signs", "no_edit_signs"],
+  screenshot_signs: ["not_looked_at", "picture_signs", "no_picture_signs"],
   type_confident: [
     "no_model",
     "model_agrees",
@@ -1002,6 +1015,7 @@ export const KNOWN = {
     "amount_in_evidence",
     "no_edit_signs",
     "type_confident",
+    "screenshot_signs",
   ],
   ftDecisions: [
     "fast_tracked",
