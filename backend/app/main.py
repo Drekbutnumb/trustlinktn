@@ -31,6 +31,8 @@ from app.api.v1 import (
     community,
     community_feed,
     community_moderation,
+    community_posts,
+    community_staff,
     conversations,
     dev,
     dispute_follows,
@@ -509,6 +511,8 @@ app.include_router(reference.router)
 app.include_router(reviews.router)
 if get_settings().community_enabled:
     app.include_router(community.router)
+    app.include_router(community_posts.router)
+    app.include_router(community_staff.router)
     app.include_router(community_feed.router)
     app.include_router(community_moderation.router)
 if get_settings().ai_enabled:

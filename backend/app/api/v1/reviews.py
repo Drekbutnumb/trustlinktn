@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import CurrentUser, DbSession, require_role
-from app.api.v1.community import MediaSvc
+from app.api.v1.community_deps import MediaSvc
 from app.api.v1.community_schemas import get_presenter
 from app.api.v1.review_schemas import (
     MyReviewOut,

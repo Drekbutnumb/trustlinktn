@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.deps import Claims, CurrentUser, DbSession, RedisDep
-from app.api.v1.community import MediaSvc
+from app.api.v1.community_deps import MediaSvc
 from app.api.v1.community_schemas import Viewer, get_presenter
 from app.api.v1.market_schemas import (
     MarketCommentCountsOut,

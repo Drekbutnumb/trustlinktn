@@ -191,7 +191,9 @@ warm-up (hourly), nightly AI model retraining (03:30), community media cleanup (
 | `admin.py` | Stats, users, roles, settings, lookup tables, audit log, jobs, carriers |
 | `reference.py` | Form data from the lookup tables |
 | `internal_identity.py` | Dev/staff identity graph tools (internal key) |
-| `community.py` | Communities, follows, posts, nested comments, accepted answers, reactions, media upload, my posts/saved |
+| `community.py` | Communities, follows, my communities, for you; includes the two sub-routers below (shared services in `community_deps.py`) |
+| `community_posts.py` | Posts, nested comments, accepted answers, follows of a post, reactions, media upload, my posts/saved/comments |
+| `community_staff.py` | Community proposals, animateurs, pins, animateur hide/restore |
 | `community_feed.py` | Feed tabs, not interested, suggestions, verified-store directory, store pages and follows, search |
 | `community_moderation.py` | Content reports, live text check, posting limits, content queue |
 | `ai.py` | Assistant, help topics, translation, claim helper, reply draft, post caption, claim brief for moderators, provider status, watcher and briefing (admin) |

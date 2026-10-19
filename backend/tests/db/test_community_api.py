@@ -20,11 +20,23 @@ WHO = re.compile(r"^(Public|Signed-in|Admin only|Moderator or admin|The author|T
 
 
 def community_routes() -> list[APIRoute]:
-    from app.api.v1 import community, community_feed, community_moderation
+    from app.api.v1 import (
+        community,
+        community_feed,
+        community_moderation,
+        community_posts,
+        community_staff,
+    )
 
     return [
         r
-        for module in (community, community_feed, community_moderation)
+        for module in (
+            community,
+            community_posts,
+            community_staff,
+            community_feed,
+            community_moderation,
+        )
         for r in module.router.routes
         if isinstance(r, APIRoute)
     ]
