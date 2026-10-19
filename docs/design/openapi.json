@@ -36704,6 +36704,34 @@
     "title": "AiGoldStatsOut",
     "description": "How often the local model's first answer matched the final human decision."
    },
+   "AiInstructionTextOut": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "last_7_days": {
+      "type": "integer",
+      "title": "Last 7 Days"
+     },
+     "last_30_days_by_where": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Last 30 Days By Where",
+      "description": "claim | entry | evidence | post | comment -> count (last 30 days)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "last_7_days",
+     "last_30_days_by_where"
+    ],
+    "title": "AiInstructionTextOut",
+    "description": "The prompt-injection tripwire: texts written to steer an AI (in a claim, its files read by\nOCR or the vision model, a post or a comment). Each one is a fact for the moderator; the\nexternal AI is not asked about that item and keeps no training label from it."
+   },
    "AiLabelOut": {
     "properties": {
      "code": {
@@ -37090,6 +37118,10 @@
       },
       "type": "array",
       "title": "Feedback 7D"
+     },
+     "instruction_text": {
+      "$ref": "#/components/schemas/AiInstructionTextOut",
+      "description": "the prompt-injection tripwire's counts"
      }
     },
     "type": "object",

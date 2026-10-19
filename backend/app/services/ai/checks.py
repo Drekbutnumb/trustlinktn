@@ -14,6 +14,7 @@ from app.models.commerce import Carrier
 from app.models.credibility import ReporterCredibility
 from app.models.identity import Identifier, Profile, ProfileHandleHistory
 from app.models.users import User
+from app.services.ai import injection
 from app.services.ai.cites import found_in_lines
 from app.services.claims import missing_groups
 from app.services.credibility import score_of as credibility_score
@@ -47,6 +48,7 @@ CODES = (
     "no_edit_signs",
     "type_confident",
     "screenshot_signs",
+    "no_instruction_text",
 )
 
 DETAIL_CODES: dict[str, tuple[str, ...]] = {
@@ -70,6 +72,7 @@ DETAIL_CODES: dict[str, tuple[str, ...]] = {
     ),
     "no_edit_signs": ("no_processed_image", "edit_signs", "no_edit_signs"),
     "screenshot_signs": ("not_looked_at", "picture_signs", "no_picture_signs"),
+    "no_instruction_text": ("instruction_text", "no_instruction_text"),
     "type_confident": (
         "no_model",
         "model_agrees",
@@ -181,7 +184,10 @@ def pending_images(material: _Material) -> int:
 
 async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCrypto) -> ChecksResult:
     m = await load_material(session, claim)
-    type_check, suggestion, recorded = await _type_confident(session, m)
+    tripwire = await _no_instruction_text(session, m)
+    type_check, suggestion, recorded = await _type_confident(
+        session, m, tainted=tripwire.passed is False
+    )
     effective = claim.claim_type_code or recorded
     checks = [
         await _target_in_evidence(session, m, crypto),
@@ -194,6 +200,7 @@ async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCryp
         await _no_edit_signs(session, m),
         type_check,
         _screenshot_signs(m),
+        tripwire,
     ]
     weights = dict(await get_setting(session, "ai_check_weights"))
     for c in checks:
@@ -646,8 +653,51 @@ def _screenshot_signs(m: _Material) -> Check:
     )
 
 
+def instruction_texts(m: _Material) -> list[tuple[str, str | None]]:
+    events = " ".join(str(e.get("event", "")) for e in (m.claim.timeline or []))
+    out: list[tuple[str, str | None]] = [("claim", f"{m.claim.title}\n{events}")]
+    out += [(f"entry:{e.id}", e.text) for e in m.entries]
+    for ev in m.evidence:
+        reading = (ev.extracted_fields or {}).get("reading") or {}
+        external = reading.get("external") if isinstance(reading, dict) else None
+        description = external.get("description") if isinstance(external, dict) else None
+        out.append((f"evidence:{ev.id}", reading_text(ev.ocr_text, ev.extracted_fields)))
+        out.append((f"evidence:{ev.id}", str(description) if description else None))
+    return out
+
+
+async def _no_instruction_text(session: AsyncSession, m: _Material) -> Check:
+    code = "no_instruction_text"
+    found = injection.scan_all(instruction_texts(m))
+    if not found:
+        return Check(
+            code,
+            True,
+            "no text written to steer an AI in the claim or its files",
+            detail_code="no_instruction_text",
+        )
+    files = [k.removeprefix("evidence:") for k in found if k.startswith("evidence:")]
+    texts = [k for k in found if not k.startswith("evidence:")]
+    for key, phrases in found.items():
+        kind, _, raw = key.partition(":")
+        where = kind if raw else "claim"
+        target_type = "evidence" if kind == "evidence" else "claim"
+        target_id = uuid.UUID(raw) if kind == "evidence" else m.claim.id
+        await injection.record(session, where, target_type, target_id, phrases)
+    phrases = list(dict.fromkeys(p for ps in found.values() for p in ps))[:5]
+    return Check(
+        code,
+        False,
+        f"text written to steer an AI: {', '.join(phrases)} (the external AI was not asked)",
+        files,
+        data={"found": found},
+        detail_code="instruction_text",
+        detail_params={"files": len(files), "texts": len(texts), "phrases": phrases},
+    )
+
+
 async def _type_confident(
-    session: AsyncSession, m: _Material
+    session: AsyncSession, m: _Material, *, tainted: bool = False
 ) -> tuple[Check, dict | None, str | None]:
     from app.services.ai import internal, router, teacher
 
@@ -673,6 +723,7 @@ async def _type_confident(
             ),
             model=internal.CLAIM_TYPE,
             text=text,
+            tainted=tainted,
             **target,
         )
         pred = routed.local

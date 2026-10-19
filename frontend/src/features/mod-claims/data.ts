@@ -715,6 +715,7 @@ export const CHECK_DETAIL_CODES = {
   amount_in_evidence: ["no_claim_amount", "no_amounts_read", "amount_found", "amount_not_found"],
   no_edit_signs: ["no_processed_image", "edit_signs", "no_edit_signs"],
   screenshot_signs: ["not_looked_at", "picture_signs", "no_picture_signs"],
+  no_instruction_text: ["instruction_text", "no_instruction_text"],
   type_confident: [
     "no_model",
     "model_agrees",
@@ -773,6 +774,7 @@ export function checkValues(
   if (typeof p.amount === "string")
     out.amount = w.money(p.amount, typeof p.currency === "string" ? p.currency : null);
   if (Array.isArray(p.read)) out.read = w.list(strings(p.read));
+  if (Array.isArray(p.phrases)) out.phrases = w.list(strings(p.phrases));
   if (Array.isArray(p.sanctions)) out.sanctions = w.list(strings(p.sanctions).map(w.sanction));
   if (Array.isArray(p.missing)) {
     const groups = (p.missing as unknown[]).map((g) => strings(g).map(w.kind));
@@ -823,6 +825,7 @@ export const ROUTE_REASONS = [
   "teacher_unavailable",
   "high_risk",
   "no_answer",
+  "instruction_text",
 ] as const;
 
 export type CalcNote =
@@ -1016,6 +1019,7 @@ export const KNOWN = {
     "no_edit_signs",
     "type_confident",
     "screenshot_signs",
+    "no_instruction_text",
   ],
   ftDecisions: [
     "fast_tracked",

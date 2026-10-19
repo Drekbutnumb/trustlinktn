@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai import AiFeedback, AiPrediction
+from app.services.ai import injection
 from app.services.ai.internal import Prediction, preview, uuid7
 from app.services.settings import get_setting
 
@@ -33,6 +34,7 @@ REASONS = (
     "teacher_unavailable",
     "high_risk",
     "no_answer",
+    "instruction_text",
 )
 
 TEACHER_SIGNAL = "teacher_label"
@@ -190,11 +192,13 @@ async def run_task(
     model: str | None = None,
     text: str | None = None,
     sample: bool | None = None,
+    tainted: bool = False,
 ) -> RoutedResult:
     risk = await task_risk(session, task)
     local_pred = await _call(task, "local", local)
     teacher_res: TeacherResult | None = None
     called = sampled = False
+    tainted = tainted or injection.tainted(text)
 
     async def ask() -> TeacherResult | None:
         nonlocal called
@@ -204,7 +208,10 @@ async def run_task(
         return await _call(task, "teacher", teacher)
 
     engine: Engine
-    if risk == "low":
+    if tainted:
+        engine = "local" if local_pred is not None and risk != "high" else "rules"
+        reason = "instruction_text"
+    elif risk == "low":
         if local_pred is not None:
             engine, reason = "local", "low_risk"
             if teacher is not None and await _sample(session, sample):
@@ -261,6 +268,7 @@ async def run_task(
                     "reason": reason,
                     "teacher_called": called,
                     "sampled": sampled,
+                    "instruction_text": tainted,
                     "agree": agreed,
                     "local_label": local_pred.label if local_pred else None,
                     "local_confidence": local_pred.confidence if local_pred else None,
@@ -318,7 +326,13 @@ async def record_comparison(
         "local_model": local.model if local else None,
         "agree": agree,
     }
-    if model and text and text.strip() and await _known_label(session, model, teacher.label):
+    if (
+        model
+        and text
+        and text.strip()
+        and not injection.tainted(text)
+        and await _known_label(session, model, teacher.label)
+    ):
         detail["model"] = model
         detail["text"] = text[:TEXT_CHARS]
     session.add(

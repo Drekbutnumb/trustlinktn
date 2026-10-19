@@ -13,6 +13,7 @@ import { useLoad } from "../useLoad";
 import { Briefing } from "./Briefing";
 import { FastTrackCard, FeedbackCard, GlossaryCard, ModelsRow, ProvidersCard } from "./cards";
 import { Predictions24h } from "./Predictions24h";
+import { TripwireCard } from "./TripwireCard";
 
 type Go = (part: AiPart, extra?: Record<string, string | null>) => void;
 
@@ -137,6 +138,7 @@ export function OverviewPart({
               <ProvidersCard providers={overview.providers ?? null} go={go} />
               <GlossaryCard glossary={overview.glossary} go={go} />
               <FeedbackCard rows={overview.feedback_7d} />
+              <TripwireCard counts={overview.instruction_text} />
             </>
           ) : (
             <Skeleton className="h-64 w-full rounded-xl" />

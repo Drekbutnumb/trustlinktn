@@ -16,7 +16,7 @@ from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.ai import AiFeedback, AiModel, AiPrediction, DerjaTerm
 from app.models.claims import Claim, ClaimType
 from app.models.users import User
-from app.services.ai import derja, internal, registry, teacher, training
+from app.services.ai import derja, injection, internal, registry, teacher, training
 from app.services.ai.textmodel import TrainingError
 from app.services.audit import audit
 from app.services.settings import get_setting
@@ -424,6 +424,7 @@ class Overview:
     fast_track: dict[str, Any]
     glossary: dict[str, Any]
     feedback_7d: list[dict[str, Any]] = field(default_factory=list)
+    instruction_text: dict[str, Any] = field(default_factory=dict)
 
 
 async def _providers(session: AsyncSession, redis: Redis | None) -> Any:
@@ -529,4 +530,5 @@ async def overview(session: AsyncSession, redis: Redis | None) -> Overview:
             "seed_terms": len(derja.seed_rows()),
         },
         feedback_7d=[{"signal": s, "count": n} for s, n in feedback],
+        instruction_text=await injection.counts(session),
     )

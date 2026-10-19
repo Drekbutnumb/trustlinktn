@@ -12268,6 +12268,10 @@
           "not_looked_at": "No picture looked at yet (clock, compression, size)",
           "picture_signs": "{count, plural, one {# file has a sign inside the picture} other {# files have a sign inside the picture}} (clock before the messages: {clock_before_messages}; a line compressed differently: {line_compressed_differently}; not a screen size: {not_a_screen_ratio}). Signs, never a proof: they only lower the fast-track confidence.",
           "no_picture_signs": "No signs inside the pictures (clock, compression, screen size)"
+        },
+        "no_instruction_text": {
+          "instruction_text": "Text written to steer an AI: {phrases} ({files, plural, =0 {in no file} one {in # file} other {in # files}}, {texts, plural, =0 {in no text} one {in # text} other {in # texts}}). The external AI was not asked and learns nothing from this claim; the rules and you decide.",
+          "no_instruction_text": "No text written to steer an AI in the claim or its files"
         }
       },
       "problems": {
@@ -12306,7 +12310,8 @@
         "local_not_trusted": "the internal model is not sure enough, the external AI answered.",
         "teacher_unavailable": "the external AI did not read this evidence (or does not answer): the checks decide, then your final review.",
         "high_risk": "high-risk task, the external AI answered.",
-        "no_answer": "no answer, the rules decide."
+        "no_answer": "no answer, the rules decide.",
+        "instruction_text": "a text written to steer an AI was found: the external AI was not asked"
       }
     },
     "score": {
@@ -12685,7 +12690,8 @@
         "amount_in_evidence": "Amount read in the evidence",
         "no_edit_signs": "No signs of editing",
         "type_confident": "Type recognised by the model",
-        "screenshot_signs": "No signs inside the picture"
+        "screenshot_signs": "No signs inside the picture",
+        "no_instruction_text": "No text written to steer an AI"
       },
       "ftDecisions": {
         "fast_tracked": "Published by the fast-track (Final review)",
@@ -13486,7 +13492,8 @@
         "amount_in_evidence": "Amount visible in the evidence",
         "no_edit_signs": "No sign of editing",
         "type_confident": "Dispute type recognised",
-        "screenshot_signs": "No signs inside the picture"
+        "screenshot_signs": "No signs inside the picture",
+        "no_instruction_text": "No text written to steer an AI"
       }
     },
     "models": {
@@ -13720,7 +13727,8 @@
         "assistant_helpful": "Assistant answers found helpful",
         "assistant_unhelpful": "Assistant answers found not helpful",
         "not_interested": "\"Not interested\" in the feed",
-        "not_interested_undo": "\"Not interested\" undone"
+        "not_interested_undo": "\"Not interested\" undone",
+        "instruction_text": "Texts written to steer an AI"
       },
       "fastTrack": {
         "title": "The AI fast track",
@@ -13741,6 +13749,21 @@
         "notTrained": "Not trained",
         "f1": "Macro-F1",
         "today": "{n} today"
+      },
+      "tripwire": {
+        "title": "Texts to steer the AI",
+        "rule": "A text giving orders to an AI (\"ignore the instructions\", JSON keys…) in a claim, its files, a post or a comment: it is a fact for the moderator, the external AI is not asked and keeps no training label from it.",
+        "total": "Since the start",
+        "week": "Last 7 days",
+        "where": "Last 30 days",
+        "none": "None",
+        "places": {
+          "claim": "Claims",
+          "entry": "Answers",
+          "evidence": "Files (read)",
+          "post": "Posts",
+          "comment": "Comments"
+        }
       }
     },
     "predictions": {

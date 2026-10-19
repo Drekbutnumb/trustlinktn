@@ -12116,6 +12116,25 @@ export interface components {
             /** Accuracy 30D */
             accuracy_30d: number | null;
         };
+        /**
+         * AiInstructionTextOut
+         * @description The prompt-injection tripwire: texts written to steer an AI (in a claim, its files read by
+         *     OCR or the vision model, a post or a comment). Each one is a fact for the moderator; the
+         *     external AI is not asked about that item and keeps no training label from it.
+         */
+        AiInstructionTextOut: {
+            /** Total */
+            total: number;
+            /** Last 7 Days */
+            last_7_days: number;
+            /**
+             * Last 30 Days By Where
+             * @description claim | entry | evidence | post | comment -> count (last 30 days)
+             */
+            last_30_days_by_where: {
+                [key: string]: number;
+            };
+        };
         /** AiLabelOut */
         AiLabelOut: {
             /** Code */
@@ -12256,6 +12275,8 @@ export interface components {
             glossary: components["schemas"]["AiGlossaryStatsOut"];
             /** Feedback 7D */
             feedback_7d: components["schemas"]["AiSignalCountOut"][];
+            /** @description the prompt-injection tripwire's counts */
+            instruction_text?: components["schemas"]["AiInstructionTextOut"];
         };
         /** AiPredictionLogOut */
         AiPredictionLogOut: {

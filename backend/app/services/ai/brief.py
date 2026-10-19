@@ -1739,6 +1739,11 @@ async def refresh(session: AsyncSession, claim: Claim) -> ReasoningBrief:
             return router.TeacherResult.from_provider(result, None)
 
         teacher = ask
+    stored_checks = (claim.ai_checks or {}).get("checks") or []
+    tainted = any(
+        isinstance(c, dict) and c.get("code") == "no_instruction_text" and c.get("passed") is False
+        for c in stored_checks
+    )
     routed = await router.run_task(
         session,
         TASK,
@@ -1746,6 +1751,7 @@ async def refresh(session: AsyncSession, claim: Claim) -> ReasoningBrief:
         teacher=teacher,
         target_type="claim",
         target_id=claim.id,
+        tainted=tainted,
     )
     parts, verification, model = None, None, RULES_MODEL
     if routed.engine == "teacher" and routed.teacher is not None:

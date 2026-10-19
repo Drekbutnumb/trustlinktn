@@ -12268,6 +12268,10 @@
           "not_looked_at": "Aucune image encore examinée (horloge, compression, format)",
           "picture_signs": "{count, plural, one {# fichier porte un signe dans l'image} other {# fichiers portent un signe dans l'image}} (horloge avant les messages : {clock_before_messages} ; ligne compressée autrement : {line_compressed_differently} ; format hors écran : {not_a_screen_ratio}). Des signes, jamais une preuve : ils baissent seulement la confiance de la voie rapide.",
           "no_picture_signs": "Aucun signe dans les images (horloge, compression, format d'écran)"
+        },
+        "no_instruction_text": {
+          "instruction_text": "Texte écrit pour piloter une IA : {phrases} ({files, plural, =0 {dans aucun fichier} one {dans # fichier} other {dans # fichiers}}, {texts, plural, =0 {dans aucun texte} one {dans # texte} other {dans # textes}}). L'IA externe n'a pas été consultée et n'apprend rien de cette réclamation ; les règles et vous décidez.",
+          "no_instruction_text": "Aucun texte écrit pour piloter une IA dans la réclamation ni dans ses fichiers"
         }
       },
       "problems": {
@@ -12306,7 +12310,8 @@
         "local_not_trusted": "modèle interne pas assez sûr, l'IA externe a répondu.",
         "teacher_unavailable": "l'IA externe n'a pas lu ces preuves (ou ne répond pas) : les vérifications décident, puis votre revue finale.",
         "high_risk": "tâche à haut risque, l'IA externe a répondu.",
-        "no_answer": "aucune réponse, les règles décident."
+        "no_answer": "aucune réponse, les règles décident.",
+        "instruction_text": "un texte écrit pour piloter une IA a été trouvé : l'IA externe n'a pas été consultée"
       }
     },
     "score": {
@@ -12685,7 +12690,8 @@
         "amount_in_evidence": "Montant lu dans les preuves",
         "no_edit_signs": "Aucune trace de retouche",
         "type_confident": "Type reconnu par le modèle",
-        "screenshot_signs": "Aucun signe dans l'image"
+        "screenshot_signs": "Aucun signe dans l'image",
+        "no_instruction_text": "Aucun texte pour piloter une IA"
       },
       "ftDecisions": {
         "fast_tracked": "Publiée par la voie rapide (Revue finale)",
@@ -13486,7 +13492,8 @@
         "amount_in_evidence": "Montant visible dans les preuves",
         "no_edit_signs": "Aucune trace de retouche",
         "type_confident": "Type du litige reconnu",
-        "screenshot_signs": "Aucun signe dans l'image"
+        "screenshot_signs": "Aucun signe dans l'image",
+        "no_instruction_text": "Aucun texte pour piloter une IA"
       }
     },
     "models": {
@@ -13720,7 +13727,8 @@
         "assistant_helpful": "Réponses de l'assistant jugées utiles",
         "assistant_unhelpful": "Réponses de l'assistant jugées pas utiles",
         "not_interested": "« Pas intéressé » dans le fil",
-        "not_interested_undo": "« Pas intéressé » annulé"
+        "not_interested_undo": "« Pas intéressé » annulé",
+        "instruction_text": "Textes écrits pour piloter une IA"
       },
       "fastTrack": {
         "title": "Voie rapide de l'IA",
@@ -13741,6 +13749,21 @@
         "notTrained": "Pas entraîné",
         "f1": "Macro-F1",
         "today": "{n} aujourd'hui"
+      },
+      "tripwire": {
+        "title": "Textes pour piloter l'IA",
+        "rule": "Un texte qui donne des ordres à une IA (« ignore les instructions », des clés JSON…) dans une réclamation, ses fichiers, une publication ou un commentaire : c'est un fait pour le modérateur, l'IA externe n'est pas consultée et n'en garde aucune étiquette d'apprentissage.",
+        "total": "Depuis le début",
+        "week": "7 derniers jours",
+        "where": "30 derniers jours",
+        "none": "Aucun",
+        "places": {
+          "claim": "Réclamations",
+          "entry": "Réponses",
+          "evidence": "Fichiers (lus)",
+          "post": "Publications",
+          "comment": "Commentaires"
+        }
       }
     },
     "predictions": {

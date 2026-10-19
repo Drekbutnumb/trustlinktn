@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ai import AiFeedback, AiPrediction
-from app.services.ai import internal, router, training
+from app.services.ai import injection, internal, router, training
 from app.services.settings import get_setting
 
 SIGNAL = training.TEACHER_SIGNAL
@@ -40,6 +40,8 @@ async def record(
     local: internal.Prediction | None = None,
 ) -> bool | None:
     if name not in internal.MODEL_NAMES or not text or not text.strip():
+        return None
+    if injection.tainted(text):
         return None
     if label not in await training.known_labels(session, name):
         return None
