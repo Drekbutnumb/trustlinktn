@@ -12,6 +12,10 @@ export function TripwireCard({ counts }: { counts: AiOverview["instruction_text"
   const t = useTranslations("modAi.overview.tripwire");
   if (!counts) return null;
   const places = Object.entries(counts.last_30_days_by_where);
+  const placeName = (w: string): string =>
+    (TRIPWIRE_PLACES as readonly string[]).includes(w)
+      ? t(`places.${w as (typeof TRIPWIRE_PLACES)[number]}`)
+      : w;
   return (
     <section aria-labelledby="ai-trip-title" data-testid="ai-tripwire">
       <Kicker id="ai-trip-title">{t("title")}</Kicker>
@@ -23,15 +27,7 @@ export function TripwireCard({ counts }: { counts: AiOverview["instruction_text"
           <KeyValue
             label={t("where")}
             value={
-              places.length
-                ? places
-                    .map(([w, n]) =>
-                      (TRIPWIRE_PLACES as readonly string[]).includes(w)
-                        ? `${t(`places.${w as (typeof TRIPWIRE_PLACES)[number]}`)} ${n}`
-                        : `${w} ${n}`,
-                    )
-                    .join(" · ")
-                : t("none")
+              places.length ? places.map(([w, n]) => placeName(w) + " " + n).join(" · ") : t("none")
             }
           />
         </KeyValueList>

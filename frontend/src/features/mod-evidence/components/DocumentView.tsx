@@ -142,15 +142,24 @@ export function DocumentView({
           />
         </>
       ) : (
-        <a
-          href={review.preview_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 self-start text-[13px] font-bold text-text underline-offset-2 hover:underline"
-        >
-          <ExternalLink size={14} aria-hidden />
-          {t("open")}
-        </a>
+        <>
+          {pdf ? (
+            <iframe
+              src={review.preview_url}
+              title={t("frame")}
+              className="h-[70vh] w-full rounded-xl border border-line bg-panel2"
+            />
+          ) : null}
+          <a
+            href={review.preview_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 self-start text-[13px] font-bold text-text underline-offset-2 hover:underline"
+          >
+            <ExternalLink size={14} aria-hidden />
+            {t("open")}
+          </a>
+        </>
       )}
     </div>
   );
