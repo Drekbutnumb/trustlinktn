@@ -8,6 +8,7 @@ import { usePresence } from "@/components/motion";
 import { Button, Icon, useDismiss, WindowBackdrop } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { segmentsText, toSegments } from "@/lib/masked-text";
 import { formatDinars, totalOf } from "@/lib/money";
 import { checkoutHref, disputeHref, ROUTES, scanReportHref, storeHref } from "@/lib/routes";
@@ -78,6 +79,8 @@ export function ProductWindow({
   const format = useFormatter();
   const [product, setProduct] = useState<Product | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [round, setRound] = useState(0);
   const [photo, setPhoto] = useState(0);
   const [saved, setSaved] = useState(false);
   const [alert, setAlertOn] = useState(false);
@@ -145,11 +148,13 @@ export function ProductWindow({
           window.setTimeout(() => threadRef.current?.scrollIntoView({ block: "start" }), 50);
       },
       (e: unknown) => {
-        if (!c.signal.aborted) setFailed(e instanceof ApiError ? e.code : "error");
+        if (c.signal.aborted) return;
+        setFailed(e instanceof ApiError ? e.code : "error");
+        setFailure(e);
       },
     );
     return () => c.abort();
-  }, [id, governorate, focus]);
+  }, [id, governorate, focus, round]);
 
   useEffect(() => {
     if (!slug) return;
@@ -220,9 +225,23 @@ export function ProductWindow({
       data-testid="product-window"
       onClick={(e) => e.stopPropagation()}
     >
-      {failed ? (
+      {failed === "product_not_found" ? (
         <p className="m-0 p-6 text-muted" data-testid="product-missing">
-          {failed === "product_not_found" ? t("missing") : t("failed")}
+          {t("missing")}
+        </p>
+      ) : failed && isTransient(failure) ? (
+        <LoadFailure
+          className="m-6"
+          error={failure}
+          onRetry={() => {
+            setFailed(null);
+            setFailure(null);
+            setRound((n) => n + 1);
+          }}
+        />
+      ) : failed ? (
+        <p className="m-0 p-6 text-muted" data-testid="product-missing">
+          {t("failed")}
         </p>
       ) : !product ? (
         <p className="m-0 p-6 text-muted">{t("loading")}</p>

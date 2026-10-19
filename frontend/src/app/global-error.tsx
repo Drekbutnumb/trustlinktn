@@ -23,7 +23,10 @@ function GlobalErrorScreen({ error, retry }: { error: Error; retry: () => void }
   const t = useTranslations("errors.generic");
   const tActions = useTranslations("common.actions");
   return (
-    <main className="flex min-h-full flex-1 flex-col items-center justify-center px-4 py-16">
+    <main
+      data-error-boundary=""
+      className="flex min-h-full flex-1 flex-col items-center justify-center px-4 py-16"
+    >
       <ErrorFallback
         className="w-full max-w-md"
         size="lg"

@@ -24,7 +24,10 @@ export default function LocaleError({
   }, [error]);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 py-16">
+    <main
+      data-error-boundary=""
+      className="flex flex-1 flex-col items-center justify-center px-4 py-16"
+    >
       <ErrorFallback
         className="w-full max-w-md"
         size="lg"

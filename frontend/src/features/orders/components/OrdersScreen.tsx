@@ -10,6 +10,7 @@ import { AppPage } from "@/features/shell";
 import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { formatDinars } from "@/lib/money";
 import { orderHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ function Orders() {
   const [list, setList] = useState<{ key: string; rows: MyOrderRow[]; more: boolean } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [summary, setSummary] = useState<MySummary | null>(null);
+  const [failure, setFailure] = useState<{ key: string; error: unknown } | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQ(typed.trim()), 250);
@@ -59,8 +61,10 @@ function Orders() {
     const c = new AbortController();
     listMine({ tab: LIST_TABS[tab], q, limit: ORDERS_PAGE }, c.signal).then(
       (rows) => setList({ key, rows, more: rows.length === ORDERS_PAGE }),
-      () => {
-        if (!c.signal.aborted) setList((l) => l ?? { key, rows: [], more: false });
+      (error: unknown) => {
+        if (c.signal.aborted) return;
+        if (isTransient(error)) setFailure({ key, error });
+        else setList((l) => l ?? { key, rows: [], more: false });
       },
     );
     return () => c.abort();
@@ -179,7 +183,15 @@ function Orders() {
           </label>
         </div>
 
-        {rows === null ? null : rows.length === 0 ? (
+        {failure?.key === key && list?.key !== key ? (
+          <LoadFailure
+            error={failure.error}
+            onRetry={() => {
+              setFailure(null);
+              setRound((n) => n + 1);
+            }}
+          />
+        ) : rows === null ? null : rows.length === 0 ? (
           <div
             className="rounded-lg border border-dashed border-line p-6 text-center"
             data-testid="orders-empty"

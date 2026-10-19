@@ -9,6 +9,7 @@ import { AppPage } from "@/features/shell";
 import { useRouter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { ROUTES } from "@/lib/routes";
 
 import { listConversations, type ConversationPage, type ConversationRow } from "../api";
@@ -40,13 +41,22 @@ function Messages() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState<ConversationPage | null>(null);
   const [tick, setTick] = useState(0);
+  const [failure, setFailure] = useState<unknown>(null);
 
   useEffect(() => {
     const c = new AbortController();
     const timer = window.setTimeout(
       () =>
-        listConversations({ filter, q }, c.signal).then(setPage, () =>
-          setPage((p) => p ?? { items: [], next_cursor: null, counts: emptyCounts() }),
+        listConversations({ filter, q }, c.signal).then(
+          (next) => {
+            setPage(next);
+            setFailure(null);
+          },
+          (error: unknown) => {
+            if (c.signal.aborted) return;
+            if (isTransient(error)) setFailure(error);
+            else setPage((p) => p ?? { items: [], next_cursor: null, counts: emptyCounts() });
+          },
         ),
       q ? 250 : 0,
     );
@@ -95,6 +105,18 @@ function Messages() {
   };
 
   const items = withMore(page?.items ?? [], extra?.items ?? []);
+  if (failure && page === null)
+    return (
+      <AppPage title={t("title")}>
+        <LoadFailure
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            refreshList();
+          }}
+        />
+      </AppPage>
+    );
   const current = selected ?? (items[0]?.id || null);
   const unread = page?.counts.unread ?? 0;
   const todo = page?.counts.todo ?? 0;

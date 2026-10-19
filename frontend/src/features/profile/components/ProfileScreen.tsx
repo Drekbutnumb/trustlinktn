@@ -10,6 +10,7 @@ import { AppPage, useTicketWindow } from "@/features/shell";
 import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { profileHref, settingsHref, storeHref } from "@/lib/routes";
 import { useNarrow } from "@/lib/use-narrow";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,8 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
   const [views, setViews] = useState<RecordView[]>([]);
   const [viewsCursor, setViewsCursor] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [round, setRound] = useState(0);
   const [eye, setEye] = useState<Eye>("me");
 
   const auth = useAuth();
@@ -67,11 +70,13 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
         } else setPub(p as PublicProfile);
       },
       (e: unknown) => {
-        if (!c.signal.aborted && e instanceof ApiError) setMissing(true);
+        if (c.signal.aborted) return;
+        if (isTransient(e)) setFailure(e);
+        else if (e instanceof ApiError) setMissing(true);
       },
     );
     return () => c.abort();
-  }, [nickname, orderId, router, ready, signedIn]);
+  }, [nickname, orderId, router, ready, signedIn, round]);
 
   useEffect(() => {
     if (!isMe) return;
@@ -106,6 +111,18 @@ export function ProfileScreen({ nickname }: { nickname: string }) {
         >
           <p className="m-0 font-bold">{t("missing")}</p>
         </div>
+      </AppPage>
+    );
+  if (failure && !pub)
+    return (
+      <AppPage title={t("title")} narrow>
+        <LoadFailure
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            setRound((n) => n + 1);
+          }}
+        />
       </AppPage>
     );
   if (!pub) return <AppPage title={t("title")} titleHidden />;

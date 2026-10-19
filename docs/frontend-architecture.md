@@ -617,7 +617,8 @@ Everything the app says to the backend goes through this folder (details and the
   always sends the envelope (its own 500 is `internal_error`), so **a 5xx without the envelope is
   `network_error`** (status kept), never `internal_error`. "Down" or "services starting"? `checkHealth()`
   says (`/health` 503 = starting); the scan console asks it after a server-side failure
-  (`console/api.ts` `refineScanError`). There is no app-wide health banner.
+  (`console/api.ts` `refineScanError`). There is no app-wide health banner; a dead API is said
+  where it matters ("A dead, slow or rate-limited API" below).
   **Branch on `code`, never on the HTTP status**; translate by code with
   `errors.codes.<code>` from the messages. `rate_limited` disables the button and counts down from
   `retryAfterSeconds` (the body's `retry_after_seconds`, else the `Retry-After` header; minutes above
@@ -635,6 +636,21 @@ Everything the app says to the backend goes through this folder (details and the
   index `@/lib/auth` is safe to import from the root layout (`AuthProvider`; `store.ts` is a `"use
   client"` boundary); server code that needs the token reads `@/lib/auth/session` (no React) and never
   calls the hooks.
+- **A dead, slow or rate-limited API** (item 30, `e2e/crawl-failures.spec.ts`): no page may crash, spin
+  for ever, show a raw key or pretend to be empty. The pieces: `LoadState` (`src/components/ui/load-state.tsx`:
+  skeleton while loading, `ErrorFallback` with a retry on failure, the content when ready; words as props);
+  `src/lib/load.tsx` with `isTransient(error)` (network, 5xx, 429: worth a retry; a 404 or 403 stays the
+  screen's own "missing" or "restricted"), `LoadFailure` (the words: `errors.generic.title` + `errors.network`,
+  `errors.codes.rate_limited` or `errors.generic.text`, `common.actions.retry`), `Loaded` + `useLoad` for a
+  simple screen, `OutageGate` and `useOutage()`. `outage.ts` counts the client's answers: two network
+  failures or 429 / 502 / 503 / 504 in a row are an outage, any other answer ends it (a 500 is one endpoint's
+  bug, not an outage). `DashboardFrame` and `ModerationFrame` show `OutageGate` instead of their tab during
+  an outage, its retry reloads the page. `SessionGate` (`src/lib/auth/gate.tsx`, in `AppFrame` and the
+  `(bare)` layout): when the session could not be restored because the API did not answer, the page says so
+  with a retry that restores it again (`useSessionRestore()` from `AuthProvider`), never the signed-out
+  view. A screen with its own list keeps a `failure` next to its data: `isTransient` → `LoadFailure` with a
+  retry that bumps its reload counter, else its old empty or missing state (Marché, product, store page,
+  profile, post, Mes litiges, Mes commandes, Messages, Enregistrés, Paramètres, the ordering page).
 - **Typed helpers per area**, one function per operation, named after the OpenAPI `operationId` where one
   exists: `lookupStore(url)`, `lookupPhone(phone)`, `requestOtp(phone)`, `verifyOtp(phone, code)`,
   `signInWithOtp()`, `getMe()`, `updateMe()`, `logout()`, `getReference()`, `getCommunityReference()`
@@ -969,6 +985,15 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
   `beforeEach`, because motion keeps one `IntersectionObserver` per options for the whole file.
   `src/components/__tests__/server-safe.test.ts` fails when a file of ui / brand / motion / theme uses a
   client-only React API without `"use client"` (server components evaluate the barrels).
+- **The three crawls** read one page list (`e2e/crawl-pages.ts`, per visitor: guest, buyer, store,
+  moderator): `crawl.spec.ts` (no crash, no console error, no 5xx), `crawl-words.spec.ts` (every page in ar
+  and en, no missing word) and `crawl-failures.spec.ts`: every `/api/v1` call answers 503, fails at the
+  network, waits 4 s or answers 429 with `Retry-After`; each page must show a "Réessayer" within 5 s (except
+  `/`, `/check`, `/sign-in`, `/sign-up`, which need no data), no error boundary (`data-error-boundary`), no
+  raw key, no skeleton or spinner left, and come back when the API does (unroute, click "Réessayer"). For a
+  signed-in visitor the first page also loses the session routes (the `SessionGate` view), the others keep
+  `/auth/*` and `/me`. One mode per page by default (they rotate), `CRAWL_FAILURES_ALL=1` runs all four on
+  every page (the nightly CI run), `CRAWL_FAILURES_ONLY=503,429` picks modes.
 - **Playwright** (`pnpm e2e`, `frontend/e2e/`): real flows against the real backend with the demo seed.
   `e2e/fixtures.ts` gives `test` with a worker-scoped `backend` fixture (pings `GET /health`;
   `requireBackend(backend)` skips with a message that says how to start and seed), a `landing` page

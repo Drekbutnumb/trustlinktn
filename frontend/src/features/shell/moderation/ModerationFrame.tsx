@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui";
 import { Link, useRouter } from "@/i18n";
 import { api, ApiError, unwrap, useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { OutageGate } from "@/lib/load";
 import { moderationHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -118,7 +119,7 @@ function Inside({
         </div>
         <SubTabs subs={subs} sub={sub} onSub={onSub} />
       </div>
-      {children}
+      <OutageGate>{children}</OutageGate>
     </div>
   );
 }

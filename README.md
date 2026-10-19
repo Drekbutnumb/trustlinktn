@@ -58,6 +58,17 @@ uv run pytest                  # unit tests
 uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
 ```
 
+At 50x the demo data (`backend/app/demo/scale.py`, its own databases `<db>_scale_base` and `<db>_scale`,
+never the demo one; about 10 s once the base is seeded, `--reseed` seeds it again):
+```bash
+cd backend
+uv run python -m app.demo.scale --factor 50
+QB_SCALE=trustlink_scale QB_RUNS=21 uv run pytest -m integration tests/db/test_query_budget.py
+```
+The query budget test prints, per route, the statements, the first call's ms and p50 / p95 of the next
+runs (`QB_RUNS`), and with `QB_SCALE` (or `QB_EXPLAIN=1` on the demo data) the sequential scans that
+`EXPLAIN ANALYZE` finds on tables of 5,000+ rows; `QB_REPORT=<file>` / `QB_JSON=<file>` keep the numbers.
+
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every push and pull request: ruff (check + format) and the backend
 unit tests; the integration tests against service containers (pgvector/pgvector:pg18, redis:8-alpine,

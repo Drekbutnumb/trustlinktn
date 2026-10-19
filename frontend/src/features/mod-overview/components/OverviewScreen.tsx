@@ -15,6 +15,7 @@ import { readySummaries, useNow, useQueues, useResource, useShortcuts, type Slot
 import { Hero } from "./Hero";
 import { MinePart, MyWorkCard } from "./MyWork";
 import { NumbersPart } from "./NumbersPart";
+import { RetryContext } from "./parts";
 import { QueueBoard } from "./QueueBoard";
 import { Since, useHelpKeys } from "./Shortcuts";
 import { SystemCard } from "./SystemCard";
@@ -116,32 +117,34 @@ export function OverviewScreen() {
         groups: [{ title: t("shortcuts.k"), keys: helpKeys }],
       }}
     >
-      <div className="flex flex-col gap-6" data-testid="mod-overview" data-part={part}>
-        {part === "today" ? (
-          <>
-            <Hero
-              slots={slots}
-              mine={mine}
-              briefing={briefing}
-              now={now}
-              round={round}
-              admin={me?.role === "admin"}
-            />
-            <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px] max-[1100px]:grid-cols-1">
-              <QueueBoard slots={slots} now={now} />
-              <aside className="flex flex-col gap-6" data-testid="overview-side">
-                <MyWorkCard mine={mine} now={now} allHref={mineHref} />
-                <WatchCard briefing={briefing} alerts={alerts} now={now} />
-                <SystemCard stats={stats} alerts={alerts} />
-              </aside>
-            </div>
-          </>
-        ) : part === "mine" ? (
-          <MinePart mine={mine} next={head} now={now} />
-        ) : (
-          <NumbersPart stats={stats} briefing={briefing} round={round} />
-        )}
-      </div>
+      <RetryContext.Provider value={refresh}>
+        <div className="flex flex-col gap-6" data-testid="mod-overview" data-part={part}>
+          {part === "today" ? (
+            <>
+              <Hero
+                slots={slots}
+                mine={mine}
+                briefing={briefing}
+                now={now}
+                round={round}
+                admin={me?.role === "admin"}
+              />
+              <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px] max-[1100px]:grid-cols-1">
+                <QueueBoard slots={slots} now={now} />
+                <aside className="flex flex-col gap-6" data-testid="overview-side">
+                  <MyWorkCard mine={mine} now={now} allHref={mineHref} />
+                  <WatchCard briefing={briefing} alerts={alerts} now={now} />
+                  <SystemCard stats={stats} alerts={alerts} />
+                </aside>
+              </div>
+            </>
+          ) : part === "mine" ? (
+            <MinePart mine={mine} next={head} now={now} />
+          ) : (
+            <NumbersPart stats={stats} briefing={briefing} round={round} />
+          )}
+        </div>
+      </RetryContext.Provider>
     </ModerationFrame>
   );
 }

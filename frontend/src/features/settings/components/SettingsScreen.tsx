@@ -9,6 +9,7 @@ import { AppPage } from "@/features/shell";
 import { Link, useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -53,12 +54,21 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
         : "account";
   const [settings, setSettings] = useState<Settings | null>(null);
   const [tick, setTick] = useState(0);
+  const [failure, setFailure] = useState<unknown>(null);
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const c = new AbortController();
-    getSettings(c.signal).then(setSettings, () => undefined);
+    getSettings(c.signal).then(
+      (next) => {
+        setSettings(next);
+        setFailure(null);
+      },
+      (error: unknown) => {
+        if (!c.signal.aborted && isTransient(error)) setFailure(error);
+      },
+    );
     return () => c.abort();
   }, [tick]);
 
@@ -242,7 +252,16 @@ function SettingsPage({ section: asked }: { section: SectionKey }) {
                   </span>
                 </span>
               </header>
-              {section === "account" ? (
+              {failure && settings === null ? (
+                <LoadFailure
+                  className="m-6"
+                  error={failure}
+                  onRetry={() => {
+                    setFailure(null);
+                    reload();
+                  }}
+                />
+              ) : section === "account" ? (
                 <AccountSection s={settings} onChanged={reload} />
               ) : section === "shop" ? (
                 <ShopSection />

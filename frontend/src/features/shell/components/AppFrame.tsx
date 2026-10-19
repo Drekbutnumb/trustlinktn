@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { useCounters, useMe, type Counters } from "@/lib/api";
+import { SessionGate } from "@/lib/auth/gate";
 
 import type { AccountInfo } from "./AccountButton";
 import { AppTabBar } from "./AppTabBar";
@@ -77,7 +78,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
           ) : (
             <Rail audience={state.audience} counters={counters} account={state.account} />
           )}
-          {children}
+          <SessionGate>{children}</SessionGate>
         </div>
         {state.restoring ? null : <AppTabBar audience={state.audience} account={state.account} />}
       </TicketProvider>

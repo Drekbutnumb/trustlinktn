@@ -1,11 +1,13 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { createContext, useContext } from "react";
 
 import { CornerBrackets } from "@/components/brand";
 import { Button, Icon, type IconName, Kbd, Mono, toast } from "@/components/ui";
 import { Link, useFormatter } from "@/i18n";
 import type { ApiError } from "@/lib/api";
+import { isTransient } from "@/lib/load";
 import { useLookupWords } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
@@ -182,9 +184,13 @@ export function CopyId({ id, className }: { id: string; className?: string }) {
   );
 }
 
+export const RetryContext = createContext<(() => void) | null>(null);
+
 export function ErrorLine({ error, className }: { error: ApiError; className?: string }) {
   const t = useTranslations("modOverview");
   const errors = useTranslations("errors.codes");
+  const actions = useTranslations("common.actions");
+  const retry = useContext(RetryContext);
   const text =
     error.status === 403
       ? t("restricted")
@@ -199,6 +205,11 @@ export function ErrorLine({ error, className }: { error: ApiError; className?: s
     >
       <Icon name={error.status === 403 ? "padlock" : "alert"} size={13} />
       {text}
+      {retry && isTransient(error) ? (
+        <Button size="sm" variant="outline" className="ms-1" onClick={retry}>
+          {actions("retry")}
+        </Button>
+      ) : null}
     </p>
   );
 }

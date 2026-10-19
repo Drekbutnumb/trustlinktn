@@ -144,6 +144,7 @@ export {
   type ErrorFallbackProps,
   type ErrorFallbackRenderProps,
 } from "./error-boundary";
+export { LoadState, type LoadStateProps, type LoadStatus } from "./load-state";
 export { PageHeader, type PageHeaderProps } from "./page-header";
 export {
   DataRow,

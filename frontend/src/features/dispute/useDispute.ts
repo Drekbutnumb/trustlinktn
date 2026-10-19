@@ -74,7 +74,10 @@ export function useDispute(id: string): { state: DisputeState; reload: () => voi
   const auth = useAuth();
   const [state, setState] = useState<DisputeState>({ status: "loading" });
   const [round, setRound] = useState(0);
-  const reload = useCallback(() => setRound((n) => n + 1), []);
+  const reload = useCallback(() => {
+    setState((s) => (s.status === "ready" ? s : { status: "loading" }));
+    setRound((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (auth.isRestoring) return;

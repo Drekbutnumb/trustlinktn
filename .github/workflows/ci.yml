@@ -182,6 +182,7 @@ jobs:
       ACCESS_TOKEN_TTL_MINUTES: "120"
       API_ORIGIN: http://127.0.0.1:8000
       E2E_BASE_URL: http://127.0.0.1:3000
+      CRAWL_FAILURES_ALL: "1"
       CI: "true"
     steps:
       - uses: actions/checkout@v4
