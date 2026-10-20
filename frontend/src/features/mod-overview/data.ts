@@ -1,7 +1,7 @@
 import type { IconName } from "@/components/ui";
 import { moderationHref } from "@/lib/routes";
 
-export const PARTS = ["today", "mine", "numbers"] as const;
+export const PARTS = ["today", "mine", "numbers", "impact"] as const;
 export type PartId = (typeof PARTS)[number];
 
 export function parsePart(value: string | null | undefined): PartId {
@@ -376,6 +376,7 @@ export const SHORTCUTS = [
   { key: "1", label: "1", does: "partToday" },
   { key: "2", label: "2", does: "partMine" },
   { key: "3", label: "3", does: "partNumbers" },
+  { key: "4", label: "4", does: "partImpact" },
 ] as const;
 export type ShortcutAction = (typeof SHORTCUTS)[number]["does"];
 

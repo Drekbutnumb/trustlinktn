@@ -22,13 +22,25 @@ from app.services.identity.normalize import NormalizationError, normalize_phone
 from app.services.identity.profile_url import ParsedPhoneLink, parse_profile_url
 from app.services.identity.service import IdentityService
 from app.services.image_match import PhotoFacts, photo_facts
+from app.services.lookalike.service import (
+    SAME_PAGE_REASONS,
+    LookalikeMatch,
+    find_lookalikes,
+    record_checks,
+    verified_pages,
+)
 from app.services.lookup import LookupService, SideFacts
 from app.services.ownership import OwnershipService
 from app.services.ratings import RatingService
 from app.services.receipts import qr_png
 
 _SLUG = "abcdefghjkmnpqrstuvwxyz23456789"
-SAME_PAGE_REASONS = ("same_account", "link_resolved")
+
+
+@dataclass
+class CardCheck:
+    match: bool | None
+    lookalike: LookalikeMatch | None = None
 
 
 @dataclass
@@ -163,21 +175,48 @@ class TrustCardService:
             recent_ratings=recent,
         )
 
-    async def check(self, slug: str, value: str) -> bool | None:
+    async def check(self, slug: str, value: str) -> CardCheck:
         card, store, _ = await self._active(slug)
         try:
             type_code, key = _as_identifier(value)
         except (NormalizationError, ValueError):
-            return None
+            return CardCheck(None)
         ident = await self.s.scalar(
             select(Identifier).where(
                 Identifier.type_code == type_code,
                 Identifier.value_hmac == self.crypto.hmac(type_code, key),
             )
         )
-        if ident is None:
-            return False
-        return ident.id in await self._shown(card, store)
+        if ident is not None and ident.id in await self._shown(card, store):
+            return CardCheck(True)
+        if type_code != "profile":
+            return CardCheck(False)
+        return CardCheck(False, await self._lookalike(card, value, key, ident))
+
+    async def _lookalike(
+        self, card: TrustCard, value: str, key: str, ident: Identifier | None
+    ) -> LookalikeMatch | None:
+        parsed = parse_profile_url(value)
+        page = (
+            await self.s.scalar(select(Profile).where(Profile.identifier_id == ident.id))
+            if ident is not None
+            else None
+        )
+        owned = [p for p in await verified_pages(self.s) if p.owner_id == card.owner_user_id]
+        matches = await find_lookalikes(
+            self.s,
+            [getattr(parsed, "handle", None), page.current_handle if page else None],
+            identifier_id=ident.id if ident is not None else None,
+            among=owned,
+        )
+        await record_checks(
+            self.s,
+            matches[:1],
+            page_hmac=self.crypto.hmac("profile", key),
+            page_profile_id=None,
+            source="card",
+        )
+        return matches[0] if matches else None
 
     async def _shown(self, card: TrustCard, store: Profile) -> set[uuid.UUID]:
         owner = await self.s.get_one(User, card.owner_user_id)

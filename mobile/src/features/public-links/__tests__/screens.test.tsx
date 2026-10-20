@@ -297,6 +297,31 @@ describe("the trust card", () => {
     );
   });
 
+  it("says when a page only has a name like the store's", async () => {
+    api.trustCard.mockResolvedValue(card);
+    api.checkTrustCard.mockResolvedValueOnce({
+      match: false,
+      lookalike: {
+        platform: "instagram",
+        handle: "chic.store.demo",
+        name: null,
+        verification_kind: "social",
+        store_slug: null,
+        url: "https://www.instagram.com/chic.store.demo/",
+      },
+    });
+    await render(app(createElement(TrustCardScreen, { slug: "chic" }), false));
+    await fireEvent.changeText(
+      await screen.findByTestId("card-check-input"),
+      "instagram.com/chic.store.demo.tn",
+    );
+    await fireEvent.press(screen.getByTestId("card-check-go"));
+    expect(await screen.findByTestId("card-check-noMatch")).toBeTruthy();
+    expect(
+      screen.getByText(/Cette page n'est pas reliée à @chic\.store\.demo \(Vérifiée\)\./),
+    ).toBeTruthy();
+  });
+
   it("says a value too short is unreadable without asking the API", async () => {
     api.trustCard.mockResolvedValue(card);
     await render(app(createElement(TrustCardScreen, { slug: "chic" }), false));

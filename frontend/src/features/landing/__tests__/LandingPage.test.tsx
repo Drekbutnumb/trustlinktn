@@ -85,6 +85,7 @@ const CORROBORATED: StoreLookup = {
   delivery_agent_report: null,
   delivery_stats: null,
   is_self: false,
+  lookalikes: [],
   store: {
     owner_verified: false,
     verified_since: null,

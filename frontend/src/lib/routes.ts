@@ -25,6 +25,7 @@ export const ROUTES = {
   rules: "/rules",
   privacy: "/privacy",
   help: "/help",
+  transparency: "/transparency",
 } as const;
 
 export type RouteName = keyof typeof ROUTES;
@@ -87,6 +88,7 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.rules,
   ROUTES.privacy,
   ROUTES.help,
+  ROUTES.transparency,
 ]);
 
 export const DASHBOARD_TABS = [

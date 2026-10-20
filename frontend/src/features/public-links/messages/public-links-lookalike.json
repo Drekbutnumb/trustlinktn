@@ -1,0 +1,29 @@
+{
+  "fr": {
+    "publicLinks": {
+      "card": {
+        "lookalike": "Cette page n'est pas reliée à {name} ({tag}). Les noms se ressemblent.",
+        "lookalikeTag": "Vérifiée",
+        "lookalikeTagHere": "Vérifiée sur TrustLinkTN"
+      }
+    }
+  },
+  "ar": {
+    "publicLinks": {
+      "card": {
+        "lookalike": "هذه الصفحة غير مرتبطة بـ {name} ({tag}). الاسمان متشابهان.",
+        "lookalikeTag": "موثَّق",
+        "lookalikeTagHere": "موثَّق على TrustLinkTN"
+      }
+    }
+  },
+  "en": {
+    "publicLinks": {
+      "card": {
+        "lookalike": "This page is not linked to {name} ({tag}). The names look alike.",
+        "lookalikeTag": "Verified",
+        "lookalikeTagHere": "Verified on TrustLinkTN"
+      }
+    }
+  }
+}

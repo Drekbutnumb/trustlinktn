@@ -19,6 +19,7 @@ from app.services.credibility import apply_claim_closed
 from app.services.email import get_email_sender
 from app.services.evidence_processing import process_evidence
 from app.services.image_index import ImageIndexService
+from app.services.lookalike import jobs as lookalike_jobs
 from app.services.messaging import get_notifier
 from app.services.notifications import notify_claim_approved
 from app.services.preferences import jobs as preferences_jobs
@@ -260,6 +261,7 @@ class WorkerSettings:
         *store_today_jobs.CRONS,
         *store_analysis_jobs.CRONS,
         *store_notices_jobs.CRONS,
+        *lookalike_jobs.CRONS,
         *ai_jobs.CRONS,
         *buyer_reports_jobs.CRONS,
     ]

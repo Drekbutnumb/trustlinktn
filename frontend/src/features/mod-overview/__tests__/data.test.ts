@@ -58,6 +58,8 @@ describe("parts", () => {
   it("reads ?part= and falls back to today", () => {
     expect(parsePart("mine")).toBe("mine");
     expect(parsePart("numbers")).toBe("numbers");
+    expect(parsePart("impact")).toBe("impact");
+    expect(shortcutOf({ key: "4" })).toBe("partImpact");
     expect(parsePart("nope")).toBe("today");
     expect(parsePart(null)).toBe("today");
     expect(PARTS[0]).toBe("today");

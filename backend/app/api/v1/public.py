@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, RedisDep
-from app.api.v1.lookup import CommerceOut, PhotosOut, RatingsOut, SideOut
+from app.api.v1.lookup import CommerceOut, LookalikeOut, PhotosOut, RatingsOut, SideOut
 from app.api.v1.review_schemas import ReviewShapeOut
 from app.core.crypto import get_crypto
 from app.core.rate_limit import hit
@@ -362,7 +362,14 @@ async def get_trust_card_post(slug: str, session: DbSession, redis: RedisDep) ->
 
 
 class CheckOut(BaseModel):
+    """Match / no match for "Check it's really them" (null: not a number or a link we read)."""
+
     match: bool | None
+    lookalike: LookalikeOut | None = Field(
+        default=None,
+        description="no match, for a page link whose name looks like this store's (or another "
+        "page its owner verified): that verified page, which the page checked is not linked to",
+    )
 
 
 @router.post("/cards/{slug}/check", response_model=CheckOut, summary="Check it's really this store")
@@ -371,13 +378,19 @@ async def check_trust_card(
 ) -> CheckOut:
     """Anyone, no sign-in. "Check it's really them": does this number or link belong to
     the card's store (its links, the other pages its owner verified, its business number;
-    never the owner's own number)? Match / no match, never which number it is.
+    never the owner's own number)? Match / no match, never which number it is. No match for a
+    page link whose name looks like the store's: `lookalike` names the verified page it is not
+    linked to (the check is counted for the owner's weekly notice).
     Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP)."""
     ip = request.client.host if request.client else "unknown"
     limit = await get_setting(session, "card_checks_per_ip_per_hour")
     await hit(redis, f"cardcheck:{get_crypto().hmac('ip', ip).hex()[:32]}", limit, 3600)
-    match = await TrustCardService(session, redis, get_crypto()).check(slug, body.value)
-    return CheckOut(match=match)
+    result = await TrustCardService(session, redis, get_crypto()).check(slug, body.value)
+    await session.commit()
+    return CheckOut(
+        match=result.match,
+        lookalike=LookalikeOut.of(result.lookalike) if result.lookalike else None,
+    )
 
 
 @router.get(

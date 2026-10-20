@@ -603,3 +603,13 @@ a.row:hover {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+.lookalike {
+  border-color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.lookalikeIcon {
+  border-color: var(--warn-text);
+  background: var(--panel);
+}

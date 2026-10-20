@@ -39,6 +39,7 @@ from app.demo.score_identity import build_score_identity
 from app.demo.store_analysis import build_store_analysis
 from app.demo.store_board import build_store_board
 from app.demo.store_market import build_store_market
+from app.demo.store_numbers import build_store_numbers
 from app.demo.store_page import build_store_page
 from app.demo.store_settings import build_store_settings
 from app.demo.store_today import build_store_today
@@ -102,6 +103,8 @@ from app.services.trust_score import SIDES, TrustScoreService
 from app.storage import create_s3_client
 
 DATA_TABLES = [
+    "refusal_counts",
+    "lookalike_checks",
     "product_comments",
     "product_alerts",
     "product_events",
@@ -2998,6 +3001,7 @@ async def main(
             await build_moderation(seeder)
             await build_ai_evidence(seeder)
             await build_score_identity(seeder)
+            await build_store_numbers(seeder)
             await seeder.live_claim_kit()
             await build_rules_accounts(seeder)
             guide_rows = await mark_guide_seen(session) if guide_seen else 0

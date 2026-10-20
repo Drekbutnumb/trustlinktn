@@ -1,0 +1,44 @@
+{
+  "fr": {
+    "modOverview": {
+      "parts": { "impact": "Impact" },
+      "shortcuts": { "partImpact": "Impact" },
+      "impact": {
+        "k": "Impact et équité",
+        "sub": "Les comptes exacts, pour l'équipe. La page publique montre les mêmes chiffres, les petits comptes cachés.",
+        "public": "Voir la page Transparence",
+        "daysAria": "Période",
+        "days": "{n} jours",
+        "allDays": "Tout"
+      }
+    }
+  },
+  "ar": {
+    "modOverview": {
+      "parts": { "impact": "الأثر" },
+      "shortcuts": { "partImpact": "الأثر" },
+      "impact": {
+        "k": "الأثر والإنصاف",
+        "sub": "الأعداد الدقيقة، للفريق. تعرض الصفحة العامة الأرقام نفسها مع إخفاء الأعداد الصغيرة.",
+        "public": "عرض صفحة الشفافية",
+        "daysAria": "الفترة",
+        "days": "{n} يومًا",
+        "allDays": "الكلّ"
+      }
+    }
+  },
+  "en": {
+    "modOverview": {
+      "parts": { "impact": "Impact" },
+      "shortcuts": { "partImpact": "Impact" },
+      "impact": {
+        "k": "Impact and fairness",
+        "sub": "The exact counts, for the team. The public page shows the same numbers with small counts hidden.",
+        "public": "See the Transparency page",
+        "daysAria": "Period",
+        "days": "{n} days",
+        "allDays": "All"
+      }
+    }
+  }
+}

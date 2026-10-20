@@ -45,7 +45,9 @@ import {
   tokenKey,
   VerifiedTag,
 } from "./parts";
+import { lookalikesOf } from "../web/lookalike";
 import { ListingFrom } from "./ListingLink";
+import { LookalikeBand } from "./LookalikeBand";
 import { ReportErrorSheet } from "./ReportErrorSheet";
 import { StoreHome } from "./StoreHome";
 import { ShareSheet } from "./ShareSheet";
@@ -173,6 +175,8 @@ export function StoreReport({
           ) : null}
         </View>
       </View>
+
+      <LookalikeBand items={lookalikesOf(result)} />
 
       <Block k={t("briefK")} sub={t("briefSub")} testID="report-brief">
         <View style={{ gap: 6 }}>

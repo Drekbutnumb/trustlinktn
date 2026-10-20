@@ -31,6 +31,14 @@ export const getStats = (_: true, signal: AbortSignal) =>
 export const getTimeseries = (days: number, signal: AbortSignal) =>
   unwrap(api.GET("/api/v1/admin/stats/timeseries", { params: { query: { days } }, signal }));
 
+export const getImpact = (days: number, signal: AbortSignal) =>
+  unwrap(
+    api.GET("/api/v1/admin/impact", {
+      params: { query: days > 0 ? { days } : {} },
+      signal,
+    }),
+  );
+
 export const getBriefing = (_: true, signal: AbortSignal) =>
   unwrap(api.GET("/api/v1/ai/admin/briefing", { signal }));
 

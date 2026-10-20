@@ -299,10 +299,13 @@ async def test_trust_card(api, shop, signup, session):
     def check(value):
         return api.post(f"/api/v1/public/cards/{slug}/check", json={"value": value})
 
-    assert (await check(store.url)).json() == {"match": True}
-    assert (await check("22 999 999")).json() == {"match": False}
-    assert (await check("https://www.instagram.com/someone.else/")).json() == {"match": False}
-    assert (await check("hello there ???")).json() == {"match": None}
+    assert (await check(store.url)).json() == {"match": True, "lookalike": None}
+    assert (await check("22 999 999")).json() == {"match": False, "lookalike": None}
+    assert (await check("https://www.instagram.com/someone.else/")).json() == {
+        "match": False,
+        "lookalike": None,
+    }
+    assert (await check("hello there ???")).json() == {"match": None, "lookalike": None}
 
     qr = await api.get(f"/api/v1/public/cards/{slug}/qr.png")
     assert qr.headers["content-type"] == "image/png" and qr.content[:4] == b"\x89PNG"

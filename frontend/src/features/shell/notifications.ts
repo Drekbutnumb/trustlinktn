@@ -83,6 +83,7 @@ export type NotificationKey =
   | "storeCashWaiting"
   | "storeVerificationEnding"
   | "storeVerificationLapsed"
+  | "storeLookalikeChecked"
   | "unknown";
 
 interface KindLook {
@@ -162,6 +163,7 @@ export const KINDS: Readonly<Record<string, KindLook>> = {
   "store.cash_waiting": { key: "storeCashWaiting", icon: "van" },
   "store.verification_ending": { key: "storeVerificationEnding", icon: "shield" },
   "store.verification_lapsed": { key: "storeVerificationLapsed", icon: "shield" },
+  "store.lookalike_checked": { key: "storeLookalikeChecked", icon: "copy" },
 };
 
 export interface NotificationView {
@@ -208,6 +210,7 @@ const KIND_LINKS: Readonly<Record<string, readonly Line[]>> = {
   "store.cash_waiting": [["", () => dashboardHref("delivery")]],
   "store.verification_ending": [["", () => ROUTES.setup]],
   "store.verification_lapsed": [["", () => ROUTES.setup]],
+  "store.lookalike_checked": [["", () => dashboardHref("reputation")]],
   "community.proposal_decided": [
     ["slug", communityFeed],
     ["", () => communityFeed()],

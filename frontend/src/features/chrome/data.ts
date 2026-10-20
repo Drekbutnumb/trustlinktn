@@ -55,4 +55,4 @@ export const TAB_ITEMS: readonly TabItem[] = [
 
 export const FOOTER_PRINCIPLES = ["evidence", "claims", "reply"] as const;
 
-export const FOOTER_LINKS = ["rules", "privacy", "help"] as const;
+export const FOOTER_LINKS = ["rules", "privacy", "transparency", "help"] as const;

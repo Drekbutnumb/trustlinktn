@@ -14,9 +14,11 @@ import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
 import { CLAIM_STATUSES, RECEIPT_CRITERIA } from "../data";
+import { lookalikesOf } from "../lookalike";
 import { timelineInOrder } from "../timeline";
 import styles from "../verify.module.css";
 import { ListingFrom } from "./ListingLink";
+import { LookalikeBand } from "./LookalikeBand";
 import { ReceiptWindow } from "./ReceiptWindow";
 import { ShareCard } from "./ShareCard";
 import { StoreHome } from "./StoreHome";
@@ -171,6 +173,8 @@ export function StoreReport({
           </button>
         ) : null}
       </header>
+
+      <LookalikeBand items={lookalikesOf(result)} />
 
       <Block id="rp-niveau" k={t("briefK")} sub={t("briefSub")}>
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">

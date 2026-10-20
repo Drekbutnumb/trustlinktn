@@ -13,6 +13,7 @@ import { getBriefing, getMyWork, getOpenAlerts, getStats } from "../api";
 import { PARTS, type PartId, parsePart, REFRESH_MS, totalWaiting } from "../data";
 import { readySummaries, useNow, useQueues, useResource, useShortcuts, type Slot } from "../hooks";
 import { Hero } from "./Hero";
+import { ImpactPart } from "./ImpactPart";
 import { MinePart, MyWorkCard } from "./MyWork";
 import { NumbersPart } from "./NumbersPart";
 import { QueueBoard } from "./QueueBoard";
@@ -21,6 +22,13 @@ import { SystemCard } from "./SystemCard";
 import { WatchCard } from "./WatchCard";
 
 const ALERTS_SHOWN = 20;
+
+const PART_OF_ACTION = {
+  partToday: "today",
+  partMine: "mine",
+  partNumbers: "numbers",
+  partImpact: "impact",
+} as const satisfies Record<string, PartId>;
 
 const ADMIN_ONLY = {
   state: "error",
@@ -71,9 +79,9 @@ export function OverviewScreen() {
     if (action === "refresh") {
       e.preventDefault();
       refresh();
-    } else if (action === "partToday" || action === "partMine" || action === "partNumbers") {
+    } else if (action in PART_OF_ACTION) {
       e.preventDefault();
-      setPart(action === "partToday" ? "today" : action === "partMine" ? "mine" : "numbers");
+      setPart(PART_OF_ACTION[action as keyof typeof PART_OF_ACTION]);
     }
   });
 
@@ -84,6 +92,7 @@ export function OverviewScreen() {
     today: waiting.n || undefined,
     mine: myCount || undefined,
     numbers: undefined,
+    impact: undefined,
   };
   const subs = PARTS.map((id) => ({ id, label: t(`parts.${id}`), count: counts[id] }));
   const head = ready.claims_submitted?.head ?? [];
@@ -138,6 +147,8 @@ export function OverviewScreen() {
           </>
         ) : part === "mine" ? (
           <MinePart mine={mine} next={head} now={now} />
+        ) : part === "impact" ? (
+          <ImpactPart round={round} />
         ) : (
           <NumbersPart stats={stats} briefing={briefing} round={round} />
         )}

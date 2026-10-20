@@ -1379,7 +1379,10 @@ export interface paths {
          *     sheet (with its `profile_id` and `name` once it has something public), the reports as
          *     rows (`reports`), the dated facts (`timeline`), photo facts and confirmed orders. Never a
          *     verdict, never linked numbers; an unknown store is all zeros (`link_unresolved` = a share
-         *     link we couldn't match: ask for the page address). Logged.
+         *     link we couldn't match: ask for the page address). A page that is not verified whose
+         *     name looks like a verified store's it is not linked to gets that store in `lookalikes`
+         *     (names compared with dots, underscores, digit endings and look-alike letters folded; the
+         *     check is counted for the store's weekly notice). Logged.
          *     Signed in (send the token): the check is kept as your last result for that store (private to
          *     you: `GET /me/checks`) and `since_last_check` says what changed since the one before.
          *     Errors: `401 auth_required` (a WhatsApp / phone link: use `lookupPhone`), `422
@@ -7087,7 +7090,9 @@ export interface paths {
          * Check it's really this store
          * @description Anyone, no sign-in. "Check it's really them": does this number or link belong to
          *     the card's store (its links, the other pages its owner verified, its business number;
-         *     never the owner's own number)? Match / no match, never which number it is.
+         *     never the owner's own number)? Match / no match, never which number it is. No match for a
+         *     page link whose name looks like the store's: `lookalike` names the verified page it is not
+         *     linked to (the check is counted for the owner's weekly notice).
          *     Errors: `404 not_found`, `429 rate_limited` (checks per hour and IP).
          */
         post: operations["checkTrustCard"];
@@ -7110,6 +7115,55 @@ export interface paths {
          *     Errors: `404 not_found`.
          */
         get: operations["getTrustCardQr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Impact and fairness numbers
+         * @description Staff (moderators and administrators). The impact and fairness numbers, exact: share of
+         *     claims the reported side answered and the median time to answer, outcomes by claim type,
+         *     appeals overturned, fast-track confirmed / pulled back, disputes published "Non vérifié"
+         *     then verified, abuse stopped (label words and numbers refused, reused files, edit signs,
+         *     strikes, lookalike pages checked, pay-first warnings), lookups before an order. Counts
+         *     only: never a list, a person or a store.
+         *     Errors: `401 unauthorized`, `403 forbidden`, `422 invalid_input` (`days` out of range).
+         */
+        get: operations["getAdminImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/transparency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Transparency: the public numbers
+         * @description Anyone, no sign-in. The same numbers as the staff page since the start, counts only:
+         *     a count under `transparency_min_count` is null (0 is shown), a claim type under it is left
+         *     out and the median needs as many answers. Never a list, a person or a store ranking.
+         *     Cached a few minutes (setting `transparency_cache_seconds`).
+         */
+        get: operations["getPublicTransparency"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14818,10 +14872,15 @@ export interface components {
             /** Verification Kind */
             verification_kind?: ("social" | "native") | null;
         };
-        /** CheckOut */
+        /**
+         * CheckOut
+         * @description Match / no match for "Check it's really them" (null: not a number or a link we read).
+         */
         CheckOut: {
             /** Match */
             match: boolean | null;
+            /** @description no match, for a page link whose name looks like this store's (or another page its owner verified): that verified page, which the page checked is not linked to */
+            lookalike?: components["schemas"]["LookalikeOut"] | null;
         };
         /** CheckResult */
         CheckResult: {
@@ -18553,6 +18612,217 @@ export interface components {
             matches: components["schemas"]["MatchOut"][];
             web_search: components["schemas"]["WebLinksOut"] | null;
         };
+        /**
+         * ImpactAbuseOut
+         * @description Abuse stopped or flagged by the platform's own rules. Counts only.
+         */
+        ImpactAbuseOut: {
+            /**
+             * Label Words Refused
+             * @description texts and messages refused for a label word
+             */
+            label_words_refused: number | null;
+            /**
+             * Numbers Refused
+             * @description texts refused for a phone number
+             */
+            numbers_refused: number | null;
+            /**
+             * Refused In Messages
+             * @description of those refusals, in order messages
+             */
+            refused_in_messages: number | null;
+            /**
+             * Reused Files
+             * @description claims whose files were sent before
+             */
+            reused_files: number | null;
+            /**
+             * Edit Signs
+             * @description claims with signs of editing in a file
+             */
+            edit_signs: number | null;
+            /**
+             * Strikes
+             * @description strikes given for claims
+             */
+            strikes: number | null;
+            /**
+             * Strike Restrictions
+             * @description restrictions set by strikes
+             */
+            strike_restrictions: number | null;
+            /**
+             * Lookalike Checks
+             * @description checks of a page whose name looks like a verified store's
+             */
+            lookalike_checks: number | null;
+            /**
+             * Pay First Warnings
+             * @description store messages asking to be paid first (the buyer was warned)
+             */
+            pay_first_warnings: number | null;
+        };
+        /**
+         * ImpactAnswersOut
+         * @description Claims whose reported side was asked to answer, and how they answered.
+         */
+        ImpactAnswersOut: {
+            /**
+             * Asked
+             * @description claims with an answer deadline: a count; null on the public page when under `min_count` (0 is always shown)
+             */
+            asked: number | null;
+            /**
+             * Answered
+             * @description the reported side answered (a reply or a settlement)
+             */
+            answered: number | null;
+            /**
+             * Answered In Time
+             * @description the first answer came before the deadline
+             */
+            answered_in_time: number | null;
+            /**
+             * Median Hours
+             * @description median hours from being told to the first answer (null under `min_count` answers on the public page)
+             */
+            median_hours: number | null;
+            /**
+             * Timed
+             * @description answers the median is computed on
+             */
+            timed: number | null;
+        };
+        /**
+         * ImpactAppealsOut
+         * @description Appeals against a decision, and what the second moderator decided.
+         */
+        ImpactAppealsOut: {
+            /** Filed */
+            filed: number | null;
+            /** Decided */
+            decided: number | null;
+            /**
+             * Overturned
+             * @description the decision was changed
+             */
+            overturned: number | null;
+            /** Upheld */
+            upheld: number | null;
+        };
+        /**
+         * ImpactFastTrackOut
+         * @description Claims the automatic checks sent to final review, and what the moderator then did.
+         */
+        ImpactFastTrackOut: {
+            /** Fast Tracked */
+            fast_tracked: number | null;
+            /**
+             * Confirmed
+             * @description a moderator confirmed them (they count)
+             */
+            confirmed: number | null;
+            /**
+             * Pulled Back
+             * @description a moderator pulled them back
+             */
+            pulled_back: number | null;
+            /** Waiting */
+            waiting: number | null;
+        };
+        /**
+         * ImpactLookupsOut
+         * @description Store checks, and orders whose buyer checked the store first.
+         */
+        ImpactLookupsOut: {
+            /** Store Lookups */
+            store_lookups: number | null;
+            /**
+             * Orders
+             * @description orders with a buyer account
+             */
+            orders: number | null;
+            /**
+             * Checked Before
+             * @description of those, the buyer had looked the store up before ordering
+             */
+            checked_before: number | null;
+        };
+        /**
+         * ImpactOut
+         * @description Impact and fairness numbers. Counts only: never a list, a person or a store ranking.
+         */
+        ImpactOut: {
+            /**
+             * Since
+             * @description first day counted (null: since the start)
+             */
+            since: string | null;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /**
+             * Min Count
+             * @description public page: counts under it are hidden (null: staff, exact counts)
+             */
+            min_count: number | null;
+            /** Claims Filed */
+            claims_filed: number | null;
+            answers: components["schemas"]["ImpactAnswersOut"];
+            /** Outcomes */
+            outcomes: components["schemas"]["ImpactOutcomeRowOut"][];
+            appeals: components["schemas"]["ImpactAppealsOut"];
+            fast_track: components["schemas"]["ImpactFastTrackOut"];
+            public_path: components["schemas"]["ImpactPublicPathOut"];
+            abuse: components["schemas"]["ImpactAbuseOut"];
+            lookups: components["schemas"]["ImpactLookupsOut"];
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+        };
+        /**
+         * ImpactOutcomeRowOut
+         * @description Closed claims of one claim type by outcome category. Never a store or a person.
+         */
+        ImpactOutcomeRowOut: {
+            /**
+             * Type
+             * @description a claim type code, `untyped` or `other` (the smaller types)
+             */
+            type: string;
+            /** Total */
+            total: number | null;
+            /** Resolved */
+            resolved: number | null;
+            /** Unanswered */
+            unanswered: number | null;
+            /** Contested */
+            contested: number | null;
+            /** Dismissed */
+            dismissed: number | null;
+        };
+        /**
+         * ImpactPublicPathOut
+         * @description Disputes published as "Non vérifié" before any review, and what came after.
+         */
+        ImpactPublicPathOut: {
+            /** Published Unverified */
+            published_unverified: number | null;
+            /**
+             * Then Verified
+             * @description a moderator then verified them
+             */
+            then_verified: number | null;
+            /** Pulled Back */
+            pulled_back: number | null;
+            /** Still Unverified */
+            still_unverified: number | null;
+        };
         /** InboxAnswerIn */
         InboxAnswerIn: {
             /**
@@ -19145,6 +19415,38 @@ export interface components {
             platform: "web" | "android" | "ios" | "other";
         };
         /**
+         * LookalikeOut
+         * @description A verified store whose name looks like the page checked, and that this page is not linked
+         *     to (not the same page, not in the same identity group). A fact about two names, never a
+         *     verdict on the page checked.
+         */
+        LookalikeOut: {
+            /** Platform */
+            platform: string;
+            /** Handle */
+            handle?: string | null;
+            /**
+             * Name
+             * @description the verified store's own name, if any
+             */
+            name?: string | null;
+            /**
+             * Verification Kind
+             * @enum {string}
+             */
+            verification_kind: "social" | "native";
+            /**
+             * Store Slug
+             * @description its page on TrustLinkTN (`/stores/<slug>`), if it has one
+             */
+            store_slug?: string | null;
+            /**
+             * Url
+             * @description the verified store's own page
+             */
+            url: string;
+        };
+        /**
          * LookupDescriptionsIn
          * @description A row's description per language; send only the languages to change (null or left out =
          *     unchanged). Only in a list whose rows have a description.
@@ -19293,6 +19595,12 @@ export interface components {
             since_last_check?: components["schemas"]["SinceLastCheckOut"] | null;
             /** @description store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): the reader's own state (the follow button starts from it); null otherwise */
             viewer?: components["schemas"]["LookupViewerOut"] | null;
+            /**
+             * Lookalikes
+             * @description store lookups of a page that is not verified: verified stores whose name or handle looks like this page's and that it is not linked to (at most `lookalike_shown_max`); empty otherwise
+             * @default []
+             */
+            lookalikes: components["schemas"]["LookalikeOut"][];
         };
         /**
          * LookupTimelineEventOut
@@ -46257,6 +46565,85 @@ export interface operations {
                 };
                 content: {
                     "image/png": string;
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getAdminImpact: {
+        parameters: {
+            query?: {
+                /** @description last N days; all if none */
+                days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getPublicTransparency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImpactOut"];
                 };
             };
             /** @description Error: see `error.code` */

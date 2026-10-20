@@ -35,6 +35,7 @@ from app.api.v1 import (
     evidence,
     home,
     images,
+    impact,
     internal_identity,
     lookup,
     market,
@@ -452,6 +453,7 @@ app.include_router(preferences.router)
 app.include_router(push_devices.router)
 app.include_router(profiles.router)
 app.include_router(public.router)
+app.include_router(impact.router)
 app.include_router(store_page.router)
 app.include_router(store_settings.router)
 app.include_router(store_today.router)

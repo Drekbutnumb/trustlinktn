@@ -283,8 +283,15 @@
           "claim.approved", "claim.pulled_back", "claim.response", "claim.proposal",
           "claim.outcome", "claim.reopened", "claim.deadline_soon", "claim.evidence_requested",
           "dispute.moved", "appeal.decided", "sanction.imposed", "community.dispute_shared",
-          "photo_used_elsewhere"
+          "photo_used_elsewhere", "store.lookalike_checked"
         ],
+        "kind_text": {
+          "store.lookalike_checked": {
+            "fr": "Cette semaine, des pages au nom proche de celui de votre boutique ont été vérifiées {checks} fois sur TrustLinkTN. Elles ne sont pas reliées à votre boutique.",
+            "en": "This week, pages with a name close to your store's were checked {checks} times on TrustLinkTN. They are not linked to your store.",
+            "ar": "هذا الأسبوع، تمّ التحقّق {checks} مرّة على TrustLinkTN من صفحات اسمها قريب من اسم متجرك. هذه الصفحات غير مرتبطة بمتجرك."
+          }
+        },
         "text": {
           "fr": "Un litige ou un signalement qui vous concerne a avancé.",
           "en": "A dispute or a report that concerns you has moved.",

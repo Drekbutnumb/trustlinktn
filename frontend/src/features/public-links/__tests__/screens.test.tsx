@@ -334,6 +334,30 @@ describe("the trust card /c/<slug>", () => {
     expect(await screen.findByTestId("card-check-match")).toBeInTheDocument();
   });
 
+  it("says when a page only has a name like the store's", async () => {
+    api.trustCard.mockResolvedValue(aCard());
+    api.checkTrustCard.mockResolvedValueOnce({
+      match: false,
+      lookalike: {
+        platform: "instagram",
+        handle: "chic.store.demo",
+        name: null,
+        verification_kind: "social",
+        store_slug: "chic-store",
+        url: "https://www.instagram.com/chic.store.demo/",
+      },
+    });
+    renderWith(<TrustCardScreen slug="chic" />);
+    const input = await screen.findByTestId("card-check-input");
+    fireEvent.change(input, { target: { value: "instagram.com/chic.store.demo.tn" } });
+    fireEvent.click(screen.getByTestId("card-check-go"));
+    expect(await screen.findByTestId("card-check-lookalike")).toHaveTextContent(
+      "Cette page n'est pas reliée à @chic.store.demo (Vérifiée). Les noms se ressemblent.",
+    );
+    fireEvent.change(input, { target: { value: "instagram.com/other" } });
+    expect(screen.queryByTestId("card-check-lookalike")).toBeNull();
+  });
+
   it("says a revoked or lapsed card is no longer active", async () => {
     api.trustCard.mockRejectedValue(err(404, "not_found"));
     renderWith(<TrustCardScreen slug="gone" />);

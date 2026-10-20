@@ -16,7 +16,9 @@ from app.services.community.settings import DEFAULTS as _COMMUNITY_DEFAULTS
 from app.services.conversations.settings import DEFAULTS as _CONVERSATION_DEFAULTS
 from app.services.guide.settings import DEFAULTS as _GUIDE_DEFAULTS
 from app.services.identity.settings import DEFAULTS as _IDENTITY_DEFAULTS
+from app.services.impact.settings import DEFAULTS as _IMPACT_DEFAULTS
 from app.services.listing_seller.settings import DEFAULTS as _LISTING_SELLER_DEFAULTS
+from app.services.lookalike.settings import DEFAULTS as _LOOKALIKE_DEFAULTS
 from app.services.market_orders.settings import DEFAULTS as _ORDER_DEFAULTS
 from app.services.market_orders.store_settings import DEFAULTS as _STORE_ORDER_DEFAULTS
 from app.services.preferences.settings import DEFAULTS as _PREFERENCE_DEFAULTS
@@ -785,6 +787,8 @@ DEFAULTS.update(_STORE_MARKET_DEFAULTS)
 DEFAULTS.update(_STORE_NOTICES_DEFAULTS)
 DEFAULTS.update(_STORE_INBOX_DEFAULTS)
 DEFAULTS.update(_LISTING_SELLER_DEFAULTS)
+DEFAULTS.update(_LOOKALIKE_DEFAULTS)
+DEFAULTS.update(_IMPACT_DEFAULTS)
 DEFAULTS.update(_PROOF_DEFAULTS)
 DEFAULTS.update(_IDENTITY_DEFAULTS)
 DEFAULTS.update(_BUYER_REPORT_DEFAULTS)

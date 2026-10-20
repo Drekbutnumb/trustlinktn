@@ -21,6 +21,7 @@ KIND_LINKS: dict[str, tuple[tuple[str, str], ...]] = {
     "store.cash_waiting": (("", "/dashboard/delivery"),),
     "store.verification_ending": (("", "/setup"),),
     "store.verification_lapsed": (("", "/setup"),),
+    "store.lookalike_checked": (("", "/dashboard/reputation"),),
     "community.proposal_decided": (
         ("slug", COMMUNITY_FEED + "&community={}"),
         ("", COMMUNITY_FEED),
