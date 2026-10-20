@@ -190,16 +190,11 @@ def visual(text: str) -> str:
                 j += 1
             order[i:j] = order[i:j][::-1]
             i = j
-    return "".join(
-        shaped[k].translate(_MIRROR) if levels[k] % 2 else shaped[k] for k in order
-    )
-
-
+    return "".join(shaped[k].translate(_MIRROR) if levels[k] % 2 else shaped[k] for k in order)
 
 
 @dataclass
 class _Capture:
-
     items: list[tuple[float, float, float, str]] = field(default_factory=list)
     logical: dict[str, str] = field(default_factory=dict)
 
@@ -466,7 +461,6 @@ def draw(folder: Path = DRAWN) -> list[Path]:
     return written
 
 
-
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "0123456789" * 2)
 
 
@@ -546,7 +540,6 @@ def word_hits(expected: str, found: str) -> tuple[int, int]:
 
 @dataclass
 class Score:
-
     image: str
     engine: str
     seconds: float
@@ -582,8 +575,6 @@ def score(image: str, engine: str, seconds: float, read: str, expected: str | No
             s.errors[kind] = min(distance(text, got[kind]), len(text))
         s.words = word_hits(expected, read)
     return s
-
-
 
 
 def make_engine(spec: str) -> tuple[object | None, str]:
@@ -651,7 +642,6 @@ def run(folder: Path, specs: list[str], repeat: int = 1) -> tuple[list[Score], d
             name = path.relative_to(folder).as_posix()
             scores.append(score(name, spec, seconds, words_text(words), expected))
     return scores, info
-
 
 
 _KINDS = ("all", "arabic", "latin", "digits")
