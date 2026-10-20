@@ -1,5 +1,3 @@
-"""Builds docs/design/store-desktop.dc.html: the page of a store (public profile + the owner's own view) on the shell of
-the home drawing. Parts: st_tpl (styles, template), st_logic (data and values). Re-run after editing a part."""
 
 import pathlib
 

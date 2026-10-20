@@ -1,6 +1,3 @@
-"""Builds docs/design/messages-desktop.dc.html: the Messages page (a buyer's and a store's) on the shell of the home
-drawing. Parts: ms_tpl (styles, template), ms_logic + ms_logic_body.js (data and values); it reuses the store page's
-styles."""
 
 import pathlib
 

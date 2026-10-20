@@ -1,5 +1,5 @@
 param([Parameter(Mandatory = $true)][string]$Name, [switch]$Uml, [string]$Prefix = "")
-$ErrorActionPreference = "Continue"  # tectonic and java write notices to stderr
+$ErrorActionPreference = "Continue"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $tools = Join-Path $env:USERPROFILE "tools"
 

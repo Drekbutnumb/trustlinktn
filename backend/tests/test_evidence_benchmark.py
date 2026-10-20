@@ -8,9 +8,9 @@ from scripts import evidence_benchmark as bench
 
 def test_the_labelled_set_covers_every_variant_language_and_store():
     cases = bench.build_cases()
-    assert len(cases) == len(bench.VARIANTS) * len(bench.LANGUAGES) * len(bench.STORES) == 63
-    assert len({c.id for c in cases}) == 63
-    assert len({c.reporter for c in cases}) == 63
+    assert len(cases) == len(bench.VARIANTS) * len(bench.LANGUAGES) * len(bench.STORES) == 72
+    assert len({c.id for c in cases}) == 72
+    assert len({c.reporter for c in cases}) == 72
     assert Counter(c.variant for c in cases) == {v: 9 for v in bench.VARIANTS}
     assert set(bench.CHECKS) == set(CODES)
 
@@ -18,7 +18,7 @@ def test_the_labelled_set_covers_every_variant_language_and_store():
 def test_each_case_expects_exactly_its_own_problem():
     for c in bench.build_cases():
         failing = {code for code, ok in c.expected.items() if not ok}
-        assert failing == ({bench.PROBLEM_OF[c.variant]} if c.variant != "genuine" else set())
+        assert failing == (set(bench.PROBLEM_OF[c.variant]) if c.variant != "genuine" else set())
 
 
 def test_cases_tell_the_problem_in_their_files():
@@ -64,12 +64,12 @@ def test_confusion_and_rates():
         for c in cases
     ]
     row = bench.confusion(cases, results)["no_edit_signs"]
-    assert (row["tp"], row["fn"], row["fp"], row["tn"]) == (1, 1, 0, 5)
+    assert (row["tp"], row["fn"], row["fp"], row["tn"]) == (1, 2, 0, 5)
     assert bench.rates(row) == {
         "precision": 1.0,
-        "recall": 0.5,
+        "recall": 1 / 3,
         "clean_pass": 1.0,
-        "accuracy": 6 / 7,
+        "accuracy": 6 / 8,
     }
     assert bench.fast_track_numbers(results)["precision"] is None
 

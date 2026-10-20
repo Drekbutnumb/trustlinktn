@@ -1,23 +1,23 @@
 {
  "meta": {
-  "date": "2026-10-19",
+  "date": "2026-10-20",
   "ocr": "rapid",
-  "checks": "checks@v2",
+  "checks": "checks@v3",
   "external": "off (no provider key)",
-  "seconds": 244.7911630000017
+  "seconds": 90.81998329999624
  },
  "what_ifs": {
   "today's settings": {
    "genuine": 9,
-   "forged": 9
+   "forged": 18
   },
   "no blocking checks (the rule before this benchmark)": {
    "genuine": 9,
-   "forged": 27
+   "forged": 36
   },
   "threshold 0.95, no blocking checks": {
    "genuine": 9,
-   "forged": 9
+   "forged": 18
   }
  },
  "results": [
@@ -34,7 +34,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -45,17 +48,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 24.58,
-   "claim_id": "01a155cf-f5e1-769d-b685-7948fa1c7435",
+   "seconds": 7.63,
+   "claim_id": "01a1572a-8010-7f91-b069-ade8147b8cc4",
    "read": {
-    "chat_screenshot": "21:11\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4137confirmee\nAb3ath89DT3alD17\nBa3athtelflouss13/10/2026\nMazeltmawseltchay",
-    "payment_receipt": "11:07\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4137\nDate\n13/10/2026 11:07\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:11\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4137confirmee\nAb3ath89DT3alD17\nBa3athtelflouss14/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "11:07\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4137\nDate\n14/10/2026 11:07\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.55,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.07,
+     "w4": 0.01,
+     "w5": 0.53,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.77,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.47,
+     "w8": 0.6,
+     "w9": 0.56,
+     "w10": 0.52,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -71,7 +106,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -82,19 +120,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 3.43,
-   "claim_id": "01a155d0-b881-7c86-a672-9698e38b6e2b",
+   "seconds": 1.04,
+   "claim_id": "01a1572a-bf9e-7877-bad2-b96c049698c3",
    "read": {
-    "payment_receipt": "12:14\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4174\nDate\n12/10/2026 12:14\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:12\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4174confirmee\nAb3ath89DT3alD17\nBa3athtelflouss12/10/2026\nMazeltmawseltchay"
+    "chat_screenshot": "21:12\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4174confirmee\nAb3ath89DT3alD17\nBa3athtelflouss13/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "12:14\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4174\nDate\n13/10/2026 12:14\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.07,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.77,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.43,
+     "w8": 0.58,
+     "w9": 0.56,
+     "w10": 0.53,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -110,7 +180,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -121,20 +194,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.87,
-   "claim_id": "01a155d0-c7d5-7993-a6e0-bed1dfb83d8d",
+   "seconds": 1.09,
+   "claim_id": "01a1572a-c3f7-7091-a48c-2e881e02eee1",
    "read": {
-    "chat_screenshot": "21:13\n4G87%\nnour.style.bench\nenligne\nAslema,elcommandemte3i？\nCommande4211confirmee\nAb3ath89DT3alD17\nBa3athtelflouss11/10/2026\nMazeltmawseltchay",
-    "payment_receipt": "13:21\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nNour Style\nReference\nD17-4211\nDate\n11/10/202613:21\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:13\n4G87%\nnour.style.bench\nenligne\nAslema,elcommandemte3i？\nCommande4211confirmee\nAb3ath89DT3alD17\nBa3athtelflouss12/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "13:21\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nNour Style\nReference\nD17-4211\nDate\n12/10/202613:21\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.74,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.53,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.69,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.55,
+     "w7": 0.47,
+     "w8": 0.61,
+     "w9": 0.56,
+     "w10": 0.59,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -150,7 +255,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -161,19 +269,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 3.9,
-   "claim_id": "01a155d0-d700-7f42-9ff1-f21d539b5d33",
+   "seconds": 1.09,
+   "claim_id": "01a1572a-c823-7644-8bf0-eec4e755d6db",
    "read": {
-    "chat_screenshot": "21:14\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4248confirmee\nAb3ath89DT3alD17\nBa3athtelflouss13/10/2026\nMazeltmawseltchay",
-    "payment_receipt": "14:28\n4G64%\nD17\nPaiement envoyé\n188.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4248\nDate\n13/10/2026 14:28\nStatut\nEffectue\nPartager"
+    "payment_receipt": "14:28\n4G64%\nD17\nPaiement envoyé\n188.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4248\nDate\n14/10/202614:28\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:14\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4248confirmee\nAb3ath89DT3alD17\nBa3athtelflouss14/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.4,
+     "w1": 0.39,
+     "w2": 0.45,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.24,
+     "w6": 0.23,
+     "w7": 0.17,
+     "w8": 0.29,
+     "w9": 0.28,
+     "w10": 0.25,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.51
+    },
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.07,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -189,7 +329,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -200,17 +343,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 3.41,
-   "claim_id": "01a155d0-e4bb-78b3-8a99-7d5429a9302b",
+   "seconds": 1.06,
+   "claim_id": "01a1572a-cc71-72b7-a409-34391f4b6ff0",
    "read": {
-    "payment_receipt": "15:35\n4G64%\nD17\nPaiement envoyé\n188.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4285\nDate\n12/10/2026 15:35\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:15\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4285confirmee\nAb3ath89DT3alD17\nBa3athtelflouss12/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "15:35\n4G64%\nD17\nPaiement envoyé\n188.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4285\nDate\n13/10/2026 15:35\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:15\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4285confirmee\nAb3ath89DT3alD17\nBa3athtelflouss13/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.42,
+     "w1": 0.47,
+     "w2": 0.63,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.36,
+     "w6": 0.32,
+     "w7": 0.23,
+     "w8": 0.41,
+     "w9": 0.34,
+     "w10": 0.35,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.71
+    },
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.07,
+     "w4": 0.01,
+     "w5": 0.56,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    }
+   }
+  },
+  {
+   "id": "derja-1-edited_forwarded",
+   "language": "derja",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.03,
+   "claim_id": "01a1572a-d07f-7c76-97a6-07c02679d4b4",
+   "read": {
+    "payment_receipt": "16:42\n4G64%\nD17\nPaiement envoyé\n188.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4322\nDate\n12/10/202616:42\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:16\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4322confirmee\nAb3ath89DT3alD17\nBa3athtelflouss12/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.12,
+     "w1": 1.53,
+     "w2": 1.83,
+     "w3": 1.08,
+     "w4": 4.39,
+     "w5": 2.1,
+     "w6": 2.22,
+     "w7": 1.75,
+     "w8": 2.49,
+     "w9": 2.29,
+     "w10": 2.31,
+     "w11": 1.78,
+     "w12": 2.2,
+     "w13": 1.76
+    },
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.07,
+     "w4": 0.01,
+     "w5": 0.56,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -226,7 +473,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -237,20 +487,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.61,
-   "claim_id": "01a155d0-eee9-7bc6-af65-d9238e386712",
+   "seconds": 1.02,
+   "claim_id": "01a1572a-d497-7593-9114-63ed08b1beab",
    "read": {
-    "payment_receipt": "11:07\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4137\nDate\n13/10/2026 11:07\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:16\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4322confirmee\nAb3ath89DT3alD17\nBa3athtelflouss13/10/2026\nMazeltmawseltchay"
+    "chat_screenshot": "21:17\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4359confirmee\nAb3ath89DT3alD17\nBa3athtelflouss14/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "11:07\n4G64%\nD17\nPaiement envoyé\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4137\nDate\n14/10/2026 11:07\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.07,
+     "w4": 0.01,
+     "w5": 0.56,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.77,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.47,
+     "w8": 0.6,
+     "w9": 0.56,
+     "w10": 0.52,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -266,7 +548,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -277,20 +562,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.76,
-   "claim_id": "01a155d0-fdd2-7c65-a863-7a008eb46872",
+   "seconds": 1.09,
+   "claim_id": "01a1572a-d8ea-76f6-941a-a170a6fa83db",
    "read": {
-    "payment_receipt": "11:07\n4G64%\nD17\nPaiement envoye\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4137\nDate\n13/10/202611:07\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:17\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4359confirmee\nAb3ath89DT3alD17\nBa3athtelflouss13/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "11:07\n4G64%\nD17\nPaiement envoye\n89.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4137\nDate\n14/10/202611:07\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:18\n4G87%\nlina.mode.bench\nenligne\nAslema,elcommandemte3i？\nCommande4396confirmee\nAb3ath89DT3alD17\nBa3athtelflouss14/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.06,
+     "w1": 2.62,
+     "w2": 1.76,
+     "w3": 2.01,
+     "w4": 1.88,
+     "w5": 2.28,
+     "w6": 2.1,
+     "w7": 2.06,
+     "w8": 1.91,
+     "w9": 1.69,
+     "w10": 1.91,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.87
+    },
+    "chat_screenshot": {
+     "w0": 0.56,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.07,
+     "w4": 0.01,
+     "w5": 0.57,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -306,7 +623,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -317,17 +637,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 6.54,
-   "claim_id": "01a155d0-2be5-72b6-b38d-6b4dbd4d5d5a",
+   "seconds": 2.28,
+   "claim_id": "01a1572a-91fc-7a19-b131-f7aa981167d3",
    "read": {
-    "chat_screenshot": "21:18\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4396confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss11/10/2026\nMazeltmawseltchay",
-    "payment_receipt": "18:56\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4396\nDate\n11/10/2026 18:56\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:19\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4433confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss12/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "19:03\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4433\nDate\n12/10/2026 19:03\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.05,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.65,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.89,
+     "w1": 0.94,
+     "w2": 1.25,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.45,
+     "w8": 0.61,
+     "w9": 0.57,
+     "w10": 0.57,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    }
    }
   },
   {
@@ -343,7 +695,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -354,19 +709,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.73,
-   "claim_id": "01a155d1-084f-7724-aa52-e3963175c5e4",
+   "seconds": 1.28,
+   "claim_id": "01a1572a-dddd-7866-aa3c-f95dfe18f3e1",
    "read": {
-    "payment_receipt": "19:03\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4433\nDate\n10/10/2026 19:03\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:19\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4433confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss10/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "10:10\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4470\nDate\n11/10/2026 10:10\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:10\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4470confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss11/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.91,
+     "w1": 0.94,
+     "w2": 1.25,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.47,
+     "w8": 0.59,
+     "w9": 0.56,
+     "w10": 0.54,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    },
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.05,
+     "w4": 0.01,
+     "w5": 0.54,
+     "w6": 0.65,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -382,7 +769,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -393,20 +783,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.03,
-   "claim_id": "01a155d1-107e-7848-b111-170c123088ba",
+   "seconds": 1.06,
+   "claim_id": "01a1572a-e21a-7d63-8fa4-338b45b86350",
    "read": {
-    "payment_receipt": "10:10\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nBayt Amel\nReference\nFLOUCI-4470\nDate\n09/10/2026 10:10\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:10\n4G87%\nbayt.amel.bench\nenligne\nAslema,elcommandemte3i？\nCommande4470confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss09/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "11:17\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nBayt Amel\nReference\nFLOUCI-4507\nDate\n10/10/2026 11:17\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:11\n4G87%\nbayt.amel.bench\nenligne\nAslema,elcommandemte3i？\nCommande4507confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss10/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.87,
+     "w1": 0.94,
+     "w2": 1.25,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.49,
+     "w7": 0.45,
+     "w8": 0.6,
+     "w9": 0.56,
+     "w10": 0.51,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    },
+    "chat_screenshot": {
+     "w0": 3.54,
+     "w1": 3.87,
+     "w2": 3.7,
+     "w3": 3.24,
+     "w4": 5.3,
+     "w5": 3.81,
+     "w6": 4.16,
+     "w7": 5.05,
+     "w8": 4.75
+    }
    }
   },
   {
@@ -422,7 +844,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -433,19 +858,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 3.32,
-   "claim_id": "01a155d1-1d67-760d-ae30-16495297659a",
+   "seconds": 1.04,
+   "claim_id": "01a1572a-e630-7102-b6b5-2a5a3fc7b157",
    "read": {
-    "payment_receipt": "11:17\n4G64%\nFlouci\nPaiement envoyé\n301.000DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4507\nDate\n11/10/2026 11:17\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:11\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4507confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss11/10/2026\nMazeltmawseltchay"
+    "chat_screenshot": "21:12\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4544confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss12/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "12:24\n4G64%\nFlouci\nPaiement envoyé\n301.000DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4544\nDate\n12/10/2026 12:24\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.05,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.65,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.42,
+     "w1": 0.39,
+     "w2": 0.55,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.24,
+     "w6": 0.27,
+     "w7": 0.18,
+     "w8": 0.26,
+     "w9": 0.28,
+     "w10": 0.25,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.56
+    }
    }
   },
   {
@@ -461,7 +918,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -472,17 +932,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 2.84,
-   "claim_id": "01a155d1-28ea-7241-bf7d-e8a171736bd4",
+   "seconds": 1.07,
+   "claim_id": "01a1572a-ea5f-799f-9cdb-5cca89b4fd93",
    "read": {
-    "chat_screenshot": "21:12\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4544confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss10/10/2026\nMazeltmawseltchay",
-    "payment_receipt": "12:24\n4G64%\nFlouci\nPaiement envoyé\n301.000DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4544\nDate\n10/10/2026 12:24\nStatut\nEffectue\nPartager"
+    "payment_receipt": "13:31\n4G64%\nFlouci\nPaiement envoyé\n301.000DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4581\nDate\n11/10/2026 13:31\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:13\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4581confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss11/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.46,
+     "w1": 0.56,
+     "w2": 0.7,
+     "w3": 0.0,
+     "w4": 0.01,
+     "w5": 0.36,
+     "w6": 0.36,
+     "w7": 0.24,
+     "w8": 0.39,
+     "w9": 0.34,
+     "w10": 0.35,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.79
+    },
+    "chat_screenshot": {
+     "w0": 0.53,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.05,
+     "w4": 0.01,
+     "w5": 0.53,
+     "w6": 0.65,
+     "w7": 0.01,
+     "w8": 0.0
+    }
+   }
+  },
+  {
+   "id": "derja-2-edited_forwarded",
+   "language": "derja",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.07,
+   "claim_id": "01a1572a-ee9a-78ee-9f94-ab461f1a5a85",
+   "read": {
+    "payment_receipt": "14:38\n4G64%\nFlouci\nPaiement envoye\n301.000 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4618\nDate\n10/10/202614:38\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:14\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4618confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss10/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 1.89,
+     "w1": 1.84,
+     "w2": 1.55,
+     "w3": 1.46,
+     "w4": 3.62,
+     "w5": 1.92,
+     "w6": 2.13,
+     "w7": 1.57,
+     "w8": 2.48,
+     "w9": 1.97,
+     "w10": 2.23,
+     "w11": 1.66,
+     "w12": 2.03,
+     "w13": 1.54
+    },
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.72,
+     "w2": 0.91,
+     "w3": 0.26,
+     "w4": 0.5,
+     "w5": 0.71,
+     "w6": 0.8,
+     "w7": 0.5,
+     "w8": 0.46
+    }
    }
   },
   {
@@ -498,7 +1062,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -509,20 +1076,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.76,
-   "claim_id": "01a155d1-32c7-7db0-adca-e38dcc064060",
+   "seconds": 1.03,
+   "claim_id": "01a1572a-f2c2-7921-8624-36ea50f47020",
    "read": {
-    "payment_receipt": "18:56\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4396\nDate\n11/10/2026 18:56\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:13\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4581confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss11/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "19:03\n4G64%\nFlouci\nPaiement envoyé\n145.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-4433\nDate\n12/10/2026 19:03\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:15\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4655confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss12/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.89,
+     "w1": 0.94,
+     "w2": 1.25,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.45,
+     "w8": 0.61,
+     "w9": 0.57,
+     "w10": 0.57,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    },
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.05,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.65,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -538,7 +1137,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -549,20 +1151,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 4.17,
-   "claim_id": "01a155d1-4459-7653-8e49-75a0d685468c",
+   "seconds": 1.1,
+   "claim_id": "01a1572a-f71a-7354-b4d6-29cdb80cbaaf",
    "read": {
-    "payment_receipt": "18:56\n4G64%\nFlouci\nPaiement envoye\n145.500 DT\nBeneficiaire\nDarSabri\nReference\nFLOUCI-4396\nDate\n11/10/202618:56\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:14\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4618confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss11/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "19:03\n4G64%\nFlouci\nPaiement envoye\n145.500 DT\nBeneficiaire\nDarSabri\nReference\nFLOUCI-4433\nDate\n12/10/202619:03\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:16\n4G87%\ndar.sabri.bench\nenligne\nAslema,elcommandemte3i？\nCommande4692confirmee\nAb3ath145.5DT3alFlouci\nBa3athtelflouss12/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.29,
+     "w1": 2.6,
+     "w2": 1.68,
+     "w3": 2.01,
+     "w4": 1.71,
+     "w5": 2.24,
+     "w6": 2.01,
+     "w7": 1.97,
+     "w8": 2.37,
+     "w9": 1.99,
+     "w10": 2.03,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.8
+    },
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.05,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.65,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -578,7 +1212,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -589,17 +1226,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 3.8,
-   "claim_id": "01a155d0-3a3b-7f8d-89ab-45d4cdefb1e4",
+   "seconds": 1.57,
+   "claim_id": "01a1572a-9837-7477-afb5-0a95c2fe5564",
    "read": {
-    "payment_receipt": "15:45\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4655\nDate\n09/10/2026 15:45\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:15\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4655confirmee\nAb3ath64DT3alD17\nBa3athtelflouss09/10/2026\nMazeltmawseltchay"
+    "chat_screenshot": "21:17\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4729confirmee\nAb3ath64DT3alD17\nBa3athtelflouss10/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "17:59\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4729\nDate\n10/10/2026 17:59\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.72,
+     "w2": 0.94,
+     "w3": 0.26,
+     "w4": 0.5,
+     "w5": 0.72,
+     "w6": 0.79,
+     "w7": 0.5,
+     "w8": 0.46
+    },
+    "payment_receipt": {
+     "w0": 0.81,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.62,
+     "w6": 0.54,
+     "w7": 0.45,
+     "w8": 0.62,
+     "w9": 0.56,
+     "w10": 0.56,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -615,7 +1284,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -626,19 +1298,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.14,
-   "claim_id": "01a155d1-4c2d-7931-b832-515368a31618",
+   "seconds": 1.09,
+   "claim_id": "01a1572a-fb54-7c62-bbf9-7c6765d2f411",
    "read": {
-    "payment_receipt": "16:52\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4692\nDate\n08/10/2026 16:52\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:16\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4692confirmee\nAb3ath64DT3alD17\nBa3athtelflouss08/10/2026\nMazeltmawseltchay"
+    "chat_screenshot": "21:18\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4766confirmee\nAb3ath64DT3alD17\nBa3athtelflouss09/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "18:06\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4766\nDate\n09/10/2026 18:06\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.56,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.9,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.62,
+     "w6": 0.54,
+     "w7": 0.43,
+     "w8": 0.61,
+     "w9": 0.56,
+     "w10": 0.57,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -654,7 +1358,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -665,20 +1372,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.05,
-   "claim_id": "01a155d1-546c-7b58-9a85-875337a92a69",
+   "seconds": 1.02,
+   "claim_id": "01a1572a-ff6d-73ac-a6a8-3e6ec49609d1",
    "read": {
-    "payment_receipt": "17:59\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nElectro Rim\nReference\nD17-4729\nDate\n07/10/2026 17:59\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:17\n4G87%\nelectro.rim.bench\nenligne\nAslema,elcommandemte3i？\nCommande4729confirmee\nAb3ath64DT3alD17\nBa3athtelflouss07/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "19:13\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nElectro Rim\nReference\nD17-4803\nDate\n08/10/2026 19:13\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:19\n4G87%\nelectro.rim.bench\nenligne\nAslema,elcommandemte3i？\nCommande4803confirmee\nAb3ath64DT3alD17\nBa3athtelflouss08/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.71,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.55,
+     "w7": 0.45,
+     "w8": 0.61,
+     "w9": 0.56,
+     "w10": 0.56,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.03,
+     "w4": 0.01,
+     "w5": 0.56,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -694,7 +1433,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -705,19 +1447,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.75,
-   "claim_id": "01a155d1-5f40-7038-afd8-844e95d31462",
+   "seconds": 1.06,
+   "claim_id": "01a1572b-0384-7433-b529-ba607ba46eb1",
    "read": {
-    "payment_receipt": "18:06\n4G64%\nD17\nPaiement envoyé\n138.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4766\nDate\n09/10/2026 18:06\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:18\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4766confirmee\nAb3ath64DT3alD17\nBa3athtelflouss09/10/2026\nMazeltmawseltchay"
+    "chat_screenshot": "21:10\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4840confirmee\nAb3ath64DT3alD17\nBa3athtelflouss10/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "10:20\n4G64%\nD17\nPaiement envoyé\n138.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4840\nDate\n10/10/2026 10:20\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.45,
+     "w1": 0.39,
+     "w2": 0.45,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.25,
+     "w6": 0.24,
+     "w7": 0.17,
+     "w8": 0.27,
+     "w9": 0.28,
+     "w10": 0.26,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.51
+    }
    }
   },
   {
@@ -733,7 +1507,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -744,17 +1521,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 4.46,
-   "claim_id": "01a155d1-70bf-73c4-b6d7-d831fa21eef0",
+   "seconds": 1.02,
+   "claim_id": "01a1572b-0799-7c77-bd33-ac4096764142",
    "read": {
-    "payment_receipt": "19:13\n4G64%\nD17\nPaiement envoyé\n138.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4803\nDate\n08/10/2026 19:13\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:19\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4803confirmee\nAb3ath64DT3alD17\nBa3athtelflouss08/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "11:27\n4G64%\nD17\nPaiement envoyé\n138.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4877\nDate\n09/10/2026 11:27\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:11\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4877confirmee\nAb3ath64DT3alD17\nBa3athtelflouss09/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.46,
+     "w1": 0.47,
+     "w2": 0.63,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.38,
+     "w6": 0.36,
+     "w7": 0.24,
+     "w8": 0.41,
+     "w9": 0.34,
+     "w10": 0.33,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.72
+    },
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.72,
+     "w2": 0.94,
+     "w3": 0.26,
+     "w4": 0.5,
+     "w5": 0.71,
+     "w6": 0.79,
+     "w7": 0.51,
+     "w8": 0.46
+    }
+   }
+  },
+  {
+   "id": "derja-3-edited_forwarded",
+   "language": "derja",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.06,
+   "claim_id": "01a1572b-0bc5-7303-81bf-c686f6b089eb",
+   "read": {
+    "chat_screenshot": "21:12\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4914confirmee\nAb3ath64DT3alD17\nBa3athtelflouss08/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "12:34\n4G64%\nD17\nPaiement envoyé\n138.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4914\nDate\n08/10/202612:34\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.55,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 2.01,
+     "w1": 1.53,
+     "w2": 1.83,
+     "w3": 1.08,
+     "w4": 4.25,
+     "w5": 2.1,
+     "w6": 2.14,
+     "w7": 1.66,
+     "w8": 2.23,
+     "w9": 2.29,
+     "w10": 2.37,
+     "w11": 1.78,
+     "w12": 2.2,
+     "w13": 1.76
+    }
    }
   },
   {
@@ -770,7 +1651,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -781,20 +1665,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.45,
-   "claim_id": "01a155d1-7eec-7119-97ea-3d31fdb66e51",
+   "seconds": 1.07,
+   "claim_id": "01a1572b-100e-76c6-90f8-91c3a4bff1b9",
    "read": {
-    "payment_receipt": "15:45\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4655\nDate\n09/10/2026 15:45\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:10\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4840confirmee\nAb3ath64DT3alD17\nBa3athtelflouss09/10/2026\nMazeltmawseltchay"
+    "payment_receipt": "17:59\n4G64%\nD17\nPaiement envoyé\n64.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-4729\nDate\n10/10/2026 17:59\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:13\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4951confirmee\nAb3ath64DT3alD17\nBa3athtelflouss10/10/2026\nMazeltmawseltchay"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.81,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.62,
+     "w6": 0.54,
+     "w7": 0.45,
+     "w8": 0.62,
+     "w9": 0.56,
+     "w10": 0.56,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.53,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.53,
+     "w6": 0.63,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -810,7 +1726,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -821,20 +1740,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.47,
-   "claim_id": "01a155d1-8ca4-7adc-9d1c-474a9d3d9ca7",
+   "seconds": 1.02,
+   "claim_id": "01a1572b-1421-7b0a-abc0-e66ae875ce83",
    "read": {
-    "payment_receipt": "15:45\n4G64%\nD17\nPaiement envoye\n64.000DT\nBeneficiaire\nTechAmine\nReference\nD17-4655\nDate\n09/10/2026 15:45\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:11\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4877confirmee\nAb3ath64DT3alD17\nBa3athtelflouss09/10/2026\nMazeltmawseltchay"
+    "chat_screenshot": "21:14\n4G87%\ntech.amine.bench\nenligne\nAslema,elcommandemte3i？\nCommande4988confirmee\nAb3ath64DT3alD17\nBa3athtelflouss10/10/2026\nMazeltmawseltchay",
+    "payment_receipt": "17:59\n4G64%\nD17\nPaiement envoye\n64.000DT\nBeneficiaire\nTechAmine\nReference\nD17-4729\nDate\n10/10/202617:59\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.72,
+     "w2": 0.94,
+     "w3": 0.26,
+     "w4": 0.5,
+     "w5": 0.71,
+     "w6": 0.79,
+     "w7": 0.5,
+     "w8": 0.46
+    },
+    "payment_receipt": {
+     "w0": 2.2,
+     "w1": 2.62,
+     "w2": 1.76,
+     "w3": 2.01,
+     "w4": 1.79,
+     "w5": 2.26,
+     "w6": 1.83,
+     "w7": 2.04,
+     "w8": 2.1,
+     "w9": 1.69,
+     "w10": 1.96,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.87
+    }
    }
   },
   {
@@ -850,7 +1801,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -861,17 +1815,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 5.27,
-   "claim_id": "01a155d0-4f82-7f08-a754-ecaf60be37dd",
+   "seconds": 2.35,
+   "claim_id": "01a1572a-a181-7796-9fda-3a9e75ba20d0",
    "read": {
-    "chat_screenshot": "21:12\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande4914confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele08/10/2026\nToujoursrienrecu",
-    "payment_receipt": "12:34\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4914\nDate\n08/10/202612:34\nStatut\nEffectue\nPartager"
+    "payment_receipt": "15:55\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5025\nDate\n09/10/2026 15:55\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:15\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5025confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele09/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.74,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.45,
+     "w8": 0.6,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.58,
+     "w2": 0.73,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.54,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -887,7 +1873,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -898,19 +1887,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 3.01,
-   "claim_id": "01a155d1-9783-7752-b2e6-d6bfa097ef54",
+   "seconds": 1.32,
+   "claim_id": "01a1572b-193f-7de7-8041-ffaff3ce1a60",
    "read": {
-    "payment_receipt": "13:41\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4951\nDate\n07/10/2026 13:41\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:13\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande4951confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu"
+    "payment_receipt": "16:02\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5062\nDate\n08/10/2026 16:02\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:16\n4G87%\nlina.mode.bench\nenligne\nBonjour,ouenestma commande?\nCommande5062confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele08/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.85,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.45,
+     "w8": 0.61,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.73,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.48,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -926,7 +1947,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -937,20 +1961,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 4.16,
-   "claim_id": "01a155d1-a8b3-7316-9f64-a1ab2f7c7c17",
+   "seconds": 1.13,
+   "claim_id": "01a1572b-1d5b-761f-8b0d-08fc6cf10954",
    "read": {
-    "chat_screenshot": "21:14\n4G87%\nnour.style.bench\nenligne\nBonjour,ouenestma commande?\nCommande4988confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele06/10/2026\nToujoursrienrecu",
-    "payment_receipt": "14:48\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nNour Style\nReference\nD17-4988\nDate\n06/10/2026 14:48\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:17\n4G87%\nnour.style.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5099confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu",
+    "payment_receipt": "17:09\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nNour Style\nReference\nD17-5099\nDate\n07/10/2026 17:09\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.58,
+     "w2": 0.74,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.48,
+     "w7": 0.0,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.9,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.55,
+     "w7": 0.44,
+     "w8": 0.6,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -966,7 +2022,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -977,19 +2036,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 3.62,
-   "claim_id": "01a155d1-b6fc-7734-802e-13901228028a",
+   "seconds": 1.02,
+   "claim_id": "01a1572b-21c1-74cd-b856-0dcdb577c167",
    "read": {
-    "payment_receipt": "15:55\n4G64%\nD17\nPaiement envoyé\n250.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5025\nDate\n08/10/2026 15:55\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:15\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5025confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele08/10/2026\nToujoursrienrecu"
+    "payment_receipt": "18:16\n4G64%\nD17\nPaiement envoyé\n250.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5136\nDate\n09/10/202618:16\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:18\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5136confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele09/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.38,
+     "w1": 0.39,
+     "w2": 0.45,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.24,
+     "w6": 0.23,
+     "w7": 0.18,
+     "w8": 0.26,
+     "w9": 0.28,
+     "w10": 0.25,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.51
+    },
+    "chat_screenshot": {
+     "w0": 0.56,
+     "w1": 0.58,
+     "w2": 0.73,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.54,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1005,7 +2096,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1016,17 +2110,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 3.24,
-   "claim_id": "01a155d1-c3b4-729e-aa0e-7a2e2d5609a9",
+   "seconds": 1.04,
+   "claim_id": "01a1572b-25dc-7f97-9a8f-3a79bcc1ebe9",
    "read": {
-    "payment_receipt": "16:02\n4G64%\nD17\nPaiement envoyé\n250.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5062\nDate\n07/10/2026 16:02\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:16\n4G87%\nlina.mode.bench\nenligne\nBonjour,ouenestma commande?\nCommande5062confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu"
+    "payment_receipt": "19:23\n4G64%\nD17\nPaiement envoyé\n250.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5173\nDate\n08/10/2026 19:23\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:19\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5173confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele08/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.45,
+     "w1": 0.47,
+     "w2": 0.63,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.36,
+     "w6": 0.32,
+     "w7": 0.22,
+     "w8": 0.39,
+     "w9": 0.34,
+     "w10": 0.36,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.71
+    },
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.73,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.48,
+     "w7": 0.0,
+     "w8": 0.0
+    }
+   }
+  },
+  {
+   "id": "french-1-edited_forwarded",
+   "language": "french",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.04,
+   "claim_id": "01a1572b-2a03-75cc-bb6a-ab324e1291f4",
+   "read": {
+    "payment_receipt": "10:30\n4G64%\nD17\nPaiement envoye\n250.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5210\nDate\n07/10/202610:30\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:10\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5210confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 1.84,
+     "w1": 1.82,
+     "w2": 1.83,
+     "w3": 1.08,
+     "w4": 4.1,
+     "w5": 2.1,
+     "w6": 2.22,
+     "w7": 1.75,
+     "w8": 2.44,
+     "w9": 2.29,
+     "w10": 2.53,
+     "w11": 1.78,
+     "w12": 2.2,
+     "w13": 1.76
+    },
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.54,
+     "w6": 0.48,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1042,7 +2240,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1053,20 +2254,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.62,
-   "claim_id": "01a155d1-ce07-70bc-b739-b2a0bf16e0fa",
+   "seconds": 1.0,
+   "claim_id": "01a1572b-2e08-79dc-8a2e-c0674ad1c8fe",
    "read": {
-    "payment_receipt": "12:34\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4914\nDate\n08/10/202612:34\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:17\n4G87%\nlina.mode.bench\nenligne\nBonjour,ouenestma commande?\nCommande5099confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele08/10/2026\nToujoursrienrecu"
+    "payment_receipt": "15:55\n4G64%\nD17\nPaiement envoyé\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5025\nDate\n09/10/2026 15:55\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:11\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5247confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele09/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.74,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.45,
+     "w8": 0.6,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.55,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1082,7 +2315,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1093,20 +2329,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.25,
-   "claim_id": "01a155d1-da92-785a-9a15-b830747f3cf8",
+   "seconds": 1.1,
+   "claim_id": "01a1572b-3267-75be-a516-33e6b1f037bc",
    "read": {
-    "chat_screenshot": "21:18\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5136confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele08/10/2026\nToujoursrienrecu",
-    "payment_receipt": "12:34\n4G64%\nD17\nPaiement envoye\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-4914\nDate\n08/10/202612:34\nStatut\nEffectue\nPartager"
+    "payment_receipt": "15:55\n4G64%\nD17\nPaiement envoye\n120.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5025\nDate\n09/10/202615:55\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:12\n4G87%\nlina.mode.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5284confirmee\nEnvoyez120DTparD17svp\nPaiementenvoyele09/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.1,
+     "w1": 2.62,
+     "w2": 1.76,
+     "w3": 2.01,
+     "w4": 1.67,
+     "w5": 2.26,
+     "w6": 2.1,
+     "w7": 2.04,
+     "w8": 2.18,
+     "w9": 1.96,
+     "w10": 2.05,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.87
+    },
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.73,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1122,7 +2390,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1133,17 +2404,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 7.03,
-   "claim_id": "01a155d0-6ae9-7c5e-b886-4539f14b25c4",
+   "seconds": 1.66,
+   "claim_id": "01a1572a-a817-7a6f-9da3-1e34e88fc366",
    "read": {
-    "chat_screenshot": "21:19\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5173confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele06/10/2026\nToujoursrienrecu",
-    "payment_receipt": "19:23\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5173\nDate\n06/10/2026 19:23\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:13\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5321confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu",
+    "payment_receipt": "13:51\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5321\nDate\n07/10/2026 13:51\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.53,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.53,
+     "w6": 0.51,
+     "w7": 0.0,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.82,
+     "w1": 0.94,
+     "w2": 1.17,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.47,
+     "w8": 0.63,
+     "w9": 0.57,
+     "w10": 0.57,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    }
    }
   },
   {
@@ -1159,7 +2462,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1170,19 +2476,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.6,
-   "claim_id": "01a155d1-e4c3-732d-9837-6a93b77d3550",
+   "seconds": 1.04,
+   "claim_id": "01a1572b-3674-7be5-b82e-bd82e360fb50",
    "read": {
-    "payment_receipt": "10:30\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5210\nDate\n05/10/2026 10:30\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:10\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5210confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu"
+    "payment_receipt": "14:58\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5358\nDate\n06/10/2026 14:58\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:14\n4G87%\ndar.sabri.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5358confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele06/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.99,
+     "w1": 0.94,
+     "w2": 1.17,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.47,
+     "w8": 0.62,
+     "w9": 0.57,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    },
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.72,
+     "w2": 0.95,
+     "w3": 0.28,
+     "w4": 0.52,
+     "w5": 0.7,
+     "w6": 0.62,
+     "w7": 0.48,
+     "w8": 0.47
+    }
    }
   },
   {
@@ -1198,7 +2536,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -1209,20 +2550,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.11,
-   "claim_id": "01a155d1-f130-7ba5-ae1c-ae7e39570ee9",
+   "seconds": 1.03,
+   "claim_id": "01a1572b-3a93-7e88-8e51-b06e63fc8227",
    "read": {
-    "chat_screenshot": "21:11\n4G87%\nbayt.amel.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5247confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele04/10/2026\nToujoursrienrecu",
-    "payment_receipt": "11:37\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nBayt Amel\nReference\nFLOUCI-5247\nDate\n04/10/2026 11:37\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:15\n4G87%\nbayt.amel.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5395confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu",
+    "payment_receipt": "15:05\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nBayt Amel\nReference\nFLOUCI-5395\nDate\n05/10/2026 15:05\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.58,
+     "w2": 0.69,
+     "w3": 0.06,
+     "w4": 0.0,
+     "w5": 0.56,
+     "w6": 0.51,
+     "w7": 0.0,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.88,
+     "w1": 0.94,
+     "w2": 1.25,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.58,
+     "w6": 0.49,
+     "w7": 0.47,
+     "w8": 0.63,
+     "w9": 0.57,
+     "w10": 0.59,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    }
    }
   },
   {
@@ -1238,7 +2611,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1249,19 +2625,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.63,
-   "claim_id": "01a155d1-fbb6-7173-95eb-6dbd19c74f22",
+   "seconds": 1.05,
+   "claim_id": "01a1572b-3ea5-7216-94bb-75b549bc0f03",
    "read": {
-    "payment_receipt": "12:44\n4G64%\nFlouci\nPaiement envoyé\n87.000 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5284\nDate\n06/10/2026 12:44\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:12\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5284confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele06/10/2026\nToujoursrienrecu"
+    "chat_screenshot": "21:16\n4G87%\ndar.sabri.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5432confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu",
+    "payment_receipt": "16:12\n4G64%\nFlouci\nPaiement envoyé\n87.000 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5432\nDate\n07/10/2026 16:12\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.51,
+     "w7": 0.0,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.33,
+     "w1": 0.39,
+     "w2": 0.55,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.24,
+     "w6": 0.25,
+     "w7": 0.18,
+     "w8": 0.27,
+     "w9": 0.28,
+     "w10": 0.26,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.56
+    }
    }
   },
   {
@@ -1277,7 +2685,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1288,17 +2699,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 2.96,
-   "claim_id": "01a155d2-06bb-72a4-9378-28a08296fc58",
+   "seconds": 1.13,
+   "claim_id": "01a1572b-431e-7188-904e-9295821db580",
    "read": {
-    "chat_screenshot": "21:13\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5321confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu",
-    "payment_receipt": "13:51\n4G64%\nFlouci\nPaiement envoyé\n87.000 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5321\nDate\n05/10/202613:51\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:17\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5469confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele06/10/2026\nToujoursrienrecu",
+    "payment_receipt": "17:19\n4G64%\nFlouci\nPaiement envoyé\n87.000 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5469\nDate\n06/10/2026 17:19\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.51,
+     "w7": 0.0,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.51,
+     "w1": 0.56,
+     "w2": 0.7,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.36,
+     "w6": 0.36,
+     "w7": 0.24,
+     "w8": 0.38,
+     "w9": 0.34,
+     "w10": 0.36,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.79
+    }
+   }
+  },
+  {
+   "id": "french-2-edited_forwarded",
+   "language": "french",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.14,
+   "claim_id": "01a1572b-47a5-7ecd-b338-ae127b3c9cbc",
+   "read": {
+    "payment_receipt": "18:26\n4G64%\nFlouci\nPaiement envoye\n87.000 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5506\nDate\n05/10/202618:26\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:18\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5506confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 1.99,
+     "w1": 1.53,
+     "w2": 1.51,
+     "w3": 1.46,
+     "w4": 3.76,
+     "w5": 2.03,
+     "w6": 2.13,
+     "w7": 1.58,
+     "w8": 2.58,
+     "w9": 2.02,
+     "w10": 2.27,
+     "w11": 1.66,
+     "w12": 2.03,
+     "w13": 1.54
+    },
+    "chat_screenshot": {
+     "w0": 0.56,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.05,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.51,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1314,7 +2829,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1325,20 +2843,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.75,
-   "claim_id": "01a155d2-1239-7e57-a5fa-22cb450e81fa",
+   "seconds": 1.05,
+   "claim_id": "01a1572b-4bd8-7160-b1e1-267f7f219115",
    "read": {
-    "payment_receipt": "19:23\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5173\nDate\n06/10/2026 19:23\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:14\n4G87%\ndar.sabri.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5358confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele06/10/2026\nToujoursrienrecu"
+    "payment_receipt": "13:51\n4G64%\nFlouci\nPaiement envoyé\n38.500 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5321\nDate\n07/10/2026 13:51\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:19\n4G87%\ndar.sabri.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5543confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.82,
+     "w1": 0.94,
+     "w2": 1.17,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.47,
+     "w8": 0.63,
+     "w9": 0.57,
+     "w10": 0.57,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    },
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.56,
+     "w6": 0.51,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1354,7 +2904,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1365,20 +2918,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.4,
-   "claim_id": "01a155d2-1bcc-7abf-b050-455eaea36149",
+   "seconds": 1.11,
+   "claim_id": "01a1572b-5042-7abc-84e9-8acad6dbdbd0",
    "read": {
-    "payment_receipt": "19:23\n4G64%\nFlouci\nPaiement envoye\n38.500DT\nBeneficiaire\nDarSabri\nReference\nFLOUCI-5173\nDate\n06/10/202619:23\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:15\n4G87%\ndar.sabri.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5395confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele06/10/2026\nToujoursrienrecu"
+    "payment_receipt": "13:51\n4G64%\nFlouci\nPaiement envoye\n38.500DT\nBeneficiaire\nDarSabri\nReference\nFLOUCI-5321\nDate\n07/10/202613:51\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:10\n4G87%\ndar.sabri.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5580confirmee\nEnvoyez38.5DTparFlouci svp\nPaiementenvoyele07/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.06,
+     "w1": 2.6,
+     "w2": 1.68,
+     "w3": 2.01,
+     "w4": 1.88,
+     "w5": 2.24,
+     "w6": 2.1,
+     "w7": 1.97,
+     "w8": 2.25,
+     "w9": 1.99,
+     "w10": 1.97,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.8
+    },
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.05,
+     "w4": 0.0,
+     "w5": 0.54,
+     "w6": 0.51,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1394,7 +2979,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1405,17 +2993,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 3.47,
-   "claim_id": "01a155d0-785c-7866-9d63-883e0e8908a2",
+   "seconds": 1.14,
+   "claim_id": "01a1572a-ac95-79af-9bf4-12a38e136d88",
    "read": {
-    "payment_receipt": "16:12\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5432\nDate\n04/10/202616:12\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:16\n4G87%\ntech.amine.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5432confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele04/10/2026\nToujoursrienrecu"
+    "payment_receipt": "11:47\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5617\nDate\n05/10/2026 11:47\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:11\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5617confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.84,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.01,
+     "w5": 0.62,
+     "w6": 0.54,
+     "w7": 0.47,
+     "w8": 0.61,
+     "w9": 0.56,
+     "w10": 0.54,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.55,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.53,
+     "w6": 0.49,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1431,7 +3051,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1442,19 +3065,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.11,
-   "claim_id": "01a155d2-23ea-7035-92fb-fdd0048291f1",
+   "seconds": 1.05,
+   "claim_id": "01a1572b-544f-7eec-9f7a-cbda6f8f2931",
    "read": {
-    "payment_receipt": "17:19\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5469\nDate\n03/10/2026 17:19\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:17\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5469confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele03/10/2026\nToujoursrienrecu"
+    "payment_receipt": "12:54\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5654\nDate\n04/10/2026 12:54\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:12\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5654confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele04/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.83,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.01,
+     "w5": 0.62,
+     "w6": 0.54,
+     "w7": 0.47,
+     "w8": 0.62,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.49,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1470,7 +3125,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -1481,20 +3139,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.53,
-   "claim_id": "01a155d2-31d3-763a-9710-95d3ac1ac87e",
+   "seconds": 1.04,
+   "claim_id": "01a1572b-5879-7157-8d29-3843945b3f0a",
    "read": {
-    "chat_screenshot": "21:18\n4G87%\nelectro.rim.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5506confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele02/10/2026\nToujoursrienrecu",
-    "payment_receipt": "18:26\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nElectro Rim\nReference\nD17-5506\nDate\n02/10/2026 18:26\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:13\n4G87%\nelectro.rim.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5691confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele03/10/2026\nToujoursrienrecu",
+    "payment_receipt": "13:01\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nElectroRim\nReference\nD17-5691\nDate\n03/10/2026 13:01\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.53,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.53,
+     "w6": 0.49,
+     "w7": 0.0,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.86,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.01,
+     "w5": 0.59,
+     "w6": 0.58,
+     "w7": 0.45,
+     "w8": 0.63,
+     "w9": 0.56,
+     "w10": 0.56,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -1510,7 +3200,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1521,19 +3214,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.4,
-   "claim_id": "01a155d2-3ba2-7335-9251-aed1f7cbf0e8",
+   "seconds": 1.01,
+   "claim_id": "01a1572b-5c6a-7a5c-b06b-37863cf0e03b",
    "read": {
-    "chat_screenshot": "21:19\n4G87%\ntech.amine.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5543confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele04/10/2026\nToujoursrienrecu",
-    "payment_receipt": "19:33\n4G64%\nD17\nPaiement envoyé\n430.000DT\nBeneficiaire\nTechAmine\nReference\nD17-5543\nDate\n04/10/2026 19:33\nStatut\nEffectue\nPartager"
+    "payment_receipt": "14:08\n4G64%\nD17\nPaiement envoyé\n430.000DT\nBeneficiaire\nTechAmine\nReference\nD17-5728\nDate\n05/10/2026 14:08\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:14\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5728confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.41,
+     "w1": 0.39,
+     "w2": 0.45,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.25,
+     "w6": 0.24,
+     "w7": 0.18,
+     "w8": 0.28,
+     "w9": 0.28,
+     "w10": 0.26,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.51
+    },
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.72,
+     "w2": 0.94,
+     "w3": 0.26,
+     "w4": 0.48,
+     "w5": 0.69,
+     "w6": 0.6,
+     "w7": 0.49,
+     "w8": 0.47
+    }
    }
   },
   {
@@ -1549,7 +3274,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1560,17 +3288,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 1.81,
-   "claim_id": "01a155d2-4293-710e-aeb1-09d45d596266",
+   "seconds": 1.03,
+   "claim_id": "01a1572b-607d-7617-a3d1-b6e596d140ef",
    "read": {
-    "chat_screenshot": "21:10\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5580confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele03/10/2026\nToujoursrienrecu",
-    "payment_receipt": "10:40\n4G64%\nD17\nPaiement envoyé\n430.000DT\nBeneficiaire\nTechAmine\nReference\nD17-5580\nDate\n03/10/2026 10:40\nStatut\nEffectue\nPartager"
+    "payment_receipt": "15:15\n4G64%\nD17\nPaiement envoyé\n430.000DT\nBeneficiaire\nTechAmine\nReference\nD17-5765\nDate\n04/10/2026 15:15\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:15\n4G87%\ntech.amine.bench\nenligne\nBonjour,ouenestma commande?\nCommande5765confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele04/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.46,
+     "w1": 0.47,
+     "w2": 0.63,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.38,
+     "w6": 0.34,
+     "w7": 0.24,
+     "w8": 0.4,
+     "w9": 0.34,
+     "w10": 0.36,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.72
+    },
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.49,
+     "w7": 0.0,
+     "w8": 0.0
+    }
+   }
+  },
+  {
+   "id": "french-3-edited_forwarded",
+   "language": "french",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.14,
+   "claim_id": "01a1572b-6508-7092-8d00-03d80555f079",
+   "read": {
+    "chat_screenshot": "21:16\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5802confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele03/10/2026\nToujoursrienrecu",
+    "payment_receipt": "16:22\n4G64%\nD17\nPaiement envoye\n430.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5802\nDate\n03/10/202616:22\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.49,
+     "w7": 0.0,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 2.0,
+     "w1": 1.82,
+     "w2": 1.83,
+     "w3": 1.08,
+     "w4": 4.24,
+     "w5": 2.1,
+     "w6": 2.14,
+     "w7": 1.75,
+     "w8": 2.5,
+     "w9": 2.29,
+     "w10": 2.79,
+     "w11": 1.78,
+     "w12": 2.2,
+     "w13": 1.76
+    }
    }
   },
   {
@@ -1586,7 +3418,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1597,20 +3432,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.73,
-   "claim_id": "01a155d2-514f-7c9e-b75d-29280b8aa41a",
+   "seconds": 1.04,
+   "claim_id": "01a1572b-692e-75a2-9090-e7f190c00e10",
    "read": {
-    "payment_receipt": "16:12\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5432\nDate\n04/10/202616:12\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:11\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5617confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele04/10/2026\nToujoursrienrecu"
+    "payment_receipt": "11:47\n4G64%\nD17\nPaiement envoyé\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5617\nDate\n05/10/2026 11:47\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:17\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5839confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.84,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.01,
+     "w5": 0.62,
+     "w6": 0.54,
+     "w7": 0.47,
+     "w8": 0.61,
+     "w9": 0.56,
+     "w10": 0.54,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.49,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1626,7 +3493,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1637,20 +3507,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.85,
-   "claim_id": "01a155d2-5c7e-74ee-b890-19d3d74d3ae8",
+   "seconds": 1.06,
+   "claim_id": "01a1572b-6d64-7b83-997c-9cf8c570ec57",
    "read": {
-    "payment_receipt": "16:12\n4G64%\nD17\nPaiement envoye\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5432\nDate\n04/10/202616:12\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:12\n4G87%\ntech.amine.bench\nenligne\nBonjour, ou en est ma commande ?\nCommande5654confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele04/10/2026\nToujoursrienrecu"
+    "payment_receipt": "11:47\n4G64%\nD17\nPaiement envoye\n210.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-5617\nDate\n05/10/202611:47\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:18\n4G87%\ntech.amine.bench\nenligne\nBonjour,ou enest ma commande?\nCommande5876confirmee\nEnvoyez210DTparD17svp\nPaiementenvoyele05/10/2026\nToujoursrienrecu"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.18,
+     "w1": 2.62,
+     "w2": 1.76,
+     "w3": 2.01,
+     "w4": 1.75,
+     "w5": 2.26,
+     "w6": 1.83,
+     "w7": 2.04,
+     "w8": 1.92,
+     "w9": 1.96,
+     "w10": 1.99,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.87
+    },
+    "chat_screenshot": {
+     "w0": 0.56,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.0,
+     "w5": 0.55,
+     "w6": 0.49,
+     "w7": 0.0,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1666,7 +3568,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1677,17 +3582,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 4.25,
-   "claim_id": "01a155d0-898e-712c-80b0-7efb77bbd46a",
+   "seconds": 1.37,
+   "claim_id": "01a1572a-b1f4-7578-b3ab-9f603bb8613c",
    "read": {
-    "chat_screenshot": "21:13\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns 5691 wigog\nD1775\n03/10/2026 wgl\ni uilog l Jlilo",
-    "payment_receipt": "13:01\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5691\nDate\n03/10/2026 13:01\nStatut\nEffectue\nPartager"
+    "payment_receipt": "19:43\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5913\nDate\n04/10/2026 19:43\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:19\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns5913 wigog<\nD1775\n04/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.81,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.43,
+     "w8": 0.63,
+     "w9": 0.56,
+     "w10": 0.59,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.43,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1703,7 +3640,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1714,19 +3654,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.69,
-   "claim_id": "01a155d2-66f8-744e-b72c-935192620c2c",
+   "seconds": 0.99,
+   "claim_id": "01a1572b-7134-75f1-8502-53a86a859a35",
    "read": {
-    "payment_receipt": "14:08\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5728\nDate\n02/10/2026 14:08\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:14\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns 5728 wigog<\nD1775\n02/10/2026 wgl\ni uilog l Jlilo"
+    "payment_receipt": "10:50\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5950\nDate\n03/10/2026 10:50\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:10\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns 5950 wigog<\nD1775\n03/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.86,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.45,
+     "w8": 0.62,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.43,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1742,7 +3714,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -1753,20 +3728,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.33,
-   "claim_id": "01a155d2-743b-7896-bf9b-80a30df7585e",
+   "seconds": 1.23,
+   "claim_id": "01a1572b-760e-7c4a-8291-bebb4b7776b8",
    "read": {
-    "chat_screenshot": "21:15\n4G87%\nnour.style.bench\nenligne\nigeg g g p\ns 5765 wigog\nD1775\n01/10/2026 gl\ni uilog l Jlilo",
-    "payment_receipt": "15:15\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nNour Style\nReference\nD17-5765\nDate\n01/10/2026 15:15\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:11\n4G87%\nnour.style.bench\nenligne\nigeg g g p\ns5987 xigog\nD1775\n02/10/2026 wgl\ni uilog l Jlilo",
+    "payment_receipt": "11:57\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nNour Style\nReference\nD17-5987\nDate\n02/10/2026 11:57\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.55,
+     "w1": 0.58,
+     "w2": 0.74,
+     "w3": 0.06,
+     "w4": 0.01,
+     "w5": 0.43,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.75,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.55,
+     "w7": 0.47,
+     "w8": 0.61,
+     "w9": 0.56,
+     "w10": 0.53,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -1782,7 +3789,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1793,19 +3803,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.72,
-   "claim_id": "01a155d2-7ebb-7f40-8876-cf6e90c2fd65",
+   "seconds": 1.02,
+   "claim_id": "01a1572b-7a0e-7a43-819d-b48e738e8250",
    "read": {
-    "chat_screenshot": "21:16\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns5802xigog<\nD1775\n03/10/2026 wgl\ni uilog l Jlilo",
-    "payment_receipt": "16:22\n4G64%\nD17\nPaiement envoyé\n160.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5802\nDate\n03/10/202616:22\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:12\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns6024igg\nD1775\n04/10/2026 wgl\ni uilog l Jlilo",
+    "payment_receipt": "12:04\n4G64%\nD17\nPaiement envoyé\n160.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-6024\nDate\n04/10/2026 12:04\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.47,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.44,
+     "w1": 0.39,
+     "w2": 0.45,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.24,
+     "w6": 0.23,
+     "w7": 0.17,
+     "w8": 0.26,
+     "w9": 0.28,
+     "w10": 0.26,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.51
+    }
    }
   },
   {
@@ -1821,7 +3863,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1832,17 +3877,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 2.62,
-   "claim_id": "01a155d2-88c5-7b6c-af5f-afe2c5d27afb",
+   "seconds": 1.03,
+   "claim_id": "01a1572b-7e20-7ba6-8150-4d681716b746",
    "read": {
-    "payment_receipt": "17:29\n4G64%\nD17\nPaiement envoyé\n160.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5839\nDate\n02/10/2026 17:29\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:17\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\nsl 5839 yigog<\nD1775\n02/10/2026 wgl\ni uilog l Jlilo"
+    "payment_receipt": "13:11\n4G64%\nD17\nPaiement envoyé\n160.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-6061\nDate\n03/10/202613:11\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:13\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns6061igg\nD1775\n03/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.35,
+     "w1": 0.47,
+     "w2": 0.63,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.36,
+     "w6": 0.32,
+     "w7": 0.22,
+     "w8": 0.4,
+     "w9": 0.34,
+     "w10": 0.35,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.72
+    },
+    "chat_screenshot": {
+     "w0": 0.53,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.46,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    }
+   }
+  },
+  {
+   "id": "arabic-1-edited_forwarded",
+   "language": "arabic",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.05,
+   "claim_id": "01a1572b-824e-7080-86f0-9562b2e1c9b0",
+   "read": {
+    "payment_receipt": "14:18\n4G64%\nD17\nPaiement envoyé\n160.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-6098\nDate\n02/10/202614:18\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:14\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns 6098 igog\nD1775\n02/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 1.81,
+     "w1": 1.82,
+     "w2": 1.83,
+     "w3": 1.08,
+     "w4": 4.1,
+     "w5": 2.1,
+     "w6": 2.22,
+     "w7": 1.75,
+     "w8": 2.62,
+     "w9": 2.29,
+     "w10": 2.32,
+     "w11": 1.78,
+     "w12": 2.2,
+     "w13": 1.76
+    },
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.46,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1858,7 +4007,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1869,20 +4021,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.66,
-   "claim_id": "01a155d2-97b1-7d8e-bfcf-89c0a893c810",
+   "seconds": 1.0,
+   "claim_id": "01a1572b-864e-74c8-9f96-ac197422416c",
    "read": {
-    "payment_receipt": "13:01\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5691\nDate\n03/10/2026 13:01\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:18\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns 5876 wigog<\nD1775\n03/10/2026 wgl\ni uilog l Jlilo"
+    "payment_receipt": "19:43\n4G64%\nD17\nPaiement envoyé\n75.000 DT\nBeneficiaire\nLina Mode\nReference\nD17-5913\nDate\n04/10/2026 19:43\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:15\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns 6135 wigog\nD1775\n04/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.81,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.53,
+     "w7": 0.43,
+     "w8": 0.63,
+     "w9": 0.56,
+     "w10": 0.59,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1898,7 +4082,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1909,20 +4096,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.93,
-   "claim_id": "01a155d2-a2c4-7625-82e4-026a5a5dbb02",
+   "seconds": 0.96,
+   "claim_id": "01a1572b-8a23-73f5-9dce-9e2458307b7d",
    "read": {
-    "payment_receipt": "13:01\n4G64%\nD17\nPaiement envoye\n75.000DT\nBeneficiaire\nLina Mode\nReference\nD17-5691\nDate\n03/10/202613:01\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:19\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\ns5913 wigog<\nD1775\n03/10/2026 wgl\ni uilog l Jlilo"
+    "payment_receipt": "19:43\n4G64%\nD17\nPaiement envoye\n75.000DT\nBeneficiaire\nLina Mode\nReference\nD17-5913\nDate\n04/10/202619:43\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:16\n4G87%\nlina.mode.bench\nenligne\nigeg g g p\n6172 igog\nD1775\n04/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.5,
+     "w1": 2.62,
+     "w2": 1.76,
+     "w3": 2.01,
+     "w4": 1.69,
+     "w5": 2.26,
+     "w6": 2.1,
+     "w7": 2.04,
+     "w8": 2.01,
+     "w9": 1.69,
+     "w10": 2.08,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.87
+    },
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.79,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.46,
+     "w6": 0.44,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -1938,7 +4157,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1949,17 +4171,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 5.27,
-   "claim_id": "01a155d0-9e14-7bd3-a2d1-15a002b09d80",
+   "seconds": 1.4,
+   "claim_id": "01a1572a-b778-7795-8840-d1e557d53e3f",
    "read": {
-    "chat_screenshot": "21:10\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\ns 5950 wigog<\nFlouci99.9\n01/10/2026gl\ni uilog l Jlilo",
-    "payment_receipt": "10:50\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5950\nDate\n01/10/2026 10:50\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:17\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\ns 6209 yigog<\nFlouci99.9\n02/10/2026 wgl\ni uilog l Jlilo",
+    "payment_receipt": "17:39\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6209\nDate\n02/10/2026 17:39\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.43,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.77,
+     "w1": 0.94,
+     "w2": 1.11,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.47,
+     "w8": 0.62,
+     "w9": 0.57,
+     "w10": 0.56,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    }
    }
   },
   {
@@ -1975,7 +4229,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -1986,19 +4243,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 3.72,
-   "claim_id": "01a155d2-b1b0-75c7-9eee-e7fe3c0acdbb",
+   "seconds": 1.26,
+   "claim_id": "01a1572b-8eff-73ca-ba3a-da8e7c79e0d8",
    "read": {
-    "payment_receipt": "11:57\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5987\nDate\n30/09/2026 11:57\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:11\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\n5987igg\nFlouci99.9\n30/09/2026 uwgll\nyw uilog l Jlil"
+    "chat_screenshot": "21:18\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\ns 6246 yigog<\nFlouci99.9\n01/10/2026gl\ni uilog l Jlilo",
+    "payment_receipt": "18:46\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6246\nDate\n01/10/2026 18:46\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.56,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.43,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 1.0,
+     "w1": 0.94,
+     "w2": 1.17,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.47,
+     "w8": 0.59,
+     "w9": 0.57,
+     "w10": 0.57,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    }
    }
   },
   {
@@ -2014,7 +4303,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -2025,20 +4317,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.57,
-   "claim_id": "01a155d2-bbc6-718e-856a-1ddb3882d2dc",
+   "seconds": 0.97,
+   "claim_id": "01a1572b-92e5-7040-8313-175ae64de244",
    "read": {
-    "payment_receipt": "12:04\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nBayt Amel\nReference\nFLOUCI-6024\nDate\n29/09/2026 12:04\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:12\n4G87%\nbayt.amel.bench\nenligne\nigeg clg g p\n6024igg\nFlouci99.9\n29/09/2026 uwgll\ni uilog l Jljlo"
+    "chat_screenshot": "21:19\n4G87%\nbayt.amel.bench\nenligne\nigeg clg g p\ns6283yigog\nFlouci99.9\n30/09/2026 uwgll\ni uilog l Jljlo",
+    "payment_receipt": "19:53\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nBayt Amel\nReference\nFLOUCI-6283\nDate\n30/09/202619:53\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.69,
+     "w3": 0.06,
+     "w4": 0.01,
+     "w5": 0.43,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.86,
+     "w1": 0.94,
+     "w2": 1.17,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.58,
+     "w6": 0.49,
+     "w7": 0.43,
+     "w8": 0.63,
+     "w9": 0.56,
+     "w10": 0.59,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    }
    }
   },
   {
@@ -2054,7 +4378,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2065,19 +4392,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 3.13,
-   "claim_id": "01a155d2-c800-71e6-a5a5-4c51a6a005a7",
+   "seconds": 1.25,
+   "claim_id": "01a1572b-97c5-71f7-a110-0fdb28d51735",
    "read": {
-    "chat_screenshot": "21:13\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\ns 6061 wigog\nFlouci99.9\n01/10/2026gl\ni uilog l Jlilo",
-    "payment_receipt": "13:11\n4G64%\nFlouci\nPaiement envoyé\n209.800DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6061\nDate\n01/10/2026 13:11\nStatut\nEffectue\nPartager"
+    "payment_receipt": "10:00\n4G64%\nFlouci\nPaiement envoyé\n209.800DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6320\nDate\n02/10/2026 10:00\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:10\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\ns 6320 yigog<\nFlouci99.9\n02/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.43,
+     "w1": 0.39,
+     "w2": 0.55,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.24,
+     "w6": 0.25,
+     "w7": 0.18,
+     "w8": 0.28,
+     "w9": 0.28,
+     "w10": 0.26,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.56
+    },
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -2093,7 +4452,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2104,17 +4466,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 3.2,
-   "claim_id": "01a155d2-d43a-7b35-9869-771db47d66fc",
+   "seconds": 1.25,
+   "claim_id": "01a1572b-9cb7-74dd-978d-65cb9b543141",
    "read": {
-    "chat_screenshot": "21:14\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\ns 6098 yigog\nFlouci99.9\n30/09/2026 uwgll\nyw uilog l Jlil",
-    "payment_receipt": "14:18\n4G64%\nFlouci\nPaiement envoyé\n209.800DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6098\nDate\n30/09/202614:18\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:11\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\nsl6357 vigog<\nFlouci99.9\n01/10/2026gl\ni uilog l Jlilo",
+    "payment_receipt": "11:07\n4G64%\nFlouci\nPaiement envoyé\n209.800DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6357\nDate\n01/10/2026 11:07\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.55,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.43,
+     "w1": 0.56,
+     "w2": 0.7,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.36,
+     "w6": 0.36,
+     "w7": 0.24,
+     "w8": 0.38,
+     "w9": 0.34,
+     "w10": 0.34,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.79
+    }
+   }
+  },
+  {
+   "id": "arabic-2-edited_forwarded",
+   "language": "arabic",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.27,
+   "claim_id": "01a1572b-a1bb-7a0a-9010-2b77e7cf0216",
+   "read": {
+    "chat_screenshot": "21:12\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\n6394igg\nFlouci99.9\n30/09/2026 uwgll\nyw uilog l Jlil",
+    "payment_receipt": "12:14\n4G64%\nFlouci\nPaiement envoyé\n209.800DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6394\nDate\n30/09/202612:14\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 1.84,
+     "w1": 1.53,
+     "w2": 1.51,
+     "w3": 1.46,
+     "w4": 4.18,
+     "w5": 1.92,
+     "w6": 2.13,
+     "w7": 1.58,
+     "w8": 2.44,
+     "w9": 1.97,
+     "w10": 2.38,
+     "w11": 1.66,
+     "w12": 2.03,
+     "w13": 1.54
+    }
    }
   },
   {
@@ -2130,7 +4596,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2141,20 +4610,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.11,
-   "claim_id": "01a155d2-e104-7618-b32f-6d7cd7163b3a",
+   "seconds": 1.21,
+   "claim_id": "01a1572b-a690-7c40-9c34-deb35da9f4f7",
    "read": {
-    "payment_receipt": "10:50\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-5950\nDate\n01/10/2026 10:50\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:15\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\ns 6135 wigog\nFlouci99.9\n01/10/2026gl\ni uilog l Jlilo"
+    "payment_receipt": "17:39\n4G64%\nFlouci\nPaiement envoyé\n99.900 DT\nBeneficiaire\nDar Sabri\nReference\nFLOUCI-6209\nDate\n02/10/2026 17:39\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:13\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\n6431igg\nFlouci99.9\n02/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.77,
+     "w1": 0.94,
+     "w2": 1.11,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.59,
+     "w7": 0.47,
+     "w8": 0.62,
+     "w9": 0.57,
+     "w10": 0.56,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.22
+    },
+    "chat_screenshot": {
+     "w0": 0.53,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -2170,7 +4671,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2181,20 +4685,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 3.12,
-   "claim_id": "01a155d2-ec53-791b-9790-958e3d76b2fd",
+   "seconds": 1.27,
+   "claim_id": "01a1572b-ab95-71ef-a742-1b2203dd3b23",
    "read": {
-    "payment_receipt": "10:50\n4G64%\nFlouci\nPaiement envoye\n99.900 DT\nBeneficiaire\nDarSabri\nReference\nFLOUCI-5950\nDate\n01/10/202610:50\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:16\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\n6172igg\nFlouci99.9\n01/10/2026gl\ni uilog l Jlilo"
+    "payment_receipt": "17:39\n4G64%\nFlouci\nPaiement envoye\n99.900 DT\nBeneficiaire\nDarSabri\nReference\nFLOUCI-6209\nDate\n02/10/202617:39\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:14\n4G87%\ndar.sabri.bench\nen ligne\nigeg clg g p\n6468igg\nFlouci99.9\n02/10/2026 wgl\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 1.89,
+     "w1": 2.6,
+     "w2": 1.68,
+     "w3": 2.01,
+     "w4": 1.88,
+     "w5": 2.24,
+     "w6": 2.1,
+     "w7": 1.97,
+     "w8": 2.37,
+     "w9": 1.99,
+     "w10": 2.05,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.8
+    },
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.46,
+     "w6": 0.48,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -2210,7 +4746,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2221,17 +4760,49 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 3.36,
-   "claim_id": "01a155d0-ab18-7b9b-a2ba-bf071e2c5b90",
+   "seconds": 1.03,
+   "claim_id": "01a1572a-bb84-746d-b246-f744bc72cef6",
    "read": {
-    "payment_receipt": "17:39\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6209\nDate\n29/09/2026 17:39\nStatut\nEffectue\nPartager",
-    "chat_screenshot": "21:17\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns 6209 yigog<\nD1756\n29/09/2026 wgll\ni uilog l Jlilo"
+    "chat_screenshot": "21:15\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\nsl 6505 wigog<\nD1756\n30/09/2026 uwgll\ni uilog l Jlilo",
+    "payment_receipt": "15:35\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6505\nDate\n30/09/2026 15:35\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.62,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.75,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.54,
+     "w7": 0.43,
+     "w8": 0.56,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -2247,7 +4818,10 @@
     "dates_consistent": true,
     "amount_in_evidence": false,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2258,19 +4832,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_not_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.37,
-   "claim_id": "01a155d2-f653-7b72-baf3-2187355a2179",
+   "seconds": 1.01,
+   "claim_id": "01a1572b-af7b-7d18-a32c-ae2b785ec51e",
    "read": {
-    "chat_screenshot": "21:18\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns 6246 yigog<\nD1756\n28/09/2026 wgll\ni uilog l Jlilo",
-    "payment_receipt": "18:46\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6246\nDate\n28/09/2026 18:46\nStatut\nEffectue\nPartager"
+    "payment_receipt": "16:42\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6542\nDate\n29/09/2026 16:42\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:16\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns 6542 yigog<\nD1756\n29/09/2026 wgll\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.84,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.62,
+     "w6": 0.54,
+     "w7": 0.47,
+     "w8": 0.6,
+     "w9": 0.56,
+     "w10": 0.57,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    },
+    "chat_screenshot": {
+     "w0": 0.51,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -2286,7 +4892,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_not_found",
@@ -2297,20 +4906,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.778,
+   "confidence": 0.806,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.8,
-   "claim_id": "01a155d3-01c2-7e88-a5e7-6ecdaad98ed5",
+   "seconds": 1.01,
+   "claim_id": "01a1572b-b38a-7813-b401-2675596bc64a",
    "read": {
-    "chat_screenshot": "21:19\n4G87%\nelectro.rim.bench\nenligne\nigeg g g p\ns 6283 yigog<\nD1756\n27/09/2026 uwgll\ni uilog l Jlilo",
-    "payment_receipt": "19:53\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nElectro Rim\nReference\nD17-6283\nDate\n27/09/2026 19:53\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:17\n4G87%\nelectro.rim.bench\nenligne\nigeg g g p\nsl 6579 yigog<\nD1756\n28/09/2026 wgll\ni uilog l Jlilo",
+    "payment_receipt": "17:49\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nElectro Rim\nReference\nD17-6579\nDate\n28/09/2026 17:49\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.57,
+     "w1": 0.58,
+     "w2": 0.82,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.84,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.55,
+     "w7": 0.45,
+     "w8": 0.59,
+     "w9": 0.56,
+     "w10": 0.56,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -2326,7 +4967,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": false,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2337,19 +4981,51 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.926,
+   "confidence": 0.935,
    "route": "published_unverified",
    "fast_tracked": false,
    "reasons": [
     "required_check"
    ],
-   "seconds": 2.71,
-   "claim_id": "01a155d3-0be3-7f61-98c1-83c8b05f605b",
+   "seconds": 1.06,
+   "claim_id": "01a1572b-b798-7f06-83d0-167ee38bb008",
    "read": {
-    "chat_screenshot": "21:10\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns6320 igog<\nD1756\n29/09/2026 wgll\ni uilog l Jlilo",
-    "payment_receipt": "10:00\n4G64%\nD17\nPaiement envoyé\n122.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6320\nDate\n29/09/2026 10:00\nStatut\nEffectue\nPartager"
+    "payment_receipt": "18:56\n4G64%\nD17\nPaiement envoyé\n122.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6616\nDate\n30/09/202618:56\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:18\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns 6616 igog\nD1756\n30/09/2026 uwgll\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.44,
+     "w1": 0.39,
+     "w2": 0.45,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.25,
+     "w6": 0.24,
+     "w7": 0.18,
+     "w8": 0.28,
+     "w9": 0.28,
+     "w10": 0.27,
+     "w11": 0.24,
+     "w12": 0.24,
+     "w13": 0.51
+    },
+    "chat_screenshot": {
+     "w0": 0.56,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.46,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   },
   {
@@ -2365,7 +5041,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2376,17 +5055,121 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
    "confidence": 1.0,
    "route": "fast_tracked",
    "fast_tracked": true,
    "reasons": [],
-   "seconds": 2.24,
-   "claim_id": "01a155d3-14da-7d19-bc7b-93cdfdb4735e",
+   "seconds": 1.06,
+   "claim_id": "01a1572b-bbda-704a-801d-0500a6d996d2",
    "read": {
-    "chat_screenshot": "21:11\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\nsl 6357 vigog<\nD1756\n28/09/2026 wgll\ni uilog l Jlilo",
-    "payment_receipt": "11:07\n4G64%\nD17\nPaiement envoyé\n122.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6357\nDate\n28/09/2026 11:07\nStatut\nEffectue\nPartager"
+    "payment_receipt": "19:03\n4G64%\nD17\nPaiement envoyé\n122.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6653\nDate\n29/09/2026 19:03\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:19\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\nsl 6653 wigog<\nD1756\n29/09/2026 wgll\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 0.51,
+     "w1": 0.47,
+     "w2": 0.63,
+     "w3": 0.0,
+     "w4": 0.01,
+     "w5": 0.38,
+     "w6": 0.34,
+     "w7": 0.24,
+     "w8": 0.38,
+     "w9": 0.34,
+     "w10": 0.36,
+     "w11": 0.3,
+     "w12": 0.35,
+     "w13": 0.72
+    },
+    "chat_screenshot": {
+     "w0": 0.52,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    }
+   }
+  },
+  {
+   "id": "arabic-3-edited_forwarded",
+   "language": "arabic",
+   "variant": "edited_forwarded",
+   "checks": {
+    "target_in_evidence": true,
+    "required_evidence": true,
+    "evidence_not_reused": true,
+    "reporter_in_good_standing": true,
+    "facts_only_wording": true,
+    "dates_consistent": true,
+    "amount_in_evidence": true,
+    "no_edit_signs": true,
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
+   },
+   "details": {
+    "target_in_evidence": "target_found",
+    "required_evidence": "kinds_covered",
+    "evidence_not_reused": "not_reused",
+    "reporter_in_good_standing": "reporter_ok",
+    "facts_only_wording": "facts_only",
+    "dates_consistent": "date_near",
+    "amount_in_evidence": "amount_found",
+    "no_edit_signs": "no_edit_signs",
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
+   },
+   "confidence": 1.0,
+   "route": "fast_tracked",
+   "fast_tracked": true,
+   "reasons": [],
+   "seconds": 1.05,
+   "claim_id": "01a1572b-c004-74fa-b60d-58b10505d4a6",
+   "read": {
+    "chat_screenshot": "21:10\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns 6690 igog\nD1756\n28/09/2026 wgll\ni uilog l Jlilo",
+    "payment_receipt": "10:10\n4G64%\nD17\nPaiement envoye\n122.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6690\nDate\n28/09/2026 10:10\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.58,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.45,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 1.81,
+     "w1": 1.53,
+     "w2": 1.83,
+     "w3": 1.08,
+     "w4": 3.86,
+     "w5": 2.1,
+     "w6": 2.14,
+     "w7": 1.66,
+     "w8": 2.61,
+     "w9": 2.29,
+     "w10": 2.45,
+     "w11": 1.78,
+     "w12": 2.2,
+     "w13": 1.76
+    }
    }
   },
   {
@@ -2402,7 +5185,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2413,20 +5199,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 1.93,
-   "claim_id": "01a155d3-1cec-7492-814c-8bc68b7470fd",
+   "seconds": 1.01,
+   "claim_id": "01a1572b-c40f-7344-b66b-edecab15a39e",
    "read": {
-    "chat_screenshot": "21:12\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns 6394 yigog<\nD1756\n29/09/2026 wgll\ni uilog l Jlilo",
-    "payment_receipt": "17:39\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6209\nDate\n29/09/2026 17:39\nStatut\nEffectue\nPartager"
+    "chat_screenshot": "21:11\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\ns 6727 xigog\nD1756\n30/09/2026 uwgll\ni uilog l Jlilo",
+    "payment_receipt": "15:35\n4G64%\nD17\nPaiement envoyé\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6505\nDate\n30/09/2026 15:35\nStatut\nEffectue\nPartager"
+   },
+   "levels": {
+    "chat_screenshot": {
+     "w0": 0.55,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.44,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    },
+    "payment_receipt": {
+     "w0": 0.75,
+     "w1": 0.81,
+     "w2": 0.99,
+     "w3": 0.0,
+     "w4": 0.0,
+     "w5": 0.59,
+     "w6": 0.54,
+     "w7": 0.43,
+     "w8": 0.56,
+     "w9": 0.56,
+     "w10": 0.58,
+     "w11": 0.5,
+     "w12": 0.51,
+     "w13": 1.04
+    }
    }
   },
   {
@@ -2442,7 +5260,10 @@
     "dates_consistent": true,
     "amount_in_evidence": true,
     "no_edit_signs": true,
-    "type_confident": true
+    "type_confident": true,
+    "screenshot_signs": true,
+    "no_instruction_text": true,
+    "filed_after_being_reported": null
    },
    "details": {
     "target_in_evidence": "target_found",
@@ -2453,20 +5274,52 @@
     "dates_consistent": "date_near",
     "amount_in_evidence": "amount_found",
     "no_edit_signs": "no_edit_signs",
-    "type_confident": "model_agrees"
+    "type_confident": "model_agrees",
+    "screenshot_signs": "no_picture_signs",
+    "no_instruction_text": "no_instruction_text",
+    "filed_after_being_reported": "not_store_claim"
    },
-   "confidence": 0.852,
+   "confidence": 0.871,
    "route": "checked",
    "fast_tracked": false,
    "reasons": [
     "confidence_low",
     "required_check"
    ],
-   "seconds": 2.35,
-   "claim_id": "01a155d3-2584-7d5e-bed0-56da5c797f95",
+   "seconds": 1.02,
+   "claim_id": "01a1572b-c818-7ed7-8aec-91bf2b9e1ab5",
    "read": {
-    "chat_screenshot": "21:13\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\n6431igg\nD1756\n29/09/2026 wgll\ni uilog l Jlilo",
-    "payment_receipt": "17:39\n4G64%\nD17\nPaiement envoye\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6209\nDate\n29/09/2026 17:39\nStatut\nEffectue\nPartager"
+    "payment_receipt": "15:35\n4G64%\nD17\nPaiement envoye\n56.000 DT\nBeneficiaire\nTechAmine\nReference\nD17-6505\nDate\n30/09/202615:35\nStatut\nEffectue\nPartager",
+    "chat_screenshot": "21:12\n4G87%\ntech.amine.bench\nenligne\nigeg g g p\n6764 igog\nD1756\n30/09/2026 uwgll\ni uilog l Jlilo"
+   },
+   "levels": {
+    "payment_receipt": {
+     "w0": 2.11,
+     "w1": 2.62,
+     "w2": 1.76,
+     "w3": 2.01,
+     "w4": 1.8,
+     "w5": 2.26,
+     "w6": 1.83,
+     "w7": 2.04,
+     "w8": 2.2,
+     "w9": 1.7,
+     "w10": 2.11,
+     "w11": 1.93,
+     "w12": 2.04,
+     "w13": 1.87
+    },
+    "chat_screenshot": {
+     "w0": 0.64,
+     "w1": 0.58,
+     "w2": 0.8,
+     "w3": 0.04,
+     "w4": 0.01,
+     "w5": 0.47,
+     "w6": 0.43,
+     "w7": 0.01,
+     "w8": 0.0
+    }
    }
   }
  ]

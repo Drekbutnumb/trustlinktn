@@ -1,4 +1,3 @@
-"""Saved page ("Enregistrés"): styles and template. Reuses the store page's classes (sp-*)."""
 
 from st_tpl import ELL, GHOST, LOCK, MONO, SG, X, each, ico, iff, svg
 

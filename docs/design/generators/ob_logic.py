@@ -1,4 +1,3 @@
-"""A new store's first page: logic after the shared shell (the body lives in ob_logic_body.js)."""
 
 import pathlib
 

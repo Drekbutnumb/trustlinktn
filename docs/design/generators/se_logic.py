@@ -1,4 +1,3 @@
-"""Settings page v2 + ticket window: the logic that follows the shared shell inside renderVals."""
 
 CONSTRUCTOR = r"""  constructor(props) {
     super(props);

@@ -1,4 +1,3 @@
-"""Store page (public profile of a store + the owner's own view): styles and template."""
 
 import sync_snips
 
@@ -193,7 +192,6 @@ CSS = """.sp-glow{position:absolute;left:-18px;right:-18px;top:0;height:560px;ba
 @media (max-width:820px){.sp-id{grid-template-columns:minmax(0,1fr);margin-top:-40px}.sp-more{grid-column:1}.sp-acts{grid-row:auto;grid-column:1}.sp-who,.sp-acts{padding-top:6px}.sp-acts{align-items:flex-start}.sp-grid,.sp-g3{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-cover{height:170px}.sp-lrow{grid-template-columns:56px minmax(0,1fr) auto}.sp-lrow .sp-hide{display:none}.sp-tabs{overflow-x:auto}}
 """
 
-# ---------- one product card (grid, lookbook, big) ----------
 OWN_TOOLS = iff(
     "p.own",
     """<div style="display: flex; gap: 6px; padding: 0 12px 12px; flex-wrap: wrap"><button type="button" class="sp-tool" aria-pressed="{{p.pinned}}" aria-disabled="{{p.pinOff}}" title="{{p.pinTitle}}" onClick="{{p.pin}}">"""
@@ -269,7 +267,6 @@ ADD_TILE = iff(
     + """</span>Ajouter un produit<span style="font-size: 12px; font-weight: 500; color: var(--muted); max-width: 170px">la fiche complète s'ouvre par-dessus cette page</span></button>""",
 )
 
-# ---------- a post (ad or community post of the store) ----------
 POST = (
     """<article class="sp-post" style="{{po.box}}">
             <div style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="{{logoSm}}">{{shop.ini}}</span><div style="flex: 1; min-width: 0"><div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700">{{shop.name}}<span style="display: flex; color: {{tag.color}}">"""

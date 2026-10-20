@@ -30,10 +30,10 @@ def tracked_files():
 
 
 def wanted(rel):
+    if rel.startswith("docs/design/") and rel.endswith(".py"):
+        return True
     if rel in EXCLUDE_EXACT or rel.startswith(EXCLUDE_PREFIX) or "/node_modules/" in rel:
         return False
-    if rel.startswith("docs/design/generators/") and rel.endswith(".py"):
-        return True
     ext = Path(rel).suffix.lower()
     return ext in {".py", ".css", ".cmd", ".tex", ".puml", ".iuml"} | TS_EXT | HASH_FULL_LINE
 

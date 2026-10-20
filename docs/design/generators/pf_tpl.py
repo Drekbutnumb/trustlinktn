@@ -1,4 +1,3 @@
-"""Buyer profile: styles and template. It reuses the store page's classes (sp-*) and adds a few of its own (pf-*)."""
 
 from st_tpl import ELL, GHOST, LOCK, MONO, SG, X, each, ico, iff, svg
 

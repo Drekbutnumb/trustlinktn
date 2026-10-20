@@ -1,5 +1,3 @@
-"""Store page, second pass: the facts record, the tabs bar with the search, the products (grid, timeline, list,
-lookbook) and the side cards. make_store.py puts these in place of the @@...@@ marks of st_tpl.MAIN."""
 
 from st_tpl import (
     ADD_TILE,
@@ -97,7 +95,6 @@ button.sp-gov:hover{border-color:var(--text);color:var(--text)}
 @media (max-width:1180px){.sp-recgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-seal{grid-column:1 / -1}.sp-rc{border-top:1px dashed var(--line-hi)}.sp-two{grid-template-columns:minmax(0,1fr)}}
 """
 
-# ---------- the facts, as a record kept by TrustLinkTN ----------
 FACTS = (
     '''<!-- ============ the facts: a record kept by TrustLinkTN, never by the store ============ -->
       <section class="sp-rec" aria-label="Fiche de faits" style="{{rec.style}}">
@@ -156,7 +153,6 @@ FACTS = (
       """
 )
 
-# ---------- tabs, with the search inside the store ----------
 TABS = (
     """<!-- ============ tabs, and the search inside the store ============ -->
       <div class="{{tabsCls}}">"""
@@ -199,7 +195,6 @@ TABS = (
       """
 )
 
-# ---------- products: grid, timeline, list, lookbook ----------
 ALERT = iff(
     "p.canAlert",
     '<button type="button" class="sp-tool" aria-pressed="{{p.alerted}}" onClick="{{p.alert}}" style="align-self: flex-start; margin-top: 8px">'
@@ -423,7 +418,6 @@ PRODUCTS = (
       """
 )
 
-# ---------- the side cards: each one is an object that does something ----------
 SIDE = (
     """<aside class="sp-side" aria-label="En bref">
           """

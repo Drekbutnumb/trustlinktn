@@ -1,5 +1,3 @@
-"""Checks docs/build-map.md: every `METHOD /path` it names must exist in the live API (or in
-docs/design/openapi.json with --saved), and every gap id it uses must be defined in its gap tables."""
 
 import json
 import pathlib
@@ -25,7 +23,6 @@ for m, p in sorted(named):
     full = p if p.startswith("/health") else "/api/v1" + p
     if (m, full) not in ops:
         bad.append(f"{m} {p}")
-# short forms like `.../accept` are allowed only right after a full path
 defined = set(re.findall(r"^\| ([A-Z]{3}-\d+) \|", text, re.M))
 used = set(re.findall(r"\b([A-Z]{3}-\d+)\b", text))
 ranges = re.findall(r"\b([A-Z]{3})-(\d+)…(\d+)\b", text)

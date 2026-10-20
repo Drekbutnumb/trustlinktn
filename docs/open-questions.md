@@ -307,12 +307,6 @@ All fixed on 2026-10-19:
 - `communities.spec.ts` "the reader's menu": it waits for the menu to finish closing before opening it again.
 - The assistant menu unit test and the guide's Arabic-arrow unit test wait for the page to settle.
 
-## Known flaky tests (to look at when there is time)
-- `backend/tests/db/test_store_today_glance.py::test_orders_today_against_yesterday_and_the_week` fails between
-  00:00 and 01:00 Tunis time: an order of its world is made one hour back and lands on yesterday.
-- Website e2e `setup.spec.ts` "a store born here" (a tile clicked while the form re-renders) and `communities.spec.ts`
-  "the reader's menu" (phone) pass on retry.
-
 ## Measuring the AI (improvement 7, 2026-10-19)
 - **A failed amount or edit-sign check now stops the fast-track** (`ai_fast_track_blocking_checks`, default
   `["amount_in_evidence", "no_edit_signs"]`). The benchmark (`docs/ai-benchmark.md`) showed that without it every
@@ -324,5 +318,13 @@ All fixed on 2026-10-19:
   numbers read on them agree (`ai_reuse_min_number_overlap` 0.6). The same rule is not applied to "two versions of
   the same picture" inside one claim (`no_edit_signs`): a reporter who sends two receipts of one app still gets that
   sign. Choice taken: left as is (the moderator reads the line); apply the same numbers rule there too?
-- **Real anonymised cases for the benchmark**: the 63 cases are drawn. Add 20-30 real screenshots (anonymised) as
+- **Real anonymised cases for the benchmark**: the 72 cases are drawn. Add 20-30 real screenshots (anonymised) as
   more rows, then re-read the numbers.
+
+## The sign "line compressed differently" (improvement 9, measured 2026-10-20)
+- At today's `forensics_ela_factor` (2.5) the sign saw none of the 27 edits of the benchmark. On a receipt edited
+  after a forward the repainted line stands out (a factor of about 1.95); at 1.8 the 9 such edits are all seen with no
+  false alarm on the 45 cases without an edit (`docs/ai-benchmark.md`, last table). Choice taken: the default stays 2.5,
+  because the set that measures the factor is drawn and cleaner than real screenshots. Lower it to 1.8 or 2.0 once real
+  anonymised screenshots confirm there are no false alarms? (A sign only adds a line for the moderator; it does not stop
+  the fast-track, it is not in `ai_fast_track_blocking_checks`.)

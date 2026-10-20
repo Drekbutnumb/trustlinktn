@@ -1,6 +1,3 @@
-"""A new store's first page, second pass: the line with three stations, the locked state, the verification window (a copy
-of the store's page, a scanner, the code as a ticket, the seal) and "Mise en route" (a shop front with its shutter, the
-page that builds itself, one object per step). Styles and template; reuses the store page and settings classes."""
 
 import sync_snips
 from st_tpl import ELL, GHOST, LOCK, MONO, SG, X, each, ico, iff, svg
@@ -99,7 +96,6 @@ ROWSW = lambda p: (
 )
 SKEL = lambda w: '<span class="ob-sk" style="width: %s"></span>' % w
 
-# the store's own page, in small: where the code goes, and where the scanner finds it
 MOCK = (
     """<div class="ob-mock"><div class="dp-k" style="margin-bottom: 10px">{{w.mockK}}</div>
             <div class="ob-ph">
@@ -322,7 +318,6 @@ WINDOW = iff(
       </div>""",
 )
 
-# the shop front: a sign, an awning, and a shutter that rises with each step done
 FRONT = (
     """<div class="ob-front"><div class="ob-sign" style="{{front.sign}}">"""
     + svg(STORE, 18, "2")

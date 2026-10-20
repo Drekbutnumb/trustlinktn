@@ -1,5 +1,3 @@
-"""Settings page v2 + the ticket window: styles and template. One section at a time; a buyer and a store do not get the
-same sections. Reuses the store page's classes (sp-*)."""
 
 import math
 
@@ -100,7 +98,6 @@ SAVED = iff(
     "r.just",
     '<span class="se-stp">enregistré</span><button type="button" onClick="{{undo}}" class="tl-link tl-plain" style="background: transparent; font-family: inherit">Annuler</button>',
 )
-# one settings line: a label, what it is now, one control; a stamp when it has just been saved
 ROW = (
     """<div class="se-row"><div>"""
     + iff(
@@ -157,7 +154,6 @@ BH = lambda k, right="": (
     % (k, right)
 )
 
-# ---------- the blocks that are more than a line ----------
 LANG = iff(
     "b.lang",
     """<div class="se-blk">"""

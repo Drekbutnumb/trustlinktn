@@ -1,4 +1,3 @@
-"""Messages page: logic after the shared shell (the values live in ms_logic_body.js)."""
 
 import pathlib
 

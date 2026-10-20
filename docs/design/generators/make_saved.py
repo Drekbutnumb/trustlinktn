@@ -1,5 +1,3 @@
-"""Builds docs/design/profile-desktop.dc.html: a buyer's profile (her own view, the public's, a store's) on the shell of
-the home drawing. Parts: pf_tpl (styles, template), pf_logic (data and values); it reuses the store page's styles."""
 
 import pathlib
 

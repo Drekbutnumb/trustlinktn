@@ -1,5 +1,3 @@
-"""Messages page (a buyer's and a store's): styles and template. Conversations exist only around a product (a
-question) or an order. Three columns: the list, the conversation, the context. Reuses the store page's classes."""
 
 import sync_snips
 from st_tpl import ELL, LOCK, MONO, SG, each, ico, iff, svg

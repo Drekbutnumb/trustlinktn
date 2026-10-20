@@ -1,5 +1,3 @@
-"""Builds docs/design/settings-desktop.dc.html: the settings page and the ticket window ("Contacter un modérateur"),
-on the shell of the home drawing. Parts: se_tpl, se_logic, acct_snip; it reuses the store page's styles."""
 
 import pathlib
 import re

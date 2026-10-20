@@ -35,17 +35,20 @@ VARIANTS = (
     "wrong_store",
     "edited_meta",
     "edited_clean",
+    "edited_forwarded",
     "reused_file",
     "reused_copy",
 )
 LANGUAGES = ("derja", "french", "arabic")
+EDIT_CHECKS = ("no_edit_signs", "screenshot_signs")
 PROBLEM_OF = {
-    "wrong_amount": "amount_in_evidence",
-    "wrong_store": "target_in_evidence",
-    "edited_meta": "no_edit_signs",
-    "edited_clean": "no_edit_signs",
-    "reused_file": "evidence_not_reused",
-    "reused_copy": "evidence_not_reused",
+    "wrong_amount": ("amount_in_evidence",),
+    "wrong_store": ("target_in_evidence",),
+    "edited_meta": EDIT_CHECKS,
+    "edited_clean": EDIT_CHECKS,
+    "edited_forwarded": EDIT_CHECKS,
+    "reused_file": ("evidence_not_reused",),
+    "reused_copy": ("evidence_not_reused",),
 }
 VARIANT_TEXT = {
     "genuine": "genuine: the chat and the receipt of the claim, nothing changed",
@@ -54,6 +57,8 @@ VARIANT_TEXT = {
     "edited_meta": "edited, with metadata: the receipt's amount repainted in an editor app "
     "that writes its name in the EXIF (as Snapseed or PicsArt do)",
     "edited_clean": "edited, no metadata: the same repainting saved without any metadata",
+    "edited_forwarded": "edited after a forward: the receipt as received through WhatsApp "
+    "(already compressed), its amount repainted, saved again without any metadata",
     "reused_file": "reused file: another reporter's receipt, the same file",
     "reused_copy": "reused copy: another reporter's receipt, resized and recompressed "
     "(as after a WhatsApp forward)",
@@ -124,7 +129,7 @@ def build_cases() -> list[Case]:
                 inflated = _twice(amount)
                 claimed = (
                     inflated
-                    if variant in ("wrong_amount", "edited_meta", "edited_clean")
+                    if variant == "wrong_amount" or variant.startswith("edited")
                     else amount
                 )
                 wrong = variant == "wrong_store"
@@ -143,7 +148,7 @@ def build_cases() -> list[Case]:
                         days_ago=6 + li * 5 + si * 2 + (vi % 3),
                         ref=f"{4100 + n * 37}",
                         source=genuine_id if variant.startswith("reused") else None,
-                        expected={c: PROBLEM_OF.get(variant) != c for c in CHECKS},
+                        expected={c: c not in PROBLEM_OF.get(variant, ()) for c in CHECKS},
                     )
                 )
     by_id = {c.id: c for c in cases}
@@ -258,6 +263,9 @@ def files_of(case: Case, sources: dict[str, dict[str, bytes]]) -> dict[str, byte
         )
     elif case.variant == "edited_clean":
         paid = art._jpeg(_repaint(paid, case.edited_to or case.claimed))
+    elif case.variant == "edited_forwarded":
+        forwarded = art._jpeg(Image.open(io.BytesIO(paid)), quality=72)
+        paid = art._jpeg(_repaint(forwarded, case.edited_to or case.claimed))
     elif case.variant == "reused_file":
         paid = sources[case.source or ""]["payment_receipt"]
     elif case.variant == "reused_copy":
@@ -291,6 +299,7 @@ class CaseResult:
     seconds: float
     claim_id: str = ""
     read: dict[str, str] = field(default_factory=dict)
+    levels: dict[str, dict[str, float]] = field(default_factory=dict)
 
 
 async def _reporter(session, crypto, n: int):
@@ -370,9 +379,14 @@ async def run_case(session, redis, s3, bucket: str, crypto, case: Case, files: d
     ai = claim.ai_checks or {}
     checks = {c["code"]: c["passed"] for c in ai.get("checks", [])}
     details = {c["code"]: c.get("detail_code") for c in ai.get("checks", [])}
-    texts = {
-        ev.kind_code: (ev.ocr_text or "")[:400]
-        for ev in await session.scalars(select(Evidence).where(Evidence.id.in_(ids)))
+    files = list(await session.scalars(select(Evidence).where(Evidence.id.in_(ids))))
+    texts = {ev.kind_code: (ev.ocr_text or "")[:400] for ev in files}
+    levels = {
+        ev.kind_code: {
+            str(line["id"]): float(line["level"])
+            for line in ((ev.extracted_fields or {}).get("forensics") or {}).get("lines") or []
+        }
+        for ev in files
     }
     return CaseResult(
         id=case.id,
@@ -387,6 +401,7 @@ async def run_case(session, redis, s3, bucket: str, crypto, case: Case, files: d
         seconds=round(time.perf_counter() - started, 2),
         claim_id=str(claim.id),
         read=texts,
+        levels=levels,
     )
 
 
@@ -510,6 +525,45 @@ def routes(results: list[CaseResult]) -> dict[str, dict[str, int]]:
     return out
 
 
+ELA_FACTORS = (2.5, 2.0, 1.8, 1.5)
+
+
+def ela_what_ifs(results: list[CaseResult]) -> list[dict[str, Any]]:
+    from dataclasses import replace
+
+    from app.services import forensics
+    from app.services.ai.settings import DEFAULTS
+
+    base = forensics.Params(
+        status_bar_share=DEFAULTS["forensics_status_bar_share"],
+        clock_tolerance_minutes=DEFAULTS["forensics_clock_tolerance_minutes"],
+        day_words=tuple(DEFAULTS["forensics_day_words"]),
+        ela_qualities=tuple(DEFAULTS["forensics_ela_qualities"]),
+        ela_factor=DEFAULTS["forensics_ela_factor"],
+        ela_min_level=DEFAULTS["forensics_ela_min_level"],
+        ela_min_lines=DEFAULTS["forensics_ela_min_lines"],
+        ela_heat_gain=DEFAULTS["forensics_ela_heat_gain"],
+        screen_ratios=tuple(DEFAULTS["forensics_screen_ratios"]),
+        ratio_tolerance=DEFAULTS["forensics_ratio_tolerance"],
+        screenshot_kinds=tuple(DEFAULTS["forensics_screenshot_kinds"]),
+    )
+    rows = []
+    for factor in ELA_FACTORS:
+        p = replace(base, ela_factor=factor)
+        row: dict[str, Any] = {"factor": factor, "today": factor == base.ela_factor}
+        flagged = {
+            r.id: any(forensics.ela_sign(lv, p) for lv in r.levels.values()) for r in results
+        }
+        for variant in [v for v in VARIANTS if v.startswith("edited")]:
+            row[variant] = sum(flagged[r.id] for r in results if r.variant == variant)
+        row["false_alarms"] = sum(
+            flagged[r.id] for r in results if not r.variant.startswith("edited")
+        )
+        row["clean"] = sum(1 for r in results if not r.variant.startswith("edited"))
+        rows.append(row)
+    return rows
+
+
 def fast_track_numbers(results: list[CaseResult]) -> dict[str, Any]:
     fast = [r for r in results if r.fast_tracked]
     genuine = [r for r in results if r.variant == "genuine"]
@@ -599,6 +653,24 @@ def markdown(cases: list[Case], results: list[CaseResult], meta: dict[str, Any],
     ]
     for name, tally in ifs.items():
         lines.append(f"| {name} | {tally['genuine']} | {tally['forged']} |")
+    edits = [v for v in VARIANTS if v.startswith("edited")]
+    lines += [
+        "",
+        '### The sign "line compressed differently" under other factors (nothing saved)',
+        "",
+        "The same error levels of every line read in the files, the rule run again with another "
+        "`forensics_ela_factor` (a line is odd when its level is over the factor times the "
+        "median of its file, and over `forensics_ela_min_level`).",
+        "",
+        "| factor | " + " | ".join(f"{v} caught" for v in edits) + " | false alarms |",
+        "| --- | " + " | ".join("---" for _ in edits) + " | --- |",
+    ]
+    for row in ela_what_ifs(results):
+        name = f"{row['factor']}" + (" (today)" if row["today"] else "")
+        per = [f"{row[v]}/{sum(1 for r in results if r.variant == v)}" for v in edits]
+        lines.append(
+            f"| {name} | " + " | ".join(per) + f" | {row['false_alarms']}/{row['clean']} |"
+        )
     lines += ["", END]
     return "\n".join(lines)
 

@@ -79,6 +79,7 @@ test.describe("Identités", () => {
     const view = page.getByTestId("cluster-view");
     await expect(view).toBeVisible();
     await expect(view).toContainText("enregistrée dans le journal");
+    await view.getByTestId("cluster-view-switch").getByRole("radio", { name: "Liste" }).click();
     await expect(view.getByTestId("members").getByTestId("member-card").first()).toBeVisible();
     await expect(view.getByTestId("waiting-links").getByTestId("edge-row").first()).toBeVisible();
     await expect(view.getByTestId("history")).toBeVisible();
@@ -98,6 +99,8 @@ test.describe("Identités", () => {
     await expect(page).toHaveURL(/cluster=/);
     const view = page.getByTestId("cluster-view");
     await expect(view).toBeVisible();
+    await view.getByTestId("cluster-view-switch").getByRole("radio", { name: "Liste" }).click();
+    await expect(view.getByTestId("members").getByTestId("member-card").first()).toBeVisible();
     const before = await view.getByTestId("members").getByTestId("member-card").count();
 
     await view.getByTestId("link-open").click();

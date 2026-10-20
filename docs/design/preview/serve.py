@@ -1,11 +1,3 @@
-"""Preview the design drawings in a normal browser, without the Design-canvas app.
-
-    uv run --no-project python docs/design/preview/serve.py        # then open http://127.0.0.1:8765/
-
-Copies every ../*.dc.html next to the runtime (support.js) and writes the role variants
-(the drawings read role / viewer / stage from the data-props defaults), then serves the folder.
-Generated files are ignored by git; edit the drawings in ../, never here.
-"""
 
 import re
 import shutil
@@ -14,7 +6,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DESIGN = HERE.parent
-VARIANTS = {  # file stem -> {suffix: {prop: value}}
+VARIANTS = {
     "dashboard-desktop": {
         "orders": {"tab": "orders"},
         "packing": {"tab": "orders", "view": "packing"},
@@ -262,21 +254,20 @@ def build() -> list[str]:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    """Serves the preview folder; the drawings are re-read on every page load."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(HERE), **kwargs)
 
     def do_GET(self):
         if self.path.split("?")[0].endswith((".html", "/")):
-            build()  # edit a .dc.html, refresh the page: no restart
+            build()
         super().do_GET()
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
-    def log_message(self, *args):  # quiet
+    def log_message(self, *args):
         pass
 
 

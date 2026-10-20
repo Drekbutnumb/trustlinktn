@@ -65,7 +65,7 @@ switch ($Action) {
         $idle = 0
         while ($true) {
             Start-Sleep -Seconds 60
-            if (-not (Get-KeepAlive)) { break }  # stopped by hand
+            if (-not (Get-KeepAlive)) { break }
             $inUse = Get-NetTCPConnection -State Established -RemotePort $Ports -ErrorAction SilentlyContinue
             if ($inUse) { $idle = 0 } else { $idle++ }
             if ($idle -ge $IdleMinutes) {

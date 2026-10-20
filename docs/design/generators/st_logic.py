@@ -1,4 +1,3 @@
-"""Store page: the logic that follows the shared shell (theme, menu, notifications) inside renderVals."""
 
 CONSTRUCTOR = r"""  constructor(props) {
     super(props);

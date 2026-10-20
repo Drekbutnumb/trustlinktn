@@ -1,4 +1,3 @@
-"""Saved page: the logic that follows the shared shell inside renderVals."""
 
 CONSTRUCTOR = r"""  constructor(props) {
     super(props);

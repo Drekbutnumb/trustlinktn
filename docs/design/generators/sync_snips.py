@@ -1,5 +1,3 @@
-"""Template pieces shared by the settings page and the store page for what the set-up asks: store type, shop hashtags,
-the real shop (address, hours, Maps link). Self-contained (no import from st_tpl, which imports this file)."""
 
 PIN = (
     "M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"
@@ -30,7 +28,6 @@ def svg(d, w=15, sw="2.2"):
 
 LAB = lambda t: '<div class="dp-k" style="margin: 16px 0 7px">%s</div>' % t
 
-# settings > Boutique: the same three things as in the set-up, editable later
 ENSEIGNE = iff(
     "b.ens",
     """<div class="se-blk"><div class="se-bh"><span class="dp-k" style="flex: 1; color: var(--text)">L'ENSEIGNE ET LE MAGASIN</span>"""
@@ -96,7 +93,6 @@ ENSEIGNE = iff(
     "true",
 )
 
-# store page > Infos: the real shop, in a wide row
 INFOS_PLACE = iff(
     "place.has",
     """<section class="sp-box"><div style="display: flex; align-items: center; gap: 8px"><div class="dp-k" style="flex: 1">LE MAGASIN</div><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--green)"><span aria-hidden="true" class="sp-pulse"></span>{{place.today}}</span></div>
@@ -119,6 +115,5 @@ INFOS_PLACE = iff(
     '<section class="sp-box"><div class="dp-k">LE MAGASIN</div><p style="margin: 8px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted)">Boutique en ligne seulement : pas de magasin où venir.</p></section>',
 )
 
-# an upload control: a real file picker under a label
 UPCSS = ".ob-up{position:relative;overflow:hidden;cursor:pointer}\n.ob-up input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}\n.ob-up:focus-within{outline:2px solid var(--text);outline-offset:2px}\n"
 IMG = "M4 5h16v14H4zM4 16l4.5-4.5 4 4 3-3L20 17M9 9.5h.01"

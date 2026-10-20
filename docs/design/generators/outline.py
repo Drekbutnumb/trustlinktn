@@ -1,13 +1,11 @@
-"""Compact outline of every drawing: variants, props, block comments, section labels, headings, buttons, and the
-logic's comments. Lines shared by 5+ drawings (the common shell) are dropped. Output: outlines/<name>.md."""
 
 import collections
 import html
 import pathlib
 import re
 
-DES = pathlib.Path(__file__).resolve().parents[1]  # docs/design, on any PC
-OUT = pathlib.Path(__file__).with_name("outlines")  # gitignored
+DES = pathlib.Path(__file__).resolve().parents[1]
+OUT = pathlib.Path(__file__).with_name("outlines")
 OUT.mkdir(exist_ok=True)
 serve = (DES / "preview/serve.py").read_text(encoding="utf-8")
 

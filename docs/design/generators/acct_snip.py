@@ -1,5 +1,3 @@
-"""The account block of the left menu: a bordered button that opens a small menu (Paramètres, Contacter un modérateur,
-Se déconnecter). TEMPLATE_OLD / TEMPLATE_NEW patch the rail markup; vals(ticket_js) gives the values for renderVals."""
 
 TEMPLATE_OLD = """<button type="button" class="hm-nav" aria-label="Menu du compte {{nickname}}" style="margin-top: 12px; height: 62px; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: var(--text); display: flex; align-items: center; gap: 12px; text-align: left">"""
 TEMPLATE_NEW = """<div style="position: relative; margin-top: 12px">
