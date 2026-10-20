@@ -123,3 +123,19 @@ class Snapshot(UUIDPk, CreatedAt, Base):
     html_key: Mapped[str | None] = mapped_column(String(256))
     screenshot_key: Mapped[str | None] = mapped_column(String(256))
     image_urls: Mapped[list[str] | None] = mapped_column(JSONB)
+
+
+class ClientError(UUIDPk, CreatedAt, Base):
+    __tablename__ = "client_errors"
+    __table_args__ = (
+        Index("ix_client_errors_created", "created_at"),
+        CheckConstraint("source IN ('web', 'app')", name="source"),
+    )
+
+    source: Mapped[str] = mapped_column(String(8))
+    context: Mapped[str] = mapped_column(String(24))
+    message: Mapped[str] = mapped_column(String(500))
+    stack: Mapped[str | None] = mapped_column(Text)
+    route: Mapped[str | None] = mapped_column(String(200))
+    build: Mapped[str | None] = mapped_column(String(64))
+    request_id: Mapped[str | None] = mapped_column(String(64))

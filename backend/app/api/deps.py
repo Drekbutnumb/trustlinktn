@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.crypto import get_crypto
 from app.core.errors import NotFoundError
+from app.core.observability import note_role
 from app.db import get_session
 from app.models.users import User
 from app.services.auth import (
@@ -55,34 +56,39 @@ def get_email_verification_service(
 _bearer = HTTPBearer(auto_error=False)
 
 
-async def _check_token(token: str, settings: Settings, redis: Redis) -> AccessClaims:
+async def _check_token(
+    request: Request, token: str, settings: Settings, redis: Redis
+) -> AccessClaims:
     claims = decode_access_token(token, settings)
     if await redis.exists(revoked_key(claims.session_id)):
         raise AuthError("session revoked")
+    note_role(request, claims.role)
     return claims
 
 
 async def get_claims(
+    request: Request,
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     settings: AppSettings,
     redis: RedisDep,
 ) -> AccessClaims:
     if creds is None:
         raise AuthError("not signed in")
-    return await _check_token(creds.credentials, settings, redis)
+    return await _check_token(request, creds.credentials, settings, redis)
 
 
 Claims = Annotated[AccessClaims, Depends(get_claims)]
 
 
 async def get_optional_claims(
+    request: Request,
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     settings: AppSettings,
     redis: RedisDep,
 ) -> AccessClaims | None:
     if creds is None:
         return None
-    return await _check_token(creds.credentials, settings, redis)
+    return await _check_token(request, creds.credentials, settings, redis)
 
 
 OptionalClaims = Annotated[AccessClaims | None, Depends(get_optional_claims)]

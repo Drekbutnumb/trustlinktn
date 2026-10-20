@@ -110,6 +110,17 @@ export {
 } from "./assistant";
 export { checkHealth, checkLiveness, type Health, type HealthReport } from "./health";
 export {
+  CLIENT_ERROR_CONTEXTS,
+  clientErrorBody,
+  reportClientError,
+  resetClientErrorReports,
+  routeTemplate,
+  type ClientErrorBody,
+  type ClientErrorContext,
+  type ClientErrorReport,
+  type ClientErrorSender,
+} from "./client-errors";
+export {
   devInbox,
   devLoginAs,
   devPersonas,

@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -10,6 +10,7 @@ from app.api.deps import AppSettings, DbSession, RedisDep, get_auth_service, req
 from app.api.v1.auth import TokenOut, client_ip, respond_with_tokens
 from app.core.crypto import get_crypto
 from app.core.errors import NotFoundError, ValidationFailedError
+from app.demo import attacks
 from app.demo.personas import PERSONAS, Persona
 from app.models.claims import Claim
 from app.models.users import User
@@ -196,4 +197,70 @@ async def dev_expire_deadline(
         status=claim.status,
         closed_unanswered=closed,
         reminders_sent=reminders,
+    )
+
+
+AttackKind = Annotated[str, Path(pattern=r"^[a-z_]{3,32}$")]
+
+
+class AttackFactOut(BaseModel):
+    """One fact the real services recorded during the attack (a code and its numbers)."""
+
+    code: str
+    params: dict[str, str | int | bool | None]
+
+
+class AttackOut(BaseModel):
+    """What an attack tried, the defence that met it and the facts it left, before the whole
+    attack was rolled back."""
+
+    kind: str
+    defence: str
+    stopped: bool
+    facts: list[AttackFactOut]
+    test: str = Field(description="the pytest that runs the same scenario")
+    rolled_back: bool = Field(description="true: nothing the attack wrote is left")
+    ms: int
+
+
+class AttackKindOut(BaseModel):
+    """An attack the lab can run, the defence it meets and its test."""
+
+    kind: str
+    defence: str
+    test: str
+
+
+@router.get("/attacks", response_model=list[AttackKindOut], summary="The abuse lab's attacks")
+async def list_dev_attacks() -> list[AttackKindOut]:
+    """Anyone, demo tools only (APP_ENV=dev and DEMO_TOOLS on; otherwise 404). The attacks of
+    the abuse lab, in order, with the defence each one meets and the test that proves it."""
+    return [
+        AttackKindOut(kind=k, defence=attacks.DEFENCES[k], test=f"{attacks.TEST_FILE}::test_{k}")
+        for k in attacks.KINDS
+    ]
+
+
+@router.post("/attacks/{kind}", response_model=AttackOut, summary="Run one attack of the lab")
+async def run_dev_attack(
+    kind: AttackKind, request: Request, session: DbSession, redis: RedisDep
+) -> AttackOut:
+    """Anyone, demo tools only. Runs one attack through the real services (sign-ups, claims,
+    the automatic checks, the watcher, the community filter, the lookup limit, the brief, the
+    thread rules, the database guards) with invented accounts and stores, returns the facts
+    each defence recorded, then rolls everything back: the demo world is left as it was.
+    Errors: `404 attack_not_found`."""
+    if kind not in attacks.SCENARIOS:
+        raise NotFoundError(f"no attack '{kind}'", code="attack_not_found")
+    operations = request.app.openapi()["paths"].get("/api/v1/claims/{claim_id}", {})
+    methods = sorted(m.upper() for m in operations if m in {"get", "put", "patch", "delete"})
+    result = await attacks.run(kind, session, redis, get_crypto(), api_methods=methods)
+    return AttackOut(
+        kind=result.kind,
+        defence=result.defence,
+        stopped=result.stopped,
+        facts=[AttackFactOut(code=f.code, params=f.params) for f in result.facts],
+        test=result.test,
+        rolled_back=result.rolled_back,
+        ms=result.ms,
     )

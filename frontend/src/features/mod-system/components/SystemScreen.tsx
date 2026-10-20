@@ -11,6 +11,7 @@ import { isAdmin, PARTS, partOf, READ_ONLY_PARTS, shortcutsFor, type PartId } fr
 import { AuditPart } from "./audit/AuditPart";
 import { CarriersPart } from "./carriers/CarriersPart";
 import { PublicCarriers } from "./carriers/PublicCarriers";
+import { HealthPart } from "./health/HealthPart";
 import { refreshAll, useLoad, useQueryState } from "./hooks";
 import { JobsPart } from "./jobs/JobsPart";
 import { ListsPart } from "./lists/ListsPart";
@@ -108,6 +109,7 @@ function Part({
   admin: boolean;
   onPart: (part: PartId, extra?: Record<string, string | null>) => void;
 }) {
+  if (part === "health") return <HealthPart />;
   if (!admin) return part === "carriers" ? <PublicCarriers /> : <ReadOnlyLists />;
   switch (part) {
     case "settings":

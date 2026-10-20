@@ -3,6 +3,8 @@
 import { TriangleAlert } from "lucide-react";
 import * as React from "react";
 
+import { isApiError } from "@/lib/api/errors";
+import { reportWebError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
 
 import { Button } from "./button";
@@ -42,6 +44,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    reportWebError("boundary", error);
     this.props.onError?.(error, info);
   }
 
@@ -75,6 +78,7 @@ export interface ErrorFallbackProps extends Omit<
   actions?: React.ReactNode;
   error?: Error | null;
   icon?: React.ReactNode;
+  referenceLabel?: React.ReactNode;
 }
 
 export function ErrorFallback({
@@ -85,10 +89,12 @@ export function ErrorFallback({
   actions,
   error,
   icon,
+  referenceLabel,
   className,
   ...props
 }: ErrorFallbackProps) {
   const showDetails = process.env.NODE_ENV !== "production" && error?.message;
+  const reference = referenceLabel && isApiError(error) ? error.requestId : null;
   return (
     <EmptyState
       role="alert"
@@ -110,6 +116,11 @@ export function ErrorFallback({
       }
       {...props}
     >
+      {reference ? (
+        <p data-slot="error-reference" className="m-0 font-mono text-[11.5px] text-muted">
+          {referenceLabel} <span dir="ltr">{reference}</span>
+        </p>
+      ) : null}
       {showDetails ? (
         <pre
           data-slot="error-details"

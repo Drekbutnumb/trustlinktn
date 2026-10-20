@@ -10,6 +10,7 @@ import { ThemeScript } from "@/components/theme";
 import { Button, ErrorFallback } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { localeDir, routing, type Locale } from "@/i18n/routing";
+import { reportWebError } from "@/lib/report-error";
 import { ROUTES } from "@/lib/routes";
 import { fontClassName } from "@/styles/fonts";
 
@@ -37,6 +38,7 @@ function GlobalErrorScreen({ error, retry }: { error: Error; retry: () => void }
         retryLabel={tActions("retry")}
         onRetry={retry}
         error={error}
+        referenceLabel={t("reference")}
         actions={
           <Button asChild variant="outline" size="lg">
             <Link href={ROUTES.landing}>{tActions("backHome")}</Link>
@@ -62,6 +64,7 @@ export default function GlobalError({
 
   useEffect(() => {
     console.error(error);
+    reportWebError("global_error", error);
   }, [error]);
 
   return (

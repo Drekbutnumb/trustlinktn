@@ -55,6 +55,8 @@ export function itemHref(
 }
 
 export const SYSTEM_JOBS_HREF = sectionHref("system", "jobs");
+export const SYSTEM_HEALTH_HREF = sectionHref("system", "health");
+export const WORKER_COMMAND = "uv run arq app.workers.main.WorkerSettings";
 
 export const GROUPS = ["red", "amber", "blue", "mint"] as const;
 export type GroupId = (typeof GROUPS)[number];

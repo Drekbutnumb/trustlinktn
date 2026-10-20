@@ -74,6 +74,9 @@ frontend/
         <route>/page.tsx    one folder per route, English names (sign-in, sign-up, delivery, c/[slug] ...)
       global-error.tsx      last-resort boundary when the root layout itself fails: rebuilds html/body, fonts,
                             theme script and messages by itself (it renders outside every provider)
+                            It, [locale]/error.tsx and ErrorBoundary report the error once (reportWebError,
+                            src/lib/report-error.ts -> src/lib/api/client-errors.ts: POST /client-errors with
+                            a route template, never a raw path) and show the API request id ("Référence")
     proxy.ts                next-intl routing (/ = fr, /ar, /en); skips /api, /health, /_next, files with an extension
     i18n/
       routing.ts            locales ["fr","ar","en"], defaultLocale fr, localePrefix "as-needed",
@@ -200,7 +203,8 @@ sent to the moderators on "Continuer", "Retirer" before that); a store born here
 `NativeStoreEnding` (the masked e-mail, "Renvoyer", "J'ai ouvert le lien" re-reads `GET /me`, then the
 verified line); both continue to `/setup`. The monitor has a store-born-here variant (store name,
 "TrustLinkTN · page publique", the e-mail check as status). `src/features/demo/` = the
-dev-only demo box (shown only when `GET /dev/personas` answers). **Texts of a feature** live in
+dev-only demo box (shown only when `GET /dev/personas` answers) and the abuse lab `/lab` (`AbuseLab`,
+`lab-data.ts`: one card per attack of `GET /dev/attacks`, run with `POST /dev/attacks/{kind}`; 404 = "off"). **Texts of a feature** live in
 `src/features/<name>/messages/*.json` (`{fr, ar, en}`) and are merged into `messages/*.json` by
 `node scripts/merge-messages.mjs` (run it after editing a part file; parallel builders never edit the
 same JSON).
@@ -881,6 +885,7 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
 - One feature folder per area: `src/features/mod-overview`, `mod-claims`, `mod-evidence`, `mod-appeals`, `mod-tickets`, `mod-users`, `mod-community`, `mod-market`, `mod-reviews`, `mod-stores`, `mod-ai`, `mod-findings` (the Juste / Faux verdicts on AI findings, mounted in `mod-claims` and `mod-ai`), `mod-system`; routes under `src/app/[locale]/(app)/moderation/`; one e2e spec per area (`e2e/moderation-*.spec.ts`, desktop only for now).
 - Every page sits in `ModerationFrame` (`src/features/shell/moderation`): staff gate, phone search, the sections in four colour groups (`MOD_SECTIONS`: adding a section = one entry + its words `shell.moderation.sections/jobs`), counts from `GET /admin/stats` (`refreshModCounts()` after a decision), optional parts (`subs`, kept in `?part=`).
 - The frame since the design pass of 2026-10-16 (`sections.ts`, `counts.ts`, `toolbar.tsx`): the tabs (Vue d'ensemble as a home icon) scroll with a fade when they do not fit (fourteen sections since Identités and Rapports acheteurs: they scroll at 1440 px too), the open tab kept in view; red count pills (`counts` prop from pages that know them, else fetched, 15 s, never asked again after a 403; nothing is asked before the session is back, and the administrators' number (`GET /admin/stats`) is never asked by a moderator, nor on the overview); one toolbar on every page: the lookup (an account id, or a phone for admins), the page's `filter`, `refresh={{onRefresh, ownKey}}` ("Actualiser", key R everywhere) and `help={{groups, notes}}` (the "?" popover with the page's keys and notes). Its words: `src/features/mod-overview/messages/mod-frame.json` (`shell.moderation.tabs/toolbar/lookup`). Status chips are neutral outlines with a 6 px dot (green only when finished); red is for the main action, counts and "en retard".
+- Système › Santé (`?part=health`, staff, read-only for moderators): `components/health/HealthPart.tsx` + `health-data.ts` on `GET /admin/health/metrics`, refreshed every 10 s; the overview shows `WorkerLine` (red) when `GET /health` says the worker is silent.
 - Links between them: `moderationHref(section, id)` (`src/lib/routes.ts`); short ids: `shortId()` (`src/lib/ids.ts`, the random tail of a UUIDv7).
 - Staff tools of 2026-10-16 (no drawing, in the frame's look, the queue kit of `mod-stores`): `mod-identity` = "Identités" (`/moderation/identity`, amber group, counted: suggestions waiting): part "Suggestions" (`?id=`: the suggested links, a chip per reason, both ends, C confirm / X refuse with a written reason: R stays the frame's refresh) and part "Groupes" (`?cluster=`: the search by id / number / link / @page / store / nickname sent in a POST body, the group with its numbers in full, live / waiting / removed links, history, claims; "Lier à un autre identifiant" = `LinkDialog`). `mod-buyer-reports` = "Rapports acheteurs" (`/moderation/buyer-reports`, section id `buyerReports` because message keys are one word: `SECTION_PATHS` in `sections.ts` maps it to the address; blue group, counted: open flags): part "Signalements du soir" (`?status=`, `?id=`: V revoke in red, L clear) and part "Tracer un code" (the code in a POST body, revoke / give back). The new sanction kind `buyer_checks_revoked` has words in Paramètres › Restrictions and in Recours.
 - Lists, filters, decisions, ready reasons, keys and thresholds are data arrays in each folder's `data.ts`.

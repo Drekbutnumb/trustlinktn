@@ -1,15 +1,16 @@
+export * from "./health-data";
 export * from "./lists-data";
 export * from "./ops-data";
 export * from "./settings-data";
 
-export const PARTS = ["settings", "lists", "carriers", "jobs", "audit", "tools"] as const;
+export const PARTS = ["settings", "lists", "carriers", "jobs", "audit", "tools", "health"] as const;
 export type PartId = (typeof PARTS)[number];
 
 export function partOf(value: string | null | undefined): PartId {
   return (PARTS as readonly string[]).includes(value ?? "") ? (value as PartId) : "settings";
 }
 
-export const READ_ONLY_PARTS: readonly PartId[] = ["lists", "carriers"];
+export const READ_ONLY_PARTS: readonly PartId[] = ["lists", "carriers", "health"];
 
 export function isAdmin(role: string | null | undefined): boolean {
   return role === "admin";

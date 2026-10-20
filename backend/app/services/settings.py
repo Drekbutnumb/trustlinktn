@@ -21,6 +21,7 @@ from app.services.listing_seller.settings import DEFAULTS as _LISTING_SELLER_DEF
 from app.services.lookalike.settings import DEFAULTS as _LOOKALIKE_DEFAULTS
 from app.services.market_orders.settings import DEFAULTS as _ORDER_DEFAULTS
 from app.services.market_orders.store_settings import DEFAULTS as _STORE_ORDER_DEFAULTS
+from app.services.ops.settings import DEFAULTS as _OPS_DEFAULTS
 from app.services.preferences.settings import DEFAULTS as _PREFERENCE_DEFAULTS
 from app.services.profiles.settings import DEFAULTS as _PROFILE_DEFAULTS
 from app.services.proofs.settings import DEFAULTS as _PROOF_DEFAULTS
@@ -793,6 +794,7 @@ DEFAULTS.update(_PROOF_DEFAULTS)
 DEFAULTS.update(_IDENTITY_DEFAULTS)
 DEFAULTS.update(_BUYER_REPORT_DEFAULTS)
 DEFAULTS.update(_GUIDE_DEFAULTS)
+DEFAULTS.update(_OPS_DEFAULTS)
 
 DEMO_DEFAULTS: dict[str, Any] = {
     "store_lookups_per_ip_per_hour": 1000,

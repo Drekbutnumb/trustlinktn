@@ -20,6 +20,7 @@ import { PermissionNotice, RootErrorBoundary, ScreenFrame } from "@/features/fra
 import { GuideHost } from "@/features/guide";
 import { PushBridge, ShareReceiver } from "@/features/shell";
 import { AuthProvider } from "@/lib/auth";
+import { useErrorReports } from "@/lib/report-error";
 import { getItem, KEYS } from "@/lib/storage";
 import { dark, light } from "@/shared/tokens";
 import { I18nProvider, useAppLocale } from "@/lib/i18n";
@@ -63,6 +64,7 @@ export default function RootLayout() {
 }
 
 function Frame() {
+  useErrorReports();
   const t = useTheme();
   const { rtl, locale } = useAppLocale();
   const stack = useStackMotion();

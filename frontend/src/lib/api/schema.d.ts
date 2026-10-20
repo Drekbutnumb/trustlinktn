@@ -14,7 +14,9 @@ export interface paths {
         /**
          * Readiness check
          * @description Readiness: Postgres (+ pgvector), Redis and object storage. Anyone can call it.
-         *     Returns each check's result; 503 with the same body when one of them fails.
+         *     Returns each check's result; 503 with the same body when one of them fails. `worker`
+         *     says when the background worker last beat (every 3 s) and whether it is silent (longer
+         *     than the setting `ops_worker_silent_after_seconds`); it never changes the status.
          */
         get: operations["checkHealth"];
         put?: never;
@@ -37,6 +39,53 @@ export interface paths {
          * @description Liveness: the process is up. Checks nothing else. Anyone can call it.
          */
         get: operations["checkLiveness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a client error
+         * @description Anyone, no sign-in. The website and the phone app report an error they caught (a page
+         *     that crashed, an unhandled error). Kept for `ops_client_errors_keep_days` days and shown in
+         *     Modération › Système › Santé. Rate-limited per IP (`ops_client_errors_per_ip_per_hour`).
+         *     Errors: `422 invalid_input` (a field too long or of the wrong shape), `429 rate_limited`.
+         */
+        post: operations["reportClientError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/health/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The live health panel
+         * @description Staff (moderator or admin). Requests per minute, 5xx, p50 / p95 per route template over
+         *     `ops_metrics_window_minutes`, the worker's last heartbeat (silent after
+         *     `ops_worker_silent_after_seconds`), the outbox depth, the AI engine in use and the newest
+         *     client errors. Counts and timings only: no account, number, name or raw URL.
+         *     Errors: `401 unauthorized`, `403 forbidden`.
+         */
+        get: operations["getHealthMetrics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11646,6 +11695,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/attacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The abuse lab's attacks
+         * @description Anyone, demo tools only (APP_ENV=dev and DEMO_TOOLS on; otherwise 404). The attacks of
+         *     the abuse lab, in order, with the defence each one meets and the test that proves it.
+         */
+        get: operations["listDevAttacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dev/attacks/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one attack of the lab
+         * @description Anyone, demo tools only. Runs one attack through the real services (sign-ups, claims,
+         *     the automatic checks, the watcher, the community filter, the lookup limit, the brief, the
+         *     thread rules, the database guards) with invented accounts and stores, returns the facts
+         *     each defence recorded, then rolls everything back: the demo world is left as it was.
+         *     Errors: `404 attack_not_found`.
+         */
+        post: operations["runDevAttack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12126,6 +12220,26 @@ export interface components {
             version: number;
             /** Macro F1 */
             macro_f1: number;
+        };
+        /**
+         * AiEngineOut
+         * @description Which engine answers the AI tasks now: an external provider (its name) or the internal
+         *     models and rules. Never a key.
+         */
+        AiEngineOut: {
+            /** Ai Enabled */
+            ai_enabled: boolean;
+            /** External Enabled */
+            external_enabled: boolean;
+            /** Configured */
+            configured: string[];
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "external" | "internal";
+            /** Provider */
+            provider: string | null;
         };
         /** AiEvidenceNoteOut */
         AiEvidenceNoteOut: {
@@ -13368,6 +13482,57 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+        };
+        /**
+         * AttackFactOut
+         * @description One fact the real services recorded during the attack (a code and its numbers).
+         */
+        AttackFactOut: {
+            /** Code */
+            code: string;
+            /** Params */
+            params: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        /**
+         * AttackKindOut
+         * @description An attack the lab can run, the defence it meets and its test.
+         */
+        AttackKindOut: {
+            /** Kind */
+            kind: string;
+            /** Defence */
+            defence: string;
+            /** Test */
+            test: string;
+        };
+        /**
+         * AttackOut
+         * @description What an attack tried, the defence that met it and the facts it left, before the whole
+         *     attack was rolled back.
+         */
+        AttackOut: {
+            /** Kind */
+            kind: string;
+            /** Defence */
+            defence: string;
+            /** Stopped */
+            stopped: boolean;
+            /** Facts */
+            facts: components["schemas"]["AttackFactOut"][];
+            /**
+             * Test
+             * @description the pytest that runs the same scenario
+             */
+            test: string;
+            /**
+             * Rolled Back
+             * @description true: nothing the attack wrote is left
+             */
+            rolled_back: boolean;
+            /** Ms */
+            ms: number;
         };
         /** AudienceActionOut */
         AudienceActionOut: {
@@ -15751,6 +15916,93 @@ export interface components {
             type: string;
         };
         /**
+         * ClientErrorIn
+         * @description An error the website or the phone app met. Never personal data: the route is a
+         *     template (`/disputes/:id`), numbers, e-mails, tokens and query strings are removed again
+         *     on the server.
+         */
+        ClientErrorIn: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "web" | "app";
+            /**
+             * Context
+             * @description where it was caught: global_error, page_error, boundary, app_global...
+             */
+            context: string;
+            /** Message */
+            message: string;
+            /**
+             * Stack
+             * @description the top of the stack
+             */
+            stack?: string | null;
+            /**
+             * Route
+             * @description a route template
+             */
+            route?: string | null;
+            /** Build */
+            build?: string | null;
+            /**
+             * Request Id
+             * @description the request id of the failed API call, when there was one
+             */
+            request_id?: string | null;
+        };
+        /**
+         * ClientErrorOut
+         * @description The report was kept.
+         */
+        ClientErrorOut: {
+            /**
+             * Recorded
+             * @default true
+             */
+            recorded: boolean;
+            /** Id */
+            id: string;
+        };
+        /**
+         * ClientErrorRowOut
+         * @description An error reported by the website or the app, already scrubbed of numbers and e-mails.
+         */
+        ClientErrorRowOut: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Source */
+            source: string;
+            /** Context */
+            context: string;
+            /** Message */
+            message: string;
+            /** Stack */
+            stack: string | null;
+            /** Route */
+            route: string | null;
+            /** Build */
+            build: string | null;
+            /** Request Id */
+            request_id: string | null;
+        };
+        /**
+         * ClientErrorsOut
+         * @description Client errors: the count of the last 24 h and the newest ones.
+         */
+        ClientErrorsOut: {
+            /** Last 24H */
+            last_24h: number;
+            /** Recent */
+            recent: components["schemas"]["ClientErrorRowOut"][];
+        };
+        /**
          * ClosePriceOut
          * @description A close product of another open store: what it is called and what it costs now.
          */
@@ -18108,6 +18360,22 @@ export interface components {
              */
             open_reason: ("first" | "later" | "resume" | "track_changed") | null;
         };
+        /**
+         * HealthPanelOut
+         * @description Everything the Santé part of Modération › Système shows.
+         */
+        HealthPanelOut: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            traffic: components["schemas"]["TrafficOut"];
+            worker: components["schemas"]["WorkerReport"];
+            outbox: components["schemas"]["OutboxOut"];
+            ai: components["schemas"]["AiEngineOut"];
+            client_errors: components["schemas"]["ClientErrorsOut"];
+        };
         /** HealthReport */
         HealthReport: {
             /**
@@ -18119,6 +18387,7 @@ export interface components {
             checks: {
                 [key: string]: components["schemas"]["CheckResult"];
             };
+            worker?: components["schemas"]["WorkerReport"] | null;
         };
         /** HelpTopicOut */
         HelpTopicOut: {
@@ -21493,6 +21762,21 @@ export interface components {
             removed_at: string;
         };
         /**
+         * MinuteOut
+         * @description One minute of requests: how many, how many ended in a server error (5xx).
+         */
+        MinuteOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+            /** Errors 5Xx */
+            errors_5xx: number;
+        };
+        /**
          * ModAuthorOut
          * @description The account behind the content (moderators only). Never a phone number.
          */
@@ -23447,6 +23731,18 @@ export interface components {
              * @enum {string}
              */
             platform: "web" | "android" | "ios" | "other";
+        };
+        /**
+         * OutboxOut
+         * @description The background work queue: jobs waiting for the worker and jobs whose last try failed.
+         */
+        OutboxOut: {
+            /** Waiting */
+            waiting: number;
+            /** Failing */
+            failing: number;
+            /** Oldest Waiting Seconds */
+            oldest_waiting_seconds: number | null;
         };
         /**
          * OutcomeDescriptionsIn
@@ -27856,6 +28152,23 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "moderator" | "admin";
+        };
+        /**
+         * RouteOut
+         * @description One route template (never a raw path): requests, server errors and timings. p50 and p95
+         *     are the upper bound of the latency bucket they fall in (`buckets_ms`); null above the last.
+         */
+        RouteOut: {
+            /** Route */
+            route: string;
+            /** Count */
+            count: number;
+            /** Errors 5Xx */
+            errors_5xx: number;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
         };
         /** SanctionIn */
         SanctionIn: {
@@ -32527,6 +32840,28 @@ export interface components {
              */
             seen: string[];
         };
+        /**
+         * TrafficOut
+         * @description The API's requests over the window, from rolling per-minute counters kept 24 h.
+         */
+        TrafficOut: {
+            /** Window Minutes */
+            window_minutes: number;
+            /** Total */
+            total: number;
+            /** Errors 5Xx */
+            errors_5xx: number;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Buckets Ms */
+            buckets_ms: number[];
+            /** Per Minute */
+            per_minute: components["schemas"]["MinuteOut"][];
+            /** Routes */
+            routes: components["schemas"]["RouteOut"][];
+        };
         /** TranslateIn */
         TranslateIn: {
             /** Text */
@@ -33142,6 +33477,17 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** WorkerReport */
+        WorkerReport: {
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Seconds Ago */
+            seconds_ago: number | null;
+            /** Silent */
+            silent: boolean;
+            /** Silent After Seconds */
+            silent_after_seconds: number;
+        };
         /**
          * WriteReviewIn
          * @description A review of a finished Marché order.
@@ -33250,6 +33596,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LiveOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    reportClientError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientErrorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientErrorOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getHealthMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthPanelOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -55462,6 +55888,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExpireOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listDevAttacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttackKindOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    runDevAttack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttackOut"];
                 };
             };
             /** @description Error: see `error.code` */

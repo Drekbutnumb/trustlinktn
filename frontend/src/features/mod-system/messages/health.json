@@ -1,0 +1,218 @@
+{
+  "fr": {
+    "modSystem": {
+      "parts": {
+        "health": "Santé"
+      },
+      "health": {
+        "k": "Santé de la plateforme",
+        "lead": "Les requêtes de l'API, le service de fond (worker), la file des tâches, le moteur IA et les erreurs vues sur le site et l'application. Des comptes et des durées seulement : aucun numéro, nom ni adresse.",
+        "refresh": "Actualiser",
+        "tiles": {
+          "rate": "Requêtes / min",
+          "rateSub": "{last} la dernière minute · moyenne sur {n} min",
+          "errors": "Erreurs serveur (5xx)",
+          "errorsSub": "sur {total, plural, one {# requête} other {# requêtes}}",
+          "p95": "Réponse p95",
+          "p50": "p50 {p50}",
+          "client": "Erreurs côté client",
+          "clientSub": "ces dernières 24 h",
+          "worker": "Service de fond",
+          "workerOk": "vu il y a {s} s",
+          "workerSilent": "muet depuis {s} s",
+          "workerNever": "jamais vu",
+          "workerSub": "muet au-delà de {n} s",
+          "outbox": "Tâches en attente",
+          "outboxFailing": "{failing, plural, =0 {aucune en échec} one {# en échec} other {# en échec}}",
+          "outboxOldest": "{failing, plural, =0 {aucune en échec} one {# en échec} other {# en échec}} · la plus ancienne attend depuis {minutes} min",
+          "ai": "Moteur IA",
+          "aiInternal": "Interne",
+          "aiExternal": "Externe : {provider}",
+          "aiOff": "Coupé",
+          "aiSub": "{n, plural, =0 {modèles internes et règles, aucune clé externe} one {# fournisseur externe configuré} other {# fournisseurs externes configurés}}"
+        },
+        "latency": {
+          "le": "≤ {ms} ms",
+          "over": "> {ms} ms",
+          "none": "—"
+        },
+        "chart": {
+          "k": "Requêtes par minute ({n} min)",
+          "aria": "Requêtes par minute : {total} au total, dont {errors} erreurs serveur",
+          "bar": "{time} : {count} requêtes, {errors} erreurs serveur",
+          "start": "il y a {n} min",
+          "now": "maintenant",
+          "errors": "erreurs serveur"
+        },
+        "routes": {
+          "k": "Routes",
+          "route": "Route",
+          "count": "Requêtes",
+          "errors": "5xx",
+          "p50": "p50",
+          "p95": "p95",
+          "empty": "Aucune requête dans la fenêtre."
+        },
+        "clientErrors": {
+          "k": "Dernières erreurs côté client",
+          "empty": "Aucune erreur signalée.",
+          "web": "Site",
+          "app": "Application",
+          "request": "Requête",
+          "contexts": {
+            "global_error": "erreur globale",
+            "page_error": "erreur de page",
+            "boundary": "bloc de page",
+            "app_global": "erreur de l'application",
+            "app_boundary": "écran de l'application",
+            "other": "autre"
+          }
+        }
+      }
+    }
+  },
+  "ar": {
+    "modSystem": {
+      "parts": {
+        "health": "الصحة"
+      },
+      "health": {
+        "k": "صحة المنصة",
+        "lead": "طلبات الواجهة البرمجية، والخدمة الخلفية (worker)، وطابور المهام، ومحرك الذكاء الاصطناعي، والأخطاء التي ظهرت في الموقع والتطبيق. أعداد ومدد فقط: لا رقم ولا اسم ولا عنوان.",
+        "refresh": "تحديث",
+        "tiles": {
+          "rate": "طلبات / دقيقة",
+          "rateSub": "{last} في الدقيقة الأخيرة · المعدّل على {n} دقيقة",
+          "errors": "أخطاء الخادم (5xx)",
+          "errorsSub": "من أصل {total, plural, one {طلب واحد} other {# طلبًا}}",
+          "p95": "زمن الاستجابة p95",
+          "p50": "p50 {p50}",
+          "client": "أخطاء لدى المستخدمين",
+          "clientSub": "في آخر 24 ساعة",
+          "worker": "الخدمة الخلفية",
+          "workerOk": "شوهدت قبل {s} ث",
+          "workerSilent": "صامتة منذ {s} ث",
+          "workerNever": "لم تُشاهد بعد",
+          "workerSub": "تُعدّ صامتة بعد {n} ث",
+          "outbox": "مهام في الانتظار",
+          "outboxFailing": "{failing, plural, =0 {لا مهمة فاشلة} one {مهمة فاشلة واحدة} other {# مهام فاشلة}}",
+          "outboxOldest": "{failing, plural, =0 {لا مهمة فاشلة} one {مهمة فاشلة واحدة} other {# مهام فاشلة}} · أقدمها ينتظر منذ {minutes} د",
+          "ai": "محرك الذكاء الاصطناعي",
+          "aiInternal": "داخلي",
+          "aiExternal": "خارجي: {provider}",
+          "aiOff": "متوقف",
+          "aiSub": "{n, plural, =0 {نماذج داخلية وقواعد، بلا مفتاح خارجي} one {مزوّد خارجي واحد مُعدّ} other {# مزوّدين خارجيين مُعدّين}}"
+        },
+        "latency": {
+          "le": "≤ {ms} ms",
+          "over": "> {ms} ms",
+          "none": "—"
+        },
+        "chart": {
+          "k": "الطلبات في الدقيقة ({n} د)",
+          "aria": "الطلبات في الدقيقة: {total} في المجموع، منها {errors} أخطاء خادم",
+          "bar": "{time}: {count} طلبات، {errors} أخطاء خادم",
+          "start": "قبل {n} د",
+          "now": "الآن",
+          "errors": "أخطاء الخادم"
+        },
+        "routes": {
+          "k": "المسارات",
+          "route": "المسار",
+          "count": "الطلبات",
+          "errors": "5xx",
+          "p50": "p50",
+          "p95": "p95",
+          "empty": "لا طلبات في هذه الفترة."
+        },
+        "clientErrors": {
+          "k": "آخر الأخطاء لدى المستخدمين",
+          "empty": "لم يُبلَّغ عن أي خطأ.",
+          "web": "الموقع",
+          "app": "التطبيق",
+          "request": "الطلب",
+          "contexts": {
+            "global_error": "خطأ عام",
+            "page_error": "خطأ في صفحة",
+            "boundary": "جزء من صفحة",
+            "app_global": "خطأ في التطبيق",
+            "app_boundary": "شاشة في التطبيق",
+            "other": "آخر"
+          }
+        }
+      }
+    }
+  },
+  "en": {
+    "modSystem": {
+      "parts": {
+        "health": "Health"
+      },
+      "health": {
+        "k": "Platform health",
+        "lead": "The API's requests, the background worker, the job queue, the AI engine and the errors seen on the website and the app. Counts and timings only: no number, name or address.",
+        "refresh": "Refresh",
+        "tiles": {
+          "rate": "Requests / min",
+          "rateSub": "{last} in the last minute · average over {n} min",
+          "errors": "Server errors (5xx)",
+          "errorsSub": "out of {total, plural, one {# request} other {# requests}}",
+          "p95": "Response p95",
+          "p50": "p50 {p50}",
+          "client": "Client errors",
+          "clientSub": "in the last 24 h",
+          "worker": "Background worker",
+          "workerOk": "seen {s} s ago",
+          "workerSilent": "silent for {s} s",
+          "workerNever": "never seen",
+          "workerSub": "silent after {n} s",
+          "outbox": "Jobs waiting",
+          "outboxFailing": "{failing, plural, =0 {none failing} one {# failing} other {# failing}}",
+          "outboxOldest": "{failing, plural, =0 {none failing} one {# failing} other {# failing}} · the oldest has waited {minutes} min",
+          "ai": "AI engine",
+          "aiInternal": "Internal",
+          "aiExternal": "External: {provider}",
+          "aiOff": "Off",
+          "aiSub": "{n, plural, =0 {internal models and rules, no external key} one {# external provider configured} other {# external providers configured}}"
+        },
+        "latency": {
+          "le": "≤ {ms} ms",
+          "over": "> {ms} ms",
+          "none": "—"
+        },
+        "chart": {
+          "k": "Requests per minute ({n} min)",
+          "aria": "Requests per minute: {total} in all, {errors} of them server errors",
+          "bar": "{time}: {count} requests, {errors} server errors",
+          "start": "{n} min ago",
+          "now": "now",
+          "errors": "server errors"
+        },
+        "routes": {
+          "k": "Routes",
+          "route": "Route",
+          "count": "Requests",
+          "errors": "5xx",
+          "p50": "p50",
+          "p95": "p95",
+          "empty": "No request in the window."
+        },
+        "clientErrors": {
+          "k": "Latest client errors",
+          "empty": "No error reported.",
+          "web": "Website",
+          "app": "App",
+          "request": "Request",
+          "contexts": {
+            "global_error": "global error",
+            "page_error": "page error",
+            "boundary": "page block",
+            "app_global": "app error",
+            "app_boundary": "app screen",
+            "other": "other"
+          }
+        }
+      }
+    }
+  }
+}
