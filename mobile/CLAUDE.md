@@ -41,7 +41,9 @@ from `docs/design/openapi.json`.
   `useReference`, `createResource`, `ApiError` / `toApiError`); files from the phone:
   `pickFiles()` (photos, videos, the camera) or `pickDocuments({ types })` (PDFs and other files,
   the types from the website's accept lists) + `toUploadSource()` then the website's
-  `uploadEvidence` / `uploadMedia`.
+  `uploadEvidence` / `uploadMedia`. A screen whose data could not load because the API did not answer
+  (`isTransient(error)` from `@/lib/load`: network, 5xx, 429) shows `LoadFailure` (the website's words, a
+  "Réessayer" that loads again), never a false empty list; `e2e-web/crawl-failures.spec.ts` checks every screen.
 - Private screens: `useNoScreenCapture()` from `@/lib/no-capture` (`useNoScreenCaptureFirst` for a
   sheet) on any screen that shows evidence originals, a buyer's phone / address / record inside an
   order, or a watermarked buyer report; never elsewhere.

@@ -6,6 +6,7 @@ import { Button, Screen, Text } from "@/components/ui";
 import { GuideSettingsRow, useGuideAnchor } from "@/features/guide";
 import { useMe } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { useTheme } from "@/theme";
 
 import { resolveSection, sectionNumber, tokenOfVar } from "../logic";
@@ -151,7 +152,9 @@ function Section({
           style={{ height: 2, borderRadius: 1, backgroundColor: theme.colors[tone], opacity: 0.7 }}
         />
 
-        {section === "account" ? (
+        {settings.error && !settings.data && isTransient(settings.error) ? (
+          <LoadFailure error={settings.error} onRetry={settings.reload} />
+        ) : section === "account" ? (
           <AccountSection s={settings} emailToken={emailToken} />
         ) : section === "shop" ? (
           <ShopSection />

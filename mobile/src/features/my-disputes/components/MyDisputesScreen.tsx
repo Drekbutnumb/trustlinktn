@@ -17,6 +17,7 @@ import {
 import { useGuideAnchor } from "@/features/guide";
 import { useMe, useReference } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
+import { LoadFailure } from "@/lib/load";
 import { segmentsText, toSegments } from "@/lib/masked-text";
 import { ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -113,22 +114,25 @@ function Loaded({ store }: { store: boolean }) {
   const data = useMyDisputes(tab === "followed");
   const { rows, counts, drafts, followed, details, seenAll, seen, now } = data;
 
+  const failed = data.failure !== null && rows === null;
   const items = useMemo(
     () =>
-      buildItems({
-        rows,
-        drafts: drafts ?? [],
-        followed,
-        followedMore: data.followedNext !== null,
-        counts,
-        tab,
-        q,
-        filter,
-        doneOpen,
-        store,
-        followedTitle,
-      }),
-    [rows, drafts, followed, data.followedNext, counts, tab, q, filter, doneOpen, store],
+      failed
+        ? []
+        : buildItems({
+            rows,
+            drafts: drafts ?? [],
+            followed,
+            followedMore: data.followedNext !== null,
+            counts,
+            tab,
+            q,
+            filter,
+            doneOpen,
+            store,
+            followedTitle,
+          }),
+    [failed, rows, drafts, followed, data.followedNext, counts, tab, q, filter, doneOpen, store],
   );
   const unfolded = unfoldedId(choice, items);
   const fresh = useReveal(!items.some((i) => i.kind === "loading"));
@@ -299,6 +303,7 @@ function Loaded({ store }: { store: boolean }) {
               clearLabel={tCommon("close")}
               autoCapitalize="none"
             />
+            {failed ? <LoadFailure error={data.failure} onRetry={data.retry} /> : null}
           </View>
         }
         testID="my-disputes"

@@ -25,6 +25,7 @@ import { ApiError, useMe } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { webOrigin } from "@/lib/config";
 import { useFormatter, useLocale, useTranslations } from "@/lib/i18n";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { useNoScreenCapture } from "@/lib/no-capture";
 import { ROUTES, settingsHref, storeHref, storeOrderHref } from "@/lib/routes";
 import { useTheme } from "@/theme";
@@ -79,6 +80,7 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
   const [views, setViews] = useState<RecordView[]>([]);
   const [viewsCursor, setViewsCursor] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
   const [eye, setEye] = useState<Eye>("me");
   const [tab, setTab] = useState<AnyTab>(TABS[0]);
   const [reloadKey, setReloadKey] = useState(0);
@@ -95,10 +97,13 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
           } else {
             setPub(p as Full);
             setMissing(false);
+            setFailure(null);
           }
         },
         (e: unknown) => {
-          if (!signal?.aborted && e instanceof ApiError) setMissing(true);
+          if (signal?.aborted) return;
+          if (isTransient(e)) setFailure(e);
+          else if (e instanceof ApiError) setMissing(true);
         },
       ),
     [nickname, orderId],
@@ -165,6 +170,19 @@ export function ProfileScreen({ nickname, orderId }: { nickname: string; orderId
       >
         <TopBar title={t("title")} />
         <EmptyState icon="user" title={t("missing")} />
+      </Screen>
+    );
+  if (!pub && failure)
+    return (
+      <Screen edges={["top", "bottom"]}>
+        <TopBar title={`@${nickname}`} />
+        <LoadFailure
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            void loadPublic();
+          }}
+        />
       </Screen>
     );
   if (!pub)

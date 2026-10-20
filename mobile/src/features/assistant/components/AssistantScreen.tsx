@@ -15,11 +15,13 @@ import {
   Title,
   useToast,
 } from "@/components/ui";
+import { useResource } from "@/lib/api/hooks";
 import { webOrigin } from "@/lib/config";
 import { useLocale, useTranslations } from "@/lib/i18n";
+import { LoadFailure } from "@/lib/load";
 import { useTheme } from "@/theme";
 
-import { assistantLanguage } from "../api";
+import { assistantLanguage, assistantModule } from "../api";
 import { logItems, type LogItem } from "../chat";
 import { ASSISTANT_ROUTE, type ActionLink } from "../data";
 import { useActionContext, useAssistantChat, useAssistantModule, useHelpTopics } from "../hooks";
@@ -50,6 +52,7 @@ export function AssistantScreen() {
     typeof params.from === "string" && params.from.startsWith("/") ? params.from : ASSISTANT_ROUTE;
 
   const moduleState = useAssistantModule();
+  const probe = useResource(assistantModule);
   const chat = useAssistantChat({ pathname: from, language });
   const topics = useHelpTopics(language, moduleState === "on");
   const context = useActionContext();
@@ -172,7 +175,12 @@ export function AssistantScreen() {
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
-        {moduleState === "unknown" ? (
+        {moduleState === "unknown" && probe.status === "error" ? (
+          <LoadFailure
+            error={probe.error}
+            onRetry={() => void assistantModule.reload().catch(() => undefined)}
+          />
+        ) : moduleState === "unknown" ? (
           <View style={{ flex: 1, padding: 16, gap: 12 }} testID="assistant-loading">
             <Skeleton height={44} width="78%" radius={theme.radii.tile} />
             <Skeleton height={12} width="64%" />
