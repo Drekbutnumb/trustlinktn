@@ -13,6 +13,7 @@ import { useFormatter, useRouter } from "@/i18n";
 import { ApiError, lookupStore, useReference, type components } from "@/lib/api";
 import { useMe } from "@/lib/api/hooks";
 import { RequireAuth } from "@/lib/auth/guard";
+import { LoadFailure } from "@/lib/load";
 import { useLookupWords } from "@/lib/lookups";
 import { ROUTES } from "@/lib/routes";
 import { parseTunisianPhone } from "@/lib/scan";
@@ -95,7 +96,8 @@ function Window() {
   const router = useRouter();
   const params = useSearchParams();
   const { me } = useMe();
-  const { data: ref } = useReference();
+  const reference = useReference();
+  const ref = reference.data;
   const store = me?.verified_store ?? false;
   const [start] = useState(() => readStart((key) => params.get(key)));
 
@@ -630,6 +632,15 @@ function Window() {
             <Icon name="close" size={15} />
           </button>
         </header>
+
+        {reference.status === "error" && !ref ? (
+          <LoadFailure
+            className="m-4"
+            size="sm"
+            error={reference.error}
+            onRetry={() => void reference.reload().catch(() => undefined)}
+          />
+        ) : null}
 
         {closing && !sent ? (
           <div

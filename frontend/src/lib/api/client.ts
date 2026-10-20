@@ -4,6 +4,7 @@ import { readSessionHint } from "@/lib/auth/hint";
 import { authStore, type AuthStore } from "@/lib/auth/session";
 
 import { errorFromResponse, parseErrorEnvelope, REFRESHABLE_401_CODES, toApiError } from "./errors";
+import { withOutageTracking } from "./outage";
 import { CLIENT_TYPE_HEADER, CLIENT_TYPE_WEB, REFRESH_PATH, refreshSession } from "./refresh";
 import type { paths } from "./schema";
 
@@ -148,7 +149,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const store = options.store === undefined ? authStore : options.store;
   const baseUrl = (options.baseUrl ?? defaultBaseUrl()).replace(/\/+$/, "");
   const fetchImpl: FetchLike = withProxyRetry(
-    options.fetch ?? ((input) => globalThis.fetch(input)),
+    options.fetch ?? withOutageTracking((input) => globalThis.fetch(input)),
   );
   const explicitToken = options.token;
   const getToken = (): string | null => {

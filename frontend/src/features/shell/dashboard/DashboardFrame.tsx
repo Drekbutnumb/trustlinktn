@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui";
 import { useGuide } from "@/features/guide";
 import { Link, useRouter } from "@/i18n";
 import { api, unwrap, type Tier } from "@/lib/api";
+import { OutageGate } from "@/lib/load";
 import { dashboardHref, storeHref, storeOrderHref } from "@/lib/routes";
 import { tierLook } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
@@ -163,7 +164,7 @@ export function DashboardFrame({
           </div>
         ) : null}
       </div>
-      {children}
+      <OutageGate>{children}</OutageGate>
     </div>
   );
 }

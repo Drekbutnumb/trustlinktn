@@ -8,6 +8,7 @@ import { AppPage } from "@/features/shell";
 import { Link, useFormatter } from "@/i18n";
 import { api, unwrap, useMe, useReference, type components } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { useLookupWords } from "@/lib/lookups";
 import { segmentsText, toSegments } from "@/lib/masked-text";
 import { disputeHref, ROUTES } from "@/lib/routes";
@@ -99,6 +100,7 @@ function Loaded() {
   const [followed, setFollowed] = useState<FollowedDispute[] | null>(null);
   const [followedNext, setFollowedNext] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  const [failure, setFailure] = useState<unknown>(null);
   const reload = useCallback(() => setRound((n) => n + 1), []);
   const [now] = useState(() => Date.now());
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
@@ -133,7 +135,11 @@ function Loaded() {
           ...about.map((c) => ({ claim: c, mine: false, todo: due.get(c.id) ?? null })),
         ]);
       },
-      () => setRows([]),
+      (error: unknown) => {
+        if (s.aborted) return;
+        if (isTransient(error)) setFailure(error);
+        else setRows([]);
+      },
     );
     getCounts(s).then(setCounts, () => undefined);
     getDrafts(s).then(setDrafts, () => undefined);
@@ -320,6 +326,15 @@ function Loaded() {
             }
           />
         )
+      ) : rows === null && failure ? (
+        <LoadFailure
+          className="mt-4"
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            reload();
+          }}
+        />
       ) : rows === null ? (
         <Skeleton className="mt-4 h-48 rounded-xl" />
       ) : listed === 0 ? (

@@ -58,6 +58,43 @@ uv run pytest                  # unit tests
 uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
 ```
 
+At 50x the demo data (`backend/app/demo/scale.py`, its own databases `<db>_scale_base` and `<db>_scale`,
+never the demo one; about 10 s once the base is seeded, `--reseed` seeds it again):
+```bash
+cd backend
+uv run python -m app.demo.scale --factor 50
+QB_SCALE=trustlink_scale QB_RUNS=21 uv run pytest -m integration tests/db/test_query_budget.py
+```
+The query budget test prints, per route, the statements, the first call's ms and p50 / p95 of the next
+runs (`QB_RUNS`), and with `QB_SCALE` (or `QB_EXPLAIN=1` on the demo data) the sequential scans that
+`EXPLAIN ANALYZE` finds on tables of 5,000+ rows; `QB_REPORT=<file>` / `QB_JSON=<file>` keep the numbers.
+
+## Continuous integration
+`.github/workflows/ci.yml` runs on every push and pull request: ruff (check + format) and the backend
+unit tests; the integration tests against service containers (pgvector/pgvector:pg18, redis:8-alpine,
+SeaweedFS started with the same command as `docker-compose.yml`); `pnpm check`, `pnpm build` and
+`pnpm budget` for the website; `pnpm check` for the phone app. The e2e suite runs at night (01:30 UTC)
+or on demand (Actions › CI › Run workflow) against a seeded backend and the production build, and
+uploads the Playwright report and the server logs when it fails. CI uses throwaway secrets written in
+the workflow, never `.env`. Pushing the workflow needs your GitHub access: `git push` from your own
+terminal.
+
+## The whole stack in Docker (profile `full`)
+```bash
+docker compose --profile full up -d --build   # services + migrations + API + worker + website
+```
+Production-like images: `backend/Dockerfile` runs as the non-root user `app` with `WEB_CONCURRENCY`
+processes (default 2); the build argument `WITH_BROWSER` (default `true`) installs Chromium for the
+store checks of the worker and the moderator's "snapshot now" (`POST /moderation/profiles/snapshot`,
+which opens the page in the API process), and the migration image is built without it.
+`frontend/Dockerfile` builds Next.js with `output: "standalone"` (only when `NEXT_OUTPUT=standalone`,
+so `pnpm build` / `pnpm start` and the demo stay as they are) and runs `node server.js` as a non-root
+user; `API_ORIGIN` is a build argument (`http://full-api:8000`). The local demo does not use this
+profile: `demo-start.cmd` and `docker compose up -d` start exactly what they started before.
+With `APP_ENV=prod` the API refuses to start while `DEMO_TOOLS` is on, `SMS_PROVIDER` or
+`EMAIL_PROVIDER` is `console`, CORS allows `*` or a local address (127.0.0.1, localhost), or
+`ACCESS_TOKEN_TTL_MINUTES` is over `PROD_MAX_ACCESS_TOKEN_TTL_MINUTES` (15): it names every problem.
+
 ## Demo data
 ```bash
 cd backend

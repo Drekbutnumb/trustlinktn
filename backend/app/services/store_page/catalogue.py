@@ -49,11 +49,11 @@ def words_of(q: str | None) -> list[str]:
     return [w for w in (q or "").split() if w][:MAX_WORDS]
 
 
-def ordered_counts():
+def ordered_counts(profile_id: uuid.UUID):
     return (
         select(OrderLine.product_id, func.count(func.distinct(OrderLine.order_id)).label("n"))
         .join(Order, Order.id == OrderLine.order_id)
-        .where(Order.status.in_(TAKEN))
+        .where(Order.store_profile_id == profile_id, Order.status.in_(TAKEN))
         .group_by(OrderLine.product_id)
         .subquery()
     )
@@ -141,7 +141,7 @@ class StoreCatalogue:
     async def most_ordered(self, profile_id: uuid.UUID, limit: int) -> list[Product]:
         if limit <= 0:
             return []
-        ordered = ordered_counts()
+        ordered = ordered_counts(profile_id)
         pub = func.coalesce(Product.published_at, Product.created_at)
         rows = await self.s.scalars(
             select(Product)
@@ -183,7 +183,7 @@ class StoreCatalogue:
         )
         shown = [*found, Product.category_code == category] if category else found
 
-        products, next_cursor = await self._page(shown, sort, cursor, size)
+        products, next_cursor = await self._page(profile_id, shown, sort, cursor, size)
         return StoreProductsOut(
             items=await self.cards(gov).cards(products),
             next_cursor=next_cursor,
@@ -202,10 +202,10 @@ class StoreCatalogue:
         )
 
     async def _page(
-        self, conditions: list, sort: str, cursor: str | None, limit: int
+        self, profile_id: uuid.UUID, conditions: list, sort: str, cursor: str | None, limit: int
     ) -> tuple[list[Product], str | None]:
         if sort == "most_ordered":
-            ordered = ordered_counts()
+            ordered = ordered_counts(profile_id)
             n = func.coalesce(ordered.c.n, 0)
             pub = func.coalesce(Product.published_at, Product.created_at)
             stmt = (

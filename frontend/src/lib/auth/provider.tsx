@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { restoreSession } from "@/lib/api/auth";
 
@@ -13,7 +21,27 @@ export interface AuthProviderProps {
   restore?: boolean;
 }
 
+export interface SessionRestore {
+  readonly failure: unknown;
+  retry(): void;
+}
+
+const RestoreContext = createContext<SessionRestore>({ failure: null, retry: () => {} });
+
+export function useSessionRestore(): SessionRestore {
+  return useContext(RestoreContext);
+}
+
 export function AuthProvider({ children, store = authStore, restore = true }: AuthProviderProps) {
+  const [failure, setFailure] = useState<unknown>(null);
+
+  const attempt = useCallback(() => {
+    restoreSession({ store }).then(
+      () => setFailure(null),
+      (error: unknown) => setFailure(store.getSnapshot().status === "unknown" ? error : null),
+    );
+  }, [store]);
+
   useEffect(() => {
     if (!restore) return;
 
@@ -29,11 +57,26 @@ export function AuthProvider({ children, store = authStore, restore = true }: Au
     } else if (readSessionHint() === "absent") {
       store.markSignedOut({ broadcast: false });
     } else {
-      restoreSession({ store }).catch(() => {});
+      attempt();
     }
 
     return unsubscribe;
-  }, [restore, store]);
+  }, [restore, store, attempt]);
 
-  return <AuthContext.Provider value={store}>{children}</AuthContext.Provider>;
+  const value = useMemo<SessionRestore>(
+    () => ({
+      failure,
+      retry: () => {
+        setFailure(null);
+        attempt();
+      },
+    }),
+    [failure, attempt],
+  );
+
+  return (
+    <AuthContext.Provider value={store}>
+      <RestoreContext.Provider value={value}>{children}</RestoreContext.Provider>
+    </AuthContext.Provider>
+  );
 }

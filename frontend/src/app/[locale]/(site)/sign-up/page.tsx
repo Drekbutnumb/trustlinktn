@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageTransition } from "@/components/motion";
 import { SignupPage } from "@/features/signup";
 import type { Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale }> };
 
@@ -18,10 +19,12 @@ export default async function Page({ params }: PageProps) {
   setRequestLocale(locale);
 
   return (
-    <PageTransition>
-      <main id="main" className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
-        <SignupPage />
-      </main>
-    </PageTransition>
+    <Words of="(site)/sign-up/page">
+      <PageTransition>
+        <main id="main" className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
+          <SignupPage />
+        </main>
+      </PageTransition>
+    </Words>
   );
 }

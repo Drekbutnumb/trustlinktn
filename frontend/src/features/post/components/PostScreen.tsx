@@ -13,6 +13,7 @@ import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { photoFactsOf } from "@/lib/photo-facts";
 import { postHref, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,8 @@ export function PostScreen({ id }: { id: string }) {
   const [now] = useState(() => Date.now());
   const [post, setPost] = useState<Post | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [round, setRound] = useState(0);
   const [community, setCommunity] = useState<Community | null>(null);
   const [related, setRelated] = useState<PostCard[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -82,11 +85,12 @@ export function PostScreen({ id }: { id: string }) {
       },
       (e: unknown) => {
         if (controller.signal.aborted) return;
-        setFailed(e instanceof ApiError ? e.code : "error");
+        if (isTransient(e)) setFailure(e);
+        else setFailed(e instanceof ApiError ? e.code : "error");
       },
     );
     return () => controller.abort();
-  }, [id, ready, who]);
+  }, [id, ready, who, round]);
 
   const key = `${id}:${sort}:${who}`;
   useEffect(() => {
@@ -125,6 +129,19 @@ export function PostScreen({ id }: { id: string }) {
     setPost((p) => (p ? { ...p, counts: { ...p.counts, comments: p.counts.comments + 1 } } : p));
   }, []);
 
+  if (failure && !post) {
+    return (
+      <AppPage title={t("title")} narrow>
+        <LoadFailure
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            setRound((n) => n + 1);
+          }}
+        />
+      </AppPage>
+    );
+  }
   if (failed) {
     return (
       <AppPage title={t("title")} narrow>

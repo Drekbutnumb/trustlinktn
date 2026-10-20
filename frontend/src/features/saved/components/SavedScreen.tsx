@@ -11,6 +11,7 @@ import { Link, usePathname, useRouter, useFormatter } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { isolate } from "@/lib/bidi";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { formatDinars } from "@/lib/money";
 import { dashboardHref, disputeHref, postHref, ROUTES, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,7 @@ function Saved() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [everything, setEverything] = useState<Any[]>([]);
   const [tick, setTick] = useState(0);
+  const [failure, setFailure] = useState<unknown>(null);
   const [newList, setNewList] = useState<string | null>(null);
   const shown = useRef({ key: "", count: 0 });
 
@@ -104,8 +106,11 @@ function Saved() {
             setItemsKey(key);
             setNext(str((r as Any).next_cursor) || null);
             if (whole) setEverything(got);
+            setFailure(null);
           },
-          () => undefined,
+          (error: unknown) => {
+            if (!c.signal.aborted && isTransient(error)) setFailure(error);
+          },
         ),
       q ? 250 : 0,
     );
@@ -171,6 +176,18 @@ function Saved() {
       0,
   ).length;
   const gone = items.filter((i) => obj(i.changes).sold_out === true).length;
+  if (failure && page === null)
+    return (
+      <AppPage title={t("title")}>
+        <LoadFailure
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            setTick((n) => n + 1);
+          }}
+        />
+      </AppPage>
+    );
   const swatchesOf = (id: string | null) =>
     everything
       .filter((i) => i.type === "product" && (id === null || str(i.list_id) === id))

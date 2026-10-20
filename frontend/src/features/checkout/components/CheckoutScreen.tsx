@@ -11,6 +11,7 @@ import { Link, useRouter } from "@/i18n";
 import { ApiError, type Tier } from "@/lib/api";
 import { RequireAuth } from "@/lib/auth/guard";
 import { groupGovernorates } from "@/lib/governorates";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { formatDinars, totalOf } from "@/lib/money";
 import { orderHref, ROUTES, storeHref } from "@/lib/routes";
 import { TIER_LOOK } from "@/lib/tiers";
@@ -89,6 +90,8 @@ function Checkout() {
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [round, setRound] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const leaveAsk = usePresence(leaving);
   const [now] = useState(() => Date.now());
@@ -126,11 +129,14 @@ function Checkout() {
         const g = b.groups.find((x) => x.store.profile_id === storeId) ?? b.groups[0];
         const ready = !!g && g.lines.every((l) => l.missing_options.length === 0 && l.in_stock);
         setOpen((o) => o ?? (ready ? "delivery" : "product"));
+        setFailure(null);
       },
-      () => undefined,
+      (e: unknown) => {
+        if (!c.signal.aborted && isTransient(e)) setFailure(e);
+      },
     );
     return () => c.abort();
-  }, [gov, storeId]);
+  }, [gov, storeId, round]);
 
   const group: BasketGroup | null = useMemo(
     () => basket?.groups.find((g) => g.store.profile_id === storeId) ?? basket?.groups[0] ?? null,
@@ -288,6 +294,19 @@ function Checkout() {
       </Bare>
     );
   }
+  if (!basket && failure)
+    return (
+      <Bare onClose={leave} step={null} t={t}>
+        <LoadFailure
+          className="mx-auto mt-16 max-w-lg"
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            setRound((n) => n + 1);
+          }}
+        />
+      </Bare>
+    );
   if (!group) return <Bare onClose={leave} step={null} t={t} />;
 
   const firstOrder = group.blocked === "first_order_pending";

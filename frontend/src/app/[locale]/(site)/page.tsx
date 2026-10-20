@@ -5,6 +5,7 @@ import { PageTransition } from "@/components/motion";
 import { LandingPage } from "@/features/landing";
 import { getPathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale }> };
 
@@ -33,10 +34,12 @@ export default async function Page({ params }: PageProps) {
   setRequestLocale(locale);
 
   return (
-    <PageTransition>
-      <main id="main" className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
-        <LandingPage />
-      </main>
-    </PageTransition>
+    <Words of="(site)/page">
+      <PageTransition>
+        <main id="main" className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
+          <LandingPage />
+        </main>
+      </PageTransition>
+    </Words>
   );
 }

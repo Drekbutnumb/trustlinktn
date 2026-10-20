@@ -6,7 +6,8 @@
    - `PUBLIC_BASE_URL=http://<laptop LAN IP>:3000` so a **phone** can open the QR codes (receipt, trust
      card) and the WhatsApp order link. `127.0.0.1` on a phone is the phone itself.
      LAN IP: `ipconfig` → Wi-Fi adapter → "IPv4 Address" (e.g. `192.168.1.23`). Phone and laptop on the
-     same Wi-Fi (or the laptop's hotspot). Run the web app with `pnpm dev -H 0.0.0.0`, and allow Node/Python
+     same Wi-Fi (or the laptop's hotspot). `demo-start.cmd` builds and starts the production website
+     (`scripts/website-start.cmd`: `pnpm build`, then `pnpm start`, which listens on every interface); allow Node/Python
      on *private networks* when Windows Firewall asks. Links and QR codes are built on request, so no reseed
      is needed after changing it (just restart).
    - WhatsApp live (optional): `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` (regenerate the token that
@@ -583,3 +584,29 @@ Seeded by `backend/app/demo/store_numbers.py` (cheat sheet line "Lookalike page"
     the rewrite of the story and the deletion of the proof.
   Each card names its pytest (`backend/tests/db/test_abuse_scenarios.py::test_<attack>`): the same scenarios
   run in the test suite. Talking point: "what stops fake claims?" answered live in two minutes, as facts.
+
+## Engineering: CI, scale, failures, lighter pages
+- **E1 The API stops answering, the pages say so** (website, 1 min; rehearse it first, and never stop the API
+  process itself on stage): open `/market` signed out, DevTools › ⋮ › More tools › Network request blocking,
+  add `*/api/v1/*` and tick it, reload (the page itself still loads, its API calls fail). No crash, no
+  endless skeleton and no false "Rien pour ces filtres.": "Une erreur est survenue · Connexion impossible. Vérifiez votre
+  réseau et réessayez." with **Réessayer**. Untick the pattern, click Réessayer: the products come back.
+  Signed in as `chic_owner` on `/dashboard/today` the same happens for the whole tab ("Ma boutique" shows the
+  outage instead of its tab, Réessayer reloads); on `/orders` it replaces the list. The nightly check
+  (`e2e/crawl-failures.spec.ts`) does this on every page in four ways: 503, no network, a 4 s delay, 429.
+- **E2 Light pages** (DevTools › Network, "Disable cache", reload `/checkout`): the page is about 40 KB of HTML
+  (622 KB before) and every page loads 0.76 to 1.25 MB of JavaScript (2.4 to 2.9 MB before): a page now gets
+  only the words it uses, one line per page in `frontend/src/i18n/namespaces.ts`, and the last-resort error
+  page no longer bundles the three full catalogs (1.7 MB). `pnpm build && pnpm budget` fails a page that grows
+  past its budget; the phone app keeps only the 38 word groups it reads (1.27 MB instead of 2.1 MB).
+- **E3 Ready for 50 times the demo** (terminal or a slide): `uv run python -m app.demo.scale --factor 50` builds
+  60,000 orders, 20,000 claims, 50,000 posts, 50,000 comments and 30,000 hides in its own database in about
+  10 s; `QB_SCALE=trustlink_scale QB_RUNS=21 uv run pytest -m integration tests/db/test_query_budget.py`
+  prints each route's p95 and the sequential scans EXPLAIN finds. The numbers it found and fixed: post search
+  806 → 118 ms, a store owner's deadlines 374 → 24 ms (78 → 12 queries), "À vous" 96 → 34 ms (91 → 25 queries),
+  the store page 115 → 80 ms (p95 at 50x, before → after migration 0064 and the batched reads).
+- **E4 Every push is checked** (GitHub › Actions): `.github/workflows/ci.yml` runs ruff and the backend unit
+  tests, the integration tests against Postgres, Redis and SeaweedFS containers, `pnpm check` + build +
+  bundle budget for the website, `pnpm check` for the phone app, and the e2e suite at night.
+  `docker compose --profile full up -d --build` starts the whole stack (migrations, API, worker, website) from
+  production images; with `APP_ENV=prod` the API refuses to start with demo settings and says why.

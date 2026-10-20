@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import "@/app/globals.css";
 import { MotionProvider, NavigationPendingLine } from "@/components/motion";
 import { DEFAULT_THEME, ThemeProvider, ThemeScript } from "@/components/theme";
 import { Toaster } from "@/components/ui";
+import { pickNamespaces, WORDS } from "@/i18n/namespaces";
 import { localeDir, routing, type Locale } from "@/i18n/routing";
 import { AuthProvider } from "@/lib/auth";
 import { fontClassName, fontPreloads } from "@/styles/fonts";
@@ -83,7 +84,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
         ))}
       </head>
       <body className="flex min-h-svh flex-col bg-bg font-sans text-text">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider
+          messages={pickNamespaces(await getMessages({ locale }), WORDS.layout)}
+        >
           <ThemeProvider>
             <AuthProvider>
               <MotionProvider>

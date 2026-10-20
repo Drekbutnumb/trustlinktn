@@ -59,6 +59,7 @@ class Order(UUIDPk, Timestamps, Base):
             "buyer_received_at",
             postgresql_where=text("status = 'delivered' AND buyer_received_at IS NOT NULL"),
         ),
+        Index("ix_orders_seller_status", "seller_user_id", "status"),
     )
 
     reference: Mapped[str] = mapped_column(String(16), unique=True)

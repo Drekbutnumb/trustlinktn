@@ -25,8 +25,9 @@ import {
   Title,
   useToast,
 } from "@/components/ui";
-import { useMe, type Me } from "@/lib/api";
+import { useMe, useReference, type Me } from "@/lib/api";
 import { useTranslations } from "@/lib/i18n";
+import { LoadFailure } from "@/lib/load";
 import { disputeHref, ROUTES } from "@/lib/routes";
 import { takeSharedFiles } from "@/lib/share";
 import { useTheme } from "@/theme";
@@ -111,6 +112,7 @@ function Flow({
     ),
   );
   const form = useClaimForm({ verifiedStore: me.verified_store ?? false, params });
+  const reference = useReference();
   const toast = useToast();
   const [index, setIndex] = useState(0);
 
@@ -259,6 +261,12 @@ function Flow({
       testID="claim-flow"
     >
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        {reference.status === "error" && !reference.data ? (
+          <LoadFailure
+            error={reference.error}
+            onRetry={() => void reference.reload().catch(() => undefined)}
+          />
+        ) : null}
         <View
           style={{
             paddingHorizontal: 16,

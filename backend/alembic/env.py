@@ -19,7 +19,6 @@ target_metadata = Base.metadata
 database_url = config.attributes.get("database_url") or get_settings().database_url
 
 
-
 def run_migrations_offline() -> None:
     context.configure(
         url=database_url.render_as_string(hide_password=False),

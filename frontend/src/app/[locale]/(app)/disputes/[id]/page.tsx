@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageTransition } from "@/components/motion";
 import { DisputeScreen } from "@/features/dispute";
 import type { Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale; id: string }> };
 
@@ -18,8 +19,10 @@ export default async function Page({ params }: PageProps) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   return (
-    <PageTransition>
-      <DisputeScreen id={decodeURIComponent(id)} />
-    </PageTransition>
+    <Words of="(app)/disputes/[id]/page">
+      <PageTransition>
+        <DisputeScreen id={decodeURIComponent(id)} />
+      </PageTransition>
+    </Words>
   );
 }

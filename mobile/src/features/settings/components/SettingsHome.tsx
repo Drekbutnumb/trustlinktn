@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { Card, Divider, Icon, Input, Screen, Text } from "@/components/ui";
 import { useMe } from "@/lib/api";
 import { useAppLocale, useTranslations } from "@/lib/i18n";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { useTheme } from "@/theme";
 
 import { protectionOf, todoCount } from "../logic";
@@ -87,7 +88,11 @@ function HomeBody({ refreshing, onRefresh }: { refreshing: boolean; onRefresh: (
   return (
     <Screen onRefresh={onRefresh} refreshing={refreshing} testID="settings">
       <TopBar title={t("title")} sub={capitalized(t(isStore ? "kindStore" : "kindBuyer"))} />
-      <IdentityCard s={settings.data} isStore={isStore} />
+      {settings.error && !settings.data && isTransient(settings.error) ? (
+        <LoadFailure error={settings.error} onRetry={settings.reload} />
+      ) : (
+        <IdentityCard s={settings.data} isStore={isStore} />
+      )}
 
       <Input
         value={q}

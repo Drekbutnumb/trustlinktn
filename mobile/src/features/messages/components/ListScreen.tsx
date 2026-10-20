@@ -18,6 +18,7 @@ import {
 import { useGuideAnchor, type GuideAnchorProps } from "@/features/guide";
 import { useCounters, useMe } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { dashboardHref, ROUTES } from "@/lib/routes";
 import { useTheme } from "@/theme";
 
@@ -84,6 +85,7 @@ function Messages({ isStore }: { isStore: boolean }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState<ConversationPage | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   const fresh = useReveal(page !== null);
   const [tick, setTick] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -104,10 +106,14 @@ function Messages({ isStore }: { isStore: boolean }) {
   useEffect(() => {
     const c = new AbortController();
     listConversations({ filter, q: query }, c.signal).then(
-      (p) => setPage(p),
-      () => {
-        if (!c.signal.aborted)
-          setPage((p) => p ?? { items: [], next_cursor: null, counts: emptyCounts() });
+      (p) => {
+        setPage(p);
+        setFailure(null);
+      },
+      (error: unknown) => {
+        if (c.signal.aborted) return;
+        if (isTransient(error)) setFailure(error);
+        else setPage((p) => p ?? { items: [], next_cursor: null, counts: emptyCounts() });
       },
     );
     return () => c.abort();
@@ -261,7 +267,15 @@ function Messages({ isStore }: { isStore: boolean }) {
         }}
         ListHeaderComponent={<View style={{ paddingHorizontal: 16, paddingTop: 8 }}>{header}</View>}
         ListEmptyComponent={
-          page === null ? (
+          page === null && failure ? (
+            <LoadFailure
+              error={failure}
+              onRetry={() => {
+                setFailure(null);
+                setTick((n) => n + 1);
+              }}
+            />
+          ) : page === null ? (
             <View style={{ paddingHorizontal: 16 }}>
               <SkeletonRows />
             </View>

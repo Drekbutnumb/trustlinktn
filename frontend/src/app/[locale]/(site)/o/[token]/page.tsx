@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PageTransition } from "@/components/motion";
 import { OrderLinkScreen } from "@/features/public-links";
 import type { Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale; token: string }> };
 
@@ -18,10 +19,12 @@ export default async function Page({ params }: PageProps) {
   const { locale, token } = await params;
   setRequestLocale(locale);
   return (
-    <PageTransition>
-      <Suspense>
-        <OrderLinkScreen token={decodeURIComponent(token)} />
-      </Suspense>
-    </PageTransition>
+    <Words of="(site)/o/[token]/page">
+      <PageTransition>
+        <Suspense>
+          <OrderLinkScreen token={decodeURIComponent(token)} />
+        </Suspense>
+      </PageTransition>
+    </Words>
   );
 }

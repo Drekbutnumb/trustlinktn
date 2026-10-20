@@ -5,6 +5,7 @@ import { PageTransition } from "@/components/motion";
 import { HelpScreen } from "@/features/info";
 import { HelpSection } from "@/features/settings";
 import type { Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale }> };
 
@@ -18,8 +19,10 @@ export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   return (
-    <PageTransition>
-      <HelpScreen topics={<HelpSection />} />
-    </PageTransition>
+    <Words of="(app)/help/page">
+      <PageTransition>
+        <HelpScreen topics={<HelpSection />} />
+      </PageTransition>
+    </Words>
   );
 }

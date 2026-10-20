@@ -150,10 +150,11 @@ class StorePageService:
             [details.logo_media_id, details.cover_media_id]
         )
         products = await self.catalogue.count(store.id)
+        followers, posts = await self._followers_and_posts(store.id)
         counts = PageCountsOut(
-            followers=await self._followers(store.id),
+            followers=followers,
             products=products,
-            posts=await self._posts(store.id),
+            posts=posts,
             reviews=record.ratings.count,
             disputes=record.disputes.public,
         )
@@ -200,25 +201,20 @@ class StorePageService:
             [store.id, *[i for i in profile_ids if i != store.id]]
         )
 
-    async def _followers(self, profile_id: uuid.UUID) -> int:
-        return (
-            await self.s.scalar(
-                select(func.count())
-                .select_from(StoreFollow)
-                .where(StoreFollow.profile_id == profile_id)
-            )
-            or 0
+    async def _followers_and_posts(self, profile_id: uuid.UUID) -> tuple[int, int]:
+        followers = (
+            select(func.count())
+            .select_from(StoreFollow)
+            .where(StoreFollow.profile_id == profile_id)
+            .scalar_subquery()
         )
-
-    async def _posts(self, profile_id: uuid.UUID) -> int:
-        return (
-            await self.s.scalar(
-                select(func.count()).select_from(
-                    visible_posts().where(Post.store_profile_id == profile_id).subquery()
-                )
-            )
-            or 0
+        posts = (
+            select(func.count())
+            .select_from(visible_posts().where(Post.store_profile_id == profile_id).subquery())
+            .scalar_subquery()
         )
+        row = (await self.s.execute(select(followers, posts))).one()
+        return int(row[0] or 0), int(row[1] or 0)
 
     async def _type(self, code: str | None) -> CodeNameOut | None:
         row = await self.s.get(StoreType, code) if code else None

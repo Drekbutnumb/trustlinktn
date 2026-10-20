@@ -10,6 +10,7 @@ import { AppPage, useTicketWindow } from "@/features/shell";
 import { Link, useRouter, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { dashboardHref, ROUTES, scanReportHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ export function StoreScreen({ slug }: { slug: string }) {
   const t = useTranslations("store");
   const [page, setPage] = useState<StorePage | null>(null);
   const [missing, setMissing] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
   const [tick, setTick] = useState(0);
   const auth = useAuth();
   const ready = !auth.isRestoring;
@@ -43,7 +45,9 @@ export function StoreScreen({ slug }: { slug: string }) {
     if (!ready) return;
     const c = new AbortController();
     storePage(slug, c.signal).then(setPage, (e: unknown) => {
-      if (!c.signal.aborted && e instanceof ApiError) setMissing(true);
+      if (c.signal.aborted) return;
+      if (isTransient(e)) setFailure(e);
+      else if (e instanceof ApiError) setMissing(true);
     });
     return () => c.abort();
   }, [slug, tick, ready, signedIn]);
@@ -60,6 +64,18 @@ export function StoreScreen({ slug }: { slug: string }) {
             {t("checkInstead")} ›
           </Link>
         </div>
+      </AppPage>
+    );
+  if (failure && !page)
+    return (
+      <AppPage title={t("title")} narrow>
+        <LoadFailure
+          error={failure}
+          onRetry={() => {
+            setFailure(null);
+            setTick((n) => n + 1);
+          }}
+        />
       </AppPage>
     );
   if (!page) return <AppPage title={t("title")} titleHidden />;

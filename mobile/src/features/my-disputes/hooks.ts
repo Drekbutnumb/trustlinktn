@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { isTransient } from "@/lib/load";
 import {
   answerProposal,
   deleteDraft,
@@ -23,6 +24,7 @@ export type DetailState = ClaimDetail | "error";
 
 export function useMyDisputes(followedWanted: boolean) {
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
   const [counts, setCounts] = useState<ClaimCounts | null>(null);
   const [drafts, setDrafts] = useState<ClaimDraft[] | null>(null);
   const [followed, setFollowed] = useState<FollowedDispute[] | null>(null);
@@ -42,9 +44,14 @@ export function useMyDisputes(followedWanted: boolean) {
     controller.current = c;
     const s = c.signal;
     const main = Promise.all([getFiled(s), getAbout(s), getTodo(s).catch(() => [])]).then(
-      ([filed, about, todo]) => setRows(buildRows(filed, about, todo)),
-      () => {
-        if (!s.aborted) setRows((prev) => prev ?? []);
+      ([filed, about, todo]) => {
+        setRows(buildRows(filed, about, todo));
+        setFailure(null);
+      },
+      (error: unknown) => {
+        if (s.aborted) return;
+        if (isTransient(error)) setFailure(error);
+        else setRows((prev) => prev ?? []);
       },
     );
     const numbers = getCounts(s).then(setCounts, () => undefined);
@@ -160,8 +167,15 @@ export function useMyDisputes(followedWanted: boolean) {
 
   const moved = seenAll ? 0 : Math.max(0, (counts?.moved_since_visit ?? 0) - seenMoved);
 
+  const retry = useCallback(() => {
+    setFailure(null);
+    void loadAll();
+  }, [loadAll]);
+
   return {
     rows,
+    failure,
+    retry,
     counts,
     drafts,
     followed,

@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from typing import Any
 
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import Select, and_, literal, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -77,6 +77,7 @@ from app.services.public_disputes import PublicDisputes
 from app.services.settings import get_setting
 
 MAX_CARD_MEDIA = 4
+USER_BADGES = ("verified_seller", "confirmed_buyer", "official_carrier")
 
 
 SortOrder = Sequence[tuple[Any, bool]]
@@ -430,48 +431,30 @@ class Presenter:
         if not user_ids:
             return {}
         now = datetime.now(UTC)
-        sellers = set(
-            await self.s.scalars(
-                select(OwnershipPeriod.user_id).where(
+        found = await self.s.execute(
+            union_all(
+                select(literal("verified_seller"), OwnershipPeriod.user_id).where(
                     OwnershipPeriod.user_id.in_(user_ids),
                     OwnershipPeriod.ended_at.is_(None),
                     OwnershipPeriod.valid_until > now,
-                )
-            )
-        )
-        buyers = set(
-            await self.s.scalars(
-                select(Order.buyer_user_id).where(
+                ),
+                select(literal("confirmed_buyer"), Order.buyer_user_id).where(
                     Order.buyer_user_id.in_(user_ids),
                     or_(Order.buyer_received_at.is_not(None), Order.status == "delivered"),
-                )
-            )
-        ) | set(
-            await self.s.scalars(
-                select(StoreRating.rater_user_id).where(
+                ),
+                select(literal("confirmed_buyer"), StoreRating.rater_user_id).where(
                     StoreRating.rater_user_id.in_(user_ids), StoreRating.status == "published"
-                )
-            )
-        )
-        carriers = set(
-            await self.s.scalars(
-                select(CarrierRepresentative.user_id).where(
+                ),
+                select(literal("official_carrier"), CarrierRepresentative.user_id).where(
                     CarrierRepresentative.user_id.in_(user_ids),
                     CarrierRepresentative.revoked_at.is_(None),
-                )
+                ),
             )
         )
-        badges: dict[uuid.UUID, list[str]] = {}
-        for uid in user_ids:
-            b = []
-            if uid in sellers:
-                b.append("verified_seller")
-            if uid in buyers:
-                b.append("confirmed_buyer")
-            if uid in carriers:
-                b.append("official_carrier")
-            badges[uid] = b
-        return badges
+        has: dict[str, set[uuid.UUID]] = {}
+        for badge, uid in found:
+            has.setdefault(badge, set()).add(uid)
+        return {uid: [b for b in USER_BADGES if uid in has.get(b, set())] for uid in user_ids}
 
     async def authors(
         self, rows: Sequence[Post | Comment], extra_profile_ids: Iterable[uuid.UUID] = ()

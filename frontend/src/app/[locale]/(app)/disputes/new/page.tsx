@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PageTransition } from "@/components/motion";
 import { ClaimWindow } from "@/features/claim";
 import type { Locale } from "@/i18n/routing";
+import { Words } from "@/i18n/words";
 
 type PageProps = { params: Promise<{ locale: Locale }> };
 
@@ -18,10 +19,12 @@ export default async function Page({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   return (
-    <PageTransition>
-      <Suspense>
-        <ClaimWindow />
-      </Suspense>
-    </PageTransition>
+    <Words of="(app)/disputes/new/page">
+      <PageTransition>
+        <Suspense>
+          <ClaimWindow />
+        </Suspense>
+      </PageTransition>
+    </Words>
   );
 }

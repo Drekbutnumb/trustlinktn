@@ -11,6 +11,7 @@ import { AppPage } from "@/features/shell";
 import { Link, useRouter } from "@/i18n";
 import { useMe } from "@/lib/api/hooks";
 import { groupGovernorates } from "@/lib/governorates";
+import { isTransient, LoadFailure } from "@/lib/load";
 import { formatDinars } from "@/lib/money";
 import { ROUTES, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -99,6 +100,8 @@ export function MarketScreen() {
   const photoInput = useRef<HTMLInputElement>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
+  const [failure, setFailure] = useState<{ key: string; error: unknown } | null>(null);
+  const [round, setRound] = useState(0);
   const [recent, setRecent] = useState<Card[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [basketOpen, setBasketOpen] = useState(false);
@@ -196,10 +199,14 @@ export function MarketScreen() {
           governorate: query.governorate ?? null,
         });
       },
-      () => setLoadedKey(key),
+      (error: unknown) => {
+        if (c.signal.aborted) return;
+        if (isTransient(error)) setFailure({ key, error });
+        setLoadedKey(key);
+      },
     );
     return () => c.abort();
-  }, [query, asked, key]);
+  }, [query, asked, key, round]);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -822,7 +829,16 @@ export function MarketScreen() {
           </div>
         ) : null}
 
-        {loadedKey !== key ? null : cards.length === 0 ? (
+        {loadedKey !== key ? null : failure?.key === key && cards.length === 0 ? (
+          <LoadFailure
+            error={failure.error}
+            onRetry={() => {
+              setFailure(null);
+              setLoadedKey("");
+              setRound((n) => n + 1);
+            }}
+          />
+        ) : cards.length === 0 ? (
           <div
             className="rounded-lg border border-dashed border-line p-6 text-center"
             data-testid="market-empty"

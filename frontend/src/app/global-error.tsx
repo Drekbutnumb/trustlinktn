@@ -14,22 +14,20 @@ import { reportWebError } from "@/lib/report-error";
 import { ROUTES } from "@/lib/routes";
 import { fontClassName } from "@/styles/fonts";
 
-import ar from "../../messages/ar.json";
-import en from "../../messages/en.json";
-import fr from "../../messages/fr.json";
-
-const CATALOGS: Record<Locale, Record<string, unknown>> = { fr, ar, en };
+import words from "../../messages/global-error.json";
 
 function messagesFor(locale: Locale): AbstractIntlMessages {
-  const { _review: _notes, ...messages } = CATALOGS[locale];
-  return messages as AbstractIntlMessages;
+  return words[locale] as AbstractIntlMessages;
 }
 
 function GlobalErrorScreen({ error, retry }: { error: Error; retry: () => void }) {
   const t = useTranslations("errors.generic");
   const tActions = useTranslations("common.actions");
   return (
-    <main className="flex min-h-full flex-1 flex-col items-center justify-center px-4 py-16">
+    <main
+      data-error-boundary=""
+      className="flex min-h-full flex-1 flex-col items-center justify-center px-4 py-16"
+    >
       <ErrorFallback
         className="w-full max-w-md"
         size="lg"
