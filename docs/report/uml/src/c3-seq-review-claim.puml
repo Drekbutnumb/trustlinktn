@@ -14,7 +14,7 @@ M -> P : opens "À revoir"
 activate P
 P -> A : GET /moderation/claims
 activate A
-A -> DB : submitted claims,\noldest first, none the\nmoderator is party to
+A -> DB : submitted claims,\noldest first, none\nthe moderator is\nparty to
 A --> P : queue with triage flags
 deactivate A
 
@@ -29,7 +29,7 @@ else free
 end
 deactivate A
 
-M -> P : opens the originals (audited),\nticks the target box, "Approuver"
+M -> P : opens the originals\n(audited, reason:\nassigned case), ticks\nthe target box,\n"Approuver"
 P -> A : POST .../approve\n(target_confirmed)
 activate A
 alt target not confirmed
@@ -45,6 +45,6 @@ deactivate P
 W -> DB : takes the row
 activate W
 W -> DB : recomputes\nthe score
-W -> WA : neutral message to\nthe reported party
+W -> WA : neutral message\nto the reported\nparty
 deactivate W
 @enduml

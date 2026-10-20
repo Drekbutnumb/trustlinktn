@@ -740,8 +740,8 @@ svg .b{transform:none;transition:opacity .6s var(--ease)}
 .endbtns{display:flex;gap:18px;margin-top:54px}
 .endbtns .lb{width:440px}
 
-.qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:48px}
-.qt{display:flex;flex-direction:column;gap:14px;height:170px;padding:22px 24px;border:1px solid var(--hair2);border-radius:18px;background:var(--panel);text-align:left;cursor:pointer;transition:border-color .3s,transform .3s var(--ease),background-color .3s}
+.qgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:44px}
+.qt{display:flex;flex-direction:column;gap:12px;height:180px;padding:22px 24px;border:1px solid var(--hair2);border-radius:18px;background:var(--panel);text-align:left;cursor:pointer;transition:border-color .3s,transform .3s var(--ease),background-color .3s}
 .qt span{font-size:22px;color:var(--red-text);letter-spacing:.1em}
 .qt b{font:600 25px/1.2 var(--fd);letter-spacing:-.01em;color:var(--text)}
 .qt:hover,.qt:focus-visible{border-color:var(--red-line);background:var(--red-soft);transform:translateY(-3px);outline:none}
@@ -801,6 +801,57 @@ svg .b{transform:none;transition:opacity .6s var(--ease)}
 .umls{position:absolute;left:120px;right:120px;top:318px;bottom:96px;display:grid;grid-template-columns:1916fr 2050fr;gap:24px}
 .umls .umlcard{height:100%;min-height:0}
 .umls .umlcard img{width:100%;height:100%;min-height:0;object-fit:contain}
+
+.bench{display:grid;grid-template-columns:800px 1fr 1fr;gap:24px;align-items:start;margin-top:34px}
+.btab,.ftab,.otab{width:100%;border-collapse:collapse}
+.btab th,.btab td,.ftab th,.ftab td,.otab th,.otab td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--hair);font-size:22px;line-height:1.3;vertical-align:baseline}
+.btab tr>:first-child,.ftab tr>:first-child,.otab tr>:first-child{padding-left:0}
+.btab tr>:last-child,.ftab tr>:last-child,.otab tr>:last-child{padding-right:0}
+.btab thead th,.ftab thead th,.otab thead th{font-size:22px;font-weight:500;letter-spacing:0;color:var(--faint);padding-top:0}
+.btab tbody th{font-weight:500;letter-spacing:0;color:var(--text)}
+.btab td{color:var(--muted)}
+.btab .n,.ftab .n,.otab .n{text-align:right;white-space:nowrap}
+.btab td.n,.ftab td.n,.otab td.n{font-family:var(--fm);font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.btab tr.low td:nth-child(3){color:var(--red-text)}
+.bnote{margin-top:16px;font-size:22px;line-height:1.4;color:var(--muted)}
+.bft,.bfac{padding:22px 24px}
+.bft .big2{font-size:76px;margin-top:10px}
+.bbar{display:flex;gap:2px;height:22px;margin-top:18px;border-radius:6px;overflow:hidden}
+.bbar i{flex:var(--f)}
+.bbar .e{background:var(--red)}
+.bbar .g{background:var(--text)}
+.blegend{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-size:22px;color:var(--soft)}
+.blegend li{display:flex;align-items:center;gap:8px}
+.blegend li::before{content:"";width:12px;height:12px;border-radius:2px;background:var(--text)}
+.blegend li.e::before{background:var(--red)}
+.bline{margin-top:12px;font-size:22px;line-height:1.4;color:var(--muted)}
+.ftab{margin-top:12px}
+.ftab tbody th{font-weight:500;color:var(--faint)}
+.ftab tr:first-child td.n{color:var(--soft)}
+.ftab tr td.n.cur{color:var(--red-text)}
+.s-bench .qfoot{margin-top:34px}
+
+.imp{display:grid;grid-template-columns:1fr 560px;gap:48px;align-items:start}
+.imp .qlist li{grid-template-columns:230px 1fr;padding:16px 0;font-size:23px}
+.imp-side{display:grid;gap:14px;margin-top:40px}
+.imp-side .panel{padding:18px 24px}
+.imp-side .lab{display:flex;align-items:center;color:var(--soft)}
+.imp-side p:not(.lab){margin-top:8px;font-size:22px;line-height:1.4;color:var(--muted)}
+.s-impact .qfoot{margin-top:36px}
+
+.ops3{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:44px;align-items:start}
+.ops3 .panel{padding:24px 28px}
+.ops3 .lab{display:flex;align-items:center;color:var(--soft);padding-bottom:14px;border-bottom:1px solid var(--hair2)}
+.otxt{margin-top:14px;font-size:22px;line-height:1.4;color:var(--muted)}
+.otxt b{color:var(--text);font-weight:600}
+.otab{margin-top:14px}
+.otab tbody th{font-weight:500;color:var(--soft)}
+.otab td.n:last-child{color:var(--red-text)}
+.ops3 .dod{margin-top:16px}
+.ops3 .dod li{align-items:baseline;line-height:1.35}
+.oband{margin-top:14px;padding:10px 14px;border:1px solid var(--red-line);border-radius:10px;background:var(--red-soft);font-size:22px;font-weight:500;color:var(--red-text)}
+.s-ops .qfoot{margin-top:40px}
+.s-ops .qfoot .mono{font-size:22px;letter-spacing:0;color:var(--muted)}
 
 .blackout{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:50}
 .blackout.on{opacity:1;pointer-events:auto}

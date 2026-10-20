@@ -41,6 +41,7 @@ class Claim {
   visibility : String
   case_number : String
   fast_tracked_at : DateTime
+  filed_ip_hash : bytes
 }
 
 class TrustScore {
@@ -64,6 +65,12 @@ class Lookup {
   watermark_code : String
 }
 
+class LookalikeCheck {
+  page_hmac : bytes
+  source : String
+  created_at : DateTime
+}
+
 Profile "0..1" -- "1" Identifier
 IdentifierEdge "0..*" -- "2" Identifier : links
 User "0..1" -- "1" Identifier : phone
@@ -76,4 +83,5 @@ IdentifierLink "0..*" -- "1" Cluster
 Claim "0..*" -- "1" Cluster : target cluster
 Lookup "0..*" -- "0..1" Cluster : result
 TrustScore "0..3" -- "1" Cluster
+LookalikeCheck "0..*" -- "1" Profile : verified page
 @enduml

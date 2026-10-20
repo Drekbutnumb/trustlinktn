@@ -175,6 +175,9 @@ def main():
     results.append(
         compose_phones("c5-app-trio", ["c5-app-market", "c5-app-proofs", "c5-app-ar-orders"])
     )
+    results.append(
+        compose_phones("c5-app-offline", ["c5-app-offline-order", "c5-app-offline-failure"])
+    )
     print(json.dumps(results, indent=1))
 
 

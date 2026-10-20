@@ -1,0 +1,39 @@
+@startuml
+!include ../style.iuml
+mainframe sd Staff sign-in with a password and an SMS code
+autonumber
+
+actor "Moderator" as M
+boundary "Sign-in page" as P
+control "Auth API\n(LoginService)" as A
+database "Redis" as R
+database "PostgreSQL" as DB
+participant "SMS gateway" as SMS
+
+M -> P : number or e-mail, password
+activate P
+P -> A : POST /auth/login
+activate A
+A -> DB : account, argon2id check,\nstaff role
+A -> DB : INSERT otp_challenge\n(staff_login, 5 min)
+A -> SMS : send the 6-digit code
+A -> R : SET staff token (5 min)
+A --> P : 401 staff_code_required\n(staff token)
+deactivate A
+P --> M : "Un code en plus"
+
+M -> P : types the code
+P -> A : POST /auth/staff/verify
+activate A
+A -> R : GET staff token
+A -> DB : newest challenge (row lock)
+alt wrong code
+  A --> P : 401 otp_invalid (attempts left)
+else code accepted
+  A -> DB : session (12 h, never extended),\naudit auth.staff_sign_in
+  A --> P : 200 (tokens)
+end
+deactivate A
+P --> M : moderation pages
+deactivate P
+@enduml

@@ -19,6 +19,7 @@ rectangle "TrustLinkTN -- Sprint 6: Communities, Proofs and Onboarding" {
   usecase "React, follow and\nreport content" as UC5
   usecase "Keep a proof\nof purchase" as UC6
   usecase "Follow the guide\nPremiers pas" as UC8
+  usecase "Read my own lists\noffline (application)" as UC12
   usecase "Check the text\n(numbers, label words)" as UC3
   usecase "Film an unboxing\nor packing video" as UC7
   usecase "Decide on reported\ncontent" as UC9
@@ -31,6 +32,7 @@ Member --> UC2
 Member --> UC5
 Member --> UC6
 Member --> UC8
+Member --> UC12
 
 UC2 ..> UC3 : <<include>>
 UC6 <.. UC7 : <<extend>>

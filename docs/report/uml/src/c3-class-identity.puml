@@ -19,6 +19,7 @@ class User {
   email_encrypted : Bytes
   password_hash : String
   account_type : buyer | store
+  phone_since : DateTime [0..1]
   status : active | suspended | deleted
 }
 

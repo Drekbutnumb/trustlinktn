@@ -37,8 +37,10 @@ activate W
 W -> SP : GET as a visitor
 SP --> W : page text
 W -> DB : snapshot
-alt code found
+alt code in the bio\nor description
   W -> DB : period (90 days),\nphone linked
+else code elsewhere\non the page
+  W -> DB : pending_review\n(a moderator)
 else not found or blocked
   W -> DB : pending,\ncheck result
 end
@@ -48,7 +50,7 @@ loop until the status changes
   P -> A : GET .../{id}
   A --> P : status
 end
-P --> O : "Votre boutique est vérifiée."
+P --> O : "Votre boutique\nest vérifiée."
 deactivate P
 
 opt code not found or page blocked

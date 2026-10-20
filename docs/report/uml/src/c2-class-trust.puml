@@ -22,6 +22,7 @@ class User {
   password_hash : string
   role_code : string
   account_type : string
+  phone_since : datetime
 }
 class Profile {
   platform_code : string
@@ -36,6 +37,7 @@ class Claim {
   status : string
   visibility : string
   outcome_code : string
+  filed_ip_hash : bytes
 }
 class Identifier {
   type_code : string

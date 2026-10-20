@@ -26,6 +26,7 @@ class AiPrediction {
 
 class AiFeedback {
   signal : String
+  target_type : String
   target_id : UUID
   detail : JSON
 }
@@ -61,6 +62,7 @@ class Claim {
 
 class Evidence {
   ocr_text : String
+  extracted_fields : JSON
   strength_level : int
 }
 

@@ -28,6 +28,7 @@ class Claim {
   classified_by : user | ai | moderator [0..1]
   response_deadline : DateTime [0..1]
   case_number : String [0..1]
+  order_id : UUID [0..1]
 }
 
 class ClaimEntry {

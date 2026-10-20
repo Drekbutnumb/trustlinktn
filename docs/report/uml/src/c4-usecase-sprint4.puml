@@ -20,6 +20,7 @@ rectangle "TrustLinkTN - Sprint 4" {
   usecase "Fast-track to\nRevue finale" as UC3
   usecase "Do the final review" as UC6
   usecase "Read the checks\nand the brief" as UC7
+  usecase "Judge a finding\n(Juste / Faux)" as UC8
   usecase "Teach an\ninternal model" as UC9
   usecase "Follow the\nwatcher's alerts" as UC11
   usecase "Retrain or activate\na version" as UC12
@@ -35,6 +36,7 @@ MOD -- UC9
 MOD -- UC11
 ADM -- UC12
 UC6 ..> UC7 : <<include>>
+UC7 <.. UC8 : <<extend>>
 
 UC5 -- EXT
 UC4 -- EXT

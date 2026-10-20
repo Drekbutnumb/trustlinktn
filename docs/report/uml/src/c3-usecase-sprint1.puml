@@ -36,9 +36,11 @@ Owner --> UC8
 Owner --> UC6
 Owner --> UC9
 Moderator --> UC12
+Moderator --> UC3
 
 UC1 ..> UC2 : <<include>>
 UC1 <.. UC5 : <<extend>>
+UC3 <.. UC2 : <<extend>>
 UC8 ..> UC5 : <<include>>
 UC6 <.. UC7 : <<extend>>
 

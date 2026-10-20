@@ -33,7 +33,8 @@ APP --> API : JSON, token
 API --> S3 : files
 API --> PG : data + outbox row\n(one transaction)
 WRK --> PG : pending rows
-WRK --> RD : job queue
+WRK --> RD : job queue,\nheartbeat
+API --> RD : rate limits,\nmetrics
 API ..> EXT : codes, assistant
 WRK ..> EXT : notifications,\nAI analysis, Chromium
 @enduml

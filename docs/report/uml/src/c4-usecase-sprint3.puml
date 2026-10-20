@@ -17,10 +17,12 @@ rectangle "TrustLinkTN - Sprint 3" {
   usecase "Read a store's\nfacts record" as UC3
   usecase "Check a delivery\ncompany" as UC4
   usecase "Check a number\non a trust card" as UC5
+  usecase "Read the\ntransparency numbers" as UC12
   usecase "Check a phone\nnumber" as UC6
   usecase "Check a buyer\nbefore shipping" as UC7
   usecase "Publish a\ntrust card" as UC8
   usecase "Confirm the\nhighest tier" as UC10
+  usecase "Try a what-if\non a score" as UC13
   usecase "Trace a leaked\nbuyer report" as UC11
   usecase "Sign in\n(Sprint 1)" as UC9
 }
@@ -30,6 +32,7 @@ V -- UC2
 V -- UC3
 V -- UC4
 V -- UC5
+V -- UC12
 B -- UC6
 S -- UC7
 S -- UC8
@@ -39,7 +42,9 @@ UC7 ..> UC9 : <<include>>
 UC8 ..> UC9 : <<include>>
 
 UC1 -[hidden]- UC10
-UC2 -[hidden]- UC11
+UC2 -[hidden]- UC13
+UC3 -[hidden]- UC11
 UC10 -- M
+UC13 -- M
 UC11 -- M
 @enduml

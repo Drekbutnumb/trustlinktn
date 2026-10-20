@@ -16,16 +16,16 @@ Member -> UI : type the text
 activate UI
 UI -> API : POST /content-check
 activate API
-API --> UI : spans found by check_text()
+API --> UI : spans found\nby check_text()
 deactivate API
-UI --> Member : highlights while typing
+UI --> Member : highlights\nwhile typing
 deactivate UI
 
 Member -> UI : publish
 activate UI
 UI -> API : POST /posts
 activate API
-API -> Filters : ensure_allowed(title, body)
+API -> Filters : ensure_allowed\n(title, body)
 activate Filters
 alt a phone number or a label word
   Filters --> API : blocked (spans)
@@ -43,7 +43,7 @@ deactivate UI
 
 DB -> Worker : outbox job\n(through Redis)
 activate Worker
-opt AI check: accusation or insult
+opt AI finds an accusation or insult
   Worker -> DB : report (source ai);\npost stays visible
 end
 deactivate Worker

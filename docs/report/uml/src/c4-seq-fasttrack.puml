@@ -15,27 +15,28 @@ DB -> W : claim.submitted
 activate W
 W -> EP : each image
 activate EP
-EP -> EP : metadata, pHash,\nfaces, RapidOCR
+EP -> EP : metadata, pHash, faces,\nRapidOCR, picture signs
 opt a key is set
   EP -> AI : evidence_read
   AI --> EP : text, numbers, dates
 end
-EP -> DB : merged reading
+EP -> DB : merged reading, signs
 deactivate EP
 W -> CK : run_checks()
 activate CK
+CK -> CK : tripwire on the texts\nand the readings
 opt no type
-  CK -> CK : claim_type (medium)
+  CK -> CK : claim_type (medium);\nrules only if steered
 end
-CK -> DB : nine checks, confidence
+CK -> DB : twelve checks, confidence
 CK --> W : decision (high risk)
 deactivate CK
-alt fast-track conditions met
+alt confidence >= 0.9, required checks passed,\nno blocking check failed, no image pending
   W -> MS : fast_track()
   activate MS
   MS -> DB : Revue finale, case no.
   deactivate MS
-else only the required checks passed
+else required checks passed
   W -> MS : publish_unverified()
   activate MS
   MS -> DB : Non v<U+00E9>rifi<U+00E9>

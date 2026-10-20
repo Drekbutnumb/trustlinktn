@@ -147,7 +147,7 @@ review sites are Trustpilot and ScamAdviser, ``Partial'' means that the criterio
     \headrow \hcell{Criterion} & \hcell{Facebook warning groups} & \hcell{Platform reporting tools}
       & \hcell{Review sites} & \hcell{Sellers' shared lists} & \hcell{\TL} \\ \hline
     Evidence for every report & No & No & No & No & Yes \\ \hline
-    Reviewed by a person first & Partial & Partial & Partial & No & Yes \\ \hline
+    Counted only after a person's review & Partial & Partial & Partial & No & Yes \\ \hline
     Right of reply with evidence & Partial & No & Partial & No & Yes \\ \hline
     Facts shown, never labels & No & n/a & No & No & Yes \\ \hline
     Private people never exposed & No & Yes & Yes & No & Yes \\ \hline
@@ -219,15 +219,17 @@ The solution follows a small set of rules, applied in the data model, the servic
     brief that cites the evidence. It may move a claim to \ui{Revue finale} with a weight of zero, but it never
     blocks, hides, dismisses or judges a claim, and never sets an outcome or a sanction.
   \item \textbf{Two-sided:} buyers report sellers, buyers and stores report delivery companies, and only verified
-    stores report buyers. A store checking a buyer enters the full number and receives a watermarked and logged
-    report of reviewed claims, without the reporters' identity or their evidence.
+    stores report buyers: a store verified for at least seven days, or one that recorded an order with that buyer
+    (a setting). A store checking a buyer enters the full number and receives a watermarked and logged report of
+    reviewed claims, without the reporters' identity or their evidence.
   \item \textbf{Protected data:} phone numbers are normalized to the E.164 format and stored as an HMAC together
     with an encrypted value, never as plain text or a plain hash. A user's phone is shown to no other user, except
     to the store of an order, with the buyer's consent, each display being logged and shown to the buyer. Original
     evidence files are seen only by the reporter, by the reported party once a moderator has approved the claim,
     and by the staff.
   \item \textbf{An internal score:} a weighted, corroboration-based trust score is computed for each linked
-    identity. No API returns the number, and the public sees only tiers that describe the state of the evidence. A
+    identity, and reporters linked by an identity group, a device, a file, a near-identical photo or a shared
+    network address count as one. No API returns the number, and the public sees only tiers that describe the state of the evidence. A
     store's facts record is built from its orders, disputes and answers, never from the score, and the store can
     neither edit nor hide it.
 \end{facts}
@@ -240,21 +242,23 @@ The platform has six modules, each built in one sprint and presented in the foll
 \begin{facts}
   \item \textbf{Accounts, identity and store verification:} sign-up with a Tunisian number confirmed by an SMS
     code, and an identity graph that links phone numbers, store pages and payment handles, including the sender
-    printed on a parcel label. A store proves that it owns its page with a one-time code placed on that page and
-    read by browser automation (tag \ui{Vérifiée}), or, when it was born on TrustLinkTN, by its confirmed number
+    printed on a parcel label. A store proves that it owns its page with a one-time code placed in the page's bio
+    and read by browser automation (tag \ui{Vérifiée}), or, when it was born on TrustLinkTN, by its confirmed number
     and e-mail (tag \ui{Vérifiée sur TrustLinkTN}).
   \item \textbf{Claims, evidence and moderation:} the claim window \ui{Déposer une réclamation}, a background
     pipeline that fingerprints and reads the files, the moderators' queues, appeals, sanctions and the credibility
     of reporters.
   \item \textbf{Public disputes, verification and trust levels:} the page \ui{Vérifier}, where anyone checks a store and a
-    signed-in user checks a number, the public threads, the trust tiers and the reports on delivery companies.
+    signed-in user checks a number, the public threads, the trust tiers, the reports on delivery companies, and
+    a public page \ui{Transparence} that gives the platform's impact and fairness numbers as counts only.
   \item \textbf{AI assistance and moderation support:} external providers tried in a configured order (Gemini, then Groq, then
-    OpenRouter), internal models that work without any key, the automatic evidence checks, the fast-track, the
-    reading of Derja and Arabizi, and an assistant.
+    OpenRouter), internal models that work without any key, twelve automatic evidence checks measured on a
+    benchmark of 72 drawn claims, the fast-track, the reading of Derja and Arabizi, and an assistant.
   \item \textbf{\ui{Marché}, orders and messages:} a market where verified stores sell products paid at delivery
     only, the store's dashboard \ui{Ma boutique}, and conversations around a product or an order.
   \item \textbf{Communities, phone application and onboarding:} discussion communities that refuse phone numbers and label
-    words, the phone application for Android and the guide for new users.
+    words, the phone application for Android, which keeps an offline copy of the user's own orders, checks and
+    disputes, and the guide for new users.
 \end{facts}
 
 Figure~\ref{fig:c1-landing} shows the landing page of the website. Its title states the two uses of the platform,
@@ -271,8 +275,10 @@ scan box.
 \end{figure}
 
 The project is not deployed. TrustLinkTN runs on a local machine with demo data about invented stores and people,
-and it is evaluated through a live demonstration. Hosting and scaling are therefore out of scope, but the core
-logic (evidence checks, identity resolution, scoring and access rules) is real and covered by automated tests.
+and it is evaluated through a live demonstration. Hosting is therefore out of scope, but the core logic (evidence
+checks, identity resolution, scoring and access rules) is real and covered by automated tests. A later deployment
+was still prepared: a production start with Docker and a test at fifty times the demo data, presented in
+Chapter~2.
 
 \section{Work Methodology}
 \label{sec:c1-methodology}
@@ -338,7 +344,9 @@ Scrum was chosen for three reasons. The product had to be shown regularly to the
 sprint ends with an increment that can be demonstrated. The backlog changed during the project, and Scrum orders it
 again before each sprint. Last, a product with strict rules on privacy and fairness needs a shared Definition of
 Done, which Scrum makes the commitment of the Increment. Two XP practices were kept inside the sprints: each service
-received its tests in the same change, and the full test suites ran each time the work of a sprint was joined.
+received its tests in the same change, and the full test suites ran each time the work of a sprint was joined. At
+the end of the project, a continuous integration workflow was added, set to run the linter and the test suites on
+every push.
 Figure~\ref{fig:c1-scrum-process} shows the cycle followed in each of the six sprints, one per module of
 Section~\ref{sec:c1-modules}; Chapter~2 details their planning.
 
@@ -354,7 +362,7 @@ The artifacts and events took the following form in the project.
 \begin{facts}
   \item \textbf{Product Backlog:} first the ordered build list of the project context. After the drawings, a build
     map that lists every part of every screen with the endpoint it needs, and every missing backend piece with an
-    identifier, a size and its dependencies (108 pieces in its first version).
+    identifier, a size and its dependencies (117 pieces in its first version).
   \item \textbf{Sprint Planning:} the open product questions were settled first, then a contract was written (the
     migration, the models and every endpoint with its inputs, outputs and error codes), against which the backend
     and the frontend were built.

@@ -23,9 +23,13 @@ I -> DB : active link
 I --> L : cluster
 deactivate I
 L -> DB : public claims, tier, facts
+opt the page is not verified
+  L -> DB : verified pages with\nlook-alike names
+  L -> DB : INSERT lookalike_checks
+end
 L -> DB : INSERT lookups
 L --> P : the report
 deactivate L
-P --> V : facts, tier, timeline
+P --> V : facts, tier, timeline,\nlook-alike band
 deactivate P
 @enduml

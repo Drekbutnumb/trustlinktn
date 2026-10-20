@@ -25,6 +25,8 @@ rectangle "TrustLinkTN -- Sprint 2" {
   usecase "Mask evidence for\nthe public copy" as UC11
   usecase "Record an outcome" as UC12
   usecase "Decide an appeal" as UC13
+  usecase "Open another case's\noriginals with a reason" as UC14
+  usecase "Read an identity\ngroup as a graph" as UC15
   usecase "Upload evidence" as UC2
 }
 
@@ -39,6 +41,8 @@ Moderator --> UC8
 Moderator --> UC11
 Moderator --> UC12
 Moderator --> UC13
+Moderator --> UC14
+Moderator --> UC15
 
 UC4 -right-|> UC1
 UC1 ..> UC2 : <<include>>
