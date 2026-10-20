@@ -1082,7 +1082,7 @@
       case "End": show(lastMain, maxes[lastMain], "enter"); break;
       case "g": case "G": case "Escape": openOverview(); break;
       case "f": case "F": fullscreen(); break;
-      case "m": case "M": setManual(!manual); break;
+      case "m": case "M": case "s": case "S": setManual(!manual); break;
       case "t": case "T": toggleTheme(); break;
       case "b": case "B": case ".": setBlack(!black); break;
       case "p": case "P": openPresenter(); break;
@@ -1146,6 +1146,8 @@
     count: () => slides.length,
     go: (i) => show(i, maxes[i], "instant"),
     settled: () => new Promise((resolve) => setTimeout(resolve, 900)),
+    themes: () => ["dark", "light"],
+    setTheme: (name) => setTheme(name, true),
   };
 
   if (MODE === "deck") {

@@ -1,0 +1,8 @@
+{
+  "folder": "editorial",
+  "title": "Editorial deck",
+  "kind": "Editorial and data, in English: Swiss grid, one very large number or one exact SVG figure per slide, drawn from the real numbers",
+  "language": "English",
+  "description": "Paper and Ink themes, Space Grotesk heads and JetBrains Mono captions; every figure is an SVG built in charts.js from the report's tables, with its unit and a source line, and the big numbers count up. 28 timed slides (about 21 minutes), a live-demo hand-over, a closing slide and 15 prepared answers.",
+  "slides": 44
+}
