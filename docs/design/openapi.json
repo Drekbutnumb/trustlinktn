@@ -34859,6 +34859,197 @@
     }
    }
   },
+  "/api/v1/ai/findings/{claim_id}": {
+   "get": {
+    "tags": [
+     "ai"
+    ],
+    "summary": "Moderators' verdicts on a claim's AI findings",
+    "description": "Staff (moderator, admin), not a party to the claim: the latest Juste / Faux verdict\non each AI finding of the case (check lines and brief items), with whether it is yours.\nTaken-back verdicts are left out.\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
+    "operationId": "listFindingVerdicts",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "claim_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Claim Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/FindingVerdictOut"
+         },
+         "title": "Response Listfindingverdicts"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "ai"
+    ],
+    "summary": "Say whether an AI finding is right",
+    "description": "Staff (moderator, admin), not a party to the claim: Juste (right) or Faux (wrong) on\none AI finding the case shows now, or cleared to take it back. Stored as AI feedback\n(history kept, the latest verdict counts) for the precision per finding kind and, on the\nclaim-type line, as a training label; it never changes the claim, its state or outcome.\nAudited.\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `404\nfinding_not_found` (not on the case any more: open it again), `422 invalid_input`.",
+    "operationId": "setFindingVerdict",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "claim_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Claim Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FindingVerdictIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FindingVerdictOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ai/admin/findings": {
+   "get": {
+    "tags": [
+     "ai"
+    ],
+    "summary": "Precision of the AI findings, from moderators' verdicts",
+    "description": "Staff (moderator, admin): for each kind of AI finding, how many verdicts said Juste\nand Faux in the last `days` days and the share judged right (precision). The latest\nverdict per finding counts.\nErrors: `403 forbidden`, `422 invalid_input`.",
+    "operationId": "getFindingPrecision",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 90,
+       "title": "Days"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FindingPrecisionOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/dev/personas": {
    "get": {
     "tags": [
@@ -50385,6 +50576,314 @@
      "phone"
     ],
     "title": "FindUserIn"
+   },
+   "FindingKindPrecisionOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "check",
+       "brief"
+      ],
+      "title": "Source"
+     },
+     "section": {
+      "type": "string",
+      "title": "Section"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "state": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "passed",
+         "not_passed",
+         "not_run"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State",
+      "description": "a check: what it said when judged; a brief item: null"
+     },
+     "right": {
+      "type": "integer",
+      "title": "Right"
+     },
+     "wrong": {
+      "type": "integer",
+      "title": "Wrong"
+     },
+     "precision": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Precision",
+      "description": "right / (right + wrong)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "source",
+     "section",
+     "code",
+     "state",
+     "right",
+     "wrong",
+     "precision"
+    ],
+    "title": "FindingKindPrecisionOut",
+    "description": "Moderators' verdicts on one kind of finding (a check in one state, or a brief item)."
+   },
+   "FindingPrecisionOut": {
+    "properties": {
+     "days": {
+      "type": "integer",
+      "title": "Days"
+     },
+     "claims": {
+      "type": "integer",
+      "title": "Claims"
+     },
+     "right": {
+      "type": "integer",
+      "title": "Right"
+     },
+     "wrong": {
+      "type": "integer",
+      "title": "Wrong"
+     },
+     "precision": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Precision"
+     },
+     "kinds": {
+      "items": {
+       "$ref": "#/components/schemas/FindingKindPrecisionOut"
+      },
+      "type": "array",
+      "title": "Kinds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "days",
+     "claims",
+     "right",
+     "wrong",
+     "precision",
+     "kinds"
+    ],
+    "title": "FindingPrecisionOut",
+    "description": "How often moderators judged the AI findings right, per kind (latest verdict counts)."
+   },
+   "FindingRefIn": {
+    "properties": {
+     "section": {
+      "type": "string",
+      "enum": [
+       "checks",
+       "differences",
+       "missing",
+       "questions",
+       "file.shows",
+       "file.does_not_show",
+       "file.notes"
+      ],
+      "title": "Section",
+      "description": "checks (a check line) | differences | missing | questions | file.shows | file.does_not_show | file.notes (a brief item)"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code",
+      "description": "the check code, or the brief item's code"
+     },
+     "cites": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 40,
+      "title": "Cites",
+      "description": "the item's cites (a file item: evidence:<id> of its file; a check: none)"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text",
+      "description": "only for a brief item without a code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "section"
+    ],
+    "title": "FindingRefIn",
+    "description": "Which AI finding of the case: a check line or a brief item, as the case shows it."
+   },
+   "FindingRefOut": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "check",
+       "brief"
+      ],
+      "title": "Source"
+     },
+     "section": {
+      "type": "string",
+      "title": "Section"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "cites": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Cites"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "section",
+     "code",
+     "cites",
+     "text"
+    ],
+    "title": "FindingRefOut",
+    "description": "The finding a verdict is about (cites sorted, text only when it has no code)."
+   },
+   "FindingVerdictIn": {
+    "properties": {
+     "finding": {
+      "$ref": "#/components/schemas/FindingRefIn"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "right",
+       "wrong",
+       "cleared"
+      ],
+      "title": "Verdict",
+      "description": "right (Juste) | wrong (Faux) | cleared (take my verdict back)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "finding",
+     "verdict"
+    ],
+    "title": "FindingVerdictIn",
+    "description": "A moderator's verdict on one AI finding. Never changes the claim or its outcome."
+   },
+   "FindingVerdictOut": {
+    "properties": {
+     "finding": {
+      "$ref": "#/components/schemas/FindingRefOut"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind",
+      "description": "the check code, or <section>:<item code>"
+     },
+     "verdict": {
+      "type": "string",
+      "enum": [
+       "right",
+       "wrong",
+       "cleared"
+      ],
+      "title": "Verdict"
+     },
+     "by_me": {
+      "type": "boolean",
+      "title": "By Me"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "finding",
+     "kind",
+     "verdict",
+     "by_me",
+     "at"
+    ],
+    "title": "FindingVerdictOut",
+    "description": "The latest verdict on a finding of this claim."
    },
    "FollowedDisputeOut": {
     "properties": {

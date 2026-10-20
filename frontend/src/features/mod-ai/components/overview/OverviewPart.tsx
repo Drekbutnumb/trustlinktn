@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { Chip, Skeleton } from "@/components/ui";
+import { FindingPrecision } from "@/features/mod-findings";
 import { Link, useFormatter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 
@@ -131,6 +132,7 @@ export function OverviewPart({
             <Skeleton className="h-40 w-full rounded-xl" />
           )}
           {overview ? <FastTrackCard stats={overview.fast_track} /> : null}
+          <FindingPrecision />
         </div>
         <aside className="flex flex-col gap-5" data-testid="ai-overview-side">
           {overview ? (

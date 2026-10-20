@@ -820,6 +820,7 @@ export const FEEDBACK_SIGNALS = [
   "not_interested",
   "not_interested_undo",
   "instruction_text",
+  "finding_verdict",
 ] as const;
 
 export const TRIPWIRE_PLACES = ["claim", "entry", "evidence", "post", "comment"] as const;

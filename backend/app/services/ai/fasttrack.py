@@ -272,6 +272,10 @@ async def decide(session: AsyncSession, claim: Claim, result: ChecksResult) -> D
         check = result.get(code)
         if check is None or check.passed is not True:
             reasons.append(_required_check(code, check))
+    for code in await get_setting(session, "ai_fast_track_blocking_checks"):
+        check = result.get(code)
+        if check is not None and check.passed is False:
+            reasons.append(_required_check(code, check))
     if result.evidence_pending:
         reasons.append(_images_processing(result.evidence_pending))
     return Decision(not reasons, reasons)

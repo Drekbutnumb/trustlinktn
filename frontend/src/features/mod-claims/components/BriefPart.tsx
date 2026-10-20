@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Chip, Icon, type IconName } from "@/components/ui";
+import { briefFinding, fileFinding, FindingVerdict } from "@/features/mod-findings";
 import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,10 @@ interface Ctx {
   line: (item: BriefLine) => string;
   files: string[];
   entries: string[];
+  claimId: string;
 }
+
+type Finding = ReturnType<typeof briefFinding>;
 
 const SUMMARY_FACTS = ["incident", "amount", "platform"] as const;
 
@@ -115,6 +119,7 @@ export function BriefPart({ c }: { c: ClaimCase }) {
     line,
     files,
     entries: splitEntries(c).thread.map((e) => e.id),
+    claimId: c.claim.id,
   };
 
   const sp = (b.summary_params ?? {}) as Record<string, unknown>;
@@ -230,6 +235,7 @@ export function BriefPart({ c }: { c: ClaimCase }) {
             tone="text-warn-text"
             ctx={ctx}
             testId="mod-claim-brief-differences"
+            section="differences"
           />
           <ListBlock
             title={t("head.missing")}
@@ -239,6 +245,7 @@ export function BriefPart({ c }: { c: ClaimCase }) {
             tone="text-muted"
             ctx={ctx}
             testId="mod-claim-brief-missing"
+            section="missing"
           />
         </div>
 
@@ -287,12 +294,14 @@ function ItemRow({
   icon,
   tone,
   ctx,
+  finding,
 }: {
   text: string;
   item: Pick<BriefItem, "cites" | "by"> & { words?: BriefItem["words"] };
   icon: IconName;
   tone: string;
   ctx: Ctx;
+  finding?: Finding;
 }) {
   const cites = item.cites.map(parseCite).filter((x) => x !== null);
   const found = wordsByFile(item.words);
@@ -303,6 +312,9 @@ function ItemRow({
         {text}
         {item.by === "ai" ? <AiMark /> : null}{" "}
         <Cites cites={cites} files={ctx.files} entries={ctx.entries} found={found} />
+        {finding ? (
+          <FindingVerdict claimId={ctx.claimId} finding={finding} className="ms-1.5" />
+        ) : null}
       </span>
     </li>
   );
@@ -420,10 +432,22 @@ function FileBlock({ f, ctx }: { f: BriefFile; ctx: Ctx }) {
   const labels = useLabels();
   const n = ctx.files.indexOf(f.evidence_id) + 1 || f.number;
   const known = (BRIEF_FILE_STATUSES as readonly string[]).includes(f.status);
-  const groups: { items: BriefItem[]; icon: IconName; tone: string; label: string }[] = [
-    { items: f.shows, icon: "check", tone: "text-green", label: t("shows") },
-    { items: f.does_not_show, icon: "minus", tone: "text-muted", label: t("doesNotShow") },
-    { items: f.notes, icon: "alert", tone: "text-warn-text", label: t("notes") },
+  const groups: {
+    key: "shows" | "does_not_show" | "notes";
+    items: BriefItem[];
+    icon: IconName;
+    tone: string;
+    label: string;
+  }[] = [
+    { key: "shows", items: f.shows, icon: "check", tone: "text-green", label: t("shows") },
+    {
+      key: "does_not_show",
+      items: f.does_not_show,
+      icon: "minus",
+      tone: "text-muted",
+      label: t("doesNotShow"),
+    },
+    { key: "notes", items: f.notes, icon: "alert", tone: "text-warn-text", label: t("notes") },
   ];
   return (
     <li
@@ -464,6 +488,7 @@ function FileBlock({ f, ctx }: { f: BriefFile; ctx: Ctx }) {
                   icon={g.icon}
                   tone={g.tone}
                   ctx={ctx}
+                  finding={fileFinding(g.key, f.evidence_id, it)}
                 />
               ))}
             </ul>
@@ -482,6 +507,7 @@ function ListBlock({
   tone,
   ctx,
   testId,
+  section,
 }: {
   title: string;
   empty: string;
@@ -490,6 +516,7 @@ function ListBlock({
   tone: string;
   ctx: Ctx;
   testId: string;
+  section: "differences" | "missing";
 }) {
   return (
     <div className="rounded-lg border border-line2 px-3 py-2.5" data-testid={testId}>
@@ -504,6 +531,7 @@ function ListBlock({
               icon={icon}
               tone={tone}
               ctx={ctx}
+              finding={briefFinding(section, it)}
             />
           ))}
         </ul>
@@ -524,6 +552,11 @@ function QuestionRow({ q, ctx }: { q: BriefQuestion; ctx: Ctx }) {
         {ctx.word("list", q)}
         {q.by === "ai" ? <AiMark /> : null}{" "}
         <Cites cites={cites} files={ctx.files} entries={ctx.entries} />
+        <FindingVerdict
+          claimId={ctx.claimId}
+          finding={briefFinding("questions", q)}
+          className="ms-1.5"
+        />
       </span>
     </li>
   );

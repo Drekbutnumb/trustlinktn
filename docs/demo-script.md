@@ -437,3 +437,21 @@ scene E…"). Sign in as `moderator`.
   PDF" asks first (code, links, hidden files) and the opening is logged. The buyer and, once a moderator approved
   the claim, the store read the same pages in the dispute ("Page 1 / Page 2"); the PDF file itself goes only to
   staff (and back to the person who uploaded it).
+
+## Measuring the AI
+- **AI1 How right are the checks** (no sign-in, a terminal): `cd backend && uv run python scripts/evidence_benchmark.py`
+  (about 2 minutes; it uses its own database `<POSTGRES_DB>_bench`, never the demo's). 63 generated claims (genuine,
+  wrong amount, wrong store, edited with and without metadata, reused file, reused copy; Derja, French and Arabic
+  chats) go through the real OCR, the nine checks and the fast-track rule. Show `docs/ai-benchmark.md`: every check
+  catches its problem with no false alarm, except an edit that leaves no metadata (9 cases, the only forged ones at
+  *Revue finale*); the first run found two defects (look-alike receipts taken for reuse, a failed amount that still
+  fast-tracked), fixed since. Talking point: measured, and honest about the limit.
+- **AI2 Juste / Faux in a case** (as `moderator`): open the Montres Sousse claim (cheat sheet "Step 14", stage
+  *Revue finale*). In "Vérifications automatiques", each line has **Juste** and **Faux**: press Juste on "Cible visible dans
+  les preuves"; in the "Synthèse des faits", press Juste on what file P1 "Montre". Pressing it
+  again takes it back. The claim does not move: same stage, same buttons Confirmer / Retirer, nothing public changes.
+- **AI3 The live measure** (as `moderator` or admin): Modération › IA › Vue d'ensemble → **Justesse des constats de
+  l'IA**: the verdicts just given, the share judged right per check (in the state it was judged) and per brief item,
+  over 30 / 90 / 365 days; the card "Retours sur 7 jours" counts "Avis Juste / Faux sur les constats". A Juste on the line "Type
+  reconnu par le modèle" adds a real label: Modèles › Type de réclamation counts one more, used at the
+  next training.

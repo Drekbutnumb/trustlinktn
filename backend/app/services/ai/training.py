@@ -354,7 +354,13 @@ async def _assistant_labels(session: AsyncSession) -> list[Label]:
 async def gold_labels(session: AsyncSession, name: str) -> list[Label]:
     labels = await _staff_examples(session, name)
     if name == CLAIM_TYPE:
+        from app.services.ai import findings
+
         labels += await _claim_labels(session)
+        labels += [
+            Label(text, label, "gold", ("claim", cid))
+            for cid, text, label in await findings.type_labels(session)
+        ]
     elif name == ACCUSATION:
         labels += await _content_labels(session)
     elif name == HELP_INTENT:

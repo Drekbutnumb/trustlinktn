@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Button, Chip, Icon, Kbd, Mono } from "@/components/ui";
+import { checkFinding, FindingVerdict } from "@/features/mod-findings";
 import { useFormatter } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -187,7 +188,13 @@ export function AiPart({
             </dl>
             <ul className="m-0 mt-3 flex list-none flex-col p-0" data-testid="mod-claim-ai-checks">
               {ai.checks.map((check) => (
-                <CheckRow key={check.code} check={check} files={order} words={wordOf(check)} />
+                <CheckRow
+                  key={check.code}
+                  check={check}
+                  files={order}
+                  words={wordOf(check)}
+                  claimId={c.claim.id}
+                />
               ))}
             </ul>
             {ai.type_suggestion ? (
@@ -312,10 +319,12 @@ function CheckRow({
   check,
   files,
   words,
+  claimId,
 }: {
   check: AiCheck;
   files: string[];
   words: { text: string; route: string | null } | null;
+  claimId: string;
 }) {
   const t = useTranslations("modClaims.ai");
   return (
@@ -332,6 +341,11 @@ function CheckRow({
             <Code list="checks" code={check.code} />
           </strong>
           <Mono className="text-[10.5px] text-faint">{t("weight", { n: check.weight })}</Mono>
+          <FindingVerdict
+            claimId={claimId}
+            finding={checkFinding(check.code)}
+            className="ms-auto"
+          />
         </p>
         {words ? (
           <p className="m-0 mt-0.5 text-[12.5px] text-muted" data-testid="mod-claim-ai-detail">
