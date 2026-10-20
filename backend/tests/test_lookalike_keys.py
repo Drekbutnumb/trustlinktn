@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 
 from app.services.lookalike.service import Rules, closeness, page_key
 from app.services.lookalike.settings import DEFAULTS

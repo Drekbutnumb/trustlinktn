@@ -205,7 +205,8 @@ async def test_the_quantity_stays_within_the_stock_and_the_stock_is_never_told(
     headers, _ = await free_buyer(session, signup, chic)
     r = await add(api, headers, robe, BEIGE_M, 4)
     assert r.status_code == 409 and code(r) == "quantity_exceeds_stock"
-    assert "3" not in r.text.replace(str(robe.id), "")
+    told = {k: v for k, v in r.json()["error"].items() if k != "request_id"}
+    assert "3" not in str(told).replace(str(robe.id), "")
     assert (await add(api, headers, robe, BEIGE_M, 3)).status_code == 200
     again = await add(api, headers, robe, BEIGE_M, 1)
     assert again.status_code == 409 and code(again) == "quantity_exceeds_stock"

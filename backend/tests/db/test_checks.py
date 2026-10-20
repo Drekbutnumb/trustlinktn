@@ -50,6 +50,10 @@ UNKNOWN_STORE = "https://www.instagram.com/never_heard_of_it/"
 SHARE_CODE = re.compile(r"^[a-hj-km-np-z2-9]{8}$")
 
 
+def _without_request_id(r):
+    return {k: v for k, v in r.json()["error"].items() if k != "request_id"}
+
+
 def month_of(days_ago: int) -> str:
     return (date.today() - timedelta(days=days_ago)).strftime("%Y-%m")
 
@@ -653,7 +657,7 @@ async def test_no_code_for_an_unknown_store_or_one_with_only_a_private_claim(api
     private = await share(api, PRIVATE_STORE)
     for r in (unknown, private):
         assert r.status_code == 404 and r.json()["error"]["code"] == "store_unknown"
-    assert unknown.json() == private.json()
+    assert _without_request_id(unknown) == _without_request_id(private)
     assert await session.scalar(select(func.count()).select_from(StoreShareCode)) == 0
 
 

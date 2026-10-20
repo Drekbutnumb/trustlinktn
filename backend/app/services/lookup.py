@@ -36,8 +36,8 @@ from app.services.identity.profile_url import ParsedPhoneLink, ParsedProfile, pa
 from app.services.identity.service import IdentityService
 from app.services.image_match import PhotoFacts, photo_facts, profiles_photo_facts
 from app.services.listing_seller.service import ListingSellerService, SellerFound
-from app.services.parties import holder_grace, number_held_since
 from app.services.lookalike.service import LookalikeMatch, find_lookalikes, record_checks
+from app.services.parties import holder_grace, number_held_since
 from app.services.permissions import can_check_buyers, is_staff
 from app.services.public_disputes import (
     PublicDisputes,

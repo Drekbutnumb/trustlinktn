@@ -97,7 +97,8 @@ async def test_only_staff_and_the_uploader_open_the_pdf_file(api, signup, sessio
             )
         )
     ).all()
-    assert None in audits and {"page": 0} in audits
+    staff_view = {"auto": True, "reason": "decided_case", "claim_id": str(claim_id)}
+    assert staff_view in audits and {"page": 0} in audits
 
     files = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()["entries"][0]
     chat = next(e["id"] for e in files["evidence"] if e["mime"].startswith("image/"))

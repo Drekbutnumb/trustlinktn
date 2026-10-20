@@ -164,6 +164,9 @@ CHECKS = (
     "amount_in_evidence",
     "no_edit_signs",
     "type_confident",
+    "screenshot_signs",
+    "no_instruction_text",
+    "filed_after_being_reported",
 )
 
 

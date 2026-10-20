@@ -23,6 +23,10 @@ from tests.db.profiles_world import (
 )
 
 
+def _without_request_id(r):
+    return {k: v for k, v in r.json()["error"].items() if k != "request_id"}
+
+
 @pytest.fixture
 async def w(session, signup, verified_stores) -> World:
     return await make_world(session, signup, verified_stores)
@@ -106,7 +110,7 @@ async def test_suspended_and_deleted_accounts_are_the_same_404_as_an_unknown_one
         await set_user(session, w.buyer_id, status=status)
         r = await public(api, w.nickname)
         assert r.status_code == 404 and code(r) == "profile_not_found"
-        assert r.json() == unknown.json()
+        assert _without_request_id(r) == _without_request_id(unknown)
         for tail in ("posts", "reviews", "communities"):
             assert (await api.get(f"{PUBLIC}/{w.nickname}/{tail}")).status_code == 404
     await set_user(session, w.buyer_id, status="active")

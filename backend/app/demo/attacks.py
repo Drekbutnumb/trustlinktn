@@ -207,7 +207,7 @@ class Lab:
         )
 
     async def groups(self, user_ids: list[uuid.UUID]) -> int:
-        found = await TrustScoreService(self.s)._independence_groups(set(user_ids))
+        found, _ = await TrustScoreService(self.s)._independence_groups(set(user_ids))
         return len(set(found.values()))
 
     async def cleanup(self) -> None:

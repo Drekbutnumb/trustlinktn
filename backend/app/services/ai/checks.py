@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from urllib.parse import urlparse
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
@@ -35,8 +35,8 @@ from app.services.ocr import (
     reading_amounts,
     reading_text,
 )
-from app.services.pdf_pages import PDF_MIME
 from app.services.parties import respondent_user_ids
+from app.services.pdf_pages import PDF_MIME
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
