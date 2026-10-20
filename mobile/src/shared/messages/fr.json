@@ -260,7 +260,8 @@
     },
     "generic": {
       "title": "Une erreur est survenue",
-      "text": "Réessayez dans un instant."
+      "text": "Réessayez dans un instant.",
+      "reference": "Référence :"
     },
     "network": "Connexion impossible. Vérifiez votre réseau et réessayez.",
     "codes": {
@@ -370,7 +371,8 @@
       "own_store": "C'est votre propre boutique.",
       "store_page_not_found": "Cette boutique est introuvable.",
       "conversation_closed": "Cette conversation est fermée : elle reste lisible, on n'y écrit plus.",
-      "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible."
+      "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible.",
+      "buyer_report_needs_order": "Pour signaler cet acheteur, enregistrez d'abord la commande avec son numéro dans votre carnet de commandes : sans commande, une boutique ne signale un acheteur qu'après quelques jours de vérification."
     }
   },
   "signup": {
@@ -881,7 +883,10 @@
       "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
       "internal_error": "Un problème est survenu de notre côté. Réessayez.",
       "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
-      "unknown": "Une erreur est survenue. Réessayez."
+      "unknown": "Une erreur est survenue. Réessayez.",
+      "staff_password_required": "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS.",
+      "staff_reset_blocked": "Le mot de passe d'un compte de l'équipe ne se change pas par SMS : changez-le dans Paramètres, ou demandez-le à un administrateur.",
+      "staff_token_invalid": "Le code a expiré : entrez à nouveau le mot de passe."
     },
     "sms": {
       "label": "Numéro de téléphone",
@@ -942,6 +947,16 @@
         "met": "respecté",
         "unmet": "pas encore respecté"
       }
+    },
+    "staff": {
+      "eyebrow": "Compte de l'équipe",
+      "title": "Un code en plus",
+      "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé par SMS au numéro de ce compte : un compte de l'équipe se connecte avec les deux.",
+      "codeLabel": "Code reçu par SMS",
+      "expires": "Le code reste valable {time}.",
+      "checking": "Vérification…",
+      "back": "Revenir au mot de passe",
+      "session": "Connexion de l'équipe : 12 h au plus, puis mot de passe et code à nouveau."
     }
   },
   "shell": {
@@ -1094,7 +1109,8 @@
       "productLowStock": "Un de vos produits arrive bientôt au bout de son stock.",
       "storeCashWaiting": "L'argent de colis livrés attend toujours le reversement du livreur.",
       "storeVerificationEnding": "La vérification de votre boutique arrive à son terme : vérifiez-la de nouveau pour la garder.",
-      "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau."
+      "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau.",
+      "storeLookalikeChecked": "Cette semaine, des pages au nom proche de celui de votre boutique ont été vérifiées sur TrustLinkTN. Elles ne sont pas reliées à votre boutique."
     },
     "pages": {
       "home": "Accueil"
@@ -2544,7 +2560,9 @@
       "unavailable": "Aperçu indisponible",
       "maskedBadge": "noms et numéros masqués",
       "by": "{side, select, buyer {acheteur} other {boutique}} · {date}",
-      "openFile": "Ouvrir le fichier"
+      "openFile": "Ouvrir le fichier",
+      "page": "Page {n}",
+      "pdfPages": "Un PDF se lit ici en pages, rendues en images ; le fichier lui-même n'est ouvert que par l'équipe."
     },
     "next": {
       "filed": "Un modérateur examine la réclamation. Elle reste privée d'ici là ; la boutique sait seulement qu'elle existe.",
@@ -3613,7 +3631,8 @@
         "asDelivery": "Signalé comme livreur",
         "counts": "{reviewed, plural, one {# examiné} other {# examinés}} · {under} sous examen",
         "text": "C'est votre numéro : vous voyez ce qui est au dossier, de chaque côté. Les autres ne voient que les signalements examinés, jamais qui les a déposés. Vérifier votre propre numéro ne compte pas dans votre limite du jour.",
-        "answer": "Répondre dans Mes litiges"
+        "answer": "Répondre dans Mes litiges",
+        "beforeYou": "{count, plural, one {# signalement date} other {# signalements datent}} d'avant que ce numéro soit à vous (le {date}) : ils restent avec le numéro, mais vous n'en êtes pas la partie visée et leurs textes et fichiers ne vous sont pas montrés."
       },
       "sellerK": "SIGNALÉ PAR DES ACHETEURS"
     },
@@ -3784,6 +3803,14 @@
       "seller_hidden": "La page publique de cette annonce ne montre pas le vendeur sans connexion. Sur l'annonce, touchez le nom du vendeur, puis collez ici le lien de son profil ou de sa page.",
       "no_shop": "Cette annonce n'est pas publiée par une boutique : elle n'a pas de page de boutique sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Vérifiez le numéro affiché sur l'annonce (connecté), ou envoyez une capture d'écran.",
       "gone": "Cette annonce n'existe plus sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Collez le lien du profil ou de la page du vendeur, si vous l'avez."
+    },
+    "lookalike": {
+      "notLinked": "Cette page n'est pas reliée à {name} ({tag}).",
+      "alike": "Les noms se ressemblent.",
+      "tag": "Vérifiée",
+      "tagHere": "Vérifiée sur TrustLinkTN",
+      "see": "Voir la boutique vérifiée",
+      "why": "TrustLinkTN compare le nom de chaque page non vérifiée avec ceux des boutiques vérifiées. C'est un fait sur deux noms, pas un avis sur cette page."
     }
   },
   "myDisputes": {
@@ -8720,7 +8747,10 @@
       "sinceK": "Vérifiée depuis",
       "underSub": "en attente d'un modérateur",
       "settledK": "Réglés à l'amiable",
-      "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}"
+      "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}",
+      "lookalike": "Cette page n'est pas reliée à {name} ({tag}). Les noms se ressemblent.",
+      "lookalikeTag": "Vérifiée",
+      "lookalikeTagHere": "Vérifiée sur TrustLinkTN"
     },
     "receipt": {
       "eyebrow": "Vérification d'un reçu",
@@ -8974,7 +9004,8 @@
       "rules": "Règles des litiges",
       "privacy": "Confidentialité",
       "help": "Aide",
-      "copy": "© 2026 TrustLinkTN · projet de fin d'études"
+      "copy": "© 2026 TrustLinkTN · projet de fin d'études",
+      "transparency": "Transparence"
     },
     "side": {
       "onPage": "Sur cette page",
@@ -9138,6 +9169,13 @@
         "signIn": "Se connecter",
         "order": "Un problème avec une commande ? C'est un litige : ouvrez-le depuis la commande, il part avec tout ce qui existe déjà."
       }
+    },
+    "transparency": {
+      "title": "Transparence",
+      "lead": "Ce que TrustLinkTN mesure de son propre travail : les réponses des parties signalées, ce que les modérateurs font des décisions automatiques, les appels, les abus arrêtés et les vérifications avant une commande.",
+      "measured": "Les chiffres de cette démonstration viennent des données de démonstration : la page montre comment chaque chiffre est mesuré, pas un impact réel.",
+      "error": "Les chiffres n'ont pas pu être chargés.",
+      "retry": "Réessayer"
     }
   },
   "proofs": {

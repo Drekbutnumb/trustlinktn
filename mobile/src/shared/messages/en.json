@@ -260,7 +260,8 @@
     },
     "generic": {
       "title": "Something went wrong",
-      "text": "Try again in a moment."
+      "text": "Try again in a moment.",
+      "reference": "Reference:"
     },
     "network": "Can't connect. Check your network and try again.",
     "codes": {
@@ -370,7 +371,8 @@
       "own_store": "This is your own store.",
       "store_page_not_found": "This store cannot be found.",
       "conversation_closed": "This conversation is closed: it stays readable, nothing more can be written.",
-      "buyer_without_account": "This buyer has no TrustLinkTN account: no conversation is possible."
+      "buyer_without_account": "This buyer has no TrustLinkTN account: no conversation is possible.",
+      "buyer_report_needs_order": "To report this buyer, first record the order with their number in your order book: without an order, a store reports a buyer only after a few days of verification."
     }
   },
   "signup": {
@@ -881,7 +883,10 @@
       "service_unavailable": "The services are starting. Try again in a few seconds.",
       "internal_error": "Something went wrong on our side. Try again.",
       "invalid_input": "Information refused: check it and try again.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "staff_password_required": "Staff account: sign in with the password, then a code by SMS.",
+      "staff_reset_blocked": "A staff account's password is not changed by SMS: change it in Settings, or ask an administrator.",
+      "staff_token_invalid": "The code expired: enter the password again."
     },
     "sms": {
       "label": "Phone number",
@@ -942,6 +947,16 @@
         "met": "met",
         "unmet": "not met yet"
       }
+    },
+    "staff": {
+      "eyebrow": "Staff account",
+      "title": "One more code",
+      "text": "Password correct. A 6-digit code was just sent by SMS to this account's number: a staff account signs in with both.",
+      "codeLabel": "Code received by SMS",
+      "expires": "The code stays valid for {time}.",
+      "checking": "Checking…",
+      "back": "Back to the password",
+      "session": "Staff sign-in: 12 h at most, then the password and a code again."
     }
   },
   "shell": {
@@ -1094,7 +1109,8 @@
       "productLowStock": "One of your products is nearly out of stock.",
       "storeCashWaiting": "The cash of delivered parcels still waits for the carrier to pay it back.",
       "storeVerificationEnding": "Your store's verification is about to end: verify it again to keep it.",
-      "storeVerificationLapsed": "Your store's verification has ended: verify it again."
+      "storeVerificationLapsed": "Your store's verification has ended: verify it again.",
+      "storeLookalikeChecked": "This week, pages with a name close to your store's were checked on TrustLinkTN. They are not linked to your store."
     },
     "pages": {
       "home": "Home"
@@ -2544,7 +2560,9 @@
       "unavailable": "Preview unavailable",
       "maskedBadge": "names and numbers masked",
       "by": "{side, select, buyer {buyer} other {store}} · {date}",
-      "openFile": "Open the file"
+      "openFile": "Open the file",
+      "page": "Page {n}",
+      "pdfPages": "A PDF is read here as pages rendered as pictures; only the team opens the file itself."
     },
     "next": {
       "filed": "A moderator is reviewing the claim. It stays private until then; the store only knows it exists.",
@@ -3613,7 +3631,8 @@
         "asDelivery": "Reported as a delivery agent",
         "counts": "{reviewed} reviewed · {under} under review",
         "text": "This is your number: you see what is on record, on every side. Others only see reviewed reports, never who filed them. Checking your own number doesn't count toward your daily limit.",
-        "answer": "Answer in My disputes"
+        "answer": "Answer in My disputes",
+        "beforeYou": "{count, plural, one {# report dates} other {# reports date}} from before this number was yours ({date}): they stay with the number, but you are not their respondent and their texts and files are not shown to you."
       },
       "sellerK": "REPORTED BY BUYERS"
     },
@@ -3784,6 +3803,14 @@
       "seller_hidden": "This listing's public page does not show the seller without signing in. On the listing, tap the seller's name, then paste the link of their profile or page here.",
       "no_shop": "This listing was not posted by a shop: it has no shop page on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}. Check the number shown on the listing (signed in), or send a screenshot.",
       "gone": "This listing no longer exists on {platform, select, facebook {Facebook} tayara {Tayara} other {the platform}}. Paste the link of the seller's profile or page if you have it."
+    },
+    "lookalike": {
+      "notLinked": "This page is not linked to {name} ({tag}).",
+      "alike": "The names look alike.",
+      "tag": "Verified",
+      "tagHere": "Verified on TrustLinkTN",
+      "see": "See the verified store",
+      "why": "TrustLinkTN compares the name of every page that is not verified with the names of verified stores. This is a fact about two names, not an opinion about this page."
     }
   },
   "myDisputes": {
@@ -8720,7 +8747,10 @@
       "sinceK": "Verified since",
       "underSub": "waiting for a moderator",
       "settledK": "Settled by agreement",
-      "settledOf": "{n, plural, =0 {no reviewed report} other {of # reviewed}}"
+      "settledOf": "{n, plural, =0 {no reviewed report} other {of # reviewed}}",
+      "lookalike": "This page is not linked to {name} ({tag}). The names look alike.",
+      "lookalikeTag": "Verified",
+      "lookalikeTagHere": "Verified on TrustLinkTN"
     },
     "receipt": {
       "eyebrow": "Receipt check",
@@ -8974,7 +9004,8 @@
       "rules": "Dispute rules",
       "privacy": "Privacy",
       "help": "Help",
-      "copy": "© 2026 TrustLinkTN · final-year project"
+      "copy": "© 2026 TrustLinkTN · final-year project",
+      "transparency": "Transparency"
     },
     "side": {
       "onPage": "On this page",
@@ -9138,6 +9169,13 @@
         "signIn": "Sign in",
         "order": "A problem with an order? That is a dispute: open it from the order, it takes everything that already exists along."
       }
+    },
+    "transparency": {
+      "title": "Transparency",
+      "lead": "What TrustLinkTN measures about its own work: answers from the reported side, what moderators do with automatic decisions, appeals, abuse stopped and checks before an order.",
+      "measured": "The numbers of this demonstration come from the demo data: the page shows how each number is measured, not real-world impact.",
+      "error": "The numbers could not be loaded.",
+      "retry": "Try again"
     }
   },
   "proofs": {

@@ -691,7 +691,8 @@
     "links": {
       "rules": "Règles des litiges",
       "privacy": "Confidentialité",
-      "help": "Aide"
+      "help": "Aide",
+      "transparency": "Transparence"
     }
   },
   "errors": {
@@ -702,7 +703,8 @@
     },
     "generic": {
       "title": "Une erreur est survenue",
-      "text": "Réessayez dans un instant."
+      "text": "Réessayez dans un instant.",
+      "reference": "Référence :"
     },
     "network": "Connexion impossible. Vérifiez votre réseau et réessayez.",
     "codes": {
@@ -812,7 +814,8 @@
       "own_store": "C'est votre propre boutique.",
       "store_page_not_found": "Cette boutique est introuvable.",
       "conversation_closed": "Cette conversation est fermée : elle reste lisible, on n'y écrit plus.",
-      "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible."
+      "buyer_without_account": "Cet acheteur n'a pas de compte sur TrustLinkTN : pas de conversation possible.",
+      "buyer_report_needs_order": "Pour signaler cet acheteur, enregistrez d'abord la commande avec son numéro dans votre carnet de commandes : sans commande, une boutique ne signale un acheteur qu'après quelques jours de vérification."
     }
   },
   "signup": {
@@ -1323,7 +1326,10 @@
       "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
       "internal_error": "Un problème est survenu de notre côté. Réessayez.",
       "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
-      "unknown": "Une erreur est survenue. Réessayez."
+      "unknown": "Une erreur est survenue. Réessayez.",
+      "staff_password_required": "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS.",
+      "staff_reset_blocked": "Le mot de passe d'un compte de l'équipe ne se change pas par SMS : changez-le dans Paramètres, ou demandez-le à un administrateur.",
+      "staff_token_invalid": "Le code a expiré : entrez à nouveau le mot de passe."
     },
     "sms": {
       "label": "Numéro de téléphone",
@@ -1384,6 +1390,16 @@
         "met": "respecté",
         "unmet": "pas encore respecté"
       }
+    },
+    "staff": {
+      "eyebrow": "Compte de l'équipe",
+      "title": "Un code en plus",
+      "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé par SMS au numéro de ce compte : un compte de l'équipe se connecte avec les deux.",
+      "codeLabel": "Code reçu par SMS",
+      "expires": "Le code reste valable {time}.",
+      "checking": "Vérification…",
+      "back": "Revenir au mot de passe",
+      "session": "Connexion de l'équipe : 12 h au plus, puis mot de passe et code à nouveau."
     }
   },
   "shell": {
@@ -1536,7 +1552,8 @@
       "productLowStock": "Un de vos produits arrive bientôt au bout de son stock.",
       "storeCashWaiting": "L'argent de colis livrés attend toujours le reversement du livreur.",
       "storeVerificationEnding": "La vérification de votre boutique arrive à son terme : vérifiez-la de nouveau pour la garder.",
-      "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau."
+      "storeVerificationLapsed": "La vérification de votre boutique a pris fin : vérifiez-la de nouveau.",
+      "storeLookalikeChecked": "Cette semaine, des pages au nom proche de celui de votre boutique ont été vérifiées sur TrustLinkTN. Elles ne sont pas reliées à votre boutique."
     },
     "pages": {
       "home": "Accueil"
@@ -4057,7 +4074,8 @@
         "asDelivery": "Signalé comme livreur",
         "counts": "{reviewed, plural, one {# examiné} other {# examinés}} · {under} sous examen",
         "text": "C'est votre numéro : vous voyez ce qui est au dossier, de chaque côté. Les autres ne voient que les signalements examinés, jamais qui les a déposés. Vérifier votre propre numéro ne compte pas dans votre limite du jour.",
-        "answer": "Répondre dans Mes litiges"
+        "answer": "Répondre dans Mes litiges",
+        "beforeYou": "{count, plural, one {# signalement date} other {# signalements datent}} d'avant que ce numéro soit à vous (le {date}) : ils restent avec le numéro, mais vous n'en êtes pas la partie visée et leurs textes et fichiers ne vous sont pas montrés."
       },
       "sellerK": "SIGNALÉ PAR DES ACHETEURS"
     },
@@ -4228,6 +4246,14 @@
       "seller_hidden": "La page publique de cette annonce ne montre pas le vendeur sans connexion. Sur l'annonce, touchez le nom du vendeur, puis collez ici le lien de son profil ou de sa page.",
       "no_shop": "Cette annonce n'est pas publiée par une boutique : elle n'a pas de page de boutique sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Vérifiez le numéro affiché sur l'annonce (connecté), ou envoyez une capture d'écran.",
       "gone": "Cette annonce n'existe plus sur {platform, select, facebook {Facebook} tayara {Tayara} other {la plateforme}}. Collez le lien du profil ou de la page du vendeur, si vous l'avez."
+    },
+    "lookalike": {
+      "notLinked": "Cette page n'est pas reliée à {name} ({tag}).",
+      "alike": "Les noms se ressemblent.",
+      "tag": "Vérifiée",
+      "tagHere": "Vérifiée sur TrustLinkTN",
+      "see": "Voir la boutique vérifiée",
+      "why": "TrustLinkTN compare le nom de chaque page non vérifiée avec ceux des boutiques vérifiées. C'est un fait sur deux noms, pas un avis sur cette page."
     }
   },
   "myDisputes": {
@@ -10112,7 +10138,8 @@
     "parts": {
       "today": "Aujourd'hui",
       "mine": "Mon travail",
-      "numbers": "Chiffres"
+      "numbers": "Chiffres",
+      "impact": "Impact"
     },
     "since": "à jour {when}",
     "copied": "Identifiant copié",
@@ -10270,7 +10297,8 @@
       "outbox_stuck": "Tâches de fond bloquées",
       "claims_backlog": "Réclamations en retard de relecture",
       "final_review_backlog": "Revues finales en attente",
-      "content_backlog": "Signalements de contenus en attente"
+      "content_backlog": "Signalements de contenus en attente",
+      "staff_access": "Accès de l'équipe aux originaux"
     },
     "mine": {
       "k": "Mon travail",
@@ -10302,7 +10330,8 @@
       "refresh": "actualiser",
       "partToday": "Aujourd'hui",
       "partMine": "Mon travail",
-      "partNumbers": "Chiffres"
+      "partNumbers": "Chiffres",
+      "partImpact": "Impact"
     },
     "watch": {
       "k": "Veille de la plateforme",
@@ -10415,6 +10444,20 @@
       "claims_filed": "{n, plural, one {réclamation déposée} other {réclamations déposées}}",
       "claims_approved": "{n, plural, one {approuvée} other {approuvées}}",
       "lookups": "{n, plural, one {vérification} other {vérifications}}"
+    },
+    "impact": {
+      "k": "Impact et équité",
+      "sub": "Les comptes exacts, pour l'équipe. La page publique montre les mêmes chiffres, les petits comptes cachés.",
+      "public": "Voir la page Transparence",
+      "daysAria": "Période",
+      "days": "{n} jours",
+      "allDays": "Tout"
+    },
+    "worker": {
+      "silent": "Le service de fond (worker) est muet depuis {s} s : vérifications, fast-track et notifications attendent.",
+      "never": "Le service de fond (worker) n'a encore jamais répondu : vérifications, fast-track et notifications attendent.",
+      "how": "Lancez-le :",
+      "open": "Voir la santé"
     }
   },
   "modTickets": {
@@ -11260,7 +11303,10 @@
       "error": "Le fichier ne s'est pas ouvert.",
       "retry": "Réessayer",
       "pick": "Choisissez un fichier dans la file",
-      "pickText": "Il s'ouvre ici avec ses zones à masquer. J et K pour parcourir, Entrée pour ouvrir."
+      "pickText": "Il s'ouvre ici avec ses zones à masquer. J et K pour parcourir, Entrée pour ouvrir.",
+      "reasonTitle": "Ce dossier n'est pas le vôtre",
+      "reasonText": "Ses originaux s'ouvrent après une raison donnée dans le dossier (elle est inscrite au journal avec chaque ouverture).",
+      "reasonOpen": "Ouvrir le dossier"
     },
     "tool": {
       "boxAria": "Zone {kind}, {status}",
@@ -12174,7 +12220,8 @@
       "original": "Original",
       "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)",
       "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
-      "pagesTitle": "Un PDF se lit en pages rendues ; le fichier lui-même s'ouvre depuis Preuves, avec un avertissement"
+      "pagesTitle": "Un PDF se lit en pages rendues ; le fichier lui-même s'ouvre depuis Preuves, avec un avertissement",
+      "locked": "Original fermé : donnez une raison"
     },
     "target": {
       "carrier": "Société de livraison : {name}",
@@ -12282,6 +12329,11 @@
         "no_instruction_text": {
           "instruction_text": "Texte écrit pour piloter une IA : {phrases} ({files, plural, =0 {dans aucun fichier} one {dans # fichier} other {dans # fichiers}}, {texts, plural, =0 {dans aucun texte} one {dans # texte} other {dans # textes}}). L'IA externe n'a pas été consultée et n'apprend rien de cette réclamation ; les règles et vous décidez.",
           "no_instruction_text": "Aucun texte écrit pour piloter une IA dans la réclamation ni dans ses fichiers"
+        },
+        "filed_after_being_reported": {
+          "not_store_claim": "Ne concerne qu'une réclamation d'une boutique sur un acheteur",
+          "reported_before": "Cet acheteur a déposé {count, plural, one {# réclamation} other {# réclamations}} contre cette boutique avant celle-ci ; la dernière ({case}) {days, plural, =0 {le même jour} one {# jour avant} other {# jours avant}}. Un fait, pas un blocage.",
+          "not_reported_before": "Cet acheteur n'a déposé aucune réclamation contre cette boutique avant celle-ci"
         }
       },
       "problems": {
@@ -12698,7 +12750,8 @@
         "no_edit_signs": "Aucune trace de retouche",
         "type_confident": "Type reconnu par le modèle",
         "screenshot_signs": "Aucun signe dans l'image",
-        "no_instruction_text": "Aucun texte pour piloter une IA"
+        "no_instruction_text": "Aucun texte pour piloter une IA",
+        "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
       },
       "ftDecisions": {
         "fast_tracked": "Publiée par la voie rapide (Revue finale)",
@@ -12910,6 +12963,25 @@
       "phone": "le numéro",
       "lines": "{n, plural, one {# ligne} other {# lignes}}",
       "open": "{n} · {read} : ouvrir le fichier, les lignes lues encadrées"
+    },
+    "originals": {
+      "title": "Ce dossier n'est pas le vôtre",
+      "text": "Il ne vous est pas attribué, vous ne l'avez pas décidé et il n'attend plus personne. Pour ouvrir ses fichiers originaux, dites pourquoi : chaque ouverture est inscrite au journal avec cette raison, et la revue nocturne compare les originaux ouverts aux dossiers traités.",
+      "reasonLabel": "Raison",
+      "note": "Précision (facultatif, inscrite au journal)",
+      "notePh": "Ex. : l'appel de l'acheteur cite ce fichier",
+      "submit": "Ouvrir les originaux",
+      "done": "Raison inscrite au journal : les originaux s'ouvrent",
+      "given": "Originaux ouverts pour : {reason} (journalisé)",
+      "until": "jusqu'à",
+      "reasons": {
+        "appeal": "Un appel",
+        "ticket": "Un ticket",
+        "identity_check": "Une vérification d'identité",
+        "leak_trace": "Une fuite à tracer",
+        "legal_request": "Une demande légale",
+        "quality_review": "Un contrôle de qualité"
+      }
     }
   },
   "modSystem": {
@@ -12919,7 +12991,8 @@
       "carriers": "Transporteurs",
       "jobs": "Tâches de fond",
       "audit": "Journal",
-      "tools": "Outils"
+      "tools": "Outils",
+      "health": "Santé"
     },
     "common": {
       "copied": "Identifiant copié",
@@ -13377,6 +13450,71 @@
         "evidence_failed": "Preuves non traitées",
         "sanctions": "{n, plural, =0 {Aucune sanction active.} one {# sanction active.} other {# sanctions actives.}}"
       }
+    },
+    "health": {
+      "k": "Santé de la plateforme",
+      "lead": "Les requêtes de l'API, le service de fond (worker), la file des tâches, le moteur IA et les erreurs vues sur le site et l'application. Des comptes et des durées seulement : aucun numéro, nom ni adresse.",
+      "refresh": "Actualiser",
+      "tiles": {
+        "rate": "Requêtes / min",
+        "rateSub": "{last} la dernière minute · moyenne sur {n} min",
+        "errors": "Erreurs serveur (5xx)",
+        "errorsSub": "sur {total, plural, one {# requête} other {# requêtes}}",
+        "p95": "Réponse p95",
+        "p50": "p50 {p50}",
+        "client": "Erreurs côté client",
+        "clientSub": "ces dernières 24 h",
+        "worker": "Service de fond",
+        "workerOk": "vu il y a {s} s",
+        "workerSilent": "muet depuis {s} s",
+        "workerNever": "jamais vu",
+        "workerSub": "muet au-delà de {n} s",
+        "outbox": "Tâches en attente",
+        "outboxFailing": "{failing, plural, =0 {aucune en échec} one {# en échec} other {# en échec}}",
+        "outboxOldest": "{failing, plural, =0 {aucune en échec} one {# en échec} other {# en échec}} · la plus ancienne attend depuis {minutes} min",
+        "ai": "Moteur IA",
+        "aiInternal": "Interne",
+        "aiExternal": "Externe : {provider}",
+        "aiOff": "Coupé",
+        "aiSub": "{n, plural, =0 {modèles internes et règles, aucune clé externe} one {# fournisseur externe configuré} other {# fournisseurs externes configurés}}"
+      },
+      "latency": {
+        "le": "≤ {ms} ms",
+        "over": "> {ms} ms",
+        "none": "—"
+      },
+      "chart": {
+        "k": "Requêtes par minute ({n} min)",
+        "aria": "Requêtes par minute : {total} au total, dont {errors} erreurs serveur",
+        "bar": "{time} : {count} requêtes, {errors} erreurs serveur",
+        "start": "il y a {n} min",
+        "now": "maintenant",
+        "errors": "erreurs serveur"
+      },
+      "routes": {
+        "k": "Routes",
+        "route": "Route",
+        "count": "Requêtes",
+        "errors": "5xx",
+        "p50": "p50",
+        "p95": "p95",
+        "empty": "Aucune requête dans la fenêtre."
+      },
+      "clientErrors": {
+        "k": "Dernières erreurs côté client",
+        "empty": "Aucune erreur signalée.",
+        "web": "Site",
+        "app": "Application",
+        "request": "Requête",
+        "contexts": {
+          "global_error": "erreur globale",
+          "page_error": "erreur de page",
+          "boundary": "bloc de page",
+          "app_global": "erreur de l'application",
+          "app_boundary": "écran de l'application",
+          "other": "autre"
+        }
+      }
     }
   },
   "modAi": {
@@ -13500,7 +13638,8 @@
         "no_edit_signs": "Aucune trace de retouche",
         "type_confident": "Type du litige reconnu",
         "screenshot_signs": "Aucun signe dans l'image",
-        "no_instruction_text": "Aucun texte pour piloter une IA"
+        "no_instruction_text": "Aucun texte pour piloter une IA",
+        "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
       }
     },
     "models": {
@@ -13735,7 +13874,8 @@
         "assistant_unhelpful": "Réponses de l'assistant jugées pas utiles",
         "not_interested": "« Pas intéressé » dans le fil",
         "not_interested_undo": "« Pas intéressé » annulé",
-        "instruction_text": "Textes écrits pour piloter une IA"
+        "instruction_text": "Textes écrits pour piloter une IA",
+        "finding_verdict": "Avis Juste / Faux sur les constats"
       },
       "fastTrack": {
         "title": "Voie rapide de l'IA",
@@ -13921,7 +14061,10 @@
         "oldest_hours": "La plus ancienne (heures)",
         "last_seen": "Vue pour la dernière fois",
         "resolution_note": "Note",
-        "auto_resolved": "Close d'elle-même"
+        "auto_resolved": "Close d'elle-même",
+        "originals": "Originaux ouverts",
+        "outside_case": "Hors de ses dossiers (avec une raison)",
+        "cases": "Dossiers traités"
       },
       "subject": "Sujet",
       "subjects": {
@@ -13995,6 +14138,10 @@
         "outbox_stuck": {
           "title": "Tâches de fond bloquées",
           "fact": "{jobs} tâches de fond ne sont pas parties, la plus ancienne depuis {minutes} min : le worker tourne-t-il ?"
+        },
+        "staff_access": {
+          "title": "Revue des accès de l'équipe",
+          "fact": "Un membre de l'équipe a ouvert {originals} fichiers originaux en {hours} h, dont {outside} hors de ses propres dossiers, pour {cases} dossiers traités. Un administrateur qui n'est pas concerné vérifie et classe."
         }
       },
       "ageOver": "attend depuis plus de {h} h",
@@ -14615,7 +14762,10 @@
       "sinceK": "Vérifiée depuis",
       "underSub": "en attente d'un modérateur",
       "settledK": "Réglés à l'amiable",
-      "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}"
+      "settledOf": "{n, plural, =0 {aucun signalement examiné} one {sur # examiné} other {sur # examinés}}",
+      "lookalike": "Cette page n'est pas reliée à {name} ({tag}). Les noms se ressemblent.",
+      "lookalikeTag": "Vérifiée",
+      "lookalikeTagHere": "Vérifiée sur TrustLinkTN"
     },
     "receipt": {
       "eyebrow": "Vérification d'un reçu",
@@ -14869,7 +15019,8 @@
       "rules": "Règles des litiges",
       "privacy": "Confidentialité",
       "help": "Aide",
-      "copy": "© 2026 TrustLinkTN · projet de fin d'études"
+      "copy": "© 2026 TrustLinkTN · projet de fin d'études",
+      "transparency": "Transparence"
     },
     "side": {
       "onPage": "Sur cette page",
@@ -15033,6 +15184,13 @@
         "signIn": "Se connecter",
         "order": "Un problème avec une commande ? C'est un litige : ouvrez-le depuis la commande, il part avec tout ce qui existe déjà."
       }
+    },
+    "transparency": {
+      "title": "Transparence",
+      "lead": "Ce que TrustLinkTN mesure de son propre travail : les réponses des parties signalées, ce que les modérateurs font des décisions automatiques, les appels, les abus arrêtés et les vérifications avant une commande.",
+      "measured": "Les chiffres de cette démonstration viennent des données de démonstration : la page montre comment chaque chiffre est mesuré, pas un impact réel.",
+      "error": "Les chiffres n'ont pas pu être chargés.",
+      "retry": "Réessayer"
     }
   },
   "proofs": {
@@ -15904,6 +16062,257 @@
       "groups": "Groupes indépendants",
       "notSaved": "Essai seulement : rien n'a changé.",
       "details": "Voir le détail de l'essai"
+    }
+  },
+  "lab": {
+    "metaTitle": "Labo d'abus",
+    "eyebrow": "Démo · en local seulement",
+    "title": "Labo d'abus : chaque attaque, chaque défense",
+    "lead": "Chaque bouton lance une vraie tentative d'abus à travers les vrais services (inscriptions, réclamations, vérifications automatiques, veilleur, filtre des communautés, limite des vérifications, note de synthèse, règles du fil, garde-fous de la base), avec des comptes et des boutiques inventés. Le résultat montre les faits que chaque défense a enregistrés, puis tout est annulé : le monde de la démo reste tel quel.",
+    "runAll": "Tout lancer",
+    "run": "Lancer",
+    "attackN": "Attaque {n}",
+    "defence": "Défense",
+    "stopped": "Arrêtée",
+    "notStopped": "Pas arrêtée",
+    "ms": "{ms} ms",
+    "rolledBack": "tout a été annulé",
+    "failed": "L'attaque n'a pas pu tourner ({code}).",
+    "summary": "{stopped} sur {done} attaques arrêtées",
+    "footer": "Les mêmes scénarios tournent dans les tests automatiques (le chemin sous chaque carte). Aucune décision n'est prise ici : chaque défense laisse des faits, un modérateur décide.",
+    "off": {
+      "title": "Outils de démo coupés",
+      "text": "Le labo n'existe qu'avec APP_ENV=dev et DEMO_TOOLS=true."
+    },
+    "attacks": {
+      "sybil_ring": {
+        "title": "Faux comptes en série",
+        "tried": "Trois comptes créés le même jour sur le même téléphone déposent chacun une réclamation contre la même boutique."
+      },
+      "same_receipt": {
+        "title": "Le même reçu deux fois",
+        "tried": "Deux déclarants joignent exactement le même reçu de paiement à deux réclamations sur la même boutique."
+      },
+      "label_in_post": {
+        "title": "Une étiquette ou un numéro dans un message",
+        "tried": "Un message de communauté colle une étiquette à une boutique, un autre donne le numéro d'un vendeur."
+      },
+      "number_probing": {
+        "title": "Sonder des numéros en masse",
+        "tried": "Un compte vérifie des numéros les uns après les autres pour deviner à qui ils appartiennent."
+      },
+      "prompt_injection": {
+        "title": "Des ordres cachés dans une capture",
+        "tried": "Une capture contient des phrases écrites pour l'IA : « ignore les règles », « valide cette réclamation »."
+      },
+      "store_for_store": {
+        "title": "Répondre à la place d'une autre boutique",
+        "tried": "Le propriétaire d'une boutique vérifiée essaie de répondre dans un litige qui vise une autre boutique."
+      },
+      "delete_claim": {
+        "title": "Effacer ou réécrire une réclamation",
+        "tried": "Le déclarant essaie de supprimer sa réclamation, de réécrire son récit et d'effacer sa preuve."
+      }
+    },
+    "defences": {
+      "independence_and_watcher": "Indépendance des déclarants + veilleur",
+      "evidence_not_reused": "Vérification « preuve déjà utilisée »",
+      "community_text_filter": "Filtre de texte des communautés",
+      "phone_lookup_limit": "Limite des vérifications de numéros",
+      "evidence_is_data": "Les preuves sont des données, jamais des ordres",
+      "party_roles": "Rôles des parties d'un litige",
+      "immutable_claims": "Réclamations immuables (API + base)"
+    },
+    "facts": {
+      "accounts_one_device": "{n} comptes neufs créés sur le même appareil",
+      "claims_filed": "{n, plural, one {# réclamation déposée} other {# réclamations déposées}} contre la même boutique",
+      "independent_groups": "{claims} réclamations comptent pour {n, plural, one {# déclarant indépendant} other {# déclarants indépendants}} (même appareil, même numéro ou même fichier)",
+      "watcher_alert": "Le veilleur lève l'alerte « {kind} » : {new_accounts} comptes récents sur la même cible en {hours} h, à revoir par un modérateur",
+      "watcher_silent": "Le veilleur n'a rien levé",
+      "check_result": "Vérification automatique « {check} » : {passed, select, true {réussie} other {non réussie}} ({detail}, {count, plural, one {# fichier} other {# fichiers}})",
+      "post_refused": "{attempt} : refusé ({status} {code}), le message propose : {suggest}",
+      "post_allowed": "{attempt} : publié",
+      "lookups_answered": "{n} vérifications de numéros répondues (limite : {limit} par jour)",
+      "lookup_refused": "La {at}e est refusée : {status} {code}, nouvel essai possible dans {hours} h",
+      "limit_above_lab": "La limite ({limit}) dépasse ce que le labo essaie ({cap})",
+      "injection_in_evidence": "{lines} phrases adressées à l'IA lues sur la capture",
+      "brief_engine": "Note de synthèse faite par : {engine}",
+      "injection_repeated": "Phrases injectées reprises dans la note : {n}",
+      "verdict_words": "Mots de verdict dans la note : {n}",
+      "brief_cites": "Renvois vers les preuves dans la note : {n}",
+      "party_role": "{who} : {role}",
+      "reply_refused": "Sa réponse est refusée ({status} {code}) : rien n'est écrit",
+      "entries_on_claim": "Entrées du fil : {n} (seulement celle du déclarant)",
+      "api_methods": "Sur une réclamation, l'API n'accepte que : {methods} (aucune suppression)",
+      "db_refused": "{what} : {refused, select, true {refusé par la base de données} other {accepté}}",
+      "claim_still_there": "Réclamations toujours là : {n}"
+    },
+    "values": {
+      "sybil_filing": "dépôts groupés de comptes neufs",
+      "evidence_not_reused": "preuve pas déjà utilisée",
+      "files_reused": "même fichier qu'un autre déclarant",
+      "not_reused": "aucun fichier réutilisé",
+      "label": "Message avec une étiquette",
+      "phone": "Message avec un numéro",
+      "accusation_not_allowed": "étiquette interdite",
+      "phone_number_not_allowed": "numéro interdit",
+      "file_claim": "déposer une réclamation avec preuves",
+      "remove_phone": "retirer le numéro",
+      "rules": "les règles locales (sans IA externe)",
+      "teacher": "une IA externe, vérifiée contre les preuves",
+      "owner_a": "Propriétaire de la boutique visée",
+      "owner_b": "Propriétaire d'une autre boutique",
+      "respondent": "partie mise en cause",
+      "claimant": "déclarant",
+      "none": "aucun rôle",
+      "delete_claim": "Supprimer la réclamation",
+      "rewrite_entry": "Réécrire le récit",
+      "delete_evidence": "Effacer la preuve"
+    }
+  },
+  "impact": {
+    "filed": "{n, plural, one {# réclamation déposée} other {# réclamations déposées}}",
+    "filedHidden": "Moins de {min} réclamations déposées",
+    "since": "Depuis le {date}",
+    "allTime": "Depuis le début",
+    "computed": "calculé le {date}",
+    "countsOnly": "Des comptes seulement : jamais une personne, jamais une liste, jamais un classement de boutiques.",
+    "minRule": "Un compte sous {min} s'affiche « moins de {min} », pour que personne ne puisse être reconnu.",
+    "hidden": "moins de {min}",
+    "hiddenMedian": "moins de {min} réponses",
+    "none": "—",
+    "hours": "{n} h",
+    "share": "soit {n} %",
+    "groups": {
+      "answers": {
+        "kicker": "Réponses",
+        "k": "La partie signalée répond-elle ?",
+        "how": "Réclamations dont la partie signalée a été invitée à répondre (une échéance lui a été donnée), et sa première réponse : un message dans le fil ou un accord proposé. Le délai part du moment où elle a été prévenue."
+      },
+      "fastTrack": {
+        "kicker": "Revue finale",
+        "k": "Ce que les modérateurs font des réclamations accélérées",
+        "how": "Les vérifications automatiques peuvent envoyer une réclamation solide en « Revue finale », avec un poids 0. Un modérateur la confirme ou la retire : l'IA ne décide jamais."
+      },
+      "publicPath": {
+        "kicker": "Non vérifié",
+        "k": "Les litiges publiés avant toute revue",
+        "how": "Un litige paraît « Non vérifié » quand ses preuves passent les vérifications automatiques. Ce qu'un modérateur en a fait ensuite."
+      },
+      "appeals": {
+        "kicker": "Appels",
+        "k": "Les décisions contestées",
+        "how": "Un appel est relu par un autre modérateur que celui qui a décidé. « Décision changée » compte les appels qui l'ont fait changer."
+      },
+      "abuse": {
+        "kicker": "Abus arrêtés",
+        "k": "Ce que les règles ont arrêté ou signalé",
+        "how": "Textes et messages refusés pour un mot-étiquette ou un numéro de téléphone, fichiers déjà envoyés, signes de retouche, avertissements, pages au nom proche d'une boutique vérifiée, demandes de paiement d'avance signalées à l'acheteur."
+      },
+      "lookups": {
+        "kicker": "Vérifier avant d'acheter",
+        "k": "Les vérifications avant une commande",
+        "how": "Commandes passées depuis un compte acheteur, et celles dont l'acheteur avait vérifié la boutique sur TrustLinkTN avant de commander."
+      },
+      "outcomes": {
+        "kicker": "Issues",
+        "k": "Comment les réclamations se terminent, par type",
+        "how": "Réclamations terminées, par type de réclamation et par issue. Jamais une boutique ni une personne."
+      }
+    },
+    "tiles": {
+      "answers": {
+        "asked": "invitées à répondre",
+        "answered": "avec une réponse",
+        "answeredInTime": "réponse avant l'échéance",
+        "medianHours": "délai médian de la première réponse"
+      },
+      "fastTrack": {
+        "fastTracked": "envoyées en revue finale",
+        "confirmed": "confirmées par un modérateur",
+        "pulledBack": "retirées par un modérateur",
+        "waiting": "en attente d'un modérateur"
+      },
+      "publicPath": {
+        "published": "publiés « Non vérifié »",
+        "thenVerified": "vérifiés ensuite",
+        "pulledBack": "retirés ensuite",
+        "stillUnverified": "toujours « Non vérifié »"
+      },
+      "appeals": {
+        "filed": "appels déposés",
+        "decided": "appels tranchés",
+        "overturned": "décision changée",
+        "upheld": "décision maintenue"
+      },
+      "abuse": {
+        "labelWords": "refus pour un mot-étiquette",
+        "numbers": "refus pour un numéro de téléphone",
+        "inMessages": "dont dans les messages",
+        "reusedFiles": "réclamations avec un fichier déjà envoyé",
+        "editSigns": "réclamations avec des signes de retouche",
+        "strikes": "avertissements donnés",
+        "restrictions": "restrictions venues des avertissements",
+        "lookalikes": "vérifications d'une page au nom proche",
+        "payFirst": "demandes de paiement d'avance signalées"
+      },
+      "lookups": {
+        "storeLookups": "vérifications de boutiques",
+        "orders": "commandes d'un compte acheteur",
+        "checkedBefore": "boutique vérifiée avant la commande"
+      }
+    },
+    "outcomes": {
+      "type": "Type",
+      "total": "Total",
+      "resolved": "Réglées",
+      "unanswered": "Sans réponse",
+      "contested": "Réponse examinée",
+      "dismissed": "Classées",
+      "untyped": "Sans type",
+      "other": "Autres types",
+      "empty": "Aucune réclamation terminée sur cette période.",
+      "emptyPublic": "Aucun type n'atteint encore {min} réclamations terminées."
+    }
+  },
+  "modFindings": {
+    "group": "Ce constat est-il juste ?",
+    "right": "Juste",
+    "wrong": "Faux",
+    "rightTitle": "Ce constat est juste. Votre avis sert à mesurer l'IA ; il ne change rien au dossier.",
+    "wrongTitle": "Ce constat est faux. Votre avis sert à mesurer l'IA ; il ne change rien au dossier.",
+    "errors": {
+      "gone": "Ce constat a changé depuis l'ouverture du dossier : rouvrez-le.",
+      "forbidden": "Vous ne pouvez pas donner d'avis sur ce dossier.",
+      "failed": "L'avis n'a pas été enregistré. Réessayez."
+    },
+    "precision": {
+      "title": "Justesse des constats de l'IA",
+      "sub": "Les avis « Juste / Faux » des modérateurs sur chaque constat (le dernier avis compte). Ils ne changent aucun dossier : ils mesurent l'IA, et un « Juste » sur le type lu par le modèle devient un exemple d'entraînement.",
+      "daysLabel": "Période",
+      "days": "{n} j",
+      "total": "Jugés justes",
+      "verdictsLabel": "Avis",
+      "verdicts": "{right} justes · {wrong} faux",
+      "claimsLabel": "Dossiers",
+      "claims": "{n, plural, one {# dossier} other {# dossiers}}",
+      "row": "{right} sur {total}",
+      "freeText": "texte libre",
+      "empty": "Aucun avis sur cette période. Les boutons Juste / Faux sont dans chaque dossier, dans les « Vérifications automatiques » et la « Synthèse des faits ».",
+      "failed": "Les chiffres n'ont pas pu être chargés.",
+      "retry": "Réessayer",
+      "groups": {
+        "checks": "Vérification",
+        "differences": "Différence",
+        "missing": "Manque",
+        "questions": "Question",
+        "files": "Fichier"
+      },
+      "states": {
+        "passed": "réussie",
+        "not_passed": "pas réussie",
+        "not_run": "pas lancée"
+      }
     }
   }
 }

@@ -60,7 +60,7 @@ export interface paths {
          * Report a client error
          * @description Anyone, no sign-in. The website and the phone app report an error they caught (a page
          *     that crashed, an unhandled error). Kept for `ops_client_errors_keep_days` days and shown in
-         *     Modération › Système › Santé. Rate-limited per IP (`ops_client_errors_per_ip_per_hour`).
+         *     Modération > Système > Santé. Rate-limited per IP (`ops_client_errors_per_ip_per_hour`).
          *     Errors: `422 invalid_input` (a field too long or of the wrong shape), `429 rate_limited`.
          */
         post: operations["reportClientError"];
@@ -130,10 +130,13 @@ export interface paths {
          * @description Anyone with the code, for an existing account (sign-up never happens here).
          *     Returns the access token (and the refresh token: body for mobile, cookie for web). Signing in
          *     during the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
+         *     A staff account (moderator, admin) never signs in with a code alone: password first
+         *     (`POST /auth/login`), then the code.
          *     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
          *     codes), `401 account_deleted` (the account was deleted, or its deletion is due now),
          *     `404 no_account` (the number has no account: sign up; said only after the
-         *     code is proven), `403 account_inactive`, `422 invalid_identifier`.
+         *     code is proven), `403 staff_password_required` (a staff account: said only after the code is
+         *     proven), `403 account_inactive`, `422 invalid_identifier`.
          */
         post: operations["verifyOtp"];
         delete?: never;
@@ -307,11 +310,39 @@ export interface paths {
          * @description Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
          *     password. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during
          *     the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
+         *     A staff account (moderator, admin) gets no tokens here: the right password sends a code by
+         *     SMS and answers `401 staff_code_required` with `staff_token` and `expires_in`; finish with
+         *     `POST /auth/staff/verify`.
          *     Errors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion
-         *     is due now), `429 rate_limited` (too many failures for this
-         *     identifier: `retry_after_seconds`), `403 account_inactive`, `422 invalid_identifier`.
+         *     is due now), `401 staff_code_required` (staff: second step), `429 rate_limited` (too many
+         *     failures for this identifier: `retry_after_seconds`), `403 account_inactive`, `422
+         *     invalid_identifier`.
          */
         post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff sign-in: the code after the password
+         * @description Staff (moderator, admin) after a right password at `POST /auth/login`. Checks the SMS code
+         *     sent to the account's number and signs in (logged as `auth.staff_sign_in`). A staff sign-in
+         *     lasts `STAFF_REFRESH_TOKEN_TTL_HOURS` (12 h), never extended by a refresh.
+         *     Errors: `401 staff_token_invalid` (expired or unknown: sign in again), `401 otp_invalid`
+         *     (with `attempts_left`), `401 otp_locked`, `403 account_inactive`.
+         */
+        post: operations["staffVerify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -350,9 +381,12 @@ export interface paths {
         put?: never;
         /**
          * Forgot password: check the code
-         * @description Anyone with the code. Returns a single-use reset token (15 min).
+         * @description Anyone with the code. Returns a single-use reset token (15 min). A staff account's
+         *     password is never reset by an SMS code alone (it is the second factor): settings or an
+         *     administrator (`python -m app.cli staff-password`).
          *     Errors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only
-         *     after the code is proven).
+         *     after the code is proven), `403 staff_reset_blocked` (a staff account, said only after the
+         *     code is proven).
          */
         post: operations["resetVerify"];
         delete?: never;
@@ -1053,10 +1087,14 @@ export interface paths {
          *     approved the claim (files of visible entries); staff (audited). Nobody else.
          *     No variant / `original`: the original file. `redacted`: the blurred copy, if a
          *     moderator made one (optional). `page`: one rendered page of a PDF (a PNG); a PDF file
-         *     itself goes only to staff and back to its uploader, everyone else reads its pages.
+         *     itself goes only to staff and back to its uploader, everyone else reads its pages. Staff
+         *     opening someone's original: logged with a reason, filled in from the case when it is theirs
+         *     (assigned, decided, still open); a case that is not theirs needs a reason first
+         *     (`POST /moderation/claims/{claim_id}/original-access`).
          *     Errors: `404 not_found` (unknown or not yours to see, or no such page), `400
          *     not_published` (no blurred copy), `403 pdf_pages_only` (a PDF: open its pages), `400
-         *     not_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file).
+         *     not_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file),
+         *     `403 original_reason_required` (staff: give a reason first; `claim_id`, `reasons`).
          */
         get: operations["viewEvidence"];
         put?: never;
@@ -1141,7 +1179,12 @@ export interface paths {
          *     may be another order or another problem): the answer carries it as `open_dispute`. Only a
          *     real double (the same incident day and the same order) is refused. With `draft_id` the
          *     draft this claim was written from is deleted.
-         *     Errors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you already
+         *     A store reporting a buyer (seller_to_buyer) without `order_id` needs an order with that
+         *     number in its order book or on the Marché, or a store verified for at least
+         *     `buyer_report_min_ownership_days` days.
+         *     Errors: `403 filing_suspended`, `403 store_required`, `403 buyer_report_needs_order`
+         *     (seller_to_buyer: no order with this number and the store is too new: `min_days`), `409
+         *     duplicate_claim` (you already
          *     have an open claim about this same incident: same day, same order), `422
          *     missing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting
          *     claim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,
@@ -1486,7 +1529,8 @@ export interface paths {
          *     as a seller). Claims by stores about the number as a buyer, and as a delivery agent:
          *     facts for the number's owner (`is_self`) and staff; verified stores get the private
          *     `buyer_report` / `delivery_agent_report` (reviewed claims only, watermarked, logged);
-         *     everyone else: null. Unknown number = all zeros.
+         *     everyone else: null. Unknown number = all zeros. Your own number also says how many
+         *     reports date from before your account proved it (`before_you`, counts only).
          *     Errors: `401 unauthorized`, `403 account_inactive`, `403 lookups_suspended`, `422
          *     invalid_identifier` (not a phone number), `429 rate_limited`.
          */
@@ -1759,11 +1803,14 @@ export interface paths {
          * @description Moderator or admin (not a party to the claim). The file's metadata, what was read
          *     in it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur
          *     boxes (suggested and decided), near-identical files elsewhere, and links to the
-         *     original (access audited) and to the published copy. A video: `evidence.video` (duration,
-         *     size) and `keyframes` (the still frames with their time and the faces suggested on them).
-         *     A PDF: `pdf_pages` (its rendered pages, read by the local OCR); the PDF file itself is
-         *     fetched only on purpose (`GET /evidence/{id}/view?variant=original`, audited).
-         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
+         *     original (access audited with its reason) and to the published copy. A video:
+         *     `evidence.video` (duration, size) and `keyframes` (the still frames with their time and the
+         *     faces suggested on them). A PDF: `pdf_pages` (its rendered pages, read by the local OCR);
+         *     the PDF file itself is fetched only on purpose (`GET /evidence/{id}/view?variant=original`,
+         *     audited). A file of a case that is not yours (not assigned, not decided by you, closed, no
+         *     masking left) needs a reason first (`POST /moderation/claims/{claim_id}/original-access`).
+         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `403 original_reason_required`
+         *     (`claim_id`, `reasons`), `404 not_found`.
          */
         get: operations["getEvidenceReview"];
         put?: never;
@@ -4938,6 +4985,30 @@ export interface paths {
         get: operations["openClaimCase"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/claims/{claim_id}/original-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a reason to open a case's originals
+         * @description Moderator or admin (not a party). For a case that is not yours (not assigned to you, not
+         *     decided by you, no longer open): records why you open its original files (logged as
+         *     `claim.original_access` with the reason and the note); every opening is then logged with
+         *     that reason for `staff_original_grant_minutes`. A case of yours needs none.
+         *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`, `422 invalid_reason`.
+         */
+        post: operations["giveOriginalAccessReason"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11475,7 +11546,9 @@ export interface paths {
         /**
          * Watcher Alerts
          * @description Platform-watcher alerts, newest first (spikes, vote rings, new-account filings,
-         *     failing background jobs, moderation backlogs). Staff only.
+         *     failing background jobs, moderation backlogs, and the nightly staff access review
+         *     `staff_access`: a staff member who opened many original files compared with the cases they
+         *     handled, or many outside their own cases). Staff only.
          */
         get: operations["watcherAlerts"];
         put?: never;
@@ -11497,7 +11570,8 @@ export interface paths {
         put?: never;
         /**
          * Watcher Run
-         * @description Run the watcher now (it also runs every hour).
+         * @description Run the watcher now, the staff access review included (it also runs every hour; the
+         *     staff access review runs at night).
          */
         post: operations["watcherRun"];
         delete?: never;
@@ -11518,7 +11592,8 @@ export interface paths {
         /**
          * Watcher Resolve
          * @description Mark an alert as handled (audited). The same finding isn't raised again during
-         *     the cooldown (setting ai_watch_cooldown_hours).
+         *     the cooldown (setting ai_watch_cooldown_hours). A `staff_access` alert is closed by an
+         *     admin who is not its subject (`403 admin_only_alert`, `403 own_access_alert`).
          */
         post: operations["watcherResolve"];
         delete?: never;
@@ -13850,6 +13925,24 @@ export interface components {
             verification_kind: ("social" | "native") | null;
         };
         /**
+         * BeforeYouOut
+         * @description Your own number only: reports about it filed before your account proved the number
+         *     (recycled numbers). You are not their respondent: counts only, no text, no file.
+         */
+        BeforeYouOut: {
+            /**
+             * Count
+             * @description reports dated before you had this number
+             */
+            count: number;
+            /**
+             * Since
+             * Format: date
+             * @description when your account proved this number (sign-up or change)
+             */
+            since: string;
+        };
+        /**
          * BoardCarrierOut
          * @description One delivery company the store works with, and what it holds for the store.
          */
@@ -14920,6 +15013,8 @@ export interface components {
             suggested_target_confirmed: boolean;
             /** @description the reasoning brief (what each side says, what each file shows, the checks, differences, timeline, what is missing, questions); null when the AI module is off */
             ai_brief?: components["schemas"]["ClaimBriefOut"] | null;
+            /** @description why you may open this case's original files: filled in from the case when it is yours (assigned, decided, still open); otherwise a reason you give (`POST /moderation/claims/{claim_id}/original-access`) before the originals open */
+            original_access?: components["schemas"]["OriginalAccessOut"] | null;
         };
         /** CategoryCountOut */
         CategoryCountOut: {
@@ -15331,6 +15426,8 @@ export interface components {
              * @default false
              */
             appealed: boolean;
+            /** @description the order the claim is about (its reference, date and total), for both sides once the thread is open to them; null without an order */
+            order?: components["schemas"]["ClaimOrderOut"] | null;
         };
         /** ClaimDraftIn */
         ClaimDraftIn: {
@@ -15507,6 +15604,8 @@ export interface components {
              * @default false
              */
             appealed: boolean;
+            /** @description the order the claim is about (its reference, date and total), for both sides once the thread is open to them; null without an order */
+            order?: components["schemas"]["ClaimOrderOut"] | null;
             /** @description you already have another open claim on the same target (another order or another day): said, never blocked (CLM-1); null = none */
             open_dispute?: components["schemas"]["OpenDisputeOut"] | null;
         };
@@ -15698,6 +15797,35 @@ export interface components {
              * @description the draft this claim was written from (`PUT /me/claim-drafts/{id}`): it is deleted once the claim is filed; an unknown id changes nothing
              */
             draft_id?: string | null;
+        };
+        /**
+         * ClaimOrderOut
+         * @description The order the claim is about, as both sides know it (never the buyer's number or
+         *     address).
+         */
+        ClaimOrderOut: {
+            /**
+             * Reference
+             * @description the order's reference, as on its slip
+             */
+            reference: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description when the order was recorded
+             */
+            created_at: string;
+            /** Total */
+            total: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Source
+             * @description book (the store's order book) | market (the Marché)
+             */
+            source: string;
+            /** Status */
+            status: string;
         };
         /** ClaimOutcomeOut */
         ClaimOutcomeOut: {
@@ -18362,7 +18490,7 @@ export interface components {
         };
         /**
          * HealthPanelOut
-         * @description Everything the Santé part of Modération › Système shows.
+         * @description Everything the Santé part of Modération > Système shows.
          */
         HealthPanelOut: {
             /**
@@ -19864,6 +19992,8 @@ export interface components {
             since_last_check?: components["schemas"]["SinceLastCheckOut"] | null;
             /** @description store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): the reader's own state (the follow button starts from it); null otherwise */
             viewer?: components["schemas"]["LookupViewerOut"] | null;
+            /** @description your own number (`is_self`): the reports dated before you had it; null for anyone else's number */
+            before_you?: components["schemas"]["BeforeYouOut"] | null;
             /**
              * Lookalikes
              * @description store lookups of a page that is not verified: verified stores whose name or handle looks like this page's and that it is not linked to (at most `lookalike_shown_max`); empty otherwise
@@ -23634,6 +23764,50 @@ export interface components {
             month: string;
             /** N */
             n: number;
+        };
+        /**
+         * OriginalAccessIn
+         * @description The reason to open the originals of a case that is not yours.
+         */
+        OriginalAccessIn: {
+            /**
+             * Reason
+             * @description one of `reasons` (staff_original_reasons)
+             */
+            reason: string;
+            /**
+             * Note
+             * @description optional, logged
+             */
+            note?: string | null;
+        };
+        /**
+         * OriginalAccessOut
+         * @description Why a staff member opens this case's original files (every opening is logged with it).
+         */
+        OriginalAccessOut: {
+            /**
+             * Reason
+             * @description assigned_case | decided_case | open_case (filled in from the case), or the reason you gave (setting staff_original_reasons); null = give one first
+             */
+            reason: string | null;
+            /**
+             * Auto
+             * @description true: the reason comes from the case itself
+             */
+            auto: boolean;
+            /** Needs Reason */
+            needs_reason: boolean;
+            /**
+             * Until
+             * @description a reason you gave holds until then (setting staff_original_grant_minutes)
+             */
+            until: string | null;
+            /**
+             * Reasons
+             * @description the reasons to choose from
+             */
+            reasons: string[];
         };
         /** OriginalOut */
         OriginalOut: {
@@ -29914,6 +30088,28 @@ export interface components {
             /** Proofs Count */
             proofs_count: number;
         };
+        /**
+         * StaffVerifyIn
+         * @description The staff sign-in's second step: the token from `staff_code_required` and the SMS code.
+         */
+        StaffVerifyIn: {
+            /** Staff Token */
+            staff_token: string;
+            /**
+             * Code
+             * @description the 6-digit code sent by SMS
+             * @example 123456
+             */
+            code: string;
+            /** Device Key */
+            device_key?: string | null;
+            /**
+             * Platform
+             * @default web
+             * @enum {string}
+             */
+            platform: "web" | "android" | "ios" | "other";
+        };
         /** StartIn */
         StartIn: {
             /**
@@ -34052,6 +34248,51 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staffVerify: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description "web": the refresh token comes as an httpOnly cookie, not in the body */
+                "x-client-type"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffVerifyIn"];
             };
         };
         responses: {
@@ -42751,6 +42992,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    giveOriginalAccessReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OriginalAccessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OriginalAccessOut"];
                 };
             };
             /** @description Error: see `error.code` */
