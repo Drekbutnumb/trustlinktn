@@ -3,14 +3,13 @@
 import { useTranslations } from "next-intl";
 
 import { Button, Icon, Mono, Skeleton } from "@/components/ui";
-import { Link, useFormatter } from "@/i18n";
+import { explainOf, isScoreSide, ScoreExplain, WhatIf } from "@/features/mod-score";
+import { useFormatter } from "@/i18n";
 import { isTier } from "@/lib/api";
-import { moderationHref } from "@/lib/routes";
 import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 
 import { getScore, type TargetScore } from "../api";
-import { shortId } from "../data";
 import { useErrorText, useLoad } from "../hooks";
 import { Code, CopyId, DateText, ErrorLine, Label, Panel, Section } from "./bits";
 
@@ -41,15 +40,6 @@ function num(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
-function weightsOf(score: TargetScore): { claim_id: string; weight: number }[] {
-  const list = (score.breakdown as { claims?: unknown }).claims;
-  if (!Array.isArray(list)) return [];
-  return list
-    .map((x) => x as { claim_id?: unknown; weight?: unknown })
-    .filter((x) => typeof x.claim_id === "string" && num(x.weight) != null)
-    .map((x) => ({ claim_id: x.claim_id as string, weight: x.weight as number }));
-}
-
 export function ScorePart({
   claimId,
   round,
@@ -67,7 +57,6 @@ export function ScorePart({
   const s = score.data;
   const b = (s?.breakdown ?? {}) as Record<string, unknown>;
   const params = (b.params ?? {}) as Record<string, unknown>;
-  const weights = s ? weightsOf(s) : [];
   return (
     <Section
       id="score"
@@ -133,28 +122,17 @@ export function ScorePart({
                 </div>
               ))}
             </dl>
-            {weights.length ? (
-              <div className="mt-3">
-                <Label>{t("weights")}</Label>
-                <ul className="m-0 mt-1 flex list-none flex-col p-0">
-                  {weights.map((w) => (
-                    <li key={w.claim_id} className="border-b border-line2 last:border-b-0">
-                      <Link
-                        href={moderationHref("claims", w.claim_id)}
-                        aria-current={w.claim_id === claimId ? "page" : undefined}
-                        className="flex items-center gap-2 py-1.5 text-[12.5px] text-text no-underline hover:underline aria-[current=page]:font-bold"
-                      >
-                        <Mono className="text-[11px]">{shortId(w.claim_id)}</Mono>
-                        <span className="flex-1 text-muted">
-                          {w.claim_id === claimId ? t("thisClaim") : t("otherClaim")}
-                        </span>
-                        <Mono className="text-[11.5px]">
-                          {format.number(w.weight, { maximumFractionDigits: 3 })}
-                        </Mono>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+            <div className="mt-4">
+              <ScoreExplain explained={explainOf(s.breakdown, s.score)} highlight={claimId} />
+            </div>
+            {isScoreSide(s.side) ? (
+              <div className="mt-4">
+                <WhatIf
+                  clusterId={s.cluster_id}
+                  side={s.side}
+                  explained={explainOf(s.breakdown, s.score)}
+                  tier={s.tier}
+                />
               </div>
             ) : null}
             <details className="mt-3 text-[12px]">

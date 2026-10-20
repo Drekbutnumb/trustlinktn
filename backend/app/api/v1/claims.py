@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.deps import AppSettings, CurrentUser, CurrentUserAllowSuspended, DbSession, RedisDep
+from app.api.v1.auth import client_ip
 from app.api.v1.evidence import EvidenceOut
 from app.core.crypto import get_crypto
 from app.models.claims import Claim, ClaimEntry
@@ -469,6 +470,7 @@ async def file_claim(
         as_store=body.as_store,
         timeline=[e.model_dump(mode="json") for e in body.timeline] if body.timeline else None,
         related_claim_id=body.related_claim_id,
+        ip=client_ip(request),
     )
     if body.order_id is not None and (order := await svc.s.get(Order, body.order_id)) is not None:
         await attach_order_record(

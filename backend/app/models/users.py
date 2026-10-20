@@ -145,7 +145,15 @@ class StoreBusinessPhone(UUIDPk, CreatedAt, Base):
 
 class OtpChallenge(UUIDPk, CreatedAt, Base):
     __tablename__ = "otp_challenges"
-    __table_args__ = (Index("ix_otp_challenges_phone_created", "phone_hmac", "created_at"),)
+    __table_args__ = (
+        Index("ix_otp_challenges_phone_created", "phone_hmac", "created_at"),
+        Index(
+            "ix_otp_challenges_ip_created",
+            "ip_hash",
+            "created_at",
+            postgresql_where=text("ip_hash IS NOT NULL"),
+        ),
+    )
 
     phone_hmac: Mapped[bytes] = mapped_column(LargeBinary(32))
     code_hash: Mapped[bytes] = mapped_column(LargeBinary(32))

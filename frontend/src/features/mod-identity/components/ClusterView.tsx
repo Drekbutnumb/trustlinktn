@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, Chip, Icon, toast } from "@/components/ui";
+import { Button, Chip, Icon, SegmentedSwitch, toast } from "@/components/ui";
 import {
   ActionBar,
   CaseCard,
@@ -30,6 +30,7 @@ import {
   READY_REASONS,
   REASON_LIMITS,
 } from "../data";
+import { ClusterGraph, edgeById, type GraphSelection } from "./ClusterGraph";
 import { LinkDialog } from "./LinkDialog";
 import { EdgeStatusChip, MemberCard, ReasonChip } from "./parts";
 import { useCodeWords, useErrorText } from "./words";
@@ -58,6 +59,37 @@ export function ClusterView({
   };
   const ask = (kind: EdgeDialog["kind"], edge: Edge) =>
     setDialog((d) => ({ kind, edge, n: (d?.n ?? 0) + 1, open: true }));
+  const [view, setView] = useState<"graph" | "list">("graph");
+  const [sel, setSel] = useState<GraphSelection>(null);
+  const selNode = sel?.kind === "node" ? byId.get(sel.id) : undefined;
+  const selEdge = sel?.kind === "edge" ? edgeById(cluster, sel.id) : undefined;
+  const removeButton = (e: Edge) => (
+    <Button variant="outline" size="sm" onClick={() => ask("remove", e)} data-testid="edge-remove">
+      {t("decisions.remove")}
+    </Button>
+  );
+  const waitingButtons = (e: Edge) => (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => ask("reject", e)}
+        data-testid="edge-reject"
+      >
+        {t("decisions.reject")}
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => ask("confirm", e)}
+        data-testid="edge-confirm"
+      >
+        {t("decisions.confirm")}
+      </Button>
+    </>
+  );
+  const actionsFor = (e: Edge) =>
+    e.status === "active" ? removeButton : e.status === "suggested" ? waitingButtons : undefined;
 
   const v = dialog ? { a: nameOf(dialog.edge.a), b: nameOf(dialog.edge.b) } : { a: "", b: "" };
   const decide = async (text: string) => {
@@ -114,74 +146,110 @@ export function ClusterView({
           </ActionBar>
         }
       >
-        <section className="flex flex-col gap-2.5" aria-labelledby="members-head">
-          <SectionHead id="members-head">{t("group.membersTitle")}</SectionHead>
-          <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1" data-testid="members">
-            {cluster.members.map((m) => (
-              <MemberCard key={m.id} m={m} full current />
-            ))}
-          </div>
-        </section>
+        <SegmentedSwitch
+          size="sm"
+          aria-label={t("graph.viewAria")}
+          options={[
+            { value: "graph", label: t("graph.view.graph") },
+            { value: "list", label: t("graph.view.list") },
+          ]}
+          value={view}
+          onValueChange={(v) => {
+            setView(v);
+            setSel(null);
+          }}
+          className="self-start"
+          data-testid="cluster-view-switch"
+        />
+        {view === "graph" ? (
+          <section className="flex flex-col gap-2.5" data-testid="graph-part">
+            <p className="m-0 text-[12.5px] text-muted">{t("graph.pick")}</p>
+            <ClusterGraph cluster={cluster} selected={sel} onSelect={setSel} />
+            {groups.removed.length ? (
+              <p className="m-0 text-[12px] text-faint">{t("graph.removedInList")}</p>
+            ) : null}
+            {selNode || selEdge ? (
+              <div className="flex flex-col gap-2" data-testid="graph-selection">
+                <SectionHead
+                  end={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSel(null)}
+                      aria-label={t("graph.clear")}
+                    >
+                      <Icon name="close" size={14} />
+                    </Button>
+                  }
+                >
+                  {t("graph.selection")}
+                </SectionHead>
+                {selNode ? (
+                  <MemberCard
+                    m={selNode}
+                    full
+                    current={inside.has(selNode.id)}
+                    groupHref={groupHref(selNode.cluster_id)}
+                  />
+                ) : null}
+                {selEdge ? (
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                    <EdgeRow
+                      e={selEdge}
+                      nameOf={nameOf}
+                      byId={byId}
+                      inside={inside}
+                      actions={actionsFor(selEdge)}
+                    />
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+        ) : (
+          <>
+            <section className="flex flex-col gap-2.5" aria-labelledby="members-head">
+              <SectionHead id="members-head">{t("group.membersTitle")}</SectionHead>
+              <div className="grid grid-cols-2 gap-3 max-[760px]:grid-cols-1" data-testid="members">
+                {cluster.members.map((m) => (
+                  <MemberCard key={m.id} m={m} full current />
+                ))}
+              </div>
+            </section>
 
-        <EdgeSection
-          title={t("group.liveTitle")}
-          empty={t("group.liveEmpty")}
-          edges={groups.live}
-          nameOf={nameOf}
-          byId={byId}
-          inside={inside}
-          testId="live-links"
-          actions={(e) => (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => ask("remove", e)}
-              data-testid="edge-remove"
-            >
-              {t("decisions.remove")}
-            </Button>
-          )}
-        />
-        <EdgeSection
-          title={t("group.waitingTitle")}
-          empty={t("group.waitingEmpty")}
-          edges={groups.waiting}
-          nameOf={nameOf}
-          byId={byId}
-          inside={inside}
-          testId="waiting-links"
-          actions={(e) => (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => ask("reject", e)}
-                data-testid="edge-reject"
-              >
-                {t("decisions.reject")}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => ask("confirm", e)}
-                data-testid="edge-confirm"
-              >
-                {t("decisions.confirm")}
-              </Button>
-            </>
-          )}
-        />
-        {groups.removed.length ? (
-          <EdgeSection
-            title={t("group.removedTitle")}
-            empty=""
-            edges={groups.removed}
-            nameOf={nameOf}
-            byId={byId}
-            inside={inside}
-            testId="removed-links"
-          />
-        ) : null}
+            <EdgeSection
+              title={t("group.liveTitle")}
+              empty={t("group.liveEmpty")}
+              edges={groups.live}
+              nameOf={nameOf}
+              byId={byId}
+              inside={inside}
+              testId="live-links"
+              actions={removeButton}
+            />
+            <EdgeSection
+              title={t("group.waitingTitle")}
+              empty={t("group.waitingEmpty")}
+              edges={groups.waiting}
+              nameOf={nameOf}
+              byId={byId}
+              inside={inside}
+              testId="waiting-links"
+              actions={waitingButtons}
+            />
+            {groups.removed.length ? (
+              <EdgeSection
+                title={t("group.removedTitle")}
+                empty=""
+                edges={groups.removed}
+                nameOf={nameOf}
+                byId={byId}
+                inside={inside}
+                testId="removed-links"
+              />
+            ) : null}
+          </>
+        )}
         <History rows={cluster.actions} />
         <Claims cluster={cluster} />
       </CaseCard>
@@ -251,8 +319,6 @@ function EdgeSection({
   actions?: (e: Edge) => React.ReactNode;
   testId: string;
 }) {
-  const t = useTranslations("modIdentity");
-  const words = useCodeWords();
   return (
     <section className="flex flex-col gap-2.5" data-testid={testId}>
       <SectionHead end={<span className="font-mono text-[10.5px] text-faint">{edges.length}</span>}>
@@ -260,67 +326,83 @@ function EdgeSection({
       </SectionHead>
       {edges.length === 0 ? <p className="m-0 text-[13px] text-muted">{empty}</p> : null}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {edges.map((e) => {
-          const far = leavesGroup(e, inside) ? byId.get(inside.has(e.a) ? e.b : e.a) : undefined;
-          return (
-            <li
-              key={e.id}
-              className="flex flex-col gap-2 rounded-tile border border-line bg-input px-3.5 py-3"
-              data-testid="edge-row"
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                <strong className="text-[13.5px]">{nameOf(e.a)}</strong>
-                <Icon name="chain" size={13} className="text-muted" />
-                <strong className="text-[13.5px]">{nameOf(e.b)}</strong>
-                <span className="flex-1" />
-                <EdgeStatusChip status={e.status} />
-                <ReasonChip reason={e.reason} />
-              </div>
-              <p className="m-0 text-[12.5px] text-muted">
-                {t("edge.made", { source: words.source(e.source_type) })}{" "}
-                <FullDate at={e.created_at} />
-                {e.created_by ? ` · ${e.created_by.nickname ?? t("member.noNickname")}` : null}
-              </p>
-              {e.confirmed_at ? (
-                <p className="m-0 text-[12.5px] text-text-soft">
-                  {t("edge.confirmed", { who: e.confirmed_by?.nickname ?? t("system") })}{" "}
-                  <FullDate at={e.confirmed_at} /> — {e.confirm_reason}
-                </p>
-              ) : null}
-              {e.removed_at ? (
-                <p className="m-0 text-[12.5px] text-text-soft">
-                  {e.removed_from === "suggested" ? t("edge.refused") : t("edge.removed")}{" "}
-                  {e.removed_by?.nickname ?? t("system")} · <FullDate at={e.removed_at} />
-                  {e.removed_reason ? ` — ${e.removed_reason}` : null}
-                </p>
-              ) : null}
-              {far || e.claim_id || actions ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {far ? (
-                    <Link
-                      href={groupHref(far.cluster_id)}
-                      className="text-[12.5px] font-bold text-text underline-offset-2 hover:underline"
-                    >
-                      {t("edge.otherGroup", { n: far.cluster_size })}
-                    </Link>
-                  ) : null}
-                  {e.claim_id ? (
-                    <Link
-                      href={moderationHref("claims", e.claim_id)}
-                      className="text-[12.5px] font-bold text-text underline-offset-2 hover:underline"
-                    >
-                      {t("case.openClaim")}
-                    </Link>
-                  ) : null}
-                  <span className="flex-1" />
-                  {actions?.(e)}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
+        {edges.map((e) => (
+          <EdgeRow key={e.id} e={e} nameOf={nameOf} byId={byId} inside={inside} actions={actions} />
+        ))}
       </ul>
     </section>
+  );
+}
+
+function EdgeRow({
+  e,
+  nameOf,
+  byId,
+  inside,
+  actions,
+}: {
+  e: Edge;
+  nameOf: (id: string) => string;
+  byId: Map<string, Member>;
+  inside: ReadonlySet<string>;
+  actions?: (e: Edge) => React.ReactNode;
+}) {
+  const t = useTranslations("modIdentity");
+  const words = useCodeWords();
+  const far = leavesGroup(e, inside) ? byId.get(inside.has(e.a) ? e.b : e.a) : undefined;
+  return (
+    <li
+      className="flex flex-col gap-2 rounded-tile border border-line bg-input px-3.5 py-3"
+      data-testid="edge-row"
+    >
+      <div className="flex flex-wrap items-center gap-1.5">
+        <strong className="text-[13.5px]">{nameOf(e.a)}</strong>
+        <Icon name="chain" size={13} className="text-muted" />
+        <strong className="text-[13.5px]">{nameOf(e.b)}</strong>
+        <span className="flex-1" />
+        <EdgeStatusChip status={e.status} />
+        <ReasonChip reason={e.reason} />
+      </div>
+      <p className="m-0 text-[12.5px] text-muted">
+        {t("edge.made", { source: words.source(e.source_type) })} <FullDate at={e.created_at} />
+        {e.created_by ? ` · ${e.created_by.nickname ?? t("member.noNickname")}` : null}
+      </p>
+      {e.confirmed_at ? (
+        <p className="m-0 text-[12.5px] text-text-soft">
+          {t("edge.confirmed", { who: e.confirmed_by?.nickname ?? t("system") })}{" "}
+          <FullDate at={e.confirmed_at} /> — {e.confirm_reason}
+        </p>
+      ) : null}
+      {e.removed_at ? (
+        <p className="m-0 text-[12.5px] text-text-soft">
+          {e.removed_from === "suggested" ? t("edge.refused") : t("edge.removed")}{" "}
+          {e.removed_by?.nickname ?? t("system")} · <FullDate at={e.removed_at} />
+          {e.removed_reason ? ` — ${e.removed_reason}` : null}
+        </p>
+      ) : null}
+      {far || e.claim_id || actions ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {far ? (
+            <Link
+              href={groupHref(far.cluster_id)}
+              className="text-[12.5px] font-bold text-text underline-offset-2 hover:underline"
+            >
+              {t("edge.otherGroup", { n: far.cluster_size })}
+            </Link>
+          ) : null}
+          {e.claim_id ? (
+            <Link
+              href={moderationHref("claims", e.claim_id)}
+              className="text-[12.5px] font-bold text-text underline-offset-2 hover:underline"
+            >
+              {t("case.openClaim")}
+            </Link>
+          ) : null}
+          <span className="flex-1" />
+          {actions?.(e)}
+        </div>
+      ) : null}
+    </li>
   );
 }
 

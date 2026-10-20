@@ -892,6 +892,9 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
   `mod-ai` overview: `TripwireCard` (texts written to steer an AI). `dispute`: a PDF proof is its rendered
   pages (`rules.ts` `proofRequests`, `adapters.ts` `pagesOf`, page buttons in `ProofViewer`).
 
+- The score explained (2026-10-19): `mod-score` (no page of its own) = `ScoreExplain` (each claim's five factors as bars and the weight, "compte" / already counted in its group; the independence groups with their reasons and links; the saturation curve in hand-written SVG with the thresholds and each group's gain) and `WhatIf` (leave claims out, try settings, `POST .../what-if`, nothing saved). Used by the claim case's "Score" part (`mod-claims` `ScorePart`) and the Stores tab's tier case (`mod-stores` `TierCase`). Factors, link codes, curve box and fields are arrays in `mod-score/data.ts`.
+- The identity graph (2026-10-19): `mod-identity` "Groupes" opens on a graph / list switch. `ClusterGraph` is plain SVG with an in-house force layout (`graph.ts` `layout`, deterministic, capped at `GRAPH_MAX_NODES`, the list stays the full view); node shape by type, edge colour by reason (`EDGE_COLOR`, tokens), suggested links dashed, other groups' identifiers with a dashed outline; a click (or Enter) on a node shows its card, on a link the existing confirm / refuse / remove dialogs. `MiniClusterGraph` (exported) is the read-only picture of the target's group in the claim case (`TargetPart`, target ringed in red).
+
 ## 10. Add a page
 
 1. Create `src/app/[locale]/<route>/page.tsx` with an **English route name** (`/sign-in`, `/how-we-verify`,

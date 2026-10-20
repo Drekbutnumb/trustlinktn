@@ -1,3 +1,4 @@
+import math
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -6,12 +7,14 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.core.crypto import get_crypto
-from app.models.claims import Claim, Evidence
+from app.models.ai import WatcherAlert
+from app.models.claims import Claim, ClaimEntry, Evidence
 from app.models.commerce import Order
 from app.models.credibility import TrustScore
 from app.models.users import User
 from app.services.identity.service import IdentityService
-from app.services.trust_score import TrustScoreService
+from app.services.settings import DEFAULTS
+from app.services.trust_score import FACTORS, SCORE_VERSION, TrustScoreService
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids
 from tests.signup_flow import sign_in, signup_flow
 
@@ -105,10 +108,17 @@ async def test_staff_sees_breakdown(api, signup, mod, session):
     buyer, _ = await signup(REPORTERS[0])
     claim_id = await report_and_approve(api, mod, session, buyer)
     body = (await api.get(f"/api/v1/moderation/claims/{claim_id}/score", headers=mod)).json()
-    assert body["score_version"] == "v1"
-    [detail] = body["breakdown"]["claims"]
-    assert detail["claim_id"] == claim_id and detail["weight"] > 0
-    assert body["breakdown"]["params"]["saturation"] == 2.0
+    assert body["score_version"] == SCORE_VERSION == "v2"
+    b = body["breakdown"]
+    [detail] = b["claims"]
+    assert detail["claim_id"] == claim_id and detail["weight"] > 0 and detail["counted"]
+    assert set(detail["factors"]) == set(FACTORS)
+    assert abs(math.prod(detail["factors"].values()) - detail["weight"]) < 1e-3
+    [group] = b["groups"]
+    assert group["claim_ids"] == [claim_id] and group["reporters"] == 1
+    assert group["reasons"] == {} and b["held_by"] == []
+    assert b["raw"] == detail["weight"]
+    assert b["params"]["saturation"] == 2.0
 
 
 async def test_score_of_unknown_claim_is_404(api, signup, mod):
@@ -235,3 +245,127 @@ async def test_scores_follow_the_claims_after_a_merge(api, sms, mod, session):
     await svc.recompute_all()
     await session.commit()
     assert await rows(dropped) == []
+
+
+async def test_filing_keeps_the_address_as_a_keyed_hash(api, signup, mod, session):
+    buyer, _ = await signup(REPORTERS[0])
+    claim_id = await report_and_approve(api, mod, session, buyer)
+    claim = await session.get(Claim, uuid.UUID(claim_id))
+    assert claim.filed_ip_hash == get_crypto().hmac("ip", "127.0.0.1")
+
+
+async def test_accounts_made_together_on_one_network_count_once(
+    api, sms, mod, session, monkeypatch
+):
+    for i, phone in enumerate(REPORTERS[:2]):
+        headers = await signup_on_device(api, sms, phone, f"independent-device-{i:06d}")
+        claim_id = await report_and_approve(api, mod, session, headers)
+    svc = TrustScoreService(session)
+    row = await svc.recompute_for_claim(claim_id)
+    assert row.breakdown["independent_groups"] == 2
+
+    monkeypatch.setitem(DEFAULTS, "score_ip_max_accounts", 5)
+    row = await svc.recompute_for_claim(claim_id)
+    b = row.breakdown
+    assert b["independent_groups"] == 1 and row.tier == "single_report"
+    [group] = b["groups"]
+    assert group["reporters"] == 2 and group["reasons"] == {"created_together": 1}
+    [link] = group["links"]
+    assert link["code"] == "created_together" and link["accounts"] == 2
+    assert {link["a"], link["b"]} == set(group["claim_ids"])
+
+    await signup_on_device(api, sms, REPORTERS[2], "independent-device-000002")
+    monkeypatch.setitem(DEFAULTS, "score_ip_max_accounts", 2)
+    row = await svc.recompute_for_claim(claim_id)
+    assert row.breakdown["independent_groups"] == 2
+
+
+async def test_near_duplicate_photos_count_once(api, sms, mod, session):
+    claim_ids = []
+    for i, phone in enumerate(REPORTERS[:2]):
+        headers = await signup_on_device(api, sms, phone, f"independent-device-{i:06d}")
+        claim_ids.append(await report_and_approve(api, mod, session, headers))
+    for claim_id, phash in zip(claim_ids, (0b1111_0000, 0b1111_0011), strict=True):
+        await session.execute(
+            update(Evidence)
+            .where(
+                Evidence.entry_id.in_(
+                    select(ClaimEntry.id).where(ClaimEntry.claim_id == uuid.UUID(claim_id))
+                ),
+                Evidence.kind_code == "chat_screenshot",
+            )
+            .values(phash=phash)
+        )
+    await session.commit()
+    row = await TrustScoreService(session).recompute_for_claim(claim_ids[0])
+    [group] = row.breakdown["groups"]
+    assert group["reasons"] == {"similar_photo": 1}
+    assert group["links"][0]["distance"] == 2
+
+
+async def test_an_open_sybil_alert_holds_the_top_tier(api, sms, mod, session):
+    for i, phone in enumerate(REPORTERS):
+        headers = await signup_on_device(api, sms, phone, f"independent-device-{i:06d}")
+        claim_id = await report_and_approve(api, mod, session, headers)
+    svc = TrustScoreService(session)
+    row = await svc.recompute_for_claim(claim_id)
+    assert row.proposed_tier == "corroborated"
+
+    alert = WatcherAlert(
+        kind="sybil_filing",
+        severity="attention",
+        subject_type="cluster",
+        subject_id=row.cluster_id,
+        dedup_key=f"sybil:cluster:{row.cluster_id}",
+        detail={},
+    )
+    session.add(alert)
+    await session.commit()
+    row = await svc.recompute_for_claim(claim_id)
+    await session.commit()
+    assert (row.tier, row.proposed_tier) == ("multiple_reports", None)
+    [held] = row.breakdown["held_by"]
+    assert held["kind"] == "sybil_filing" and held["alert_id"] == str(alert.id)
+    assert (await api.get("/api/v1/moderation/scores/pending", headers=mod)).json() == []
+
+    alert.resolved_at = datetime.now(UTC)
+    await session.commit()
+    row = await svc.recompute_for_claim(claim_id)
+    assert row.proposed_tier == "corroborated" and row.breakdown["held_by"] == []
+
+
+async def test_what_if_recomputes_without_saving(api, sms, signup, mod, session):
+    claim_ids = []
+    for i, phone in enumerate(REPORTERS):
+        headers = await signup_on_device(api, sms, phone, f"independent-device-{i:06d}")
+        claim_ids.append(await report_and_approve(api, mod, session, headers))
+    row = await TrustScoreService(session).recompute_for_claim(claim_ids[0])
+    await session.commit()
+    stored = (row.score, row.tier, row.proposed_tier, row.computed_at)
+    url = f"/api/v1/moderation/scores/{row.cluster_id}/seller/what-if"
+
+    r = await api.post(url, json={"without_claim_ids": claim_ids[1:]}, headers=mod)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["saved"] is False and body["now_score"] == row.score
+    assert body["breakdown"]["reviewed"] == 1 and body["score"] < row.score
+    assert (body["tier"], body["proposed_tier"]) == ("single_report", None)
+    assert body["without"] == sorted(claim_ids[1:])
+
+    r = await api.post(url, json={"settings": {"corroborated_score_enter": 99}}, headers=mod)
+    body = r.json()
+    assert body["proposed_tier"] is None and body["settings"] == {"corroborated_score_enter": 99}
+    assert body["breakdown"]["params"]["enter"] == 99
+
+    await session.refresh(row)
+    assert (row.score, row.tier, row.proposed_tier, row.computed_at) == stored
+
+    r = await api.post(url, json={"settings": {"score_saturation": 0}}, headers=mod)
+    assert r.status_code == 422
+    r = await api.post(
+        f"/api/v1/moderation/scores/{uuid.uuid4()}/seller/what-if", json={}, headers=mod
+    )
+    assert r.status_code == 404
+    buyer, _ = await signup(REPORTERS[0])
+    r = await api.post(url, json={}, headers=buyer)
+    assert r.status_code == 403 and "score" not in r.text

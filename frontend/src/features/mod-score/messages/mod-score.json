@@ -1,0 +1,275 @@
+{
+  "fr": {
+    "modScore": {
+      "heldTitle": "Niveau le plus haut retenu",
+      "heldText": "Une alerte de la veille est ouverte sur cette cible : « Corroborés » n'est pas proposé tant qu'elle reste ouverte. Le score et les publications ne changent pas.",
+      "holdKinds": {
+        "claim_spike": "Pic de réclamations",
+        "sybil_filing": "Comptes récents en série"
+      },
+      "factorsTitle": "Ce que pèse chaque réclamation",
+      "factorsHint": "Poids = type × preuve × crédibilité × issue × âge. Seule la plus lourde de chaque groupe compte.",
+      "factors": {
+        "type": "Type",
+        "evidence": "Preuve",
+        "credibility": "Crédibilité",
+        "outcome": "Issue",
+        "decay": "Âge"
+      },
+      "factorsShort": {
+        "type": "T",
+        "evidence": "P",
+        "credibility": "C",
+        "outcome": "I",
+        "decay": "Â"
+      },
+      "factorTitle": "{name} : ×{value}",
+      "noClaims": "Aucune réclamation revue ne pèse encore.",
+      "thisClaim": "cette réclamation",
+      "inGroup": "groupe {letter}",
+      "counted": "compte",
+      "notCounted": "déjà comptée dans son groupe",
+      "settled": "réglée",
+      "noFactors": "Détail non enregistré (ancien calcul) : recalculer.",
+      "groupsTitle": "Auteurs indépendants",
+      "groupsHint": "Des auteurs liés comptent comme un seul : seule la réclamation la plus lourde du groupe pèse. Cela baisse un compte, jamais une publication.",
+      "group": "Groupe {letter}",
+      "groupMeta": "{reporters, plural, one {# auteur} other {# auteurs}} · {claims, plural, one {# réclamation} other {# réclamations}} · pèse {weight}",
+      "notLive": "réglé : ne compte pas comme signalement",
+      "sameAccount": "Plusieurs réclamations du même compte.",
+      "alone": "Aucun autre auteur n'est lié à celui-ci.",
+      "reasons": {
+        "same_identity_group": "Même ensemble d'identifiants",
+        "same_device": "Même appareil",
+        "same_file": "Même fichier",
+        "similar_photo": "Photo presque identique",
+        "same_network": "Même réseau",
+        "created_together": "Comptes créés ensemble"
+      },
+      "linkDetail": {
+        "similar_photo": "écart {distance} sur 64, mêmes mots",
+        "same_network": "à {days} j d'écart, {accounts} comptes sur ce réseau",
+        "created_together": "à {hours} h d'écart, {accounts} comptes créés sur ce réseau"
+      },
+      "curveTitle": "Rendements décroissants",
+      "curveHint": "Score = 100 × (1 − e^(−somme ÷ saturation)). Chaque groupe ajoute moins que le précédent ; les traits pointillés sont les seuils du niveau « Corroborés ».",
+      "curveAria": "Courbe de saturation : somme des groupes {raw}, score {score}",
+      "enter": "entrée {value}",
+      "stay": "maintien {value}",
+      "sum": "Somme des groupes",
+      "now": "Score",
+      "paramSaturation": "Saturation",
+      "whatIf": {
+        "title": "Et si… (rien n'est enregistré)",
+        "hint": "Laisser des réclamations de côté ou essayer d'autres réglages recalcule le score sans rien enregistrer ni changer le niveau.",
+        "leaveOut": "Laisser de côté",
+        "noClaims": "Aucune réclamation revue.",
+        "settings": "Réglages à essayer",
+        "fields": {
+          "score_saturation": "Saturation",
+          "corroborated_score_enter": "Seuil d'entrée",
+          "corroboration_min_reporters": "Auteurs minimum",
+          "score_half_life_days": "Demi-vie (jours)",
+          "score_ip_max_accounts": "Comptes max. sur un réseau",
+          "score_created_together_hours": "Créés ensemble (heures)",
+          "image_phash_max_distance": "Écart photo max. (sur 64)"
+        },
+        "savedValue": "enregistré : {value}",
+        "savedSetting": "réglage enregistré",
+        "invalid": "Entre {min} et {max}",
+        "run": "Recalculer pour voir",
+        "reset": "Revenir",
+        "error": "L'essai n'a pas pu être calculé.",
+        "result": "Résultat de l'essai",
+        "score": "Score",
+        "tier": "Niveau",
+        "proposed": "proposé :",
+        "groups": "Groupes indépendants",
+        "notSaved": "Essai seulement : rien n'a changé.",
+        "details": "Voir le détail de l'essai"
+      }
+    }
+  },
+  "en": {
+    "modScore": {
+      "heldTitle": "Top tier held back",
+      "heldText": "A watcher alert is open on this target: \"Corroborated\" is not proposed while it stays open. The score and publications do not change.",
+      "holdKinds": {
+        "claim_spike": "Claim spike",
+        "sybil_filing": "New accounts in a row"
+      },
+      "factorsTitle": "What each claim weighs",
+      "factorsHint": "Weight = type × evidence × credibility × outcome × age. Only the heaviest claim of each group counts.",
+      "factors": {
+        "type": "Type",
+        "evidence": "Evidence",
+        "credibility": "Credibility",
+        "outcome": "Outcome",
+        "decay": "Age"
+      },
+      "factorsShort": {
+        "type": "T",
+        "evidence": "E",
+        "credibility": "C",
+        "outcome": "O",
+        "decay": "A"
+      },
+      "factorTitle": "{name}: ×{value}",
+      "noClaims": "No reviewed claim weighs yet.",
+      "thisClaim": "this claim",
+      "inGroup": "group {letter}",
+      "counted": "counts",
+      "notCounted": "already counted in its group",
+      "settled": "settled",
+      "noFactors": "Detail not stored (older calculation): recompute.",
+      "groupsTitle": "Independent reporters",
+      "groupsHint": "Linked reporters count as one: only the heaviest claim of the group weighs. This lowers a count, never a publication.",
+      "group": "Group {letter}",
+      "groupMeta": "{reporters, plural, one {# reporter} other {# reporters}} · {claims, plural, one {# claim} other {# claims}} · weighs {weight}",
+      "notLive": "settled: not counted as a report",
+      "sameAccount": "Several claims from the same account.",
+      "alone": "No other reporter is linked to this one.",
+      "reasons": {
+        "same_identity_group": "Same identifier group",
+        "same_device": "Same device",
+        "same_file": "Same file",
+        "similar_photo": "Near-identical photo",
+        "same_network": "Same network",
+        "created_together": "Accounts created together"
+      },
+      "linkDetail": {
+        "similar_photo": "{distance} of 64 bits apart, same words",
+        "same_network": "{days} d apart, {accounts} accounts on this network",
+        "created_together": "{hours} h apart, {accounts} accounts created on this network"
+      },
+      "curveTitle": "Diminishing returns",
+      "curveHint": "Score = 100 × (1 − e^(−sum ÷ saturation)). Each group adds less than the one before; the dashed lines are the \"Corroborated\" thresholds.",
+      "curveAria": "Saturation curve: sum of groups {raw}, score {score}",
+      "enter": "enter {value}",
+      "stay": "stay {value}",
+      "sum": "Sum of groups",
+      "now": "Score",
+      "paramSaturation": "Saturation",
+      "whatIf": {
+        "title": "What if… (nothing is saved)",
+        "hint": "Leaving claims out or trying other settings recomputes the score without saving anything or changing the tier.",
+        "leaveOut": "Leave out",
+        "noClaims": "No reviewed claim.",
+        "settings": "Settings to try",
+        "fields": {
+          "score_saturation": "Saturation",
+          "corroborated_score_enter": "Enter threshold",
+          "corroboration_min_reporters": "Minimum reporters",
+          "score_half_life_days": "Half-life (days)",
+          "score_ip_max_accounts": "Max accounts on a network",
+          "score_created_together_hours": "Created together (hours)",
+          "image_phash_max_distance": "Max photo distance (of 64)"
+        },
+        "savedValue": "saved: {value}",
+        "savedSetting": "saved setting",
+        "invalid": "Between {min} and {max}",
+        "run": "Recompute to see",
+        "reset": "Reset",
+        "error": "The trial could not be computed.",
+        "result": "Trial result",
+        "score": "Score",
+        "tier": "Tier",
+        "proposed": "proposed:",
+        "groups": "Independent groups",
+        "notSaved": "Trial only: nothing changed.",
+        "details": "See the trial's detail"
+      }
+    }
+  },
+  "ar": {
+    "modScore": {
+      "heldTitle": "المستوى الأعلى معلّق",
+      "heldText": "يوجد تنبيه مراقبة مفتوح على هذا الهدف: لا يُقترح مستوى «مؤكَّدة» ما دام التنبيه مفتوحًا. لا يتغيّر الرقم ولا ما نُشر.",
+      "holdKinds": {
+        "claim_spike": "ارتفاع مفاجئ في الشكاوى",
+        "sybil_filing": "حسابات جديدة متتالية"
+      },
+      "factorsTitle": "وزن كل شكوى",
+      "factorsHint": "الوزن = النوع × الدليل × المصداقية × النتيجة × العمر. لا تُحتسب إلا الشكوى الأثقل في كل مجموعة.",
+      "factors": {
+        "type": "النوع",
+        "evidence": "الدليل",
+        "credibility": "المصداقية",
+        "outcome": "النتيجة",
+        "decay": "العمر"
+      },
+      "factorsShort": {
+        "type": "ن",
+        "evidence": "د",
+        "credibility": "م",
+        "outcome": "ت",
+        "decay": "ع"
+      },
+      "factorTitle": "{name}: ×{value}",
+      "noClaims": "لا توجد بعد شكوى مراجَعة لها وزن.",
+      "thisClaim": "هذه الشكوى",
+      "inGroup": "المجموعة {letter}",
+      "counted": "تُحتسب",
+      "notCounted": "محتسبة سابقًا في مجموعتها",
+      "settled": "مُسوّاة",
+      "noFactors": "التفاصيل غير محفوظة (حساب قديم): أعد الحساب.",
+      "groupsTitle": "أصحاب شكاوى مستقلون",
+      "groupsHint": "أصحاب الشكاوى المرتبطون يُحتسبون واحدًا: لا تزن إلا أثقل شكوى في المجموعة. هذا يخفّض عددًا ولا يلغي أي نشر.",
+      "group": "المجموعة {letter}",
+      "groupMeta": "{reporters, plural, one {صاحب شكوى واحد} two {صاحبا شكوى} few {# أصحاب شكاوى} many {# صاحب شكوى} other {# صاحب شكوى}} · {claims, plural, one {شكوى واحدة} two {شكويان} few {# شكاوى} many {# شكوى} other {# شكوى}} · الوزن {weight}",
+      "notLive": "مُسوّاة: لا تُحتسب بلاغًا",
+      "sameAccount": "عدة شكاوى من الحساب نفسه.",
+      "alone": "لا يرتبط أي صاحب شكوى آخر بهذا الحساب.",
+      "reasons": {
+        "same_identity_group": "مجموعة المعرّفات نفسها",
+        "same_device": "الجهاز نفسه",
+        "same_file": "الملف نفسه",
+        "similar_photo": "صورة شبه متطابقة",
+        "same_network": "الشبكة نفسها",
+        "created_together": "حسابات أُنشئت معًا"
+      },
+      "linkDetail": {
+        "similar_photo": "فرق {distance} من 64، الكلمات نفسها",
+        "same_network": "بفارق {days} يوم، {accounts} حسابات على هذه الشبكة",
+        "created_together": "بفارق {hours} ساعة، {accounts} حسابات أُنشئت على هذه الشبكة"
+      },
+      "curveTitle": "عوائد متناقصة",
+      "curveHint": "الرقم = 100 × (1 − e^(−المجموع ÷ التشبّع)). كل مجموعة تضيف أقل من التي قبلها؛ الخطوط المتقطعة هي عتبات مستوى «مؤكَّدة».",
+      "curveAria": "منحنى التشبّع: مجموع المجموعات {raw}، الرقم {score}",
+      "enter": "الدخول {value}",
+      "stay": "البقاء {value}",
+      "sum": "مجموع المجموعات",
+      "now": "الرقم",
+      "paramSaturation": "التشبّع",
+      "whatIf": {
+        "title": "ماذا لو… (لا يُحفظ شيء)",
+        "hint": "استبعاد شكاوى أو تجربة إعدادات أخرى يعيد حساب الرقم دون حفظ أي شيء ودون تغيير المستوى.",
+        "leaveOut": "استبعاد",
+        "noClaims": "لا توجد شكوى مراجَعة.",
+        "settings": "إعدادات للتجربة",
+        "fields": {
+          "score_saturation": "التشبّع",
+          "corroborated_score_enter": "عتبة الدخول",
+          "corroboration_min_reporters": "أدنى عدد من أصحاب الشكاوى",
+          "score_half_life_days": "نصف العمر (أيام)",
+          "score_ip_max_accounts": "أقصى عدد حسابات على شبكة",
+          "score_created_together_hours": "أُنشئت معًا (ساعات)",
+          "image_phash_max_distance": "أقصى فرق بين الصور (من 64)"
+        },
+        "savedValue": "المحفوظ: {value}",
+        "savedSetting": "الإعداد المحفوظ",
+        "invalid": "بين {min} و{max}",
+        "run": "أعد الحساب للعرض",
+        "reset": "تراجع",
+        "error": "تعذّر حساب التجربة.",
+        "result": "نتيجة التجربة",
+        "score": "الرقم",
+        "tier": "المستوى",
+        "proposed": "المقترح:",
+        "groups": "مجموعات مستقلة",
+        "notSaved": "تجربة فقط: لم يتغيّر شيء.",
+        "details": "عرض تفاصيل التجربة"
+      }
+    }
+  }
+}

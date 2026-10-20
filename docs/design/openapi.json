@@ -17039,6 +17039,89 @@
     }
    }
   },
+  "/api/v1/moderation/scores/{cluster_id}/{side}/what-if": {
+   "post": {
+    "tags": [
+     "moderation: trust score"
+    ],
+    "summary": "Try the score without a claim or with other settings",
+    "description": "Moderator or admin. Recomputes the target's internal score as it would be without\nthe listed claims and with the given settings, with the full breakdown. Nothing is\nsaved and no tier changes. Staff only: no public route ever returns the number.\nErrors: `403 forbidden`, `404 not_found` (no such group), `422 validation_error`.",
+    "operationId": "scoreWhatIf",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "cluster_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Cluster Id"
+      }
+     },
+     {
+      "name": "side",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "seller",
+        "buyer",
+        "delivery"
+       ],
+       "type": "string",
+       "title": "Side"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhatIfIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WhatIfOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/scores/recompute-all": {
    "post": {
     "tags": [
@@ -77015,7 +77098,8 @@
      "breakdown": {
       "additionalProperties": true,
       "type": "object",
-      "title": "Breakdown"
+      "title": "Breakdown",
+      "description": "how the number was made: `claims` (per reviewed claim: `weight` = the product of `factors` type, evidence, credibility, outcome, decay; `counted` = the heaviest claim of its group, the one that counts), `groups` (reporters counted as one: `claim_ids`, `reporters`, `weight`, `reasons` {code: n} and `links` [{code, a, b, ...}] with code same_identity_group | same_device | same_file | similar_photo | same_network | created_together), `raw` (sum of the groups' weights; score = 100 * (1 - e^(-raw / saturation))), `held_by` (open watcher alerts that keep the top tier from being proposed), `params`, and the counts"
      },
      "computed_at": {
       "type": "string",
@@ -85193,6 +85277,19 @@
       },
       "type": "object",
       "title": "Other Claims By Status"
+     },
+     "cluster_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cluster Id",
+      "description": "its identity group (GET /moderation/identity/clusters/{id})"
      }
     },
     "type": "object",
@@ -88352,6 +88449,251 @@
     ],
     "title": "WeeklySummaryPreviewOut",
     "description": "'Ce que vous recevrez lundi à 9 h': the Monday summary as it reads now, with the numbers of\nthe last whole week (Monday to Sunday, Tunis days). Numbers, ids and names only."
+   },
+   "WhatIfIn": {
+    "properties": {
+     "without_claim_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Without Claim Ids",
+      "description": "claims left out of the dry run"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/WhatIfSettingsIn"
+     }
+    },
+    "type": "object",
+    "title": "WhatIfIn",
+    "description": "A dry run: the target's score without some claims, or with other settings."
+   },
+   "WhatIfOut": {
+    "properties": {
+     "cluster_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Cluster Id"
+     },
+     "side": {
+      "type": "string",
+      "title": "Side"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "tier": {
+      "type": "string",
+      "title": "Tier"
+     },
+     "proposed_tier": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed Tier"
+     },
+     "score_version": {
+      "type": "string",
+      "title": "Score Version"
+     },
+     "breakdown": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Breakdown",
+      "description": "how the number was made: `claims` (per reviewed claim: `weight` = the product of `factors` type, evidence, credibility, outcome, decay; `counted` = the heaviest claim of its group, the one that counts), `groups` (reporters counted as one: `claim_ids`, `reporters`, `weight`, `reasons` {code: n} and `links` [{code, a, b, ...}] with code same_identity_group | same_device | same_file | similar_photo | same_network | created_together), `raw` (sum of the groups' weights; score = 100 * (1 - e^(-raw / saturation))), `held_by` (open watcher alerts that keep the top tier from being proposed), `params`, and the counts"
+     },
+     "now_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now Score"
+     },
+     "now_tier": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now Tier"
+     },
+     "without": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Without"
+     },
+     "settings": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Settings"
+     },
+     "saved": {
+      "type": "boolean",
+      "const": false,
+      "title": "Saved",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "cluster_id",
+     "side",
+     "score",
+     "tier",
+     "proposed_tier",
+     "score_version",
+     "breakdown",
+     "now_score",
+     "now_tier",
+     "without",
+     "settings"
+    ],
+    "title": "WhatIfOut",
+    "description": "What the score would be. Nothing is saved: `now_*` is the stored score."
+   },
+   "WhatIfSettingsIn": {
+    "properties": {
+     "score_saturation": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Saturation"
+     },
+     "score_half_life_days": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 36500.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Half Life Days"
+     },
+     "corroboration_min_reporters": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corroboration Min Reporters"
+     },
+     "corroborated_score_enter": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corroborated Score Enter"
+     },
+     "corroborated_score_stay": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corroborated Score Stay"
+     },
+     "score_ip_max_accounts": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Ip Max Accounts",
+      "description": "0 or 1: reporters are never joined by network"
+     },
+     "score_ip_window_days": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 365.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Ip Window Days"
+     },
+     "score_created_together_hours": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 720.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score Created Together Hours"
+     },
+     "image_phash_max_distance": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 32.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Image Phash Max Distance"
+     }
+    },
+    "type": "object",
+    "title": "WhatIfSettingsIn",
+    "description": "Score settings to try instead of the saved ones (left out: the saved value)."
    },
    "WhatsAppMessageOut": {
     "properties": {

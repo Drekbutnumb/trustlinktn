@@ -2320,3 +2320,26 @@ guide; demo accounts see it (a setting turns it off). Contract: `docs/contracts/
   a warning, logged) and back to its uploader; the order records TrustLinkTN makes itself stay files. A claim
   still needs a photo. Replaces "Video / PDF: manual
   review for now" above for PDFs. Not yet: community reply files (PDF) are still served as files.
+
+## Coordinated claims and the score explained (2026-10-19)
+- **Score version v2.** The formula per claim is unchanged; what changed is who counts as one reporter, so
+  the version moved from v1 to v2. The breakdown now keeps each claim's five factors (type, evidence,
+  credibility, outcome, age) and whether it is the claim that counts in its group, each group's reporters,
+  reasons and links, the raw sum and the alerts holding the top tier. Staff only, as before.
+- **New joins** (all settings rows): a network address shared within `score_ip_window_days` (30) only when at
+  most `score_ip_max_accounts` (5) accounts used it, because mobile operators put many people behind one
+  address; accounts created on one address within `score_created_together_hours` (24), same cap; a
+  near-identical photo in claims about the same target. Filing now keeps the address as a keyed hash
+  (`claims.filed_ip_hash`, migration 0060); sign-up already kept it on the code challenge.
+- **A photo match needs the same words.** Measured on the demo images: two receipts of the same payment app
+  with different amounts are 0 to 2 bits apart by pHash, two different chats of the same app 6 bits apart, so
+  pHash alone would join real, independent victims. The join also needs the words read on both files to match
+  (character trigrams and the numbers, `score_photo_words_min_share` 0.9), and only files of claims about the
+  target being scored count (two stores' monthly statements of one carrier are not a ring).
+- **Watcher alerts hold the top tier.** While a `claim_spike` or `sybil_filing` alert is open on the target,
+  "Corroborés" is not proposed (`score_hold_alert_kinds`); a tier already confirmed stays. Nothing is hidden or
+  unpublished.
+- **What if** (`POST /moderation/scores/{cluster}/{side}/what-if`): staff leave claims out or try settings;
+  nothing is saved.
+- **Tests:** every test account signs up from the test client's one address, so `tests/db/conftest.py` sets
+  `score_ip_max_accounts` to 0 by default; the tests of the network join set it back.

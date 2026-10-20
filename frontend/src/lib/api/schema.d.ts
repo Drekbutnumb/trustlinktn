@@ -5812,6 +5812,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/moderation/scores/{cluster_id}/{side}/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the score without a claim or with other settings
+         * @description Moderator or admin. Recomputes the target's internal score as it would be without
+         *     the listed claims and with the given settings, with the full breakdown. Nothing is
+         *     saved and no tier changes. Staff only: no public route ever returns the number.
+         *     Errors: `403 forbidden`, `404 not_found` (no such group), `422 validation_error`.
+         */
+        post: operations["scoreWhatIf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/scores/recompute-all": {
         parameters: {
             query?: never;
@@ -28194,7 +28217,10 @@ export interface components {
             proposed_tier: string | null;
             /** Score Version */
             score_version: string;
-            /** Breakdown */
+            /**
+             * Breakdown
+             * @description how the number was made: `claims` (per reviewed claim: `weight` = the product of `factors` type, evidence, credibility, outcome, decay; `counted` = the heaviest claim of its group, the one that counts), `groups` (reporters counted as one: `claim_ids`, `reporters`, `weight`, `reasons` {code: n} and `links` [{code, a, b, ...}] with code same_identity_group | same_device | same_file | similar_photo | same_network | created_together), `raw` (sum of the groups' weights; score = 100 * (1 - e^(-raw / saturation))), `held_by` (open watcher alerts that keep the top tier from being proposed), `params`, and the counts
+             */
             breakdown: {
                 [key: string]: unknown;
             };
@@ -31313,6 +31339,11 @@ export interface components {
             other_claims_by_status: {
                 [key: string]: number;
             };
+            /**
+             * Cluster Id
+             * @description its identity group (GET /moderation/identity/clusters/{id})
+             */
+            cluster_id?: string | null;
         };
         /**
          * TaskSnoozeOut
@@ -32657,6 +32688,89 @@ export interface components {
              * @default TND
              */
             currency: string;
+        };
+        /**
+         * WhatIfIn
+         * @description A dry run: the target's score without some claims, or with other settings.
+         */
+        WhatIfIn: {
+            /**
+             * Without Claim Ids
+             * @description claims left out of the dry run
+             */
+            without_claim_ids?: string[];
+            settings?: components["schemas"]["WhatIfSettingsIn"];
+        };
+        /**
+         * WhatIfOut
+         * @description What the score would be. Nothing is saved: `now_*` is the stored score.
+         */
+        WhatIfOut: {
+            /**
+             * Cluster Id
+             * Format: uuid
+             */
+            cluster_id: string;
+            /** Side */
+            side: string;
+            /** Score */
+            score: number;
+            /** Tier */
+            tier: string;
+            /** Proposed Tier */
+            proposed_tier: string | null;
+            /** Score Version */
+            score_version: string;
+            /**
+             * Breakdown
+             * @description how the number was made: `claims` (per reviewed claim: `weight` = the product of `factors` type, evidence, credibility, outcome, decay; `counted` = the heaviest claim of its group, the one that counts), `groups` (reporters counted as one: `claim_ids`, `reporters`, `weight`, `reasons` {code: n} and `links` [{code, a, b, ...}] with code same_identity_group | same_device | same_file | similar_photo | same_network | created_together), `raw` (sum of the groups' weights; score = 100 * (1 - e^(-raw / saturation))), `held_by` (open watcher alerts that keep the top tier from being proposed), `params`, and the counts
+             */
+            breakdown: {
+                [key: string]: unknown;
+            };
+            /** Now Score */
+            now_score: number | null;
+            /** Now Tier */
+            now_tier: string | null;
+            /** Without */
+            without: string[];
+            /** Settings */
+            settings: {
+                [key: string]: number;
+            };
+            /**
+             * Saved
+             * @default false
+             * @constant
+             */
+            saved: false;
+        };
+        /**
+         * WhatIfSettingsIn
+         * @description Score settings to try instead of the saved ones (left out: the saved value).
+         */
+        WhatIfSettingsIn: {
+            /** Score Saturation */
+            score_saturation?: number | null;
+            /** Score Half Life Days */
+            score_half_life_days?: number | null;
+            /** Corroboration Min Reporters */
+            corroboration_min_reporters?: number | null;
+            /** Corroborated Score Enter */
+            corroborated_score_enter?: number | null;
+            /** Corroborated Score Stay */
+            corroborated_score_stay?: number | null;
+            /**
+             * Score Ip Max Accounts
+             * @description 0 or 1: reporters are never joined by network
+             */
+            score_ip_max_accounts?: number | null;
+            /** Score Ip Window Days */
+            score_ip_window_days?: number | null;
+            /** Score Created Together Hours */
+            score_created_together_hours?: number | null;
+            /** Image Phash Max Distance */
+            image_phash_max_distance?: number | null;
         };
         /** WhatsAppMessageOut */
         WhatsAppMessageOut: {
@@ -43598,6 +43712,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScoreOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    scoreWhatIf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: string;
+                side: "seller" | "buyer" | "delivery";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatIfIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatIfOut"];
                 };
             };
             /** @description Error: see `error.code` */

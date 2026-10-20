@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Chip, Icon, Mono } from "@/components/ui";
+import { MiniClusterGraph } from "@/features/mod-identity";
 import { Link } from "@/i18n";
 import { disputeHref, moderationHref, storeHref } from "@/lib/routes";
 
@@ -124,6 +125,14 @@ export function TargetPart({ c }: { c: ClaimCase }) {
               </dd>
             </div>
           </dl>
+          {c.target.cluster_id ? (
+            <div className="mt-3 border-t border-line2 pt-3">
+              <MiniClusterGraph
+                clusterId={c.target.cluster_id}
+                highlight={c.target.identifier_id}
+              />
+            </div>
+          ) : null}
         </Panel>
 
         <Panel className="p-4" data-testid="mod-claim-reporter">

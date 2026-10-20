@@ -116,6 +116,11 @@ class Claim(UUIDPk, Timestamps, Base):
         Index("ix_claims_target_identifier", "target_identifier_id"),
         Index("ix_claims_target_cluster", "target_cluster_id"),
         Index(
+            "ix_claims_filed_ip_hash",
+            "filed_ip_hash",
+            postgresql_where=text("filed_ip_hash IS NOT NULL"),
+        ),
+        Index(
             "uq_claims_case_number",
             "case_number",
             unique=True,
@@ -162,6 +167,7 @@ class Claim(UUIDPk, Timestamps, Base):
     assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    filed_ip_hash: Mapped[bytes | None] = mapped_column(LargeBinary(32))
 
 
 class ClaimEntry(UUIDPk, CreatedAt, Base):

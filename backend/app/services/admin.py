@@ -46,6 +46,8 @@ SETTING_MINIMUMS: dict[str, float] = {
     "score_saturation": 0.1,
     "score_half_life_days": 1,
     "corroboration_min_reporters": 1,
+    "score_ip_window_days": 1,
+    "score_group_links_max": 1,
     "strikes_to_suspend_filing": 1,
     "strike_suspension_days": 1,
     "default_response_window_days": 1,
