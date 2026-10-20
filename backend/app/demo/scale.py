@@ -389,7 +389,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="app.demo.scale")
     parser.add_argument("--factor", type=int, default=50, help="copies of the demo world")
     parser.add_argument("--db", default=f"{settings.postgres_db}_scale", help="its own database")
-    parser.add_argument("--redis-db", type=int, default=12)
+    parser.add_argument("--redis-db", type=int, default=9)
     parser.add_argument("--bucket", default="evidence-scale")
     parser.add_argument(
         "--reseed", action="store_true", help="seed the demo world again (else reuse <db>_base)"
