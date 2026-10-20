@@ -2492,7 +2492,7 @@
      "evidence"
     ],
     "summary": "Link to view evidence",
-    "description": "Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a\nshort-lived link. Who: the uploader; the claim's other party once a moderator\napproved the claim (files of visible entries); staff (audited). Nobody else.\nNo variant / `original`: the original file. `redacted`: the blurred copy, if a\nmoderator made one (optional).\nErrors: `404 not_found` (unknown or not yours to see), `400 not_published` (no\nblurred copy).",
+    "description": "Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a\nshort-lived link. Who: the uploader; the claim's other party once a moderator\napproved the claim (files of visible entries); staff (audited). Nobody else.\nNo variant / `original`: the original file. `redacted`: the blurred copy, if a\nmoderator made one (optional). `page`: one rendered page of a PDF (a PNG); a PDF file\nitself goes only to staff and back to its uploader, everyone else reads its pages.\nErrors: `404 not_found` (unknown or not yours to see, or no such page), `400\nnot_published` (no blurred copy), `403 pdf_pages_only` (a PDF: open its pages), `400\nnot_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file).",
     "operationId": "viewEvidence",
     "security": [
      {
@@ -2519,7 +2519,8 @@
         {
          "enum": [
           "redacted",
-          "original"
+          "original",
+          "page"
          ],
          "type": "string"
         },
@@ -2529,6 +2530,19 @@
        ],
        "title": "Variant"
       }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "variant `page`: the PDF page, from 0",
+       "default": 0,
+       "title": "Page"
+      },
+      "description": "variant `page`: the PDF page, from 0"
      }
     ],
     "responses": {
@@ -4166,7 +4180,7 @@
      "moderation: evidence"
     ],
     "summary": "Open evidence to review",
-    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited) and to the published copy. A video: `evidence.video` (duration,\nsize) and `keyframes` (the still frames with their time and the faces suggested on them).\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
+    "description": "Moderator or admin (not a party to the claim). The file's metadata, what was read\nin it (OCR + the AI vision reading: text, phones, handles, links, dates, amounts), blur\nboxes (suggested and decided), near-identical files elsewhere, and links to the\noriginal (access audited) and to the published copy. A video: `evidence.video` (duration,\nsize) and `keyframes` (the still frames with their time and the faces suggested on them).\nA PDF: `pdf_pages` (its rendered pages, read by the local OCR); the PDF file itself is\nfetched only on purpose (`GET /evidence/{id}/view?variant=original`, audited).\nErrors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.",
     "operationId": "getEvidenceReview",
     "security": [
      {
@@ -36086,6 +36100,14 @@
       "type": "object",
       "title": "Detail Params",
       "description": "the values `detail` is built from (counts, days, amount + currency, type codes, evidence kind codes...)"
+     },
+     "cited": {
+      "items": {
+       "$ref": "#/components/schemas/CheckCiteOut"
+      },
+      "type": "array",
+      "title": "Cited",
+      "description": "the OCR lines of each file where it found what it looked for (target, amount, dates); empty for a check run before the word ids or a file read only by the external AI: the file-level `evidence_ids` stay the cite"
      }
     },
     "type": "object",
@@ -36696,6 +36718,34 @@
     "title": "AiGoldStatsOut",
     "description": "How often the local model's first answer matched the final human decision."
    },
+   "AiInstructionTextOut": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "last_7_days": {
+      "type": "integer",
+      "title": "Last 7 Days"
+     },
+     "last_30_days_by_where": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Last 30 Days By Where",
+      "description": "claim | entry | evidence | post | comment -> count (last 30 days)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "last_7_days",
+     "last_30_days_by_where"
+    ],
+    "title": "AiInstructionTextOut",
+    "description": "The prompt-injection tripwire: texts written to steer an AI (in a claim, its files read by\nOCR or the vision model, a post or a comment). Each one is a fact for the moderator; the\nexternal AI is not asked about that item and keeps no training label from it."
+   },
    "AiLabelOut": {
     "properties": {
      "code": {
@@ -37082,6 +37132,10 @@
       },
       "type": "array",
       "title": "Feedback 7D"
+     },
+     "instruction_text": {
+      "$ref": "#/components/schemas/AiInstructionTextOut",
+      "description": "the prompt-injection tripwire's counts"
      }
     },
     "type": "object",
@@ -40719,6 +40773,14 @@
       "type": "object",
       "title": "Detail Params",
       "description": "as AiCheckOut.detail_params, without label words (`words` becomes `count`)"
+     },
+     "cited": {
+      "items": {
+       "$ref": "#/components/schemas/CheckCiteOut"
+      },
+      "type": "array",
+      "title": "Cited",
+      "description": "as AiCheckOut.cited"
      }
     },
     "type": "object",
@@ -40915,6 +40977,17 @@
       ],
       "title": "By",
       "description": "rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass"
+     },
+     "words": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Words",
+      "description": "evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite"
      }
     },
     "type": "object",
@@ -40968,6 +41041,17 @@
       ],
       "title": "By",
       "description": "rules: computed from the checks and the text read; ai: written by the external AI and kept by the verification pass"
+     },
+     "words": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Words",
+      "description": "evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite"
      },
      "to": {
       "type": "string",
@@ -42874,6 +42958,54 @@
      "n"
     ],
     "title": "ChangeOut"
+   },
+   "CheckCiteOut": {
+    "properties": {
+     "evidence_id": {
+      "type": "string",
+      "title": "Evidence Id"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Words",
+      "description": "OCR line ids, e.g. [\"w12\", \"w13\"]"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote",
+      "description": "what was read on those lines (an amount as written, a date as ISO, a @handle); null for a phone number (never repeated here)"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "wallet",
+       "store",
+       "amount",
+       "date"
+      ],
+      "title": "Kind"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence_id",
+     "words",
+     "quote",
+     "kind"
+    ],
+    "title": "CheckCiteOut",
+    "description": "Where a passed check found what it looked for in one file: the OCR lines it matched\n(ids of the evidence review's `ocr_words`; a line, not a single word) and what it read\nthere. Staff only, drawn on the original file, never on a public copy."
    },
    "CheckIn": {
     "properties": {
@@ -49399,6 +49531,54 @@
     ],
     "title": "EventOut"
    },
+   "EvidenceCiteOut": {
+    "properties": {
+     "check": {
+      "type": "string",
+      "title": "Check",
+      "description": "target_in_evidence | amount_in_evidence | dates_consistent"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Words"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote",
+      "description": "what was read there; null for a phone number"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "wallet",
+       "store",
+       "amount",
+       "date"
+      ],
+      "title": "Kind"
+     }
+    },
+    "type": "object",
+    "required": [
+     "check",
+     "words",
+     "quote",
+     "kind"
+    ],
+    "title": "EvidenceCiteOut",
+    "description": "A passed check of the claim that found what it looked for on these OCR lines: draw a\nbox around them (a whole line, not only the word)."
+   },
    "EvidenceKindDescriptionsIn": {
     "properties": {
      "fr": {
@@ -49617,6 +49797,30 @@
        }
       ],
       "description": "a video's duration and size once the worker read it (null for any other file, or while it is processing)"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages",
+      "description": "a PDF: how many of its pages were rendered as pictures (open them with `view?variant=page&page=N`, N from 0); null for any other file or while it is processing"
+     },
+     "pages_total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Total",
+      "description": "a PDF: its number of pages (only the first ones are rendered)"
      }
     },
     "type": "object",
@@ -53189,6 +53393,25 @@
      "reason"
     ],
     "title": "LiftIn"
+   },
+   "LineLevelOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "level": {
+      "type": "number",
+      "title": "Level"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "level"
+    ],
+    "title": "LineLevelOut",
+    "description": "How much one OCR line changes when the picture is saved again (error level)."
    },
    "LiveOut": {
     "properties": {
@@ -62219,6 +62442,59 @@
     ],
     "title": "NotificationSettingsOut"
    },
+   "OcrWordOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "\"w0\", \"w1\"... the ids the checks cite"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "x": {
+      "type": "integer",
+      "title": "X"
+     },
+     "y": {
+      "type": "integer",
+      "title": "Y"
+     },
+     "w": {
+      "type": "integer",
+      "title": "W"
+     },
+     "h": {
+      "type": "integer",
+      "title": "H"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page",
+      "description": "a PDF's rendered page (0 = first); null for an image"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "text",
+     "x",
+     "y",
+     "w",
+     "h",
+     "page"
+    ],
+    "title": "OcrWordOut",
+    "description": "One line the local OCR read on the original (staff only), in the image's pixels\n(`width` x `height`; for a PDF, of its rendered `page`)."
+   },
    "OpenCheckIn": {
     "properties": {
      "target": {
@@ -64659,6 +64935,37 @@
     "title": "PaymentMethodRef",
     "description": "`label` is the older field (the English name); `name` has it in fr / ar / en."
    },
+   "PdfPageOut": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index",
+      "description": "0 = the first page"
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "description": "the PNG, a short-lived link"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "width",
+     "height",
+     "url"
+    ],
+    "title": "PdfPageOut",
+    "description": "One page of a PDF rendered as a picture by the worker (staff and the parties read these;\nthe PDF file itself is opened only by staff, on purpose)."
+   },
    "PersonaOut": {
     "properties": {
      "key": {
@@ -65098,6 +65405,41 @@
     ],
     "title": "PictureOut",
     "description": "The logo or the cover: short-lived links (a picture of the community's media)."
+   },
+   "PictureSignOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "clock_before_messages",
+       "line_compressed_differently",
+       "not_a_screen_ratio"
+      ],
+      "title": "Code"
+     },
+     "params": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Params",
+      "description": "clock_before_messages: clock, latest, minutes; line_compressed_differently: lines, level, median, factor; not_a_screen_ratio: width, height, ratio"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Words",
+      "description": "the OCR lines it is about (`ocr_words` ids)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "params",
+     "words"
+    ],
+    "title": "PictureSignOut",
+    "description": "A sign found inside the picture (staff only): a fact to look at, never a proof of\nediting (WhatsApp re-compresses, people crop)."
    },
    "PlatformRef": {
     "properties": {
@@ -74178,6 +74520,41 @@
        }
       ],
       "title": "Published Url"
+     },
+     "ocr_words": {
+      "items": {
+       "$ref": "#/components/schemas/OcrWordOut"
+      },
+      "type": "array",
+      "title": "Ocr Words",
+      "description": "the lines the local OCR read, with their boxes"
+     },
+     "cited": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceCiteOut"
+      },
+      "type": "array",
+      "title": "Cited",
+      "description": "the claim's passed checks that cite lines of this file (empty: none, or checked before the word ids)"
+     },
+     "signs": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SignsOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "signs inside the picture; null: not looked at (not an image)"
+     },
+     "pdf_pages": {
+      "items": {
+       "$ref": "#/components/schemas/PdfPageOut"
+      },
+      "type": "array",
+      "title": "Pdf Pages",
+      "description": "a PDF's rendered pages (empty for any other file, or while it is not rendered); `preview_url` is then the first page, never the PDF file"
      }
     },
     "type": "object",
@@ -77014,6 +77391,70 @@
      "tier"
     ],
     "title": "SideOut"
+   },
+   "SignsOut": {
+    "properties": {
+     "signs": {
+      "items": {
+       "$ref": "#/components/schemas/PictureSignOut"
+      },
+      "type": "array",
+      "title": "Signs"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/LineLevelOut"
+      },
+      "type": "array",
+      "title": "Lines"
+     },
+     "ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratio",
+      "description": "long side / short side of the picture"
+     },
+     "ela_quality": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ela Quality",
+      "description": "the JPEG quality the error levels were read at"
+     },
+     "ela_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ela Url",
+      "description": "the error-level picture (bright = changes more when saved again), a short-lived link; a derived file, staff only"
+     }
+    },
+    "type": "object",
+    "required": [
+     "signs",
+     "lines",
+     "ratio",
+     "ela_quality",
+     "ela_url"
+    ],
+    "title": "SignsOut",
+    "description": "What the worker looked at inside the picture (staff only): the status-bar clock against\nthe message times, the error level of each text line, the screen size. Signs, never a\nverdict; they only lower the fast-track confidence (check `screenshot_signs`)."
    },
    "SignupChallengeOut": {
     "properties": {

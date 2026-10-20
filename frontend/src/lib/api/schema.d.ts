@@ -1003,9 +1003,11 @@ export interface paths {
          *     short-lived link. Who: the uploader; the claim's other party once a moderator
          *     approved the claim (files of visible entries); staff (audited). Nobody else.
          *     No variant / `original`: the original file. `redacted`: the blurred copy, if a
-         *     moderator made one (optional).
-         *     Errors: `404 not_found` (unknown or not yours to see), `400 not_published` (no
-         *     blurred copy).
+         *     moderator made one (optional). `page`: one rendered page of a PDF (a PNG); a PDF file
+         *     itself goes only to staff and back to its uploader, everyone else reads its pages.
+         *     Errors: `404 not_found` (unknown or not yours to see, or no such page), `400
+         *     not_published` (no blurred copy), `403 pdf_pages_only` (a PDF: open its pages), `400
+         *     not_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file).
          */
         get: operations["viewEvidence"];
         put?: never;
@@ -1707,6 +1709,8 @@ export interface paths {
          *     boxes (suggested and decided), near-identical files elsewhere, and links to the
          *     original (access audited) and to the published copy. A video: `evidence.video` (duration,
          *     size) and `keyframes` (the still frames with their time and the faces suggested on them).
+         *     A PDF: `pdf_pages` (its rendered pages, read by the local OCR); the PDF file itself is
+         *     fetched only on purpose (`GET /evidence/{id}/view?variant=original`, audited).
          *     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`.
          */
         get: operations["getEvidenceReview"];
@@ -11893,6 +11897,11 @@ export interface components {
             detail_params?: {
                 [key: string]: unknown;
             };
+            /**
+             * Cited
+             * @description the OCR lines of each file where it found what it looked for (target, amount, dates); empty for a check run before the word ids or a file read only by the external AI: the file-level `evidence_ids` stay the cite
+             */
+            cited?: components["schemas"]["CheckCiteOut"][];
         };
         /**
          * AiChecksOut
@@ -12111,6 +12120,25 @@ export interface components {
             /** Accuracy 30D */
             accuracy_30d: number | null;
         };
+        /**
+         * AiInstructionTextOut
+         * @description The prompt-injection tripwire: texts written to steer an AI (in a claim, its files read by
+         *     OCR or the vision model, a post or a comment). Each one is a fact for the moderator; the
+         *     external AI is not asked about that item and keeps no training label from it.
+         */
+        AiInstructionTextOut: {
+            /** Total */
+            total: number;
+            /** Last 7 Days */
+            last_7_days: number;
+            /**
+             * Last 30 Days By Where
+             * @description claim | entry | evidence | post | comment -> count (last 30 days)
+             */
+            last_30_days_by_where: {
+                [key: string]: number;
+            };
+        };
         /** AiLabelOut */
         AiLabelOut: {
             /** Code */
@@ -12251,6 +12279,8 @@ export interface components {
             glossary: components["schemas"]["AiGlossaryStatsOut"];
             /** Feedback 7D */
             feedback_7d: components["schemas"]["AiSignalCountOut"][];
+            /** @description the prompt-injection tripwire's counts */
+            instruction_text?: components["schemas"]["AiInstructionTextOut"];
         };
         /** AiPredictionLogOut */
         AiPredictionLogOut: {
@@ -13744,6 +13774,11 @@ export interface components {
             detail_params?: {
                 [key: string]: unknown;
             };
+            /**
+             * Cited
+             * @description as AiCheckOut.cited
+             */
+            cited?: components["schemas"]["CheckCiteOut"][];
         };
         /**
          * BriefEvidenceOut
@@ -13855,6 +13890,13 @@ export interface components {
              * @enum {string}
              */
             by: "rules" | "ai";
+            /**
+             * Words
+             * @description evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite
+             */
+            words?: {
+                [key: string]: string[];
+            };
         };
         /** BriefQuestionOut */
         BriefQuestionOut: {
@@ -13886,6 +13928,13 @@ export interface components {
              * @enum {string}
              */
             by: "rules" | "ai";
+            /**
+             * Words
+             * @description evidence id -> the OCR line ids this fact was read on (as `CheckCiteOut.words`); empty: the whole file is the cite
+             */
+            words?: {
+                [key: string]: string[];
+            };
             /**
              * To
              * @description who the question is for
@@ -14636,6 +14685,31 @@ export interface components {
              * @description how many are new (1 for tier_changed)
              */
             n: number;
+        };
+        /**
+         * CheckCiteOut
+         * @description Where a passed check found what it looked for in one file: the OCR lines it matched
+         *     (ids of the evidence review's `ocr_words`; a line, not a single word) and what it read
+         *     there. Staff only, drawn on the original file, never on a public copy.
+         */
+        CheckCiteOut: {
+            /** Evidence Id */
+            evidence_id: string;
+            /**
+             * Words
+             * @description OCR line ids, e.g. ["w12", "w13"]
+             */
+            words: string[];
+            /**
+             * Quote
+             * @description what was read on those lines (an amount as written, a date as ISO, a @handle); null for a phone number (never repeated here)
+             */
+            quote: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phone" | "wallet" | "store" | "amount" | "date";
         };
         /** CheckIn */
         CheckIn: {
@@ -17199,6 +17273,30 @@ export interface components {
             at: string;
         };
         /**
+         * EvidenceCiteOut
+         * @description A passed check of the claim that found what it looked for on these OCR lines: draw a
+         *     box around them (a whole line, not only the word).
+         */
+        EvidenceCiteOut: {
+            /**
+             * Check
+             * @description target_in_evidence | amount_in_evidence | dates_consistent
+             */
+            check: string;
+            /** Words */
+            words: string[];
+            /**
+             * Quote
+             * @description what was read there; null for a phone number
+             */
+            quote: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phone" | "wallet" | "store" | "amount" | "date";
+        };
+        /**
          * EvidenceKindDescriptionsIn
          * @description An evidence kind's description per language; send only the languages to change.
          */
@@ -17273,6 +17371,16 @@ export interface components {
             shared_with_other_party: boolean;
             /** @description a video's duration and size once the worker read it (null for any other file, or while it is processing) */
             video?: components["schemas"]["VideoOut"] | null;
+            /**
+             * Pages
+             * @description a PDF: how many of its pages were rendered as pictures (open them with `view?variant=page&page=N`, N from 0); null for any other file or while it is processing
+             */
+            pages?: number | null;
+            /**
+             * Pages Total
+             * @description a PDF: its number of pages (only the first ones are rendered)
+             */
+            pages_total?: number | null;
         };
         /**
          * EvidenceReadingOut
@@ -18777,6 +18885,16 @@ export interface components {
         LiftIn: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * LineLevelOut
+         * @description How much one OCR line changes when the picture is saved again (error level).
+         */
+        LineLevelOut: {
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
         };
         /** LiveOut */
         LiveOut: {
@@ -22323,6 +22441,33 @@ export interface components {
             groups: components["schemas"]["NotificationGroupOut"][];
             quiet_hours: components["schemas"]["QuietHoursOut"] | null;
         };
+        /**
+         * OcrWordOut
+         * @description One line the local OCR read on the original (staff only), in the image's pixels
+         *     (`width` x `height`; for a PDF, of its rendered `page`).
+         */
+        OcrWordOut: {
+            /**
+             * Id
+             * @description "w0", "w1"... the ids the checks cite
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
+            /**
+             * Page
+             * @description a PDF's rendered page (0 = first); null for an image
+             */
+            page: number | null;
+        };
         /** OpenCheckIn */
         OpenCheckIn: {
             target: components["schemas"]["TargetIn"];
@@ -23233,6 +23378,27 @@ export interface components {
             label: string;
             name: components["schemas"]["LookupWords"];
         };
+        /**
+         * PdfPageOut
+         * @description One page of a PDF rendered as a picture by the worker (staff and the parties read these;
+         *     the PDF file itself is opened only by staff, on purpose).
+         */
+        PdfPageOut: {
+            /**
+             * Index
+             * @description 0 = the first page
+             */
+            index: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Url
+             * @description the PNG, a short-lived link
+             */
+            url: string;
+        };
         /** PersonaOut */
         PersonaOut: {
             /** Key */
@@ -23408,6 +23574,30 @@ export interface components {
             url: string;
             /** Thumb Url */
             thumb_url: string | null;
+        };
+        /**
+         * PictureSignOut
+         * @description A sign found inside the picture (staff only): a fact to look at, never a proof of
+         *     editing (WhatsApp re-compresses, people crop).
+         */
+        PictureSignOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "clock_before_messages" | "line_compressed_differently" | "not_a_screen_ratio";
+            /**
+             * Params
+             * @description clock_before_messages: clock, latest, minutes; line_compressed_differently: lines, level, median, factor; not_a_screen_ratio: width, height, ratio
+             */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Words
+             * @description the OCR lines it is about (`ocr_words` ids)
+             */
+            words: string[];
         };
         /**
          * PlatformRef
@@ -26956,6 +27146,23 @@ export interface components {
             preview_url: string;
             /** Published Url */
             published_url: string | null;
+            /**
+             * Ocr Words
+             * @description the lines the local OCR read, with their boxes
+             */
+            ocr_words?: components["schemas"]["OcrWordOut"][];
+            /**
+             * Cited
+             * @description the claim's passed checks that cite lines of this file (empty: none, or checked before the word ids)
+             */
+            cited?: components["schemas"]["EvidenceCiteOut"][];
+            /** @description signs inside the picture; null: not looked at (not an image) */
+            signs?: components["schemas"]["SignsOut"] | null;
+            /**
+             * Pdf Pages
+             * @description a PDF's rendered pages (empty for any other file, or while it is not rendered); `preview_url` is then the first page, never the PDF file
+             */
+            pdf_pages?: components["schemas"]["PdfPageOut"][];
         };
         /** ReviewPhotoDecidedOut */
         ReviewPhotoDecidedOut: {
@@ -28183,6 +28390,33 @@ export interface components {
             };
             /** Tier */
             tier: string;
+        };
+        /**
+         * SignsOut
+         * @description What the worker looked at inside the picture (staff only): the status-bar clock against
+         *     the message times, the error level of each text line, the screen size. Signs, never a
+         *     verdict; they only lower the fast-track confidence (check `screenshot_signs`).
+         */
+        SignsOut: {
+            /** Signs */
+            signs: components["schemas"]["PictureSignOut"][];
+            /** Lines */
+            lines: components["schemas"]["LineLevelOut"][];
+            /**
+             * Ratio
+             * @description long side / short side of the picture
+             */
+            ratio: number | null;
+            /**
+             * Ela Quality
+             * @description the JPEG quality the error levels were read at
+             */
+            ela_quality: number | null;
+            /**
+             * Ela Url
+             * @description the error-level picture (bright = changes more when saved again), a short-lived link; a derived file, staff only
+             */
+            ela_url: string | null;
         };
         /**
          * SignupChallengeOut
@@ -34190,7 +34424,9 @@ export interface operations {
     viewEvidence: {
         parameters: {
             query?: {
-                variant?: ("redacted" | "original") | null;
+                variant?: ("redacted" | "original" | "page") | null;
+                /** @description variant `page`: the PDF page, from 0 */
+                page?: number;
             };
             header?: never;
             path: {

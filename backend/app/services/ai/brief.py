@@ -15,11 +15,13 @@ from app.core.tz import TUNIS
 from app.models.claims import Claim, ClaimEntry, ClaimType, Evidence, EvidenceKind
 from app.models.commerce import Carrier
 from app.models.identity import Identifier
-from app.services.ai import prompts, router
+from app.services.ai import injection, prompts, router
+from app.services.ai.cites import cited_of
 from app.services.ai.helpers import detect_language, mask_phones, phone_spans, simple_reading
 from app.services.ai.internal import Prediction
 from app.services.ai.provider import log_prediction
 from app.services.claims import missing_groups
+from app.services.forensics import signs_of
 from app.services.moderation import Case, find_label_words
 from app.services.ocr import (
     amounts_in_text,
@@ -56,6 +58,13 @@ CHECK_NAMES = {
     "amount_in_evidence": "The claim's amount in the files",
     "no_edit_signs": "No edit signs in the files",
     "type_confident": "The claim type model's reading",
+    "screenshot_signs": "No signs inside the pictures",
+}
+_SIGN_TEXTS = {
+    "clock_before_messages": "the status-bar clock ({clock}) is earlier than the latest message "
+    "time read ({latest})",
+    "line_compressed_differently": "{lines} line(s) of text compressed differently from the rest",
+    "not_a_screen_ratio": "its size ({width}x{height}) is not a phone screen's",
 }
 _WHAT = {
     "phone": "number",
@@ -79,6 +88,7 @@ class Item:
     code: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
     by: str = "rules"
+    words: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -128,6 +138,7 @@ class CheckLine:
     weight: float
     detail_code: str | None = None
     detail_params: dict[str, Any] = field(default_factory=dict)
+    cited: list[dict[str, Any]] = field(default_factory=list)
 
 
 TIMELINE_CODES = {
@@ -380,6 +391,13 @@ class _Context:
         c = self.checks.get(code) or {}
         return {str(i) for i in c.get("evidence_ids") or []}
 
+    def words_of(self, code: str, evidence_id: Any) -> dict[str, list[str]]:
+        c = self.checks.get(code) or {}
+        if c.get("passed") is not True:
+            return {}
+        hit = cited_of(c.get("data")).get(str(evidence_id))
+        return {str(evidence_id): hit["words"]} if hit else {}
+
     def quote(self, text: str | None, limit: int = _QUOTE) -> str:
         return _clip(_without_labels(mask_phones(text or "", "[phone]"), self.label_words), limit)
 
@@ -479,7 +497,15 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
     target_files = ctx.check_files("target_in_evidence")
     about = {"target": ctx.data.target_type}
     if ctx.passed("target_in_evidence") is not None and str(ev.id) in target_files:
-        shows.append(Item(f"The reported {ctx.what} appears in it", cite, "target_seen", about))
+        shows.append(
+            Item(
+                f"The reported {ctx.what} appears in it",
+                cite,
+                "target_seen",
+                about,
+                words=ctx.words_of("target_in_evidence", ev.id),
+            )
+        )
     elif status == "read" and ctx.passed("target_in_evidence") is not None:
         not_shown.append(
             Item(f"The reported {ctx.what} was not read in it", cite, "target_not_seen", about)
@@ -498,6 +524,7 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
                         cite,
                         "claim_amount_seen",
                         {"amount": claimed},
+                        words=ctx.words_of("amount_in_evidence", ev.id),
                     )
                 )
             else:
@@ -521,6 +548,7 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
                 cite,
                 "dates",
                 {"dates": shown, "nearest_days": gap},
+                words=ctx.words_of("dates_consistent", ev.id),
             )
         )
     elif status == "read" and ev.kind_code in ("chat_screenshot", "payment_receipt"):
@@ -581,6 +609,22 @@ def _evidence_facts(ctx: _Context, ev: Evidence) -> EvidenceFacts:
         if software := (edits.get("software") or {}).get(str(ev.id)):
             params["software"] = ctx.quote(str(software), 40)
         notes.append(Item(f"Edit sign: {sign}", cite, "edit_sign", params))
+    for sign in signs_of(ev.extracted_fields):
+        sign_params = {k: v for k, v in (sign.get("params") or {}).items() if v is not None}
+        text = _SIGN_TEXTS[sign["code"]]
+        with contextlib.suppress(KeyError, IndexError, ValueError):
+            text = text.format(**sign_params)
+        notes.append(
+            Item(
+                f"Sign inside the picture: {text} (a sign, never a proof)",
+                cite,
+                "picture_sign",
+                {"sign_code": sign["code"], **sign_params},
+                words={str(ev.id): [str(w) for w in sign.get("words") or []]}
+                if sign.get("words")
+                else {},
+            )
+        )
     description = _external(ev).get("description")
     return EvidenceFacts(
         evidence_id=str(ev.id),
@@ -770,6 +814,11 @@ def _checks(ctx: _Context) -> list[CheckLine]:
                 weight=float(c.get("weight") or 0.0),
                 detail_code=str(c["detail_code"]) if c.get("detail_code") else None,
                 detail_params=_safe_params(ctx, c.get("detail_params")),
+                cited=[
+                    {"evidence_id": ev_id, **hit}
+                    for ev_id, hit in cited_of(c.get("data")).items()
+                    if c.get("passed") is True
+                ],
             )
         )
     return out
@@ -1690,6 +1739,18 @@ async def refresh(session: AsyncSession, claim: Claim) -> ReasoningBrief:
             return router.TeacherResult.from_provider(result, None)
 
         teacher = ask
+    stored_checks = (claim.ai_checks or {}).get("checks") or []
+    tainted = any(
+        isinstance(c, dict) and c.get("code") == "no_instruction_text" and c.get("passed") is False
+        for c in stored_checks
+    ) or bool(
+        injection.scan_all(
+            [
+                *((str(e.id), e.text) for e in data.entries),
+                *((str(k), v) for k, v in ctx.texts.items()),
+            ]
+        )
+    )
     routed = await router.run_task(
         session,
         TASK,
@@ -1697,6 +1758,7 @@ async def refresh(session: AsyncSession, claim: Claim) -> ReasoningBrief:
         teacher=teacher,
         target_type="claim",
         target_id=claim.id,
+        tainted=tainted,
     )
     parts, verification, model = None, None, RULES_MODEL
     if routed.engine == "teacher" and routed.teacher is not None:

@@ -151,9 +151,16 @@ def _external_reading(ev) -> dict | None:
     return None
 
 
+def tainted(result: ChecksResult) -> bool:
+    check = result.get("no_instruction_text")
+    return check is not None and check.passed is False
+
+
 async def teacher_view(
     session: AsyncSession, claim: Claim, result: ChecksResult, *, eligible: bool = True
 ) -> router.TeacherResult | None:
+    if tainted(result):
+        return None
     material = await load_material(session, claim)
     images = material.images
     readings = {ev.id: r for ev in images if (r := _external_reading(ev)) is not None}
@@ -236,6 +243,7 @@ async def route(
         teacher=router.given(view) if view is not None else None,
         target_type="claim",
         target_id=claim.id,
+        tainted=tainted(result),
     )
     if decision.eligible and routed.engine == "teacher" and routed.label != FAST_TRACK:
         data = routed.teacher.data if routed.teacher is not None else None

@@ -884,6 +884,13 @@ in `__tests__/`; compose it in a page. Run `pnpm check`.
 - Links between them: `moderationHref(section, id)` (`src/lib/routes.ts`); short ids: `shortId()` (`src/lib/ids.ts`, the random tail of a UUIDv7).
 - Staff tools of 2026-10-16 (no drawing, in the frame's look, the queue kit of `mod-stores`): `mod-identity` = "Identités" (`/moderation/identity`, amber group, counted: suggestions waiting): part "Suggestions" (`?id=`: the suggested links, a chip per reason, both ends, C confirm / X refuse with a written reason: R stays the frame's refresh) and part "Groupes" (`?cluster=`: the search by id / number / link / @page / store / nickname sent in a POST body, the group with its numbers in full, live / waiting / removed links, history, claims; "Lier à un autre identifiant" = `LinkDialog`). `mod-buyer-reports` = "Rapports acheteurs" (`/moderation/buyer-reports`, section id `buyerReports` because message keys are one word: `SECTION_PATHS` in `sections.ts` maps it to the address; blue group, counted: open flags): part "Signalements du soir" (`?status=`, `?id=`: V revoke in red, L clear) and part "Tracer un code" (the code in a POST body, revoke / give back). The new sanction kind `buyer_checks_revoked` has words in Paramètres › Restrictions and in Recours.
 - Lists, filters, decisions, ready reasons, keys and thresholds are data arrays in each folder's `data.ts`.
+- AI evidence (2026-10-19): `mod-claims` cite chips (`Cites` in `bits.tsx`, `found` = a check's `cited` or a
+  brief item's `words`) link to `/moderation/evidence/<id>?words=w3,w4`; `mod-evidence` reads `?words=`
+  (`wordsParam`), draws those OCR lines in `CITE_COLOR` on the original (`Stage` `marks`, `CitedLines` toggles per
+  check), has a fifth part "Signes" (`SignsPanel`: the signs inside the picture, layers lines / error level /
+  original) and shows a PDF as its rendered pages (`DocumentView`; the PDF file only behind a `ConfirmDialog`).
+  `mod-ai` overview: `TripwireCard` (texts written to steer an AI). `dispute`: a PDF proof is its rendered
+  pages (`rules.ts` `proofRequests`, `adapters.ts` `pagesOf`, page buttons in `ProofViewer`).
 
 ## 10. Add a page
 

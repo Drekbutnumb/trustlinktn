@@ -46,6 +46,8 @@ DEFAULTS: dict[str, Any] = {
     "evidence_max_image_mb": 15,
     "evidence_max_video_mb": 200,
     "evidence_max_pdf_mb": 10,
+    "pdf_render_max_pages": 5,
+    "pdf_render_max_side": 1600,
     "evidence_per_user_per_day": 60,
     "video_keyframes": 6,
     "video_keyframe_max_side": 1280,

@@ -11,6 +11,7 @@ from app.core.crypto import get_crypto
 from app.models.claims import Claim
 from app.models.users import User
 from app.services.ai import brief as claim_brief
+from app.services.ai.cites import cited_of
 from app.services.moderation import Case, ModerationService, final_review_pending
 from app.services.redaction import EvidenceViewer, RedactionService
 
@@ -25,6 +26,28 @@ def get_service(request: Request, session: DbSession, settings: AppSettings) -> 
 
 
 Service = Annotated[ModerationService, Depends(get_service)]
+
+
+class CheckCiteOut(BaseModel):
+    """Where a passed check found what it looked for in one file: the OCR lines it matched
+    (ids of the evidence review's `ocr_words`; a line, not a single word) and what it read
+    there. Staff only, drawn on the original file, never on a public copy."""
+
+    evidence_id: str
+    words: list[str] = Field(description='OCR line ids, e.g. ["w12", "w13"]')
+    quote: str | None = Field(
+        description="what was read on those lines (an amount as written, a date as ISO, a "
+        "@handle); null for a phone number (never repeated here)"
+    )
+    kind: Literal["phone", "wallet", "store", "amount", "date"]
+
+
+def check_cites(raw: dict) -> list[CheckCiteOut]:
+    if raw.get("passed") is not True:
+        return []
+    return [
+        CheckCiteOut(evidence_id=ev_id, **hit) for ev_id, hit in cited_of(raw.get("data")).items()
+    ]
 
 
 class AiCheckOut(BaseModel):
@@ -47,6 +70,12 @@ class AiCheckOut(BaseModel):
         default_factory=dict,
         description="the values `detail` is built from (counts, days, amount + currency, type "
         "codes, evidence kind codes...)",
+    )
+    cited: list[CheckCiteOut] = Field(
+        default_factory=list,
+        description="the OCR lines of each file where it found what it looked for (target, "
+        "amount, dates); empty for a check run before the word ids or a file read only by the "
+        "external AI: the file-level `evidence_ids` stay the cite",
     )
 
 
@@ -121,7 +150,7 @@ class AiChecksOut(BaseModel):
                 for r in raw.get("reason_codes") or []
                 if isinstance(r, dict) and r.get("code")
             ],
-            checks=[AiCheckOut(**c) for c in raw.get("checks", [])],
+            checks=[AiCheckOut(**c, cited=check_cites(c)) for c in raw.get("checks", [])],
             type_suggestion=AiTypeSuggestionOut(**suggestion) if suggestion else None,
             evidence_pending=int(raw.get("evidence_pending") or 0),
             evaluated_at=raw.get("evaluated_at"),
@@ -197,6 +226,11 @@ class BriefItemOut(BaseModel):
     by: Literal["rules", "ai"] = Field(
         description="rules: computed from the checks and the text read; ai: written by the "
         "external AI and kept by the verification pass"
+    )
+    words: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="evidence id -> the OCR line ids this fact was read on (as "
+        "`CheckCiteOut.words`); empty: the whole file is the cite",
     )
 
 
@@ -276,6 +310,7 @@ class BriefCheckOut(BaseModel):
         default_factory=dict,
         description="as AiCheckOut.detail_params, without label words (`words` becomes `count`)",
     )
+    cited: list[CheckCiteOut] = Field(default_factory=list, description="as AiCheckOut.cited")
 
 
 class BriefTimelineOut(BaseModel):

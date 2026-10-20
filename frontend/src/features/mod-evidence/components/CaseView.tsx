@@ -23,6 +23,7 @@ import { DocumentView } from "./DocumentView";
 import { FilePanel } from "./FilePanel";
 import { MaskTool } from "./MaskTool";
 import { ReadingPanel } from "./ReadingPanel";
+import { SignsPanel } from "./SignsPanel";
 import { SimilarPanel } from "./SimilarPanel";
 import { VideoReview } from "./VideoReview";
 
@@ -42,6 +43,7 @@ export function CaseView({
   onBack,
   onChanged,
   onLeft,
+  linked = [],
 }: {
   review: Review | null;
   error: unknown;
@@ -58,6 +60,7 @@ export function CaseView({
   onBack: () => void;
   onChanged: () => void;
   onLeft: () => void;
+  linked?: readonly string[];
 }) {
   const t = useTranslations("modEvidence");
   const errorText = useErrorText();
@@ -150,16 +153,24 @@ export function CaseView({
       <div className="p-4" data-testid={`evidence-part-${part}`}>
         {part === "mask" ? (
           family === "image" ? (
-            <MaskTool review={review} update={update} onChanged={changed} onReload={reload} />
+            <MaskTool
+              review={review}
+              update={update}
+              onChanged={changed}
+              onReload={reload}
+              linked={linked}
+            />
           ) : family === "video" ? (
             <VideoReview review={review} update={update} onChanged={changed} />
           ) : (
-            <DocumentView review={review} />
+            <DocumentView review={review} linked={linked} />
           )
         ) : part === "reading" ? (
           <ReadingPanel review={review} />
         ) : part === "similar" ? (
           <SimilarPanel review={review} onOpen={onOpen} />
+        ) : part === "signs" ? (
+          <SignsPanel review={review} />
         ) : (
           <FilePanel
             review={review}

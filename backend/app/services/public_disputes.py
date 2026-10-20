@@ -24,6 +24,7 @@ from app.models.stores import StoreDetails
 from app.models.users import User
 from app.services import text_masking as tm
 from app.services import turns
+from app.services.ai.cites import STAFF_ONLY_CHECKS
 from app.services.disputes_for_you import GROUPS
 from app.services.disputes_for_you import group_sql as for_you_group_sql
 from app.services.parties import party_role, party_roles, respondent_user_ids_many
@@ -778,6 +779,8 @@ class PublicDisputes:
         out = []
         for check in (claim.ai_checks or {}).get("checks") or []:
             if not isinstance(check, dict) or check.get("passed") is not True:
+                continue
+            if check.get("code") in STAFF_ONLY_CHECKS:
                 continue
             proofs = []
             for raw in check.get("evidence_ids") or []:

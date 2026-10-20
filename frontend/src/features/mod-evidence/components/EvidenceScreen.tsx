@@ -21,6 +21,7 @@ import {
   PARTS,
   partCounts,
   partOf,
+  wordsParam,
   POLL,
   QUEUE_LIMITS,
   sameClaim,
@@ -45,6 +46,7 @@ export function EvidenceScreen() {
   const staff = isStaff(me?.role);
   const wide = useMediaQuery(WIDE);
   const part = partOf(params.get("part"));
+  const linked = useMemo(() => wordsParam(params.get("words")), [params]);
   const selected = caseIdOf(pathname);
 
   const [limit, setLimit] = useState<number>(QUEUE_LIMITS[0]);
@@ -219,6 +221,7 @@ export function EvidenceScreen() {
               onBack={() => go(null)}
               onChanged={reloadQueue}
               onLeft={onLeft}
+              linked={linked}
             />
           ) : (
             <EmptyState

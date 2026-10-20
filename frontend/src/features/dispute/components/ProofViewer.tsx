@@ -170,7 +170,10 @@ function NavButton({
 function Pane({ item }: { item: ViewerProof }) {
   const t = useTranslations("dispute");
   const format = useFormatter();
-  const { proof } = item;
+  const { proof: given } = item;
+  const [page, setPage] = useState(0);
+  const pages = given.pages ?? [];
+  const proof = pages.length ? { ...given, src: pages[page] ?? given.src } : given;
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -224,6 +227,24 @@ function Pane({ item }: { item: ViewerProof }) {
       </span>
       {proof.afterReview && proof.src ? (
         <span className="text-[12px] text-muted">{t("proofs.afterReview")}</span>
+      ) : null}
+      {pages.length ? (
+        <span className="flex flex-wrap items-center gap-1.5" data-testid="proof-pages">
+          {pages.length > 1
+            ? pages.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={i === page}
+                  onClick={() => setPage(i)}
+                  className={cn(styles.seg, "h-7 border border-line font-mono text-[12px]")}
+                >
+                  {t("viewer.page", { n: i + 1 })}
+                </button>
+              ))
+            : null}
+          <span className="text-[12px] text-muted">{t("viewer.pdfPages")}</span>
+        </span>
       ) : null}
     </div>
   );

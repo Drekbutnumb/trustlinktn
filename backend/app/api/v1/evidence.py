@@ -2,12 +2,12 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.api.deps import AppSettings, CurrentUserAllowSuspended, DbSession, RedisDep
 from app.models.claims import Evidence
-from app.services import video_evidence
+from app.services import pdf_pages, video_evidence
 from app.services.evidence import EvidenceService
 from app.services.redaction import VIEW_URL_TTL, EvidenceViewer, RedactionService
 from app.services.reporter_masks import Box, ReporterMaskService
@@ -75,6 +75,14 @@ class EvidenceOut(BaseModel):
         description="a video's duration and size once the worker read it (null for any other "
         "file, or while it is processing)",
     )
+    pages: int | None = Field(
+        default=None,
+        description="a PDF: how many of its pages were rendered as pictures (open them with "
+        "`view?variant=page&page=N`, N from 0); null for any other file or while it is processing",
+    )
+    pages_total: int | None = Field(
+        default=None, description="a PDF: its number of pages (only the first ones are rendered)"
+    )
 
     @classmethod
     def of(
@@ -100,6 +108,8 @@ class EvidenceOut(BaseModel):
             viewable=who.can_view(e, entry_status),
             shared_with_other_party=shared,
             video=VideoOut(**seen) if (seen := video_evidence.summary(e)) else None,
+            pages=len(pdf_pages.rendered(e)) if pdf_pages.facts_of(e) else None,
+            pages_total=(pdf_pages.facts_of(e) or {}).get("pages"),
         )
 
 
@@ -158,18 +168,21 @@ async def view_evidence(
     session: DbSession,
     settings: AppSettings,
     user: CurrentUserAllowSuspended,
-    variant: Literal["redacted", "original"] | None = None,
+    variant: Literal["redacted", "original", "page"] | None = None,
+    page: int = Query(default=0, ge=0, description="variant `page`: the PDF page, from 0"),
 ) -> ViewOut:
     """Signed-in user allowed to see this file (`EvidenceOut.viewable`). Returns a
     short-lived link. Who: the uploader; the claim's other party once a moderator
     approved the claim (files of visible entries); staff (audited). Nobody else.
     No variant / `original`: the original file. `redacted`: the blurred copy, if a
-    moderator made one (optional).
-    Errors: `404 not_found` (unknown or not yours to see), `400 not_published` (no
-    blurred copy)."""
+    moderator made one (optional). `page`: one rendered page of a PDF (a PNG); a PDF file
+    itself goes only to staff and back to its uploader, everyone else reads its pages.
+    Errors: `404 not_found` (unknown or not yours to see, or no such page), `400
+    not_published` (no blurred copy), `403 pdf_pages_only` (a PDF: open its pages), `400
+    not_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file)."""
     state = request.app.state
     svc = RedactionService(session, state.s3, state.s3_public, settings.s3_bucket_evidence)
-    url = await svc.view_url(user, evidence_id, variant)
+    url = await svc.view_url(user, evidence_id, variant, page)
     await session.commit()
     return ViewOut(url=url, expires_in=VIEW_URL_TTL)
 

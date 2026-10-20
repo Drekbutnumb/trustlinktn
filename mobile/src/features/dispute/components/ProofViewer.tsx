@@ -207,7 +207,9 @@ function Pane({
   const theme = useTheme();
   const c = theme.colors;
   const { proof } = item;
-  const src = srcOf(proof.src);
+  const [page, setPage] = useState(0);
+  const pages = proof.pages ?? [];
+  const src = srcOf(pages.length ? (pages[page] ?? proof.src) : proof.src);
   const alt = t("viewer.alt", { n: proof.number, label: proof.kindLabel });
 
   const badges = (
@@ -311,6 +313,24 @@ function Pane({
         <Text size={12} tone="muted">
           {t("proofs.afterReview")}
         </Text>
+      ) : null}
+      {pages.length ? (
+        <View style={{ gap: 6 }} testID="proof-pages">
+          {pages.length > 1 ? (
+            <Segmented
+              testID="proof-page"
+              options={pages.map((_, i) => ({
+                id: String(i),
+                label: t("viewer.page", { n: i + 1 }),
+              }))}
+              value={String(page)}
+              onChange={(id) => setPage(Number(id))}
+            />
+          ) : null}
+          <Text size={12} tone="muted">
+            {t("viewer.pdfPages")}
+          </Text>
+        </View>
       ) : null}
     </View>
   );

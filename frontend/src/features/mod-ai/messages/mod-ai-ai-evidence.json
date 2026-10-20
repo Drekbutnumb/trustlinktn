@@ -1,0 +1,92 @@
+{
+  "fr": {
+    "modAi": {
+      "checks": {
+        "code": {
+          "screenshot_signs": "Aucun signe dans l'image",
+          "no_instruction_text": "Aucun texte pour piloter une IA"
+        }
+      },
+      "overview": {
+        "signals": {
+          "instruction_text": "Textes écrits pour piloter une IA"
+        },
+        "tripwire": {
+          "title": "Textes pour piloter l'IA",
+          "rule": "Un texte qui donne des ordres à une IA (« ignore les instructions », des clés JSON…) dans une réclamation, ses fichiers, une publication ou un commentaire : c'est un fait pour le modérateur, l'IA externe n'est pas consultée et n'en garde aucune étiquette d'apprentissage.",
+          "total": "Depuis le début",
+          "week": "7 derniers jours",
+          "where": "30 derniers jours",
+          "none": "Aucun",
+          "places": {
+            "claim": "Réclamations",
+            "entry": "Réponses",
+            "evidence": "Fichiers (lus)",
+            "post": "Publications",
+            "comment": "Commentaires"
+          }
+        }
+      }
+    }
+  },
+  "ar": {
+    "modAi": {
+      "checks": {
+        "code": {
+          "screenshot_signs": "لا علامات داخل الصورة",
+          "no_instruction_text": "لا نص لتوجيه ذكاء اصطناعي"
+        }
+      },
+      "overview": {
+        "signals": {
+          "instruction_text": "نصوص مكتوبة لتوجيه ذكاء اصطناعي"
+        },
+        "tripwire": {
+          "title": "نصوص لتوجيه الذكاء الاصطناعي",
+          "rule": "نص يعطي أوامر لذكاء اصطناعي («تجاهل التعليمات»، مفاتيح JSON…) في شكوى أو ملفاتها أو منشور أو تعليق: إنه واقعة للمشرف، لا يُستشار الذكاء الاصطناعي الخارجي ولا يُحتفظ منه بأي وسم تعلّم.",
+          "total": "منذ البداية",
+          "week": "آخر 7 أيام",
+          "where": "آخر 30 يومًا",
+          "none": "لا شيء",
+          "places": {
+            "claim": "الشكاوى",
+            "entry": "الردود",
+            "evidence": "الملفات (المقروءة)",
+            "post": "المنشورات",
+            "comment": "التعليقات"
+          }
+        }
+      }
+    }
+  },
+  "en": {
+    "modAi": {
+      "checks": {
+        "code": {
+          "screenshot_signs": "No signs inside the picture",
+          "no_instruction_text": "No text written to steer an AI"
+        }
+      },
+      "overview": {
+        "signals": {
+          "instruction_text": "Texts written to steer an AI"
+        },
+        "tripwire": {
+          "title": "Texts to steer the AI",
+          "rule": "A text giving orders to an AI (\"ignore the instructions\", JSON keys…) in a claim, its files, a post or a comment: it is a fact for the moderator, the external AI is not asked and keeps no training label from it.",
+          "total": "Since the start",
+          "week": "Last 7 days",
+          "where": "Last 30 days",
+          "none": "None",
+          "places": {
+            "claim": "Claims",
+            "entry": "Answers",
+            "evidence": "Files (read)",
+            "post": "Posts",
+            "comment": "Comments"
+          }
+        }
+      }
+    }
+  }
+}

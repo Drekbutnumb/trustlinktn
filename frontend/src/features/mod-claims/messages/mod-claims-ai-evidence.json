@@ -1,0 +1,131 @@
+{
+  "fr": {
+    "modClaims": {
+      "cites": {
+        "phone": "le numéro",
+        "lines": "{n, plural, one {# ligne} other {# lignes}}",
+        "open": "{n} · {read} : ouvrir le fichier, les lignes lues encadrées"
+      },
+      "codes": {
+        "checks": {
+          "screenshot_signs": "Aucun signe dans l'image",
+          "no_instruction_text": "Aucun texte pour piloter une IA"
+        }
+      },
+      "ai": {
+        "details": {
+          "screenshot_signs": {
+            "not_looked_at": "Aucune image encore examinée (horloge, compression, format)",
+            "picture_signs": "{count, plural, one {# fichier porte un signe dans l'image} other {# fichiers portent un signe dans l'image}} (horloge avant les messages : {clock_before_messages} ; ligne compressée autrement : {line_compressed_differently} ; format hors écran : {not_a_screen_ratio}). Des signes, jamais une preuve : ils baissent seulement la confiance de la voie rapide.",
+            "no_picture_signs": "Aucun signe dans les images (horloge, compression, format d'écran)"
+          },
+          "no_instruction_text": {
+            "instruction_text": "Texte écrit pour piloter une IA : {phrases} ({files, plural, =0 {dans aucun fichier} one {dans # fichier} other {dans # fichiers}}, {texts, plural, =0 {dans aucun texte} one {dans # texte} other {dans # textes}}). L'IA externe n'a pas été consultée et n'apprend rien de cette réclamation ; les règles et vous décidez.",
+            "no_instruction_text": "Aucun texte écrit pour piloter une IA dans la réclamation ni dans ses fichiers"
+          }
+        },
+        "routeReasons": {
+          "instruction_text": "un texte écrit pour piloter une IA a été trouvé : l'IA externe n'a pas été consultée"
+        }
+      },
+      "brief": {
+        "file": {
+          "picture_sign": "Un signe a été relevé dans l'image (un signe, pas une preuve)",
+          "picture_sign_clock": "Signe dans l'image : l'horloge de la barre d'état ({clock}) est avant l'heure du dernier message lu ({latest}) (un signe, pas une preuve)",
+          "picture_sign_ela": "Signe dans l'image : {lines, plural, one {# ligne de texte compressée} other {# lignes de texte compressées}} autrement que le reste (un signe, pas une preuve)",
+          "picture_sign_ratio": "Signe dans l'image : sa taille ({width}×{height}) n'est pas celle d'un écran de téléphone (un signe, pas une preuve)"
+        }
+      },
+      "evidence": {
+        "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
+        "pagesTitle": "Un PDF se lit en pages rendues ; le fichier lui-même s'ouvre depuis Preuves, avec un avertissement"
+      }
+    }
+  },
+  "ar": {
+    "modClaims": {
+      "cites": {
+        "phone": "الرقم",
+        "lines": "{n, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
+        "open": "{n} · {read}: فتح الملف مع تأطير الأسطر المقروءة"
+      },
+      "codes": {
+        "checks": {
+          "screenshot_signs": "لا علامات داخل الصورة",
+          "no_instruction_text": "لا نص لتوجيه ذكاء اصطناعي"
+        }
+      },
+      "ai": {
+        "details": {
+          "screenshot_signs": {
+            "not_looked_at": "لم تُفحص أي صورة بعد (الساعة، الضغط، المقاس)",
+            "picture_signs": "{count, plural, zero {لا ملف فيه علامة داخل الصورة} one {ملف واحد فيه علامة داخل الصورة} two {ملفان فيهما علامة داخل الصورة} few {# ملفات فيها علامة داخل الصورة} many {# ملفًا فيها علامة داخل الصورة} other {# ملف فيها علامة داخل الصورة}} (ساعة قبل الرسائل: {clock_before_messages}؛ سطر مضغوط بشكل مختلف: {line_compressed_differently}؛ مقاس ليس لشاشة: {not_a_screen_ratio}). علامات، لا دليل أبدًا: تُخفّض فقط ثقة المسار السريع.",
+            "no_picture_signs": "لا علامات داخل الصور (الساعة، الضغط، مقاس الشاشة)"
+          },
+          "no_instruction_text": {
+            "instruction_text": "نص مكتوب لتوجيه ذكاء اصطناعي: {phrases} ({files, plural, zero {في لا ملف} one {في ملف واحد} two {في ملفين} few {في # ملفات} many {في # ملفًا} other {في # ملف}}، {texts, plural, zero {في لا نص} one {في نص واحد} two {في نصين} few {في # نصوص} many {في # نصًا} other {في # نص}}). لم يُستشر الذكاء الاصطناعي الخارجي ولن يتعلم شيئًا من هذه الشكوى؛ القواعد وأنت تقررون.",
+            "no_instruction_text": "لا نص مكتوب لتوجيه ذكاء اصطناعي في الشكوى ولا في ملفاتها"
+          }
+        },
+        "routeReasons": {
+          "instruction_text": "وُجد نص مكتوب لتوجيه ذكاء اصطناعي: لم يُستشر الذكاء الاصطناعي الخارجي"
+        }
+      },
+      "brief": {
+        "file": {
+          "picture_sign": "رُصدت علامة داخل الصورة (علامة، لا دليل)",
+          "picture_sign_clock": "علامة داخل الصورة: ساعة شريط الحالة ({clock}) قبل وقت آخر رسالة مقروءة ({latest}) (علامة، لا دليل)",
+          "picture_sign_ela": "علامة داخل الصورة: {lines, plural, zero {لا أسطر} one {سطر نصي واحد مضغوط} two {سطران نصيان مضغوطان} few {# أسطر نصية مضغوطة} many {# سطرًا نصيًا مضغوطًا} other {# سطر نصي مضغوط}} بشكل مختلف عن البقية (علامة، لا دليل)",
+          "picture_sign_ratio": "علامة داخل الصورة: مقاسها ({width}×{height}) ليس مقاس شاشة هاتف (علامة، لا دليل)"
+        }
+      },
+      "evidence": {
+        "pages": "{n, plural, zero {الصفحات} one {صفحة واحدة} two {صفحتان} few {# صفحات} many {# صفحة} other {# صفحة}}",
+        "pagesTitle": "يُقرأ ملف PDF صفحاتٍ محوّلة؛ أما الملف نفسه فيُفتح من الأدلة مع تحذير"
+      }
+    }
+  },
+  "en": {
+    "modClaims": {
+      "cites": {
+        "phone": "the number",
+        "lines": "{n, plural, one {# line} other {# lines}}",
+        "open": "{n} · {read}: open the file with the lines read boxed"
+      },
+      "codes": {
+        "checks": {
+          "screenshot_signs": "No signs inside the picture",
+          "no_instruction_text": "No text written to steer an AI"
+        }
+      },
+      "ai": {
+        "details": {
+          "screenshot_signs": {
+            "not_looked_at": "No picture looked at yet (clock, compression, size)",
+            "picture_signs": "{count, plural, one {# file has a sign inside the picture} other {# files have a sign inside the picture}} (clock before the messages: {clock_before_messages}; a line compressed differently: {line_compressed_differently}; not a screen size: {not_a_screen_ratio}). Signs, never a proof: they only lower the fast-track confidence.",
+            "no_picture_signs": "No signs inside the pictures (clock, compression, screen size)"
+          },
+          "no_instruction_text": {
+            "instruction_text": "Text written to steer an AI: {phrases} ({files, plural, =0 {in no file} one {in # file} other {in # files}}, {texts, plural, =0 {in no text} one {in # text} other {in # texts}}). The external AI was not asked and learns nothing from this claim; the rules and you decide.",
+            "no_instruction_text": "No text written to steer an AI in the claim or its files"
+          }
+        },
+        "routeReasons": {
+          "instruction_text": "a text written to steer an AI was found: the external AI was not asked"
+        }
+      },
+      "brief": {
+        "file": {
+          "picture_sign": "A sign was found inside the picture (a sign, not a proof)",
+          "picture_sign_clock": "Sign inside the picture: the status-bar clock ({clock}) is earlier than the latest message time read ({latest}) (a sign, not a proof)",
+          "picture_sign_ela": "Sign inside the picture: {lines, plural, one {# line of text compressed} other {# lines of text compressed}} differently from the rest (a sign, not a proof)",
+          "picture_sign_ratio": "Sign inside the picture: its size ({width}×{height}) is not a phone screen's (a sign, not a proof)"
+        }
+      },
+      "evidence": {
+        "pages": "{n, plural, =0 {Pages} one {# page} other {# pages}}",
+        "pagesTitle": "A PDF is read as rendered pages; the file itself opens from Evidence, with a warning"
+      }
+    }
+  }
+}

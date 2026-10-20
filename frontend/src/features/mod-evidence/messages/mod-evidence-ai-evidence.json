@@ -1,0 +1,194 @@
+{
+  "fr": {
+    "modEvidence": {
+      "parts": {
+        "signs": "Signes"
+      },
+      "cites": {
+        "legend": "Encadré : la ligne entière lue par l'OCR où une vérification a trouvé ce qu'elle cherchait (pas seulement le mot). Seulement sur l'original, jamais sur la copie publique.",
+        "phone": "le numéro",
+        "lines": "{n, plural, one {# ligne} other {# lignes}}",
+        "linked": "Lignes du lien",
+        "checks": {
+          "target_in_evidence": "Partie signalée",
+          "amount_in_evidence": "Montant",
+          "dates_consistent": "Date"
+        }
+      },
+      "signs": {
+        "none": "Pas examinée",
+        "pending": "L'image est encore en traitement.",
+        "noneText": "Seules les images traitées sont examinées (horloge, compression, format).",
+        "rule": "Des signes, jamais une preuve : WhatsApp recompresse les images et on recadre ses captures. Ils baissent seulement la confiance de la voie rapide ; vous décidez en regardant le fichier.",
+        "found": "Signes relevés",
+        "noSigns": "Aucun signe relevé dans cette image.",
+        "layerAria": "Ce que montre l'image",
+        "layers": {
+          "lines": "Lignes concernées",
+          "ela": "Niveau d'erreur (ELA)",
+          "plain": "Original"
+        },
+        "alt": "L'original, les lignes concernées encadrées",
+        "altEla": "Le niveau d'erreur de l'image : plus c'est clair, plus la zone change quand l'image est enregistrée à nouveau",
+        "linesNote": "Encadré : la ligne entière lue par l'OCR dont parle le signe.",
+        "elaNote": "Niveau d'erreur : une zone collée après coup ressort souvent plus claire que le texte autour. Les bords et les couleurs vives ressortent aussi : comparez avec l'original.",
+        "ratio": "Rapport largeur/hauteur",
+        "quality": "Qualité JPEG du test",
+        "codes": {
+          "clock_before_messages": {
+            "title": "L'horloge est avant les messages",
+            "text": "L'horloge de la barre d'état indique {clock}, mais le dernier message lu porte {latest}. Une capture d'une conversation d'hier sans le séparateur « Hier » peut aussi le donner."
+          },
+          "line_compressed_differently": {
+            "title": "Une ligne compressée autrement",
+            "text": "{lines, plural, one {# ligne de texte change} other {# lignes de texte changent}} bien plus que le reste quand l'image est enregistrée à nouveau (niveau {level} contre {median} au milieu). Une zone collée après coup peut le donner."
+          },
+          "not_a_screen_ratio": {
+            "title": "Pas le format d'un écran",
+            "text": "{width}×{height} (rapport {ratio}) ne correspond à aucun écran de téléphone : une capture recadrée ou retouchée peut le donner."
+          }
+        }
+      },
+      "document": {
+        "pdfNote": "Un PDF se lit en pages : le serveur en a fait des images, lues par l'OCR local. Les parties ne reçoivent que ces pages, jamais le fichier PDF.",
+        "page": "Page {n} sur {total}",
+        "pageAlt": "Page {n} du PDF, rendue en image",
+        "more": "{n, plural, one {# page de plus n'a pas été rendue} other {# pages de plus n'ont pas été rendues}} (limite de pages) : ouvrez le fichier pour les lire.",
+        "rendering": "Le PDF est encore en cours de rendu.",
+        "noPages": "Ce PDF n'a pas pu être rendu en pages : ouvrez le fichier avec prudence.",
+        "raw": "Ouvrir le fichier PDF",
+        "rawTitle": "Ouvrir le fichier PDF lui-même ?",
+        "rawText": "Un PDF peut contenir du code, des liens qui s'ouvrent seuls ou des fichiers cachés. Les pages ci-dessus en sont une copie sans danger. Votre ouverture est notée dans le journal.",
+        "rawConfirm": "Ouvrir quand même"
+      }
+    }
+  },
+  "ar": {
+    "modEvidence": {
+      "parts": {
+        "signs": "علامات"
+      },
+      "cites": {
+        "legend": "الإطار: السطر الكامل الذي قرأه التعرّف الضوئي حيث وجد أحد الفحوص ما يبحث عنه (وليس الكلمة وحدها). على الأصل فقط، وليس أبدًا على النسخة العامة.",
+        "phone": "الرقم",
+        "lines": "{n, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
+        "linked": "أسطر الرابط",
+        "checks": {
+          "target_in_evidence": "الطرف المُبلَّغ عنه",
+          "amount_in_evidence": "المبلغ",
+          "dates_consistent": "التاريخ"
+        }
+      },
+      "signs": {
+        "none": "لم تُفحص",
+        "pending": "الصورة ما زالت قيد المعالجة.",
+        "noneText": "تُفحص الصور المعالَجة فقط (الساعة، الضغط، المقاس).",
+        "rule": "علامات، لا دليل أبدًا: واتساب يعيد ضغط الصور والناس يقصّون لقطاتهم. إنها تُخفّض فقط ثقة المسار السريع؛ أنت تقرر بالنظر إلى الملف.",
+        "found": "العلامات المرصودة",
+        "noSigns": "لم تُرصد أي علامة في هذه الصورة.",
+        "layerAria": "ما تعرضه الصورة",
+        "layers": {
+          "lines": "الأسطر المعنية",
+          "ela": "مستوى الخطأ (ELA)",
+          "plain": "الأصل"
+        },
+        "alt": "الأصل، مع تأطير الأسطر المعنية",
+        "altEla": "مستوى الخطأ في الصورة: كلما كانت المنطقة أفتح تغيّرت أكثر عند حفظ الصورة من جديد",
+        "linesNote": "الإطار: السطر الكامل الذي قرأه التعرّف الضوئي والذي تتحدث عنه العلامة.",
+        "elaNote": "مستوى الخطأ: المنطقة الملصقة لاحقًا تظهر غالبًا أفتح من النص المحيط بها. الحواف والألوان الزاهية تظهر أيضًا: قارن مع الأصل.",
+        "ratio": "نسبة العرض إلى الارتفاع",
+        "quality": "جودة JPEG للاختبار",
+        "codes": {
+          "clock_before_messages": {
+            "title": "الساعة قبل الرسائل",
+            "text": "ساعة شريط الحالة تشير إلى {clock}، لكن آخر رسالة مقروءة تحمل {latest}. لقطة لمحادثة الأمس دون فاصل «أمس» قد تعطي ذلك أيضًا."
+          },
+          "line_compressed_differently": {
+            "title": "سطر مضغوط بشكل مختلف",
+            "text": "{lines, plural, zero {لا أسطر تتغير} one {سطر نصي واحد يتغير} two {سطران نصيان يتغيران} few {# أسطر نصية تتغير} many {# سطرًا نصيًا يتغير} other {# سطر نصي يتغير}} أكثر بكثير من البقية عند حفظ الصورة من جديد (المستوى {level} مقابل {median} في الوسط). منطقة ملصقة لاحقًا قد تعطي ذلك."
+          },
+          "not_a_screen_ratio": {
+            "title": "ليس مقاس شاشة",
+            "text": "{width}×{height} (النسبة {ratio}) لا يطابق أي شاشة هاتف: لقطة مقصوصة أو معدّلة قد تعطي ذلك."
+          }
+        }
+      },
+      "document": {
+        "pdfNote": "يُقرأ ملف PDF صفحاتٍ: حوّله الخادم إلى صور قرأها التعرّف الضوئي المحلي. لا يتلقى الطرفان إلا هذه الصفحات، وليس ملف PDF أبدًا.",
+        "page": "الصفحة {n} من {total}",
+        "pageAlt": "الصفحة {n} من ملف PDF، محوّلة إلى صورة",
+        "more": "{n, plural, zero {لم تبقَ صفحات} one {صفحة إضافية لم تُحوَّل} two {صفحتان إضافيتان لم تُحوَّلا} few {# صفحات إضافية لم تُحوَّل} many {# صفحة إضافية لم تُحوَّل} other {# صفحة إضافية لم تُحوَّل}} (حدّ الصفحات): افتح الملف لقراءتها.",
+        "rendering": "ما زال ملف PDF قيد التحويل.",
+        "noPages": "تعذّر تحويل ملف PDF هذا إلى صفحات: افتح الملف بحذر.",
+        "raw": "فتح ملف PDF",
+        "rawTitle": "فتح ملف PDF نفسه؟",
+        "rawText": "قد يحتوي ملف PDF على شيفرة أو روابط تُفتح وحدها أو ملفات مخفية. الصفحات أعلاه نسخة منه لا خطر فيها. يُسجَّل فتحك في السجل.",
+        "rawConfirm": "الفتح رغم ذلك"
+      }
+    }
+  },
+  "en": {
+    "modEvidence": {
+      "parts": {
+        "signs": "Signs"
+      },
+      "cites": {
+        "legend": "Boxed: the whole line the OCR read where a check found what it looked for (not only the word). On the original only, never on the public copy.",
+        "phone": "the number",
+        "lines": "{n, plural, one {# line} other {# lines}}",
+        "linked": "Lines from the link",
+        "checks": {
+          "target_in_evidence": "Reported party",
+          "amount_in_evidence": "Amount",
+          "dates_consistent": "Date"
+        }
+      },
+      "signs": {
+        "none": "Not looked at",
+        "pending": "The image is still being processed.",
+        "noneText": "Only processed images are looked at (clock, compression, size).",
+        "rule": "Signs, never a proof: WhatsApp re-compresses pictures and people crop their screenshots. They only lower the fast-track confidence; you decide by looking at the file.",
+        "found": "Signs found",
+        "noSigns": "No sign found in this image.",
+        "layerAria": "What the image shows",
+        "layers": {
+          "lines": "Lines concerned",
+          "ela": "Error level (ELA)",
+          "plain": "Original"
+        },
+        "alt": "The original, with the lines concerned boxed",
+        "altEla": "The image's error level: the brighter, the more the area changes when the image is saved again",
+        "linesNote": "Boxed: the whole line the OCR read that the sign is about.",
+        "elaNote": "Error level: an area pasted afterwards often stands out brighter than the text around it. Edges and bright colours stand out too: compare with the original.",
+        "ratio": "Width/height ratio",
+        "quality": "JPEG quality of the test",
+        "codes": {
+          "clock_before_messages": {
+            "title": "The clock is before the messages",
+            "text": "The status-bar clock shows {clock}, but the latest message read says {latest}. A screenshot of yesterday's chat without the \"Yesterday\" separator can also give this."
+          },
+          "line_compressed_differently": {
+            "title": "A line compressed differently",
+            "text": "{lines, plural, one {# line of text changes} other {# lines of text change}} much more than the rest when the image is saved again (level {level} against {median} in the middle). An area pasted afterwards can give this."
+          },
+          "not_a_screen_ratio": {
+            "title": "Not a screen's size",
+            "text": "{width}×{height} (ratio {ratio}) matches no phone screen: a cropped or edited screenshot can give this."
+          }
+        }
+      },
+      "document": {
+        "pdfNote": "A PDF is read as pages: the server turned them into pictures, read by the local OCR. The parties only receive these pages, never the PDF file.",
+        "page": "Page {n} of {total}",
+        "pageAlt": "Page {n} of the PDF, rendered as a picture",
+        "more": "{n, plural, one {# more page was not rendered} other {# more pages were not rendered}} (page limit): open the file to read them.",
+        "rendering": "The PDF is still being rendered.",
+        "noPages": "This PDF could not be rendered as pages: open the file with care.",
+        "raw": "Open the PDF file",
+        "rawTitle": "Open the PDF file itself?",
+        "rawText": "A PDF can carry code, links that open on their own or hidden files. The pages above are a harmless copy of it. Your opening is written in the log.",
+        "rawConfirm": "Open anyway"
+      }
+    }
+  }
+}

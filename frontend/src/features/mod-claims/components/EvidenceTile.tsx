@@ -118,7 +118,17 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
             <Icon name="eyeOff" size={11} />
             {t("mask")}
           </Link>
-          {ev.viewable ? (
+          {ev.mime === "application/pdf" ? (
+            <Link
+              href={moderationHref("evidence", ev.id)}
+              className="inline-flex h-6 items-center gap-1 rounded-xs border border-line px-1.5 text-[11px] font-bold text-muted no-underline hover:bg-panel hover:text-text"
+              title={t("pagesTitle")}
+              data-testid="mod-claim-evidence-pages"
+            >
+              <Icon name="clipboard" size={11} />
+              {t("pages", { n: ev.pages ?? 0 })}
+            </Link>
+          ) : ev.viewable ? (
             <button
               type="button"
               onClick={openOriginal}

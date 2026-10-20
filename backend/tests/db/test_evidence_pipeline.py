@@ -131,11 +131,13 @@ async def test_process_image(api, signup, session, s3, test_bucket):
     assert await process_evidence(session, s3, test_bucket, ev_id) == "ignored"
 
 
-async def test_non_images_are_skipped(api, signup, session, s3, test_bucket):
+async def test_a_broken_pdf_is_marked_failed_not_served(api, signup, session, s3, test_bucket):
     headers, _ = await signup(BUYER)
     pdf = b"%PDF-1.4\n" + os.urandom(64)
     ev_id = await uploaded(api, headers, data=pdf, kind="delivery_slip", mime="application/pdf")
-    assert await process_evidence(session, s3, test_bucket, ev_id) == "skipped"
+    assert await process_evidence(session, s3, test_bucket, ev_id) == "failed"
+    ev = await session.get(Evidence, ev_id, populate_existing=True)
+    assert ev.extracted_fields["pdf"]["unreadable"] is True
 
 
 @pytest.fixture

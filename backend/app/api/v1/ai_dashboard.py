@@ -428,6 +428,18 @@ class AiSignalCountOut(BaseModel):
     count: int
 
 
+class AiInstructionTextOut(BaseModel):
+    """The prompt-injection tripwire: texts written to steer an AI (in a claim, its files read by
+    OCR or the vision model, a post or a comment). Each one is a fact for the moderator; the
+    external AI is not asked about that item and keeps no training label from it."""
+
+    total: int
+    last_7_days: int
+    last_30_days_by_where: dict[str, int] = Field(
+        description="claim | entry | evidence | post | comment -> count (last 30 days)"
+    )
+
+
 class AiOverviewOut(BaseModel):
     ai_enabled: bool
     providers: AiProvidersSummaryOut | None
@@ -436,6 +448,12 @@ class AiOverviewOut(BaseModel):
     fast_track: AiFastTrackStatsOut
     glossary: AiGlossaryStatsOut
     feedback_7d: list[AiSignalCountOut]
+    instruction_text: AiInstructionTextOut = Field(
+        default_factory=lambda: AiInstructionTextOut(
+            total=0, last_7_days=0, last_30_days_by_where={}
+        ),
+        description="the prompt-injection tripwire's counts",
+    )
 
 
 @router.get("/overview", response_model=AiOverviewOut, summary="AI dashboard overview")
@@ -454,6 +472,7 @@ async def get_ai_overview(_: Staff, session: DbSession, redis: RedisDep) -> AiOv
         fast_track=AiFastTrackStatsOut(**o.fast_track),
         glossary=AiGlossaryStatsOut(**o.glossary),
         feedback_7d=[AiSignalCountOut(**f) for f in o.feedback_7d],
+        instruction_text=AiInstructionTextOut(**o.instruction_text),
     )
 
 

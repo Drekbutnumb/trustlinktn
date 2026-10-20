@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -13,18 +14,26 @@ from app.models.commerce import Carrier
 from app.models.credibility import ReporterCredibility
 from app.models.identity import Identifier, Profile, ProfileHandleHistory
 from app.models.users import User
+from app.services.ai import injection
+from app.services.ai.cites import found_in_lines
 from app.services.claims import missing_groups
 from app.services.credibility import score_of as credibility_score
+from app.services.forensics import SIGN_CODES as PICTURE_SIGN_CODES
+from app.services.forensics import facts_of as forensic_facts
+from app.services.forensics import signs_of
 from app.services.identity.service import IdentityService
 from app.services.imaging import hamming64
 from app.services.moderation import find_label_words
 from app.services.ocr import (
+    amounts_in_text,
     dates_in_text,
     fold,
+    handles_in_text,
     phones_in_text,
     reading_amounts,
     reading_text,
 )
+from app.services.pdf_pages import PDF_MIME
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
@@ -39,7 +48,10 @@ CODES = (
     "amount_in_evidence",
     "no_edit_signs",
     "type_confident",
+    "screenshot_signs",
+    "no_instruction_text",
 )
+
 DETAIL_CODES: dict[str, tuple[str, ...]] = {
     "target_in_evidence": (
         "no_text_read",
@@ -60,6 +72,8 @@ DETAIL_CODES: dict[str, tuple[str, ...]] = {
         "amount_not_found",
     ),
     "no_edit_signs": ("no_processed_image", "edit_signs", "no_edit_signs"),
+    "screenshot_signs": ("not_looked_at", "picture_signs", "no_picture_signs"),
+    "no_instruction_text": ("instruction_text", "no_instruction_text"),
     "type_confident": (
         "no_model",
         "model_agrees",
@@ -117,6 +131,16 @@ class _Material:
     entries: list[ClaimEntry]
     evidence: list[Evidence]
 
+    def cited(
+        self, ev_ids: list[uuid.UUID], find: Callable[[str], str | None], kind: str
+    ) -> dict[str, dict]:
+        files = {e.id: e for e in self.evidence}
+        out = {}
+        for ev_id in ev_ids:
+            if ev_id in files and (hit := found_in_lines(files[ev_id], find, kind)):
+                out[str(ev_id)] = hit
+        return out
+
     @property
     def images(self) -> list[Evidence]:
         return [e for e in self.evidence if e.mime.startswith("image/")]
@@ -156,12 +180,16 @@ async def load_material(session: AsyncSession, claim: Claim) -> _Material:
 
 
 def pending_images(material: _Material) -> int:
-    return sum(1 for e in material.images if e.processing_status == "pending")
+    readable = [e for e in material.evidence if e.mime.startswith("image/") or e.mime == PDF_MIME]
+    return sum(1 for e in readable if e.processing_status == "pending")
 
 
 async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCrypto) -> ChecksResult:
     m = await load_material(session, claim)
-    type_check, suggestion, recorded = await _type_confident(session, m)
+    tripwire = await _no_instruction_text(session, m)
+    type_check, suggestion, recorded = await _type_confident(
+        session, m, tainted=tripwire.passed is False
+    )
     effective = claim.claim_type_code or recorded
     checks = [
         await _target_in_evidence(session, m, crypto),
@@ -173,6 +201,8 @@ async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCryp
         await _amount_in_evidence(session, m),
         await _no_edit_signs(session, m),
         type_check,
+        _screenshot_signs(m),
+        tripwire,
     ]
     weights = dict(await get_setting(session, "ai_check_weights"))
     for c in checks:
@@ -195,21 +225,31 @@ async def _target_in_evidence(
     target = await session.get_one(Identifier, m.claim.target_identifier_id)
     about = {"target": target.type_code}
     hits: list[uuid.UUID] = []
+    kind = "store"
+
+    def has_phone(t: str) -> bool:
+        return any(crypto.hmac("phone", p) == target.value_hmac for p in phones_in_text(t))
+
+    def find(t: str) -> str | None:
+        return "" if has_phone(t) else None
+
     if target.type_code == "phone":
-        for ev_id, t in texts.items():
-            if any(crypto.hmac("phone", p) == target.value_hmac for p in phones_in_text(t)):
-                hits.append(ev_id)
-        what = "reported number"
+        hits = [ev_id for ev_id, t in texts.items() if has_phone(t)]
+        what, kind = "reported number", "phone"
     elif target.type_code == "payment_handle":
         value = IdentityService(session, crypto).reveal(target)
         _, _, handle = value.partition(":")
-        for ev_id, t in texts.items():
+
+        def has_handle(t: str) -> bool:
             if handle.startswith("+"):
-                if handle in phones_in_text(t):
-                    hits.append(ev_id)
-            elif len(fold(handle)) >= MIN_HANDLE and fold(handle) in fold(t):
-                hits.append(ev_id)
-        what = "reported wallet"
+                return handle in phones_in_text(t)
+            return len(fold(handle)) >= MIN_HANDLE and fold(handle) in fold(t)
+
+        def find(t: str) -> str | None:
+            return ("" if handle.startswith("+") else t) if has_handle(t) else None
+
+        hits = [ev_id for ev_id, t in texts.items() if has_handle(t)]
+        what, kind = "reported wallet", "phone" if handle.startswith("+") else "wallet"
     elif target.type_code in ("profile", "carrier"):
         tokens = await _target_tokens(session, m.claim, target)
         if not tokens:
@@ -225,6 +265,12 @@ async def _target_in_evidence(
             if any(tok in folded for tok in tokens):
                 hits.append(ev_id)
         what = "reported store" if target.type_code == "profile" else "delivery company"
+
+        def find(t: str) -> str | None:
+            if not any(tok in fold(t) for tok in tokens):
+                return None
+            named = [h for h in handles_in_text(t) if any(tok in fold(h) for tok in tokens)]
+            return named[0] if named else t
     else:
         return Check(
             code,
@@ -240,6 +286,7 @@ async def _target_in_evidence(
             True,
             f"the {what} appears in {n} evidence file{'s' if n > 1 else ''}",
             [str(h) for h in hits],
+            data={"cited": m.cited(hits, find, kind)},
             detail_code="target_found",
             detail_params={**about, "files": n},
         )
@@ -452,12 +499,18 @@ async def _dates_consistent(session: AsyncSession, m: _Material) -> Check:
     data = {"nearest_days": nearest, "window_days": window}
     params = {**data, "incident_date": incident.isoformat()}
     if near:
+
+        def find(t: str) -> str | None:
+            days = {d: abs((d - incident).days) for d in dates_in_text(t, incident.year)}
+            close = sorted((gap, d) for d, gap in days.items() if gap <= window)
+            return close[0][1].isoformat() if close else None
+
         return Check(
             code,
             True,
             f"a date in the evidence is {nearest} day(s) from the incident date",
             [str(i) for i in near],
-            data=data,
+            data={**data, "cited": m.cited(near, find, "date")},
             detail_code="date_near",
             detail_params={**params, "files": len(near)},
         )
@@ -496,12 +549,21 @@ async def _amount_in_evidence(session: AsyncSession, m: _Material) -> Check:
     params = {"amount": f"{claim.amount:f}", "currency": claim.currency}
     if hits:
         n = len(hits)
+
+        def find(t: str) -> str | None:
+            same = [
+                a
+                for a in amounts_in_text(t)
+                if a.currency in (None, claim.currency) and abs(a.value - claim.amount) <= tolerance
+            ]
+            return same[0].as_written if same else None
+
         return Check(
             code,
             True,
             f"the claim's amount ({claimed}) appears in {n} evidence file{'s' if n > 1 else ''}",
             [str(h) for h in hits],
-            data=data,
+            data={**data, "cited": m.cited(hits, find, "amount")},
             detail_code="amount_found",
             detail_params={**params, "files": n},
         )
@@ -561,8 +623,83 @@ async def _no_edit_signs(session: AsyncSession, m: _Material) -> Check:
     return Check(code, True, "no edit signs in the image metadata", detail_code="no_edit_signs")
 
 
+def _screenshot_signs(m: _Material) -> Check:
+    code = "screenshot_signs"
+    looked = [
+        e
+        for e in m.images
+        if e.processing_status == "done" and forensic_facts(e.extracted_fields) is not None
+    ]
+    if not looked:
+        return Check(
+            code, None, "no picture was looked at for signs yet", detail_code="not_looked_at"
+        )
+    found = {str(e.id): signs_of(e.extracted_fields) for e in looked}
+    found = {ev_id: signs for ev_id, signs in found.items() if signs}
+    if not found:
+        return Check(
+            code,
+            True,
+            "no sign inside the pictures (clock, compression, screen size)",
+            detail_code="no_picture_signs",
+        )
+    codes = [s["code"] for signs in found.values() for s in signs]
+    return Check(
+        code,
+        False,
+        f"{len(found)} file(s) with signs inside the picture: {', '.join(sorted(set(codes)))}",
+        list(found),
+        data={"signs": {ev_id: [s["code"] for s in signs] for ev_id, signs in found.items()}},
+        detail_code="picture_signs",
+        detail_params={"count": len(found), **{c: codes.count(c) for c in PICTURE_SIGN_CODES}},
+    )
+
+
+def instruction_texts(m: _Material) -> list[tuple[str, str | None]]:
+    events = " ".join(str(e.get("event", "")) for e in (m.claim.timeline or []))
+    out: list[tuple[str, str | None]] = [("claim", f"{m.claim.title}\n{events}")]
+    out += [(f"entry:{e.id}", e.text) for e in m.entries]
+    for ev in m.evidence:
+        reading = (ev.extracted_fields or {}).get("reading") or {}
+        external = reading.get("external") if isinstance(reading, dict) else None
+        description = external.get("description") if isinstance(external, dict) else None
+        out.append((f"evidence:{ev.id}", reading_text(ev.ocr_text, ev.extracted_fields)))
+        out.append((f"evidence:{ev.id}", str(description) if description else None))
+    return out
+
+
+async def _no_instruction_text(session: AsyncSession, m: _Material) -> Check:
+    code = "no_instruction_text"
+    found = injection.scan_all(instruction_texts(m))
+    if not found:
+        return Check(
+            code,
+            True,
+            "no text written to steer an AI in the claim or its files",
+            detail_code="no_instruction_text",
+        )
+    files = [k.removeprefix("evidence:") for k in found if k.startswith("evidence:")]
+    texts = [k for k in found if not k.startswith("evidence:")]
+    for key, phrases in found.items():
+        kind, _, raw = key.partition(":")
+        where = kind if raw else "claim"
+        target_type = "evidence" if kind == "evidence" else "claim"
+        target_id = uuid.UUID(raw) if kind == "evidence" else m.claim.id
+        await injection.record(session, where, target_type, target_id, phrases)
+    phrases = list(dict.fromkeys(p for ps in found.values() for p in ps))[:5]
+    return Check(
+        code,
+        False,
+        f"text written to steer an AI: {', '.join(phrases)} (the external AI was not asked)",
+        files,
+        data={"found": found},
+        detail_code="instruction_text",
+        detail_params={"files": len(files), "texts": len(texts), "phrases": phrases},
+    )
+
+
 async def _type_confident(
-    session: AsyncSession, m: _Material
+    session: AsyncSession, m: _Material, *, tainted: bool = False
 ) -> tuple[Check, dict | None, str | None]:
     from app.services.ai import internal, router, teacher
 
@@ -588,6 +725,7 @@ async def _type_confident(
             ),
             model=internal.CLAIM_TYPE,
             text=text,
+            tainted=tainted,
             **target,
         )
         pred = routed.local

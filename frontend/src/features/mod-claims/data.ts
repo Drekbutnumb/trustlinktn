@@ -531,6 +531,10 @@ export const BRIEF_CODES = {
     "edit_sign",
     "edit_sign_editor",
     "edit_sign_versions",
+    "picture_sign",
+    "picture_sign_clock",
+    "picture_sign_ela",
+    "picture_sign_ratio",
   ],
   list: [
     "amount_differs",
@@ -580,6 +584,14 @@ export const BRIEF_VARIANTS: Partial<
     reused: {
       param: "how_code",
       keys: { same_file: "reused_file", same_picture: "reused_picture" },
+    },
+    picture_sign: {
+      param: "sign_code",
+      keys: {
+        clock_before_messages: "picture_sign_clock",
+        line_compressed_differently: "picture_sign_ela",
+        not_a_screen_ratio: "picture_sign_ratio",
+      },
     },
   },
 };
@@ -702,6 +714,8 @@ export const CHECK_DETAIL_CODES = {
   dates_consistent: ["no_dates", "date_near", "dates_far"],
   amount_in_evidence: ["no_claim_amount", "no_amounts_read", "amount_found", "amount_not_found"],
   no_edit_signs: ["no_processed_image", "edit_signs", "no_edit_signs"],
+  screenshot_signs: ["not_looked_at", "picture_signs", "no_picture_signs"],
+  no_instruction_text: ["instruction_text", "no_instruction_text"],
   type_confident: [
     "no_model",
     "model_agrees",
@@ -760,6 +774,7 @@ export function checkValues(
   if (typeof p.amount === "string")
     out.amount = w.money(p.amount, typeof p.currency === "string" ? p.currency : null);
   if (Array.isArray(p.read)) out.read = w.list(strings(p.read));
+  if (Array.isArray(p.phrases)) out.phrases = w.list(strings(p.phrases));
   if (Array.isArray(p.sanctions)) out.sanctions = w.list(strings(p.sanctions).map(w.sanction));
   if (Array.isArray(p.missing)) {
     const groups = (p.missing as unknown[]).map((g) => strings(g).map(w.kind));
@@ -810,6 +825,7 @@ export const ROUTE_REASONS = [
   "teacher_unavailable",
   "high_risk",
   "no_answer",
+  "instruction_text",
 ] as const;
 
 export type CalcNote =
@@ -865,6 +881,39 @@ export function reasonValues(
   out.state = (REQUIRED_CHECK_STATES as readonly string[]).includes(state) ? state : "not_run";
   if (typeof params.type === "string") out.type = w.type(params.type);
   return out;
+}
+
+export const CITE_KINDS = ["phone", "wallet", "store", "amount", "date"] as const;
+export type CiteKind = (typeof CITE_KINDS)[number];
+
+export interface FoundWords {
+  words: readonly string[];
+  quote?: string | null;
+  kind?: string | null;
+}
+
+export function foundByFile(
+  cited: readonly ({ evidence_id: string } & FoundWords)[] | undefined,
+): Record<string, FoundWords> {
+  return Object.fromEntries(
+    (cited ?? []).filter((c) => c.words.length).map((c) => [c.evidence_id, c]),
+  );
+}
+
+export function wordsByFile(words: Record<string, readonly string[]> | undefined) {
+  return Object.fromEntries(
+    Object.entries(words ?? {})
+      .filter(([, ids]) => ids.length)
+      .map(([id, ids]) => [id, { words: ids }]),
+  ) as Record<string, FoundWords>;
+}
+
+export function viewerQuery(found: FoundWords | undefined): string {
+  return found?.words.length ? `?words=${found.words.map(encodeURIComponent).join(",")}` : "";
+}
+
+export function citeKind(kind: string | null | undefined): CiteKind | null {
+  return (CITE_KINDS as readonly string[]).includes(kind ?? "") ? (kind as CiteKind) : null;
 }
 
 export function parseCite(cite: string): { kind: "entry" | "evidence"; id: string } | null {
@@ -969,6 +1018,8 @@ export const KNOWN = {
     "amount_in_evidence",
     "no_edit_signs",
     "type_confident",
+    "screenshot_signs",
+    "no_instruction_text",
   ],
   ftDecisions: [
     "fast_tracked",

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.ai import AiFeedback, AiModel, AssistantMessage
 from app.models.claims import Claim, ClaimEntry, ClaimType
 from app.models.community import Comment, ContentReport, Post
-from app.services.ai import derja, registry
+from app.services.ai import derja, injection, registry
 from app.services.ai.internal import ACCUSATION, ACCUSATION_LABELS, CLAIM_TYPE, HELP_INTENT
 from app.services.ai.textmodel import ALGO, LoadedModel, Sample, dump_artifact, train
 from app.services.settings import get_setting
@@ -170,6 +170,10 @@ class Label:
     target: tuple[str, Any] | None = None
 
 
+def without_injected(labels: list[Label]) -> list[Label]:
+    return [lab for lab in labels if lab.kind != "silver" or not injection.tainted(lab.text)]
+
+
 async def _staff_examples(session: AsyncSession, name: str) -> list[Label]:
     rows = (
         await session.scalars(
@@ -199,16 +203,18 @@ async def _teacher_labels(session: AsyncSession, name: str) -> list[Label]:
             .limit(REAL_LIMIT)
         )
     ).all()
-    return [
-        Label(
-            d["text"],
-            d["label"],
-            "silver",
-            (target_type, target_id) if target_type and target_id else None,
-        )
-        for target_type, target_id, d in rows
-        if d and d.get("text") and d.get("label")
-    ]
+    return without_injected(
+        [
+            Label(
+                d["text"],
+                d["label"],
+                "silver",
+                (target_type, target_id) if target_type and target_id else None,
+            )
+            for target_type, target_id, d in rows
+            if d and d.get("text") and d.get("label")
+        ]
+    )
 
 
 async def _claim_labels(session: AsyncSession) -> list[Label]:

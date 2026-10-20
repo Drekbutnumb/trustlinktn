@@ -21,6 +21,7 @@ import {
   timelineCode,
   timelineHasTime,
   timelineWho,
+  wordsByFile,
   type BriefGroup,
   type BriefWords,
 } from "../data";
@@ -288,19 +289,20 @@ function ItemRow({
   ctx,
 }: {
   text: string;
-  item: Pick<BriefItem, "cites" | "by">;
+  item: Pick<BriefItem, "cites" | "by"> & { words?: BriefItem["words"] };
   icon: IconName;
   tone: string;
   ctx: Ctx;
 }) {
   const cites = item.cites.map(parseCite).filter((x) => x !== null);
+  const found = wordsByFile(item.words);
   return (
     <li className="flex gap-2 text-[13px] leading-snug" data-testid="mod-claim-brief-item">
       <Icon name={icon} size={13} className={cn("mt-0.5 shrink-0", tone)} />
       <span className="min-w-0">
         {text}
         {item.by === "ai" ? <AiMark /> : null}{" "}
-        <Cites cites={cites} files={ctx.files} entries={ctx.entries} />
+        <Cites cites={cites} files={ctx.files} entries={ctx.entries} found={found} />
       </span>
     </li>
   );
@@ -454,7 +456,11 @@ function FileBlock({ f, ctx }: { f: BriefFile; ctx: Ctx }) {
                 <ItemRow
                   key={i}
                   text={ctx.word("file", it)}
-                  item={{ cites: [], by: it.by }}
+                  item={{
+                    cites: Object.keys(it.words ?? {}).map((id) => `evidence:${id}`),
+                    by: it.by,
+                    words: it.words,
+                  }}
                   icon={g.icon}
                   tone={g.tone}
                   ctx={ctx}

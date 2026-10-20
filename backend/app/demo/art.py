@@ -29,7 +29,11 @@ def _jpeg(img: Image.Image, quality: int = 90) -> bytes:
 
 
 def chat_screenshot(
-    contact: str, messages: list[tuple[str, str]], time: str = "14:32", variant: int | None = None
+    contact: str,
+    messages: list[tuple[str, str]],
+    time: str = "14:32",
+    variant: int | None = None,
+    stamps: list[str] | None = None,
 ) -> bytes:
     w, h = 540, 960
     img = Image.new("RGB", (w, h), (236, 229, 221))
@@ -49,9 +53,10 @@ def chat_screenshot(
     d.text((80, 58), contact, fill="white", font=_font(24))
     d.text((80, 86), "en ligne", fill=(200, 230, 220), font=_font(16))
     y = 130
-    for side, text in messages:
+    for n, (side, text) in enumerate(messages):
         lines = _wrap(text, 34)
-        bh = 18 + 26 * len(lines)
+        stamp = stamps[n] if stamps and n < len(stamps) else None
+        bh = 18 + 26 * len(lines) + (22 if stamp else 0)
         bw = min(420, 30 + 13 * max(len(line) for line in lines))
         x = 16 if side == "them" else w - bw - 16
         d.rounded_rectangle(
@@ -59,8 +64,26 @@ def chat_screenshot(
         )
         for i, line in enumerate(lines):
             d.text((x + 14, y + 9 + 26 * i), line, fill=(20, 20, 20), font=_font(20))
+        if stamp:
+            d.text((x + bw - 62, y + bh - 26), stamp, fill=(90, 100, 96), font=_font(17))
         y += bh + 14
     return _jpeg(img)
+
+
+def forged_amount(data: bytes, box: tuple[int, int, int, int], text: str, size: int) -> bytes:
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    x0, y0, _, _ = box
+    background = img.getpixel((x0 + 2, y0 + 2))
+    d = ImageDraw.Draw(img)
+    d.rectangle(box, fill=background)
+    d.text((x0 + 4, y0 + 2), text, fill=(15, 15, 15), font=_font(size))
+    return _jpeg(img, quality=97)
+
+
+def forged_payment(app: str, shown: str, ref: str, payee: str, when: str) -> bytes:
+    paid = Image.open(io.BytesIO(payment_screenshot(app, "12.000", ref, payee, when)))
+    received = _jpeg(paid, quality=70)
+    return forged_amount(received, (150, 352, 440, 418), f"{shown} DT", 46)
 
 
 def _wrap(text: str, width: int) -> list[str]:

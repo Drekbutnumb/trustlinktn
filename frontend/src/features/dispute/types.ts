@@ -19,6 +19,7 @@ export interface Proof {
   masked: boolean;
   file: ProofFile;
   afterReview: boolean;
+  pages?: string[];
 }
 
 export type ProofFile = "image" | "document" | "video";

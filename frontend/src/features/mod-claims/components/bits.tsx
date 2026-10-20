@@ -4,12 +4,13 @@ import { useTranslations } from "next-intl";
 import { useCallback } from "react";
 
 import { Icon, Mono, toast, Tooltip, type IconName } from "@/components/ui";
-import { useFormatter } from "@/i18n";
+import { Link, useFormatter } from "@/i18n";
 import { useReference } from "@/lib/api";
 import { useLookupWords } from "@/lib/lookups";
+import { moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-import { isKnown, shortId, type KnownList } from "../data";
+import { citeKind, isKnown, shortId, viewerQuery, type FoundWords, type KnownList } from "../data";
 import { useNow } from "../hooks";
 
 export function Section({
@@ -221,18 +222,36 @@ export function useLabels() {
   };
 }
 
+function useFoundText(): (found: FoundWords) => string {
+  const t = useTranslations("modClaims.cites");
+  const format = useFormatter();
+  return (found) => {
+    const kind = citeKind(found.kind);
+    if (kind === "phone") return t("phone");
+    if (kind === "date" && found.quote) {
+      const d = new Date(found.quote);
+      if (!Number.isNaN(d.getTime())) return format.dateTime(d, { dateStyle: "medium" });
+    }
+    return found.quote || t("lines", { n: found.words.length });
+  };
+}
+
 export function Cites({
   cites,
   files,
   entries,
   label,
+  found,
 }: {
   cites: readonly { kind: "entry" | "evidence"; id: string }[];
   files: readonly string[];
   entries: readonly string[];
   label?: string;
+  found?: Record<string, FoundWords>;
 }) {
   const t = useTranslations("modClaims.brief");
+  const tc = useTranslations("modClaims.cites");
+  const foundText = useFoundText();
   if (!cites.length) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-1 align-middle text-[11px] text-muted">
@@ -240,6 +259,25 @@ export function Cites({
       {cites.map(({ kind, id }) => {
         const n = (kind === "evidence" ? files : entries).indexOf(id) + 1;
         const short = n > 0 ? `${kind === "evidence" ? "P" : "E"}${n}` : shortId(id);
+        const hit = kind === "evidence" ? found?.[id] : undefined;
+        if (hit) {
+          const read = foundText(hit);
+          return (
+            <Link
+              key={`${kind}:${id}`}
+              href={`${moderationHref("evidence", id)}${viewerQuery(hit)}`}
+              title={tc("open", { n: short, read })}
+              className="inline-flex items-center gap-1 rounded-xs border border-line px-1.5 py-px font-mono text-[10.5px] font-bold text-text no-underline hover:bg-panel2"
+              data-testid="mod-claim-cite-words"
+            >
+              <span>{short}</span>
+              <span aria-hidden className="text-faint">
+                ·
+              </span>
+              <span className="max-w-[16ch] truncate font-sans font-semibold">{read}</span>
+            </Link>
+          );
+        }
         return (
           <a
             key={`${kind}:${id}`}

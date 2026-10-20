@@ -8,7 +8,8 @@ from app.api.deps import AppSettings, DbSession, require_role
 from app.api.v1.evidence import EvidenceOut
 from app.models.claims import Evidence, Redaction
 from app.models.users import User
-from app.services import video_evidence, video_review
+from app.services import forensics, pdf_pages, video_evidence, video_review
+from app.services.ai.cites import word_boxes
 from app.services.ocr import reading_facts
 from app.services.ocr_masks import label_of
 from app.services.redaction import EvidenceViewer, RedactionService
@@ -189,6 +190,73 @@ class KeyframeOut(BaseModel):
     faces: list[KeyframeFaceOut]
 
 
+class OcrWordOut(BaseModel):
+    """One line the local OCR read on the original (staff only), in the image's pixels
+    (`width` x `height`; for a PDF, of its rendered `page`)."""
+
+    id: str = Field(description='"w0", "w1"... the ids the checks cite')
+    text: str
+    x: int
+    y: int
+    w: int
+    h: int
+    page: int | None = Field(description="a PDF's rendered page (0 = first); null for an image")
+
+
+class EvidenceCiteOut(BaseModel):
+    """A passed check of the claim that found what it looked for on these OCR lines: draw a
+    box around them (a whole line, not only the word)."""
+
+    check: str = Field(description="target_in_evidence | amount_in_evidence | dates_consistent")
+    words: list[str]
+    quote: str | None = Field(description="what was read there; null for a phone number")
+    kind: Literal["phone", "wallet", "store", "amount", "date"]
+
+
+class PictureSignOut(BaseModel):
+    """A sign found inside the picture (staff only): a fact to look at, never a proof of
+    editing (WhatsApp re-compresses, people crop)."""
+
+    code: Literal["clock_before_messages", "line_compressed_differently", "not_a_screen_ratio"]
+    params: dict = Field(
+        description="clock_before_messages: clock, latest, minutes; line_compressed_differently: "
+        "lines, level, median, factor; not_a_screen_ratio: width, height, ratio"
+    )
+    words: list[str] = Field(description="the OCR lines it is about (`ocr_words` ids)")
+
+
+class LineLevelOut(BaseModel):
+    """How much one OCR line changes when the picture is saved again (error level)."""
+
+    id: str
+    level: float
+
+
+class SignsOut(BaseModel):
+    """What the worker looked at inside the picture (staff only): the status-bar clock against
+    the message times, the error level of each text line, the screen size. Signs, never a
+    verdict; they only lower the fast-track confidence (check `screenshot_signs`)."""
+
+    signs: list[PictureSignOut]
+    lines: list[LineLevelOut]
+    ratio: float | None = Field(description="long side / short side of the picture")
+    ela_quality: int | None = Field(description="the JPEG quality the error levels were read at")
+    ela_url: str | None = Field(
+        description="the error-level picture (bright = changes more when saved again), a "
+        "short-lived link; a derived file, staff only"
+    )
+
+
+class PdfPageOut(BaseModel):
+    """One page of a PDF rendered as a picture by the worker (staff and the parties read these;
+    the PDF file itself is opened only by staff, on purpose)."""
+
+    index: int = Field(description="0 = the first page")
+    width: int
+    height: int
+    url: str = Field(description="the PNG, a short-lived link")
+
+
 class ReviewOut(BaseModel):
     evidence: EvidenceOut
     processing_status: str
@@ -212,6 +280,22 @@ class ReviewOut(BaseModel):
     entry_role: str | None
     preview_url: str
     published_url: str | None
+    ocr_words: list[OcrWordOut] = Field(
+        default_factory=list, description="the lines the local OCR read, with their boxes"
+    )
+    cited: list[EvidenceCiteOut] = Field(
+        default_factory=list,
+        description="the claim's passed checks that cite lines of this file (empty: none, or "
+        "checked before the word ids)",
+    )
+    signs: SignsOut | None = Field(
+        default=None, description="signs inside the picture; null: not looked at (not an image)"
+    )
+    pdf_pages: list[PdfPageOut] = Field(
+        default_factory=list,
+        description="a PDF's rendered pages (empty for any other file, or while it is not "
+        "rendered); `preview_url` is then the first page, never the PDF file",
+    )
 
 
 class ToReviewOut(BaseModel):
@@ -265,6 +349,20 @@ async def list_evidence_to_review(
     ]
 
 
+async def _signs(ev: Evidence, svc: RedactionService) -> SignsOut | None:
+    facts = forensics.facts_of(ev.extracted_fields)
+    if facts is None:
+        return None
+    key = facts.get("ela_key")
+    return SignsOut(
+        signs=[PictureSignOut(**s) for s in forensics.signs_of(ev.extracted_fields)],
+        lines=[LineLevelOut(**x) for x in facts.get("lines") or []],
+        ratio=facts.get("ratio"),
+        ela_quality=facts.get("ela_quality"),
+        ela_url=await svc.presign(key) if key else None,
+    )
+
+
 async def _keyframes(ev: Evidence, svc: RedactionService) -> list[KeyframeOut]:
     return [
         KeyframeOut(
@@ -288,10 +386,24 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
     boxes (suggested and decided), near-identical files elsewhere, and links to the
     original (access audited) and to the published copy. A video: `evidence.video` (duration,
     size) and `keyframes` (the still frames with their time and the faces suggested on them).
+    A PDF: `pdf_pages` (its rendered pages, read by the local OCR); the PDF file itself is
+    fetched only on purpose (`GET /evidence/{id}/view?variant=original`, audited).
     Errors: `403 forbidden`, `403 conflict_of_interest`, `404 not_found`."""
     r = await svc.review(evidence_id, mod)
     ev = r.evidence
-    preview = await svc.view_url(mod, ev.id, "original")
+    pages = [
+        PdfPageOut(
+            index=p["index"],
+            width=p["width"],
+            height=p["height"],
+            url=await svc.view_url(mod, ev.id, "page", p["index"]),
+        )
+        for p in pdf_pages.rendered(ev)
+    ]
+    if pdf_pages.pages_only(ev):
+        preview = pages[0].url if pages else ""
+    else:
+        preview = await svc.view_url(mod, ev.id, "original")
     await svc.s.commit()
     return ReviewOut(
         evidence=EvidenceOut.of(ev, viewer=_staff_viewer(mod)),
@@ -309,6 +421,10 @@ async def get_evidence_review(evidence_id: uuid.UUID, mod: Staff, svc: Service) 
         entry_role=r.entry_role,
         preview_url=preview,
         published_url=await svc.presign(ev.redacted_key) if ev.redacted_key else None,
+        ocr_words=[OcrWordOut(**w) for w in word_boxes(ev)],
+        cited=[EvidenceCiteOut(**c) for c in r.cited],
+        signs=await _signs(ev, svc),
+        pdf_pages=pages,
     )
 
 

@@ -18,6 +18,9 @@ export type ImageView = S["ImageOut"];
 export type ImageMatch = S["MatchOut"];
 export type WebResult = S["WebResult"];
 export type ClaimPublish = S["ClaimPublishOut"];
+export type OcrWord = S["OcrWordOut"];
+export type EvidenceCite = S["EvidenceCiteOut"];
+export type PictureSign = S["PictureSignOut"];
 
 export const listToReview = (limit: number, signal?: AbortSignal) =>
   unwrap(
@@ -103,6 +106,15 @@ export const webSearchImage = (imageId: string) =>
       params: { path: { image_id: imageId } },
     }),
   );
+
+export const rawFileUrl = async (id: string) =>
+  (
+    await unwrap(
+      api.GET("/api/v1/evidence/{evidence_id}/view", {
+        params: { path: { evidence_id: id }, query: { variant: "original" } },
+      }),
+    )
+  ).url;
 
 export const reprocessEvidence = (id: string) =>
   unwrap(

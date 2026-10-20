@@ -367,6 +367,8 @@ export const CLAIM_CHECKS = [
   "amount_in_evidence",
   "no_edit_signs",
   "type_confident",
+  "screenshot_signs",
+  "no_instruction_text",
 ] as const;
 
 export interface CheckRow {
@@ -817,7 +819,10 @@ export const FEEDBACK_SIGNALS = [
   "assistant_unhelpful",
   "not_interested",
   "not_interested_undo",
+  "instruction_text",
 ] as const;
+
+export const TRIPWIRE_PLACES = ["claim", "entry", "evidence", "post", "comment"] as const;
 
 export const FAST_TRACK_KEYS = [
   "analyzed",

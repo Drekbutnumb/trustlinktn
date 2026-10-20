@@ -130,6 +130,12 @@ async def _accusation_flag(
     from app.services.community.moderation import report_from_ai
 
     target = {"target_type": target_type, "target_id": target_id}
+    from app.services.ai import injection
+
+    phrases = injection.scan(text)
+    if phrases:
+        where = target_type if target_type in injection.WHERE else "post"
+        await injection.record(session, where, target_type, target_id, phrases)
     routed = await router.run_task(
         session,
         "accusation_flag",
@@ -143,6 +149,7 @@ async def _accusation_flag(
         ),
         model=internal.ACCUSATION,
         text=text,
+        tainted=bool(phrases),
         **target,
     )
     answer, label = routed.answer, routed.label

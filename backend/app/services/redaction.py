@@ -10,7 +10,8 @@ from app.core.errors import AppError, NotFoundError, ValidationFailedError
 from app.models.claims import Claim, ClaimEntry, Evidence, Redaction
 from app.models.system import AuditLog
 from app.models.users import User
-from app.services import imaging, video_evidence
+from app.services import imaging, pdf_pages, video_evidence
+from app.services.ai.cites import cites_for_evidence
 from app.services.auth import ForbiddenError
 from app.services.parties import party_role
 from app.services.permissions import is_staff
@@ -83,6 +84,7 @@ class EvidenceReview:
     claim_id: uuid.UUID | None = None
     entry_role: str | None = None
     reporter_masks: list[dict] = field(default_factory=list)
+    cited: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -163,6 +165,7 @@ class RedactionService:
             claim.id if claim else None,
             entry.role if entry else None,
             list(ev.reporter_masks or []),
+            cites_for_evidence(claim.ai_checks if claim else None, ev.id),
         )
 
     async def to_review(self, moderator: User, limit: int = 50) -> list[ToReview]:
@@ -402,7 +405,9 @@ class RedactionService:
             return
         await self._publish(moderator, ev)
 
-    async def view_url(self, user: User, evidence_id: uuid.UUID, variant: str | None) -> str:
+    async def view_url(
+        self, user: User, evidence_id: uuid.UUID, variant: str | None, page: int = 0
+    ) -> str:
         ev = await self._evidence(evidence_id)
         claim, entry = await evidence_claim(self.s, ev)
         role = await party_role(self.s, user, claim) if claim is not None else None
@@ -410,6 +415,15 @@ class RedactionService:
             role = "staff"
         viewer = EvidenceViewer.for_role(user.id, role, claim)
         entry_status = entry.status if entry is not None else None
+        if variant == "page":
+            return await self._page_url(user, ev, viewer, entry_status, page)
+        if pdf_pages.pages_only(ev) and not (viewer.staff or ev.uploader_user_id == user.id):
+            if not viewer.can_view_masked(ev, entry_status):
+                raise NotFoundError("evidence not found")
+            raise ForbiddenError(
+                "a PDF is shown as its rendered pages; only staff open the file itself",
+                code="pdf_pages_only",
+            )
         if variant == "redacted":
             if not viewer.can_view_masked(ev, entry_status):
                 raise NotFoundError("evidence not found")
@@ -422,6 +436,28 @@ class RedactionService:
             self._audit(user, "evidence.view_original", ev.id, None)
             await self.s.flush()
         return await self.presign(ev.storage_key)
+
+    async def _page_url(
+        self,
+        user: User,
+        ev: Evidence,
+        viewer: EvidenceViewer,
+        entry_status: str | None,
+        page: int,
+    ) -> str:
+        if not viewer.can_view(ev, entry_status):
+            raise NotFoundError("evidence not found")
+        if not pdf_pages.is_pdf(ev):
+            raise ValidationFailedError("only a PDF has rendered pages", code="not_a_pdf")
+        pages = {p["index"]: p for p in pdf_pages.rendered(ev)}
+        if not pages:
+            raise AppError("the PDF is not rendered yet", code="not_processed")
+        if page not in pages:
+            raise NotFoundError("no such page")
+        if viewer.staff and ev.uploader_user_id != user.id:
+            self._audit(user, "evidence.view_original", ev.id, {"page": page})
+            await self.s.flush()
+        return await self.presign(pages[page]["key"])
 
     async def presign(self, key: str) -> str:
         return await asyncio.to_thread(

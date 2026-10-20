@@ -3,6 +3,7 @@ import { scanReportHref, storeHref } from "@/lib/routes";
 
 import type { ClaimDetail, PublicCard, PublicThread } from "./api";
 import { initialsOf, platformName } from "./data";
+import { pageKey, PDF_MIME } from "./rules";
 import type {
   Block,
   Ending,
@@ -35,6 +36,18 @@ const plain = (text: string): Segment[] => (text ? [{ kind: "text", text }] : []
 export function fileOf(mime: string | null | undefined): ProofFile {
   if (!mime || mime.startsWith("image/")) return "image";
   return mime.startsWith("video/") ? "video" : "document";
+}
+
+export function pagesOf(
+  ev: { id: string; mime: string; pages?: number | null },
+  urls: Record<string, string>,
+): string[] {
+  if (ev.mime !== PDF_MIME || !urls[ev.id]) return [];
+  const out = [urls[ev.id]!];
+  for (let i = 1; i < (ev.pages ?? 0) && urls[pageKey(ev.id, i)]; i += 1) {
+    out.push(urls[pageKey(ev.id, i)]!);
+  }
+  return out;
 }
 
 function statusOf(status: string, proofAsked: boolean): StatusKey {
@@ -177,14 +190,16 @@ export function fromClaim(
             number += 1;
             const src = ctx.proofUrls[ev.id] ?? null;
             const afterReview = viewer === "store" && !ev.viewable;
+            const pages = pagesOf(ev, ctx.proofUrls);
             return {
               number,
               kindLabel: ctx.labels.kind(ev.kind),
               src,
               awaitingMask: false,
               masked: afterReview && src !== null,
-              file: fileOf(ev.mime),
+              file: pages.length ? "image" : fileOf(ev.mime),
               afterReview,
+              pages,
             };
           });
           return {
