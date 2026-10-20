@@ -766,7 +766,10 @@ function ClaimFacts({ view }: { view: ThreadView }) {
     format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
   const facts: [string, string][] = view.order
     ? [
-        [view.order.cod ? t("paidAtDelivery") : t("amount"), amount],
+        [
+          view.order.cod ? t("paidAtDelivery") : t("amount"),
+          view.order.total ? `${view.order.total} ${view.order.currency ?? view.currency}` : amount,
+        ],
         [t("ordered"), short(view.order.orderedOn)],
         [t("received"), view.order.deliveredOn ? short(view.order.deliveredOn) : "—"],
         [t("order"), `#${view.order.reference}`],

@@ -240,9 +240,17 @@ function Messages({ isStore }: { isStore: boolean }) {
               <Text size={13} weight={700} tone={on ? "bg" : "muted"}>
                 {t(`filters.${f}`)}
               </Text>
-              <Text face="mono" size={10.5} tone={on ? "bg" : "muted"} style={{ opacity: 0.75 }}>
-                {counts[f] ?? 0}
-              </Text>
+              {page ? (
+                <Text
+                  face="mono"
+                  size={10.5}
+                  tone={on ? "bg" : "muted"}
+                  style={{ opacity: 0.75 }}
+                  testID={`messages-count-${f}`}
+                >
+                  {counts[f] ?? 0}
+                </Text>
+              ) : null}
             </Pressable>
           );
         })}

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogTitle, Icon } from "@/components/ui";
 import { useTicketWindow } from "@/features/shell";
 import { Link, useFormatter } from "@/i18n";
-import { api, TIERS, unwrap, useMe, type StoreLookup, type Tier } from "@/lib/api";
+import { api, TIERS, unwrap, useMe, useReference, type StoreLookup, type Tier } from "@/lib/api";
 import { signInHref } from "@/lib/auth/guard";
 import { useLookupWords } from "@/lib/lookups";
 import { addReceiptHref, disputeHref, ROUTES, storeHref } from "@/lib/routes";
@@ -34,6 +34,8 @@ export function StoreReport({
 }) {
   const { openTicket } = useTicketWindow();
   const t = useTranslations("verify.report");
+  const reference = useReference();
+  const minReporters = Number(reference.data?.limits?.corroboration_min_reporters ?? 2);
   const tiers = useTranslations("tiers");
   const statuses = useTranslations("verify.statuses");
   const lookups = useLookupWords();
@@ -209,7 +211,7 @@ export function StoreReport({
         {why ? (
           <div className="mt-3 rounded-md border border-line px-3.5 py-3">
             <div className={styles.k}>{t("ruleK")}</div>
-            <p className="mt-1 mb-0 text-[13.5px] leading-[1.55]">{t(`rule.${tier}`)}</p>
+            <p className="mt-1 mb-0 text-[13.5px] leading-[1.55]">{t(`rule.${tier}`, { n: minReporters })}</p>
             <div className="mt-3 flex gap-1" aria-hidden="true">
               {TIERS.map((code) => (
                 <span

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Button, Icon, Sheet, Text, TierChip } from "@/components/ui";
-import { TIERS, asTier, useMe, type StoreLookup } from "@/lib/api";
+import { TIERS, asTier, useMe, useReference, type StoreLookup } from "@/lib/api";
 import { apiOrigin } from "@/lib/config";
 import { useFormatter, useTranslations } from "@/lib/i18n";
 import { useLookupWords } from "@/lib/lookups";
@@ -62,6 +62,8 @@ export function StoreReport({
   follows?: boolean | null;
 }) {
   const t = useTranslations("verify.report");
+  const reference = useReference();
+  const minReporters = Number(reference.data?.limits?.corroboration_min_reporters ?? 2);
   const tiers = useTranslations("tiers");
   const statuses = useTranslations("verify.statuses");
   const lookups = useLookupWords();
@@ -216,7 +218,7 @@ export function StoreReport({
               {t("ruleK")}
             </Text>
             <Text size={13.5} lineHeight={20}>
-              {t(`rule.${tier}`)}
+              {t(`rule.${tier}`, { n: minReporters })}
             </Text>
             <View
               style={{ flexDirection: "row", gap: 4, marginTop: 4 }}

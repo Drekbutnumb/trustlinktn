@@ -151,6 +151,8 @@ export function claimOrderFacts(order: ClaimDetail["order"] | undefined): OrderF
     orderedOn: order.created_at,
     deliveredOn: null,
     cod: order.source === "market",
+    total: order.total,
+    currency: order.currency,
   };
 }
 

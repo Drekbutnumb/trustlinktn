@@ -102,11 +102,10 @@ test("the reader's menu: why I see it, not interested and undo", async ({ page, 
   await signInAs(page, demo.personas.buyer);
   await openCommunities(page);
   await page.getByRole("tab", { name: "Récents" }).click();
-  const card = page
-    .getByTestId("post-card")
-    .filter({ hasNot: page.getByText("Votre publication") })
-    .first();
-  await expect(card).toBeVisible();
+  const first = page.locator('[data-testid="post-card"]:not([data-mine])').first();
+  await expect(first).toBeVisible();
+  const id = await first.getAttribute("data-post-id");
+  const card = page.locator(`[data-testid="post-card"][data-post-id="${id}"]`);
   await card.getByTestId("post-card-menu").click();
   await card.getByTestId("post-why").click();
   await expect(card.getByTestId("post-why-line")).toContainText("Pourquoi cette publication");

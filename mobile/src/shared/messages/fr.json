@@ -3463,7 +3463,7 @@
         "disputed": "La boutique a répondu avec des preuves qui contredisent le signalement ; un modérateur les a lues.",
         "single_report": "Un seul signalement examiné par un modérateur.",
         "multiple_reports": "Plusieurs signalements examinés, sans assez d'acheteurs indépendants pour parler de corroboration.",
-        "corroborated": "Au moins trois acheteurs indépendants, avec des preuves différentes, examinés par un modérateur.",
+        "corroborated": "Au moins {n, plural, one {# acheteur indépendant} other {# acheteurs indépendants}}, avec des preuves différentes, examinés par un modérateur.",
         "resolved": "Les signalements ont été réglés : accepté par les deux parties."
       },
       "since": "Depuis votre dernière vérification ({date}) :",

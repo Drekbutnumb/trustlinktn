@@ -3906,7 +3906,7 @@
         "disputed": "The store answered with evidence that contradicts the report; a moderator read it.",
         "single_report": "A single report reviewed by a moderator.",
         "multiple_reports": "Several reviewed reports, without enough independent buyers to call it corroborated.",
-        "corroborated": "At least three independent buyers, with different evidence, reviewed by a moderator.",
+        "corroborated": "At least {n, plural, one {# independent buyer} other {# independent buyers}}, with different evidence, reviewed by a moderator.",
         "resolved": "The reports were settled: accepted by both sides."
       },
       "since": "Since your last check ({date}):",
@@ -15708,7 +15708,7 @@
       "links": "{n, plural, =0 {no link} one {# link} other {# links}}",
       "waiting": "{n, plural, one {# suggestion} other {# suggestions}}",
       "claims": "{n, plural, =0 {no claim} one {# claim} other {# claims}}",
-      "logged": "Numbers show in full: this reading is recorded in the log.",
+      "logged": "In the list and on an identifier's card, numbers show in full: this reading is recorded in the log.",
       "membersTitle": "Identifiers of the group",
       "liveTitle": "Links",
       "liveEmpty": "No link: this identifier is alone in its group.",

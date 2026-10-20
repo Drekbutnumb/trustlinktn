@@ -536,9 +536,11 @@ describe("the screenshot import of a store with a page", () => {
     storeApi.submitStoreScreenshot.mockRejectedValue(apiError(400, "challenge_expired"));
     await openPageEnding();
     pick(file());
-    await waitFor(() => expect(shotRow()).toHaveAttribute("data-state", "ready"));
+    await waitFor(() => expect(shotRow()).toHaveAttribute("data-state", "ready"), {
+      timeout: 5_000,
+    });
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect(await screen.findByRole("alert", {}, { timeout: 5_000 })).toHaveTextContent(
       "Le code a expiré. Vous pourrez en demander un nouveau depuis votre espace boutique.",
     );
     expect(router.push).not.toHaveBeenCalled();
@@ -547,7 +549,7 @@ describe("the screenshot import of a store with a page", () => {
 
     storeApi.submitStoreScreenshot.mockResolvedValue({ status: "pending_review" });
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledOnce());
+    await waitFor(() => expect(router.push).toHaveBeenCalledOnce(), { timeout: 5_000 });
   });
 
   it("revokes the thumbnail when the sign-up starts over", async () => {

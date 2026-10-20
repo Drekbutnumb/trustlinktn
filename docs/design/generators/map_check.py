@@ -23,9 +23,9 @@ for m, p in sorted(named):
     full = p if p.startswith("/health") else "/api/v1" + p
     if (m, full) not in ops:
         bad.append(f"{m} {p}")
-defined = set(re.findall(r"^\| ([A-Z]{3}-\d+) \|", text, re.M))
-used = set(re.findall(r"\b([A-Z]{3}-\d+)\b", text))
-ranges = re.findall(r"\b([A-Z]{3})-(\d+)…(\d+)\b", text)
+defined = set(re.findall(r"^\| ([A-Z]{3,4}-\d+) \|", text, re.M))
+used = set(re.findall(r"\b([A-Z]{3,4}-\d+)\b", text))
+ranges = re.findall(r"\b([A-Z]{3,4})-(\d+)…(\d+)\b", text)
 for pre, a, b in ranges:
     for i in range(int(a), int(b) + 1):
         used.add(f"{pre}-{i}")

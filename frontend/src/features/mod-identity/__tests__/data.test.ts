@@ -80,6 +80,16 @@ describe("parts and decisions", () => {
 });
 
 describe("what names an identifier", () => {
+  it("names a renamed page by the handle the identifier was recorded with", () => {
+    const page = { platform: "tiktok", handle: "bestdeals.tn.demo", url: "x" };
+    expect(memberTitle(member({ display: "tiktok: @bestdeals.demo", page }))).toBe(
+      "@bestdeals.demo",
+    );
+    expect(memberTitle(member({ display: "tiktok: @bestdeals.tn.demo", page }))).toBe(
+      "@bestdeals.tn.demo",
+    );
+  });
+
   it("prefers the store's name, then the page's handle, then the masked hint", () => {
     expect(memberTitle(member())).toBe("+216 •••••733");
     expect(

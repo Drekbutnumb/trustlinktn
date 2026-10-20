@@ -42,6 +42,7 @@ export function Hero({
   const titleOf = useItemTitle();
   const ready = readySummaries(slots);
   const loaded = Object.keys(ready).length;
+  const pending = Object.values(slots).some((s) => s?.state === "loading");
   const waiting = totalWaiting(ready);
   const oldest = oldestWaiting(ready, QUEUES);
   const busyQueues = QUEUES.filter((q) => q.waitsOn === "staff" && (ready[q.id]?.count ?? 0) > 0);
@@ -88,9 +89,9 @@ export function Hero({
     <div className="flex flex-col gap-4" data-testid="overview-hero">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="min-w-0 flex-1 basis-[420px]">
-          {loaded === 0 ? (
+          {loaded === 0 && pending ? (
             <Skeleton className="h-9 w-80 max-w-full" />
-          ) : (
+          ) : loaded === 0 ? null : (
             <h2
               className="m-0 truncate font-display text-[28px] leading-tight font-bold tracking-[-0.01em]"
               data-testid="overview-headline"

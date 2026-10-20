@@ -266,6 +266,7 @@ function Groups({
 
 function LinkLine({ link }: { link: LinkRow }) {
   const t = useTranslations("modScore");
+  const format = useFormatter();
   const k = knownLink(link.code);
   const detail =
     k === "similar_photo" && link.distance != null
@@ -273,7 +274,10 @@ function LinkLine({ link }: { link: LinkRow }) {
       : k === "same_network" && link.accounts != null
         ? t("linkDetail.same_network", { days: link.days ?? 0, accounts: link.accounts })
         : k === "created_together" && link.accounts != null
-          ? t("linkDetail.created_together", { hours: link.hours ?? 0, accounts: link.accounts })
+          ? t("linkDetail.created_together", {
+              hours: format.number(link.hours ?? 0, { maximumFractionDigits: 1 }),
+              accounts: link.accounts,
+            })
           : null;
   return (
     <li className="flex flex-wrap items-center gap-x-1.5">

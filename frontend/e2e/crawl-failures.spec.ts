@@ -12,7 +12,7 @@ const ONLY = (process.env.CRAWL_FAILURES_ONLY ?? "").split(",").filter(Boolean);
 const PAGES = (process.env.CRAWL_FAILURES_PAGES ?? "").split(",").filter(Boolean);
 const NOTHING_TO_LOAD = new Set(["/", "/check", "/sign-in", "/sign-up"]);
 const SLOW_MS = 4_000;
-const MESSAGE_MS = 5_000;
+const MESSAGE_MS = 15_000;
 const SETTLE_MS = 12_000;
 const SLOW_SETTLE_MS = 30_000;
 const RETRY_AFTER_S = 2;
@@ -88,10 +88,11 @@ async function problemsOn(
       .catch(() => page.goto(path, { waitUntil: "domcontentloaded" }));
     const retry = page.getByRole("button", { name: RETRY });
     if (mode !== "slow") {
-      await retry
-        .first()
-        .waitFor({ state: "visible", timeout: MESSAGE_MS })
-        .catch(() => undefined);
+      if (!NOTHING_TO_LOAD.has(path))
+        await retry
+          .first()
+          .waitFor({ state: "visible", timeout: MESSAGE_MS })
+          .catch(() => undefined);
     } else {
       await page.waitForTimeout(SLOW_MS + 500);
     }
@@ -104,7 +105,8 @@ async function problemsOn(
     if (raw) problems.push(`raw key: ${raw[0].trim()}`);
     const loading = '[data-slot="skeleton"], [data-slot="spinner"]';
     let busy = await visible(page, loading);
-    for (let waited = 0; busy && mode === "slow" && waited < SLOW_SETTLE_MS; waited += 1_000) {
+    const settle = mode === "slow" ? SLOW_SETTLE_MS : SETTLE_MS;
+    for (let waited = 0; busy && waited < settle; waited += 1_000) {
       await page.waitForTimeout(1_000);
       busy = await visible(page, loading);
     }

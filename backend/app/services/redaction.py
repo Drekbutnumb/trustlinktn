@@ -417,7 +417,7 @@ class RedactionService:
         viewer = EvidenceViewer.for_role(user.id, role, claim)
         entry_status = entry.status if entry is not None else None
         if variant == "page":
-            return await self._page_url(user, ev, viewer, entry_status, page)
+            return await self._page_url(user, ev, claim, viewer, entry_status, page)
         if pdf_pages.pages_only(ev) and not (viewer.staff or ev.uploader_user_id == user.id):
             if not viewer.can_view_masked(ev, entry_status):
                 raise NotFoundError("evidence not found")
@@ -443,6 +443,7 @@ class RedactionService:
         self,
         user: User,
         ev: Evidence,
+        claim: Claim | None,
         viewer: EvidenceViewer,
         entry_status: str | None,
         page: int,
@@ -457,7 +458,8 @@ class RedactionService:
         if page not in pages:
             raise NotFoundError("no such page")
         if viewer.staff and ev.uploader_user_id != user.id:
-            self._audit(user, "evidence.view_original", ev.id, {"page": page})
+            detail = await reason_for_view(self.s, user, claim, ev)
+            self._audit(user, "evidence.view_original", ev.id, {**detail, "page": page})
             await self.s.flush()
         return await self.presign(pages[page]["key"])
 

@@ -328,3 +328,9 @@ All fixed on 2026-10-19:
   because the set that measures the factor is drawn and cleaner than real screenshots. Lower it to 1.8 or 2.0 once real
   anonymised screenshots confirm there are no false alarms? (A sign only adds a line for the moderator; it does not stop
   the fast-track, it is not in `ai_fast_track_blocking_checks`.)
+- **Should a found sign stop the fast-track?** Measured 2026-10-20: the seeded forged D17 receipt of scene E1 (2 signs)
+  still reaches *Revue finale* at 0.931, because `screenshot_signs` only lowers the confidence (weight 1.0 of 15.5).
+  Adding the whole check to `ai_fast_track_blocking_checks` was tried and reverted: the sign "not a screen ratio" also
+  fires on a cropped chat, and genuine buyers crop screenshots (often to hide their own details), so genuine claims
+  would lose the fast-track. Choice taken: unchanged. Option: block only on the clock and error-level signs (a list of
+  blocking sign codes, a new setting), leaving the ratio sign as a confidence point.

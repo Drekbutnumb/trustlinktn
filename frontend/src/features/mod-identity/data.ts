@@ -91,9 +91,11 @@ export function known<T extends string>(
   return code && (list as readonly string[]).includes(code) ? (code as T) : null;
 }
 
+const RECORDED_HANDLE = /@[^\s@]+$/;
+
 export function memberTitle(m: Pick<Member, "display" | "page" | "store">): string {
   if (m.store?.name) return m.store.name;
-  if (m.page?.handle) return `@${m.page.handle}`;
+  if (m.page?.handle) return RECORDED_HANDLE.exec(m.display)?.[0] ?? `@${m.page.handle}`;
   return m.display;
 }
 

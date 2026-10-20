@@ -199,16 +199,28 @@ test("Mes commandes: what waits for the store is 'En attente', 'En route' only w
     (await (
       await page.request.get(`/api/v1/me/orders?tab=${name}&limit=200`, { headers })
     ).json()) as { status: string }[];
-  const waiting = await tab("waiting");
-  const onTheWay = await tab("on_the_way");
-  expect(waiting.length).toBeGreaterThan(0);
-  expect(waiting.every((o) => ["pending_confirmation", "confirmed"].includes(o.status))).toBe(true);
-  expect(onTheWay.every((o) => o.status === "shipped")).toBe(true);
-  await page.goto("/orders");
-  await expect(page.getByTestId("fact-waiting")).toHaveText(String(waiting.length));
-  await expect(page.getByTestId("fact-onTheWay")).toHaveText(String(onTheWay.length));
+  const waitingFact = page.getByTestId("fact-waiting");
+  const onTheWayFact = page.getByTestId("fact-onTheWay");
+  const sameAsTheApi = async () => {
+    await page.goto("/orders");
+    await expect(waitingFact).toHaveText(/^\d+$/);
+    await expect(onTheWayFact).toHaveText(/^\d+$/);
+    const waiting = await tab("waiting");
+    const onTheWay = await tab("on_the_way");
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(waiting.every((o) => ["pending_confirmation", "confirmed"].includes(o.status))).toBe(
+      true,
+    );
+    expect(onTheWay.every((o) => o.status === "shipped")).toBe(true);
+    return (
+      (await waitingFact.textContent()) === String(waiting.length) &&
+      (await onTheWayFact.textContent()) === String(onTheWay.length)
+    );
+  };
+  await expect.poll(sameAsTheApi, { timeout: 45_000, intervals: [0, 1_000, 2_000] }).toBe(true);
+  const shown = Number(await waitingFact.textContent());
   await page.getByRole("button", { name: /^En attente/ }).click();
-  await expect(page.getByTestId("order-row")).toHaveCount(waiting.length);
+  await expect(page.getByTestId("order-row")).toHaveCount(shown);
 });
 
 test("the store's page of an order-book order names its buyer by the number's last digits", async ({

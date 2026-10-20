@@ -3906,7 +3906,7 @@
         "disputed": "La boutique a répondu avec des preuves qui contredisent le signalement ; un modérateur les a lues.",
         "single_report": "Un seul signalement examiné par un modérateur.",
         "multiple_reports": "Plusieurs signalements examinés, sans assez d'acheteurs indépendants pour parler de corroboration.",
-        "corroborated": "Au moins trois acheteurs indépendants, avec des preuves différentes, examinés par un modérateur.",
+        "corroborated": "Au moins {n, plural, one {# acheteur indépendant} other {# acheteurs indépendants}}, avec des preuves différentes, examinés par un modérateur.",
         "resolved": "Les signalements ont été réglés : accepté par les deux parties."
       },
       "since": "Depuis votre dernière vérification ({date}) :",
@@ -15708,7 +15708,7 @@
       "links": "{n, plural, =0 {aucun lien} one {# lien} other {# liens}}",
       "waiting": "{n, plural, one {# suggestion} other {# suggestions}}",
       "claims": "{n, plural, =0 {aucune réclamation} one {# réclamation} other {# réclamations}}",
-      "logged": "Les numéros s'affichent en entier : cette lecture est enregistrée dans le journal.",
+      "logged": "Dans la liste et sur la fiche d'un identifiant, les numéros s'affichent en entier : cette lecture est enregistrée dans le journal.",
       "membersTitle": "Identifiants du groupe",
       "liveTitle": "Liens",
       "liveEmpty": "Aucun lien : cet identifiant est seul dans son groupe.",

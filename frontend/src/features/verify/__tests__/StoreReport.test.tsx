@@ -120,7 +120,7 @@ describe("StoreReport", () => {
     renderReport(result());
     fireEvent.click(screen.getByRole("button", { name: "Pourquoi ce niveau" }));
     expect(screen.getByText("RÈGLE")).toBeInTheDocument();
-    expect(screen.getByText(/Au moins trois acheteurs indépendants/)).toBeInTheDocument();
+    expect(screen.getByText(/Au moins 2 acheteurs indépendants/)).toBeInTheDocument();
   });
 
   it("an unknown store: no report on file, which doesn't mean risk-free", () => {

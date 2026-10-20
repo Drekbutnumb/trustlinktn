@@ -98,9 +98,38 @@ async def test_only_staff_and_the_uploader_open_the_pdf_file(api, signup, sessio
         )
     ).all()
     staff_view = {"auto": True, "reason": "decided_case", "claim_id": str(claim_id)}
-    assert staff_view in audits and {"page": 0} in audits
+    assert staff_view in audits and {**staff_view, "page": 0} in audits
 
     files = (await api.get(f"/api/v1/claims/{claim_id}", headers=buyer)).json()["entries"][0]
     chat = next(e["id"] for e in files["evidence"] if e["mime"].startswith("image/"))
     image = await _view(api, buyer, chat, variant="page")
     assert image.status_code == 422 and image.json()["error"]["code"] == "not_a_pdf"
+
+
+async def test_a_pdf_page_of_a_case_not_yours_needs_a_reason(
+    api, signup, session, s3, test_bucket
+):
+    _, _, claim_id, pdf_id = await _claim(api, signup, session, s3, test_bucket)
+    mod, _ = await staff(signup, session, MOD)
+    other, _ = await staff(signup, session, "22000079")
+    r = await api.post(
+        f"/api/v1/moderation/claims/{claim_id}/outcome",
+        json={"outcome": "dismissed_insufficient", "reason": "The receipt names another payee."},
+        headers=mod,
+    )
+    assert r.status_code == 200, r.text
+    r = await _view(api, other, pdf_id, variant="page", page=0)
+    assert r.status_code == 403
+    assert r.json()["error"]["code"] == "original_reason_required"
+    grant = f"/api/v1/moderation/claims/{claim_id}/original-access"
+    r = await api.post(grant, json={"reason": "appeal"}, headers=other)
+    assert r.status_code == 200, r.text
+    assert (await _view(api, other, pdf_id, variant="page", page=1)).status_code == 200
+    audits = (
+        await session.scalars(
+            select(AuditLog.detail).where(
+                AuditLog.action == "evidence.view_original", AuditLog.target_id == pdf_id
+            )
+        )
+    ).all()
+    assert {"auto": False, "reason": "appeal", "claim_id": str(claim_id), "page": 1} in audits

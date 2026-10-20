@@ -89,7 +89,7 @@
           "disputed": "La boutique a répondu avec des preuves qui contredisent le signalement ; un modérateur les a lues.",
           "single_report": "Un seul signalement examiné par un modérateur.",
           "multiple_reports": "Plusieurs signalements examinés, sans assez d'acheteurs indépendants pour parler de corroboration.",
-          "corroborated": "Au moins trois acheteurs indépendants, avec des preuves différentes, examinés par un modérateur.",
+          "corroborated": "Au moins {n, plural, one {# acheteur indépendant} other {# acheteurs indépendants}}, avec des preuves différentes, examinés par un modérateur.",
           "resolved": "Les signalements ont été réglés : accepté par les deux parties."
         },
         "since": "Depuis votre dernière vérification ({date}) :",
@@ -298,7 +298,7 @@
           "disputed": "ردّ المتجر بأدلة تخالف البلاغ؛ وقد قرأها مشرف.",
           "single_report": "بلاغ واحد فحصه مشرف.",
           "multiple_reports": "عدة بلاغات مفحوصة، دون عدد كافٍ من المشترين المستقلين للحديث عن تأكيد.",
-          "corroborated": "ثلاثة مشترين مستقلين على الأقل، بأدلة مختلفة، فحصها مشرف.",
+          "corroborated": "عدد المشترين المستقلين {n} على الأقل، بأدلة مختلفة، فحصها مشرف.",
           "resolved": "سُوّيت البلاغات: قبلها الطرفان."
         },
         "since": "منذ تحققك الأخير ({date}):",
@@ -507,7 +507,7 @@
           "disputed": "The store answered with evidence that contradicts the report; a moderator read it.",
           "single_report": "A single report reviewed by a moderator.",
           "multiple_reports": "Several reviewed reports, without enough independent buyers to call it corroborated.",
-          "corroborated": "At least three independent buyers, with different evidence, reviewed by a moderator.",
+          "corroborated": "At least {n, plural, one {# independent buyer} other {# independent buyers}}, with different evidence, reviewed by a moderator.",
           "resolved": "The reports were settled: accepted by both sides."
         },
         "since": "Since your last check ({date}):",

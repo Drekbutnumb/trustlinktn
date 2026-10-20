@@ -183,6 +183,10 @@ export function ClusterGraph({
                   textAnchor="middle"
                   fontSize={compact ? 9.5 : 10.5}
                   fill={inside ? "var(--text-soft)" : "var(--muted)"}
+                  stroke="var(--input)"
+                  strokeWidth={4}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
                   className="font-mono"
                 >
                   {shortLabel(memberTitle(member), compact ? 14 : 20)}

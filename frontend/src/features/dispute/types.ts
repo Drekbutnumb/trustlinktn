@@ -107,6 +107,8 @@ export interface OrderFacts {
   orderedOn: string;
   deliveredOn: string | null;
   cod: boolean;
+  total?: string | null;
+  currency?: string | null;
 }
 
 export interface ThreadView {

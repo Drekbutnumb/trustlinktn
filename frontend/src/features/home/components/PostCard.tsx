@@ -154,6 +154,8 @@ export function PostCard({
     <article
       className={styles.card}
       data-testid="post-card"
+      data-post-id={post.id}
+      data-mine={mine ? "true" : undefined}
       aria-label={post.title || post.body_preview}
     >
       <div className="px-5 max-[640px]:px-3.5">

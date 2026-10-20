@@ -378,6 +378,8 @@ describe("fromClaim", () => {
       orderedOn: "2026-10-01T10:00:00Z",
       deliveredOn: null,
       cod: false,
+      total: "75.000",
+      currency: "TND",
     });
     expect(claimOrderFacts({ ...order, source: "market" })?.cod).toBe(true);
     expect(claimOrderFacts(null)).toBeNull();

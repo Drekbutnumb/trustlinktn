@@ -1,7 +1,23 @@
 import { API, authOf, expectNoLabelsIn, requireDevTools, signInAs } from "./helpers";
-import { expect, test, type APIRequestContext } from "./pw";
+import { expect, test, type APIRequestContext, type Locator } from "./pw";
 
 const PERSONA = process.env.GUIDE_PERSONA ?? "buyer_karim";
+
+async function stopsMoving(locator: Locator): Promise<void> {
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const box = await locator.boundingBox();
+        const now = box ? [box.x, box.y, box.width, box.height].map(Math.round).join(",") : "";
+        const same = now !== "" && now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [300], timeout: 10_000 },
+    )
+    .toBe(true);
+}
 
 async function putGuide(
   request: APIRequestContext,
@@ -55,6 +71,7 @@ test("opens from Profil, lights two steps on their screens, then keeps it for la
   await expect(page.getByTestId("guide-phase-shown")).toBeAttached();
   await expect(card.getByTestId("guide-back")).toBeVisible();
   await expectNoLabelsIn(card);
+  await stopsMoving(card);
 
   await card.getByTestId("guide-quit").click();
   await expect(page.getByTestId("guide-quit-question")).toContainText("Quitter le guide ?");

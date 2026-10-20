@@ -46,6 +46,8 @@ const MOD = [
   "market",
   "reviews",
   "stores",
+  "buyer-reports",
+  "identity",
   "ai",
   "system",
 ];
