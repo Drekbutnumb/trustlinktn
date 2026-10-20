@@ -219,7 +219,7 @@
       e.preventDefault();
       return;
     }
-    if (e.target && e.target.tagName === "BUTTON" && (k === " " || k === "Enter")) return;
+    if (e.target && e.target.tagName === "BUTTON" && k === " ") e.target.blur();
     switch (k) {
       case "ArrowRight": case "ArrowDown": case " ": case "PageDown": case "Enter": act("next"); break;
       case "ArrowLeft": case "ArrowUp": case "PageUp": case "Backspace": act("prev"); break;
@@ -229,12 +229,14 @@
       case "t": case "T": act("theme"); break;
       case "q": case "Q": act("qa"); break;
       case "s": case "S": toggleTimer(); break;
+      case "m": case "M": D.setManual(!model.manual); render(); break;
       default: return;
     }
     e.preventDefault();
   });
 
   onBus((m) => {
+    if (m.type === "steps") { D.setManual(!!m.manual, true); render(); return; }
     if (m.type !== "state") return;
     linked = Date.now();
     let changed = false;

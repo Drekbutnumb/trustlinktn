@@ -965,3 +965,17 @@ html.presenter .viewport,html.presenter .overview,html.presenter .help,html.pres
   .cam,.pin{transition:opacity .4s linear}
   .metric .big,.total strong{transition:none}
 }
+.ctl{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--hair2);border-radius:14px;background:var(--panel-solid);color:var(--soft);box-shadow:0 12px 40px rgba(0,0,0,.35);font:500 14px/1 var(--fs);transition:opacity .25s var(--ease),transform .25s var(--ease)}
+.ctl[hidden]{display:none}
+.ctl.hide{opacity:0;transform:translate(-50%,10px);pointer-events:none}
+.ctl button{display:inline-flex;align-items:center;gap:8px;height:40px;min-width:40px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer;justify-content:center}
+.ctl button:hover{background:var(--hi);color:var(--text)}
+.ctl button:focus-visible{outline:2px solid var(--red-text);outline-offset:1px}
+.ctl svg.li{margin:0;width:20px;height:20px}
+.ctl-num{min-width:72px;text-align:center;color:var(--muted);font:500 13px/1 var(--fm)}
+.ctl-sep{width:1px;height:22px;background:var(--hair2);margin:0 4px}
+.ctl-txt{font:500 12.5px/1 var(--fm)!important}
+.ctl .ctl-fs{background:var(--red);color:var(--on-red);font-weight:600;padding:0 14px}
+.ctl .ctl-fs:hover{background:var(--red);color:var(--on-red);filter:brightness(1.1)}
+@media print{.ctl{display:none!important}}
+@media (prefers-reduced-motion:reduce){.ctl{transition:none}}

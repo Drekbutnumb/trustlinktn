@@ -84,14 +84,17 @@
 
   const numText = (i) => (meta[i].appendix ? `${i === mainCount ? "Q&A" : "Q" + (i - mainCount)} / ${pad(qaCount)}` : `${pad(i + 1)} / ${pad(mainCount)}`);
 
+  const STEPS_KEY = "tl-deck-steps";
+  let manual = store.get(STEPS_KEY) === "manual";
   const model = {
+    get manual() { return manual; },
     next(s) {
-      if (s.step < maxes[s.slide]) return { slide: s.slide, step: s.step + 1 };
-      if (s.slide === lastMain || s.slide === slides.length - 1) return { slide: s.slide, step: s.step };
+      if (manual && s.step < maxes[s.slide]) return { slide: s.slide, step: s.step + 1 };
+      if (s.slide === lastMain || s.slide === slides.length - 1) return { slide: s.slide, step: manual ? s.step : maxes[s.slide] };
       return { slide: s.slide + 1, step: 0 };
     },
     prev(s) {
-      if (s.step > 0) return { slide: s.slide, step: s.step - 1 };
+      if (manual && s.step > 0) return { slide: s.slide, step: s.step - 1 };
       if (s.slide === mainCount) return { slide: lastMain, step: maxes[lastMain] };
       if (s.slide > 0) return { slide: s.slide - 1, step: maxes[s.slide - 1] };
       return { slide: s.slide, step: s.step };
@@ -578,6 +581,32 @@
   let step = 0;
   let busy = false;
   let black = false;
+  const AUTO_FIRST = 650;
+  const AUTO_MS = 750;
+  let autoTok = 0;
+
+  function autoplay() {
+    const tok = (autoTok += 1);
+    if (manual || MODE !== "deck" || cur < 0 || step >= maxes[cur]) return;
+    const at = cur;
+    const tick = () => {
+      if (tok !== autoTok || manual || cur !== at) return;
+      if (busy) { setTimeout(tick, 120); return; }
+      if (step >= maxes[cur]) return;
+      run(cur, reduce.matches ? maxes[cur] : step + 1, "forward", false);
+      if (step < maxes[cur]) setTimeout(tick, AUTO_MS);
+    };
+    setTimeout(tick, reduce.matches ? 0 : AUTO_FIRST);
+  }
+
+  function setManual(on, quiet) {
+    manual = !!on;
+    store.set(STEPS_KEY, manual ? "manual" : "auto");
+    root.dataset.steps = manual ? "manual" : "auto";
+    ctlPaint();
+    if (!manual) autoplay();
+    if (!quiet) send({ type: "steps", manual });
+  }
 
   function apply(mode) {
     const slide = slides[cur];
@@ -633,6 +662,7 @@
       if (partEl.dataset.text !== p) decode(partEl, MODE === "deck", 60, p);
     }
     numEl.textContent = numText(cur);
+    ctlPaint();
     railPaint();
     if (!drawer.hidden) drawerPaint();
     const hash = `#${cur + 1}${step ? "." + step : ""}`;
@@ -672,6 +702,7 @@
     }
     chrome(changed);
     broadcast();
+    if (changed) autoplay();
   }
 
   function vtPair(a, b) {
@@ -783,6 +814,45 @@
     const url = `${location.href.split("#")[0].split("?")[0]}?presenter#${cur + 1}${step ? "." + step : ""}`;
     presenterWin = window.open(url, "tl-presenter", "popup,width=1440,height=900");
     if (presenterWin) peers.add(presenterWin);
+  }
+
+  const ctl = $("ctl");
+  const ctlNum = $("ctlnum");
+  const ctlSteps = $("ctlsteps");
+  const ctlFs = $("ctlfs");
+  const ctlFsIcon = $("ctlfsicon");
+  let ctlTimer = 0;
+
+  function ctlPaint() {
+    if (!ctl) return;
+    if (ctlNum && cur >= 0) ctlNum.textContent = `${cur + 1} / ${slides.length}`;
+    if (ctlSteps) ctlSteps.textContent = manual ? "Builds: by key" : "Builds: auto";
+    const full = !!document.fullscreenElement;
+    if (ctlFs) ctlFs.textContent = full ? "Exit full screen" : "Full screen";
+    if (ctlFsIcon) ctlFsIcon.setAttribute("href", full ? "#i-shrink" : "#i-expand");
+    const fsBtn = ctl.querySelector('[data-ctl="fullscreen"]');
+    if (fsBtn) fsBtn.setAttribute("aria-pressed", full ? "true" : "false");
+  }
+
+  function ctlShow() {
+    if (!ctl || MODE !== "deck") return;
+    ctl.classList.remove("hide");
+    clearTimeout(ctlTimer);
+    ctlTimer = setTimeout(() => {
+      if (ctl.matches(":hover") || ctl.contains(document.activeElement)) { ctlShow(); return; }
+      ctl.classList.add("hide");
+    }, 2500);
+  }
+
+  function ctlAct(a) {
+    if (a === "prev") prev();
+    else if (a === "next") next();
+    else if (a === "overview") openOverview();
+    else if (a === "fullscreen") fullscreen();
+    else if (a === "theme") toggleTheme();
+    else if (a === "presenter") openPresenter();
+    else if (a === "steps") setManual(!manual);
+    else if (a === "help") help.hidden = false;
   }
 
   function fit() {
@@ -1000,7 +1070,8 @@
     }
     if (digits && k === "Backspace") { setDigits(digits.slice(0, -1)); e.preventDefault(); return; }
     if (digits && k === "Escape") { setDigits(""); e.preventDefault(); return; }
-    if (tag === "BUTTON" && (k === " " || k === "Enter")) return;
+    if (tag === "BUTTON" && k === "Enter" && stage.contains(document.activeElement)) return;
+    if (tag === "BUTTON" && k === " ") document.activeElement.blur();
     if (tag === "VIDEO" && (k === " " || k === "ArrowLeft" || k === "ArrowRight")) return;
     const nav = ["ArrowRight", "ArrowDown", " ", "PageDown", "Enter", "ArrowLeft", "ArrowUp", "PageUp", "Backspace", "Home", "End"];
     if (black && nav.includes(k)) { setBlack(false); e.preventDefault(); return; }
@@ -1011,6 +1082,7 @@
       case "End": show(lastMain, maxes[lastMain], "enter"); break;
       case "g": case "G": case "Escape": openOverview(); break;
       case "f": case "F": fullscreen(); break;
+      case "m": case "M": setManual(!manual); break;
       case "t": case "T": toggleTheme(); break;
       case "b": case "B": case ".": setBlack(!black); break;
       case "p": case "P": openPresenter(); break;
@@ -1034,6 +1106,7 @@
     CONFIG, PARTS, meta, maxes, mainCount, lastMain, qaCount, model, numText, fromHash, send, onBus, setTheme, target,
     mode: MODE,
   };
+  api.setManual = setManual;
   window.TLDeck = api;
 
   if (MODE === "presenter") return;
@@ -1050,6 +1123,30 @@
   document.querySelectorAll("canvas[data-matrix]").forEach(dotsInit);
   fit();
   addEventListener("resize", fit);
+
+  if (MODE === "deck" && ctl) {
+    ctl.hidden = false;
+    root.dataset.steps = manual ? "manual" : "auto";
+    ctl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ctl]");
+      if (!b) return;
+      e.stopPropagation();
+      b.blur();
+      ctlAct(b.dataset.ctl);
+      ctlShow();
+    });
+    addEventListener("mousemove", ctlShow, { passive: true });
+    addEventListener("touchstart", ctlShow, { passive: true });
+    ctl.addEventListener("focusin", ctlShow);
+    document.addEventListener("fullscreenchange", () => { ctlPaint(); fit(); });
+    ctlPaint();
+  }
+
+  window.DeckProbe = {
+    count: () => slides.length,
+    go: (i) => show(i, maxes[i], "instant"),
+    settled: () => new Promise((resolve) => setTimeout(resolve, 900)),
+  };
 
   if (MODE === "deck") {
     addEventListener("keydown", onKey);
@@ -1078,6 +1175,8 @@
         if (m.theme !== root.dataset.theme) setTheme(m.theme);
       } else if (m.type === "black") {
         if (!!m.on !== black) setBlack(!!m.on);
+      } else if (m.type === "steps") {
+        if (!!m.manual !== manual) setManual(!!m.manual, true);
       } else if (m.type === "hello") {
         broadcast();
       }
@@ -1097,7 +1196,7 @@
     });
   }
 
-  Object.assign(api, { show, next, prev, jump, setBlack, openOverview, closeOverview, printPrep, printDone });
+  Object.assign(api, { show, next, prev, jump, setBlack, openOverview, closeOverview, printPrep, printDone, setManual });
   Object.defineProperty(api, "state", { get: () => ({ slide: cur + 1, step, max: maxes[cur], total: slides.length, mainCount }) });
   window.deck = api;
 
