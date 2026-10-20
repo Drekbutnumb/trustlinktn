@@ -9,6 +9,7 @@ from app.core.errors import NotFoundError
 from app.core.rate_limit import RateLimitedError, hit
 from app.models.identity import Identifier
 from app.models.users import Session, User
+from app.services.audit import audit
 from app.services.auth import SIGN_IN_STATUSES, AuthError, AuthService, ForbiddenError, TokenPair
 from app.services.email import email_hmac
 from app.services.identity.normalize import normalize_phone
@@ -18,19 +19,29 @@ from app.services.passwords import (
     needs_rehash,
     verify_password_async,
 )
+from app.services.permissions import STAFF_ROLES
 from app.services.settings import get_setting
 from app.services.signup import find_user_by_phone
 
 _DUMMY_HASH: str | None = None
 LOGIN_ATTEMPTS_PER_IP_HOUR = 60
+STAFF_PURPOSE = "staff_login"
 
 
 class InvalidCredentialsError(AuthError):
     code = "invalid_credentials"
 
 
+class StaffCodeRequiredError(AuthError):
+    code = "staff_code_required"
+
+
 def _sha256(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def _staff_key(token: str) -> str:
+    return f"staff_login:{_sha256(token)}"
 
 
 class LoginService:
@@ -88,6 +99,45 @@ class LoginService:
         await self.redis.delete(f"login:fail:{key}")
         if needs_rehash(stored):
             user.password_hash = await hash_password_async(password)
+        if user.role_code in STAFF_ROLES:
+            await self._staff_second_step(user, ip)
+        return await self.auth._sign_in_user(user, device_key, platform, user_agent, ip)
+
+    async def _staff_second_step(self, user: User, ip: str | None) -> None:
+        phone = await self._user_phone(user)
+        if phone is None:
+            raise InvalidCredentialsError("wrong phone / e-mail or password")
+        _, ttl = await self.auth.send_phone_code(phone, STAFF_PURPOSE, ip)
+        token = secrets.token_urlsafe(32)
+        await self.redis.set(_staff_key(token), str(user.id), ex=ttl)
+        await self.s.commit()
+        err = StaffCodeRequiredError("staff account: enter the code sent by SMS")
+        err.extra = {"staff_token": token, "expires_in": ttl}
+        raise err
+
+    async def staff_verify(
+        self,
+        token: str,
+        code: str,
+        *,
+        device_key: str | None,
+        platform: str,
+        user_agent: str | None,
+        ip: str | None,
+    ) -> TokenPair:
+        gone = AuthError("the code expired: sign in again", code="staff_token_invalid")
+        raw = await self.redis.get(_staff_key(token))
+        if not raw:
+            raise gone
+        user = await self.s.get(User, uuid.UUID(raw.decode() if isinstance(raw, bytes) else raw))
+        if user is None or user.role_code not in STAFF_ROLES:
+            raise gone
+        phone = await self._user_phone(user)
+        if phone is None:
+            raise gone
+        await self.auth.check_phone_code(phone, code, STAFF_PURPOSE)
+        await self.redis.delete(_staff_key(token))
+        audit(self.s, user.id, "auth.staff_sign_in", "user", user.id, {"second_factor": "sms"})
         return await self.auth._sign_in_user(user, device_key, platform, user_agent, ip)
 
     async def _fail(self, key: str) -> None:
@@ -112,6 +162,12 @@ class LoginService:
         user = await find_user_by_phone(self.s, self.crypto, phone)
         if user is None:
             raise NotFoundError("no account for this number", code="no_account")
+        if user.role_code in STAFF_ROLES:
+            await self.s.commit()
+            raise ForbiddenError(
+                "a staff password is changed in the settings or by an administrator",
+                code="staff_reset_blocked",
+            )
         token = secrets.token_urlsafe(32)
         ttl = await get_setting(self.s, "signup_token_ttl_seconds")
         await self.redis.set(f"reset:{_sha256(token)}", str(user.id), ex=ttl)

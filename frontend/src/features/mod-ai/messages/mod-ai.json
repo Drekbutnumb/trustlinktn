@@ -119,7 +119,8 @@
           "dates_consistent": "Dates cohérentes",
           "amount_in_evidence": "Montant visible dans les preuves",
           "no_edit_signs": "Aucune trace de retouche",
-          "type_confident": "Type du litige reconnu"
+          "type_confident": "Type du litige reconnu",
+          "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
         }
       },
       "models": {
@@ -525,7 +526,10 @@
           "oldest_hours": "La plus ancienne (heures)",
           "last_seen": "Vue pour la dernière fois",
           "resolution_note": "Note",
-          "auto_resolved": "Close d'elle-même"
+          "auto_resolved": "Close d'elle-même",
+          "originals": "Originaux ouverts",
+          "outside_case": "Hors de ses dossiers (avec une raison)",
+          "cases": "Dossiers traités"
         },
         "hint": "Piste",
         "hints": {
@@ -603,6 +607,10 @@
           "outbox_stuck": {
             "title": "Tâches de fond bloquées",
             "fact": "{jobs} tâches de fond ne sont pas parties, la plus ancienne depuis {minutes} min : le worker tourne-t-il ?"
+          },
+          "staff_access": {
+            "title": "Revue des accès de l'équipe",
+            "fact": "Un membre de l'équipe a ouvert {originals} fichiers originaux en {hours} h, dont {outside} hors de ses propres dossiers, pour {cases} dossiers traités. Un administrateur qui n'est pas concerné vérifie et classe."
           }
         },
         "ageOver": "attend depuis plus de {h} h"
@@ -971,7 +979,8 @@
           "dates_consistent": "تواريخ متناسقة",
           "amount_in_evidence": "المبلغ ظاهر في الأدلة",
           "no_edit_signs": "لا أثر لتعديل الصور",
-          "type_confident": "نوع النزاع معروف"
+          "type_confident": "نوع النزاع معروف",
+          "filed_after_being_reported": "شكاوى المشتري السابقة ضد المتجر"
         }
       },
       "models": {
@@ -1378,7 +1387,10 @@
           "oldest_hours": "الأقدم (ساعات)",
           "last_seen": "آخر رصد",
           "resolution_note": "ملاحظة",
-          "auto_resolved": "أُغلق تلقائيًا"
+          "auto_resolved": "أُغلق تلقائيًا",
+          "originals": "الملفات الأصلية المفتوحة",
+          "outside_case": "خارج ملفاته (مع سبب)",
+          "cases": "الملفات المعالجة"
         },
         "hint": "إشارة",
         "hints": {
@@ -1456,6 +1468,10 @@
           "outbox_stuck": {
             "title": "مهامّ خلفية عالقة",
             "fact": "{jobs} مهامّ خلفية لم تنطلق، أقدمها منذ {minutes} دقيقة: هل العامل يشتغل؟"
+          },
+          "staff_access": {
+            "title": "مراجعة وصول الفريق",
+            "fact": "فتح عضو في الفريق {originals} ملفًا أصليًا خلال {hours} ساعة، منها {outside} خارج ملفاته، مقابل {cases} ملفًا عالجه. يتحقق مسؤول غير معني ثم يُغلق التنبيه."
           }
         }
       },
@@ -1823,7 +1839,8 @@
           "dates_consistent": "Dates consistent",
           "amount_in_evidence": "Amount visible in the evidence",
           "no_edit_signs": "No sign of editing",
-          "type_confident": "Dispute type recognised"
+          "type_confident": "Dispute type recognised",
+          "filed_after_being_reported": "The buyer's earlier claims against the store"
         }
       },
       "models": {
@@ -2230,7 +2247,10 @@
           "oldest_hours": "The oldest (hours)",
           "last_seen": "Last seen",
           "resolution_note": "Note",
-          "auto_resolved": "Cleared by itself"
+          "auto_resolved": "Cleared by itself",
+          "originals": "Originals opened",
+          "outside_case": "Outside their cases (with a reason)",
+          "cases": "Cases handled"
         },
         "hint": "Lead",
         "hints": {
@@ -2308,6 +2328,10 @@
           "outbox_stuck": {
             "title": "Background jobs stuck",
             "fact": "{jobs} background jobs have not started, the oldest for {minutes} min: is the worker running?"
+          },
+          "staff_access": {
+            "title": "Staff access review",
+            "fact": "A staff member opened {originals} original files in {hours} h, {outside} of them outside their own cases, for {cases} cases handled. An administrator who is not concerned checks and closes it."
           }
         }
       },

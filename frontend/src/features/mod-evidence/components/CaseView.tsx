@@ -5,7 +5,9 @@ import { useState } from "react";
 
 import { Button, EmptyState, Icon, Skeleton, toast } from "@/components/ui";
 import { refreshModCounts } from "@/features/shell";
+import { Link } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { moderationHref } from "@/lib/routes";
 
 import {
   publishClaimEvidence,
@@ -104,7 +106,23 @@ export function CaseView({
           <Icon name="arrowLeft" size={13} className="rtl:-scale-x-100" />
           {t("head.back")}
         </Button>
-        {code === "conflict_of_interest" || code === "forbidden" ? (
+        {code === "original_reason_required" && error instanceof ApiError ? (
+          <EmptyState
+            icon={<Icon name="lock" />}
+            title={t("case.reasonTitle")}
+            text={t("case.reasonText")}
+            data-testid="evidence-reason-required"
+            action={
+              typeof error.details.claim_id === "string" ? (
+                <Button size="sm" variant="outline" asChild>
+                  <Link href={moderationHref("claims", error.details.claim_id)}>
+                    {t("case.reasonOpen")}
+                  </Link>
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : code === "conflict_of_interest" || code === "forbidden" ? (
           <Refused text={errorText(error)} />
         ) : (
           <EmptyState

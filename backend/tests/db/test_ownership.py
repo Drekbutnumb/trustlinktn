@@ -235,6 +235,12 @@ async def test_verified_store_can_report_buyers(api, signup, session):
         direction="seller_to_buyer",
         target={"type": "phone", "value": BUYER},
     )
+    r = await api.post("/api/v1/claims", json=body, headers=owner)
+    assert r.status_code == 403 and r.json()["error"]["code"] == "buyer_report_needs_order"
+    await session.execute(
+        update(OwnershipPeriod).values(started_at=OwnershipPeriod.started_at - timedelta(days=8))
+    )
+    await session.commit()
     assert (await api.post("/api/v1/claims", json=body, headers=owner)).status_code == 201
 
 

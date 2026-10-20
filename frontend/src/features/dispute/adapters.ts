@@ -144,6 +144,16 @@ function linkText(url: string): string {
     .replace(/\/$/, "");
 }
 
+export function claimOrderFacts(order: ClaimDetail["order"] | undefined): OrderFacts | null {
+  if (!order) return null;
+  return {
+    reference: order.reference,
+    orderedOn: order.created_at,
+    deliveredOn: null,
+    cod: order.source === "market",
+  };
+}
+
 export function targetOf(respondent: PublicThread["respondent"]): Target {
   return {
     kind: respondent.kind,
@@ -277,7 +287,7 @@ export function fromClaim(
           reportHref: ctx.target?.reportHref ?? null,
         }
       : ctx.target,
-    order: ctx.order ?? null,
+    order: ctx.order ?? claimOrderFacts(detail.order),
     claimantSince: ctx.claimantSince ?? null,
     timeline: hidden
       ? []

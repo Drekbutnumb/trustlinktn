@@ -10,6 +10,7 @@ export {
   requestOtp,
   toApiError,
   verifyOtp,
+  verifyStaffCode,
   type DevMessage,
   type DevPersona,
 } from "@/lib/api";

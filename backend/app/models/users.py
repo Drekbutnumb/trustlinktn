@@ -73,6 +73,7 @@ class User(UUIDPk, Timestamps, Base):
     deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deletion_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    phone_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class UserHide(UUIDPk, CreatedAt, Base):

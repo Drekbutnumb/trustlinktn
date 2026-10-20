@@ -349,6 +349,18 @@ class ClaimTargetOut(BaseModel):
     owner_verified: bool
 
 
+class ClaimOrderOut(BaseModel):
+    """The order the claim is about, as both sides know it (never the buyer's number or
+    address)."""
+
+    reference: str = Field(description="the order's reference, as on its slip")
+    created_at: datetime = Field(description="when the order was recorded")
+    total: Decimal
+    currency: str
+    source: str = Field(description="book (the store's order book) | market (the Marché)")
+    status: str
+
+
 class ClaimDetailOut(ClaimSummaryOut, ClaimSeenOut):
     viewer_role: str = Field(description="claimant | respondent | staff")
     timeline: list[TimelineEventOut] | None
@@ -367,6 +379,11 @@ class ClaimDetailOut(ClaimSummaryOut, ClaimSeenOut):
     target: ClaimTargetOut | None = None
     appeal_until: datetime | None = None
     appealed: bool = False
+    order: ClaimOrderOut | None = Field(
+        default=None,
+        description="the order the claim is about (its reference, date and total), for both "
+        "sides once the thread is open to them; null without an order",
+    )
 
     @classmethod
     def of_detail(cls, d: ClaimDetail, viewer_id: uuid.UUID | None = None) -> "ClaimDetailOut":
@@ -409,6 +426,16 @@ class ClaimDetailOut(ClaimSummaryOut, ClaimSeenOut):
             ],
             public_title_withheld=d.public_title_withheld,
             public_withheld_entry_ids=d.public_withheld_entry_ids,
+            order=ClaimOrderOut(
+                reference=d.order.reference,
+                created_at=d.order.created_at,
+                total=d.order.total,
+                currency=d.order.currency,
+                source=d.order.source,
+                status=d.order.status,
+            )
+            if d.order
+            else None,
         )
 
 
@@ -445,7 +472,12 @@ async def file_claim(
     may be another order or another problem): the answer carries it as `open_dispute`. Only a
     real double (the same incident day and the same order) is refused. With `draft_id` the
     draft this claim was written from is deleted.
-    Errors: `403 filing_suspended`, `403 store_required`, `409 duplicate_claim` (you already
+    A store reporting a buyer (seller_to_buyer) without `order_id` needs an order with that
+    number in its order book or on the Marché, or a store verified for at least
+    `buyer_report_min_ownership_days` days.
+    Errors: `403 filing_suspended`, `403 store_required`, `403 buyer_report_needs_order`
+    (seller_to_buyer: no order with this number and the store is too new: `min_days`), `409
+    duplicate_claim` (you already
     have an open claim about this same incident: same day, same order), `422
     missing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting
     claim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,

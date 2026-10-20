@@ -10,11 +10,12 @@ import { cn } from "@/lib/utils";
 import { getEvidenceUrl, type CaseEvidence } from "../api";
 import { isKnown, sizeParts } from "../data";
 import { Code, StatusChip, useLabels, When } from "./bits";
-import { useThumb } from "./thumbs";
+import { useOriginalsLocked, useThumb } from "./thumbs";
 
 export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number }) {
   const t = useTranslations("modClaims.evidence");
   const labels = useLabels();
+  const locked = useOriginalsLocked();
   const image = ev.mime.startsWith("image/") && ev.viewable;
   const thumb = useThumb(image ? ev.id : null);
   const size = sizeParts(ev.size_bytes);
@@ -61,7 +62,7 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
                   size={20}
                 />
                 {ev.video?.duration_label ? <Mono>{ev.video.duration_label}</Mono> : null}
-                {!ev.viewable ? t("notViewable") : null}
+                {!ev.viewable ? t("notViewable") : locked ? t("locked") : null}
               </span>
             )}
           </span>
@@ -128,7 +129,7 @@ export function EvidenceTile({ ev, number }: { ev: CaseEvidence; number: number 
               <Icon name="clipboard" size={11} />
               {t("pages", { n: ev.pages ?? 0 })}
             </Link>
-          ) : ev.viewable ? (
+          ) : ev.viewable && !locked ? (
             <button
               type="button"
               onClick={openOriginal}

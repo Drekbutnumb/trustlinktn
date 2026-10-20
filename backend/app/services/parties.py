@@ -1,7 +1,7 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.claims import Claim
@@ -9,8 +9,25 @@ from app.models.commerce import CarrierRepresentative
 from app.models.identity import Identifier, IdentifierEdge, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.users import User
+from app.services.settings import get_setting
 
 WALLET_EDGE = "payment_handle_phone"
+
+
+def number_held_since(user: User) -> datetime:
+    return user.phone_since or user.created_at
+
+
+async def holder_grace(session: AsyncSession) -> timedelta:
+    return timedelta(days=int(await get_setting(session, "phone_holder_grace_days")))
+
+
+def held_when_filed(user: User, claim: Claim, grace: timedelta) -> bool:
+    return claim.created_at >= number_held_since(user) - grace
+
+
+def _holder_filter(claim: Claim, grace: timedelta):
+    return func.coalesce(User.phone_since, User.created_at) <= claim.created_at + grace
 
 
 def owned_profile_identifiers(user_id: uuid.UUID):
@@ -59,14 +76,19 @@ async def respondent_user_ids(session: AsyncSession, claim: Claim) -> list[uuid.
     if target_type == "phone":
         return list(
             await session.scalars(
-                select(User.id).where(User.phone_identifier_id == claim.target_identifier_id)
+                select(User.id).where(
+                    User.phone_identifier_id == claim.target_identifier_id,
+                    _holder_filter(claim, await holder_grace(session)),
+                )
             )
         )
     if target_type == "payment_handle":
         t = claim.target_identifier_id
         return list(
             await session.scalars(
-                select(User.id).join(
+                select(User.id)
+                .where(_holder_filter(claim, await holder_grace(session)))
+                .join(
                     IdentifierEdge,
                     and_(
                         IdentifierEdge.reason_code == WALLET_EDGE,
@@ -118,16 +140,19 @@ async def respondent_user_ids_many(
         kind: {t for t in targets if types.get(t) == kind}
         for kind in ("phone", "profile", "carrier")
     }
-    owners: dict[uuid.UUID, list[uuid.UUID]] = {}
+    owners: dict[uuid.UUID, list[tuple[uuid.UUID, datetime]]] = {}
     if of_type["phone"]:
-        for phone_id, user_id in (
+        for phone_id, user_id, since in (
             await session.execute(
-                select(User.phone_identifier_id, User.id).where(
-                    User.phone_identifier_id.in_(of_type["phone"])
-                )
+                select(
+                    User.phone_identifier_id,
+                    User.id,
+                    func.coalesce(User.phone_since, User.created_at),
+                ).where(User.phone_identifier_id.in_(of_type["phone"]))
             )
         ).all():
-            owners.setdefault(phone_id, []).append(user_id)
+            owners.setdefault(phone_id, []).append((user_id, since))
+    grace = await holder_grace(session) if of_type["phone"] else timedelta(0)
     periods: dict[uuid.UUID, list[OwnershipPeriod]] = {}
     if of_type["profile"]:
         for identifier_id, period in (
@@ -160,7 +185,11 @@ async def respondent_user_ids_many(
         target = claim.target_identifier_id
         kind = types.get(target)
         if kind == "phone":
-            out[claim.id] = list(owners.get(target, []))
+            out[claim.id] = [
+                user_id
+                for user_id, since in owners.get(target, [])
+                if since <= claim.created_at + grace
+            ]
         elif kind == "profile":
             period = _responsible_period(periods.get(target, []), claim.created_at)
             current = period is not None and period.ended_at is None and period.valid_until > now
@@ -183,11 +212,12 @@ async def party_roles(
 ) -> dict[uuid.UUID, str | None]:
     roles: dict[uuid.UUID, str | None] = {}
     asking = []
+    grace = await holder_grace(session)
     for claim in claims:
         if claim.claimant_user_id == user.id:
             roles[claim.id] = "claimant"
         elif claim.target_identifier_id == user.phone_identifier_id:
-            roles[claim.id] = "respondent"
+            roles[claim.id] = "respondent" if held_when_filed(user, claim, grace) else None
         else:
             asking.append(claim)
     if answering is None:
@@ -201,7 +231,8 @@ async def party_role(session: AsyncSession, user: User, claim: Claim) -> str | N
     if claim.claimant_user_id == user.id:
         return "claimant"
     if claim.target_identifier_id == user.phone_identifier_id:
-        return "respondent"
+        held = held_when_filed(user, claim, await holder_grace(session))
+        return "respondent" if held else None
     if user.id in await respondent_user_ids(session, claim):
         return "respondent"
     return None

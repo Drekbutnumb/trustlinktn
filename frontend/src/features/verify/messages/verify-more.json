@@ -210,7 +210,8 @@
           "asDelivery": "Signalé comme livreur",
           "counts": "{reviewed, plural, one {# examiné} other {# examinés}} · {under} sous examen",
           "text": "C'est votre numéro : vous voyez ce qui est au dossier, de chaque côté. Les autres ne voient que les signalements examinés, jamais qui les a déposés. Vérifier votre propre numéro ne compte pas dans votre limite du jour.",
-          "answer": "Répondre dans Mes litiges"
+          "answer": "Répondre dans Mes litiges",
+          "beforeYou": "{count, plural, one {# signalement date} other {# signalements datent}} d'avant que ce numéro soit à vous (le {date}) : ils restent avec le numéro, mais vous n'en êtes pas la partie visée et leurs textes et fichiers ne vous sont pas montrés."
         }
       }
     }
@@ -426,7 +427,8 @@
           "asDelivery": "أُبلغ عنه كعامل توصيل",
           "counts": "{reviewed} مفحوصة · {under} قيد الفحص",
           "text": "هذا رقمك: ترى ما في الملف من كل جانب. الآخرون لا يرون إلا البلاغات المفحوصة، ولا يعرفون أبدًا من أودعها. التحقق من رقمك لا يُحتسب في حدّك اليومي.",
-          "answer": "الرد في نزاعاتي"
+          "answer": "الرد في نزاعاتي",
+          "beforeYou": "{count, plural, one {بلاغ واحد يعود} two {بلاغان يعودان} few {# بلاغات تعود} many {# بلاغًا تعود} other {# بلاغ تعود}} إلى ما قبل أن يصبح هذا الرقم لك ({date}): تبقى مع الرقم، لكنك لست الطرف المعني بها ولا تُعرض عليك نصوصها ولا ملفاتها."
         }
       }
     }
@@ -642,7 +644,8 @@
           "asDelivery": "Reported as a delivery agent",
           "counts": "{reviewed} reviewed · {under} under review",
           "text": "This is your number: you see what is on record, on every side. Others only see reviewed reports, never who filed them. Checking your own number doesn't count toward your daily limit.",
-          "answer": "Answer in My disputes"
+          "answer": "Answer in My disputes",
+          "beforeYou": "{count, plural, one {# report dates} other {# reports date}} from before this number was yours ({date}): they stay with the number, but you are not their respondent and their texts and files are not shown to you."
         }
       }
     }

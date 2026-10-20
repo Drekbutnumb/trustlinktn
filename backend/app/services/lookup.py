@@ -36,6 +36,7 @@ from app.services.identity.profile_url import ParsedPhoneLink, ParsedProfile, pa
 from app.services.identity.service import IdentityService
 from app.services.image_match import PhotoFacts, photo_facts, profiles_photo_facts
 from app.services.listing_seller.service import ListingSellerService, SellerFound
+from app.services.parties import holder_grace, number_held_since
 from app.services.permissions import can_check_buyers, is_staff
 from app.services.public_disputes import (
     PublicDisputes,
@@ -258,6 +259,13 @@ class LookupResult:
     timeline: list[TimelineEvent] = field(default_factory=list)
     since_last_check: "SinceLastCheck | None" = None
     viewer_following: bool | None = None
+    before_you: "BeforeYou | None" = None
+
+
+@dataclass
+class BeforeYou:
+    count: int
+    since: date
 
 
 @dataclass
@@ -601,7 +609,23 @@ class LookupService:
             commerce=commerce,
             delivery_side=delivery_side,
             delivery_report=delivery_report,
+            before_you=await self.before_you(user) if is_self else None,
         )
+
+    async def before_you(self, user: User) -> BeforeYou:
+        since = number_held_since(user)
+        cutoff = since - await holder_grace(self.s)
+        count = await self.s.scalar(
+            select(func.count())
+            .select_from(Claim)
+            .where(
+                Claim.target_identifier_id == user.phone_identifier_id,
+                Claim.created_at < cutoff,
+                Claim.visibility.in_(("pending_public", "public")),
+                Claim.status != "removed_by_moderation",
+            )
+        )
+        return BeforeYou(int(count or 0), since.date())
 
     async def _target(self, parsed: ParsedProfile, ident_id: uuid.UUID | None) -> _Target:
         if not parsed.needs_resolution:

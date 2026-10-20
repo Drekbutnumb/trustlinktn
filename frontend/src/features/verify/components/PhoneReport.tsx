@@ -355,6 +355,7 @@ function PrivateBlock({
 
 function OwnNumber({ result }: { result: PhoneLookup }) {
   const t = useTranslations("verify.phone.self");
+  const format = useFormatter();
   const sides: { key: "asSeller" | "asBuyer" | "asDelivery"; side: SideFacts | null }[] = [
     { key: "asSeller", side: result.claims_by_buyers },
     { key: "asBuyer", side: result.claims_by_sellers },
@@ -381,6 +382,17 @@ function OwnNumber({ result }: { result: PhoneLookup }) {
           ))}
       </dl>
       <p className="mt-3 mb-0 text-[13px] leading-[1.55] text-text-soft">{t("text")}</p>
+      {result.before_you && result.before_you.count > 0 ? (
+        <p
+          className="mt-2 mb-0 text-[13px] leading-[1.55] text-text-soft"
+          data-testid="own-number-before-you"
+        >
+          {t("beforeYou", {
+            count: result.before_you.count,
+            date: format.dateTime(new Date(result.before_you.since), { dateStyle: "long" }),
+          })}
+        </p>
+      ) : null}
       <Link href={ROUTES.disputes} className={cn(styles.quietLink, "-ms-2.5 mt-2")}>
         {t("answer")} ›
       </Link>

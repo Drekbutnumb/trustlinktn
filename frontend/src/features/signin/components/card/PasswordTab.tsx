@@ -16,6 +16,8 @@ import {
   isIdentifierReady,
   MIN_PASSWORD_LENGTH,
 } from "./logic";
+import { staffChallengeOf, type StaffChallenge } from "./staff";
+import { StaffCodeStep } from "./StaffCodeStep";
 import { useSecondsLeft, waitFor, type Wait } from "../../hooks/useSecondsLeft";
 import styles from "../../signin.module.css";
 import { signinErrorKey } from "../sms/errors";
@@ -45,6 +47,7 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState<Wait | null>(null);
+  const [staff, setStaff] = useState<StaffChallenge | null>(null);
 
   const secondsLeft = useSecondsLeft(wait);
   const locked = secondsLeft > 0;
@@ -78,8 +81,13 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
       const tokens = await loginWithPassword(identifierForApi(identifier), password);
       restored = tokens.deletion_cancelled === true;
     } catch (failure) {
-      const { code, retryAfterSeconds } = toApiError(failure);
+      const { code, retryAfterSeconds, details } = toApiError(failure);
       setBusy(false);
+      const challenge = staffChallengeOf(code, details);
+      if (challenge) {
+        setStaff(challenge);
+        return;
+      }
       setError(code);
       if (code === "rate_limited" && retryAfterSeconds) setWait(waitFor(retryAfterSeconds));
       if (code === "invalid_credentials") {
@@ -96,6 +104,19 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
 
   const invalid = shownError !== null;
   const describedBy = (...ids: Array<string | false>) => ids.filter(Boolean).join(" ") || undefined;
+
+  if (staff) {
+    return (
+      <StaffCodeStep
+        challenge={staff}
+        onSignedIn={() => onSignedIn(false)}
+        onBack={() => {
+          setStaff(null);
+          setPassword("");
+        }}
+      />
+    );
+  }
 
   return (
     <form noValidate onSubmit={onSubmit} className={cn(styles.up, "flex flex-col gap-4")}>

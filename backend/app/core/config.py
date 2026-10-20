@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
+    staff_refresh_token_ttl_hours: int = 12
     sms_provider: str = "console"
     public_base_url: str = "http://127.0.0.1:3000"
     whatsapp_token: SecretStr = SecretStr("")

@@ -29,7 +29,12 @@ from app.services.identity.service import IdentityService, resolve
 from app.services.my_store import NATIVE_PLATFORM
 from app.services.outcomes import OPEN_STATUSES
 from app.services.parties import candidate_target_ids, party_role
-from app.services.permissions import can_report_buyers, has_verified_store, is_staff
+from app.services.permissions import (
+    can_report_buyer_without_order,
+    can_report_buyers,
+    has_verified_store,
+    is_staff,
+)
 from app.services.public_disputes import withheld_parts
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
@@ -65,6 +70,7 @@ class ClaimDetail:
     can_withdraw_proposal: bool = False
     public_title_withheld: bool = False
     public_withheld_entry_ids: list[uuid.UUID] = field(default_factory=list)
+    order: Order | None = None
 
 
 def missing_groups(required: list[list[str]], kinds: set[str]) -> list[list[str]]:
@@ -247,6 +253,8 @@ class ClaimsService:
             )
             if not fits:
                 raise ValidationFailedError("order not found for this target", code="invalid_order")
+        elif direction == "seller_to_buyer":
+            await self._buyer_report_basis(user, target.id)
         if related_claim_id is not None:
             related = await self.s.get(Claim, related_claim_id)
             if related is None or await party_role(self.s, user, related) is None:
@@ -314,6 +322,25 @@ class ClaimsService:
         per_day = int(await get_setting(self.s, "claims_per_user_per_day"))
         count, left = await used(self.redis, daily_claims_key(user.id), DAILY_CLAIMS_WINDOW)
         return DailyFiling(filed_today=min(count, per_day), per_day=per_day, resets_in_seconds=left)
+
+    async def _buyer_report_basis(self, user: User, target_id: uuid.UUID) -> None:
+        if await can_report_buyer_without_order(self.s, user):
+            return
+        on_record = await self.s.scalar(
+            select(Order.id)
+            .where(Order.seller_user_id == user.id, Order.buyer_identifier_id == target_id)
+            .limit(1)
+        )
+        if on_record is not None:
+            return
+        days = int(await get_setting(self.s, "buyer_report_min_ownership_days"))
+        err = ForbiddenError(
+            f"record the order with this number first: without an order, a store reports "
+            f"buyers once it is {days} days old",
+            code="buyer_report_needs_order",
+        )
+        err.extra = {"min_days": days}
+        raise err
 
     async def _delivery_reporter(self, user: User, as_store: bool) -> str:
         if as_store and not await has_verified_store(self.s, user):
@@ -533,6 +560,9 @@ class ClaimsService:
             can_withdraw_proposal=can_withdraw,
             public_title_withheld=title_withheld,
             public_withheld_entry_ids=withheld_entries,
+            order=await self.s.get(Order, claim.order_id)
+            if claim.order_id and not hidden
+            else None,
         )
 
     async def turns_for(

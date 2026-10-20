@@ -185,7 +185,8 @@
         "rejected": "refusée",
         "mask": "Masquer",
         "original": "Original",
-        "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)"
+        "originalTitle": "Ouvre l'original dans un nouvel onglet (consultation enregistrée)",
+        "locked": "Original fermé : donnez une raison"
       },
       "target": {
         "carrier": "Société de livraison : {name}",
@@ -284,6 +285,11 @@
             "model_type_unfit": "Le modèle lit {type} ({confidence, number, percent}), un type qui ne convient pas à cette réclamation",
             "model_unsure": "Le modèle hésite : {type} ({confidence, number, percent})",
             "model_reads": "Le modèle lit {type} ({confidence, number, percent})"
+          },
+          "filed_after_being_reported": {
+            "not_store_claim": "Ne concerne qu'une réclamation d'une boutique sur un acheteur",
+            "reported_before": "Cet acheteur a déposé {count, plural, one {# réclamation} other {# réclamations}} contre cette boutique avant celle-ci ; la dernière ({case}) {days, plural, =0 {le même jour} one {# jour avant} other {# jours avant}}. Un fait, pas un blocage.",
+            "not_reported_before": "Cet acheteur n'a déposé aucune réclamation contre cette boutique avant celle-ci"
           }
         },
         "problems": {
@@ -697,7 +703,8 @@
           "dates_consistent": "Dates cohérentes",
           "amount_in_evidence": "Montant lu dans les preuves",
           "no_edit_signs": "Aucune trace de retouche",
-          "type_confident": "Type reconnu par le modèle"
+          "type_confident": "Type reconnu par le modèle",
+          "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
         },
         "ftDecisions": {
           "fast_tracked": "Publiée par la voie rapide (Revue finale)",
@@ -900,6 +907,25 @@
           "unchecked": "pas contrôlé",
           "reply": "réponse"
         }
+      },
+      "originals": {
+        "title": "Ce dossier n'est pas le vôtre",
+        "text": "Il ne vous est pas attribué, vous ne l'avez pas décidé et il n'attend plus personne. Pour ouvrir ses fichiers originaux, dites pourquoi : chaque ouverture est inscrite au journal avec cette raison, et la revue nocturne compare les originaux ouverts aux dossiers traités.",
+        "reasonLabel": "Raison",
+        "note": "Précision (facultatif, inscrite au journal)",
+        "notePh": "Ex. : l'appel de l'acheteur cite ce fichier",
+        "submit": "Ouvrir les originaux",
+        "done": "Raison inscrite au journal : les originaux s'ouvrent",
+        "given": "Originaux ouverts pour : {reason} (journalisé)",
+        "until": "jusqu'à",
+        "reasons": {
+          "appeal": "Un appel",
+          "ticket": "Un ticket",
+          "identity_check": "Une vérification d'identité",
+          "leak_trace": "Une fuite à tracer",
+          "legal_request": "Une demande légale",
+          "quality_review": "Un contrôle de qualité"
+        }
       }
     }
   },
@@ -1089,7 +1115,8 @@
         "rejected": "rejected",
         "mask": "Mask",
         "original": "Original",
-        "originalTitle": "Opens the original in a new tab (the view is logged)"
+        "originalTitle": "Opens the original in a new tab (the view is logged)",
+        "locked": "Original closed: give a reason"
       },
       "target": {
         "carrier": "Delivery company: {name}",
@@ -1188,6 +1215,11 @@
             "model_type_unfit": "The model reads {type} ({confidence, number, percent}), a type that does not fit this claim",
             "model_unsure": "The model is unsure: {type} ({confidence, number, percent})",
             "model_reads": "The model reads {type} ({confidence, number, percent})"
+          },
+          "filed_after_being_reported": {
+            "not_store_claim": "Only for a store's claim about a buyer",
+            "reported_before": "This buyer filed {count, plural, one {# claim} other {# claims}} against this store before this one; the latest ({case}) {days, plural, =0 {the same day} one {# day before} other {# days before}}. A fact, not a block.",
+            "not_reported_before": "This buyer filed no claim against this store before this one"
           }
         },
         "problems": {
@@ -1601,7 +1633,8 @@
           "dates_consistent": "Consistent dates",
           "amount_in_evidence": "Amount read in the evidence",
           "no_edit_signs": "No signs of editing",
-          "type_confident": "Type recognised by the model"
+          "type_confident": "Type recognised by the model",
+          "filed_after_being_reported": "The buyer's earlier claims against the store"
         },
         "ftDecisions": {
           "fast_tracked": "Published by the fast-track (Final review)",
@@ -1804,6 +1837,25 @@
           "unchecked": "not checked",
           "reply": "reply"
         }
+      },
+      "originals": {
+        "title": "This case is not yours",
+        "text": "It is not assigned to you, you did not decide it and it no longer waits for anyone. To open its original files, say why: every opening goes in the log with that reason, and the nightly review compares the originals opened with the cases handled.",
+        "reasonLabel": "Reason",
+        "note": "Detail (optional, goes in the log)",
+        "notePh": "E.g. the buyer's appeal cites this file",
+        "submit": "Open the originals",
+        "done": "Reason logged: the originals open",
+        "given": "Originals open for: {reason} (logged)",
+        "until": "until",
+        "reasons": {
+          "appeal": "An appeal",
+          "ticket": "A ticket",
+          "identity_check": "An identity check",
+          "leak_trace": "A leak to trace",
+          "legal_request": "A legal request",
+          "quality_review": "A quality review"
+        }
       }
     }
   },
@@ -1993,7 +2045,8 @@
         "rejected": "مرفوض",
         "mask": "إخفاء",
         "original": "الأصل",
-        "originalTitle": "يفتح الأصل في علامة تبويب جديدة (يُسجَّل الاطلاع)"
+        "originalTitle": "يفتح الأصل في علامة تبويب جديدة (يُسجَّل الاطلاع)",
+        "locked": "الملف الأصلي مغلق: اذكر سببًا"
       },
       "target": {
         "carrier": "شركة التوصيل: {name}",
@@ -2092,6 +2145,11 @@
             "model_type_unfit": "يقرأ النموذج {type} ({confidence, number, percent})، وهو نوع لا يناسب هذه الشكوى",
             "model_unsure": "النموذج متردّد: {type} ({confidence, number, percent})",
             "model_reads": "يقرأ النموذج {type} ({confidence, number, percent})"
+          },
+          "filed_after_being_reported": {
+            "not_store_claim": "يخصّ فقط شكوى متجر بشأن مشترٍ",
+            "reported_before": "أودع هذا المشتري {count, plural, one {شكوى واحدة} two {شكويين} few {# شكاوى} many {# شكوى} other {# شكوى}} ضد هذا المتجر قبل هذه؛ آخرها ({case}) {days, plural, =0 {في اليوم نفسه} one {قبلها بيوم واحد} two {قبلها بيومين} few {قبلها بـ# أيام} many {قبلها بـ# يومًا} other {قبلها بـ# يوم}}. واقعة، لا منع.",
+            "not_reported_before": "لم يودع هذا المشتري أي شكوى ضد هذا المتجر قبل هذه"
           }
         },
         "problems": {
@@ -2505,7 +2563,8 @@
           "dates_consistent": "تواريخ متناسقة",
           "amount_in_evidence": "المبلغ مقروء في الأدلة",
           "no_edit_signs": "لا آثار تعديل",
-          "type_confident": "النوع تعرّف عليه النموذج"
+          "type_confident": "النوع تعرّف عليه النموذج",
+          "filed_after_being_reported": "شكاوى المشتري السابقة ضد المتجر"
         },
         "ftDecisions": {
           "fast_tracked": "نُشرت عبر المسار السريع (مراجعة نهائية)",
@@ -2707,6 +2766,25 @@
           "pending": "قيد القراءة",
           "unchecked": "لم يُفحص",
           "reply": "رد"
+        }
+      },
+      "originals": {
+        "title": "هذا الملف ليس ملفك",
+        "text": "لم يُسند إليك، ولم تقرّر فيه، ولم يعد ينتظر أحدًا. لفتح ملفاته الأصلية اذكر السبب: يُسجَّل كل فتح في السجل مع هذا السبب، وتقارن المراجعة الليلية الملفات الأصلية المفتوحة بالملفات المعالجة.",
+        "reasonLabel": "السبب",
+        "note": "توضيح (اختياري، يُسجَّل في السجل)",
+        "notePh": "مثال: استئناف المشتري يذكر هذا الملف",
+        "submit": "فتح الملفات الأصلية",
+        "done": "سُجّل السبب: تُفتح الملفات الأصلية",
+        "given": "الملفات الأصلية مفتوحة من أجل: {reason} (مسجَّل)",
+        "until": "حتى",
+        "reasons": {
+          "appeal": "استئناف",
+          "ticket": "تذكرة",
+          "identity_check": "تحقق من الهوية",
+          "leak_trace": "تتبّع تسريب",
+          "legal_request": "طلب قانوني",
+          "quality_review": "مراقبة الجودة"
         }
       }
     }

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -324,6 +324,14 @@ class LookupViewerOut(BaseModel):
     following: bool = Field(description="you follow this store (PUT / DELETE /stores/{id}/follow)")
 
 
+class BeforeYouOut(BaseModel):
+    """Your own number only: reports about it filed before your account proved the number
+    (recycled numbers). You are not their respondent: counts only, no text, no file."""
+
+    count: int = Field(description="reports dated before you had this number")
+    since: date = Field(description="when your account proved this number (sign-up or change)")
+
+
 class LookupOut(BaseModel):
     kind: str
     display: str
@@ -347,6 +355,11 @@ class LookupOut(BaseModel):
         default=None,
         description="store lookups, signed in, of a store TrustLinkTN names (`store.profile_id`): "
         "the reader's own state (the follow button starts from it); null otherwise",
+    )
+    before_you: BeforeYouOut | None = Field(
+        default=None,
+        description="your own number (`is_self`): the reports dated before you had it; null "
+        "for anyone else's number",
     )
 
     @classmethod
@@ -380,6 +393,9 @@ class LookupOut(BaseModel):
             if r.viewer_following is not None
             else None,
             photos=PhotosOut.of(r.photos) if r.photos else None,
+            before_you=BeforeYouOut(count=r.before_you.count, since=r.before_you.since)
+            if r.before_you
+            else None,
             commerce=CommerceOut(
                 orders_delivered_confirmed=r.commerce.orders_delivered_confirmed,
                 distinct_buyers=r.commerce.distinct_buyers,
@@ -452,7 +468,8 @@ async def lookup_phone(
     as a seller). Claims by stores about the number as a buyer, and as a delivery agent:
     facts for the number's owner (`is_self`) and staff; verified stores get the private
     `buyer_report` / `delivery_agent_report` (reviewed claims only, watermarked, logged);
-    everyone else: null. Unknown number = all zeros.
+    everyone else: null. Unknown number = all zeros. Your own number also says how many
+    reports date from before your account proved it (`before_you`, counts only).
     Errors: `401 unauthorized`, `403 account_inactive`, `403 lookups_suspended`, `422
     invalid_identifier` (not a phone number), `429 rate_limited`."""
     result = await svc.phone(body.phone, user=user, ip=_ip(request))

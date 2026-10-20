@@ -699,6 +699,41 @@ export function summaryLines(
   return lines;
 }
 
+export const ORIGINAL_NOTE_MAX = 300;
+
+export const ORIGINAL_REASONS = [
+  "appeal",
+  "ticket",
+  "identity_check",
+  "leak_trace",
+  "legal_request",
+  "quality_review",
+] as const;
+
+export type OriginalAccessView =
+  | { kind: "none" }
+  | { kind: "auto"; reason: string }
+  | { kind: "ask"; reasons: string[] }
+  | { kind: "given"; reason: string; until: string | null };
+
+export function originalAccessView(
+  access:
+    | {
+        reason: string | null;
+        auto: boolean;
+        needs_reason: boolean;
+        until: string | null;
+        reasons: string[];
+      }
+    | null
+    | undefined,
+): OriginalAccessView {
+  if (!access) return { kind: "none" };
+  if (access.needs_reason || !access.reason) return { kind: "ask", reasons: access.reasons };
+  if (access.auto) return { kind: "auto", reason: access.reason };
+  return { kind: "given", reason: access.reason, until: access.until };
+}
+
 export const CHECK_DETAIL_CODES = {
   target_in_evidence: [
     "no_text_read",
@@ -724,6 +759,7 @@ export const CHECK_DETAIL_CODES = {
     "model_unsure",
     "model_reads",
   ],
+  filed_after_being_reported: ["not_store_claim", "reported_before", "not_reported_before"],
 } as const;
 
 export type CheckCode = keyof typeof CHECK_DETAIL_CODES;
@@ -771,6 +807,7 @@ export function checkValues(
     if (typeof p[k] === "string") out[k] = w.type(p[k] as string);
   }
   if (typeof p.incident_date === "string") out.incident_date = w.date(p.incident_date);
+  if (typeof p.case === "string") out.case = p.case;
   if (typeof p.amount === "string")
     out.amount = w.money(p.amount, typeof p.currency === "string" ? p.currency : null);
   if (Array.isArray(p.read)) out.read = w.list(strings(p.read));
@@ -1020,6 +1057,7 @@ export const KNOWN = {
     "type_confident",
     "screenshot_signs",
     "no_instruction_text",
+    "filed_after_being_reported",
   ],
   ftDecisions: [
     "fast_tracked",

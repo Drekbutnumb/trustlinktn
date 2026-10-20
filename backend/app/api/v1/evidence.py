@@ -176,10 +176,14 @@ async def view_evidence(
     approved the claim (files of visible entries); staff (audited). Nobody else.
     No variant / `original`: the original file. `redacted`: the blurred copy, if a
     moderator made one (optional). `page`: one rendered page of a PDF (a PNG); a PDF file
-    itself goes only to staff and back to its uploader, everyone else reads its pages.
+    itself goes only to staff and back to its uploader, everyone else reads its pages. Staff
+    opening someone's original: logged with a reason, filled in from the case when it is theirs
+    (assigned, decided, still open); a case that is not theirs needs a reason first
+    (`POST /moderation/claims/{claim_id}/original-access`).
     Errors: `404 not_found` (unknown or not yours to see, or no such page), `400
     not_published` (no blurred copy), `403 pdf_pages_only` (a PDF: open its pages), `400
-    not_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file)."""
+    not_processed` (the PDF is not rendered yet), `422 not_a_pdf` (`page` on another file),
+    `403 original_reason_required` (staff: give a reason first; `claim_id`, `reasons`)."""
     state = request.app.state
     svc = RedactionService(session, state.s3, state.s3_public, settings.s3_bucket_evidence)
     url = await svc.view_url(user, evidence_id, variant, page)

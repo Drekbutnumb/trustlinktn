@@ -18,6 +18,7 @@ from app.services.permissions import is_staff
 from app.services.public_disputes import file_public
 from app.services.reporter_masks import proposed as proposed_reporter_masks
 from app.services.reporter_masks import to_pixels
+from app.services.staff_access import reason_for_view
 
 VIEW_URL_TTL = 300
 SIMILAR_MAX_DISTANCE = 6
@@ -433,7 +434,8 @@ class RedactionService:
         if not viewer.can_view(ev, entry_status):
             raise NotFoundError("evidence not found")
         if viewer.staff and ev.uploader_user_id != user.id:
-            self._audit(user, "evidence.view_original", ev.id, None)
+            detail = await reason_for_view(self.s, user, claim, ev)
+            self._audit(user, "evidence.view_original", ev.id, detail)
             await self.s.flush()
         return await self.presign(ev.storage_key)
 

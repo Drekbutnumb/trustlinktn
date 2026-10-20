@@ -142,6 +142,21 @@ export async function hideEntry(entryId: string, reason: string): Promise<void> 
   );
 }
 
+export type OriginalAccess = components["schemas"]["OriginalAccessOut"];
+
+export function giveOriginalReason(
+  id: string,
+  reason: string,
+  note: string | null,
+): Promise<OriginalAccess> {
+  return unwrap(
+    api.POST("/api/v1/moderation/claims/{claim_id}/original-access", {
+      params: { path: { claim_id: id } },
+      body: { reason, note },
+    }),
+  );
+}
+
 export async function getEvidenceUrl(
   evidenceId: string,
   variant: "original" | "redacted",

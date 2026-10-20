@@ -451,6 +451,7 @@ export const WATCHER_KINDS = [
   "claims_backlog",
   "final_review_backlog",
   "content_backlog",
+  "staff_access",
 ] as const;
 
 export function targetText(target: string): string {

@@ -2343,3 +2343,24 @@ guide; demo accounts see it (a setting turns it off). Contract: `docs/contracts/
   nothing is saved.
 - **Tests:** every test account signs up from the test client's one address, so `tests/db/conftest.py` sets
   `score_ip_max_accounts` to 0 by default; the tests of the network join set it back.
+
+## Recycled numbers (2026-10-19)
+
+Tunisian operators give an unused number to someone else. Until now the person who signed up with a number
+became the respondent of every claim ever filed about it, and once a claim was past "submitted" she could open
+the claimant's original files (chats with another person's name, number and address). The recommended choice
+of improvement 24 is taken (docs/improvements.md):
+
+- **A claim about a number belongs to its holder at the time.** An account is the respondent of a claim about
+  its phone number (or a wallet linked to it) only if the claim was filed after the account proved the number,
+  minus a short grace (setting `phone_holder_grace_days`, 2 days: a person reported just before signing up to
+  answer still answers). "Proved the number" = the day of sign-up (the SMS code comes before the account), or
+  the day of a phone change confirmed by its code (`users.phone_since`, migration 0061; empty = the sign-up
+  day). One rule in `services/parties.py` serves every place that asks who answers a claim: the thread, its
+  files, "Mes litiges", the notices, the home page.
+- **Older claims show only as a count.** Her own number in Vérifier says "N signalements datent d'avant que ce
+  numéro soit à vous (le <date>)": no text, no file, no thread. They stay with the number: lookups by others
+  and the trust score still count them (choice 9c-b is unchanged here; identifier periods, improvement 25, are
+  the next step).
+- **Risk accepted:** a person reported more than 2 days before signing up does not see those claims until a
+  moderator links them (the "Je réponds pour ce numéro" request of improvement 24 is not built yet).

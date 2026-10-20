@@ -5,14 +5,15 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from urllib.parse import urlparse
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import IdentifierCrypto
 from app.models.claims import Claim, ClaimEntry, ClaimType, Evidence
 from app.models.commerce import Carrier
 from app.models.credibility import ReporterCredibility
-from app.models.identity import Identifier, Profile, ProfileHandleHistory
+from app.models.identity import Identifier, IdentifierLink, Profile, ProfileHandleHistory
+from app.models.ownership import OwnershipPeriod
 from app.models.users import User
 from app.services.ai import injection
 from app.services.ai.cites import found_in_lines
@@ -35,10 +36,11 @@ from app.services.ocr import (
     reading_text,
 )
 from app.services.pdf_pages import PDF_MIME
+from app.services.parties import respondent_user_ids
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
-CHECKS_VERSION = "checks@v2"
+CHECKS_VERSION = "checks@v3"
 CODES = (
     "target_in_evidence",
     "required_evidence",
@@ -51,8 +53,9 @@ CODES = (
     "type_confident",
     "screenshot_signs",
     "no_instruction_text",
+    "filed_after_being_reported",
 )
-
+FACT_ONLY = ("filed_after_being_reported",)
 DETAIL_CODES: dict[str, tuple[str, ...]] = {
     "target_in_evidence": (
         "no_text_read",
@@ -83,6 +86,7 @@ DETAIL_CODES: dict[str, tuple[str, ...]] = {
         "model_unsure",
         "model_reads",
     ),
+    "filed_after_being_reported": ("not_store_claim", "reported_before", "not_reported_before"),
 }
 REPORTER_PROBLEMS = ("young_account", "low_credibility", "strikes", "dismissed", "sanctions")
 REUSE_CODES = ("same_file", "same_picture")
@@ -204,14 +208,71 @@ async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCryp
         type_check,
         _screenshot_signs(m),
         tripwire,
+        await _filed_after_being_reported(session, claim),
     ]
     weights = dict(await get_setting(session, "ai_check_weights"))
     for c in checks:
-        c.weight = float(weights.get(c.code, 1.0))
+        c.weight = 0.0 if c.code in FACT_ONLY else float(weights.get(c.code, 1.0))
     ran = [c for c in checks if c.passed is not None]
     total = sum(c.weight for c in ran)
     confidence = round(sum(c.weight for c in ran if c.passed) / total, 3) if total else None
     return ChecksResult(checks, confidence, suggestion, effective, pending_images(m))
+
+
+async def _filed_after_being_reported(session: AsyncSession, claim: Claim) -> Check:
+    code = "filed_after_being_reported"
+    if claim.direction != "seller_to_buyer":
+        return Check(
+            code, None, "only for a store's claim about a buyer", detail_code="not_store_claim"
+        )
+    buyers = await respondent_user_ids(session, claim)
+    store_ids = (
+        select(Profile.identifier_id)
+        .join(OwnershipPeriod, OwnershipPeriod.profile_id == Profile.id)
+        .where(OwnershipPeriod.user_id == claim.claimant_user_id)
+    )
+    store_clusters = select(IdentifierLink.cluster_id).where(
+        IdentifierLink.identifier_id.in_(store_ids), IdentifierLink.removed_at.is_(None)
+    )
+    earlier = (
+        list(
+            await session.scalars(
+                select(Claim)
+                .where(
+                    Claim.claimant_user_id.in_(buyers),
+                    Claim.direction == "buyer_to_seller",
+                    Claim.created_at < claim.created_at,
+                    or_(
+                        Claim.target_identifier_id.in_(store_ids),
+                        Claim.target_cluster_id.in_(store_clusters),
+                    ),
+                )
+                .order_by(Claim.created_at.desc())
+                .execution_options(populate_existing=True)
+            )
+        )
+        if buyers
+        else []
+    )
+    if not earlier:
+        return Check(
+            code,
+            True,
+            "the buyer filed no claim against this store before",
+            detail_code="not_reported_before",
+        )
+    latest = earlier[0]
+    days = (claim.created_at - latest.created_at).days
+    case = latest.case_number or f"#{str(latest.id)[:8].upper()}"
+    return Check(
+        code,
+        False,
+        f"the buyer filed {len(earlier)} claim(s) against this store before this one; the latest "
+        f"({case}) {days} day(s) before",
+        data={"claim_ids": [str(c.id) for c in earlier]},
+        detail_code="reported_before",
+        detail_params={"count": len(earlier), "days": days, "case": case},
+    )
 
 
 async def _target_in_evidence(

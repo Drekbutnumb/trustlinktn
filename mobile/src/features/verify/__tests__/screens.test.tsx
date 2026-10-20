@@ -168,6 +168,25 @@ describe("a number's report", () => {
     expect(screen.getByText("Signalé par des boutiques")).toBeTruthy();
     expect(screen.queryByText("Signalé comme livreur")).toBeNull();
     expect(screen.queryByTestId("watermark", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId("own-number-before-you")).toBeNull();
+  });
+
+  it("counts the reports dated before the number was hers, nothing more", async () => {
+    await render(
+      app(
+        createElement(PhoneReport, {
+          result: phone({
+            is_self: true,
+            claims_by_sellers: side,
+            before_you: { count: 2, since: "2026-10-09" },
+          }),
+        }),
+      ),
+    );
+    expect(screen.getByTestId("own-number-before-you")).toBeTruthy();
+    expect(
+      screen.getByText(/2 signalements datent d'avant que ce numéro soit à vous/),
+    ).toBeTruthy();
   });
 });
 

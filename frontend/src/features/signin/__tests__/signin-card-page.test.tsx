@@ -33,7 +33,11 @@ vi.mock("next/navigation", async (importOriginal) => {
   };
 });
 
-const api = vi.hoisted(() => ({ loginWithPassword: vi.fn(), getMe: vi.fn() }));
+const api = vi.hoisted(() => ({
+  loginWithPassword: vi.fn(),
+  getMe: vi.fn(),
+  verifyStaffCode: vi.fn(),
+}));
 vi.mock("@/lib/api/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/auth")>()),
   ...api,
@@ -299,6 +303,35 @@ describe("password tab", () => {
     expect(submit()).toHaveAttribute("aria-disabled", "true");
     fireEvent.change(password(), { target: { value: "TrustDemo#2026" } });
     expect(submit()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("asks a staff account for the SMS code after the right password", async () => {
+    api.loginWithPassword.mockRejectedValue(
+      new ApiError({
+        status: 401,
+        code: "staff_code_required",
+        message: "code",
+        details: { staff_token: "staff-token-1234567", expires_in: 300 },
+      }),
+    );
+    api.verifyStaffCode.mockRejectedValueOnce(
+      new ApiError({ status: 401, code: "otp_invalid", message: "wrong" }),
+    );
+    renderPage();
+    fillValid("20 400 100");
+    fireEvent.click(submit());
+    const step = await screen.findByText("Un code en plus");
+    expect(step).toBeInTheDocument();
+    expect(api.getMe).not.toHaveBeenCalled();
+    const code = screen.getByLabelText<HTMLInputElement>("Code reçu par SMS");
+    fireEvent.change(code, { target: { value: "000000" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Code incorrect.");
+    signInWorks();
+    api.verifyStaffCode.mockResolvedValue({ access_token: "t" });
+    fireEvent.change(code, { target: { value: "123456" } });
+    await act(async () => {});
+    expect(api.verifyStaffCode).toHaveBeenLastCalledWith("staff-token-1234567", "123456");
+    expect(api.getMe).toHaveBeenCalled();
   });
 
   it("shows a neutral error on invalid_credentials: which part is wrong is never said", async () => {

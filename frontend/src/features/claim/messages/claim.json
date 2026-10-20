@@ -396,6 +396,11 @@
       "close": "Fermer",
       "ready": "{n} sur {of} prêts",
       "allReady": "Tout est prêt"
+    },
+    "errors": {
+      "codes": {
+        "buyer_report_needs_order": "Pour signaler cet acheteur, enregistrez d'abord la commande avec son numéro dans votre carnet de commandes : sans commande, une boutique ne signale un acheteur qu'après quelques jours de vérification."
+      }
     }
   },
   "ar": {
@@ -795,6 +800,11 @@
       "close": "إغلاق",
       "ready": "{n} من {of} جاهزة",
       "allReady": "كل شيء جاهز"
+    },
+    "errors": {
+      "codes": {
+        "buyer_report_needs_order": "للإبلاغ عن هذا المشتري سجّل أولًا الطلب برقمه في دفتر طلباتك: دون طلب، لا يبلّغ المتجر عن مشترٍ إلا بعد بضعة أيام من التحقق."
+      }
     }
   },
   "en": {
@@ -1194,6 +1204,11 @@
       "close": "Close",
       "ready": "{n} of {of} ready",
       "allReady": "Everything is ready"
+    },
+    "errors": {
+      "codes": {
+        "buyer_report_needs_order": "To report this buyer, first record the order with their number in your order book: without an order, a store reports a buyer only after a few days of verification."
+      }
     }
   }
 }

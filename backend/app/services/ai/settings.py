@@ -115,6 +115,10 @@ DEFAULTS.update(
         "ai_watch_final_review_hours": 24,
         "ai_watch_content_reports_hours": 24,
         "ai_watch_cooldown_hours": 24,
+        "ai_watch_staff_window_hours": 24,
+        "ai_watch_staff_originals_min": 20,
+        "ai_watch_staff_originals_per_case": 5,
+        "ai_watch_staff_outside_min": 10,
     }
 )
 

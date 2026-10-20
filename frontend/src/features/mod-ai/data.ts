@@ -369,6 +369,7 @@ export const CLAIM_CHECKS = [
   "type_confident",
   "screenshot_signs",
   "no_instruction_text",
+  "filed_after_being_reported",
 ] as const;
 
 export interface CheckRow {
@@ -599,6 +600,7 @@ export const ALERT_KINDS: readonly { kind: string; icon: IconName; section: ModS
   { kind: "content_backlog", icon: "bubbles", section: "community" },
   { kind: "outbox_failing", icon: "alert", section: "system" },
   { kind: "outbox_stuck", icon: "timer", section: "system" },
+  { kind: "staff_access", icon: "shield", section: "system" },
 ];
 
 export function alertKindLook(kind: string) {
@@ -626,6 +628,9 @@ export const ALERT_DETAIL_KEYS = [
   "waiting",
   "over_hours",
   "oldest_hours",
+  "originals",
+  "outside_case",
+  "cases",
   "last_seen",
   "resolution_note",
   "auto_resolved",
@@ -720,6 +725,9 @@ export function alertValues(a: Pick<AlertLike, "detail">) {
     minutes: n("oldest_minutes"),
     waiting: n("waiting"),
     oldest: n("oldest_hours"),
+    originals: n("originals"),
+    outside: n("outside_case"),
+    cases: n("cases"),
   };
 }
 

@@ -162,7 +162,8 @@
         "outbox_stuck": "Tâches de fond bloquées",
         "claims_backlog": "Réclamations en retard de relecture",
         "final_review_backlog": "Revues finales en attente",
-        "content_backlog": "Signalements de contenus en attente"
+        "content_backlog": "Signalements de contenus en attente",
+        "staff_access": "Accès de l'équipe aux originaux"
       },
       "mine": {
         "k": "Mon travail",
@@ -473,7 +474,8 @@
         "outbox_stuck": "مهام خلفية متوقفة",
         "claims_backlog": "شكاوى متأخرة في المراجعة",
         "final_review_backlog": "مراجعات نهائية في الانتظار",
-        "content_backlog": "بلاغات محتوى في الانتظار"
+        "content_backlog": "بلاغات محتوى في الانتظار",
+        "staff_access": "وصول الفريق إلى الملفات الأصلية"
       },
       "mine": {
         "k": "عملي",
@@ -784,7 +786,8 @@
         "outbox_stuck": "Background jobs stuck",
         "claims_backlog": "Claims waiting too long for review",
         "final_review_backlog": "Final reviews waiting",
-        "content_backlog": "Content reports waiting"
+        "content_backlog": "Content reports waiting",
+        "staff_access": "Staff access to originals"
       },
       "mine": {
         "k": "My work",

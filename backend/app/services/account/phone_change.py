@@ -106,6 +106,7 @@ class PhoneChangeService:
         identity = IdentityService(self.s, self.crypto)
         new, _ = await identity.add("phone", phone, source="phone_change")
         locked.phone_identifier_id = new.id
+        locked.phone_since = datetime.now(UTC)
         await self.s.flush()
         await self._move_owner_links(identity, old.id, new.id)
         audit(

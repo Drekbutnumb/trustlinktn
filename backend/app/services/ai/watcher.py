@@ -19,6 +19,7 @@ from app.models.users import User
 from app.services import outbox
 from app.services.ai import prompts
 from app.services.audit import audit
+from app.services.auth import ForbiddenError
 from app.services.settings import get_setting
 
 KINDS = (
@@ -30,6 +31,7 @@ KINDS = (
     "claims_backlog",
     "final_review_backlog",
     "content_backlog",
+    "staff_access",
 )
 SELF_RESOLVING = {
     "outbox_failing",
@@ -381,12 +383,49 @@ async def detect_backlogs(session: AsyncSession, now: datetime) -> list[Finding]
     return out
 
 
+async def detect_staff_access(session: AsyncSession, now: datetime) -> list[Finding]:
+    from app.services import staff_access
+
+    hours = int(await get_setting(session, "ai_watch_staff_window_hours"))
+    floor = int(await get_setting(session, "ai_watch_staff_originals_min"))
+    per_case = float(await get_setting(session, "ai_watch_staff_originals_per_case"))
+    outside_min = int(await get_setting(session, "ai_watch_staff_outside_min"))
+    since = now - timedelta(hours=hours)
+    views = await staff_access.staff_original_views(session, since)
+    cases = await staff_access.cases_handled(session, list(views), since)
+    out = []
+    for staff_id, (opened, outside) in views.items():
+        handled = cases.get(staff_id, 0)
+        heavy = opened >= floor and opened > per_case * max(handled, 1)
+        if not heavy and outside < outside_min:
+            continue
+        out.append(
+            Finding(
+                "staff_access",
+                "attention",
+                f"staff_access:{staff_id}:{now.date().isoformat()}",
+                {
+                    "originals": opened,
+                    "outside_case": outside,
+                    "cases": handled,
+                    "window_hours": hours,
+                    "accounts": [str(staff_id)],
+                },
+                subject_type="user",
+                subject_id=staff_id,
+            )
+        )
+    return out
+
+
 DETECTORS = (detect_spikes, detect_vote_rings, detect_sybil, detect_outbox, detect_backlogs)
+NIGHTLY_DETECTORS = (detect_staff_access,)
 
 
-async def run(session: AsyncSession) -> dict[str, Any]:
+async def run(session: AsyncSession, *, nightly: bool = True) -> dict[str, Any]:
     now = _now()
-    findings = [f for detector in DETECTORS for f in await detector(session, now)]
+    detectors = DETECTORS + (NIGHTLY_DETECTORS if nightly else ())
+    findings = [f for detector in detectors for f in await detector(session, now)]
     cooldown = now - timedelta(hours=int(await get_setting(session, "ai_watch_cooldown_hours")))
     keys = {f.dedup_key for f in findings}
     open_alerts = {
@@ -468,6 +507,11 @@ async def resolve(
         raise NotFoundError("alert not found")
     if alert.resolved_at is not None:
         raise AppError("already resolved", code="already_resolved")
+    if alert.kind == "staff_access":
+        if admin.role_code != "admin":
+            raise ForbiddenError("an administrator closes this alert", code="admin_only_alert")
+        if alert.subject_id == admin.id:
+            raise ForbiddenError("this alert is about you", code="own_access_alert")
     alert.resolved_at, alert.resolved_by = _now(), admin.id
     if note and note.strip():
         alert.detail = {**alert.detail, "resolution_note": note.strip()}

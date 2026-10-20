@@ -59,6 +59,7 @@ CHECK_NAMES = {
     "no_edit_signs": "No edit signs in the files",
     "type_confident": "The claim type model's reading",
     "screenshot_signs": "No signs inside the pictures",
+    "filed_after_being_reported": "The buyer's earlier claims against this store",
 }
 _SIGN_TEXTS = {
     "clock_before_messages": "the status-bar clock ({clock}) is earlier than the latest message "
