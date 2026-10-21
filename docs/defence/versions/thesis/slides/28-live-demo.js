@@ -28,7 +28,7 @@ I will check a store in Vérifier without an account, file a claim with a photo 
       </div>
       <figure class="fig" style="grid-template-rows:auto auto;align-content:start" data-build="3">
         <div class="img" style="aspect-ratio:2880/1800"><img src="../../../report/figures/screens/c1-landing.png" data-dark="../../../report/figures/screens/c1-landing-dark.png" alt="The landing page of TrustLinkTN: Vérifiez avant de payer, Vérifiez avant d'expédier, the scan box with a store link, and the scan console that lists verified reports, linked identity, reused photos, answers and resolutions."></div>
-        <figcaption><b>Fig. 19</b> · The landing page: “Vérifiez avant de payer. Vérifiez avant d'expédier.” The demo data uses invented stores and people. <span class="r">Report, Fig. 1.2</span></figcaption>
+        <figcaption><b>Fig. 19</b> · The landing page: “Vérifiez avant de payer. Vérifiez avant d'expédier.” The demo data uses invented stores and people. <span class="r">Report, Fig. 1.1</span></figcaption>
       </figure>
     </div>
     <footer class="foot"><span class="cite">Website 127.0.0.1:3000 · API 127.0.0.1:8000/docs · app preview localhost:8081</span><span class="ref">docs/demo-script.md</span></footer>

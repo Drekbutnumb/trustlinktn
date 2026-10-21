@@ -20,6 +20,6 @@ Six sprints over twenty-two weeks, one module per sprint, each a vertical slice 
         <article class="card tint" data-build="4"><p class="lab">Definition of Done</p><ul class="facts tight"><li>Migration upgrades and downgrades.</li><li>Tests exit with code 0; one guarantee test per hard rule.</li><li>Both themes, reduced motion, Arabic right to left.</li><li>The demo data shows it.</li></ul></article>
       </div>
     </div>
-    <footer class="foot"><span class="cite">[8] Royce · [9] Agile Manifesto · [10] Scrum Guide 2020 · [12] [13] Extreme Programming · [21] MoSCoW</span><span class="ref">Report, §1.6, §2.3, Fig. 1.3</span></footer>
+    <footer class="foot"><span class="cite">[8] Royce · [9] Agile Manifesto · [10] Scrum Guide 2020 · [12] [13] Extreme Programming · [21] MoSCoW</span><span class="ref">Report, §1.6, §2.3, Fig. 1.2</span></footer>
   `,
 });
