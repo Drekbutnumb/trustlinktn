@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TrustLinkTN film card</title>
+<style>
+  @font-face { font-family: "Space Grotesk"; font-weight: 500 700; src: url("../../public/fonts/space-grotesk-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Space Grotesk"; font-weight: 500 700; src: url("../../public/fonts/space-grotesk-latin-ext.woff2") format("woff2"); unicode-range: U+100-2BA; }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400 700; src: url("../../public/fonts/ibm-plex-sans-latin.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400 700; src: url("../../public/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2"); unicode-range: U+100-2BA; }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url("../../public/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400 700; src: url("../../public/fonts/jetbrains-mono-latin-ext.woff2") format("woff2"); unicode-range: U+100-2BA; }
+  :root { --red: #E70013; --ink: #111418; --muted: #5b6470; --line: #e3e6ea; --soft: #f5f6f8; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1440px; height: 900px; background: #ffffff; color: var(--ink); overflow: hidden; }
+  body { position: relative; font-family: "IBM Plex Sans", sans-serif; }
+  em { font-style: normal; color: var(--red); }
+  .brand { position: absolute; left: 120px; top: 84px; display: flex; align-items: center; gap: 14px; font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 24px; letter-spacing: .01em; }
+  .brand i { width: 14px; height: 14px; border-radius: 50%; background: var(--red); }
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-weight: 500; font-size: 20px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .bar { width: 84px; height: 5px; background: var(--red); border-radius: 3px; margin-bottom: 30px; }
+  .wrap { position: absolute; left: 120px; right: 120px; }
+  h1 { font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: -.015em; line-height: 1.04; }
+  p { color: var(--muted); line-height: 1.42; }
+  .roles { display: flex; gap: 24px; }
+  .role { flex: 1; border: 2px solid var(--line); border-radius: 16px; padding: 22px 26px 24px; background: #fff; }
+  .role b { display: block; font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 34px; letter-spacing: .02em; margin-top: 8px; }
+  .role span { display: block; margin-top: 8px; font-size: 20px; line-height: 1.35; color: var(--muted); }
+  .role .n { font-family: "JetBrains Mono", monospace; font-size: 17px; letter-spacing: .16em; color: var(--red); }
+  .role.on { border-color: var(--red); background: #fff5f5; }
+  .steps { display: flex; gap: 12px; align-items: center; }
+  .steps div { font-family: "JetBrains Mono", monospace; font-size: 18px; letter-spacing: .14em; color: var(--muted); padding: 8px 16px; border: 2px solid var(--line); border-radius: 999px; }
+  .steps div.on { color: #fff; background: var(--red); border-color: var(--red); }
+  .foot { position: absolute; left: 120px; right: 120px; bottom: 70px; display: flex; justify-content: space-between; align-items: center; font-size: 20px; color: var(--muted); }
+
+  body[data-kind="open"] .wrap { top: 150px; }
+  body[data-kind="open"] h1 { font-size: 132px; }
+  body[data-kind="open"] p { font-size: 30px; max-width: 1120px; margin-top: 26px; }
+  body[data-kind="open"] p + p { margin-top: 10px; color: var(--ink); }
+  body[data-kind="open"] .roles { position: absolute; left: 0; right: 0; top: 420px; }
+
+  body[data-kind="role"] .wrap { top: 214px; }
+  body[data-kind="role"] .steps { position: absolute; left: 0; top: -60px; }
+  body[data-kind="role"] h1 { font-size: 112px; }
+  body[data-kind="role"] p { font-size: 36px; max-width: 1100px; margin-top: 34px; }
+
+  body[data-kind="close"] .wrap { top: 250px; }
+  body[data-kind="close"] h1 { font-size: 76px; }
+  body[data-kind="close"] p { font-size: 34px; max-width: 1100px; margin-top: 30px; }
+  body[data-kind="close"] .steps { margin-top: 56px; }
+
+  body[data-kind="switch"] .wrap { top: 330px; }
+  body[data-kind="switch"] h1 { font-size: 72px; max-width: 1180px; }
+  body[data-kind="switch"] p { font-size: 30px; max-width: 1020px; margin-top: 26px; }
+</style>
+</head>
+<body>
+  <div class="brand"><i></i>TrustLinkTN</div>
+  <div class="wrap" id="wrap"></div>
+  <div class="foot" id="foot"></div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const kind = q.get("kind") || "switch";
+    document.body.dataset.kind = kind;
+    const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+    const rich = (s) => esc(s).replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    const ROLES = [
+      { name: "BUYER", note: "Checks a store, reports with proof, follows the dispute, orders at delivery." },
+      { name: "STORE", note: "Proves the page is its own, sells, handles orders, answers a claim with proof." },
+      { name: "MODERATOR", note: "Reviews the claim, confirms the target and the masking. The AI proposes." },
+    ];
+    const roleTiles = (active) =>
+      '<div class="roles">' +
+      ROLES.map((r, i) =>
+        `<div class="role${active === r.name ? " on" : ""}"><div class="n">0${i + 1}</div><b>${r.name}</b><span>${esc(r.note)}</span></div>`
+      ).join("") + "</div>";
+    const title = q.get("title") || "";
+    const line = q.get("line") || "";
+    const line2 = q.get("line2") || "";
+    const eyebrow = q.get("eyebrow") || "";
+    let html = "";
+    if (kind === "open") {
+      html = `<div class="bar"></div><h1>${rich(title)}</h1><p>${rich(line)}</p>${line2 ? `<p>${rich(line2)}</p>` : ""}${roleTiles("")}`;
+    } else if (kind === "role") {
+      const step = Number(q.get("step") || 1);
+      const steps = ROLES.map((r, i) => `<div class="${i + 1 === step ? "on" : ""}">${i + 1} ${r.name}</div>`).join("");
+      html = `<div class="steps">${steps}</div><div class="bar"></div><h1>${rich(title)}</h1><p>${rich(line)}</p>`;
+    } else if (kind === "close") {
+      const pills = ROLES.map((r, i) => `<div>${i + 1} ${r.name}</div>`).join("");
+      html = `<div class="bar"></div><h1>${rich(title)}</h1><p>${rich(line)}</p>${line2 ? `<p>${rich(line2)}</p>` : ""}<div class="steps">${pills}</div>`;
+    } else {
+      html = `${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ""}<div class="bar" style="margin-top:26px"></div><h1>${rich(title)}</h1>${line ? `<p>${rich(line)}</p>` : ""}`;
+    }
+    document.getElementById("wrap").innerHTML = html;
+    document.getElementById("foot").innerHTML = q.get("foot") ? `<span>${esc(q.get("foot"))}</span>` : "";
+  </script>
+</body>
+</html>
