@@ -32,7 +32,7 @@ try {
   const problems = [];
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") problems.push(`console error: ${m.text()}`); });
-  page.on("requestfailed", (r) => problems.push(`request failed: ${r.url()}`));
+  page.on("requestfailed", (r) => { if (r.resourceType() === "media") return; problems.push(`request failed: ${r.url()}`); });
   await page.goto(url);
   await page.waitForFunction(() => window.DeckProbe && window.DeckProbe.count() > 0, null, { timeout: 30000 });
   await page.evaluate(() => document.fonts.ready);

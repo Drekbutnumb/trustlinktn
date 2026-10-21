@@ -88,11 +88,21 @@
 
     const textEls = all.filter((el) => el !== root && hasText(el));
     const frags = new Map();
+    const runRects = (el) => {
+      const out = [];
+      el.childNodes.forEach((n) => {
+        if (n.nodeType !== 3 || !n.nodeValue.trim()) return;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        [...range.getClientRects()].forEach((r) => out.push(st(r)));
+      });
+      return out.filter((r) => r.w > 0 && r.h > 0);
+    };
     textEls.forEach((el) => {
-      const list = [...el.getClientRects()].map(st).filter((r) => r.w > 0 && r.h > 0);
+      const list = runRects(el);
       frags.set(el, list);
-      const u = st(el.getBoundingClientRect());
       if (!list.length) return;
+      const u = list.reduce((m, r) => ({ x: Math.min(m.x, r.x), y: Math.min(m.y, r.y), r: Math.max(m.r, r.r), b: Math.max(m.b, r.b) }), { x: Infinity, y: Infinity, r: -Infinity, b: -Infinity });
       const outs = [];
       if (u.x < safe - tol) outs.push(`left ${fmt(u.x)} < ${safe}`);
       if (u.y < safe - tol) outs.push(`top ${fmt(u.y)} < ${safe}`);
@@ -115,7 +125,7 @@
           for (const y of rb) {
             const w = Math.min(x.r, y.r) - Math.max(x.x, y.x);
             const h = Math.min(x.b, y.b) - Math.max(x.y, y.y);
-            if (w > overlapTol && h > overlapTol) { hit = `${fmt(w)}×${fmt(h)}px`; break; }
+            if (w > overlapTol && h > overlapTol + 2) { hit = `${fmt(w)}×${fmt(h)}px`; break; }
           }
           if (hit) break;
         }

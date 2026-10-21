@@ -105,6 +105,8 @@ node engine/test.mjs versions/<name>                                   drives ke
 
 `check.mjs` must exit 0 before a deck is done. It renders every slide at 1920×1080, 1366×768 and 1280×720 in every theme and reports clipped content, text outside the 48px margin, overlapping text, ellipsis and line-clamp cuts, content leaving a bordered box, SVG text outside its drawing, unloaded or stretched images, failed fonts, console errors and failed requests. `data-check-ignore` on an element skips it and its children (use it for deliberate overlaps only).
 
+The overlap check compares text-run rectangles (Range.getClientRects) and ignores overlaps up to 2 px taller than overlapTol.
+
 ## Probe protocol (any deck, for check.mjs)
 
 `window.DeckProbe = { count(), go(i), settled(): Promise, themes()?, setTheme(name)?, root()?, info(i)? }` — the engine exposes it; another deck only needs `count`, `go` (0-based, final build state, instant) and `settled` (resolves when fonts, images and transitions are done).

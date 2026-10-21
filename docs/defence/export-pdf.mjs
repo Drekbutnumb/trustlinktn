@@ -31,7 +31,7 @@ try {
     mkdirSync(pngDir, { recursive: true });
     for (let i = 0; i < total; i += 1) {
       await page.evaluate((n) => window.deck.show(n, window.deck.maxes[n], "instant"), i);
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(1400);
       await page.screenshot({ path: join(pngDir, `s${String(i + 1).padStart(2, "0")}.png`) });
     }
   }

@@ -558,8 +558,13 @@
     });
   }
 
+  function emit(slide, name, detail) {
+    try { slide.dispatchEvent(new CustomEvent(name, { detail })); } catch { return; }
+  }
+
   function finalize(slide, i) {
     const s = maxes[i];
+    emit(slide, "tl:final", { step: s, max: s });
     slide.dataset.at = s;
     slide.classList.add("at-end");
     slide.querySelectorAll("[data-step]").forEach((el) => { el.classList.add("on"); el.classList.remove("now", "go"); });
@@ -671,6 +676,7 @@
 
   function leaving(slide) {
     slide.querySelectorAll("video").forEach((v) => { if (!v.paused) v.pause(); });
+    emit(slide, "tl:leave", {});
   }
 
   function run(n, s, how, changed) {
@@ -702,6 +708,7 @@
     }
     chrome(changed);
     broadcast();
+    emit(slide, "tl:step", { step, max: maxes[cur], mode: how, entered: changed, reduce: reduce.matches });
     if (changed) autoplay();
   }
 

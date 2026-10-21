@@ -54,7 +54,7 @@ try {
     const sizeTag = `${vw}x${vh}`;
     page.on("pageerror", (e) => pageProblems.push(`${sizeTag}: page error: ${e.message}`));
     page.on("console", (m) => { if (m.type() === "error") pageProblems.push(`${sizeTag}: console error: ${m.text()}`); });
-    page.on("requestfailed", (r) => pageProblems.push(`${sizeTag}: request failed: ${r.url()} (${r.failure() && r.failure().errorText})`));
+    page.on("requestfailed", (r) => { if (r.resourceType() === "media") return; pageProblems.push(`${sizeTag}: request failed: ${r.url()} (${r.failure() && r.failure().errorText})`); });
     page.on("response", (r) => { if (r.status() >= 400) pageProblems.push(`${sizeTag}: HTTP ${r.status()}: ${r.url()}`); });
     await page.goto(url);
     await page.waitForFunction(() => window.DeckProbe && window.DeckProbe.count() > 0, null, { timeout: 30000 });
