@@ -1,76 +1,74 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
-hide methods
-hide empty members
+skinparam nodesep 30
+skinparam ranksep 50
+hide empty methods
+hide empty fields
 
 class Community {
   name : String
-  archived_at : DateTime
+  archivedAt : DateTime [0..1]
 }
-
+class Post {
+  kind : PostKind
+  title : String
+  body : String
+  status : ContentStatus
+  --
+  create()
+}
+class Comment {
+  body : String
+  status : ContentStatus
+  depth : Integer
+  --
+  create()
+}
+class Reaction {
+  kind : ReactionKind
+  counted : Boolean
+  --
+  react()
+}
+class ContentReport {
+  reason : ReportReason
+  source : String {user, ai, animateur}
+  status : ReportStatus
+  --
+  report()
+}
+class Ticket {
+  number : String
+  subject : TicketSubject
+  status : TicketStatus
+  --
+  create()
+}
 class User {
   nickname : String
-  created_at : DateTime
+}
+class Animateur {
+  removedAt : DateTime [0..1]
 }
 
-class Post {
-  kind : String
-  title : String
-  status : visible | hidden | removed
-  hot_score : Float
-}
+Community "1" -down- "0..*" Post
+Post "1" -right- "0..*" Comment
+Comment "0..1 parent" -down- "0..*" Comment
+User "0..*" -left- "0..*" Community
+(User, Community) .. Animateur
+User "author\n1" -up- "0..*" Post
+User "author\n1" -up- "0..*" Comment
+Reaction "0..*" -up- "0..1" Post
+Reaction "0..*" -up- "0..1" Comment
+User "reactor\n1" -down- "0..*" Reaction
+ContentReport "0..*" -up- "0..1" Post
+ContentReport "0..*" -up- "0..1" Comment
+User "reporter\n0..1" -down- "0..*" ContentReport
+Ticket "0..1" -right- "0..1" ContentReport
+User "author\n1" -down- "0..*" Ticket
 
-class Comment {
-  depth : Int
-  status : String
-}
-
-class Reaction {
-  target_type : String
-  kind : String
-  counted : Bool
-}
-
-class ContentReport {
-  target_type : String
-  source : user | ai | animateur
-  status : open | actioned | dismissed
-}
-
-class ProofPurchase {
-  side : buyer | store
-  store_url : Text
-  purchased_on : Date
-  note : Text
-}
-
-class CaptureSession {
-  purpose : unboxing | packing
-  nonce : String
-  started_at : DateTime
-  stopped_at : DateTime
-}
-
-class ProofFile {
-  removed_at : DateTime
-}
-
-class Evidence {
-  sha256 : Bytes
-  strength_level : Int
-  captured_in_app : Bool
-}
-
-Community "1" *-- "0..*" Post
-User "1" -- "0..*" Post : author >
-Post "1" *-- "0..*" Comment
-Comment "0..1" -- "0..*" Comment : replies
-User "1" -- "0..*" Reaction
-User "0..1" -- "0..*" ContentReport : reports >
-User "1" -- "0..*" ProofPurchase : keeps >
-User "1" -- "0..*" CaptureSession : films >
-ProofPurchase "1" *-- "0..*" ProofFile
-ProofFile "0..1" -- "1" Evidence
-CaptureSession "0..1" -- "0..1" Evidence : recording >
+note bottom of Reaction : {xor} exactly one target.\nOther targets (a product, a product\ncomment) are not drawn.
+note bottom of ContentReport : {xor} exactly one target. Open member\nreports (source user) from accounts of 3\ndays or more hide the content until a\nmoderator decides; AI reports never do.
+note bottom of Animateur : named by an administrator;\ncan pin or hide, nothing else
 @enduml

@@ -1,0 +1,79 @@
+@startuml
+!include ../style.iuml
+hide empty methods
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam nodesep 45
+skinparam ranksep 50
+
+class User {
+  nickname : String
+  email : String {stored encrypted + HMAC}
+  accountType : AccountType
+}
+
+class Identifier {
+  value : String {stored encrypted + HMAC}
+}
+
+class Store {
+  platform : Platform
+  handle : String
+  url : String
+  name : String [0..1]
+  hashtags : String [0..*]
+  status : StoreStatus [0..1]
+  --
+  checkPage()
+  open()
+}
+
+class OwnershipChallenge {
+  code : String
+  status : ChallengeStatus
+  method : String [0..1]
+  expiresAt : DateTime
+  attempts : Integer
+  decisionReason : String [0..1]
+  --
+  requestCheck()
+  decide(approve)
+}
+
+class OwnershipPeriod {
+  kind : VerificationKind
+  startedAt : DateTime
+  validUntil : DateTime [0..1]
+  endedAt : DateTime [0..1]
+  endedReason : String [0..1]
+}
+
+class ChallengeStatus <<enumeration>> {
+  pending
+  checking
+  pending_review
+  verified
+  failed
+  expired
+  rejected
+}
+
+class VerificationKind <<enumeration>> {
+  social
+  native
+}
+
+User "owner\n0..*" -- "0..*" Store
+(User, Store) .. OwnershipPeriod
+OwnershipPeriod "0..1" -- "1" OwnershipChallenge
+OwnershipChallenge "0..*" --left-- "applicant\n1" User
+OwnershipChallenge "0..*" --left-- "decider\n0..1" User
+OwnershipChallenge "0..*" --right-- "1" Store
+Store "0..1" -- "pageIdentifier\n1" Identifier
+OwnershipChallenge ..> ChallengeStatus
+OwnershipPeriod ..> VerificationKind
+
+note bottom of OwnershipPeriod : {one active period per store}\nsocial: 90 days, renewed by a new check;\nnative: no end date
+@enduml

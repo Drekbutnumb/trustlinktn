@@ -1,0 +1,72 @@
+\section{Legal and Regulatory Framework}
+\label{sec:c1-legal}
+
+TrustLinkTN processes personal data of Tunisian residents, and it publishes statements about named stores. Two
+bodies of law apply: the personal data law and the rules on defamation and false information. This section lists
+what the platform does about them and what a real deployment would still require. The project was not deployed,
+no declaration was filed with any authority, and no lawyer reviewed the platform. This section is the author's reading
+of the texts, not legal advice.
+
+\subsection{Personal Data: Organic Law 2004-63}
+
+Organic Law No.~2004-63 sets the rules\cite{c1-law-2004-63}. Article~7 submits every processing operation to a prior
+declaration filed with the National Authority for the Protection of Personal Data (INPDP); if the authority does not
+object within one month, the declaration is accepted. Article~27 makes the express and written consent of the person
+concerned the rule, unless the law or other laws provide otherwise, and lets that person withdraw it at any time.
+Article~90 punishes with one year of imprisonment and a fine of 5,000 dinars anyone who intentionally processes
+personal data without the declaration of Article~7 or the authorization required by Articles~15 and~69.
+
+On consent, the platform asks for it where the data is shared with another user: an order sends the buyer's
+phone number and delivery address to the store only after two ticks, and the buyer sees every display. It asks for
+none for the data that the platform needs to run. The sign-up form collects a phone number, a full name and an e-mail
+address, and the code stores them encrypted. It also keeps keyed hashes of the network address of the user (on
+sign-in codes, claims, devices and lookups) and of a device key, with the user agent of the browser. A keyed hash still lets
+the platform link records, so I treat it as personal data. No separate consent step for these hashes exists yet.
+Their purpose is to detect several accounts of one person (Section~\ref{sec:c1-related}), and a notice at sign-up
+and a retention period are still to be written.
+
+\subsection{Transfers to Artificial Intelligence Providers}
+
+Articles~51 and~52 govern the transfer of personal data abroad. A transfer is allowed only toward a country that
+ensures an adequate level of protection, and the authorization of the INPDP is compulsory in all cases. Article~50
+forbids any transfer that could harm public security or the vital interests of Tunisia.
+
+The code can send data to three external providers, Gemini, Groq and OpenRouter, in this order of preference. What it
+sends depends on the task. Prompts built from claim texts mask phone numbers before they leave. The reading of
+evidence sends one resized JPEG copy of the screenshot as filed, before any masking, so it can show names and numbers
+that the platform has not yet hidden. The platform works without any key: the three keys are empty by default, and
+the rule-based checks, the text reading done locally and the moderators do not depend on a provider. The demo
+used no personal data of real people.
+
+Before a real deployment, the platform would need the authorization of Article~52 for each destination country, a
+data-processing agreement with each provider, a check of their retention and training terms, and a decision on
+whether to blur an image before it leaves.
+
+\subsection{Defamation and False Information}
+
+Articles~245 to~247 of the Penal Code punish defamation, defined as the public allegation or imputation of a fact
+that harms the honor or the esteem of a person or of an official body; the penalty includes imprisonment and a
+fine\cite{c1x-hrw}. Article~24 of Decree-law No.~2022-54 punishes the knowing production or spread of false news or
+rumors through information systems with the intent to harm the rights of others, with five years of imprisonment
+and a fine of 50,000 dinars at the time of its publication\cite{c1x-rsf}. Press reports say that the Council of
+Ministers decided on 29 September 2026 to replace the prison term of a first offense with a fine of 10,000 to
+20,000 dinars\cite{c1x-courrier}. I did not check the Official Journal text of this change. A platform where people
+describe a seller can be used for such statements, so the product rules answer the risk in several ways.
+\begin{itemize}
+  \item A claim needs evidence, including at least one photo or screenshot, and a moderator reviews it before it counts.
+  \item The reported party can answer with its own evidence, and a claim is never deleted by its author.
+  \item The platform shows facts (counts, dates, answers, outcomes) and never words such as ``scammer''; the same
+    words are blocked in posts, comments and display names.
+  \item Only stores and delivery companies can have a public dispute, in which the buyer appears as an anonymous
+    \ui{Acheteur}. Private people, buyers and phone numbers can only be looked up, never listed.
+  \item Public copies of files are masked, and a moderator confirms the masking before they appear.
+\end{itemize}
+These rules lower the risk and do not remove it. The wording of a claim is the author's, and a court, not the
+platform, decides whether a statement is defamatory.
+
+\subsection{What Remains Before a Deployment}
+
+The following steps would come first: the declaration to the INPDP under Article~7; a consent and information text at
+sign-up that covers the hashes of network addresses and devices, with a retention period; the authorization and the
+agreements for the AI providers described above; terms of use and a procedure for removal requests; and a legal review of
+the wording of the public dispute pages.

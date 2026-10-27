@@ -1,0 +1,42 @@
+@startuml
+!include ../style.iuml
+skinparam linetype polyline
+skinparam nodesep 12
+skinparam ranksep 70
+
+node "Web browser" <<device>> as BR {
+  artifact "Website pages\n(JavaScript)" as BRA
+}
+node "Android phone" <<device>> as PH {
+  artifact "Mobile application" as APP
+}
+
+node "Docker host" <<device>> as HOST {
+    node "full-web\nnode:24-alpine" <<container>> as CW {
+      artifact "Next.js website\n(standalone)" as WEB
+    }
+    node "full-api\npython:3.12-slim" <<container>> as CA {
+      artifact "FastAPI\n(2 processes,\nChromium)" as API
+    }
+    node "full-worker\npython:3.12-slim" <<container>> as CK {
+      artifact "arq worker\n(Chromium)" as WRK
+    }
+    node "full-migrate\n(runs once)" <<container>> as CM {
+      artifact "alembic\nupgrade head" as MIG
+    }
+    node "Data services" <<container>> as DATA {
+      node "postgres\npgvector:pg18" <<container>> as CP
+      node "redis\nredis:8-alpine" <<container>> as CR
+      node "storage\nseaweedfs:4.47" <<container>> as CS
+    }
+}
+
+BR -down-> CW : <<HTTP>>
+PH -down-> CA : <<HTTP>>
+CW --> CA : <<HTTP>>
+CP -[hidden]right- CR
+CR -[hidden]right- CS
+API -down-> DATA : <<TCP 5432>>\n<<RESP>>\n<<S3 API>>
+WRK -down-> DATA : <<TCP 5432>>\n<<RESP>>\n<<S3 API>>
+MIG -down-> DATA : <<TCP 5432>>
+@enduml

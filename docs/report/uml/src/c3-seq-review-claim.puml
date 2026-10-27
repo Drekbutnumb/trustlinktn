@@ -1,50 +1,49 @@
 @startuml
 !include ../style.iuml
-mainframe sd Review and approve a claim
 autonumber
+skinparam maxMessageSize 100
+skinparam responseMessageBelowArrow true
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+mainframe sd Open a claim for review
 
 actor "Moderator" as M
-boundary "Moderation\npage" as P
-control "Moderation API\n(ModerationService)" as A
-database "PostgreSQL" as DB
-participant "Worker" as W
-participant "WhatsApp /\nSMS gateway" as WA
+boundary "Website" as W
+boundary "API" as A
+control "ModerationService" as MS
+entity "PostgreSQL" as DB
 
-M -> P : opens "À revoir"
-activate P
-P -> A : GET /moderation/claims
-activate A
-A -> DB : submitted claims,\noldest first, none\nthe moderator is\nparty to
-A --> P : queue with triage flags
-deactivate A
-
-M -> P : opens a claim
-P -> A : GET /moderation/claims/{id}
-activate A
-alt assigned to another moderator
-  A --> P : 409 (assigned)
-else free
-  A -> DB : assign for 30 min
-  A --> P : case (entries, evidence,\nsummaries, checks)
-end
-deactivate A
-
-M -> P : opens the originals\n(audited, reason:\nassigned case), ticks\nthe target box,\n"Approuver"
-P -> A : POST .../approve\n(target_confirmed)
-activate A
-alt target not confirmed
-  A --> P : 422 confirm_target
-else target confirmed
-  A -> DB : awaiting_response,\ndeadline, case number
-  A -> DB : notices, outbox row,\naudit log
-  A --> P : 200
-end
-deactivate A
-deactivate P
-
-W -> DB : takes the row
+M -> W : opens "À revoir"
 activate W
-W -> DB : recomputes\nthe score
-W -> WA : neutral message\nto the reported\nparty
+W -> A : GET /moderation/claims
+activate A
+A -> MS : queue()
+activate MS
+MS -> DB : submitted claims, oldest first,\nnone the moderator is party to
+DB --> MS : claims
+MS --> A : queue
+A --> W : 200 (queue with triage flags)
+deactivate MS
+deactivate A
+
+M -> W : opens a claim
+W -> A : GET /moderation/claims/{id}
+activate A
+A -> MS : openCase(claim)
+activate MS
+alt another moderator opened it less than 30 min ago
+  MS --> A : assigned
+  A --> W : 409 assigned
+else free
+  MS -> DB : assign for 30 min, read entries,\nevidence, summaries and checks
+  DB --> MS : case
+  MS --> A : case
+  A --> W : 200 (case, box suggested if\nthe target was found in a file)
+end
+deactivate MS
+deactivate A
+
 deactivate W
 @enduml

@@ -1,0 +1,51 @@
+@startuml
+!include ../style.iuml
+skinparam maxMessageSize 120
+mainframe sd Run the Checks of a Claim
+autonumber
+
+entity "PostgreSQL" as DB
+entity "Redis" as RD
+box "Worker process (arq)"
+  participant "Dispatcher" as DP
+  participant "Worker" as W
+end box
+control "FastTrack" as FT
+control "ChecksEngine" as CE
+
+ref over DB : File a claim
+== Dispatch ==
+loop every 3 s
+  DP -> DB : select pending\noutbox rows
+  DB --> DP : claim.submitted
+  DP ->> RD : enqueue_job\n(outbox:row:run)
+  DP -> DB : set dispatched_at
+  DB --> DP : done
+end
+RD ->> W : analyze_claim_job
+== Checks ==
+activate W
+W -> FT : analyze_claim(claim)
+activate FT
+FT -> DB : read the claim, its\nfiles and readings
+DB --> FT : material
+alt an image is pending and the\nclaim is under 10 minutes old
+  FT --> W : waiting
+  W ->> RD : Retry(defer 30 s)
+else no image pending, or\n10 minutes passed
+  FT -> CE : run the twelve checks
+  activate CE
+  CE -> CE : tripwire on texts\nand readings
+  CE -> DB : store checks,\nconfidence
+  DB --> CE : done
+  CE --> FT : checks, confidence
+  deactivate CE
+  FT -> FT : decide(checks)
+  FT --> W : decision
+end
+deactivate FT
+alt the job failed
+  W -> DB : dispatched_at = NULL,\nlast_error
+end
+deactivate W
+@enduml

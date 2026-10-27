@@ -1,50 +1,50 @@
 @startuml
 !include ../style.iuml
-mainframe sd Place an order paid at delivery and its confirmation
+mainframe sd Place an order
 autonumber
+skinparam maxMessageSize 170
 
 actor "Buyer" as Buyer
 boundary "Website" as Web
-control "Order API\n(CheckoutService,\norder_flow)" as API
-database "PostgreSQL" as DB
-control "arq worker" as Worker
-actor "Store Owner" as Store
+boundary "API" as API
+control "CheckoutService" as CS
+entity "PostgreSQL" as PG
 
-ref over Buyer, Web : Authenticate
-
-Buyer -> Web : confirm the order\n(both boxes ticked)
+Buyer -> Web : confirm the order
 activate Web
 Web -> API : POST /me/orders/market
 activate API
-API -> DB : lock the account row;\nstore, products, order limit
-alt limit reached
+API -> CS : place(order data)
+activate CS
+CS -> PG : lock the account; read the store,\nproducts, delivery plan, limits
+PG --> CS : rows
+alt a box is not ticked
+  CS --> API : consent_required
+  API --> Web : 422 consent_required
+else the store does not deliver there
+  CS --> API : not_delivered
+  API --> Web : 422 not_delivered
+else the first order is still open
+  CS --> API : first_order_pending
   API --> Web : 409 first_order_pending
-else allowed
-  API -> DB : one transaction: lock the\nvariants (FOR UPDATE), take\nthe stock; order, lines, event
+else new store at its order limit
+  CS --> API : new_store_order_limit
+  API --> Web : 409 new_store_order_limit
+else a variant is sold out
+  CS -> PG : lock the variants
+  PG --> CS : stock
+  CS --> API : out_of_stock
+  API --> Web : 409 out_of_stock
+else all checks pass
+  CS -> PG : one transaction: stock taken,\norder, lines, first event, notification\nand outbox rows
+  opt automatic confirmation is on
+    CS -> PG : status Confirmed, event
+  end
+  CS --> API : order
   API --> Web : 201 order (reference)
 end
+deactivate CS
 deactivate API
-Web --> Buyer : the order slip
+Web --> Buyer : the order slip or the error
 deactivate Web
-
-Store -> Web : confirm on the board
-activate Web
-Web -> API : POST /me/store/\norders/{id}/confirm
-activate API
-API -> API : move(order, confirmed):\nan allowed transition?
-API -> DB : status, event,\nnotification
-API --> Web : 200 order
-deactivate API
-Web --> Store : the card moves on
-deactivate Web
-
-opt no answer within 24 h
-  Worker -> DB : pending orders\n(SKIP LOCKED)
-  activate Worker
-  Worker -> API : move(order, cancelled)
-  activate API
-  API -> DB : status, event,\nstock given back
-  deactivate API
-  deactivate Worker
-end
 @enduml

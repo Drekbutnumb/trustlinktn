@@ -1,0 +1,563 @@
+\appendix
+
+\chapter{Full Product Backlog}
+\label{app:backlog}
+
+\unnumberedsection{Introduction}
+
+The product backlog of TrustLinkTN holds 71 user stories in six areas, which became the six sprints.
+Table~\ref{tab:c2-backlog} of Chapter~\ref{chap:c2} shows 52 of them in short form. Table~\ref{tab:a-backlog} lists all
+71 stories in full, with
+the text of the sprint backlogs of Chapters~\ref{chap:c3} to~\ref{chap:c5}. Each row gives the identifier, the actor,
+the story, the MoSCoW priority and the sprint that delivered it.
+
+The backlog holds 32 \textit{Must}, 30 \textit{Should} and 9 \textit{Could} stories, as
+Table~\ref{tab:c2-sprint-counts} states. Three stories (5.8, 5.12 and 6.1) are written once for each of two actors and
+carry the suffixes a and b in the sprint backlogs. They count once in the 71, and the table shows both rows, so it has
+74 rows.
+
+\begingroup
+\small
+\begin{longtable}{|L{1.0cm}|L{2.8cm}|J{7.4cm}|L{1.3cm}|L{1.1cm}|}
+\caption{Full product backlog of TrustLinkTN}\label{tab:a-backlog}\\
+\hline
+\headrow \hcell{ID} & \hcell{Actor} & \hcell{User Story} & \hcell{Prio.} & \hcell{Sprint} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{ID} & \hcell{Actor} & \hcell{User Story} & \hcell{Prio.} & \hcell{Sprint} \\ \hline
+\endhead
+1.1 & Visitor & I want to create an account with my Tunisian number confirmed by an SMS code, my name, my e-mail, a public nickname and a password, so that I can report and check numbers under one confirmed identity. & Must & 1 \\ \hline
+1.2 & Buyer & I want to sign in with my number or my e-mail and my password, or with an SMS code, and to reset a forgotten password by SMS, so that I never lose access to my disputes. & Must & 1 \\ \hline
+1.3 & Buyer & I want my number stored only as a keyed digest and an encrypted value, and shown to nobody but me and the staff, so that joining the platform does not expose me. & Must & 1 \\ \hline
+1.4 & Moderator & I want phone numbers, store pages and parcel-label numbers linked into one group when evidence connects them, so that a renamed store or a second number keeps its history. & Must & 1 \\ \hline
+1.5 & Buyer who sells on a Facebook, Instagram, TikTok or Tayara page & I want to prove that I own the page by placing a one-time code on it, checked automatically or from a screenshot, so that my store shows the tag \ui{Vérifiée}. & Must & 1 \\ \hline
+1.6 & Buyer who sells without a page elsewhere & I want my store verified by its confirmed number and e-mail, so that I can sell under the tag \ui{Vérifiée sur TrustLinkTN}. & Should & 1 \\ \hline
+1.7 & Store owner & I want to fill in the identity, delivery, returns and first product of my store before opening it, so that buyers find a complete store. & Should & 1 \\ \hline
+1.8 & Buyer & I want to change my sign-in details with a code, choose my notifications, close my sessions, export my data or delete my account, so that I keep control of my data. & Should & 1 \\ \hline
+1.9 & Moderator & I want my sign-in to need my password and then a code sent by SMS, so that a stolen password alone never opens the evidence of every claim. & Must & 1 \\ \hline
+1.10 & Buyer who received a recycled number & I want to answer only the claims filed after I proved the number, so that I never receive another person's dispute and its evidence. & Must & 1 \\ \hline
+2.1 & Buyer & I want to file a claim with a title, my story and at least one photo or screenshot, the type being optional, so that what happened is recorded with its proof. & Must & 2 \\ \hline
+2.2 & Buyer & I want my files sent straight to storage and checked (real file type, size, fingerprint, reuse by another account), so that large files upload quickly and copied evidence is detected. & Must & 2 \\ \hline
+2.3 & Store owner & I want to file a claim against a buyer's number for a refused parcel or a manipulated return, so that other verified stores can learn the facts privately. & Must & 2 \\ \hline
+2.4 & Buyer & I want to report a delivery company or one of its agents with a dated storyline, so that delivery problems are recorded with proof. & Must & 2 \\ \hline
+2.5 & Moderator & I want to approve a claim only after confirming that the reported number or store appears in the evidence, so that a mistyped number never shows evidence to a stranger. & Must & 2 \\ \hline
+2.6 & Moderator & I want masking boxes suggested on faces, names and numbers, which I confirm, reject or draw, so that public copies hide personal data while the originals stay intact. & Must & 2 \\ \hline
+2.7 & Buyer reported in a claim & I want to answer in turns with my own evidence before a deadline and to settle by agreement, so that my side stands next to the claim and the claim ends with a fact. & Must & 2 \\ \hline
+2.8 & Moderator & I want each reporter's credibility updated when their claims close, with a strike for manipulated evidence, so that the weight of a claim reflects its reporter's record. & Must & 2 \\ \hline
+2.9 & Buyer & I want to appeal a moderator's decision to a different moderator, so that every decision can be reviewed. & Should & 2 \\ \hline
+2.10 & Buyer & I want a store's claim against my number to need an order with me or a store verified for seven days at least, so that a store opened yesterday cannot report me without ever having sold to me. & Must & 2 \\ \hline
+2.11 & Buyer & I want to read the reference and the date of the order in the thread of a claim about an order, never the other side's number or address, so that both sides speak of the same order. & Should & 2 \\ \hline
+2.12 & Administrator & I want staff to give a reason before opening the originals of a case that is not theirs, and a nightly review of the originals each one opened, so that the staff's own access is watched. & Must & 2 \\ \hline
+2.13 & Buyer & I want a PDF receipt read like a screenshot while the PDF file itself stays with staff, so that the checks read it and nobody opens a file that may carry a script. & Should & 2 \\ \hline
+2.14 & Moderator & I want an identity group drawn as a graph, so that I see how its numbers and pages are linked and decide each suggested link from there. & Should & 2 \\ \hline
+3.1 & Visitor & I want to paste a store's link and see its verification tag and the facts of its disputes, so that I can decide before paying at delivery. & Must & 3 \\ \hline
+3.2 & Buyer & I want to check a seller's number and to see the claims filed against my own number since I proved it, so that I know what is recorded and can answer it. & Must & 3 \\ \hline
+3.3 & Visitor & I want to read the disputes against stores and delivery companies with masked copies and their public state, so that I see both sides of a case. & Must & 3 \\ \hline
+3.4 & Store owner with a verified store & I want a watermarked report on a buyer's full number, limited to reviewed claims, so that I can decide before shipping without learning who reported. & Must & 3 \\ \hline
+3.5 & Moderator & I want an internal score weighted by evidence strength, independence of reporters, credibility and age, turned into public evidence-state tiers, so that the public never sees a number or a verdict. & Must & 3 \\ \hline
+3.6 & Buyer & I want to know how many of a store's photos also appear on other stores, and as a store owner I want to register my original photos, so that reused photos become visible. & Must & 3 \\ \hline
+3.7 & Visitor & I want a public store page whose facts record is kept by TrustLinkTN, so that a store cannot hide or edit its own history. & Should & 3 \\ \hline
+3.8 & Store owner & I want a delivery company's public report with statistics drawn from buyer-confirmed orders of several stores, so that I can choose a carrier on facts. & Should & 3 \\ \hline
+3.9 & Buyer & I want a home page with the feed of public disputes, what concerns me (\ui{À vous}) and the communities, so that I see what changed since my last visit. & Should & 3 \\ \hline
+3.10 & Store owner & I want a public trust card with a QR code and a box that tells a buyer whether a number is really mine, so that buyers can recognize my store. & Could & 3 \\ \hline
+3.11 & Moderator & I want reporters linked by a device, a file, a near-identical photo or one network address to count as one, the highest tier held while an abuse alert is open, and a what-if that saves nothing, so that coordinated claims cannot raise a tier. & Must & 3 \\ \hline
+3.12 & Buyer & I want \ui{Vérifier} to say when an unverified page has a name close to a verified store's, and as a store owner I want a weekly count of such checks, so that a copied page is recognized. & Should & 3 \\ \hline
+3.13 & Visitor & I want public counts of how claims are answered and closed and of the abuse stopped, with small counts hidden, so that I can judge the platform on facts. & Should & 3 \\ \hline
+3.14 & Moderator & I want a lab that runs known attacks through the real services and shows the defense that stopped each one, so that every protection is shown and tested. & Could & 3 \\ \hline
+4.1 & Administrator & I want the external AI providers behind one interface with an order, daily budgets and a cache, and the platform to work without any key, so that no feature depends on one provider. & Must & 4 \\ \hline
+4.2 & Moderator & I want the text, numbers, handles, dates and amounts of each screenshot read by a local OCR and, with a key, by a vision model, so that I see what every file shows. & Must & 4 \\ \hline
+4.3 & Moderator & I want texts written in Derja, Arabizi and French normalized and translated, so that a claim is understood whatever its language. & Must & 4 \\ \hline
+4.4 & Buyer & I want my claim published as soon as every required automatic check passes, with no weight in the score until a moderator confirms it, so that strong evidence becomes visible quickly. & Must & 4 \\ \hline
+4.5 & Moderator & I want a type proposed for each unclassified claim, with the words that led to it, so that classification is faster and explained. & Should & 4 \\ \hline
+4.6 & Administrator & I want the local models retrained from moderator decisions and activated only when they do not do worse, with a rollback, so that the AI improves without risk. & Should & 4 \\ \hline
+4.7 & Buyer & I want help turning my story into a factual draft and answers about where I stand, in French, Arabic, English or Derja, so that I file clear claims and find my way. & Must & 4 \\ \hline
+4.8 & Administrator & I want hourly alerts on claim spikes, vote rings, new accounts filing together and stuck jobs, so that abuse and failures are seen early. & Could & 4 \\ \hline
+4.9 & Moderator & I want checks for signs inside a picture, for text that steers an AI and for a store's late claim, so that I see what a file may hide. & Should & 4 \\ \hline
+4.10 & Moderator & I want each check to cite the lines it read and each finding judged \ui{Juste} or \ui{Faux}, so that the AI is measured on real cases. & Should & 4 \\ \hline
+4.11 & Administrator & I want the checks measured on labeled claims, so that I know their limits. & Should & 4 \\ \hline
+5.1 & Store owner & I want to publish products of any category with photos, options, stock and hashtags, as drafts or at a chosen date, so that my products appear on the Marché. & Should & 5 \\ \hline
+5.2 & Store owner & I want to set my delivery fees for each governorate and my return rule, so that buyers know the full price and the conditions before ordering. & Should & 5 \\ \hline
+5.3 & Visitor & I want to search products by words, hashtags or a photo, with a neutral sort, so that I find products without paid placement. & Should & 5 \\ \hline
+5.4 & Buyer & I want a basket grouped by store and an ordering page with payment at delivery only, sharing my number and address with that store for that order, so that no money passes through the site. & Should & 5 \\ \hline
+5.5 & Store owner & I want a board to confirm, prepare and ship my orders through my own carrier account, so that every order follows clear steps with timers. & Should & 5 \\ \hline
+5.6 & Store owner & I want to record an order taken outside the Marché, send the buyer a confirmation link and issue a PDF receipt with a QR code, so that my sales elsewhere also leave records. & Should & 5 \\ \hline
+5.7 & Buyer & I want to write to a store about a product or an order only, with a warning when a store asks to be paid first, so that the talk stays useful and safe. & Should & 5 \\ \hline
+5.8a & Buyer & I want to say how a finished order went and to leave a review with a proof of purchase, so that real orders build my record. & Should & 5 \\ \hline
+5.8b & Store owner & I want to say how a finished order went with the buyer, so that real orders also build the record of the buyer's side. & Should & 5 \\ \hline
+5.9 & Buyer & I want to open a ticket about the platform or a community from any page and follow its answer, so that problems outside an order reach the moderators. & Should & 5 \\ \hline
+5.10 & Store owner & I want \ui{Ma boutique} with today's tasks, orders, products, messages, analysis, market prices, delivery, reputation and settings, so that I run my store from one place. & Could & 5 \\ \hline
+5.11 & Buyer & I want to save products, stores, disputes and searches and to be told when a price drops, so that I can come back to them. & Could & 5 \\ \hline
+5.12a & Buyer & I want the ordering page and my orders to follow the same steps and allow the same actions on the website and in the application, so that both clients apply one set of rules. & Could & 5 \\ \hline
+5.12b & Store owner & I want the order screen of my store to follow the same steps and allow the same actions on the website and in the application, so that I handle an order the same way on both. & Could & 5 \\ \hline
+6.1a & Buyer & I want to post questions and experiences, comment and react in communities that anyone can read, so that buyers and stores share what they know. & Should & 6 \\ \hline
+6.1b & Store owner & I want to publish a store post with a price, shown as the store, so that my offers reach the communities. & Should & 6 \\ \hline
+6.2 & Moderator & I want phone numbers and label words refused in posts, comments, names and hashtags, with a hint to file a claim instead, so that communities never accuse people. & Must & 6 \\ \hline
+6.3 & Moderator & I want member reports and AI flags in one queue, decided with a written reason, so that content is handled fairly and the AI never hides anything alone. & Should & 6 \\ \hline
+6.4 & Buyer & I want to keep the proofs of a purchase and to record an unboxing video whose time is checked by the server, so that I hold strong evidence before any problem. & Should & 6 \\ \hline
+6.5 & Buyer & I want an Android application with the features of the website on the same API, so that I can use \TL{} on my phone. & Must & 6 \\ \hline
+6.6 & Visitor & I want the website and the application in French, Arabic (right to left) and English, so that I can use them in my language. & Must & 6 \\ \hline
+6.7 & Buyer & I want a short guide, adapted to my role, that lights the parts of the real pages, so that I understand the platform quickly. & Could & 6 \\ \hline
+6.8 & Buyer & I want push notifications, the sharing of a screenshot to the application and the blocking of screenshots on screens with private data, so that the application fits the phone. & Could & 6 \\ \hline
+6.9 & Buyer & I want my orders, my checked stores and my disputes to stay readable in the application without network, dated and with the actions off, so that I can check the total and the store at the door when the signal is weak. & Could & 6 \\ \hline
+6.10 & Visitor & I want every screen of both clients to say what failed and to offer \ui{Réessayer} when the API is down, slow or limits me, so that I never read an empty list or wait for a loading that never ends. & Should & 6 \\ \hline
+\end{longtable}
+\endgroup
+
+Counted by row, the 74 rows give 32 \textit{Must}, 32 \textit{Should} and 10 \textit{Could}. The two extra
+\textit{Should} rows are the second rows of stories 5.8 and 6.1, and the extra \textit{Could} row is the second row of
+story 5.12. Counted once each, the totals are those of Table~\ref{tab:c2-sprint-counts}.
+
+\unnumberedsection{Conclusion}
+
+The sprint backlogs and the product backlog of Chapter~\ref{chap:c2} agree on the identifier and the priority of every
+story that both show. Chapter~\ref{chap:c2} leaves out 17 stories to stay short, so this appendix is the only place
+where all 71 stories appear in one table.
+
+\chapter{Settings}
+\label{app:settings}
+
+\unnumberedsection{Introduction}
+
+A setting is a row of the \texttt{settings} table that an administrator changes without a restart. The services read
+the row, and the default given here is the value used when the row is absent. Table~\ref{tab:a-settings} lists every
+setting that the report states as configurable. For each one it gives the key as the backend writes it, the default,
+the meaning and the chapters that mention it, written as numbers: ``3'' stands for Chapter~\ref{chap:c3}.
+
+Some values that the report gives are not settings. The 12-hour staff session is the configuration value
+\texttt{staff\_refresh\_token\_ttl\_hours}, and the credibility lost by a dismissed claim is fixed in the code.
+
+\begingroup
+\small
+\begin{longtable}{|L{4.4cm}|L{2.4cm}|J{6.4cm}|L{0.9cm}|}
+\caption{Settings of TrustLinkTN}\label{tab:a-settings}\\
+\hline
+\headrow \hcell{Key} & \hcell{Default} & \hcell{Meaning} & \hcell{Ch.} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Key} & \hcell{Default} & \hcell{Meaning} & \hcell{Ch.} \\ \hline
+\endhead
+\grouprow{4}{Claims, disputes and appeals}
+\texttt{claim\_\allowbreak min\_\allowbreak photos} & 1 & minimum number of photos or screenshots in a claim & 1 \\ \hline
+\texttt{claims\_\allowbreak per\_\allowbreak user\_\allowbreak per\_\allowbreak day} & 5 & claims a user may file per day & 3 \\ \hline
+\texttt{default\_\allowbreak response\_\allowbreak window\_\allowbreak days} & 10 & response window of a claim without a type, in days & 3 \\ \hline
+\texttt{thread\_\allowbreak max\_\allowbreak rounds\_\allowbreak per\_\allowbreak side} & 3 & reply turns per side in a dispute thread, after the opening & 1, 2, 3 \\ \hline
+\texttt{thread\_\allowbreak turn\_\allowbreak window\_\allowbreak days} & 10 & length of every later turn, in days & 3 \\ \hline
+\texttt{appeal\_\allowbreak window\_\allowbreak days} & 7 & days allowed to appeal an outcome & 2, 3 \\ \hline
+\texttt{moderation\_\allowbreak assignment\_\allowbreak minutes} & 30 & minutes a case stays assigned when a moderator opens it & 3 \\ \hline
+\texttt{credibility\_\allowbreak start} & 0.5 & credibility of a new reporter & 3 \\ \hline
+\texttt{credibility\_\allowbreak gain\_\allowbreak upheld} & 0.05 & credibility added when a claim held up & 3 \\ \hline
+\texttt{strikes\_\allowbreak to\_\allowbreak suspend\_\allowbreak filing} & 3 & strikes after which filing is suspended & 3 \\ \hline
+\texttt{strike\_\allowbreak suspension\_\allowbreak days} & 90 & length of that suspension, in days & 3 \\ \hline
+\grouprow{4}{Accounts, sign-in and lookups}
+\texttt{login\_\allowbreak max\_\allowbreak failures} & 5 & failed sign-ins before the identifier is locked & 3 \\ \hline
+\texttt{login\_\allowbreak failure\_\allowbreak window\_\allowbreak seconds} & 900 & window that counts those failures, in seconds & 3 \\ \hline
+\texttt{login\_\allowbreak lock\_\allowbreak seconds} & 300 & length of the lock, in seconds & 3 \\ \hline
+\texttt{signup\_\allowbreak token\_\allowbreak ttl\_\allowbreak seconds} & 900 & validity of the sign-up token, in seconds & 3 \\ \hline
+\texttt{phone\_\allowbreak holder\_\allowbreak grace\_\allowbreak days} & 2 & days before the proof of a number during which a claim may still count for its new holder & 3 \\ \hline
+\texttt{phone\_\allowbreak lookups\_\allowbreak per\_\allowbreak user\_\allowbreak per\_\allowbreak day} & 30 & number checks per account per day & 2, 3 \\ \hline
+\texttt{store\_\allowbreak lookups\_\allowbreak per\_\allowbreak ip\_\allowbreak per\_\allowbreak hour} & 60 & store checks per network address per hour & 4 \\ \hline
+\grouprow{4}{Stores and verification}
+\texttt{ownership\_\allowbreak valid\_\allowbreak days} & 90 & length of a social-page ownership period, in days & 2, 3 \\ \hline
+\texttt{ownership\_\allowbreak challenge\_\allowbreak ttl\_\allowbreak hours} & 48 & validity of a verification code, in hours & 3 \\ \hline
+\texttt{native\_\allowbreak store\_\allowbreak name\_\allowbreak similarity\_\allowbreak max} & 0.85 & a store created here may not look more similar than this to the name of a verified store & 3 \\ \hline
+\texttt{native\_\allowbreak store\_\allowbreak open\_\allowbreak orders\_\allowbreak max} & 5 & open orders allowed for a store created on TrustLinkTN & 3, 5 \\ \hline
+\texttt{native\_\allowbreak store\_\allowbreak finished\_\allowbreak orders\_\allowbreak to\_\allowbreak unlock} & 3 & finished orders that lift that limit & 3, 5 \\ \hline
+\texttt{buyer\_\allowbreak report\_\allowbreak min\_\allowbreak ownership\_\allowbreak days} & 7 & days a store must be verified to report a buyer without an order & 1, 2, 3 \\ \hline
+\texttt{buyer\_\allowbreak check\_\allowbreak min\_\allowbreak ownership\_\allowbreak days} & 7 & days a store must be verified to check a buyer & 1, 2, 3, 4 \\ \hline
+\texttt{buyer\_\allowbreak check\_\allowbreak flag\_\allowbreak days} & 30 & window of the nightly scan of buyer checks, in days & 4 \\ \hline
+\texttt{buyer\_\allowbreak check\_\allowbreak flag\_\allowbreak min\_\allowbreak checks} & 20 & checks in that window before a store is flagged & 4 \\ \hline
+\texttt{buyer\_\allowbreak check\_\allowbreak flag\_\allowbreak ratio} & 5 & a store is flagged when its checks exceed this multiple of its orders & 4 \\ \hline
+\texttt{carrier\_\allowbreak stats\_\allowbreak min\_\allowbreak orders} & 5 & buyer-confirmed orders needed before the rates of a delivery company show & 4 \\ \hline
+\texttt{carrier\_\allowbreak stats\_\allowbreak min\_\allowbreak stores} & 2 & different stores needed for the same & 4 \\ \hline
+\grouprow{4}{Evidence, AI and trust levels}
+\texttt{evidence\_\allowbreak upload\_\allowbreak url\_\allowbreak ttl\_\allowbreak seconds} & 900 & validity of an upload URL, in seconds & 3 \\ \hline
+\texttt{pdf\_\allowbreak render\_\allowbreak max\_\allowbreak pages} & 5 & PDF pages rendered to images & 3 \\ \hline
+\texttt{pdf\_\allowbreak render\_\allowbreak max\_\allowbreak side} & 1600 & longest side of a rendered page, in pixels & 3 \\ \hline
+\texttt{image\_\allowbreak similarity\_\allowbreak public} & 0.97 & cosine similarity needed for a public photo fact & 4 \\ \hline
+\texttt{ai\_\allowbreak fast\_\allowbreak track\_\allowbreak enabled} & on & switch of the fast-track to \ui{Revue finale} & 4 \\ \hline
+\texttt{ai\_\allowbreak fast\_\allowbreak track\_\allowbreak threshold} & 0.9 & minimum confidence for the fast-track & 2, 4 \\ \hline
+\texttt{ai\_\allowbreak fast\_\allowbreak track\_\allowbreak blocking\_\allowbreak checks} & \texttt{amount\_\allowbreak in\_\allowbreak evidence}, \texttt{no\_\allowbreak edit\_\allowbreak signs} & a listed check that failed stops the fast-track & 4 \\ \hline
+\texttt{ai\_\allowbreak provider\_\allowbreak order} & gemini, groq, openrouter & order in which the AI providers are tried & 4 \\ \hline
+\texttt{ai\_\allowbreak provider\_\allowbreak limits} & per provider & calls per minute and per day of each provider (Gemini: 8 and 200) & 4 \\ \hline
+\texttt{corroborated\_\allowbreak score\_\allowbreak enter} & 40.0 & internal score from which the tier \ui{Corroborés} is proposed & 4 \\ \hline
+\texttt{corroborated\_\allowbreak score\_\allowbreak stay} & 30.0 & internal score under which that tier is withdrawn & 4 \\ \hline
+\grouprow{4}{Staff access and operations}
+\texttt{staff\_\allowbreak original\_\allowbreak reasons} & six reasons: \texttt{appeal}, \texttt{ticket}, \texttt{identity\_\allowbreak check}, \texttt{leak\_\allowbreak trace}, \texttt{legal\_\allowbreak request}, \texttt{quality\_\allowbreak review} & reasons a staff member may give to open the originals of another case & 3 \\ \hline
+\texttt{staff\_\allowbreak original\_\allowbreak grant\_\allowbreak minutes} & 60 & how long a given reason opens that case, in minutes & 3 \\ \hline
+\texttt{ai\_\allowbreak watch\_\allowbreak staff\_\allowbreak window\_\allowbreak hours} & 24 & window of the nightly staff-access review, in hours & 3 \\ \hline
+\texttt{ai\_\allowbreak watch\_\allowbreak staff\_\allowbreak originals\_\allowbreak min} & 20 & originals opened in that window before an alert & 3 \\ \hline
+\texttt{ai\_\allowbreak watch\_\allowbreak staff\_\allowbreak originals\_\allowbreak per\_\allowbreak case} & 5 & originals per handled case before an alert & 3 \\ \hline
+\texttt{ai\_\allowbreak watch\_\allowbreak staff\_\allowbreak outside\_\allowbreak min} & 10 & originals opened outside one's own cases before an alert & 3 \\ \hline
+\texttt{ops\_\allowbreak worker\_\allowbreak silent\_\allowbreak after\_\allowbreak seconds} & 30 & silence after which the health panel reports the worker, in seconds & 2 \\ \hline
+\grouprow{4}{Marché, orders and messages}
+\texttt{order\_\allowbreak confirm\_\allowbreak hours} & 24 & hours the store has to confirm an order before the worker cancels it & 5 \\ \hline
+\texttt{order\_\allowbreak auto\_\allowbreak received\_\allowbreak days} & 3 & days after which a delivered order without an answer counts as received & 5 \\ \hline
+\texttt{pickup\_\allowbreak hold\_\allowbreak days} & 3 & days to collect a pickup order & 5 \\ \hline
+\texttt{order\_\allowbreak outcome\_\allowbreak days} & 7 & days after which an unanswered side of ``how it went'' becomes ``went well'' & 5 \\ \hline
+\texttt{order\_\allowbreak contact\_\allowbreak access\_\allowbreak days} & 14 & days after delivery during which the store may still ask for the phone or the address of the buyer & 5 \\ \hline
+\texttt{pay\_\allowbreak first\_\allowbreak phrases} & 34 phrases & phrases that flag a store message asking to be paid first & 5 \\ \hline
+\grouprow{4}{Communities and proofs}
+\texttt{community\_\allowbreak reports\_\allowbreak to\_\allowbreak hide} & 3 & member reports that hide a post & 2 \\ \hline
+\texttt{community\_\allowbreak report\_\allowbreak min\_\allowbreak account\_\allowbreak days} & 3 & minimum age of an account for its report to count, in days & 2 \\ \hline
+\texttt{community\_\allowbreak hot\_\allowbreak half\_\allowbreak life\_\allowbreak hours} & 12 & half-life of the hot ranking of posts, in hours & 5 \\ \hline
+\texttt{label\_\allowbreak words} & 31 words & words refused in posts, comments, names and hashtags & 5 \\ \hline
+\texttt{proof\_\allowbreak files\_\allowbreak per\_\allowbreak purchase} & 12 & maximum files in one proof purchase & 5 \\ \hline
+\texttt{proof\_\allowbreak video\_\allowbreak max\_\allowbreak seconds} & 120 & longest recording, in seconds & 5 \\ \hline
+\texttt{proof\_\allowbreak recording\_\allowbreak grace\_\allowbreak seconds} & 20 & slack after that length during which a file still counts as a live recording, in seconds & 5 \\ \hline
+\texttt{proof\_\allowbreak session\_\allowbreak ttl\_\allowbreak seconds} & 900 & validity of a recording session, in seconds & 5 \\ \hline
+\end{longtable}
+\endgroup
+
+\chapter{Usability Test Protocol}
+\label{app:sus}
+
+\unnumberedsection{Introduction}
+
+This appendix states the usability test of TrustLinkTN as it is written in the project documentation. The test was
+written and was not run: no participant has taken it, so the report gives no usability result, no completion rate and
+no System Usability Scale (SUS) score. The tests made so far are the automated tests of the backend, the website and the application.
+The result sheet of the protocol stays empty until real sessions take place.
+
+\section{Goal and Participants}
+
+The test asks first-time users, in their own language, whether the core flows make sense to them. It has four
+questions:
+
+\begin{facts}
+  \item Can a first-time buyer check a store before paying and say what the page tells them, in facts and not as a
+  verdict?
+  \item Is filing a claim with a masked screenshot understandable, and does the person see what will be public?
+  \item Can a store answer a claim with proof without help?
+  \item Are sign-up and an order on the Marché, paid at delivery, quick enough?
+\end{facts}
+
+The protocol plans 5 to 8 participants from the author's circle: students, a relative who buys on Facebook or
+Instagram, and one small online seller. Each person uses the platform in French or Arabic, half of them on the mobile
+application and half on the website. A participant is called P1 to P8 in every note, and no real phone number, name or
+account is asked.
+
+\section{Setting and Consent}
+
+The test runs in the demonstration world only: the stores, people and numbers are invented, and the facilitator gives
+the demonstration number and reads the code from the demonstration tools. One facilitator reads the tasks and keeps
+time. The participant thinks aloud, and the facilitator does not help: after 2 minutes stuck on one step, a single
+hint is allowed and the task counts as done with help. The screen is recorded, without face and voice, only if the
+person ticks the box of the consent. The consent text, in English, reads as follows.
+
+\begin{quote}
+\small
+Thank you for taking part. We are testing an application, not you: if something is hard, the application must
+improve. The session takes about 30 minutes. You will do five short tasks in a demonstration world: the stores, people
+and numbers are invented; you will not use your number, your accounts or your money. We note each task's time, whether
+it succeeded, the errors, your answers to a 10-question questionnaire and your remarks, without your name: you are
+``P'' followed by a number. Nothing you say is published with your name. You may stop at any time without a reason and
+ask for your answers to be deleted. The notes are deleted after the defense of the project.
+\end{quote}
+
+The protocol keeps the same text in French and in Arabic.
+
+\section{The Five Tasks}
+
+Table~\ref{tab:a-sus-tasks} lists the five tasks. The facilitator reads each scenario as written, starts the timer when
+the reading ends, and stops it when the success rule is met or the time limit is reached. For every task the
+facilitator records the success (\textit{yes} when the rule is met alone, \textit{help} after the one hint,
+\textit{no} when it is not met in time), the time on task in seconds, the errors (each wrong turn that needs a way back
+and each error message of a form) and one remark.
+
+\begin{table}[H]
+  \centering
+  \caption{Tasks of the usability test}
+  \label{tab:a-sus-tasks}
+  \small
+  \begin{tabular}{|L{0.9cm}|L{2.2cm}|J{5.8cm}|J{3.7cm}|L{1.2cm}|}
+    \hline
+    \headrow \hcell{Task} & \hcell{Name} & \hcell{Scenario} & \hcell{Success rule} & \hcell{Limit} \\ \hline
+    T1 & Sign up & Create your account with this number (a free demonstration number given by the facilitator).
+    & The account exists and the person reaches the home page. & 4 min \\ \hline
+    T2 & Check a store link & A friend sent you this shop on TikTok. Before paying, check it and tell me in your words
+    what you found. & The person opens the answer and says at least two facts it shows, without calling the store a
+    name. & 2 min \\ \hline
+    T3 & File a claim with one masked screenshot & You paid 89 DT to this store and received nothing. File a complaint
+    with the screenshot of your conversation; before sending, check what other people will see. & The claim is sent
+    with the screenshot, and the person looked at the public preview and can say that names and numbers are hidden.
+    & 6 min \\ \hline
+    T4 & Order on the Marché & Buy one product from the store Dar Rayhana, delivered to Sfax, paid at delivery.
+    & An order for a Dar Rayhana product, paid at delivery and delivered to Sfax, exists in \ui{Mes commandes}.
+    & 4 min \\ \hline
+    T5 & Answer a claim as a store & You run Chic Store. A buyer complains about an order. Answer them with a proof that
+    you shipped it. & The store answer is posted in the dispute thread with at least one proof file. & 5 min \\ \hline
+  \end{tabular}
+\end{table}
+
+Before T5, the facilitator files a claim as a demonstration buyer and approves it as a moderator, so that it waits for
+the answer of the store. For T2 the scenario watches whether the person reads the tier as a fact about the evidence or
+as a verdict.
+
+\section{The System Usability Scale}
+
+After the tasks, each person answers the ten statements of the SUS (Brooke, 1996) from 1 (strongly disagree) to 5
+(strongly agree), in their own language. Table~\ref{tab:a-sus-items} gives the English version. The protocol adds two
+open questions: ``What was the hardest moment?'' and ``What would make you trust a store's page?''.
+
+\begin{table}[H]
+  \centering
+  \caption{Statements of the System Usability Scale}
+  \label{tab:a-sus-items}
+  \small
+  \begin{tabular}{|L{0.8cm}|J{14.2cm}|}
+    \hline
+    \headrow \hcell{No.} & \hcell{Statement} \\ \hline
+    1 & I think that I would like to use this system frequently. \\ \hline
+    2 & I found the system unnecessarily complex. \\ \hline
+    3 & I thought the system was easy to use. \\ \hline
+    4 & I think that I would need the support of a technical person to be able to use this system. \\ \hline
+    5 & I found the various functions in this system were well integrated. \\ \hline
+    6 & I thought there was too much inconsistency in this system. \\ \hline
+    7 & I would imagine that most people would learn to use this system very quickly. \\ \hline
+    8 & I found the system very cumbersome to use. \\ \hline
+    9 & I felt very confident using the system. \\ \hline
+    10 & I needed to learn a lot of things before I could get going with this system. \\ \hline
+  \end{tabular}
+\end{table}
+
+The score of a person is computed in the usual way: for the odd statements take the answer minus 1, for the even
+statements take 5 minus the answer, add the ten numbers and multiply by 2.5. The result goes from 0 to 100. The
+protocol cites 68 as the average of published studies.
+
+\section{Planned Analysis}
+
+Per task, the analysis gives the success rate with and without help, the median and the range of the times, the
+errors and the screens where they happened. For the SUS it gives each score, the mean and the range, split by device
+and language when a group has at least two people. Each problem is listed with the number of people who met it and a
+severity from 1 (remark) to 3 (blocks the task). Only the three worst problems are fixed, and only the tasks they touch
+are tested again with two or three people. Everything else goes to future work.
+
+\unnumberedsection{Conclusion}
+
+The protocol is complete and ready to run on the demonstration world. Until sessions take place, the report quotes
+no usability figure. \placeholder{Date of the sessions, number of participants and SUS scores, to fill only if the
+test is run before the defense}.
+
+\chapter{Detailed Benchmark Results}
+\label{app:benchmark}
+
+\unnumberedsection{Introduction}
+
+Chapter~\ref{chap:c4} presents the evidence benchmark and Table~\ref{tab:c4-bench} gives
+its outcome per kind of case. This appendix gives the tables that the chapter does not show: the result of each check,
+the answers per language, and the fast-track rule run again under other settings. The run is the one of 20 October
+2026: 72 synthetic claims, the OCR engine \texttt{rapid}, the checks in version \texttt{checks@v3} and the picture signs in
+version \texttt{forensics@v1}, with the external AI off, in 91 seconds. The screenshots are generated by the demonstration
+seed, so the tables show how the rules behave on clean input, not an accuracy on real phone captures.
+
+\section{Result of Each Check}
+
+A problem is what the case was built with: a wrong amount, another store, an edit or a reused file. A check
+\textit{caught} the problem when it failed on a case with that problem and \textit{missed} it when it passed. It gave a
+\textit{false alarm} when it failed on a case without that problem and a \textit{clean pass} when it passed.
+Table~\ref{tab:a-bench-checks} gives the counts over the 72 cases.
+
+\begin{table}[H]
+  \centering
+  \caption{Confusion matrix of each check}
+  \label{tab:a-bench-checks}
+  \small
+  \begin{tabular}{|L{3.9cm}|L{1.2cm}|L{1.2cm}|L{1.2cm}|L{1.2cm}|L{1.1cm}|L{1.5cm}|L{1.2cm}|}
+    \hline
+    \headrow \hcell{Check} & \hcell{Caught} & \hcell{Missed} & \hcell{False alarm} & \hcell{Clean pass} &
+    \hcell{Not run} & \hcell{Precision} & \hcell{Recall} \\ \hline
+    \texttt{target\_\allowbreak in\_\allowbreak evidence} & 9 & 0 & 0 & 63 & 0 & 100\% & 100\% \\ \hline
+    \texttt{required\_\allowbreak evidence} & 0 & 0 & 0 & 72 & 0 & -- & -- \\ \hline
+    \texttt{evidence\_\allowbreak not\_\allowbreak reused} & 18 & 0 & 0 & 54 & 0 & 100\% & 100\% \\ \hline
+    \texttt{reporter\_\allowbreak in\_\allowbreak good\_\allowbreak standing} & 0 & 0 & 0 & 72 & 0 & -- & -- \\ \hline
+    \texttt{facts\_\allowbreak only\_\allowbreak wording} & 0 & 0 & 0 & 72 & 0 & -- & -- \\ \hline
+    \texttt{dates\_\allowbreak consistent} & 0 & 0 & 0 & 72 & 0 & -- & -- \\ \hline
+    \texttt{amount\_\allowbreak in\_\allowbreak evidence} & 9 & 0 & 0 & 63 & 0 & 100\% & 100\% \\ \hline
+    \texttt{no\_\allowbreak edit\_\allowbreak signs} & 9 & 18 & 0 & 45 & 0 & 100\% & 33\% \\ \hline
+    \texttt{type\_\allowbreak confident} & 0 & 0 & 0 & 72 & 0 & -- & -- \\ \hline
+    \texttt{screenshot\_\allowbreak signs} & 0 & 27 & 0 & 45 & 0 & -- & 0\% \\ \hline
+    \texttt{no\_\allowbreak instruction\_\allowbreak text} & 0 & 0 & 0 & 72 & 0 & -- & -- \\ \hline
+    \texttt{filed\_\allowbreak after\_\allowbreak being\_\allowbreak reported} & 0 & 0 & 0 & 0 & 72 & -- & -- \\ \hline
+  \end{tabular}
+\end{table}
+
+A dash means that the ratio is undefined: the case set holds no problem for that check, or no false alarm and no
+catch. The check \texttt{filed\_\allowbreak after\_\allowbreak being\_\allowbreak reported} could not run on any of the 72
+cases, so it gave no opinion. Every check passed on all
+the cases that held no problem for it (the column ``clean cases passed'' of the run is 100\% for each check that ran).
+
+\section{Answers per Language}
+
+Table~\ref{tab:a-bench-lang} counts, for each check, the cases where it gave the expected answer, in each language of
+the chat. The three languages are Derja in Arabizi, French and Arabic script, with 24 cases each.
+
+\begin{table}[H]
+  \centering
+  \caption{Right answers of each check per language}
+  \label{tab:a-bench-lang}
+  \small
+  \begin{tabular}{|L{5.4cm}|L{2.8cm}|L{2.8cm}|L{2.8cm}|}
+    \hline
+    \headrow \hcell{Check} & \hcell{Derja (Arabizi)} & \hcell{French} & \hcell{Arabic script} \\ \hline
+    \texttt{target\_\allowbreak in\_\allowbreak evidence} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{required\_\allowbreak evidence} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{evidence\_\allowbreak not\_\allowbreak reused} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{reporter\_\allowbreak in\_\allowbreak good\_\allowbreak standing} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{facts\_\allowbreak only\_\allowbreak wording} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{dates\_\allowbreak consistent} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{amount\_\allowbreak in\_\allowbreak evidence} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{no\_\allowbreak edit\_\allowbreak signs} & 18/24 & 18/24 & 18/24 \\ \hline
+    \texttt{type\_\allowbreak confident} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{screenshot\_\allowbreak signs} & 15/24 & 15/24 & 15/24 \\ \hline
+    \texttt{no\_\allowbreak instruction\_\allowbreak text} & 24/24 & 24/24 & 24/24 \\ \hline
+    \texttt{filed\_\allowbreak after\_\allowbreak being\_\allowbreak reported} & -- & -- & -- \\ \hline
+  \end{tabular}
+\end{table}
+
+The two checks that miss cases miss the same number in the three languages: the edits that leave no metadata are
+equally invisible whatever the language of the chat.
+
+\section{The Fast-Track Rule under Other Settings}
+
+The benchmark runs the fast-track rule again on the same cases under other settings, and saves nothing.
+Table~\ref{tab:a-bench-rule} counts the cases that reach \ui{Revue finale}. The first row is the rule as it stands:
+a failed amount check or edit check stops the fast-track. The second row is the rule before the benchmark, without
+blocking checks. The third row raises the threshold to 0.95 and keeps no blocking check.
+
+\begin{table}[H]
+  \centering
+  \caption{Cases fast-tracked under other settings}
+  \label{tab:a-bench-rule}
+  \small
+  \begin{tabular}{|L{7.0cm}|L{3.4cm}|L{3.4cm}|}
+    \hline
+    \headrow \hcell{Settings} & \hcell{Genuine fast-tracked} & \hcell{Forged fast-tracked} \\ \hline
+    Today's settings & 9 & 18 \\ \hline
+    No blocking checks & 9 & 36 \\ \hline
+    Threshold 0.95, no blocking checks & 9 & 18 \\ \hline
+  \end{tabular}
+\end{table}
+
+The set holds 9 genuine and 63 forged cases. The blocking checks halve the forged cases that reach the fast-track, and
+a higher threshold alone gives the same count as the blocking checks.
+
+\section{The Sign of a Line Compressed Differently}
+
+The sign \texttt{screenshot\_\allowbreak signs} flags a line whose error level exceeds a factor times the median of
+its file (and a minimum level). Table~\ref{tab:a-bench-ela} runs the rule again on the same error levels with other
+factors, for the three kinds of edit and for the 45 cases without an edit.
+
+\begin{table}[H]
+  \centering
+  \caption{Edits caught by the picture sign under other factors}
+  \label{tab:a-bench-ela}
+  \small
+  \begin{tabular}{|L{2.6cm}|L{2.6cm}|L{2.6cm}|L{3.0cm}|L{2.2cm}|}
+    \hline
+    \headrow \hcell{Factor} & \hcell{Editor in the EXIF} & \hcell{No metadata} & \hcell{After a forward} &
+    \hcell{False alarms} \\ \hline
+    2.5 (default) & 0/9 & 0/9 & 0/9 & 0/45 \\ \hline
+    2.0 & 0/9 & 0/9 & 6/9 & 0/45 \\ \hline
+    1.8 & 0/9 & 0/9 & 9/9 & 0/45 \\ \hline
+    1.5 & 0/9 & 0/9 & 9/9 & 0/45 \\ \hline
+  \end{tabular}
+\end{table}
+
+No factor catches an edit that was saved again at its own quality. The default stays at 2.5, because a factor tuned on
+the set that measures it would prove nothing and because generated screenshots are cleaner than real ones. The setting
+waits for anonymized real screenshots, which the project does not hold yet.
+
+\unnumberedsection{Conclusion}
+
+These tables show the checks behaving as designed on clean input: no false alarm, the same answers in three languages,
+and two weak points, the edits without metadata and the picture sign at its default factor. They do not measure
+accuracy in the field.
+
+\chapter{Physical Database Schemas}
+\label{app:physical}
+
+\unnumberedsection{Introduction}
+
+Chapter~\ref{chap:c2} shows the conceptual model of TrustLinkTN, with business classes and their associations. This
+appendix shows the physical schema of the same core: the tables as the database holds them, with their foreign keys.
+
+Each figure keeps the columns that carry a rule and leaves out the technical ones and the lookup tables. A
+multiplicity stands next to the table it counts, and follows the database: a foreign key that allows no null gives
+exactly one, a nullable one gives zero or one, and a column with a unique index limits the other side to one. For
+example, \texttt{evidence.entry\_id} may be empty, because a proof of the locker or of a ticket belongs to no claim
+entry, so a claim entry has zero or more files and a file has zero or one entry. The database cannot force the
+opening entry of a claim, so a claim has zero or more entries in the figures; the claim service always creates the
+first one.
+
+\section{Accounts, Identifiers, Store Pages and Ownership}
+
+Figure~\ref{fig:a-phys-identity} shows the tables of the identity graph and of store pages. The account keeps its
+number as a link to an identifier, which holds a keyed digest and an encrypted value. A store page is a row of
+\texttt{profiles} with an optional row of \texttt{store\_details}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{app-physical-identity}
+  \caption{Physical schema: accounts, identifiers, store pages and ownership}
+  \label{fig:a-phys-identity}
+\end{figure}
+
+An identifier is in one cluster at a time. The table \texttt{identifier\_links} keeps the history of the links, and a
+partial unique index allows one link without \texttt{removed\_at} per identifier. The same holds for
+\texttt{ownership\_periods}: one period without \texttt{ended\_at} per profile.
+
+\section{Claims, Evidence and Trust Scores}
+
+Figure~\ref{fig:a-phys-trust} shows the claim tables. A claim points to its target identifier and to the cluster of
+that identifier at filing time. The table \texttt{trust\_scores} has the cluster and the side as its key, so a cluster
+has at most three scores.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{app-physical-trust}
+  \caption{Physical schema: claims, evidence and trust scores}
+  \label{fig:a-phys-trust}
+\end{figure}
+
+\section{Catalog and Orders}
+
+Figure~\ref{fig:a-phys-commerce} shows the products and the orders. An order keeps the number of the buyer as an
+identifier, and the buyer account only when the buyer has one: an order recorded by a store from a phone number has
+none until the buyer confirms it.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{app-physical-commerce}
+  \caption{Physical schema: catalog and orders}
+  \label{fig:a-phys-commerce}
+\end{figure}
+
+\section{Conversations and Tickets}
+
+Figure~\ref{fig:a-phys-talk} shows the tables of the messages. A conversation is about a product or about an order, and
+a unique index allows one conversation per order. A ticket stores its target as a type and an identifier, so it has no
+foreign key to the target.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{app-physical-talk}
+  \caption{Physical schema: conversations and tickets}
+  \label{fig:a-phys-talk}
+\end{figure}
+
+\section{Communities and Posts}
+
+Figure~\ref{fig:a-phys-community} shows the tables of the communities. A post has an author, may be published as a
+store, and may share a claim or a product.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{app-physical-community}
+  \caption{Physical schema: communities and posts}
+  \label{fig:a-phys-community}
+\end{figure}
+
+\unnumberedsection{Conclusion}
+
+The five figures cover the tables of the core model. The other tables of the database are lookup tables and the tables
+of the other modules, which Chapters~\ref{chap:c3} to~\ref{chap:c5} describe with their sprints.

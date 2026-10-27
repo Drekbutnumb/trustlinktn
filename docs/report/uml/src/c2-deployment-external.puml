@@ -1,0 +1,25 @@
+@startuml
+!include ../style.iuml
+left to right direction
+skinparam nodesep 40
+skinparam ranksep 120
+skinparam linetype polyline
+
+node "Uvicorn, Python 3.12" <<executionEnvironment>> as ENVA {
+  artifact "FastAPI application" as API
+}
+node "arq, Python 3.12" <<executionEnvironment>> as ENVK {
+  artifact "Worker" as WRK
+  artifact "Chromium\n(Playwright)" as CHR
+}
+
+node "AI providers\n(Gemini, Groq, OpenRouter)" <<external>> as AI
+node "Messaging gateway\n(SMS, WhatsApp, e-mail)" <<external>> as GW
+node "Social platforms\n(public store pages)" <<external>> as SP
+
+API --> GW : <<HTTPS>>
+API --> AI : <<HTTPS>>
+WRK --> GW : <<HTTPS>>
+WRK --> AI : <<HTTPS>>
+CHR --> SP : <<HTTPS>>
+@enduml

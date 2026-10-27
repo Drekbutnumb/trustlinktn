@@ -1,39 +1,53 @@
 @startuml
 !include ../style.iuml
-mainframe sd Staff sign-in with a password and an SMS code
+mainframe sd Staff sign-in, step 1: the password
 autonumber
+skinparam maxMessageSize 100
+skinparam responseMessageBelowArrow true
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 
 actor "Moderator" as M
-boundary "Sign-in page" as P
-control "Auth API\n(LoginService)" as A
-database "Redis" as R
-database "PostgreSQL" as DB
-participant "SMS gateway" as SMS
+boundary "Website" as W
+boundary "API" as A
+control "LoginService" as LS
+entity "Redis" as R
+entity "PostgreSQL" as DB
+participant "SmsGateway" as SMS <<external>>
 
-M -> P : number or e-mail, password
-activate P
-P -> A : POST /auth/login
+M -> W : number or e-mail, password
+activate W
+W -> A : POST /auth/login
 activate A
-A -> DB : account, argon2id check,\nstaff role
-A -> DB : INSERT otp_challenge\n(staff_login, 5 min)
-A -> SMS : send the 6-digit code
-A -> R : SET staff token (5 min)
-A --> P : 401 staff_code_required\n(staff token)
-deactivate A
-P --> M : "Un code en plus"
-
-M -> P : types the code
-P -> A : POST /auth/staff/verify
-activate A
-A -> R : GET staff token
-A -> DB : newest challenge (row lock)
-alt wrong code
-  A --> P : 401 otp_invalid (attempts left)
-else code accepted
-  A -> DB : session (12 h, never extended),\naudit auth.staff_sign_in
-  A --> P : 200 (tokens)
+A -> LS : login(identifier, password)
+activate LS
+LS -> R : count requests (IP), read lock of the identifier
+R --> LS : count, lock
+alt identifier locked
+  LS --> A : rate_limited
+  A --> W : 429 rate_limited (waiting time)
+else not locked
+  LS -> DB : find the account
+  DB --> LS : account
+  LS -> LS : check the argon2id hash
+  alt password wrong or account unknown
+    LS -> R : count a failure (lock after 5 in 15 min)
+    LS --> A : invalid_credentials
+    A --> W : 401 invalid_credentials
+  else password right
+    LS -> DB : INSERT otp_challenge (staff_login, 5 min)
+    DB --> LS : committed
+    LS -> SMS : send the 6-digit code
+    SMS -> M : SMS with the code
+    LS -> R : SET staff token (5 min)
+    LS --> A : staff_code_required
+    A --> W : 401 staff_code_required (staff token)
+  end
 end
+deactivate LS
 deactivate A
-P --> M : moderation pages
-deactivate P
+W --> M : "Un code en plus"
+
 @enduml

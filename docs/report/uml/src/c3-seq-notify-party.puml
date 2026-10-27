@@ -1,0 +1,52 @@
+@startuml
+!include ../style.iuml
+autonumber
+skinparam maxMessageSize 70
+skinparam responseMessageBelowArrow true
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+mainframe sd Notify the reported party
+
+entity "PostgreSQL" as DB
+box "Worker process (arq)"
+  participant "Dispatcher" as DP
+  participant "Worker" as WK
+end box
+entity "Redis" as RD
+control "Notifier" as N
+participant "WhatsAppGateway" as WA <<external>>
+participant "SmsGateway" as SMS <<external>>
+
+loop every 3 s
+  DP -> DB : select pending outbox rows
+  DB --> DP : rows
+  DP ->> RD : enqueue_job(outbox:row:run)
+  DP -> DB : dispatched_at = now
+  DB --> DP : committed
+end
+RD ->> WK : job claim.approved
+activate WK
+WK -> DB : read the claim, who answers it,\ntheir channels and quiet hours
+DB --> WK : claim, recipients
+alt WhatsApp is not among their channels
+  WK -> DB : audit: skipped
+else quiet hours
+  WK -> DB : outbox row to run after the quiet hours
+else WhatsApp allowed now
+  WK -> N : claimPublished(phone, what)
+  activate N
+  N -> WA : send the approved template\n(neutral, no claimant name)
+  WA --> N : accepted or refused
+  alt WhatsApp refused
+    N -> SMS : send the same sentence by SMS
+    SMS --> N : sent
+  end
+  N --> WK : channel used
+  deactivate N
+  WK -> DB : audit notify.claim_published.channel
+  DB --> WK : committed
+end
+deactivate WK
+@enduml

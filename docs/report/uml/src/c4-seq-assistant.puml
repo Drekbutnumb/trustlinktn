@@ -1,41 +1,53 @@
 @startuml
 !include ../style.iuml
+skinparam maxMessageSize 100
 mainframe sd Ask the Assistant
 autonumber
 
-actor "User" as U
-boundary "Assistant\npanel" as P
-control "Assistant\nService" as A
-control "router.py\nhelp_intent" as RT
-participant "AI\nprovider" as AI
-database "PostgreSQL" as DB
+actor "Visitor" as V
+boundary "Website" as W
+boundary "API" as A
+control "AssistantService" as AS
+control "AiRouter" as AR
+entity "PostgreSQL" as DB
+participant "AiProvider" as AI <<external>>
 
-U -> P : a question
-activate P
-P -> A : POST /ai/assistant
+V -> W : asks a question
+activate W
+W -> A : POST /ai/assistant
 activate A
-A -> A : limit, language
-A -> RT : help_answer (low)
-activate RT
-RT -> RT : intent, confidence
-alt confidence >= 0.6
-  RT --> A : local intent
-  A -> A : topic or own state
-else not confident
-  RT -> AI : knowledge (masked)
-  AI --> RT : answer
-  RT --> A : no label word
-else nobody answered
-  RT --> A : none
-  A -> A : rules
+A -> AS : ask(message, address)
+activate AS
+AS -> AS : count questions of this\naddress in Redis (1 h)
+alt hourly limit reached
+  AS --> A : 429 rate_limited
+else within the limit
+  AS -> AR : run_task(help_answer)
+  activate AR
+  AR -> AR : help-intent model
+  alt confidence 0.6 or more,\nintent has a topic
+    AR --> AS : local intent
+    AS -> AS : answer from\nthe help topic
+  else confidence under 0.6,\nor no topic
+    opt a key is set, no\ninstruction to an AI
+      AR -> AI : help topics, page,\nmasked question
+      AI --> AR : answer, sources
+    end
+    alt an external answer,\nno label word
+      AR --> AS : external answer
+    else no external answer,\nor a label word
+      AR --> AS : none
+      AS -> AS : answer from the\nrules or the fallback
+    end
+  end
+  deactivate AR
+  AS -> DB : message, prediction
+  DB --> AS : done
+  AS --> A : answer, links
 end
-deactivate RT
-A -> DB : message, prediction
-A --> P : answer, links, engine
+deactivate AS
+A --> W : 200, or 429
 deactivate A
-P --> U : the answer
-U -> P : Oui, utile
-P -> A : feedback
-A -> DB : ai_feedback
-deactivate P
+W --> V : answer, or\nwaiting time
+deactivate W
 @enduml

@@ -1,50 +1,56 @@
 @startuml
 !include ../style.iuml
-mainframe sd Publish a post with the text rules
+mainframe sd Publish a post
 autonumber
+skinparam maxMessageSize 100
 
-actor "Member" as Member
-boundary "Composer\n(website or app)" as UI
-control "Post API\n(PostService)" as API
-control "Text rules\n(filters)" as Filters
-database "PostgreSQL" as DB
-control "arq worker" as Worker
+actor "Buyer" as Buyer
+boundary "Website" as Web
+boundary "API" as API
+control "PostService" as PS
+control "TextRules" as TR
+entity "PostgreSQL" as PG
 
-ref over Member, UI : Authenticate
+loop while the buyer types
+  Buyer -> Web : type the text
+  activate Web
+  Web -> API : POST /content-check
+  activate API
+  API -> TR : check_text(text)
+  TR --> API : spans found
+  API --> Web : spans
+  deactivate API
+  Web --> Buyer : highlights the words
+  deactivate Web
+end
 
-Member -> UI : type the text
-activate UI
-UI -> API : POST /content-check
+Buyer -> Web : publish
+activate Web
+Web -> API : POST /posts
 activate API
-API --> UI : spans found\nby check_text()
-deactivate API
-UI --> Member : highlights\nwhile typing
-deactivate UI
-
-Member -> UI : publish
-activate UI
-UI -> API : POST /posts
-activate API
-API -> Filters : ensure_allowed\n(title, body)
-activate Filters
+API -> PS : create(community, title, body, photos)
+activate PS
+PS -> TR : ensure_allowed(title, body)
+TR --> PS : allowed or blocked
 alt a phone number or a label word
-  Filters --> API : blocked (spans)
-  API --> UI : 422, suggest: file_claim
-  UI --> Member : the words highlighted,\na link to the claim window
-else allowed
-  Filters --> API : store mentions
-  deactivate Filters
-  API -> DB : limits; one transaction:\npost, hot score, outbox job
-  API --> UI : 201 post
-  UI --> Member : the post in the feed
+  PS --> API : phone_number_not_allowed or accusation_not_allowed
+  API --> Web : 422 (suggest: file_claim)
+  Web --> Buyer : words highlighted, link to the claim window
+else a photo shows a number or a face
+  PS --> API : media_flagged
+  API --> Web : 422 media_flagged
+  Web --> Buyer : the photo must be masked or removed
+else the posting limit is reached
+  PS --> API : rate_limited
+  API --> Web : 429 rate_limited
+  Web --> Buyer : the limit and its reset
+else the post is allowed
+  PS -> PG : one transaction: post, hot score,\nstore mentions, outbox row
+  PS --> API : post
+  API --> Web : 201 post
+  Web --> Buyer : the post in the feed
 end
+deactivate PS
 deactivate API
-deactivate UI
-
-DB -> Worker : outbox job\n(through Redis)
-activate Worker
-opt AI finds an accusation or insult
-  Worker -> DB : report (source ai);\npost stays visible
-end
-deactivate Worker
+deactivate Web
 @enduml

@@ -1,0 +1,49 @@
+@startuml
+!include ../style.iuml
+mainframe sd Create the account
+autonumber
+skinparam maxMessageSize 100
+skinparam responseMessageBelowArrow true
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+
+actor "Visitor" as V
+boundary "Website" as W
+boundary "API" as A
+control "SignupService" as SS
+entity "Redis" as R
+entity "PostgreSQL" as DB
+
+V -> W : name, nickname, e-mail,\npassword, account type
+activate W
+W -> A : POST /auth/signup (token, form)
+activate A
+A -> SS : signup(token, form)
+activate SS
+SS -> R : read sign-up token
+R --> SS : phone
+alt token expired or already used
+  SS --> A : signup_token_invalid
+  A --> W : 401 signup_token_invalid
+else token valid
+  SS -> SS : validate every field
+  alt field refused (nickname_taken,\nemail_taken, password_too_common...)
+    SS --> A : error code
+    A --> W : 409 or 422 (nothing written)
+  else fields valid
+    SS -> SS : hash the password (argon2id)
+    SS -> DB : one transaction: identifier, user,\nstore challenge, session,\noutbox row email.verify
+    DB --> SS : committed
+    SS -> R : GETDEL sign-up token
+    SS --> A : tokens
+    A --> W : 201 (tokens)
+    W --> V : signed in, next step
+  end
+end
+deactivate SS
+deactivate A
+deactivate W
+note over SS, DB : The confirmation e-mail is sent later\nby the worker from the outbox row.
+@enduml

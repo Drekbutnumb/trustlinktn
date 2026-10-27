@@ -1,0 +1,39 @@
+@startuml
+!include ../style.iuml
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 22
+skinparam ranksep 70
+
+actor "Moderator" as M
+actor "Administrator" as A
+A -up-|> M
+
+rectangle "TrustLinkTN" {
+  usecase "Review a claim" as RC
+  usecase "Confirm a masked copy" as MASK
+  usecase "Review an ownership\nscreenshot" as OWN
+  usecase "Decide an appeal" as APP
+  usecase "Moderate content\nand tickets" as CONT
+  usecase "Review identity links" as LINK
+  usecase "Sanction an account" as SANC
+  usecase "Trace a leaked\nbuyer report" as TRACE
+  usecase "Read a trust score" as SCORE
+  usecase "Change the settings" as SET
+  usecase "Supervise the AI" as AI
+  usecase "Follow the platform\nhealth" as HEALTH
+}
+
+M -- RC
+M -- MASK
+M -- OWN
+M -- APP
+M -- CONT
+M -- LINK
+M -- SANC
+M -- TRACE
+M -- SCORE
+A -- SET
+A -- AI
+A -- HEALTH
+@enduml

@@ -1,84 +1,91 @@
 @startuml
 !include ../style.iuml
 hide empty methods
-skinparam nodesep 60
-skinparam ranksep 55
+skinparam nodesep 22
+skinparam ranksep 50
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 
-class OwnershipPeriod {
-  verification_kind : string
-  started_at : datetime
-  valid_until : datetime
-  ended_at : datetime
-}
-class StoreDetails {
-  name : string
-  store_type_code : string
-  hashtags : list
-  status : string
-}
 class User {
-  nickname : string
-  email_encrypted : bytes
-  password_hash : string
-  role_code : string
-  account_type : string
-  phone_since : datetime
-}
-class Profile {
-  platform_code : string
-  platform_internal_id : string
-  current_handle : string
-  url : string
-}
-class Claim {
-  case_number : string
-  title : string
-  direction : string
-  status : string
-  visibility : string
-  outcome_code : string
-  filed_ip_hash : bytes
+  nickname : String
+  fullName : String {stored encrypted}
+  email : String {stored encrypted}
+  role : Role
+  accountType : AccountType
 }
 class Identifier {
-  type_code : string
-  value_hmac : bytes
-  value_encrypted : bytes
-  hmac_key_version : int
-}
-class ClaimEntry {
-  role : string
-  entry_type : string
-  round : int
-  text : string
+  type : IdentifierType
+  value : String {stored encrypted + HMAC}
 }
 class Cluster {
-  status : string
-  merged_into_id : uuid
+  status : ClusterStatus
 }
-class TrustScore {
-  side : string
-  score : float
-  tier : string
-  score_version : string
+class IdentifierLink {
+  source : String
+  since : DateTime
+  removedAt : DateTime [0..1]
+  --
+  {one active link per identifier}
+}
+class IdentifierEdge {
+  reason : EdgeReason
+  status : EdgeStatus
+  weight : Decimal
+  --
+  {a Suggested edge never merges clusters}
+}
+class Store {
+  platform : Platform
+  handle : String
+  name : String [0..1]
+  hashtags : String [0..*]
+}
+class OwnershipPeriod {
+  startedAt : DateTime
+  validUntil : DateTime
+  endedAt : DateTime [0..1]
+  --
+  {one active period per store}
+}
+class Claim {
+  title : String
+  direction : ClaimDirection
+  status : ClaimStatus
+  visibility : Visibility
+}
+class ClaimEntry {
+  role : EntryRole
+  type : EntryType
+  text : String
+  --
+  {addOnly}
+  {evidence except moderator notes}
 }
 class Evidence {
-  kind_code : string
-  sha256 : bytes
-  phash : int
-  strength_level : int
-  redacted_key : string
+  kind : EvidenceKind
+  strengthLevel : Integer
 }
-OwnershipPeriod "*" -down- "1" User : owner >
-OwnershipPeriod "*" -down- "1" Profile
-StoreDetails "0..1" -down- "1" Profile
-User -[hidden]right- Profile
-Claim "*" -up- "1" User : claimant >
-User "0..1" -down- "1" Identifier : phone >
-Profile "0..1" -down- "1" Identifier
-Identifier "*" -down- "1" Cluster : linked in >
-Identifier "*" -right- "*" Identifier : edge
-Cluster "1" -right- "0..3" TrustScore
-Claim "*" -right- "1" Identifier : target >
-Claim "1" *-down- "1..*" ClaimEntry
-ClaimEntry "0..1" -right- "1..*" Evidence
+class TrustScore {
+  side : ScoreSide
+  tier : TrustTier
+  score : Decimal {internal}
+}
+
+Claim "0..*" -left- "claimant\n1" User
+Claim "1" *-right- "1..*" ClaimEntry
+ClaimEntry "0..1" -down- "0..*" Evidence
+Claim "0..*" -down- "target\n1" Identifier
+Identifier "phone\n1" -up- "holder\n0..1" User
+User "owner\n0..*" -down- "0..*" Store
+(User, Store) .. OwnershipPeriod
+Store "0..1" -right- "page\n1" Identifier
+Identifier "1..*" -down- "cluster\n1" Cluster
+(Identifier, Cluster) .. IdentifierLink
+Identifier "*" -right- "*" Identifier
+(Identifier, Identifier) .. IdentifierEdge
+Cluster "1" -down- "0..3" TrustScore
+
+note bottom of Claim : /respondent: holder of the target number, owner of the\nstore at filing time, or company representative\nThe cluster of a claim is that of its target
 @enduml

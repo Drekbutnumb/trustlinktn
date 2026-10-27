@@ -1,0 +1,55 @@
+@startuml
+!include ../style.iuml
+autonumber
+skinparam maxMessageSize 100
+skinparam responseMessageBelowArrow true
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+mainframe sd Approve a claim
+
+actor "Moderator" as M
+boundary "Website" as W
+boundary "API" as A
+control "ModerationService" as MS
+control "RedactionService" as RS
+entity "ObjectStorage" as S3
+entity "PostgreSQL" as DB
+
+M -> W : opens an original file
+activate W
+W -> A : GET /evidence/{id}/view
+activate A
+A -> RS : viewUrl(evidence, original)
+activate RS
+RS -> DB : audit log (reason: assigned case)
+DB --> RS : committed
+RS --> A : link valid 5 min
+A --> W : 200 (link)
+deactivate RS
+deactivate A
+W -> S3 : GET the original
+S3 --> W : file
+
+M -> W : ticks the target box, "Approuver"
+W -> A : POST /moderation/claims/{id}/approve\n(target_confirmed)
+activate A
+A -> MS : approve(claim, targetConfirmed)
+activate MS
+alt claim already reviewed
+  MS --> A : claim_not_open
+  A --> W : 400 claim_not_open
+else box not ticked
+  MS --> A : confirm_target
+  A --> W : 422 confirm_target
+else box ticked
+  MS -> DB : awaiting_response, public, deadline, reviewer,\ncase number (store or delivery company),\nnotices, audit log, outbox row claim.approved
+  DB --> MS : committed
+  MS --> A : claim
+  A --> W : 200 (claim)
+end
+deactivate MS
+deactivate A
+deactivate W
+@enduml

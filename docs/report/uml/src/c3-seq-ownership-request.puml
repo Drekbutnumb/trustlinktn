@@ -1,0 +1,44 @@
+@startuml
+!include ../style.iuml
+autonumber
+skinparam maxMessageSize 100
+skinparam responseMessageBelowArrow true
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+mainframe sd Request the check of the code
+
+actor "Buyer" as B
+boundary "Website" as W
+boundary "API" as A
+control "StoreCheckService" as SC
+entity "PostgreSQL" as DB
+
+B -> W : presses "Vérifier maintenant"
+activate W
+W -> A : POST /stores/ownership/{id}/check
+activate A
+A -> SC : requestCheck(challenge)
+activate SC
+alt 48 hours have passed
+  SC --> A : challenge_expired
+  A --> W : 400 challenge_expired
+else ten checks already made
+  SC --> A : too_many_checks
+  A --> W : 400 too_many_checks
+else check allowed
+  SC -> DB : status checking + outbox row ownership.check\n(one transaction)
+  DB --> SC : committed
+  SC --> A : challenge
+  A --> W : 200 (checking)
+end
+deactivate SC
+deactivate A
+W --> B : "Vérification en cours"
+deactivate W
+loop until the status changes
+  W -> A : GET /stores/ownership/{id}
+  A --> W : status
+end
+@enduml

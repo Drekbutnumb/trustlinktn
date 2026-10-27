@@ -1,0 +1,54 @@
+@startuml
+!include ../style.iuml
+skinparam linetype polyline
+skinparam nodesep 45
+skinparam ranksep 50
+hide empty methods
+hide empty fields
+
+class User {
+  nickname : String
+}
+class Order {
+  reference : String
+}
+class ProofPurchase {
+  side : PurchaseSide
+  label : String [0..1]
+  purchasedOn : Date [0..1]
+  storeUrl : String [0..1]
+  note : String [0..1]
+  --
+  create()
+}
+class ProofFile {
+  removedAt : DateTime [0..1]
+}
+class Evidence {
+  kind : EvidenceKind
+  strengthLevel : Integer
+  capturedInApp : Boolean
+}
+class CaptureSession {
+  purpose : String {packing, unboxing}
+  startedAt : DateTime
+  expiresAt : DateTime
+  maxSeconds : Integer
+  completedAt : DateTime [0..1]
+  --
+  open()
+  complete()
+}
+
+User "owner\n1" -down- "0..*" ProofPurchase
+ProofPurchase "0..*" -right- "0..1" Order
+ProofPurchase "1" *-down- "0..*" ProofFile
+ProofFile "0..*" -down- "1" Evidence
+User "1" -down- "0..*" CaptureSession
+CaptureSession "0..*" -left- "0..1" ProofPurchase
+CaptureSession "0..*" -right- "0..1" Order
+CaptureSession "0..1" -down- "0..1" Evidence
+
+note bottom of ProofPurchase : {side = store requires an order}
+note bottom of CaptureSession : a session is used once;\nits evidence is set once
+@enduml

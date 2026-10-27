@@ -1,0 +1,43 @@
+@startuml
+!include ../style.iuml
+mainframe sd Check a saved post for accusations
+autonumber
+skinparam maxMessageSize 100
+
+entity "PostgreSQL" as PG
+entity "Redis" as RD
+box "Worker process (arq)"
+  participant "Dispatcher" as DP
+  control "Worker" as W
+end box
+control "AiRouter" as AR
+participant "AiProvider" as AP <<external>>
+
+loop every 3 s
+  DP -> PG : select pending outbox rows
+  PG --> DP : rows
+  DP ->> RD : enqueue_job(outbox:row:run)
+  DP -> PG : dispatched_at = now
+end
+RD ->> W : community post AI check
+W -> PG : read the post
+PG --> W : post
+W -> AR : run_task(accusation_flag, text)
+activate AR
+alt the internal model is confident
+  AR --> W : label and words
+else it is not, and a provider key exists
+  AR -> AP : the text (phone numbers replaced)
+  AP --> AR : label and words
+  AR --> W : label and words
+else it is not, and no key exists
+  AR --> W : no answer
+end
+deactivate AR
+opt the answer is an accusation or an insult
+  W -> PG : content report (source ai);\nthe post stays visible
+end
+opt the job failed
+  W -> PG : dispatched_at = NULL, last_error
+end
+@enduml

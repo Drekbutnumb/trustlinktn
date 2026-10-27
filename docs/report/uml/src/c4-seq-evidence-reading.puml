@@ -1,0 +1,44 @@
+@startuml
+!include ../style.iuml
+skinparam maxMessageSize 120
+mainframe sd Read the Evidence of a Claim
+autonumber
+
+entity "PostgreSQL" as DB
+entity "Redis" as RD
+box "Worker process (arq)"
+  participant "Dispatcher" as DP
+  participant "Worker" as W
+end box
+control "EvidenceService" as ES
+participant "AiProvider" as AI <<external>>
+
+note over DB : evidence row and outbox row\n(evidence.uploaded) written\nin one transaction
+== Dispatch ==
+loop every 3 s
+  DP -> DB : select pending\noutbox rows
+  DB --> DP : evidence.uploaded
+  DP ->> RD : enqueue_job\n(outbox:row:run)
+  DP -> DB : set dispatched_at
+  DB --> DP : done
+end
+RD ->> W : process_evidence_job
+== Reading ==
+activate W
+W -> ES : process(evidence)
+activate ES
+ES -> ES : read the original, metadata,\npHash, faces, RapidOCR,\npicture signs
+opt key set, external\nreading on
+  ES -> AI : image re-encoded,\nno metadata, 1600 px,\nnot masked
+  AI --> ES : text, numbers,\ndates
+end
+ES -> DB : reading, signs,\nmasking suggestions
+DB --> ES : done
+ES --> W : processed
+deactivate ES
+alt the job failed
+  W -> DB : dispatched_at = NULL,\nlast_error
+  note right : sent again by the\nDispatcher (5 runs)
+end
+deactivate W
+@enduml

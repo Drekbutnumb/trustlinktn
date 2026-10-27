@@ -1,6 +1,10 @@
 @startuml
 !include ../style.iuml
 left to right direction
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 skinparam linetype polyline
 skinparam nodesep 22
 skinparam ranksep 60
@@ -8,9 +12,11 @@ skinparam ranksep 60
 actor "Visitor" as V
 actor "Buyer" as B
 actor "Store owner" as S
+actor "Delivery company\nrepresentative" as R
 
-B -left-|> V
-S -left-|> B
+B -up-|> V
+S -up-|> B
+R -up-|> B
 
 rectangle "TrustLinkTN" {
   usecase "Browse the Marché" as BROWSE
@@ -18,40 +24,24 @@ rectangle "TrustLinkTN" {
   usecase "Exchange messages" as MSG
   usecase "Take part\nin communities" as COMM
   usecase "Open a ticket" as TICKET
-  usecase "Run the store" as RUN
-  usecase "Moderate claims" as MC
-  usecase "Review store ownership" as OWN
-  usecase "Decide appeals" as APP
-  usecase "Moderate content\nand tickets" as CONT
-  usecase "Manage accounts\nand identities" as IDS
-  usecase "Configure the\nplatform and the AI" as CONF
+  usecase "Manage products" as PROD
+  usecase "Process store orders" as PROC
+  usecase "Record an order\ntaken elsewhere" as BOOK
+  usecase "Edit the store page" as PAGE
 }
 
-actor "AI providers" as AI
-actor "Moderator" as M
-actor "Administrator" as A
-
-A -left-|> M
+actor "Messaging Gateway" as GW <<external>>
 
 V -- BROWSE
 B -- ORDER
 B -- MSG
 B -- COMM
 B -- TICKET
-S -- RUN
+S -- PROD
+S -- PROC
+S -- BOOK
+S -- PAGE
 
-BROWSE -[hidden]- MC
-ORDER -[hidden]- OWN
-MSG -[hidden]- APP
-COMM -[hidden]- CONT
-TICKET -[hidden]- IDS
-RUN -[hidden]- CONF
-
-MC -- AI
-MC -- M
-OWN -- M
-APP -- M
-CONT -- M
-IDS -- M
-CONF -- A
+ORDER -right- GW
+BROWSE -[hidden]down- GW
 @enduml

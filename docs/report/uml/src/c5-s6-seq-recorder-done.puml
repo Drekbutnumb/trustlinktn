@@ -1,0 +1,36 @@
+@startuml
+!include ../style.iuml
+mainframe sd Complete a recording
+autonumber
+skinparam maxMessageSize 100
+
+boundary "Website" as Web
+boundary "API" as API
+control "RecorderService" as RS
+control "EvidenceService" as ES
+entity "PostgreSQL" as PG
+entity "ObjectStorage" as S3
+
+Web -> S3 : PUT the video bytes (presigned URL)
+Web -> API : POST .../{id}/complete (nonce)
+activate API
+API -> RS : complete(session, nonce)
+activate RS
+RS -> ES : complete(evidence)
+activate ES
+ES -> S3 : copy to a frozen key, read the bytes
+S3 --> ES : bytes
+ES -> ES : real type from the first bytes, SHA-256
+alt the same bytes came from another account
+  ES -> PG : file kept, not marked
+else new bytes
+  ES -> PG : captured_in_app, level 2
+end
+ES --> RS : evidence
+deactivate ES
+RS -> PG : the file joins the purchase
+RS --> API : the kept file
+deactivate RS
+API --> Web : 200 the kept file (server times, fingerprint)
+deactivate API
+@enduml

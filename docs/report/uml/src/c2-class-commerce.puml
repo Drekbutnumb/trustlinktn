@@ -1,66 +1,92 @@
 @startuml
 !include ../style.iuml
 hide empty methods
-hide empty fields
-skinparam nodesep 55
-skinparam ranksep 55
+skinparam nodesep 50
+skinparam ranksep 62
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 
-class Community {
-  slug : string
-  name : string
+class User {
+  nickname : String
 }
-class Ticket {
-  number : string
-  subject_code : string
-  reason_code : string
-  status_code : string
+class Store {
+  handle : String
+  name : String [0..1]
 }
-class Post {
-  kind : string
-  title : string
-  status : string
-  hot_score : float
+class Identifier {
+  value : String {stored encrypted + HMAC}
 }
-class User
-class Profile
-class Conversation {
-  kind_code : string
-  last_message_at : datetime
-  closes_at : datetime
-}
-class Identifier
-class Claim
 class Product {
-  name : string
-  category_code : string
-  price : decimal
-  hashtags : list
-  status : string
+  name : String
+  price : Decimal [0..1]
+  status : ProductStatus
+  hashtags : String [0..*]
 }
-class OrderLine {
-  name : string
-  unit_price : decimal
-  quantity : int
+class ProductVariant {
+  options : String [0..*]
+  stock : Integer
 }
 class Order {
-  reference : string
-  source : string
-  status : string
-  total : decimal
-  consent_at : datetime
+  reference : String
+  source : OrderSource
+  status : OrderStatus
+  total : Decimal
+}
+class OrderLine {
+  name : String {copy}
+  unitPrice : Decimal {copy}
+  quantity : Integer
+}
+class Claim {
+  title : String
+  status : ClaimStatus
+}
+class Conversation {
+  kind : ConversationKind
+  closedAt : DateTime [0..1]
+}
+class Message {
+  side : MessageSide
+  body : String [0..1]
+  payFirst : Boolean
+}
+class Community {
+  slug : String
+  name : String
+}
+class Post {
+  kind : PostKind
+  title : String
+  status : ContentStatus
+}
+class Comment {
+  body : String
+  status : ContentStatus
 }
 
-Community "1" -down- "*" Post
-Post "*" -right- "1" User : author >
-Ticket "*" -down- "1" User : author >
-User "1" -down- "*" Conversation : buyer <
-Conversation "*" -down- "0..1" Product
-Conversation "*" -down- "0..1" Order
-Product "1" -right- "*" OrderLine
-OrderLine "0..*" -right-* "1" Order
-Profile "1" -up- "*" Product : sells >
-Profile "1" -up- "*" Order : receives >
-Post "*" -down- "0..1" Profile : as store >
-Identifier "1" -down- "*" Order : buyer number <
-Claim "*" -down- "0..1" Order
+Comment "0..*" -right- "1" Post
+Post "0..*" -right- "1" Community
+Post "0..*" -down- "author\n1" User
+Post "0..*" -down- "onBehalfOf\n0..1" Store
+User -[hidden]right- Store
+Conversation "0..*" -up- "buyer\n1" User
+Conversation "0..*" -up- "1" Store
+Conversation "1" *-left- "0..*" Message
+Conversation "0..1" -right- "0..1" Order
+Order "0..*" -up- "1" Store
+Order "0..*" -up- "buyer\n0..1" User
+Order "0..*" -right- "buyerNumber\n1" Identifier
+Order "1" *-down- "0..*" OrderLine
+Order "0..1    " -right- "    0..*" Claim
+Claim -[hidden]down- Identifier
+Conversation "0..*" -down- "0..1" Product
+OrderLine "0..*" -left- "1" Product
+OrderLine "0..*" -down- "0..1" ProductVariant
+Product "1" *-down- "0..*" ProductVariant
+Store "1" -down- "0..*" Product
+
+note bottom of Message : {xor} on Conversation:\na question concerns a product,\nan order conversation\nconcerns an order
+note bottom of Identifier : An order-book order has\nno buyer until the buyer\nconfirms it
 @enduml

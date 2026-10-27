@@ -1,0 +1,29 @@
+@startuml
+!include ../style.iuml
+skinparam linetype polyline
+left to right direction
+
+actor "Buyer" as B
+actor "Store owner" as S
+actor "Moderator" as M
+S -up-|> B
+
+rectangle "TrustLinkTN" {
+  usecase "Check a buyer\nbefore shipping" as UC1
+  usecase "Publish a\ntrust card" as UC2
+  usecase "Register original\nphotos" as UC3
+  usecase "Confirm the\nhighest tier" as UC4
+  usecase "Try a what-if\non a score" as UC5
+  usecase "Trace a leaked\nbuyer report" as UC6
+  usecase "Run the\nabuse lab" as UC7
+}
+
+S -- UC1
+S -- UC2
+S -- UC3
+UC4 -- M
+UC5 -- M
+UC6 -- M
+UC7 -- M
+note right of UC1 : The store has been verified\nfor 7 days at least
+@enduml

@@ -1,45 +1,53 @@
 @startuml
 !include ../style.iuml
+skinparam nodesep 28
+skinparam ranksep 50
+skinparam wrapWidth 110
 skinparam linetype polyline
-skinparam nodesep 40
-skinparam ranksep 35
 hide empty description
 
-state "Submitted (private)" as Submitted {
-  state "In review" as InReview
-  state "Evidence\nrequested" as Requested
-  [*] -right-> InReview
-  InReview -right-> Requested : more evidence\nasked
-  Requested -left-> InReview : correction\nwith evidence
-}
-
-state "Published" as Published {
-  state "Open for replies" as Open {
-    state "Awaiting\nresponse" as Awaiting
-    state "Disputed" as Disputed
-    Awaiting -right-> Disputed : answer with\nevidence
+state "Open" as Open {
+  state "Submitted" as Submitted {
+    state "In Review" as InReview
+    state "Evidence\nRequested" as ER
+    [*] --> InReview
+    InReview -right-> ER : moderator asks\nfor evidence
+    ER -left-> InReview : claimant\ncorrects(evidence)
   }
-  state "Unanswered" as Unanswered
-  Awaiting -down-> Unanswered : window\npassed
-  Unanswered -up-> Disputed : late\nanswer
+  state "Published" as Published {
+    state "Awaiting\nResponse" as AR
+    state "Unanswered" as Unanswered
+    state "Disputed" as Disputed
+    AR -right-> Unanswered : after response\nwindow [no open\nproposal]
+    AR -down-> Disputed : respondent\nanswers(evidence)
+    Unanswered -down-> Disputed : respondent\nanswers late\n(evidence)
+  }
+  Submitted -down-> AR : moderator\napproves [target\nin evidence]
+  Submitted -down-> AR : automatic\nchecks passed\n/ publish
 }
 
-state "Closed by\nmoderation" as Closed
-state "Resolved by\nagreement" as Resolved
-state "Removed by\nmoderation" as Removed
+state "Removed By\nModeration" as RM
+state "Resolved By\nAgreement" as RA
+state "Closed By\nModeration" as CM
+state AppealRM <<choice>>
 
-[*] -down-> Submitted : filed with one photo at least
-Submitted -down-> Awaiting : approved, or published\nby the automatic checks
-Disputed -down-> Closed : contested\noutcome
-Open -down-> Resolved : settlement\naccepted
-Published -right-> Removed : dismissed or\npulled back
-Submitted -[norank]-> Removed : dismissed
+[*] -down-> Submitted : claimant files(claim)\n[one photo at least]
 
-note right of Removed
-  An overturned appeal
-  sends a closed or removed
-  claim back to Submitted
-  (private) or to Open for
-  replies (published).
-end note
+Open -right-> RM : moderator\ndismisses(reason)
+Published -right-> RM : moderator pulls\nback(reason) [not\nyet reviewed]
+
+RM -down-> AppealRM : appeal overturned\n/ reopen
+AppealRM -up-> Submitted : [claim was\nprivate]
+AppealRM -left-> AR : [public, not\nanswered]
+AppealRM -left-> Disputed : [public,\nanswered]
+
+AR -down-> RA : other party\naccepts(proposal)
+Disputed -down-> RA : other party\naccepts(proposal)
+Disputed -down-> CM : moderator sets\noutcome(reason)\n[outcome is\ncontested]
+CM -up-> Disputed : appeal overturned\n[claim was\nanswered] / reopen
+
+RA -down-> [*]
+CM -down-> [*] : after appeal\nwindow [no appeal]
+RM -down-> [*] : after appeal\nwindow [no appeal]
+
 @enduml

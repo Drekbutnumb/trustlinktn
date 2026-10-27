@@ -52,7 +52,7 @@ skinparam sequence {
   GroupBackgroundColor #FFFFFF
   BoxBorderColor #000000
   DividerBorderColor #000000
-  ReferenceBorderColor #C00000
+  ReferenceBorderColor #000000
   ReferenceBackgroundColor #FFFFFF
   ArrowThickness 0.8
 }
@@ -78,6 +78,11 @@ skinparam database {
   BorderColor #000000
   BackgroundColor #FFFFFF
 }
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 skinparam maxMessageSize 150
 skinparam SequenceMessageAlignment left
 hide footbox
+hide circle

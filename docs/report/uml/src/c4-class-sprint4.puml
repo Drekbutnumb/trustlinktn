@@ -1,79 +1,60 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
-hide methods
+skinparam nodesep 70
+skinparam ranksep 50
+skinparam minClassWidth 0
+hide empty methods
 
-class User {
-  role_code : String
+class AiPrediction {
+  task : String
+  source : PredictionSource
+  model : String
+  confidence : Decimal [0..1]
+  --
+  run(task)
 }
 
 class AiModel {
   name : String
-  version : int
-  samples : int
-  metrics : JSON
-  storage_key : String
-  active : bool
-}
-
-class AiPrediction {
-  task : String
-  source : String
-  model : String
-  target_id : UUID
-  confidence : float
+  version : Integer
+  samples : Integer
+  active : Boolean
 }
 
 class AiFeedback {
   signal : String
-  target_type : String
-  target_id : UUID
-  detail : JSON
 }
 
 class AiCache {
-  key : String
-  prompt_version : String
-  response : JSON
-}
-
-class AssistantMessage {
-  role : String
-  content : String
-}
-
-class WatcherAlert {
-  kind : String
-  dedup_key : String
-  resolved_at : DateTime
-}
-
-class DerjaTerm {
-  term : String
-  normalized : String
-  active : bool
+  task : String
+  provider : String
+  hits : Integer
 }
 
 class Claim {
-  claim_type_code : String
-  ai_checks : JSON
-  ai_confidence : float
+  title : String
+  status : ClaimStatus
 }
 
 class Evidence {
-  ocr_text : String
-  extracted_fields : JSON
-  strength_level : int
+  kind : EvidenceKind
+  ocrText : String [0..1]
+  processing : ProcessingStatus
 }
 
-AiPrediction "0..*" ..> "0..1" AiModel : name@version
-AiPrediction "0..*" ..> "0..1" Claim : target
-AiPrediction "0..*" ..> "0..1" Evidence : target
-Claim "1" -- "1..*" Evidence : through its entries
-AiModel "0..*" -- "0..1" User : trained by
-DerjaTerm "0..*" -- "0..1" User : added by
-User "0..1" -- "0..*" AiFeedback
-User "0..1" -- "0..*" AssistantMessage
-User "0..1" -- "0..*" WatcherAlert : resolves
-AiCache -[hidden]- DerjaTerm
+class User {
+  nickname : String
+}
+
+AiPrediction "*" -right-- "0..1" Claim
+AiPrediction "*" -down-- "0..1" Evidence
+note bottom of AiPrediction : {xor} one target; the others\nare a post, a comment, a\nproduct, a store, a message
+Claim "0..1" -right-- "*" AiFeedback
+note bottom of AiFeedback : {xor} one target; the others\nare an AI model, a post,\na message
+Claim "1" .down.. "/evidence\n0..*" Evidence
+AiModel "*" -down- "trainedBy\n0..1" User
+AiFeedback "*" -right-- "author\n0..1" User
+User -[hidden]down- AiCache
+note bottom of AiCache : stands alone: keyed\nby the hash of the prompt
 @enduml

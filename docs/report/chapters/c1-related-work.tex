@@ -1,0 +1,39 @@
+\subsection{Trust and Reputation Systems in the Literature}
+\label{sec:c1-related}
+
+Online markets between strangers need a substitute for the trust built by long relationships. Resnick et al. describe
+reputation systems as the collection and display of feedback about past behavior, and name three conditions for them
+to work: participants must expect future interactions, feedback about the past must be captured, and it must guide
+choices\cite{c1x-resnick}. They also list the weak points of such systems: few people leave feedback, feedback may be
+biased, and a person can change identity to escape a bad record. Jøsang, Ismail and Boyd survey the approaches used
+to compute trust and reputation (summation, Bayesian, belief and flow models, among others) and the attacks against them\cite{c1x-josang}.
+
+EigenTrust computes a global reputation for each peer of a peer-to-peer network from the local ratings that peers give
+each other, so that ratings from trusted peers weigh more\cite{c1x-eigentrust}. Such a model assumes that peers
+rate each other after a transaction. It also gives each peer a number, which is a label in itself.
+
+The main threat to all these systems is the Sybil attack: one entity creates many identities and uses them to
+inflate or lower a reputation\cite{c1x-douceur}. Douceur shows that, without a trusted authority that certifies
+identities, such an attack cannot be excluded in general. The defenses proposed since then are of three kinds:
+a costly or certified identity (a phone number confirmed by an SMS code, for instance), the analysis of the graph of
+relations between identities, as in SybilGuard\cite{c1x-sybilguard}, and the detection of behavior that identities of
+one person share.
+
+TrustLinkTN takes a position on three points of this literature.
+\begin{itemize}
+  \item \textbf{Evidence before reputation.} A report is not a rating. A claim needs at least one photo or
+    screenshot, the reported party can answer with its own evidence, and a claim counts in the trust score only after
+    a moderator verified it. Before that it has weight zero, and the artificial intelligence only assists the
+    moderator.
+  \item \textbf{Independence groups against several accounts.} Accounts are costly to create, because each needs a
+    Tunisian phone number confirmed by an SMS code. The trust score then joins accounts into one reporter when they
+    share an identity group, a device key, the same file, a near-identical photo about the same target, or a network
+    address used by few accounts in a short window, or when they were created together from one address. Joined
+    accounts count once. A suspicious series of claims also holds the proposal of the top tier. This lowers a count,
+    never a publication. These rules are heuristics: they raise the cost of the attack and do not exclude it, in line
+    with Douceur's result.
+  \item \textbf{Facts instead of labels.} The score stays internal and no interface returns the number. The public
+    sees the state of the evidence and the facts (counts, dates, answers, outcomes).
+\end{itemize}
+To my knowledge, the sources above do not describe a system that combines these three points for a market of
+informal sellers. This is an observation on the sources read for this report, not a systematic review.

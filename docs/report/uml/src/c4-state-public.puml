@@ -1,33 +1,35 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
+skinparam nodesep 14
+skinparam ranksep 60
 hide empty description
-left to right direction
 
 state "Private" as PRIV
 state "Non v<U+00E9>rifi<U+00E9>" as NV
 state "Revue finale" as RF
 state "V<U+00E9>rifi<U+00E9> par\nun mod<U+00E9>rateur" as VER
-state "Removed" as REM
 
-PRIV : reporter, staff;
-PRIV : the other side knows
-PRIV : a claim exists
-NV : public, weight 0
-RF : public, weight 0
-VER : public, counts in
-VER : score and tier
-REM : not public,
-REM : history kept
+note left of VER
+  Private: seen only by the parties
+  and the staff.
+  Non v<U+00E9>rifi<U+00E9> and Revue finale:
+  public, weight 0.
+  V<U+00E9>rifi<U+00E9> par un mod<U+00E9>rateur:
+  public, counts in the score
+  and the tier.
+end note
 
-[*] --> PRIV : filed with\na photo
-PRIV --> NV : required\nchecks passed
-PRIV --> RF : fast-track\nconditions
-PRIV --> VER : moderator\napproves
-NV --> VER : Confirmer
-RF --> VER : Confirmer
-NV --> REM : Retirer\n(reason)
-RF --> REM : Retirer\n(reason)
-PRIV --> REM : dismissed
-VER --> REM : dismissed\n(reason)
+[*] -down-> PRIV : file(claim)\n[one photo\nat least]
+PRIV -down-> NV : checks complete\n[required checks\npassed, not\nfast-track eligible]
+PRIV -down-> RF : checks complete\n[fast-track\neligible]
+PRIV -down-> VER : moderator\napproves [target in\nthe evidence]
+NV -down-> VER : moderator\nconfirms
+RF -down-> VER : moderator\nconfirms
+NV -up-> PRIV : moderator pulls\nback(reason) / mark\nremoved
+RF -up-> PRIV : moderator pulls\nback(reason) / mark\nremoved
+VER -up-> PRIV : moderator\ndismisses(reason)
+PRIV -down-> VER : appeal overturned\n[dismissed after\npublication]
+VER -down-> [*] : claim closed\n[outcome recorded]
+PRIV -right-> [*] : after(appeal window)\n[removed, no appeal]
 @enduml

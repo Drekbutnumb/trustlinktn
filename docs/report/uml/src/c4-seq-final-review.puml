@@ -1,0 +1,45 @@
+@startuml
+!include ../style.iuml
+skinparam maxMessageSize 120
+mainframe sd Final Review of a Fast-Tracked Claim
+autonumber
+
+actor "Moderator" as M
+boundary "Website" as W
+boundary "API" as A
+control "ModerationService" as MS
+entity "PostgreSQL" as DB
+
+M -> W : presses Confirmer\nor Retirer
+activate W
+W -> A : POST .../final-review\n{decision, reason}
+activate A
+A -> MS : final_review(moderator,\nclaim, decision, reason)
+activate MS
+MS -> DB : lock and read the claim
+DB --> MS : claim, parties
+alt the moderator is a party
+  MS --> A : 403 conflict_of_interest
+else not waiting for a\nfinal review
+  MS --> A : 400 not_in_final_review
+else decision is Confirmer
+  MS -> DB : reviewed by, reviewed at,\nnote if written
+  MS -> DB : notices to followers,\noutbox row claim.final_reviewed
+  DB --> MS : done
+  MS --> A : claim, now counted
+else Retirer, reason under\n10 characters
+  MS --> A : 422 reason_required
+else Retirer, the claim is closed
+  MS --> A : 400 claim_not_open
+else Retirer, valid reason
+  MS -> DB : removed by moderation,\nprivate, reason kept,\nproposal cancelled
+  MS -> DB : notices with the reason,\noutbox row, audit row
+  DB --> MS : done
+  MS --> A : claim, no longer public
+end
+deactivate MS
+A --> W : 200 claim, or the error
+deactivate A
+W --> M : new state, or\nthe refusal
+deactivate W
+@enduml

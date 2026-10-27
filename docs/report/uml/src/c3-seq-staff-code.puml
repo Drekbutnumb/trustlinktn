@@ -1,0 +1,49 @@
+@startuml
+!include ../style.iuml
+mainframe sd Staff sign-in, step 2: the SMS code
+autonumber
+skinparam maxMessageSize 100
+skinparam responseMessageBelowArrow true
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+
+actor "Moderator" as M
+boundary "Website" as W
+boundary "API" as A
+control "LoginService" as LS
+entity "Redis" as R
+entity "PostgreSQL" as DB
+
+M -> W : types the code
+activate W
+W -> A : POST /auth/staff/verify (staff token, code)
+activate A
+A -> LS : staffVerify(token, code)
+activate LS
+LS -> R : read staff token
+R --> LS : account
+alt staff token missing or expired
+  LS --> A : staff_token_invalid
+  A --> W : 401 staff_token_invalid
+else staff token valid
+  LS -> DB : newest challenge (row lock)
+  DB --> LS : challenge
+  alt code wrong or expired
+    LS --> A : otp_invalid
+    A --> W : 401 otp_invalid (attempts left)
+  else code accepted
+    LS -> DB : INSERT session (12 h, never extended),\naudit auth.staff_sign_in
+    DB --> LS : committed
+    LS --> A : tokens
+    A --> W : 200 (tokens)
+    W --> M : moderation pages
+  end
+end
+deactivate LS
+deactivate A
+deactivate W
+
+deactivate W
+@enduml
