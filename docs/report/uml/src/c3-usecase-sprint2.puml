@@ -2,56 +2,52 @@
 !include ../style.iuml
 left to right direction
 skinparam linetype polyline
-skinparam nodesep 40
-skinparam ranksep 40
-skinparam note {
-  BackgroundColor #FFFFFF
-  BorderColor #000000
-}
+skinparam nodesep 26
+skinparam ranksep 70
 
-actor "Buyer" as B
-actor "Store owner" as O
-actor "Delivery company\nrepresentative" as R
-actor "Moderator" as M
-actor "Administrator" as AD
-actor "Messaging Gateway" as MG <<external>>
+actor "Store Owner\n(verified store)" as Owner
+actor "Buyer" as Buyer
+actor "Reported Party" as Party
+actor "Moderator" as Moderator
+actor "WhatsApp / SMS\nService" as Msg <<secondary>>
 
-O -right-|> B
-R -right-|> B
-AD -right-|> M
+Owner -right-|> Buyer
+Party -[hidden]left- Buyer
+Moderator -[hidden]left- Party
 
-rectangle "TrustLinkTN" {
-  usecase "File a claim" as UC1
+rectangle "TrustLinkTN -- Sprint 2" {
   usecase "Report a buyer" as UC4
-  usecase "Upload evidence" as UC2
-  usecase "Answer a claim" as UC5
+  usecase "File a claim" as UC1
   usecase "Propose or accept\na settlement" as UC6
   usecase "Appeal a decision" as UC7
+  usecase "Answer a claim" as UC5
   usecase "Review a claim" as UC8
   usecase "Mask evidence for\nthe public copy" as UC11
   usecase "Record an outcome" as UC12
   usecase "Decide an appeal" as UC13
   usecase "Open another case's\noriginals with a reason" as UC14
   usecase "Read an identity\ngroup as a graph" as UC15
-  usecase "Handle a staff-access\nalert" as UC16
+  usecase "Upload evidence" as UC2
 }
 
-B -- UC1
-B -- UC5
-B -- UC6
-B -- UC7
-O -- UC4
-M -- UC8
-M -- UC11
-M -- UC12
-M -- UC13
-M -- UC14
-M -- UC15
-AD -- UC16
+Owner --> UC4
+Buyer --> UC1
+Buyer --> UC6
+Buyer --> UC7
+Party --> UC6
+Party --> UC7
+Party --> UC5
+Moderator --> UC8
+Moderator --> UC11
+Moderator --> UC12
+Moderator --> UC13
+Moderator --> UC14
+Moderator --> UC15
 
-UC4 -|> UC1
+UC4 -right-|> UC1
 UC1 ..> UC2 : <<include>>
 UC5 ..> UC2 : <<include>>
-UC8 -- MG
 
+UC8 --> Msg
+UC2 -[hidden]-> Msg
 @enduml

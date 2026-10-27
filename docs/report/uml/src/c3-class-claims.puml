@@ -1,100 +1,82 @@
 @startuml
 !include ../style.iuml
 hide empty methods
-skinparam note {
-  BackgroundColor #FFFFFF
-  BorderColor #000000
-}
-skinparam nodesep 50
-skinparam ranksep 50
+hide empty members
+skinparam nodesep 55
+skinparam ranksep 45
 
 class User {
   nickname : String
-  accountType : AccountType
-  status : AccountStatus
-  role : Role
-  language : Language
+  role_code : user | moderator | admin
 }
 
 class Identifier {
-  value : String {stored encrypted + HMAC}
+  type_code : String
+  value_hmac : Bytes
 }
 
-class Order {
-  reference : String
-}
-
-class ClaimType <<lookup>> {
+class ClaimType {
   code : String
-  direction : ClaimDirection
-  responseWindowDays : Integer
+  required_evidence : List of groups
+  response_window_days : Integer
 }
 
 class Claim {
-  caseNumber : String [0..1]
   title : String
-  direction : ClaimDirection
-  status : ClaimStatus
-  visibility : Visibility
-  incidentDate : Date
-  amount : Decimal [0..1]
-  responseDeadline : DateTime [0..1]
-  classifiedBy : ClassifiedBy [0..1]
-  --
-  file()
-  approve(targetConfirmed)
-  finalReview(decision)
+  direction : buyer_to_seller\n| seller_to_buyer | to_delivery
+  status : String
+  classified_by : user | ai | moderator [0..1]
+  response_deadline : DateTime [0..1]
+  case_number : String [0..1]
+  order_id : UUID [0..1]
 }
 
 class ClaimEntry {
-  role : EntryRole
-  type : EntryType
-  round : Integer
-  text : String
-  --
-  addEntry()
+  role : claimant | respondent | moderator
+  entry_type : String
+  text : Text
 }
 
 class Evidence {
-  kind : EvidenceKind
-  mime : String
-  strengthLevel : Integer
-  ocrText : String [0..1]
-  hasMaskedCopy : Boolean
-  --
-  upload()
-  complete()
-  view(variant)
+  storage_key : String
+  redacted_key : String [0..1]
+  sha256 : Bytes
+  phash : Integer [0..1]
+  reporter_masks : JSON [0..1]
 }
 
 class Redaction {
-  kind : RedactionKind
-  source : RedactionSource
-  status : RedactionStatus
+  source : face_detector | ocr | ai | moderator
+  x, y, w, h : Integer
+  status : suggested | confirmed | rejected
 }
 
-class EntryType <<enumeration>> {
-  opening
-  response
-  rebuttal
-  correction
-  resolution_request
-  moderator_note
+class ClaimResolution {
+  proposed_role : claimant | respondent
+  accepted_at : DateTime [0..1]
 }
 
+class ClaimOutcome {
+  code : String
+  category : resolved | unanswered\n| contested | dismissed
+  set_by : both_parties | moderator | system
+  claimant_strike : Boolean
+}
 
-Claim "0..*" -up- "claimant     \n1     " User
-Claim "0..*" -up- "reviewedBy          \n0..1          " User
-Claim "0..*" -up- "      /respondent\n      0..*" User
-Claim "0..*" -down- "target\n1" Identifier
-Claim "      0..*" --left-- "0..1      " ClaimType
-Claim "0..*" --left-- "0..1" Order
-Claim "1" *-down- "1..*" ClaimEntry
-ClaimEntry "0..1" -down- "0..*" Evidence
-Evidence "1" *-down- "0..*" Redaction
-ClaimEntry -right-> EntryType
-Identifier -[hidden]right- Order
+class Appeal {
+  target_type : String
+  status : open | upheld | overturned
+  decision_reason : Text [0..1]
+}
 
-note right of Redaction : {addOnly}\nEvery entry whose role is not moderator\nhas at least one evidence file.
-note bottom of Identifier : /respondent is derived: the holder of the\ntarget number, the owner of the target store\nwhen the claim was filed, or a representative\nof the target delivery company.
+User "1" -- "0..*" Claim : files >
+User "1" -right- "0..*" Appeal
+Appeal "0..*" ..> "1" Claim : contests
+ClaimType "0..1" -- "0..*" Claim : classifies >
+Claim "0..*" -- "0..1" ClaimOutcome : < ends
+Claim "0..*" -left- "1" Identifier
+Claim "1" -right- "0..*" ClaimResolution
+Claim "1" *-- "1..*" ClaimEntry : thread >
+ClaimEntry "0..1" -right- "0..*" Evidence
+Evidence "1" *-- "0..*" Redaction
 @enduml

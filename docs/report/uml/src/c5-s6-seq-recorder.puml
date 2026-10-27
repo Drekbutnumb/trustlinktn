@@ -1,53 +1,42 @@
 @startuml
 !include ../style.iuml
-mainframe sd Start a recording and ask for the upload
+mainframe sd Film an unboxing video with the server's time and fingerprint
 autonumber
-skinparam maxMessageSize 100
 
 actor "Buyer" as Buyer
-boundary "Website" as Web
-boundary "API" as API
-control "RecorderService" as RS
-control "EvidenceService" as ES
-entity "PostgreSQL" as PG
+boundary "Recorder\n(website or app)" as UI
+control "Proof API\n(RecorderService,\nEvidenceService)" as API
+database "PostgreSQL" as DB
+database "Object storage\n(SeaweedFS, S3)" as S3
 
-Buyer -> Web : start the recorder (one of their orders\nor a purchase kept in the locker)
-activate Web
-Web -> API : POST /me/proofs/recordings
+ref over Buyer, UI : Authenticate
+
+Buyer -> UI : start the recorder\non one of her orders
+activate UI
+UI -> API : POST /me/proofs/recordings
 activate API
-API -> RS : open(order or purchase)
-activate RS
-alt the purchase already holds 12 files
-  RS --> API : proof_files_full
-  API --> Web : 409 proof_files_full
-else room is left
-  RS -> PG : capture session (started_at = server time,\none-time nonce)
-  RS --> API : session
-  API --> Web : 201 session (nonce, 120 s)
-end
-deactivate RS
+API -> DB : capture session (started_at =\nserver time, one-time nonce)
+API --> UI : 201 session (nonce, 120 s)
 deactivate API
-Web -> Web : the camera records
-Buyer -> Web : stop and send
-Web -> API : POST .../{id}/upload (nonce)
+UI -> UI : the camera records
+Buyer -> UI : stop and send
+UI -> API : POST .../{id}/upload (nonce)
 activate API
-API -> RS : upload(session, nonce)
-activate RS
-alt the session is older than 15 minutes
-  RS --> API : recording_expired
-  API --> Web : 409 recording_expired
-else the recording ran past 120 s + 20 s
-  RS --> API : recording_too_late
-  API --> Web : 409 recording_too_late
+alt later than started_at + 120 s + 20 s
+  API --> UI : 409 recording_too_late
 else in time
-  RS -> ES : create_upload(video)
-  ES -> PG : evidence row (pending), stopped_at = server time
-  ES --> RS : presigned PUT URL
-  RS --> API : upload URL
-  API --> Web : 200 upload URL
+  API -> DB : evidence row (pending);\nstopped_at = server time
+  API --> UI : presigned PUT URL
 end
-deactivate RS
 deactivate API
-Web --> Buyer : the upload starts, or an error
-deactivate Web
+UI -> S3 : PUT the video bytes
+UI -> API : POST .../{id}/complete (nonce)
+activate API
+API -> S3 : copy to a frozen key, read
+API -> API : real type (first bytes),\nSHA-256, duplicate?
+API -> DB : captured_in_app, level 2\n(not a duplicate); file kept
+API --> UI : 200 the kept file
+deactivate API
+UI --> Buyer : server times, fingerprint
+deactivate UI
 @enduml

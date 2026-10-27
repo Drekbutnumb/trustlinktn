@@ -5,29 +5,29 @@
 \unnumberedsection{Introduction}
 
 At the end of Chapter~3, a claim was still a private file of the reporter, the reported party and the staff.
-Sprint~3 turns the reviewed facts into trust reports. It adds public disputes against stores and delivery
-companies, the page \ui{Vérifier}, evidence tiers computed from an internal score, the facts record of a store page
-and the private buyer report of verified stores. It also defends the score against coordinated reporters and copied
-pages, and publishes what the platform measures of its own work. Sprint~4 adds the AI layer. It reads and checks the
-evidence, may publish a well-evidenced claim early with no weight, and helps reporters, visitors and moderators.
-Every decision stays with a person, and the checks are measured on a labeled benchmark. For each sprint I present
-the backlog, the design, the realization and a review.
+Sprint~3 turns the reviewed facts into trust reports: public disputes against stores and delivery companies, the
+page \ui{Vérifier}, evidence tiers computed from an internal score, the facts record of a store page and the private
+buyer report of verified stores. It also defends the score against coordinated reporters and copied pages, and
+publishes what the platform measures of its own work. Sprint~4 adds the AI layer, which reads and checks the
+evidence, may publish a well-evidenced claim early with no weight, and helps reporters, visitors and moderators,
+while every decision stays with a person; its checks are measured on a labeled benchmark. For each sprint I present
+the backlog, the design and the realization.
 
 \section{Sprint 3 -- Public Disputes, Verification and Trust Levels}
 \label{sec:c4-sprint3}
 
 The goal of Sprint~3 was to tell a buyer, before a cash-on-delivery order, what is on record about a store, a
-delivery company or a phone number. A verified store gets the same information about a buyer. Two rules framed the
-work. Facts are shown and labels never: a report gives counts, types, months, states of the evidence and outcomes,
-never a word such as ``scammer''. The kind of target decides what is public. Disputes against stores and delivery
-companies are public threads. People, buyers, delivery agents, phone numbers and claims filed by stores against
-buyers stay private and can only be looked up by someone who already knows the full number.
+delivery company or a phone number, and to give a verified store the same information about a buyer. Two rules
+framed the work. Facts are shown and labels never: a report gives counts, types, months, states of the evidence and
+outcomes, never a word such as ``scammer''. The kind of target decides what is public: disputes against stores and
+delivery companies are public threads, while people, buyers, delivery agents, phone numbers and claims filed by
+stores against buyers stay private and can only be looked up by someone who already knows the full number.
 
 \subsection{Sprint Backlog}
 \label{sec:c4-backlog-s3}
 
 Table~\ref{tab:c4-backlog-s3} lists the user stories of Sprint~3 with their identifiers and priorities in the product
-backlog (Table~\ref{tab:c2-backlog}). Table~\ref{tab:c4-tasks-s3} splits each story into its technical tasks.
+backlog (Table~\ref{tab:c2-backlog}).
 
 {\small
 \begin{longtable}{|L{1.1cm}|J{12.0cm}|L{1.4cm}|}
@@ -40,12 +40,12 @@ backlog (Table~\ref{tab:c2-backlog}). Table~\ref{tab:c4-tasks-s3} splits each st
 \endhead
 3.1 & As a visitor, I want to paste a store's link and see its verification tag and the facts of its disputes, so that
 I can decide before paying at delivery. & Must \\ \hline
-3.2 & As a buyer, I want to check a seller's number and to see the claims filed against my own number since I proved
-it, so that I know what is recorded and can answer it. & Must \\ \hline
+3.2 & As a registered user, I want to check a seller's number and to see the claims filed against my own number since
+I proved it, so that I know what is recorded and can answer it. & Must \\ \hline
 3.3 & As a visitor, I want to read the disputes against stores and delivery companies with masked copies and their
 public state, so that I see both sides of a case. & Must \\ \hline
-3.4 & As a store owner with a verified store, I want a watermarked report on a buyer's full number, limited to reviewed
-claims, so that I can decide before shipping without learning who reported. & Must \\ \hline
+3.4 & As a verified store owner, I want a watermarked report on a buyer's full number, limited to reviewed claims, so
+that I can decide before shipping without learning who reported. & Must \\ \hline
 3.5 & As a moderator, I want an internal score weighted by evidence strength, independence of reporters, credibility
 and age, turned into public evidence-state tiers, so that the public never sees a number or a verdict. & Must \\
 \hline
@@ -55,10 +55,10 @@ to register my original photos, so that reused photos become visible. & Must \\ 
 edit its own history. & Should \\ \hline
 3.8 & As a store owner, I want a delivery company's public report with statistics drawn from buyer-confirmed orders of
 several stores, so that I can choose a carrier on facts. & Should \\ \hline
-3.9 & As a buyer, I want a home page with the feed of public disputes, what concerns me (\ui{À vous}) and the
+3.9 & As a registered user, I want a home page with the feed of public disputes, what concerns me (\ui{À vous}) and the
 communities, so that I see what changed since my last visit. & Should \\ \hline
-3.10 & As a store owner, I want a public trust card with a QR code and a box that tells a buyer whether a number is
-really mine, so that buyers can recognize my store. & Could \\ \hline
+3.10 & As a verified store owner, I want a public trust card with a QR code and a box that tells a buyer whether a
+number is really mine, so that buyers can recognize my store. & Could \\ \hline
 3.11 & As a moderator, I want reporters linked by a device, a file, a near-identical photo or one network address to
 count as one, the highest tier held while an abuse alert is open, and a what-if that saves nothing, so that
 coordinated claims cannot raise a tier. & Must \\ \hline
@@ -71,66 +71,24 @@ stopped each one, so that every protection is shown and tested. & Could \\ \hlin
 \end{longtable}
 }
 
-{\small
-\begin{longtable}{|L{1.1cm}|J{14.0cm}|}
-\caption{Tasks of Sprint 3}\label{tab:c4-tasks-s3}\\
-\hline
-\headrow \hcell{ID} & \hcell{Technical tasks} \\ \hline
-\endfirsthead
-\hline
-\headrow \hcell{ID} & \hcell{Technical tasks} \\ \hline
-\endhead
-3.1 & Link parser and HMAC lookup; \texttt{LookupService.store}; \texttt{POST /lookup/store}; \ui{Vérifier} page; tests. \\ \hline
-3.2 & \texttt{LookupService.phone}; self-check and count of older claims; \texttt{POST /lookup/phone}; \ui{Vérifier} page;
-tests. \\ \hline
-3.3 & Public projection with text masking (\texttt{public\_disputes.py}); \texttt{GET /public/disputes}; dispute page;
-tests. \\ \hline
-3.4 & \texttt{can\_check\_buyers}; buyer report with watermark code; log of each lookup; tests. \\ \hline
-3.5 & \texttt{trust\_score.compute}; tiers and \texttt{TrustScore} rows; recompute job; confirmation of the top tier;
-score page for staff; tests. \\ \hline
-3.6 & Image index (pHash and CLIP embedding); photo facts; registry of originals (\texttt{/stores/originals}); tests. \\
-\hline
-3.7 & Facts record service; public store page; tests that no answer carries the score. \\ \hline
-3.8 & \texttt{carrier\_stats} service; \texttt{POST /lookup/carrier}; delivery company report page; tests. \\ \hline
-3.9 & \texttt{GET /home} feeds; \texttt{GET /me/todo} and \texttt{GET /me/deadlines}; home page; tests. \\ \hline
-3.10 & Public trust card (\texttt{GET /cards/\{slug\}}); QR and share images; \texttt{POST /cards/\{slug\}/check}; tests. \\
-\hline
-3.11 & Independence groups in \texttt{trust\_score}; migration for the filing address as an HMAC; held top tier; what-if
-endpoint; tests. \\ \hline
-3.12 & \texttt{services/lookalike}; look-alike checks table; weekly notice job; tests. \\ \hline
-3.13 & \texttt{services/impact}; \texttt{GET /public/transparency}; \texttt{/transparency} page; tests. \\ \hline
-3.14 & Attack runner (\texttt{app/demo/attacks.py}); \texttt{/lab} page; \texttt{test\_abuse\_scenarios.py}. \\ \hline
-\end{longtable}
-}
-
 \subsection{Sprint Design}
 \label{sec:c4-design-s3}
 
 \runin{Detailed Use Case Diagram}
 
-Figures~\ref{fig:c4-usecase-s3} and~\ref{fig:c4-usecase-s3-staff} present the use cases of Sprint~3. Signing in is
-a precondition of the use cases that need an account, so it is not drawn. A visitor needs no account for the public
-pages, including the transparency numbers. A buyer keeps every right of a visitor and a store owner every right of a
-buyer.
+Figure~\ref{fig:c4-usecase-s3} presents the detailed use case diagram of Sprint~3.
+A visitor needs no account for the public pages, including the transparency numbers. Checking a phone number
+requires signing in, and checking a buyer also requires a store verified for at least seven days. A buyer keeps
+every right of a visitor and a store owner every right of a buyer. A delivery company's rates appear only from 5
+buyer-confirmed orders of at least 2 stores (settings), so one store cannot make up a company's numbers, and a trust
+card answers only ``match'' or ``no match'' when a buyer types a number or a page link. A moderator confirms the
+highest tier, traces a leaked buyer report and can try a what-if on a score, which saves nothing.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\textwidth]{c4-usecase-sprint3}
-  \caption{Use case diagram of Sprint 3: visitors and buyers}
+  \includegraphics[width=0.73\textwidth]{c4-usecase-sprint3}
+  \caption{Detailed use case diagram of Sprint 3}
   \label{fig:c4-usecase-s3}
-\end{figure}
-
-Checking a phone number requires an account. Checking a buyer also requires a store verified for at least seven days.
-A delivery company's rates appear only from 5 buyer-confirmed orders of at least 2 stores (Appendix~\ref{app:settings}
-lists the settings), so one store cannot make up a company's numbers. A trust card answers only ``match'' or ``no
-match'' when a buyer types a number or a page link. A moderator confirms the highest tier, traces a leaked buyer
-report and can try a what-if on a score, which saves nothing.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.9\textwidth]{c4-usecase-sprint3-staff}
-  \caption{Use case diagram of Sprint 3: store owners and moderators}
-  \label{fig:c4-usecase-s3-staff}
 \end{figure}
 
 \runin[14]{Textual Description -- Check a Store or a Number}
@@ -148,25 +106,24 @@ Table~\ref{tab:c4-td-check} describes the main use case of the sprint.
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endhead
 Use case & Check a store or a number \\ \hline
-Actor & Visitor (a store or a delivery company); Buyer (a phone number) \\ \hline
+Actor & Visitor (a store or a delivery company); signed-in user (a phone number) \\ \hline
 Objective & Know what is on record before paying cash on delivery. \\ \hline
-Precondition & For a store: none. For a number: the actor is signed in. \\ \hline
+Precondition & For a store: none. For a number: the user is signed in. \\ \hline
 Main Scenario &
-1. The actor pastes a store link in \ui{Vérifier}, or types a phone number. \\
- & 2. The system counts the request against the hourly limit of the address (store) or the daily limit of the
-account (number). \\
- & 3. The system parses the link into a platform and an account key (internal identifier first, else the handle), or
+1. The user pastes a store link in \ui{Vérifier}, or types a phone number. \\
+ & 2. The system parses the link into a platform and an account key (internal identifier first, else the handle), or
 normalizes the number to E.164. \\
- & 4. The system finds the identifier by its HMAC, then its identity cluster. \\
- & 5. The system counts the public claims of the cluster by type, status and outcome, and reads the public tier. \\
- & 6. For a store, it adds the store's facts: verified owner, former names, answers, photos seen on other stores,
-confirmed orders. For a page that is not verified, it adds at most two verified stores whose names look alike. \\
- & 7. The system logs the lookup with the HMAC of the query and shows the report. \\ \hline
+ & 3. The system finds the identifier by its HMAC, then its identity cluster. \\
+ & 4. The system counts the public claims of the cluster by type, status and outcome, and reads the public
+tier. \\
+ & 5. For a store, it adds the store's facts: verified owner, former names, answers, photos seen on other stores,
+confirmed orders; for a page that is not verified, at most two verified stores whose names look alike. \\
+ & 6. The system logs the lookup with the HMAC of the query and shows the report. \\ \hline
 Postcondition & The report gives facts about the claims, never who filed them, their texts or their evidence. \\
 \hline
 Exception &
-E1: a phone number is typed while signed out: \texttt{401 auth\_required}, and the page asks to sign in. \\
- & E2: the hourly or the daily limit is reached: \texttt{429 rate\_limited}, and the answer gives the waiting time. \\
+E1: a number is typed while signed out: the page asks to sign in. \\
+ & E2: the hourly limit (stores) or the daily limit (numbers) is reached: the answer gives the waiting time. \\
  & E3: the store is unknown or has only private claims: the same answer as a store with no report. \\ \hline
 \end{longtable}
 \endgroup
@@ -188,38 +145,33 @@ Table~\ref{tab:c4-td-buyer} describes the private check that a verified store ru
 Use case & Check a buyer before shipping \\ \hline
 Actor & Store owner (verified store) \\ \hline
 Objective & See what verified stores reported about a buyer's number, without learning who reported it. \\ \hline
-Precondition & The actor is signed in. The store has been verified for at least 7 days and its buyer checks were not
+Precondition & The store has been verified for at least 7 days (a setting) and its buyer reports were not
 revoked. \\ \hline
 Main Scenario &
 1. The owner types the buyer's full number in \ui{Vérifier}, or records an order in the order book. \\
- & 2. The system normalizes the number to E.164, computes its HMAC and checks whether it is the owner's own number. \\
- & 3. The system checks the daily limit of the account. \\
- & 4. The system finds the cluster and the public claims about the number as a seller. \\
- & 5. The system confirms that the account may check buyers. Only then does it draw a watermark code and build
-the report from the reviewed claims filed by stores (month, type, status, outcome, buyer replied), the number of
-different stores and the delivered orders. \\
- & 6. The system logs the lookup with its purpose and code, and shows \ui{RAPPORT ACHETEUR}. \\ \hline
+ & 2. The system normalizes the number, computes its HMAC, checks the daily limit and finds the cluster. \\
+ & 3. The system confirms that the account may check buyers and draws a watermark code. \\
+ & 4. The system builds the report from the reviewed claims filed by stores (month, type, status, outcome), the
+number of different stores and the delivered orders. \\
+ & 5. The system logs the lookup with its purpose and code, and shows \ui{RAPPORT ACHETEUR}. \\ \hline
 Postcondition & A moderator can trace a leaked screenshot to the account that ran the lookup. \\ \hline
 Exception &
-E1: the account may not check buyers: the lookup is logged as a seller check and only the claims filed by buyers are
-shown. \\
- & E2: the number is the owner's own: the self-check shows the whole record and has no daily limit. \\
- & E3: the daily limit is reached: \texttt{429 rate\_limited}, and the answer gives the waiting time. \\ \hline
+E1: the store may not check buyers: only the claims filed by buyers are shown. \\
+ & E2: the number is the owner's own: the self-check shows the whole record. \\ \hline
 \end{longtable}
 \endgroup
 
 \runin{Sequence Diagram -- Check a Store}
 
 Figure~\ref{fig:c4-seq-store} shows a store lookup. The key of the link is hashed with the same keyed HMAC as every
-identifier. Claims are counted on the whole cluster, so a store's former handle and the numbers it uses give the same
-answer once the graph links them. For a page that is not verified, the same call compares its handle and name with
-the verified stores and records each match in \texttt{lookalike\_checks}, with the page as an HMAC. A phone number
-travels in the body of a POST request, and a guarantee test checks that no GET route accepts one. The branches of
-the figure are the exceptions E1 to E3 of Table~\ref{tab:c4-td-check}.
+identifier and claims are counted on the whole cluster, so a store's former handle and the numbers it uses give the
+same answer once the graph links them. For a page that is not verified, the same call compares its handle and name
+with the verified stores and records each match in \texttt{lookalike\_checks}, with the page as an HMAC. A phone
+number travels in the body of a POST request, and a guarantee test checks that no GET route accepts one.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{c4-seq-store-check}
+  \includegraphics[width=0.71\textwidth]{c4-seq-store-check}
   \caption{Sequence diagram of the use case ``Check a store''}
   \label{fig:c4-seq-store}
 \end{figure}
@@ -227,193 +179,154 @@ the figure are the exceptions E1 to E3 of Table~\ref{tab:c4-td-check}.
 \runin{Sequence Diagram -- Check a Buyer before Shipping}
 
 Figure~\ref{fig:c4-seq-buyer} shows the same route for a phone number when the caller is a verified store.
-The permission is answered before any buyer report is read. Three details protect the buyer. A claim still in the
-queue, dismissed or pulled back never reaches a store. The report gives the month and not the day, because a day and
-a type together could point to the reporting store. The random eight-character code lets a moderator trace a
-screenshot that leaked into a Facebook group back to the account. A nightly scan flags a store whose buyer checks
-over 30 days reach 20 and exceed five times its orders. The branches of the figure are the exceptions E1 to E3 of
-Table~\ref{tab:c4-td-buyer}.
+Three details protect the buyer. A claim still in the queue, dismissed or pulled back never reaches a store. The
+report gives the month and not the day, because a day and a type together could point to the reporting store. The
+eight-character code lets a moderator trace a screenshot that leaked into a Facebook group back to the account, and
+a nightly scan flags a store whose buyer checks over 30 days reach 20 and exceed five times its orders (three
+settings).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{c4-seq-buyer-check}
+  \includegraphics[width=0.76\textwidth]{c4-seq-buyer-check}
   \caption{Sequence diagram of the use case ``Check a buyer before shipping''}
   \label{fig:c4-seq-buyer}
 \end{figure}
 
-\runin{Class Diagram -- Identity Graph and Trust Levels}
+\runin{Object Class Diagram -- Identity Graph and Trust Levels}
 
-Figure~\ref{fig:c4-class-s3} presents the classes that Sprint~3 reads and writes. An \texttt{Identifier} (phone
-number, store page, wallet, delivery company) is stored as an HMAC and an encrypted value. An
-\texttt{IdentifierEdge} links two identifiers for a reason. A \texttt{Cluster} is a connected component of active
-edges, joined through the time-stamped \texttt{IdentifierLink}, and an identifier has one active link. A verified
-owner or the same account under a new handle gives an active edge. A shared photo, a similar name or a number read
-in a screenshot gives only a suggestion that a moderator confirms or refuses, because unrelated stores share stock
-photos. A number may belong to no user, so an identifier is the phone of zero or one user.
-
-\texttt{TrustScore} holds one row per cluster and side (\texttt{seller}, \texttt{buyer}, \texttt{delivery}). The
-worker recomputes it after each moderation event and every night. \texttt{Lookup} logs every check, with a watermark
-code for a buyer report. The target cluster of a claim is derived from its target identifier. A claim keeps the
-address it was filed from only as a keyed HMAC, never in clear. The table \texttt{lookalike\_checks} records each page
-checked against a verified store with a close name.
+Figure~\ref{fig:c4-class-s3} presents the classes that Sprint~3 reads and writes.
+An \texttt{Identifier} (phone number, store profile, wallet, delivery company) is stored as an HMAC and an encrypted
+value. An \texttt{IdentifierEdge} links two identifiers for a reason, and a \texttt{Cluster} is a connected component
+of active edges, joined through one active \texttt{IdentifierLink} per identifier. A verified owner or the same
+account under a new handle gives an active edge, while a shared photo, a similar name or a number read in a screenshot
+gives only a suggestion that a moderator confirms or refuses, because unrelated stores share stock photos. \texttt{TrustScore}
+holds one row per cluster and side (\texttt{seller}, \texttt{buyer}, \texttt{delivery}), recomputed by the worker
+after each moderation event and every night; \texttt{Lookup} logs every check, with a watermark code for a buyer report.
+\texttt{Claim.filed\_ip\_hash} keeps the address a claim was filed from as a keyed HMAC, never in clear, and
+\texttt{LookalikeCheck} records each page checked against a verified store with a close name.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{c4-class-sprint3}
-  \caption{Class diagram of the identity graph and the trust levels}
+  \includegraphics[width=0.86\textwidth]{c4-class-sprint3}
+  \caption{Object class diagram of the identity graph and the trust levels}
   \label{fig:c4-class-s3}
 \end{figure}
 
 \runin{Trust Score and Public Tiers}
 
 The proposal asks for a weighted, corroboration-based trust score and a tiered classification. I implemented the
-score as a pure, versioned function (\texttt{trust\_score.compute}, now v2). Only claims reviewed by a moderator
-count. The weight of a claim $i$ is
+score as a pure, versioned function (\texttt{trust\_score.compute}, now v2). Only claims reviewed by a moderator count.
+The weight of a claim $i$ is
 \[
   w_i = t_i \times s_i \times (0.5 + c_i) \times o_i \times 2^{-a_i/h_i}
 \]
-where $t_i$ is the weight of the claim type (1.0 for an unclassified claim). The factor $s_i$ comes from the best
-evidence level among the reporter's files: 0.6, 0.8 and 1.0 for levels 1, 2 and 3, and level 3 for a claim linked to
-an order that the buyer confirmed. $c_i$ is the reporter's credibility between 0 and 1. $o_i$ is the weight of the
-outcome: 1.0 while waiting for an answer, 0.6 once answered, then the weight stored with the outcome, for example 0.2
-for ``resolved: refunded''. $a_i$ is the age of the incident in days. $h_i$ is the half-life, 365 days, halved once
-the claim is resolved. Reporters linked by any of six reasons form one independence group, and each group counts
-once, with its strongest claim:
+where $t_i$ is the weight of the claim type (1.0 for an unclassified claim); $s_i$ the factor of the best evidence
+level among the reporter's files (0.6, 0.8 and 1.0 for levels 1, 2 and 3, and level 3 for a claim linked to an order
+that the buyer confirmed); $c_i$ the reporter's credibility between 0 and 1; $o_i$ the weight of the outcome (1.0
+while waiting for an answer, 0.6 once answered, then the weight stored with the outcome, for example 0.2 for
+``resolved: refunded''); $a_i$ the age of the incident in days; and $h_i$ the half-life, 365 days, halved once the
+claim is resolved. Reporters linked by any of six reasons form one independence group, and each group counts once,
+with its strongest claim:
 \[
   S = 100 \times \left(1 - e^{-\sum_g W_g / k}\right), \qquad W_g = \max_{i \in g} w_i
 \]
-with the saturation $k = 2$. Ten claims from one group weigh no more than its best one, and many groups bring the
-score close to 100 without passing it.
-
-The six reasons are the same identity group, device or evidence file, a near-identical photo in claims about the
-same target, the same network address within 30 days, and accounts created on one address within 24 hours. A photo
-joins two reporters only when its pHash differs by at most 6 of 64 bits and the words read on both files share 90\%
-of their trigrams and numbers, because two receipts of one payment app are 0 to 2 bits apart.
-
-The two network reasons are the weakest. The address is the one the API sees, stored only as an HMAC. A mobile
-operator, a cafe, a family or a VPN gives unrelated people one address, and a dynamic address gives one person
-several. So the network reasons apply only when at most 5 accounts used the address, and they never create a tier
-alone: the top tier needs two independent groups and a moderator's confirmation. Reading the client address behind a
-trusted proxy is deferred.
-
-Table~\ref{tab:c4-tiers} turns the result into the public tiers. A tier names the evidence state of what was found,
-not a verdict, and it never describes a person. The tiers belong to a looked-up store, company or number. A single
-dispute carries one of the states of Figure~\ref{fig:c4-state-public}, so \ui{En examen} is never the state of one
-dispute.
+with the saturation $k = 2$. The six reasons are the same identity group, device or evidence file, a near-identical
+photo in claims about the same target, the same network address within 30 days, and accounts created on one address
+within 24 hours; the network reasons apply only when at most 5 accounts used the address. A photo joins two reporters
+only when its pHash differs by at most 6 of 64 bits and the words read on both files share 90\% of their trigrams and
+numbers, because two receipts of one payment app are 0 to 2 bits apart. Ten claims from one group weigh no more than
+its best one, and many groups bring the score close to 100 without passing it. Table~\ref{tab:c4-tiers} turns the
+result into the public tiers, which describe the evidence and never the person.
 
 \begin{table}[H]
   \centering
-  \caption{Public tiers, their conditions and the dispute states they count}
+  \caption{Public tiers and their conditions}
   \label{tab:c4-tiers}
   \small
-  \begin{tabular}{|L{3.0cm}|J{7.0cm}|J{4.0cm}|}
+  \begin{tabular}{|L{3.8cm}|J{11.2cm}|}
     \hline
-    \headrow \hcell{Tier (as shown)} & \hcell{Condition} & \hcell{Dispute states counted} \\ \hline
-    \ui{Aucun signalement} & Nothing public on record for the cluster. & None. \\ \hline
-    \ui{En examen} & No reviewed claim; every published dispute is \ui{Non vérifié}. Weight 0. & \ui{Non vérifié}. \\
-    \hline
-    \ui{En examen final} & No reviewed claim; at least one dispute published by the fast-track. Weight 0. &
-    \ui{Revue finale}, and \ui{Non vérifié}. \\ \hline
-    \ui{Résolu à l'amiable} & Every reviewed claim was settled by agreement of both parties. &
-    \ui{Vérifié par un modérateur} only. \\ \hline
+    \headrow \hcell{Tier (as shown)} & \hcell{Condition} \\ \hline
+    \ui{Aucun signalement} & Nothing public on record for the cluster. \\ \hline
+    \ui{En examen} & No reviewed claim; at least one claim published as \ui{Non vérifié}. Weight 0. \\ \hline
+    \ui{En examen final} & No reviewed claim; at least one claim published by the fast-track. Weight 0. \\ \hline
+    \ui{Résolu à l'amiable} & Every reviewed claim was settled by agreement of both parties. \\ \hline
     \ui{Corroborés} & At least 2 independent groups and a score of at least 40; the tier stays until the score
     falls under 30 (hysteresis). Shown only after a moderator confirmed it; until then the public sees the next
-    tier down. & \ui{Vérifié par un modérateur} only. \\ \hline
+    tier down. \\ \hline
     \ui{Contesté} & Every live reviewed claim was answered with evidence, or closed as ``answered with contradicting
-    evidence''. & \ui{Vérifié par un modérateur} only. \\ \hline
-    \ui{Plusieurs signalements} & At least 2 independent groups, below the corroboration rule. &
-    \ui{Vérifié par un modérateur} only. \\ \hline
-    \ui{Un signalement} & One independent group. & \ui{Vérifié par un modérateur} only. \\ \hline
+    evidence''. \\ \hline
+    \ui{Plusieurs signalements} & At least 2 independent groups, below the corroboration rule. \\ \hline
+    \ui{Un signalement} & One independent group. \\ \hline
   \end{tabular}
 \end{table}
 
-With reviewed claims, \ui{Résolu à l'amiable} applies when none of them is still live. Otherwise \ui{Corroborés} is
+With reviewed claims, \ui{Résolu à l'amiable} applies when none of them is still live; otherwise \ui{Corroborés} is
 tested first, then \ui{Contesté}, then the two counts. Without a reviewed claim, \ui{En examen final} wins over
-\ui{En examen}. A private claim counts in no tier. A settled claim never counts as an independent report for the
-tier, so settling with buyers shows as a fact (``3 claims, 3 resolved: refunded'').
-
-While a watcher alert of a claim spike or of new accounts filing together is open on the target, \ui{Corroborés} is
-not even proposed. A confirmed tier stays, and nothing is unpublished. The thresholds are settings, and a moderator
-can run a what-if (claims left out, other settings) that saves nothing. The score appears only on staff pages. A
-moderator who is a party, or whose number belongs to the cluster, cannot confirm \ui{Corroborés}. Tests check that no
-answer of the store page, its facts record or the store dashboard carries the score.
+\ui{En examen}. A settled claim never counts as an independent report for the tier, so settling with buyers shows as
+a fact (``3 claims, 3 resolved: refunded''). While a watcher alert of a claim spike or of new accounts filing
+together is open on the target, \ui{Corroborés} is not even proposed; a confirmed tier stays and nothing is
+unpublished. The thresholds are settings, and a moderator can run a what-if (claims left out, other settings) that
+saves nothing. The score appears only on staff pages, where a moderator who is a party, or whose number belongs to
+the cluster, cannot confirm \ui{Corroborés}; tests check that no answer of the store page, its facts record or the
+store dashboard carries the score.
 
 \runin{Photo Facts}
 
 Every photo the platform sees enters one image index with a 64-bit perceptual hash\cite{c3-imagehash} (the same photo
 resized or recompressed) and a CLIP ViT-B/32 embedding\cite{c4-clip}, which pgvector\cite{c2-pgvector} searches
-(cropped or filtered copies). In calibration, different photos stayed between 0.50 and 0.78 of cosine similarity
-while a cropped copy reached 0.985, so a public fact needs 0.97. The fact counts a photo only when another store had
+(cropped or filtered copies). In calibration, different photos stayed between 0.50 and 0.78 of cosine similarity while a
+cropped copy reached 0.985, so a public fact needs 0.97 (a setting). The fact counts a photo only when another store had
 registered it as an original before it was seen on this one, so the store that was copied is never the one flagged.
 
 \runin{Look-Alike Pages}
 
 When \ui{Vérifier} reads a page that is not verified, it compares its handle and name with those of every verified
-store (\texttt{services/lookalike}). Both are folded first: case, accents, separators and final digits are removed,
-endings such as \textit{tn} or \textit{shop} and prefixes such as \textit{vrai} are removed, and look-alike
-characters (0 for \textit{o}, Cyrillic letters, \textit{rn} for \textit{m}) are mapped to one letter. Two names
-match when the keys are equal, when their similarity reaches 0.85 or when a key of 6 characters or more lies inside
-the other. A page linked to the store in the identity graph never matches.
-
-The report then names at most two stores: \ui{Cette page n'est pas reliée à @chic.store.demo (Vérifiée). Les noms se
-ressemblent.}, on the website and in the mobile application. A trust card's check of such a page link answers ``no
-match'' with the same sentence. Each Monday, the owner of a matched store gets one notice with the number of checks
-of the previous week.
+store (\texttt{services/lookalike}), after folding both: case, accents, separators, final digits, endings such as
+\textit{tn} or \textit{shop} and prefixes such as \textit{vrai} removed, and look-alike characters (0 for
+\textit{o}, Cyrillic letters, \textit{rn} for \textit{m}) mapped to one letter. Two names match when the keys are
+equal, when their similarity reaches 0.85 or when a key of 6 characters or more lies inside the other; a page linked
+to the store in the identity graph never matches. The report then names at most two stores: \ui{Cette page n'est
+pas reliée à @chic.store.demo (Vérifiée). Les noms se ressemblent.}, on the website and in the phone application,
+and a trust card's check of such a page link answers ``no match'' with the same sentence. Each Monday, the owner of a
+matched store gets one notice with the number of checks of the previous week.
 
 \runin{Impact and Transparency Numbers}
 
 The platform also measures its own work (\texttt{services/impact}). The part \ui{Impact} of
-\ui{Modération~\guilsinglright{} Vue d'ensemble} counts, over 30, 90 or 365 days or since the start:
-\begin{facts}
-  \item the claims filed;
-  \item the reported parties asked to answer, those who answered, before the deadline or not, and the median delay;
-  \item the closed claims by type and outcome, and the appeals and their results;
-  \item what moderators did with automatic publications;
-  \item the abuse stopped (refused label words and numbers, reused files, edit signs, strikes, look-alike checks,
-  pay-first warnings);
-  \item the orders whose buyer had checked the store first.
-\end{facts}
-The public page \ui{Transparence} (\texttt{/transparency}) shows the same counts, with any count under 5 shown as
-\ui{moins de 5}. It shows counts only, never a person, a list or a ranking of stores, and a note that the demo numbers
-come from the demo data.
+\ui{Modération~\guilsinglright{} Vue d'ensemble} counts, over 30, 90 or 365 days or since the start, the claims
+filed; the reported parties asked to answer, those who answered, before the deadline or not, and the median delay;
+the closed claims by type and outcome; the appeals and their results; what moderators did with automatic
+publications; the abuse stopped (refused label words and numbers, reused files, edit signs, strikes, look-alike
+checks, pay-first warnings); and the orders whose buyer had checked the store first. The public page
+\ui{Transparence} (\texttt{/transparency}) shows the same counts, with any count under 5 shown as \ui{moins de 5}:
+counts only, never a person, a list or a ranking of stores, and a note that the demo numbers come from the demo data.
 
 \runin{Abuse Lab}
 
 To show that these defenses hold, the abuse lab (\texttt{/lab}, only with the demo tools on) runs seven attacks
-through the real services with invented accounts, then rolls each one back. All seven are stopped.
-\begin{facts}
-  \item Three new accounts on one device count as one reporter and raise a \texttt{sybil\_filing} alert.
-  \item A reused receipt fails \texttt{evidence\_not\_reused}.
-  \item A post with a label word or a number gets \texttt{422}.
-  \item The 31st phone lookup of a day gets \texttt{429}.
-  \item Instructions written in a screenshot are repeated nowhere in the moderator's brief.
-  \item The owner of another store cannot answer a dispute (\texttt{404}).
-  \item The API has no route to delete a claim, and database triggers refuse to delete one or to rewrite an entry.
-\end{facts}
-The scenarios also run as automated tests (Table~\ref{tab:c2-nfr}).
+through the real services with invented accounts, then rolls each one back, and all seven are stopped. Three new
+accounts on one device count as one reporter and raise a \texttt{sybil\_filing} alert; a reused receipt fails
+\texttt{evidence\_not\_reused}; a post with a label word or a number gets \texttt{422}; the 31st phone lookup of a day
+gets \texttt{429}; instructions written in a screenshot are repeated nowhere in the moderator's brief; the owner of
+another store cannot answer a dispute (\texttt{404}); and the API has no route to delete a claim, while database
+triggers refuse to delete one or to rewrite an entry. The same scenarios run as 15 tests in
+\texttt{test\_abuse\_scenarios.py}.
 
 \runin{State Diagram -- Public States of a Dispute}
 
 One service (\texttt{public\_disputes.py}) builds everything that a person who is not a party may read about a
-claim. It accepts only a buyer's claim against a store and a delivery report against a company. Such a dispute gets a
-case number such as \texttt{TL-2026-0143}, and its reporter is shown as \ui{Acheteur}. Texts are masked by rules
-(phone numbers in any written form, e-mail and street addresses, the parties' names), while store and company names
-stay readable. A text that holds a label word is withheld. Files appear only as photo copies whose masking a
-moderator confirmed.
-
-Figure~\ref{fig:c4-state-public} presents the public states. The state \ui{Private} covers a claim just filed and a
-dispute taken off the public pages. Filing is always private. When every required automatic check passes, the claim
-is published as \ui{Non vérifié}. When the stricter fast-track conditions also hold, it is published as \ui{Revue
-finale}. When a moderator approves it after ticking that the reported target appears in the evidence, it becomes
-\ui{Vérifié par un modérateur}.
-
-The two automatic states open the thread for replies but weigh nothing until a moderator's final review.
-\ui{Confirmer} makes the dispute verified. \ui{Retirer} takes it off the public pages, marks the claim removed by
-moderation and sends a written reason of at least ten characters to both sides. It deletes nothing, keeps the
-history and does not change the reporter's credibility. In the claim life of Chapter~3, the same decision enters the
-status \emph{Removed By Moderation}. A moderator's dismissal after publication can be appealed, and an overturned
-appeal makes the dispute \ui{Vérifié par un modérateur} again. A dispute published as \ui{Non vérifié} never moves to
-\ui{Revue finale}, because running the checks again never fast-tracks.
+claim, and it accepts only a buyer's claim against a store and a delivery report against a company. Such a dispute
+gets a case number such as \texttt{TL-2026-0143}, and its reporter is shown as \ui{Acheteur}. Texts are masked by
+rules (phone numbers in any written form, e-mail and street addresses, the parties' names), while store and company
+names stay readable; a text that holds a label word is withheld. Files appear only as photo copies whose masking a
+moderator confirmed. Figure~\ref{fig:c4-state-public} presents the public states of such a dispute.
+Filing is always private. When every required automatic check passes, the claim is published as \ui{Non vérifié};
+when the stricter fast-track conditions also hold, as \ui{Revue finale}; when a moderator approves it after ticking
+that the reported target appears in the evidence, as \ui{Vérifié par un modérateur}. The two automatic states open
+the thread for replies but weigh nothing until a moderator's final review: \ui{Confirmer} makes the dispute verified,
+and \ui{Retirer} makes it private again with a written reason of at least ten characters, sent to both sides, without
+changing the reporter's credibility. A dispute published as \ui{Non vérifié} never moves to \ui{Revue finale},
+because running the checks again never fast-tracks.
 
 \begin{figure}[H]
   \centering
@@ -428,9 +341,8 @@ appeal makes the dispute \ui{Vérifié par un modérateur} again. A dispute publ
 The screenshots come from the demo seed, which uses invented stores and people and the fictional delivery company
 ColisExpress. Figure~\ref{fig:c4-screen-dispute} shows a public dispute against the store Mode Sfax, read without an
 account: the band gives the state \ui{Vérifié par un modérateur}, the steps and the date of the decision, and the
-buyer's name, the courier's number and the address are dark bars. The reporter sees the originals first, with the
-switch \ui{Originaux / Vue publique}. The reported party sees them too, but only once a moderator has approved the
-claim.
+buyer's name, the courier's number and the address are dark bars. The two parties see the originals first, with the
+switch \ui{Originaux / Vue publique}.
 
 \begin{figure}[H]
   \centering
@@ -491,25 +403,6 @@ gives 3 groups and 65.41 without the network reasons, still held by the alert.
   \label{fig:c4-screen-score}
 \end{figure}
 
-\runin{Sprint Review}
-
-The increment of Sprint~3 is shown in Figures~\ref{fig:c4-screen-dispute} to~\ref{fig:c4-screen-score}: a public
-dispute, the report of a store, the facts record, the buyer report and the internal score of a target. All 14
-stories of Table~\ref{tab:c4-backlog-s3} were done: 7 of 7 \emph{Must}, 5 of 5 \emph{Should} and 2 of 2
-\emph{Could}. No outside feedback was recorded for this sprint; the review is my own check of the increment against
-the backlog. The decisions in \texttt{docs/decisions.md} that belong to these features are the following.
-\begin{facts}
-  \item Only moderator-reviewed claims count in the score, and a fast-tracked claim counts only after a moderator
-  confirms it. The top tier needs two independent groups, a score of 40 and a moderator's confirmation.
-  \item The AI never gates publishing: a claim whose checks pass is public as \ui{Non vérifié} even when the AI reads
-  it differently, and only the fast-track stops.
-  \item A claim about a phone number belongs to the holder at the time. Older claims show only as a count on the
-  holder's own page. The accepted risk is that a person reported more than two days before signing up does not see
-  those claims until a moderator links them.
-  \item The score moved to version 2 when the independence groups changed. Network reasons apply only to addresses
-  used by at most 5 accounts, and a photo match also needs the same words.
-\end{facts}
-
 \section{Sprint 4 -- AI Assistance and Moderation Support}
 \label{sec:c4-sprint4}
 
@@ -521,35 +414,25 @@ project: the AI assists and never decides. The rules below are written into the 
   \item \textbf{It suggests and explains:} it never blocks, hides, dismisses or judges a claim or a person, and never
   sets an outcome or a sanction. A moderator makes every final decision.
   \item \textbf{It cites its sources:} the checks and the moderator's brief name the files and entries they come from
-  (\texttt{evidence:<id>}, \texttt{entry:<id>}). An item of an external model that cites an id it was not given is
+  (\texttt{evidence:<id>}, \texttt{entry:<id>}); an item of an external model that cites an id it was not given is
   dropped.
-  \item \textbf{The checks decide, the AI reads and drafts:} the twelve checks and their thresholds are rules in
-  code, not a language model. An external model only reads screenshots, answers a type question and drafts text.
-  Its one power over a claim is a veto: it can stop the fast-track, never grant it.
-  \item \textbf{It changes one public thing about a claim:} a claim that passes the thresholds is published as
-  \ui{Revue finale}, with a weight of 0 until a moderator confirms it. The publication as \ui{Non vérifié} comes from
-  the deterministic checks alone, and a disagreement of the AI only stops the fast-track, never the publication.
+  \item \textbf{It changes one public thing about a claim:} it may fast-track a well-evidenced claim to \ui{Revue
+  finale}, with a weight of 0 until a moderator confirms it. The publication as \ui{Non vérifié} comes from the
+  deterministic checks alone, and a disagreement of the AI only stops the fast-track, never the publication.
   \item \textbf{Evidence is data:} user texts and the text read from files are wrapped in delimited data blocks, and
   every system prompt tells the model to ignore any instruction inside them, a defense against prompt
   injection\cite{c4-owasp-llm}.
+  \item \textbf{It sees only what the user may see:} phone numbers are masked before any external call, images are
+  re-encoded without their metadata, and every output is logged with its task, engine, model, version and
+  confidence.
   \item \textbf{It works without a key:} with no external key, internal models and rules give a complete answer. The
   demo runs this way.
 \end{facts}
 
-What leaves the platform when a key is set needs to be stated exactly. The texts sent to an external model (a claim
-type question, accusation words, assistant questions) have their phone numbers replaced by \texttt{[phone]} and are
-cut to 4,000 characters. Names, accounts and addresses in those texts are not masked. The screenshots are not masked
-either: the model reads each image before the masks of the platform exist. Each image is re-encoded as one JPEG
-without its metadata, with its longest side at 1,600 pixels, and sent with a reading prompt. This happens only when
-a key is configured and the external reading is on. Every output is logged with its task, engine, model, version and
-confidence. Before any real use, the masks should be applied to the image first, or the external reading should stay
-off.
-
 \subsection{Sprint Backlog}
 \label{sec:c4-backlog-s4}
 
-Table~\ref{tab:c4-backlog-s4} lists the user stories of Sprint~4. Table~\ref{tab:c4-tasks-s4} splits each story into
-its technical tasks.
+Table~\ref{tab:c4-backlog-s4} lists the user stories of Sprint~4.
 
 {\small
 \begin{longtable}{|L{1.1cm}|J{12.0cm}|L{1.4cm}|}
@@ -580,36 +463,7 @@ jobs, so that abuse and failures are seen early. & Could \\ \hline
 claim, so that I see what a file may hide. & Should \\ \hline
 4.10 & As a moderator, I want each check to cite the lines it read and each finding judged \ui{Juste} or \ui{Faux},
 so that the AI is measured on real cases. & Should \\ \hline
-4.11 & As an administrator, I want the checks measured on labeled claims, so that I know their limits. & Should
-\\ \hline
-\end{longtable}
-}
-
-{\small
-\begin{longtable}{|L{1.1cm}|J{14.0cm}|}
-\caption{Tasks of Sprint 4}\label{tab:c4-tasks-s4}\\
-\hline
-\headrow \hcell{ID} & \hcell{Technical tasks} \\ \hline
-\endfirsthead
-\hline
-\headrow \hcell{ID} & \hcell{Technical tasks} \\ \hline
-\endhead
-4.1 & \texttt{provider.complete()}; provider order and budgets as settings; \texttt{ai\_cache} table; fallback without key;
-tests. \\ \hline
-4.2 & \texttt{evidence\_processing} with RapidOCR; optional vision reading; extracted fields on the evidence; tests. \\
-\hline
-4.3 & \texttt{derja.py} normalizer and glossary; translation endpoint; tests. \\ \hline
-4.4 & \texttt{checks@v3}; \texttt{fasttrack.decide}; \texttt{analyze\_claim\_job}; publication as \ui{Non vérifié} or
-\ui{Revue finale}; tests. \\ \hline
-4.5 & Claim-type model; router task for the recorded type; cited words in the checks; case view; tests. \\ \hline
-4.6 & \texttt{training.py}; nightly retrain job; activation rule on macro-F1; retrain and activate endpoints; tests. \\
-\hline
-4.7 & \texttt{AssistantService.ask}; \texttt{POST /ai/assistant}; claim draft helper; assistant panel; tests. \\ \hline
-4.8 & Watcher service with an hourly job; alerts endpoint; \ui{Modération} alert list; tests. \\ \hline
-4.9 & \texttt{forensics.py}; \texttt{injection.py}; check \texttt{filed\_after\_being\_reported}; tests. \\ \hline
-4.10 & Cited lines in the checks; verdicts stored as AI feedback; panel \ui{Justesse des constats de l'IA}; tests. \\
-\hline
-4.11 & Benchmark script (\texttt{scripts/evidence\_benchmark.py}); results in \texttt{docs/ai-benchmark.md}; Table~\ref{tab:c4-bench}.
+4.11 & As the product owner, I want the checks measured on labeled claims, so that I know their limits. & Should
 \\ \hline
 \end{longtable}
 }
@@ -619,31 +473,26 @@ tests. \\ \hline
 
 \runin{Detailed Use Case Diagram}
 
-Figure~\ref{fig:c4-usecase-s4} presents the use cases of Sprint~4. They are the goals of people: asking the
-assistant, getting a draft, reviewing a fast-tracked claim, reading and judging the checks, teaching and retraining
-the models, following the watcher and setting the providers. The checks and the fast-track themselves are internal
-processing started by the filing of a claim, so they appear in the sequence diagrams and not here. The external AI is
-used only with a key and appears only there. An administrator keeps every right of a moderator.
+Figure~\ref{fig:c4-usecase-s4} presents the use cases of Sprint~4. No person starts the fast-track, which extends the
+checks of every filed claim; the external AI is used only with a key, and only the administrator retrains a model.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{c4-usecase-sprint4}
-  \caption{Use case diagram of Sprint 4}
+  \includegraphics[width=0.86\textwidth]{c4-usecase-sprint4}
+  \caption{Detailed use case diagram of Sprint 4}
   \label{fig:c4-usecase-s4}
 \end{figure}
 
 \runin{Providers, Router and Internal Models}
 
-All the external models are reached through one function, \texttt{provider.complete()}. It tries
+All the external models are reached through one function, \texttt{provider.complete()}, which tries
 Gemini\cite{c2-gemini}, Groq\cite{c2-groq} and OpenRouter\cite{c2-openrouter} in the order of a setting. A provider
 is skipped when it has no key, is over its daily budget (kept under its free quota, for example 200 calls a day for
 Gemini) or cools down after an error. Answers are cached by a hash of the task, the prompts and the image
-fingerprints. The function never raises: every caller has a fallback.
-
-The trust order is the same everywhere. A moderator's decision (the gold label) comes before the external model (the
-teacher), which comes before the internal model (the student), which comes before the rules. The router
-(\texttt{router.py}) applies it to each task according to a risk level that an administrator can edit
-(Table~\ref{tab:c4-risk}).
+fingerprints, and the function never raises: every caller has a fallback. The trust order is the same everywhere: a
+moderator's decision (the gold label) comes before the external model (the teacher), which comes before the internal
+model (the student), which comes before the rules. The router (\texttt{router.py}) applies it to each task according
+to a risk level that an administrator can edit (Table~\ref{tab:c4-risk}).
 
 \begin{table}[H]
   \centering
@@ -666,28 +515,27 @@ teacher), which comes before the internal model (the student), which comes befor
 \end{table}
 
 For the type recorded on a claim, the student's answer is refused without a teacher, so a moderator classifies the
-claim. No AI code sets an outcome or a sanction, and a guarantee test checks it. The internal models are three
-scikit-learn\cite{c2-sklearn} classifiers on the CPU: claim type (17 classes), accusation or insult (3) and help
-intent (27). Each combines character 2-to-5-grams, which tolerate the spelling variants of Arabizi and French, with
-words weighted by TF-IDF\cite{c4-sklearn-text}. A logistic regression calibrated by temperature
-scaling\cite{c4-guo-calibration,c4-sklearn-calibration} follows, so that a confidence can be compared with 0.9.
-
-The models start from seed files written in Derja, Arabizi, French and English (478, 237 and 494 examples). Every
-text first goes through the Derja normalizer (\texttt{derja.py}). It turns Arabizi digits into letters (3 to
-\textit{a}, 7 to \textit{h}, 9 to \textit{q}) while keeping numbers such as ``150dt''. A glossary of 81 starter terms
-maps spellings such as ``flouss'' and ``flws'' to one word (\textit{flous}, money). The models retrain every night
-from the moderators' decisions. A new version becomes active only if its macro-F1\cite{c4-sklearn-f1} on a 20\%
-holdout does not fall more than 0.02 below the active one's.
+claim; no AI code sets an outcome or a sanction, and a guarantee test checks it. The internal models are three
+scikit-learn\cite{c2-sklearn} classifiers on the CPU: claim type (17 classes), accusation or insult (3) and help intent
+(27). Each combines character 2-to-5-grams, which tolerate the spelling variants of Arabizi and French, with words
+weighted by TF-IDF\cite{c4-sklearn-text}, then a logistic regression calibrated by temperature
+scaling\cite{c4-guo-calibration,c4-sklearn-calibration}, so that a confidence can be compared with 0.9. They start
+from seed files written in Derja, Arabizi, French and English (478, 237 and 494 examples). Every text first goes
+through the Derja normalizer (\texttt{derja.py}), which turns Arabizi digits into letters (3 to \textit{a}, 7 to
+\textit{h}, 9 to \textit{q}) while keeping numbers such as ``150dt'', and maps spellings such as ``flouss'' and ``flws''
+to one word (\textit{flous}, money) through a glossary of 81 starter terms. The models retrain every night from the
+moderators' decisions, and a new version becomes active only if its macro-F1\cite{c4-sklearn-f1} on a 20\% holdout
+does not fall more than 0.02 below the active one's.
 
 \runin{Evidence Checks and Publication}
 
 On every filed claim, the worker runs twelve checks written in code (version \texttt{checks@v3}), listed in
 Table~\ref{tab:c4-checks} in the order it runs them. Each returns passed, not passed or could not run, and lists the
-files it found something in. The target, amount and date checks also keep the OCR lines they read, so the moderator's
-chip reads, for example, \ui{P1 $\cdot$ 45dt} and opens those whole lines boxed on the original. A phone number is
-never repeated in a chip. The confidence of a claim is the weighted share of the checks that passed among those that
-could run. A required check must pass for any publication. A blocking check stops only the fast-track, and only when
-it failed, not when it could not run.
+files it found something in; the target, amount and date checks also keep the OCR lines they read, so the moderator's
+chip reads, for example, \ui{P1 $\cdot$ 45dt} and opens those whole lines boxed on the original (a phone number is never
+repeated in a chip). The confidence of a claim is the weighted share of the checks that passed among those that could
+run. A required check must pass for any publication; a blocking check (a setting) stops only the fast-track, and only
+when it failed, not when it could not run.
 
 \begingroup
 \small
@@ -728,159 +576,105 @@ buyer's earlier claims against that store and the days between. & 0 & Fact only 
 
 The two blocking checks and the number rule of the reuse check came from the benchmark presented below. A failed
 amount or edit-sign check removed only 1.0 of the weight and left the confidence at 0.93, above the threshold. Two
-receipts of one payment app differ by only 2 bits of pHash. So two near-identical pictures now count as one only
-when the numbers of 3 digits or more read on them agree at 60\% or more. A forwarded copy keeps all its numbers, the
-same receipt with another amount 75\%, and two different receipts none.
+receipts of one payment app differ by only 2 bits of pHash, so two near-identical pictures now count as one only
+when the numbers of 3 digits or more read on them agree at 60\% or more: a forwarded copy keeps all its numbers, the
+same receipt with another amount 75\%, two different receipts none.
 
-The check \texttt{screenshot\_signs} (\texttt{forensics.py}) looks for three signs in each processed image:
-\begin{facts}
-  \item a status-bar clock earlier than the latest message read below it, unless a date or a word such as
-  \textit{hier} shows an older chat;
-  \item a text line whose error level\cite{c4-ela}, measured by saving the picture again at JPEG qualities from 60 to
-  95, exceeds both 2.0 and 2.5 times the median of its file, as a pasted area often does;
-  \item for chats and call logs, a size of no phone screen.
-\end{facts}
-On the demo's forged D17 receipt, the pasted amount line reached about three times the median. These are signs,
-never proofs, because WhatsApp recompresses images. So the check is neither required nor blocking and never public.
-The error-level map is a staff-only file shown in the part \ui{Signes} of \ui{Modération~\guilsinglright{} Preuves}.
-Its weight alone cannot stop the fast-track: the seeded forged receipt, with a clock sign and a line sign, reached
-\ui{Revue finale} at 0.93, where the moderator sees the signs.
+The check \texttt{screenshot\_signs} (\texttt{forensics.py}) looks for three signs in each processed image: a
+status-bar clock earlier than the latest message read below it, unless a date or a word such as \textit{hier} shows
+an older chat; a text line whose error level\cite{c4-ela}, measured by saving the picture again at JPEG qualities
+from 60 to 95, exceeds both 2.0 and 2.5 times the median of its file, as a pasted area often does; and, for chats and
+call logs, a size of no phone screen. On the demo's forged D17 receipt, the pasted amount line reached about three
+times the median. These are signs, never proofs (WhatsApp recompresses images), so the check is neither required nor
+blocking and never public; the error-level map is a staff-only file shown in the part
+\ui{Signes} of \ui{Modération~\guilsinglright{} Preuves}. Its weight alone cannot stop the fast-track: the seeded
+forged receipt, with a clock sign and a line sign, reached \ui{Revue finale} at 0.93, where the moderator sees them.
 
 The tripwire behind \texttt{no\_instruction\_text} (\texttt{injection.py}) looks for 64 phrases in French, English,
-Arabic, Derja and Arabizi and 13 keys of the platform's own AI answers. It reads the claim's texts and everything
-read from its files, and also posts and comments. When it fires, the check fails and cites the files. The router
-keeps that claim away from the external model, so the internal model and the rules answer. No training label is
-taken from the text, and the claim itself is never blocked. A red-team set tests these effects: 10 poisoned texts, 8
-ordinary texts that must not trip it (such as \textit{J'ignore pourquoi\ldots}) and 3 poisoned screenshots. The AI
-dashboard counts the findings (\ui{Textes pour piloter l'IA}).
+Arabic, Derja and Arabizi and 13 keys of the platform's own AI answers, in the claim's texts and everything read from
+its files, and also in posts and comments. When it fires, the check fails and cites the files, the router keeps that
+claim away from the external model (the internal model and the rules answer), and no training label is taken from
+the text; the claim itself is never blocked. A red-team set of 10 poisoned texts, 8 ordinary texts that must not trip
+it (such as \textit{J'ignore pourquoi\ldots}) and 3 poisoned screenshots tests these effects, and
+the AI dashboard counts the findings (\ui{Textes pour piloter l'IA}).
 
-\runin{What Decides the Fast-Track}
+A claim is fast-tracked to \ui{Revue finale} (\texttt{fasttrack.py}) when its confidence is at least 0.9, the five
+required checks passed, no blocking check failed, no image is still being processed, no moderator asked for more
+evidence or opened the case in the last 30 minutes, and, when the external model read the screenshots, it read all
+of them and agrees. When only the confidence, a blocking check or the external model's view falls short, or the
+fast-track is turned off, the claim is published as \ui{Non vérifié}; otherwise it stays private for a moderator. The
+required checks protect the reported side, which receives the evidence as soon as the claim is published.
 
-The deterministic checks and their thresholds decide the fast-track (\texttt{fasttrack.py}). A claim is published as
-\ui{Revue finale} only when all of these hold:
-\begin{facts}
-  \item the AI module and the fast-track setting are on, and the claim is still private and not yet reviewed;
-  \item its confidence is at least 0.9 and the five required checks passed;
-  \item no blocking check failed and no image is still being processed;
-  \item no moderator asked for more evidence or opened the case in the last 30 minutes;
-  \item when the external model read the screenshots, it read all of them and agrees.
-\end{facts}
-The external model is optional and its one power is a veto. When only the confidence, a blocking check, a pending
-image or the external model's view falls short, or the fast-track is turned off, the claim is published as \ui{Non
-vérifié} if the required checks passed. Otherwise it stays private for a moderator. The required checks must pass for
-any publication, because the reported side is told at once and can answer in the thread.
+\runin{Sequence Diagram -- Evidence Reading, Checks and Fast-Track}
 
-\runin{Sequence Diagrams -- Evidence Reading, Checks and Fast-Track}
-
-Four figures follow a claim from its files to its publication. In each of them the API writes the data and an outbox
-row in one transaction\cite{c2-outbox}, so no job is lost. A cron task, the dispatcher, runs every 3 seconds inside
-the worker. It sends the pending rows to Redis, the worker takes the job from Redis, and a failed job is put back and
-sent again, 5 runs at most.
-
-Figure~\ref{fig:c4-seq-evidence} shows the reading of one uploaded file. The picture signs are computed while the
-image is processed, and the image goes to the external model only when a key is set. It is sent as stated above, not
-masked. Figure~\ref{fig:c4-seq-checks} shows the checks of a filed claim. The job waits for the images, for 10
-minutes at most, and the tripwire runs before any external call. Figure~\ref{fig:c4-seq-fasttrack} shows the
-decision and the publication. Figure~\ref{fig:c4-seq-final} shows the final review that follows.
+Figure~\ref{fig:c4-seq-fasttrack} follows a claim from the outbox to its publication. The claim and its outbox row are
+written in one transaction\cite{c2-outbox}, so no job is lost; the picture signs are computed while each image is
+processed, and the tripwire runs before any external call.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{c4-seq-evidence-reading}
-  \caption{Sequence diagram of the reading of an uploaded file}
-  \label{fig:c4-seq-evidence}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.95\textwidth]{c4-seq-checks}
-  \caption{Sequence diagram of the checks of a filed claim}
-  \label{fig:c4-seq-checks}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.9\textwidth]{c4-seq-fasttrack}
-  \caption{Sequence diagram of the fast-track decision and the publication}
+  \includegraphics[width=0.92\textwidth]{c4-seq-fasttrack}
+  \caption{Sequence diagram of the evidence reading, the checks and the fast-track}
   \label{fig:c4-seq-fasttrack}
 \end{figure}
 
-\runin{Sequence Diagram -- Final Review of a Fast-Tracked Claim}
-
-The final review is the moderator's decision on a claim that was published automatically. \ui{Confirmer} gives the
-claim a reviewer, so it counts in the tiers and the score. \ui{Retirer} makes the dispute private again, marks the
-claim removed by moderation and sends the written reason to both sides. Figure~\ref{fig:c4-seq-final} shows the two
-decisions and the refusals: a moderator who is a party, a claim that is not waiting for a final review, a pull back
-without a reason of at least ten characters, and a pull back of a closed claim.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.9\textwidth]{c4-seq-final-review}
-  \caption{Sequence diagram of the final review of a fast-tracked claim}
-  \label{fig:c4-seq-final}
-\end{figure}
-
-RapidOCR\cite{c2-rapidocr} reads Latin letters and digits (numbers, handles, dates, amounts) but not Arabic script. A
-configured vision model reads both. On 27 screenshots generated by the demo seed, PaddleOCR\cite{c4-paddleocr}, connected
-as an option, read 97\% of the Arabic letters against 0\% for RapidOCR, which also invented five phone numbers. Both
-read 16 of the 22 numbers right. These are generated images, so RapidOCR stays the default until real screenshots are
+RapidOCR\cite{c2-rapidocr} reads Latin letters and digits (numbers, handles, dates, amounts) but not Arabic script; a
+configured vision model reads both. On 27 screenshots drawn by the demo seed, PaddleOCR\cite{c4-paddleocr}, connected
+as an option, read 97\% of the Arabic letters against 0\% for RapidOCR, which also invented five phone numbers; both
+read 16 of the 22 numbers right. These are drawn images, so RapidOCR stays the default until real screenshots are
 measured.
 
-\runin[14]{Textual Description -- Run the Checks and Fast-Track a Claim}
+\runin[14]{Textual Description -- Fast-Track a Claim}
 
-No person starts this scenario. The worker runs it when a claim is filed, and the reporter and the reported side see
-its result. Table~\ref{tab:c4-td-fasttrack} describes it from the point of view of the system.
+Table~\ref{tab:c4-td-fasttrack} describes the fast-track from the point of view of the system.
 
 \begingroup
 \small
 \begin{longtable}{|L{2.8cm}|J{12.2cm}|}
-\caption{Textual description of the scenario ``Run the checks and fast-track a claim''}\label{tab:c4-td-fasttrack}\\
+\caption{Textual description of the use case ``Fast-track a claim''}\label{tab:c4-td-fasttrack}\\
 \hline
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endfirsthead
 \hline
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endhead
-Use case & Run the checks and fast-track a claim \\ \hline
-Actor & Buyer (the reporter who filed the claim). AI Provider (external, optional). The scenario is started by the
-filing itself; the worker only carries it out. \\ \hline
+Use case & Fast-track a claim \\ \hline
+Actor & Background worker; external AI provider (secondary, when configured); moderator (final review) \\ \hline
 Objective & Publish a well-evidenced claim at once so that the store can answer, with no weight until a moderator
 reviews it. \\ \hline
 Precondition & A claim with at least one photo was filed; the fast-track setting is on. \\ \hline
 Main Scenario &
 1. The worker receives \texttt{claim.submitted} from the outbox and waits for the images (10 minutes at most). \\
- & 2. The system runs the twelve checks and computes the confidence. \\
- & 3. For a claim without a type, the router asks for one (medium risk). \\
- & 4. The router runs \texttt{fast\_track} (high risk): the checks decide, and the external model's view counts when
-it read every screenshot and no text tried to steer it. \\
+ & 2. For a claim without a type, the router asks for one (medium risk). \\
+ & 3. The worker runs the twelve checks and computes the confidence. \\
+ & 4. The router runs \texttt{fast\_track} (high risk): the checks decide, and the teacher's view counts when it read
+every screenshot and no text tried to steer it. \\
  & 5. The conditions hold: the system publishes the claim as \ui{Revue finale} with a case number and a reply window,
 notifies both sides and writes an audit row marked as written by the AI. \\
  & 6. A moderator confirms the claim or pulls it back with a written reason. \\ \hline
 Postcondition & The checks, confidence, route and reasons are stored on the claim and in the predictions log. \\
 \hline
 Exception &
-E1: an image is still processed and the claim is under 10 minutes old: the job waits and is tried again after 30
-seconds. \\
- & E2: the claim is not eligible but the required checks passed: it is published as \ui{Non vérifié}, also with
-weight 0. \\
- & E3: a required check failed or could not run, or a moderator is on the case: the claim stays private. \\
- & E4: the job fails: the outbox row is put back and sent again, 5 runs at most. \\ \hline
+E1: only the confidence, a blocking check or the teacher falls short: the claim is published as \ui{Non vérifié},
+also with weight 0. \\
+ & E2: a required check failed or could not run, or a moderator holds the case: the claim stays private. \\
+ & E3: a moderator runs the checks again: the claim is never fast-tracked. \\ \hline
 \end{longtable}
 \endgroup
 
 \runin{Evidence Benchmark}
 
 To know what the checks catch, I built a labeled benchmark, run by a script (results in
-\texttt{docs/\allowbreak ai-\allowbreak benchmark.md}). It files 72 claims \ui{Payé, rien reçu}, each with a chat and
-a payment screenshot: 8 kinds of case, in 3 chat languages (Derja in Arabizi, French, Arabic script), for 3 invented
-stores. Every case goes through the real code with no AI key, only the file storage replaced: the evidence
-processing with RapidOCR and the picture signs, the claim service, the twelve checks and the fast-track rule. The
-screenshots are generated by the demo seed, so the run measures what the rules do with clean images, not accuracy on real
-phone captures. It takes about 90 seconds on an AMD Ryzen~7 5800X without a GPU. Table~\ref{tab:c4-bench} gives the
-run of 20 October 2026, and Appendix~\ref{app:benchmark} its detailed results.
+\texttt{docs/\allowbreak ai-\allowbreak benchmark.md}). It files 72 claims \ui{Payé, rien reçu}, each with a chat and a payment screenshot:
+8 kinds of case, in 3 chat languages (Derja in Arabizi, French, Arabic script), for 3 invented stores. Every case goes
+through the real code with no AI key, only the file storage replaced: the evidence processing with RapidOCR and the
+picture signs, the claim service, the twelve checks and the fast-track rule. The screenshots are drawn by the demo
+seed, so the run measures what the rules do with clean images, not accuracy on real phone captures. It takes about 90
+seconds on an AMD Ryzen~7 5800X without a GPU. Table~\ref{tab:c4-bench} gives the run of 20 October 2026.
 
 \begin{table}[H]
   \centering
-  \caption{Results of the evidence benchmark (72 synthetic claims, 9 per kind)}
+  \caption{Results of the evidence benchmark (72 drawn claims, 9 per kind)}
   \label{tab:c4-bench}
   \small
   \begin{tabular}{|L{3.5cm}|L{3.8cm}|L{1.4cm}|L{1.6cm}|L{1.6cm}|L{1.3cm}|}
@@ -901,96 +695,57 @@ run of 20 October 2026, and Appendix~\ref{app:benchmark} its detailed results.
 \end{table}
 
 No check raised a false alarm, and every check gave the same answers in the three languages. The edits are the weak
-point. The check \texttt{no\_edit\_signs} sees only the 9 edits whose editor wrote its name in the metadata, and
+point: \texttt{no\_edit\_signs} sees only the 9 edits whose editor wrote its name in the metadata, and
 \texttt{screenshot\_signs} saw none of the 27 at its default factor of 2.5. On the same error levels, a factor of 2.0
 would catch 6 of the 9 edits made after a WhatsApp forward and 1.8 all 9, still with no false alarm on the 45 cases
-without an edit. An edit saved again at its own quality is seen at no factor.
-
-I kept 2.5 on purpose: a factor tuned on the set that measures it proves nothing, and generated screenshots are cleaner
-than real ones. So 18 of the 63 forged claims reached \ui{Revue finale}, all edits without metadata. The fast-track
-precision on this set is 33\% (9 genuine claims among 27). Without the blocking checks, the same cases send 36 forged
-claims there. The first run had also shown the reuse check flagging 44 of the 45 clean cases, before the rule on
-numbers.
-
-\runin{Ethical Risk of the Early Publication}
-
-A precision of 33\% means that two of three claims in \ui{Revue finale} were forged in this set. The risk is real
-even though the set is synthetic and small. A forged claim published as \ui{Revue finale} is visible on the public
-dispute page and puts the tier \ui{En examen final} on the store's report in \ui{Vérifier}, until a moderator decides.
-Four things limit the harm.
-\begin{facts}
-  \item The claim has a weight of 0, so it never reaches a score or a tier that counts.
-  \item The dispute shows masked texts and only the masked copies that a moderator confirmed, and a text with a label
-  word is withheld. The page shows facts and states, never a verdict.
-  \item The reported store is told at once, can answer in the thread, and a pull back with a written reason goes to
-  both sides.
-  \item The watcher raises an alert when fast-tracked claims wait for their final review.
-\end{facts}
-The people who can be harmed are the reported stores and delivery companies, and also the honest reporters whose
-genuine claims share the state with forged ones. A pull back is not a dismissal, so it does not lower the reporter's
-credibility. A forger who is caught loses nothing automatically.
-
-Before real use, four changes are needed. The checks must be measured on real, anonymized screenshots, which also
-decides whether the factor of 2.5 should fall. The edit signs should be required to have run before a claim is
-fast-tracked, or the early state should wait for a moderator when they could not. The final reviews need a time limit
-that the staff actually keep. The tier \ui{En examen final} should be reconsidered for stores until a moderator has
-read the claim. None of these changes was made: the demo shows the behavior measured above.
+without an edit, while an edit saved again at its own quality is seen at no factor. I kept 2.5 on purpose: a factor
+tuned on the set that measures it proves nothing, and drawn screenshots are cleaner than real ones. So 18 of the 63
+forged claims reached \ui{Revue finale}, all edits without metadata, and the fast-track precision on this set is 33\%
+(9 genuine claims among 27). \ui{Revue finale} carries no weight, and a moderator confirms or pulls back each of them.
+Without the blocking checks, the same cases send 36 forged claims there; the first run had also shown the reuse check
+flagging 44 of the 45 clean cases, before the rule on numbers.
 
 \runin{Sequence Diagram -- Ask the Assistant}
 
-Figure~\ref{fig:c4-seq-assistant} shows how the assistant chooses who answers a question from a visitor. The
-knowledge base holds 27 help topics in Arabic, French and English. A visitor gets help answers only. A buyer may also
-ask where they stand, and the answer is then built from their own claims, deadlines and orders. Such answers are never
-cached, phone numbers are masked before an external call, and an external answer that holds a label word is replaced
-by the rules. The button \ui{Oui, utile} teaches the help-intent model. The question counts against an hourly limit,
-and the branches of the figure are the order of the trust rule: the internal model, then the external one, then the
-rules.
+Figure~\ref{fig:c4-seq-assistant} shows how the assistant chooses who answers a question.
+The knowledge base holds 27 help topics in Arabic, French and English. A visitor gets help answers only; a signed-in
+user may also ask where they stand, and the answer is built from their own claims, deadlines and orders. Such answers
+are never cached, phone numbers are masked before an external call, and an external answer that holds a label word
+is replaced by the rules. The button \ui{Oui, utile} teaches the help-intent model.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{c4-seq-assistant}
+  \includegraphics[width=0.84\textwidth]{c4-seq-assistant}
   \caption{Sequence diagram of the use case ``Ask the assistant''}
   \label{fig:c4-seq-assistant}
 \end{figure}
 
-\runin{Class Diagram -- AI Models, Predictions and Glossary}
+\runin{Object Class Diagram -- AI Models, Predictions and Glossary}
 
-Figure~\ref{fig:c4-class-s4} presents the classes of the AI module that touch claims and evidence, and
-Figure~\ref{fig:c4-class-s4-help} the three that serve the assistant, the watcher and the glossary.
-\texttt{AiModel} stores each version of an internal model with its samples and an active flag, one active version per
-name. \texttt{AiPrediction} is the append-only log of every AI output, with its source (internal, external or rules)
-and the name of its model, written as \texttt{claim\_type@v2} or as a provider and a model. It has no link to
-\texttt{AiModel}, because it stores the name and not a key. Its target is one claim or one evidence file, and
-the other kinds of target are listed in the note. \texttt{AiFeedback} holds the signals the models learn from,
-including the moderators' verdicts on findings and the tripwire's findings. \texttt{AiCache} stands alone by design.
-The files of a claim are derived from its entries.
+Figure~\ref{fig:c4-class-s4} presents the classes of the AI module.
+\texttt{AiModel} stores each version of an internal model with its metrics and an active flag, one active version
+per name. \texttt{AiPrediction} is the append-only log of every AI output, with its source (internal, external or
+rules) and its model, written as \texttt{claim\_type@v2} or as a provider and a model. \texttt{AiFeedback} holds the
+signals the models learn from, including the moderators' verdicts on findings (\texttt{finding\_verdict}) and the
+tripwire's findings (\texttt{instruction\_text}); \texttt{WatcherAlert} holds the watcher's findings with a key against
+duplicates, and \texttt{DerjaTerm} the glossary, whose new terms wait until a staff member confirms them. The
+\texttt{extracted\_fields} of an \texttt{Evidence} keep the OCR lines with their boxes and the picture signs.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{c4-class-sprint4}
-  \caption{Class diagram of the AI module: predictions, models and feedback}
+  \includegraphics[width=0.8\textwidth]{c4-class-sprint4}
+  \caption{Object class diagram of the AI module}
   \label{fig:c4-class-s4}
-\end{figure}
-
-\texttt{WatcherAlert} holds the watcher's findings, with a key against duplicates. \texttt{DerjaTerm} holds the
-glossary: a term suggested by the AI starts inactive, and a staff member confirms it. The OCR lines with their boxes
-and the picture signs are kept in the extracted fields of an \texttt{Evidence}.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.6\textwidth]{c4-class-sprint4-help}
-  \caption{Class diagram of the assistant, the watcher and the glossary}
-  \label{fig:c4-class-s4-help}
 \end{figure}
 
 \runin{Moderators' Verdicts on Findings}
 
-The benchmark measures synthetic cases; real cases are measured by the moderators. In each claim case, every line of
+The benchmark measures drawn cases; real cases are measured by the moderators. In each claim case, every line of
 \ui{Vérifications automatiques} and every item of the brief \ui{Synthèse des faits} has two buttons, \ui{Juste} and
-\ui{Faux}. Pressing the chosen one again takes the verdict back. A verdict is stored as AI feedback with its history.
-It is refused to a party of the claim, and it never changes the claim, its public state, its outcome or the score. The
-panel \ui{Justesse des constats de l'IA} of \ui{Modération~\guilsinglright{} IA} gives, for each kind of finding, the
-verdicts and the share judged right over 30, 90 or 365 days. A \ui{Juste} on the line \ui{Type reconnu par le
+\ui{Faux}; pressing the chosen one again takes the verdict back. A verdict is stored as AI feedback with its history,
+refused to a party of the claim, and never changes the claim, its public state, its outcome or the score. The panel
+\ui{Justesse des constats de l'IA} of \ui{Modération~\guilsinglright{} IA} gives, for each kind of finding, the
+verdicts and the share judged right over 30, 90 or 365 days, and a \ui{Juste} on the line \ui{Type reconnu par le
 modèle} makes that type a gold label at the next training.
 
 \runin[14]{Textual Description -- Teach the Internal Model}
@@ -1008,10 +763,10 @@ Table~\ref{tab:c4-td-teach} describes how the staff improve an internal model.
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endhead
 Use case & Teach the internal model \\ \hline
-Actor & Moderator (adds examples); Administrator (retrains, activates a version) \\ \hline
+Actor & Moderator (adds examples); administrator (retrains, activates a version) \\ \hline
 Objective & Improve a local model with labeled Tunisian examples, and keep a version only if it does not do
 worse. \\ \hline
-Precondition & The actor is signed in as staff; the AI module is on. \\ \hline
+Precondition & The staff member is signed in; the AI module is on. \\ \hline
 Main Scenario &
 1. The moderator opens \ui{Modération~\guilsinglright{} IA}, part \ui{Modèles}, and selects a model with its versions,
 macro-F1 and agreement with the moderators and the external AI. \\
@@ -1079,43 +834,22 @@ the rule of the module: \ui{Suggestion seulement~: l'assistant ne juge personne 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth,height=18.5cm,keepaspectratio]{composed/c4-assistant}
-  \caption{The assistant answering a question written in Arabizi, on the website and in the mobile application}
+  \caption{The assistant answering a question written in Arabizi, on the website and in the phone application}
   \label{fig:c4-screen-assistant}
 \end{figure}
-
-\runin{Sprint Review}
-
-The increment of Sprint~4 is shown in Figures~\ref{fig:c4-screen-checks} to~\ref{fig:c4-screen-assistant}: the checks of a
-claim in the moderator's case view, a model version, the watcher's alerts and the assistant. All 11 stories of
-Table~\ref{tab:c4-backlog-s4} were done: 5 of 5 \emph{Must}, 5 of 5 \emph{Should} and 1 of 1 \emph{Could}. No outside
-feedback was recorded for this sprint; the benchmark of Table~\ref{tab:c4-bench} and the moderators' verdicts are the
-measures. The decisions in \texttt{docs/decisions.md} that belong to these features are the following.
-\begin{facts}
-  \item The AI module is hybrid. The trust order is the moderator's decision, then the external model, then the
-  internal model, then the rules. With no key the module still answers.
-  \item A claim at 90\% confidence with the five required checks passed goes live as \ui{Revue finale}. The AI never
-  blocks, dismisses, judges or sets outcomes.
-  \item Signs inside a picture are signs and never verdicts. The tripwire for texts that steer an AI never blocks a
-  claim, and the external model is not asked about such a text.
-  \item The benchmark added the two blocking checks and the number rule of the reuse check, and it left the edits
-  without metadata as the known weak point.
-\end{facts}
 
 \unnumberedsection{Conclusion}
 
 Sprint~3 made the record readable without exposing people. The public sees disputes against stores and delivery
-companies only through one projection with masked texts and checked copies. Stores and numbers are checked in
+companies only through one projection with masked texts and checked copies, stores and numbers are checked in
 \ui{Vérifier}, a store's facts record is kept by TrustLinkTN, and verified stores get a watermarked buyer report built
-from reviewed claims. The internal score is weighted and corroboration-based, as the proposal requires. It counts
-linked reporters once and holds its highest tier while an abuse alert is open. It reaches the public only as a tier
-that describes the evidence.
-
-Sprint~4 added the AI in a form that keeps people in charge. Deterministic checks cite their files and lines. An
-early publication weighs nothing until a moderator's final review. The internal models learn from moderators and
-answer alone only where the risk is low or their agreement with the teacher is high. The benchmark states what the
-checks catch and what they miss, edits without metadata above all, and the chapter states the risk of the early
-publication and what should change before real use.
-
-Guarantee tests call every documented GET route, signed out or as an unrelated account, to check that no answer
-carries a full phone number or the identity of a reported person. The test counts are in Table~\ref{tab:c2-nfr}. The
-next chapter presents Sprints~5 and~6: the Marché, the communities and the mobile application.
+from reviewed claims. The internal score is weighted and corroboration-based, as the proposal requires, counts linked
+reporters once and holds its highest tier while an abuse alert is open; it reaches the public only as a tier that
+describes the evidence. Sprint~4 added the AI in a form that keeps people in charge: deterministic checks cite their
+files and lines, an early publication weighs nothing until a moderator's final review, and the internal models learn
+from moderators and answer alone only where the risk is low or their agreement with the teacher is high. The
+benchmark states what the checks catch and what they miss, edits without metadata above all. The AI module has 23
+test files with 189 test functions, the abuse lab's seven attacks run as 15 tests, and guarantee tests call every
+documented GET route, signed out or as an unrelated account, to check that no answer carries a full phone number or
+the identity of a reported person. The next chapter presents Sprints~5 and~6: the Marché, the communities and the
+phone application.

@@ -1,47 +1,59 @@
 @startuml
 !include ../style.iuml
+mainframe sd Verify store ownership by a code
 autonumber
-skinparam maxMessageSize 100
-skinparam responseMessageBelowArrow true
-skinparam note {
-  BackgroundColor #FFFFFF
-  BorderColor #000000
-}
-mainframe sd Start a store ownership verification
 
-actor "Buyer" as B
-boundary "Website" as W
-boundary "API" as A
-control "OwnershipService" as OS
-entity "PostgreSQL" as DB
-participant "SocialPlatform" as SP <<external>>
+actor "Store owner" as O
+boundary "Verification\nwindow" as P
+control "Stores API\n(OwnershipService)" as A
+database "PostgreSQL" as DB
+participant "Worker\n(Playwright)" as W
+participant "Store's page" as SP
 
-B -> W : presses "Vérifier ma boutique"
-activate W
-W -> A : POST /stores/ownership (store link)
+O -> P : "Vérifier ma boutique"
+activate P
+P -> A : POST /stores/ownership
 activate A
-A -> OS : start(link)
-activate OS
-OS -> OS : parse the link
-alt link is not a store page
-  OS --> A : not_a_store
-  A --> W : 422 not_a_store
-else link is a store page
-  OS -> DB : find or create the store, read its owner
-  DB --> OS : store, owner
-  alt another account holds a valid ownership
-    OS --> A : store_already_verified
-    A --> W : 409 store_already_verified
-  else no valid owner
-    OS -> DB : INSERT challenge (code TL-..., 48 h)
-    DB --> OS : challenge
-    OS --> A : challenge
-    A --> W : 201 (code)
-  end
+A -> DB : get or create\nthe store profile
+alt owned by another account
+  A --> P : 409 store_already_verified
+else no valid owner
+  A -> DB : INSERT challenge\n(TL- code, 48 h)
+  A --> P : 201 (code)
 end
-deactivate OS
 deactivate A
-W --> B : the code and where to put it
+P --> O : the code, where to put it
+O -> SP : puts the code on the page
+
+O -> P : "Vérifier maintenant"
+P -> A : POST .../{id}/check
+activate A
+A -> DB : checking +\noutbox row
+A --> P : 200 (checking)
+deactivate A
+
+W -> DB : takes the row
+activate W
+W -> SP : GET as a visitor
+SP --> W : page text
+W -> DB : snapshot
+alt code in the bio\nor description
+  W -> DB : period (90 days),\nphone linked
+else code elsewhere\non the page
+  W -> DB : pending_review\n(a moderator)
+else not found or blocked
+  W -> DB : pending,\ncheck result
+end
 deactivate W
-B -> SP : publishes the code in the bio\nor the description
+
+loop until the status changes
+  P -> A : GET .../{id}
+  A --> P : status
+end
+P --> O : "Votre boutique\nest vérifiée."
+deactivate P
+
+opt code not found or page blocked
+  ref over O, A : Send a page screenshot for review
+end
 @enduml

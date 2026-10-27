@@ -1,59 +1,35 @@
 @startuml
 !include ../style.iuml
-skinparam maxMessageSize 120
 mainframe sd Check a Buyer before Shipping
 autonumber
 
-actor "StoreOwner" as O
-boundary "Website" as W
-boundary "API" as A
-control "LookupService" as L
-control "Permissions" as PM
+actor "Store\nOwner" as O
+boundary "V<U+00E9>rifier" as P
+control "LookupService\n/lookup/phone" as L
+control "permissions" as PM
+database "Redis" as RD
+database "PostgreSQL" as DB
 
-entity "PostgreSQL" as DB
-
-O -> W : types the full number
-activate W
-W -> A : POST /lookup/phone\n{phone}
-activate A
-A -> L : phone(number, user)
+O -> P : the full number
+activate P
+P -> L : POST {phone}
 activate L
 L -> L : E.164, HMAC
-L -> DB : is it the user's\nown number?
-DB --> L : yes or no
-alt own number
-  L -> DB : all claims about it
-  DB --> L : own record
-  L -> DB : lookup (self_check)
-  L --> A : own page
-else another number
-  L -> L : count lookups\nin Redis (1 day)
-  alt daily limit reached
-    L --> A : 429 rate_limited
-  else within the limit
-    L -> DB : cluster, public\nclaims as a seller
-    DB --> L : cluster, claims
-    L -> PM : can_check_buyers(user)
-    activate PM
-    PM -> DB : period over 7 days,\nnot revoked
-    DB --> PM : period, sanctions
-    PM --> L : allowed or refused
-    deactivate PM
-    alt allowed
-      L -> L : draw the watermark code
-      L -> DB : reviewed claims\nfiled by stores
-      DB --> L : month, type, status,\noutcome, buyer replied
-      L -> DB : insert lookup\n(buyer_check, code)
-      L --> A : buyer report, code
-    else refused
-      L -> DB : insert lookup\n(seller_check)
-      L --> A : claims filed\nby buyers only
-    end
-  end
+L -> RD : count (account, 1 day)
+L -> DB : cluster, buyers' claims
+L -> PM : can_check_buyers()
+activate PM
+PM -> DB : verified 7 days,\nnot revoked
+PM --> L : yes or no
+deactivate PM
+alt yes
+  L -> DB : reviewed store claims:\nmonth, type, outcome
+else no
+  L -> L : no buyer report
 end
-A --> W : 200 or 429
-W --> O : report or\nwaiting time
+L -> DB : INSERT lookups\n(purpose, code)
+L --> P : reports, code
 deactivate L
-deactivate A
-deactivate W
+P --> O : RAPPORT ACHETEUR
+deactivate P
 @enduml

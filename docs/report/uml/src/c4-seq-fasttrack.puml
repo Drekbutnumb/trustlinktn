@@ -1,45 +1,50 @@
 @startuml
 !include ../style.iuml
-skinparam maxMessageSize 120
-mainframe sd Fast-Track or Publish a Claim
+mainframe sd Evidence Reading, Checks and Fast-Track
 autonumber
 
-participant "Worker" as W
-control "FastTrack" as FT
-participant "AiProvider" as AI <<external>>
-control "ModerationService" as MS
-entity "PostgreSQL" as DB
+database "PostgreSQL\n(outbox)" as DB
+participant "arq\nworker" as W
+control "Evidence\nprocessing" as EP
+participant "AI\nprovider" as AI
+control "checks.py\nrouter.py" as CK
+control "Moderation\nService" as MS
 
-W -> FT : decision for the claim
-activate FT
-opt no claim type, and an\nexternal reading exists
-  FT -> AI : claim type question,\nphone numbers masked
-  AI --> FT : type
+ref over DB, W : File a Claim (Sprint 2)
+DB -> W : claim.submitted
+activate W
+W -> EP : each image
+activate EP
+EP -> EP : metadata, pHash, faces,\nRapidOCR, picture signs
+opt a key is set
+  EP -> AI : evidence_read
+  AI --> EP : text, numbers, dates
 end
-alt every fast-track\ncondition holds
-  FT -> MS : fast_track(claim)
-  activate MS
-  MS -> DB : Revue finale, case number,\nreply window
-  MS -> DB : notices to both sides,\naudit row (by AI)
-  DB --> MS : done
-  MS --> FT : published
-  deactivate MS
-else not eligible, required checks\npassed, no moderator on the case
-  FT -> MS : publish_unverified(claim)
-  activate MS
-  MS -> DB : Non v<U+00E9>rifi<U+00E9>, case number,\nreply window
-  MS -> DB : notices to both sides,\naudit row (by AI)
-  DB --> MS : done
-  MS --> FT : published
-  deactivate MS
-else a required check failed or\ncould not run, or a moderator\nis on the case
-  FT -> DB : stays private,\nreason codes
-  DB --> FT : done
+EP -> DB : merged reading, signs
+deactivate EP
+W -> CK : run_checks()
+activate CK
+CK -> CK : tripwire on the texts\nand the readings
+opt no type
+  CK -> CK : claim_type (medium);\nrules only if steered
 end
-FT -> DB : name boxes,\nmoderator's brief
-DB --> FT : done
-FT --> W : result
-deactivate FT
-ref over MS : Final review of a fast-tracked claim
-note over FT : Fast-track conditions: confidence 0.9 or more,\nfive required checks passed, no blocking check\nfailed, no image pending, no moderator on the\ncase in the last 30 minutes, and the external\nmodel agrees if it read every screenshot.
+CK -> DB : twelve checks, confidence
+CK --> W : decision (high risk)
+deactivate CK
+alt confidence >= 0.9, required checks passed,\nno blocking check failed, no image pending
+  W -> MS : fast_track()
+  activate MS
+  MS -> DB : Revue finale, case no.
+  deactivate MS
+else required checks passed
+  W -> MS : publish_unverified()
+  activate MS
+  MS -> DB : Non v<U+00E9>rifi<U+00E9>
+  deactivate MS
+else otherwise
+  W -> DB : private, reason codes
+end
+W -> DB : name boxes, brief
+deactivate W
+ref over W, MS : Final review by a moderator
 @enduml

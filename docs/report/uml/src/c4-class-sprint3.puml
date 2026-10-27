@@ -1,87 +1,87 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
-skinparam nodesep 38
-skinparam ranksep 50
-skinparam minClassWidth 0
-hide empty methods
+hide methods
 
 class User {
-  nickname : String
-  role : Role
+  role_code : String
+  phone_identifier_id : UUID
 }
 
 class Identifier {
-  type : IdentifierType
-  value : String {encrypted + HMAC}
-  --
-  add(type, value)
-  find()
+  type_code : String
+  value_hmac : bytes
+  hmac_key_version : int
+  value_encrypted : bytes
 }
 
-class Cluster {
-  status : ClusterStatus
-  --
-  link(a, b, reason)
-}
-
-class IdentifierLink {
-  since : DateTime
-  removedAt : DateTime [0..1]
+class Profile {
+  platform_code : String
+  platform_internal_id : String
+  current_handle : String
 }
 
 class IdentifierEdge {
-  reason : EdgeReason
-  status : EdgeStatus
-  weight : Decimal
-  --
-  confirm()
+  reason_code : String
+  status : String
+  confirm_reason : String
 }
 
-class Store {
-  platform : Platform
-  handle : String
+class IdentifierLink {
+  created_at : DateTime
+  removed_at : DateTime
+}
+
+class Cluster {
+  status : String
 }
 
 class Claim {
-  caseNumber : String [0..1]
-  direction : ClaimDirection
-  visibility : Visibility
-  filedFrom : String {HMAC only}
+  direction : String
+  visibility : String
+  case_number : String
+  fast_tracked_at : DateTime
+  filed_ip_hash : bytes
 }
 
 class TrustScore {
-  side : ScoreSide
-  tier : TrustTier
-  score : Decimal {internal}
-  --
-  recompute()
+  side : String
+  score : float
+  tier : String
+  proposed_tier : String
+  score_version : String
+  breakdown : JSON
 }
 
 class ReporterCredibility {
-  score : Decimal {internal}
-  strikes : Integer
+  score : float
+  dismissed : int
+  strikes : int
 }
 
 class Lookup {
+  query_hmac : bytes
   purpose : String
-  watermark : String [0..1]
+  watermark_code : String
 }
 
-(Identifier, Cluster) .. IdentifierLink
-(Identifier, Identifier) .. IdentifierEdge
-note bottom of IdentifierLink : {one active link\nper identifier}
-note bottom of IdentifierEdge : only an active edge merges\nclusters; a suggested edge\nwaits for a moderator
+class LookalikeCheck {
+  page_hmac : bytes
+  source : String
+  created_at : DateTime
+}
 
-Cluster "cluster\n1" -up- "1..*" Identifier
-Store "0..1" -- "1" Identifier
-User "0..1" -right-- "phone\n1" Identifier
-Claim "*" -- "target\n1" Identifier
-Claim "*" -down- "1" User
-Cluster "/target\ncluster\n1" .up... "*" Claim
-Cluster "1" -- "0..3" TrustScore
+Profile "0..1" -- "1" Identifier
+IdentifierEdge "0..*" -- "2" Identifier : links
+User "0..1" -- "1" Identifier : phone
 User "1" -- "0..1" ReporterCredibility
-User "0..1" -- "*" Lookup
-Cluster "0..1" -left--- "*" Lookup
-Identifier "*" -- "*" Identifier
+User "0..1" -- "0..*" Lookup
+Identifier "1" -- "0..*" IdentifierLink
+Identifier "1" -- "0..*" Claim : target
+User "1" -- "0..*" Claim : claimant
+IdentifierLink "0..*" -- "1" Cluster
+Claim "0..*" -- "1" Cluster : target cluster
+Lookup "0..*" -- "0..1" Cluster : result
+TrustScore "0..3" -- "1" Cluster
+LookalikeCheck "0..*" -- "1" Profile : verified page
 @enduml

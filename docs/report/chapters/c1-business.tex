@@ -1,69 +1,50 @@
 \section{Business Model and Adoption}
 \label{sec:c1-business}
 
-The project is a graduation project and no revenue was sought. This section states the value of the platform for each
-side, the options that could pay for it, the costs of running it, the figures it can already measure, and a plan
-for its first users. Nothing in it was measured with real users, because none exist.
+The project is a graduation project and no revenue was sought. This section describes a possible business model, the
+costs of running the platform, the indicators it can already measure and a plan for its first users. Nothing in it was
+measured with real users, because none exist.
 
-\subsection{Value for Each Side}
+\subsection{Business Model}
 
-\begin{facts}
-  \item \textbf{Buyers} check a store or a seller before paying, file a claim with evidence, and get a controlled
-    thread with the right to see an answer instead of a post that disappears in a group.
-  \item \textbf{Stores} get a public page and a facts record kept by TrustLinkTN that they cannot edit, an order book
-    with confirmed orders, and a way to answer a claim with their own evidence. A verified store can check a buyer
-    by full number before shipping.
-  \item \textbf{Delivery companies} are named in public disputes only through facts, and can answer them; individual
-    agents stay private.
-  \item \textbf{Moderators and the community} work from queues with the evidence in one place instead of scattered
-    screenshots.
-\end{facts}
-
-\subsection{Revenue Options Under Study}
-
-None of the options below is built or tested. They must respect the product rules: no money passes through the site
-(orders are paid at delivery), nothing paid changes a ranking or a trust tier, and sorting stays neutral.
+The platform has no payment flow: orders are paid at delivery, and nothing paid may change a ranking or a trust
+tier. Buyers and stores use it for free. The options below are not built or tested.
 \begin{itemize}
   \item \textbf{Optional store tools.} A subscription for tools that do not touch the record, such as extra analysis
     and alerts in the store dashboard. A store that does not pay keeps the same page, the same level and the same place
     in the lists.
   \item \textbf{Institutional funding.} A grant or a partnership with a consumer-protection body or a research
     program, in exchange for aggregated statistics without personal data.
-  \item \textbf{Services for delivery companies.} Paid dispute-handling tools for the company's own side. This option
-    carries a conflict risk, because a company that pays must not obtain a better outcome, so it needs a clear
-    separation from moderation before it is considered.
+  \item \textbf{Services for delivery companies.} Paid dispute-handling tools for the company's own side. A company
+    that pays must not obtain a better outcome, so this option needs a clear separation from moderation.
 \end{itemize}
-The platform never sells ranking, a better tier, or the removal of a claim, and it does not sell personal data.
+The platform never sells ranking, a better tier or the removal of a claim, and it does not sell personal data.
 
 \subsection{Operating Costs}
 
-Table~\ref{tab:c1-costs} gives estimates. They are not measurements: the platform ran only on a development machine, so
-no real hosting bill, SMS volume or moderation time exists. The prices are those published on the provider pages on
-the access date and may change.
+Table~\ref{tab:c1-costs} lists the cost items. The platform ran only on a development machine, so no real hosting
+bill, SMS volume or moderation time exists; a cost without a published price is described by what it depends on.
 
 \begin{table}[H]
   \centering
-  \caption{Estimated operating costs (not measured)}
+  \caption{Operating cost items and what they rest on}
   \label{tab:c1-costs}
   \small
   \begin{tabular}{|J{2.4cm}|J{5.9cm}|J{5.9cm}|}
     \hline
-    \headrow \hcell{Item} & \hcell{Basis and assumption} & \hcell{Estimate} \\ \hline
-    Hosting & Entry price of a shared cloud server at one provider\cite{c1x-hetzner}. The platform runs a database,
-      a cache, an object store, an API and a worker, so a larger server than the entry plan is likely; it was not sized.
-      & From 6.49 EUR per month excluding VAT, as a floor \\ \hline
-    SMS codes & Published rate to Tunisia of one provider\cite{c1x-plivo}. Assumption: one code per sign-up, with no
-      retries and no sign-in codes. & 0.2664 USD per SMS, so about 266 USD for 1,000 sign-ups \\ \hline
-    Moderation & Assumption: 5 minutes of review per claim and 200 claims per month. No review time was timed. &
-      About 17 hours of moderator time per month \\ \hline
-    AI providers & The demonstration runs without any provider key, so it costs nothing. No price was checked for
-      a real volume. & Not estimated \\ \hline
+    \headrow \hcell{Item} & \hcell{Published basis} & \hcell{Depends on} \\ \hline
+    Hosting & Entry price of a shared cloud server at one provider: 6.49 EUR per month excluding VAT, accessed on
+      27 October 2026\cite{c1x-hetzner}. & The server size needed for the database, cache, object store, API and
+      worker, which was not sized \\ \hline
+    SMS codes & Published rate to Tunisia of one provider: 0.2664 USD per SMS, the lowest of its Tunisian
+      networks\cite{c1x-plivo}. & The number of sign-ups, retries and sign-in codes, and the network of each
+      user \\ \hline
+    Moderation & None. & The number of claims and appeals, and the review time per claim, which was never
+      timed \\ \hline
+    AI providers & None checked. The demonstration runs without any key. & Whether a key is set and the
+      volume of claims and screenshots read \\ \hline
   \end{tabular}
 \end{table}
-
-The SMS cost grows with the number of sign-ups, and the moderation time grows with the number of claims. Both can
-be reduced by the platform itself: a store created on TrustLinkTN needs a confirmed number, and the automatic checks
-sort claims for the moderator, who alone makes the final decision.
 
 \subsection{Key Indicators}
 

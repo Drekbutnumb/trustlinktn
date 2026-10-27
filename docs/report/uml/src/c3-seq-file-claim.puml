@@ -1,59 +1,51 @@
 @startuml
 !include ../style.iuml
+mainframe sd File a claim with presigned uploads
 autonumber
-skinparam maxMessageSize 100
-skinparam responseMessageBelowArrow true
-skinparam note {
-  BackgroundColor #FFFFFF
-  BorderColor #000000
-}
-mainframe sd File a claim
 
-actor "Buyer" as B
-boundary "Website" as W
-boundary "API" as A
-control "ClaimsService" as CS
-entity "Redis" as R
-entity "PostgreSQL" as DB
+actor "Buyer" as U
+boundary "Claim window" as P
+control "Claims API\n(Evidence, Claims)" as A
+participant "Object storage\n(S3 API)" as S3
+database "PostgreSQL" as DB
+participant "Worker" as W
 
-B -> W : masks the suggested zones, ticks\n"J'ai compris qui verra quoi", sends
-activate W
-W -> A : POST /claims (title, story, target, evidence)
-activate A
-A -> CS : file(claim)
-activate CS
-CS -> DB : read the target, its cluster\nand the sender's open claims
-DB --> CS : target, claims
-CS -> R : count the claims filed today
-R --> CS : count
-alt filing is suspended on the account
-  CS --> A : filing_suspended
-  A --> W : 403 filing_suspended
-else no photo or screenshot among the files
-  CS --> A : photo_required
-  A --> W : 422 photo_required
-else a required kind of evidence is missing
-  CS --> A : missing_evidence
-  A --> W : 422 missing_evidence
-else the target is the sender's own number
-  CS --> A : self_claim
-  A --> W : 422 self_claim
-else same sender, target, day and order already open
-  CS --> A : duplicate_claim
-  A --> W : 409 duplicate_claim
-else a store reports a buyer without an order or 7 days
-  CS --> A : buyer_report_needs_order
-  A --> W : 403 buyer_report_needs_order
-else the daily limit is reached
-  CS --> A : rate_limited
-  A --> W : 429 rate_limited (the draft is kept)
-else all rules hold
-  CS -> DB : INSERT claim (submitted, private), opening entry,\nevidence links, outbox row claim.submitted\n(one transaction)
-  DB --> CS : committed
-  CS --> A : claim
-  A --> W : 201 (claim)
+loop for each file
+  U -> P : adds a file
+  activate P
+  P -> A : POST /evidence/uploads
+  activate A
+  A -> DB : INSERT evidence\n(pending_upload)
+  A --> P : presigned PUT URL (15 min)
+  deactivate A
+  P -> S3 : PUT the bytes
+  P -> A : POST /evidence/{id}/complete
+  activate A
+  A -> S3 : copy to a frozen key
+  A -> A : size, magic bytes,\nSHA-256
+  A -> DB : uploaded,\nduplicate_of_id?,\noutbox row
+  A --> P : evidence
+  deactivate A
+  deactivate P
+  W -> DB : takes the outbox row
+  activate W
+  W -> S3 : reads it
+  W -> DB : metadata, pHash,\nfaces, OCR masks\n(a PDF: its pages\nrendered, then read)
+  deactivate W
 end
-deactivate CS
+
+U -> P : "Envoyer la réclamation"
+activate P
+P -> A : POST /claims
+activate A
+A -> A : one photo at least,\nevidence groups\nof the type
+A -> DB : target identifier, its cluster
+A -> A : not oneself, no double,\ndaily limit
+A -> DB : INSERT claim\n(submitted, private),\nopening entry,\nevidence links,\noutbox row, COMMIT
+A --> P : 201 (claim)
 deactivate A
-deactivate W
+P --> U : "Réclamation envoyée"
+deactivate P
+
+ref over A, W : Automatic evidence checks (Chapter 4)
 @enduml

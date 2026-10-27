@@ -78,10 +78,6 @@ skinparam database {
   BorderColor #000000
   BackgroundColor #FFFFFF
 }
-skinparam note {
-  BackgroundColor #FFFFFF
-  BorderColor #000000
-}
 skinparam maxMessageSize 150
 skinparam SequenceMessageAlignment left
 hide footbox

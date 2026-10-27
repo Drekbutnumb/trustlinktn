@@ -9,28 +9,25 @@ This chapter presents the first two sprints. Sprint~1 built the ground on which 
 accounts, the protected storage of phone numbers and other identifiers, and the proof that a store belongs to the
 person who says it is theirs. Sprint~2 built the core of the proposal: claims filed with mandatory evidence, the
 processing of that evidence, the moderation of claims, the right of reply of the reported party, the outcomes and the
-appeals. For each sprint, I present its backlog, its tasks, its design and its realization, and I close it with a
-review. Every screenshot comes from the demo data of the project, in which every store, buyer and phone number is
-invented.
+appeals. For each sprint, I present its backlog, its design and its realization. Every screenshot comes from the demo
+data of the project, in which every store, buyer and phone number is invented.
 
 \section{Sprint 1 -- Accounts, Identity and Store Verification}
 \label{sec:c3-sprint1}
 
 The goal of Sprint~1 was to let a person create an account tied to a confirmed Tunisian phone number, sign in safely
 and, for a seller, prove the ownership of a store before getting any store action. Two rules shaped the sprint. The
-phone number of a user is never shown to anyone except the user and the staff. The single exception, the store of an
-order the buyer placed, is presented in Chapter~5. So the number must be stored in a form that allows an exact lookup
-without revealing it. A store account that is not verified yet has the rights of a buyer only: it may browse, buy and
-read, but not sell, publish as a store or report a buyer. The staff accounts, which can open the original evidence of
-any claim, needed a stronger sign-in than the others.
+phone number of a user is never shown to anyone except the user and the staff (the single exception, the store of an
+order the buyer placed, is presented in Chapter~5), so it must be stored in a form that allows an exact lookup without
+revealing it. A store account that is not verified yet has the rights of a buyer only: it may browse, buy and read,
+but not sell, publish as a store or report a buyer. The staff accounts, which can open the original evidence of any
+claim, needed a stronger sign-in than the others.
 
 \subsection{Sprint Backlog}
 \label{sec:c3-backlog1}
 
 Table~\ref{tab:c3-backlog1} lists the user stories of Sprint~1, with their identifiers and priorities in the product
-backlog of Chapter~2 (Table~\ref{tab:c2-backlog}). The actor of every story is one of the actors of
-Section~\ref{sec:c2-actors}. A store owner, a delivery company representative and an administrator inherit the
-stories of the buyer and of the moderator respectively, so the stories name the buyer and the moderator.
+backlog of Chapter~2 (Table~\ref{tab:c2-backlog}).
 
 {\small
 \begin{longtable}{|L{1.0cm}|J{12.2cm}|L{1.4cm}|}
@@ -43,58 +40,24 @@ stories of the buyer and of the moderator respectively, so the stories name the 
 \endhead
 1.1 & As a visitor, I want to create an account with my Tunisian number confirmed by an SMS code, my name, my e-mail,
 a public nickname and a password, so that I can report and check numbers under one confirmed identity. & Must \\ \hline
-1.2 & As a buyer, I want to sign in with my number or my e-mail and my password, or with an SMS code, and to
+1.2 & As a registered user, I want to sign in with my number or my e-mail and my password, or with an SMS code, and to
 reset a forgotten password by SMS, so that I never lose access to my disputes. & Must \\ \hline
-1.3 & As a buyer, I want my number stored only as a keyed digest and an encrypted value, and shown to nobody
+1.3 & As a registered user, I want my number stored only as a keyed digest and an encrypted value, and shown to nobody
 but me and the staff, so that joining the platform does not expose me. & Must \\ \hline
 1.4 & As a moderator, I want phone numbers, store pages and parcel-label numbers linked into one group when evidence
 connects them, so that a renamed store or a second number keeps its history. & Must \\ \hline
-1.5 & As a buyer who sells on a Facebook, Instagram, TikTok or Tayara page, I want to prove that I own the page by
-placing a one-time code on it, checked automatically or from a screenshot, so that my store shows the tag
-\ui{Vérifiée}. & Must \\ \hline
-1.6 & As a buyer who sells without a page elsewhere, I want my store verified by its confirmed number and e-mail, so
-that I can sell under the tag \ui{Vérifiée sur TrustLinkTN}. & Should \\ \hline
-1.7 & As a store owner, I want to fill in the identity, delivery, returns and first product of my store before
-opening it, so that buyers find a complete store. & Should \\ \hline
-1.8 & As a buyer, I want to change my sign-in details with a code, choose my notifications, close my sessions, export my
-data or delete my account, so that I keep control of my data. & Should \\ \hline
-1.9 & As a moderator, I want my sign-in to need my password and then a code sent by SMS, so that a stolen password
-alone never opens the evidence of every claim. & Must \\ \hline
-1.10 & As a buyer who received a recycled number, I want to answer only the claims filed after I proved the number, so
+1.5 & As a store owner, I want to prove that I own my Facebook, Instagram, TikTok or Tayara page by placing a one-time
+code on it, checked automatically or from a screenshot, so that my store shows the tag \ui{Vérifiée}. & Must \\ \hline
+1.6 & As a seller without a page elsewhere, I want my store verified by its confirmed number and e-mail, so that I can
+sell under the tag \ui{Vérifiée sur TrustLinkTN}. & Should \\ \hline
+1.7 & As the owner of a newly verified store, I want to fill in its identity, delivery, returns and first product
+before opening, so that buyers find a complete store. & Should \\ \hline
+1.8 & As a registered user, I want to change my sign-in details with a code, choose my notifications, close my
+sessions, export my data or delete my account, so that I keep control of my data. & Should \\ \hline
+1.9 & As a moderator or an administrator, I want my sign-in to need my password and then a code sent by SMS, so that a
+stolen password alone never opens the evidence of every claim. & Must \\ \hline
+1.10 & As the new holder of a recycled number, I want to answer only the claims filed after I proved the number, so
 that I never receive another person's dispute and its evidence. & Must \\ \hline
-\end{longtable}
-}
-
-Table~\ref{tab:c3-tasks1} splits each story into its technical tasks. The names are those of the services and routes
-of the backend.
-
-{\small
-\begin{longtable}{|L{1.0cm}|J{14.2cm}|}
-\caption{Technical tasks of Sprint 1}\label{tab:c3-tasks1}\\
-\hline
-\headrow \hcell{ID} & \hcell{Tasks} \\ \hline
-\endfirsthead
-\hline
-\headrow \hcell{ID} & \hcell{Tasks} \\ \hline
-\endhead
-1.1 & Code challenge table and \texttt{SignupService}; routes \texttt{/auth/signup/start}, \texttt{verify-phone} and
-\texttt{signup}; sign-up page; tests. \\ \hline
-1.2 & \texttt{LoginService} with the lock after failures; SMS-code and password-reset routes; sign-in page; tests. \\
-\hline
-1.3 & \texttt{IdentifierCrypto} (HMAC, AES-GCM, key versions); \texttt{IdentityService.add} and \texttt{find};
-guarantee tests on the public responses. \\ \hline
-1.4 & Identifier, link and edge tables; \texttt{IdentityService.add\_edge} and the merge of clusters;
-\texttt{IdentityStaffService.link} and \texttt{unlink}; identity page of the moderation; tests. \\ \hline
-1.5 & Challenge and period tables; \texttt{OwnershipService.start}; \texttt{StoreCheckService} and the job
-\texttt{ownership.check}; screenshot and decision routes; verification window; tests. \\ \hline
-1.6 & \texttt{NativeStoreService}; e-mail confirmation job; store branch of the sign-up; tests. \\ \hline
-1.7 & Store details and set-up tables; \texttt{StoreSetupService}; page \texttt{/setup}; tests. \\ \hline
-1.8 & Account services (changes confirmed by a code, sessions, export, deletion); notification preferences; settings
-page; tests. \\ \hline
-1.9 & Staff second step in \texttt{LoginService}; route \texttt{/auth/staff/verify}; second step of the sign-in page;
-tests. \\ \hline
-1.10 & Column \texttt{phone\_since} and its migration; one rule in \texttt{services/parties.py} for who answers a claim;
-count-only view in \ui{Vérifier}; tests. \\ \hline
 \end{longtable}
 }
 
@@ -103,20 +66,17 @@ count-only view in \ui{Vérifier}; tests. \\ \hline
 
 \runin{Detailed Use Case Diagram}
 
-Figure~\ref{fig:c3-usecase1} presents the detailed use case diagram of Sprint~1. Only this diagram shows \ui{Sign up}
-and \ui{Sign in}; in the other diagrams, being signed in is a precondition. Verifying a store is a use case of the
-buyer, because an account created as a store is a buyer until its store is verified. The store owner appears when the
-store is opened. Signing up always includes the confirmation of the number by an SMS code. The confirmation of the
-e-mail address extends it, because it is optional for a buyer. For a store created on TrustLinkTN, that confirmation is
-the proof, so its verification includes it. Sending a screenshot extends the verification by a code: it is used only
-when the page cannot be read or the code is not found on it, and a moderator reviews it. The staff sign-in includes
-the same SMS code as a second step, and an administrator inherits it from the moderator. The rule of story~1.10 is a
-rule of the system and not a goal of an actor, so it has no use case; the class diagram shows it as the attribute
-\texttt{phoneSince}.
+Figure~\ref{fig:c3-usecase1} presents the detailed use case diagram of Sprint~1. A store owner is a buyer whose
+account was created as a store. Signing up always includes the confirmation of the number by an SMS code, while the
+confirmation of the e-mail address only extends it, because it is optional for a buyer. For a store born on
+TrustLinkTN, that confirmation is the proof, so its verification includes it. Sending a screenshot extends the
+verification by a code: it is used only when the page cannot be read or the code is not found on it, and a moderator
+reviews it. The same SMS code extends signing in, in two ways: it is the whole proof on the tab \ui{Code SMS} for a
+buyer or a store, and the second step after the password for a moderator or an administrator.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{c3-usecase-sprint1}
+  \includegraphics[width=0.84\textwidth]{c3-usecase-sprint1}
   \caption{Detailed use case diagram of Sprint 1}
   \label{fig:c3-usecase1}
 \end{figure}
@@ -135,7 +95,7 @@ Table~\ref{tab:c3-td-signup} gives the textual description of the sign-up.
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endhead
 Use case & Sign up with an SMS code \\ \hline
-Actor & Visitor (primary); Messaging Gateway (secondary) \\ \hline
+Actor & Visitor (primary); SMS gateway (secondary) \\ \hline
 Objective & Create an account tied to a confirmed Tunisian number, with a public nickname and private personal data.
 \\ \hline
 Precondition & The visitor is signed out and has a Tunisian mobile number that can receive an SMS. \\ \hline
@@ -153,14 +113,13 @@ and, for a store, its verification, and consumes the token. \newline
 Postcondition & The account exists and is signed in. Its number is stored as an HMAC and an encrypted value. A store
 account has the rights of a buyer until its store is verified. \\ \hline
 Exception &
-2a. The number is not Tunisian: \texttt{422 phone\_not\_tunisian}. \newline
-2b. Too many codes were requested: \texttt{429 rate\_limited}; the page says when a new code is possible. \newline
-4a. The code is wrong or expired: \texttt{401 otp\_invalid}; the page shows the attempts left. \newline
-4b. The number already has an account: \texttt{409 account\_exists}, and the visitor is invited to sign in. This is
-said only after the code is proven, so the first request never reveals who is registered. \newline
-6a. The token has expired (fifteen minutes) or was used: \texttt{401 signup\_token\_invalid}. \newline
-6b. A field is refused (nickname taken, e-mail already used, weak password): \texttt{409} or \texttt{422}, and
-nothing is written. \\ \hline
+2a. The number is not Tunisian (\texttt{phone\_not\_tunisian}) or too many codes were requested: the request is
+refused; in the second case the page says when a new one is possible. \newline
+4a. The code is wrong: the page shows the attempts left. \newline
+4b. The number already has an account: the visitor is invited to sign in. This is said only after the code is proven,
+so the first request never reveals who is registered. \newline
+6a. The token has expired (fifteen minutes) or was used, or a field is refused (nickname taken, e-mail already used,
+weak password): nothing is written. \\ \hline
 \end{longtable}
 }
 
@@ -179,16 +138,17 @@ account.
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endhead
 Use case & Verify store ownership by a code \\ \hline
-Actor & Buyer (primary); Social Platform (secondary) \\ \hline
+Actor & Store owner (primary); social platform and moderator (secondary) \\ \hline
 Objective & Prove that a store page belongs to the account, so that the account gets the store actions and its store
 the tag \ui{Vérifiée}. \\ \hline
-Precondition & The buyer is signed in and the store has a public page on Facebook, Instagram, TikTok or Tayara. \\
-\hline
+Precondition & The store owner is signed in and the store has a public page on Facebook, Instagram, TikTok or Tayara.
+\\ \hline
 Main Scenario &
-1. The buyer presses \ui{Vérifier ma boutique} on the page \texttt{/setup}. \newline
+1. The store owner presses \ui{Vérifier ma boutique} on the page \texttt{/setup}. \newline
 2. The system parses the link, finds or creates the store profile, and issues a code made of \texttt{TL-} and six
 characters, bound to this account and this store and valid for 48 hours. \newline
-3. The buyer publishes the code in the bio or the page description, then presses \ui{Vérifier maintenant}. \newline
+3. The store owner publishes the code in the bio or the page description, then presses \ui{Vérifier
+maintenant}. \newline
 4. The system queues an automatic check in the same transaction as the status change. \newline
 5. The worker opens the public page in a headless browser, as a visitor, keeps a snapshot of it and searches its text
 for the code. \newline
@@ -197,15 +157,13 @@ ownership period of 90 days, links the owner's phone to the store in the identit
 \hline
 Postcondition & An ownership period exists and every store action is unlocked. The claims filed about this page during
 the period are answered by this owner. \\ \hline
-Exception &
-2a. The link is not a store page: \texttt{422 not\_a\_store}. \newline
-2b. Another account holds a valid ownership of the page: \texttt{409 store\_already\_verified}, and a moderator
-handles the change of hands. \newline
-3a. The 48 hours have passed: \texttt{400 challenge\_expired}, and the buyer takes a new code. \newline
-3b. Ten checks were already made: \texttt{400 too\_many\_checks}, and the buyer sends a screenshot instead. \newline
-5a. The code is not found or the page is blocked (login wall, empty page): the status goes back to
-\texttt{pending} and the buyer tries again or sends a screenshot that shows the code. A moderator approves or rejects
-it with a written reason, and a rejection can be appealed. \newline
+Alternative scenario &
+2a. Another account holds a valid ownership of the page: the request is refused (\texttt{store\_already\_verified})
+and a moderator handles the change of hands. \newline
+3a. The 48 hours have passed: the store owner takes a new code. \newline
+5a. The code is not found or the page is blocked (login wall, empty page): the store owner tries again (ten automatic
+checks at most per code) or imports a screenshot that shows the code; a moderator approves or rejects it with a
+written reason, and a rejection can be appealed. \newline
 6a. The code is found only elsewhere on the page, for example in a public post or under a visitor's comment: no
 period is opened, and a moderator checks who published it (\texttt{code\_in\_page\_body}). \\ \hline
 \end{longtable}
@@ -213,190 +171,114 @@ period is opened, and a moderator checks who published it (\texttt{code\_in\_pag
 
 \runin{Sequence Diagram -- Sign Up with an SMS Code}
 
-The sign-up has three requests, shown in Figures~\ref{fig:c3-seq-signup}, \ref{fig:c3-seq-signup-verify} and
-\ref{fig:c3-seq-signup-account}. Figure~\ref{fig:c3-seq-signup} starts with the phone number. The first request
-answers in the same way whether or not the number already has an account, so that nobody can test which numbers are
-registered. The SMS gateway sends the code to the visitor's phone; the system never stores the code itself. Each
-figure also shows the exceptions of Table~\ref{tab:c3-td-signup}.
+The sequence of the sign-up, from the phone number to the account, is given in Figure~\ref{fig:c3-seq-signup}. The
+first request answers in the same way whether or not the number already has an account, so that nobody can test which
+numbers are registered. The code itself is never stored: the challenge keeps an HMAC of it, the number of attempts
+(five at most) and its expiry (five minutes), and only the newest code of a purpose is valid. The second request turns
+a proven code into a sign-up token kept in Redis under its SHA-256. The third request writes everything in one
+transaction, including the outbox row that sends the confirmation e-mail, and consumes the token last with an atomic
+\texttt{GETDEL}: when the same form is sent twice, the second request fails before its transaction commits.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-signup}
-  \caption{Sequence diagram of the sign-up: request the SMS code}
+  \includegraphics[width=0.93\textwidth]{c3-seq-signup}
+  \caption{Sequence diagram of the sign-up with an SMS code}
   \label{fig:c3-seq-signup}
 \end{figure}
 
-In Figure~\ref{fig:c3-seq-signup-verify}, the challenge keeps an HMAC of the code, the number of attempts (five at
-most) and its expiry (five minutes), and only the newest code of a purpose is valid. A proven code becomes a sign-up
-token kept in Redis under its SHA-256.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.9\textwidth,height=23cm]{c3-seq-signup-verify}
-  \caption{Sequence diagram of the sign-up: check the SMS code}
-  \label{fig:c3-seq-signup-verify}
-\end{figure}
-
-In Figure~\ref{fig:c3-seq-signup-account}, the last request writes everything in one transaction, including the
-outbox row that sends the confirmation e-mail. It consumes the token last with an atomic \texttt{GETDEL}, so when the
-same form is sent twice, the second request fails before its transaction commits. The worker sends the e-mail later,
-by the path of Figure~\ref{fig:c3-seq-ownership-check}.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-signup-account}
-  \caption{Sequence diagram of the sign-up: create the account}
-  \label{fig:c3-seq-signup-account}
-\end{figure}
-
-\runin{Sequence Diagram -- Sign In as a Staff Member}
+\runin{Sequence Diagram -- Staff Sign-in with a Password and an SMS Code}
 
 A moderator or an administrator can open the original files of every claim, so one stolen password must not be
-enough. Figures~\ref{fig:c3-seq-staff-signin} and~\ref{fig:c3-seq-staff-code} show the two steps. In the first step,
-the system counts the request and reads the lock of the identifier. A wrong password counts toward the lock, as for
-any account. The right password returns no tokens: it sends a six-digit code to the account's number through the same
-code service as the sign-up, and the answer \texttt{staff\_code\_required} carries a short-lived token that links the
-second request to the first. That answer is a \texttt{401} on purpose: no session exists yet, so the page must go on
-with the second step.
+enough. Figure~\ref{fig:c3-seq-staff-signin} shows the two steps of a staff sign-in; a wrong password counts toward
+the lock of the identifier, as for any account. The right password returns no tokens: it sends a six-digit code to the account's
+number through the same code service as the sign-up, and the answer \texttt{staff\_code\_required} carries a
+short-lived token that links the second request to the first. The SMS code
+alone, which signs a buyer in, is refused to a staff account (\texttt{staff\_password\_required}), and so is a password
+reset by SMS (\texttt{staff\_reset\_blocked}). A staff session lasts twelve hours (a configuration value) and a refresh
+never extends it, while the other accounts keep thirty days. The demo tools, which exist only while
+\texttt{DEMO\_TOOLS} is on, still sign the demo's staff personas in without a code.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-staff-signin}
-  \caption{Sequence diagram of a staff sign-in: the password}
+  \includegraphics[width=0.92\textwidth]{c3-seq-staff-signin}
+  \caption{Sequence diagram of a staff sign-in with a password and an SMS code}
   \label{fig:c3-seq-staff-signin}
-\end{figure}
-
-The SMS code alone, which signs a buyer in, is refused to a staff account (\path{staff_password_required}), and so
-is a password reset by SMS (\path{staff_reset_blocked}). A staff session lasts twelve hours, a configuration value,
-and a refresh never extends it, while the other accounts keep thirty days. The demo tools, which exist only while
-\path{DEMO_TOOLS} is on, still sign the demo's staff personas in without a code.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.9\textwidth,height=23cm]{c3-seq-staff-code}
-  \caption{Sequence diagram of a staff sign-in: the SMS code}
-  \label{fig:c3-seq-staff-code}
 \end{figure}
 
 \runin{Sequence Diagram -- Verify Store Ownership by a Code}
 
-The verification has three figures. Figure~\ref{fig:c3-seq-ownership} starts it and gives the code to publish. The
-buyer then publishes the code on the store's page; the system never signs in there. Figure~\ref{fig:c3-seq-ownership-request}
-shows the request of the check. The API never waits for the browser: the request only sets the status to
-\texttt{checking} and writes an outbox row in the same transaction (the transactional outbox pattern\cite{c2-outbox}),
-and the window polls the status.
+Figure~\ref{fig:c3-seq-ownership} shows how the code placed on the store's page is checked. The API never waits for
+the browser: the check request only sets the status to \texttt{checking} and writes an outbox row in the same
+transaction (the transactional outbox pattern\cite{c2-outbox}), and the window polls the status while the worker runs
+the check. The browser is Chromium driven by Playwright\cite{c2-playwright} in headless mode. It opens public pages
+only and never signs in or bypasses a login wall or a CAPTCHA; such a page is reported as blocked. The snapshot (HTML
+and screenshot in object storage) proves later what the store showed. The code counts only where the owner alone
+writes: the bio, the page's title or its description. Found anywhere else on the page, for example in a visitor's
+comment, it only sends the request to a moderator, so nobody can take a store by writing its code under one of its
+posts. On TikTok, whose visible page is empty for a
+visitor, the system reads the public profile data carried in the page source and binds the store to its permanent
+account identifier, so that a renamed handle stays the same store.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-ownership}
-  \caption{Sequence diagram of the start of a store ownership verification}
+  \includegraphics[width=0.98\textwidth]{c3-seq-ownership}
+  \caption{Sequence diagram of the store ownership verification by a code}
   \label{fig:c3-seq-ownership}
 \end{figure}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-ownership-request}
-  \caption{Sequence diagram of the request of the check of the code}
-  \label{fig:c3-seq-ownership-request}
-\end{figure}
+\runin{Object Class Diagram -- Accounts, Identity and Store Ownership}
 
-Figure~\ref{fig:c3-seq-ownership-check} shows the asynchronous path as the code runs it. A cron task of the worker
-process, the dispatcher, sends the pending outbox rows to Redis every three seconds, then the worker runs the job. A
-failed job puts its row back, and the dispatcher sends it again. The browser is Chromium driven by
-Playwright\cite{c2-playwright} in headless mode. It opens public pages only and never signs in or bypasses a login
-wall or a CAPTCHA; such a page is reported as blocked. The snapshot (HTML and screenshot in object storage) proves
-later what the store showed.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.75\textwidth,height=23cm]{c3-seq-ownership-check}
-  \caption{Sequence diagram of the automatic check of the code}
-  \label{fig:c3-seq-ownership-check}
-\end{figure}
-
-The code counts only where the owner alone writes: the bio, the page's title or its description. Found anywhere else
-on the page, for example in a visitor's comment, it only sends the request to a moderator, so nobody can take a store
-by writing its code under one of its posts. On TikTok, whose visible page is empty for a visitor, the system reads the
-public profile data carried in the page source. It binds the store to its permanent account identifier, so that a
-renamed handle stays the same store.
-
-When the code is not found, the buyer can send a screenshot of the page. Figure~\ref{fig:c3-seq-ownership-screenshot}
-shows that path and the moderator's decision. Approving needs the moderator to tick that the code was seen on that
-store's page, a decision needs a written reason, and a moderator cannot review a request for their own store.
+Figure~\ref{fig:c3-class-identity} presents the classes of the accounts, the identity core and the store ownership. A
+\texttt{User} is linked to exactly one phone \texttt{Identifier}, the same node that other users may report.
+Tunisian operators give an unused number to someone else, so the account answers a claim about its number only if the
+claim was filed after it proved the number, at the sign-up or at a phone change confirmed by its code
+(\texttt{phone\_since}), minus a grace of two days (a setting). The older claims stay with the number and show to the
+new holder only as a count on her own number in \ui{Vérifier}, without their text, files or thread. An identifier
+never holds a value in clear: a Tunisian
+mobile number has eight digits, so a plain hash of it protects nothing, since all the numbers can be enumerated. The
+number is normalized to E.164\cite{c2-e164} with the \texttt{phonenumbers} library\cite{c3-libphonenumber} and kept as
+an HMAC\cite{c2-hmac} computed with a secret key that lives outside the database (for exact lookups and uniqueness), an
+AES-256-GCM\cite{c2-gcm} ciphertext (to send a code, or to show the number to staff or to the store of an order, both
+logged) and a masked hint. The key version and the key identifier stored with each row let keys be replaced without
+re-encrypting old rows. The e-mail address follows the same scheme, and passwords are hashed with
+argon2id\cite{c2-argon2}.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-ownership-screenshot}
-  \caption{Sequence diagram of the store ownership verification by a screenshot}
-  \label{fig:c3-seq-ownership-screenshot}
-\end{figure}
-
-\runin{Class Diagram -- Accounts and Identity}
-
-Figure~\ref{fig:c3-class-identity} presents the classes of the accounts and of the identity core. A \texttt{User} has
-exactly one phone \texttt{Identifier}, which other users may report; an identifier belongs to at most one user,
-because a reported number need not be a user. Tunisian operators give an unused number to someone else. So the account
-answers a claim about its number only if the claim was filed after it proved the number, at the sign-up or at a phone
-change confirmed by its code (\texttt{phoneSince}), minus a grace of two days (Appendix~\ref{app:settings} lists the
-settings). The older claims stay with the number. They show to the new holder only as a count on their own number in
-\ui{Vérifier}, without their text, files or thread.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-class-identity}
-  \caption{Class diagram of the accounts and the identity core}
+  \includegraphics[width=0.96\textwidth]{c3-class-identity}
+  \caption{Object class diagram of the accounts, the identity core and the store ownership}
   \label{fig:c3-class-identity}
 \end{figure}
 
-An identifier never holds a value in clear: a Tunisian mobile number has eight digits, so a plain hash of it protects
-nothing, since all the numbers can be enumerated. The number is normalized to E.164\cite{c2-e164} with the
-\texttt{phonenumbers} library\cite{c3-libphonenumber} and kept in three forms. The first is an HMAC\cite{c2-hmac}
-computed with a secret key that lives outside the database, for exact lookups and uniqueness. The second is an
-AES-256-GCM\cite{c2-gcm} ciphertext, to send a code or to show the number to staff or to the store of an order; both
-displays are logged. The third is a masked hint. The key version and the key identifier stored with each row let keys
-be replaced without re-encrypting old rows. The e-mail address follows the same scheme, and passwords are hashed with
-argon2id\cite{c2-argon2}.
+Each identifier has one active link to a \texttt{Cluster}, and an old link is closed rather than deleted. An
+\texttt{IdentifierEdge} that comes from a proof, such as the number on a parcel label or the owner's phone linked to a
+verified store, merges clusters; a shared photo or a similar name only creates a suggested edge until a moderator
+confirms it. The \texttt{OtpChallenge} is found by the HMAC of the number, because a code is sent before the account
+exists. Each \texttt{Session} holds the hash of one refresh token, rotated at every use; reusing an old token revokes
+its whole family, following the OAuth~2.0 security practice\cite{c3-oauth-bcp}. The access token is a JSON Web
+Token\cite{c3-jwt} valid fifteen minutes.
 
-Each identifier has one active link to a \texttt{Cluster}, and an old link is closed rather than deleted; the
-association class \texttt{IdentifierLink} keeps this history. An \texttt{IdentifierEdge} joins two identifiers with a
-reason. An edge that comes from a proof, such as the number on a parcel label or the owner's phone linked to a
-verified store, is active and merges the clusters. A shared photo or a similar name only creates a suggested edge,
-which merges nothing until a moderator confirms it. The \texttt{OtpChallenge} is found by the HMAC of the number,
-because a code is sent before the account exists. Each \texttt{Session} holds the hash of one refresh token, rotated
-at every use; reusing an old token revokes its whole family, following the OAuth~2.0 security
-practice\cite{c3-oauth-bcp}. The access token is a JSON Web Token\cite{c3-jwt} valid fifteen minutes.
-
-\runin{Class Diagram -- Store Ownership}
-
-A store page is a \texttt{Store}. Figure~\ref{fig:c3-class-ownership} shows how a user owns it. The class
-\texttt{Store} also holds what the store says about itself, and every change to it is logged. The
-\texttt{OwnershipChallenge} records the method that decided it (\texttt{bio\_code}, \texttt{screenshot}, or
-\texttt{email} for a store created on TrustLinkTN). The association class \texttt{OwnershipPeriod} links a user to a
-store. A partial unique index allows one active period per store, so a store sold to a new owner starts a new period,
-while the claims filed earlier stay attached to the owner of their time. A \texttt{social} period lasts 90 days and a
-new check renews it; a \texttt{native} period has no end date, because there is no outside page to read again.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-class-ownership}
-  \caption{Class diagram of the store ownership}
-  \label{fig:c3-class-ownership}
-\end{figure}
+A store page is a \texttt{Profile}. Its \texttt{OwnershipChallenge} records the method that decided it
+(\texttt{bio\_code}, \texttt{screenshot}, or \texttt{email} for a store born here). Partial unique indexes allow one
+open challenge per account and store and one active \texttt{OwnershipPeriod} per store, so a store sold to a new owner
+starts a new period, while the claims filed earlier stay attached to the owner of their time. A \texttt{social} period
+lasts 90 days and a new check renews it; a \texttt{native} period has no end date, because there is no outside page to
+read again. \texttt{StoreDetails} holds what the store says about itself, and every change to it is logged.
 
 \subsection{Sprint Realization}
 \label{sec:c3-realization1}
 
 The screenshots of the realization sections follow one layout: the website on the left and the same screen in the
-mobile application on the right, the light theme on the top row and the dark theme on the bottom row. The moderators'
+phone application on the right, the light theme on the top row and the dark theme on the bottom row. The moderators'
 pages exist only on the website, so their figures show only the website, the light theme first.
 
 The sign-up page stacks its steps (\ui{Téléphone}, \ui{Code SMS}, \ui{Profil}) on the left, while the right column,
 \ui{Aperçu en direct}, explains each step as it happens; at the phone step, it states that the number is never shown
 on the profile or in the communities. Once the number is confirmed, the profile step asks for the private data, the
 public nickname (checked while it is typed), the password and the account type. Figure~\ref{fig:c3-signup-profile}
-shows it for a store account. The answer \ui{Oui, elle a une page} asks for the page's link. The answer \ui{Non, elle
+shows it for a store account: the answer \ui{Oui, elle a une page} asks for the page's link, while \ui{Non, elle
 commence ici} asks for the store's name and warns that confirming the e-mail address will be its verification. The
-mobile application splits the profile into four short pages; the figure shows the first one, with the account type and
+phone application splits the profile into four short pages; the figure shows the first one, with the account type and
 the store's name.
 
 \begin{figure}[H]
@@ -407,16 +289,16 @@ the store's name.
 \end{figure}
 
 The sign-in page has two tabs, \ui{Mot de passe} and \ui{Code SMS}. A wrong identifier and a wrong password give the
-same message, and five failures within fifteen minutes lock the identifier for five minutes. For a staff account, the
-right password opens a second step, \ui{Un code en plus}, which asks for the code sent by SMS and says that a staff
-sign-in lasts twelve hours at most; the website and the mobile application both have it.
+same message, and five failures within fifteen minutes lock the identifier for five minutes (three settings). For a
+staff account, the right password opens a second step, \ui{Un code en plus}, which asks for the code sent by SMS and
+says that a staff sign-in lasts twelve hours at most; the website and the phone application both have it.
 
 A store account then follows its verification on the page \texttt{/setup}, which lists what the verification unlocks.
-The server enforces the same rule: every store route goes through the gate \texttt{has\_verified\_store}. Before the
-verification, it answers \texttt{403} with \texttt{store\_not\_verified}. The button \ui{Vérifier ma boutique} opens the
-window of Figure~\ref{fig:c3-setup-window}, with the code and its remaining validity, then, further down, the three
-places where it can go and the page as the scanner reads it. In the mobile application the same window is a sheet that
-rises from the bottom.
+The server enforces the same rule: every store route goes through the gate \texttt{has\_verified\_store} and answers
+\texttt{403} with \texttt{store\_not\_verified} before it. The button \ui{Vérifier ma boutique} opens the window of
+Figure~\ref{fig:c3-setup-window}, with the code and its remaining validity, then, further down, the three places where
+it can go and the page as the scanner reads it; in the phone application the same window is a sheet that rises from
+the bottom.
 
 \begin{figure}[H]
   \centering
@@ -425,9 +307,9 @@ rises from the bottom.
   \label{fig:c3-setup-window}
 \end{figure}
 
-Figure~\ref{fig:c3-mod-ownership} shows the moderator's side of the screenshot path: the tick that the code was seen
-on that store's page, the written reason sent to the requester, and the refusal of a request for the moderator's own
-store.
+When the code is not found, the owner can import a screenshot of the page. Figure~\ref{fig:c3-mod-ownership} shows
+the moderator's side: approving requires ticking that the code was seen on that store's page, both decisions need a
+written reason sent to the requester, and a moderator cannot review a request for a store of their own.
 
 \begin{figure}[H]
   \centering
@@ -448,37 +330,15 @@ store stays \ui{en préparation} and nobody can order from it.
   \label{fig:c3-setup-steps}
 \end{figure}
 
-A store created on TrustLinkTN follows the same page with its e-mail address in place of the code, and receives the tag
+A store born on TrustLinkTN follows the same page with its e-mail address in place of the code, and receives the tag
 \ui{Vérifiée sur TrustLinkTN}, never the plain \ui{Vérifiée}. Its name may not look like the name of a verified store
-(a similarity of 0.85 at most). An account holds at most one such store, and the store can have five open orders at
-most until three of its orders are delivered. A verified store also publishes a business number, confirmed by its own
-SMS code, which is the only number it shows.
+(a similarity threshold of 0.85), an account holds at most one such store, and it can have five open orders at most
+until three of its orders are delivered (all three are settings). A verified store also publishes a business number,
+confirmed by its own SMS code, which is the only number it shows.
 
 A deleted account keeps its disputes without its name, and its number stays in the identity core, so deleting an
-account never erases what was reported about the number. Backend guarantee tests check this sprint's privacy rules
+account never erases what was reported about the number. Two backend guarantee tests check this sprint's privacy rules
 across the whole API: no public response contains a full phone number, and no route lists reported people.
-
-\runin{Sprint Review}
-
-The increment shown at the end of Sprint~1 is the sign-up, the sign-in with the second step for staff, the store
-verification by a code, a screenshot or an e-mail, and the set-up checklist. All ten stories of
-Table~\ref{tab:c3-backlog1} are in the delivered code: seven Must and three Should. Story~1.10 came last, on
-19 October 2026. No story points or velocity were recorded for this sprint, and no feedback from outside users is
-recorded either. The decisions of the project's decision log that belong to the sprint are the following.
-
-\begin{facts}
-\item \textbf{Full sign-up form (30 September 2026):} the sign-up needs the SMS code first, then the name, the
-  nickname, the e-mail, the password and the account type; the e-mail confirmation is optional, and an SMS code alone
-  never creates an account.
-\item \textbf{Two kinds of store (2 October 2026):} a store with a page elsewhere is verified by its code, and a store
-  created on TrustLinkTN by its e-mail; before the verification, a store account is a normal buyer.
-\item \textbf{Store verification after sign-up (3 October 2026):} a store with a page keeps its page's name; the
-  moderator's screenshot decision reaches the notification bell; a store created here has no page to read, so no
-  snapshot is taken.
-\item \textbf{Recycled numbers (19 October 2026):} a claim about a number belongs to its holder at the time. The
-  accepted risk is that a person reported more than two days before signing up sees those claims only after a
-  moderator links them; the request \ui{Je réponds pour ce numéro} is not built.
-\end{facts}
 
 \section{Sprint 2 -- Claims, Evidence and Moderation}
 \label{sec:c3-sprint2}
@@ -491,9 +351,7 @@ delete a claim, which removes the threat ``pay me or I report you''. Outcomes de
 \subsection{Sprint Backlog}
 \label{sec:c3-backlog2}
 
-Table~\ref{tab:c3-backlog2} lists the user stories of Sprint~2, and Table~\ref{tab:c3-tasks2} splits them into
-tasks. The same rule applies to the actors: the buyer stories are also those of the store owner and of the delivery
-company representative.
+Table~\ref{tab:c3-backlog2} lists the user stories of Sprint~2.
 
 {\small
 \begin{longtable}{|L{1.0cm}|J{12.2cm}|L{1.4cm}|}
@@ -508,65 +366,30 @@ company representative.
 optional, so that what happened is recorded with its proof. & Must \\ \hline
 2.2 & As a buyer, I want my files sent straight to storage and checked (real file type, size, fingerprint, reuse by
 another account), so that large files upload quickly and copied evidence is detected. & Must \\ \hline
-2.3 & As a store owner, I want to file a claim against a buyer's number for a refused parcel or a manipulated
+2.3 & As a verified store owner, I want to file a claim against a buyer's number for a refused parcel or a manipulated
 return, so that other verified stores can learn the facts privately. & Must \\ \hline
-2.4 & As a buyer, I want to report a delivery company or one of its agents with a dated storyline, so that delivery
-problems are recorded with proof. & Must \\ \hline
+2.4 & As a buyer or a store owner, I want to report a delivery company or one of its agents with a dated storyline, so
+that delivery problems are recorded with proof. & Must \\ \hline
 2.5 & As a moderator, I want to approve a claim only after confirming that the reported number or store appears in the
 evidence, so that a mistyped number never shows evidence to a stranger. & Must \\ \hline
 2.6 & As a moderator, I want masking boxes suggested on faces, names and numbers, which I confirm, reject or draw, so
 that public copies hide personal data while the originals stay intact. & Must \\ \hline
-2.7 & As a buyer reported in a claim, I want to answer in turns with my own evidence before a deadline and to settle by
+2.7 & As a reported party, I want to answer in turns with my own evidence before a deadline and to settle by
 agreement, so that my side stands next to the claim and the claim ends with a fact. & Must \\ \hline
-2.8 & As a moderator, I want each reporter's credibility updated when their claims close, with a strike for
-manipulated evidence, so that the weight of a claim reflects its reporter's record. & Must \\ \hline
-2.9 & As a buyer, I want to appeal a moderator's decision to a different moderator, so that every decision can be
+2.8 & As a moderator, I want each reporter's credibility updated when her claims close, with a strike for manipulated
+evidence, so that the weight of a claim reflects its reporter's record. & Must \\ \hline
+2.9 & As a party, I want to appeal a moderator's decision to a different moderator, so that every decision can be
 reviewed. & Should \\ \hline
 2.10 & As a buyer, I want a store's claim against my number to need an order with me or a store verified for seven days
 at least, so that a store opened yesterday cannot report me without ever having sold to me. & Must \\ \hline
-2.11 & As a buyer, I want to read the reference and the date of the order in the thread of a claim about an order, never
-the other side's number or address, so that both sides speak of the same order. & Should \\ \hline
-2.12 & As an administrator, I want staff to give a reason before opening the originals of a case that is not theirs, and
-a nightly review of the originals each one opened, so that the staff's own access is watched. & Must \\ \hline
+2.11 & As a party to a claim about an order, I want to read that order's reference and date in the thread, never the
+buyer's number or address, so that both sides speak of the same order. & Should \\ \hline
+2.12 & As an administrator, I want staff to give a reason before opening the originals of a case that is not theirs,
+and a nightly review of the originals each one opened, so that the staff's own access is watched. & Must \\ \hline
 2.13 & As a buyer, I want a PDF receipt read like a screenshot while the PDF file itself stays with staff, so that the
 checks read it and nobody opens a file that may carry a script. & Should \\ \hline
 2.14 & As a moderator, I want an identity group drawn as a graph, so that I see how its numbers and pages are linked
 and decide each suggested link from there. & Should \\ \hline
-\end{longtable}
-}
-
-{\small
-\begin{longtable}{|L{1.0cm}|J{14.2cm}|}
-\caption{Technical tasks of Sprint 2}\label{tab:c3-tasks2}\\
-\hline
-\headrow \hcell{ID} & \hcell{Tasks} \\ \hline
-\endfirsthead
-\hline
-\headrow \hcell{ID} & \hcell{Tasks} \\ \hline
-\endhead
-2.1 & Claim, entry and evidence tables with their triggers; \texttt{ClaimsService.file\_claim}; \texttt{POST /claims};
-claim window; tests. \\ \hline
-2.2 & \texttt{EvidenceService} (presigned upload, completion, SHA-256); processing job (metadata, pHash, faces, OCR);
-routes \texttt{/evidence/uploads} and \texttt{complete}; tests. \\ \hline
-2.3 & Permission \texttt{can\_report\_buyers}; seller-to-buyer branch of \texttt{ClaimsService}; claim window for a
-store; tests. \\ \hline
-2.4 & Delivery company and representation tables; delivery report with its timeline in \texttt{ClaimsService}; claim
-window branch; tests. \\ \hline
-2.5 & \texttt{ModerationService.approve} with \texttt{target\_confirmed}; route \texttt{approve}; case view and decision
-dialog; tests. \\ \hline
-2.6 & Redaction table; \texttt{RedactionService}; rendering of the masked copy; page \ui{Preuves à masquer}; tests. \\
-\hline
-2.7 & \texttt{ThreadService.add\_entry} and the turn rules; \texttt{OutcomeService.propose} and \texttt{accept};
-composer of the dispute page; tests. \\ \hline
-2.8 & \texttt{apply\_claim\_closed} in \texttt{services/credibility.py}; strike and suspension rule; tests. \\ \hline
-2.9 & Appeal table; \texttt{AppealService.file} and \texttt{decide}; \ui{Faire appel} and \ui{Recours}; tests. \\ \hline
-2.10 & Basis rule of a buyer report in \texttt{ClaimsService}; setting of the seven days; tests. \\ \hline
-2.11 & Order reference and date in the facts of the thread; guarantee test that no number or address appears. \\ \hline
-2.12 & Reasons and one-hour grant in \texttt{staff\_access}; audit of every opening; nightly job
-\texttt{detect\_staff\_access}; closing of the alert by an administrator; tests. \\ \hline
-2.13 & PDF page rendering (\texttt{pdf\_pages.py}); answer \texttt{403 pdf\_pages\_only}; tests. \\ \hline
-2.14 & Cluster view route; graph component with its force-directed layout; link decision with a reason; tests. \\
-\hline
 \end{longtable}
 }
 
@@ -576,34 +399,21 @@ composer of the dispute page; tests. \\ \hline
 \runin{Detailed Use Case Diagram}
 
 Figure~\ref{fig:c3-usecase2} presents the detailed use case diagram of Sprint~2. Filing a claim and answering one both
-include uploading evidence. A claim may target a store, a number or a delivery company. Reporting a buyer is a
-specialization open only to a store owner whose store is verified. Without an order with that buyer's number in its
-order book or on the Marché, it also needs the store to have been verified for seven days. The reported party is not
-an actor. It is a buyer, a store owner or a delivery company representative, who answer a claim by the same use case;
-the representative and the store owner inherit it from the buyer. In the class diagram, the reported party is the
-derived role \texttt{/respondent}: the account whose confirmed number is the target, if the claim was filed after the
+include uploading evidence. A claim may target a store, a number or a delivery company; reporting a buyer is a
+specialization open only to a store owner whose store is verified, and, without an order with that buyer's number in
+its order book or on the Marché, only once the store has been verified for seven days (a setting). The reported party
+is whoever owns the exact target: the account whose confirmed number is the target, if the claim was filed after the
 account proved that number, the owner of a store during the ownership period in which the claim was filed, or a
 representative of a delivery company. An appeal is always decided by another moderator than the one who took the
 decision. Two use cases of the moderator were added late in the project: opening the originals of a case that is not
-theirs, which requires a reason, and reading an identity group as a graph.
+one's own, which requires a reason, and reading an identity group as a graph.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth,height=23cm]{c3-usecase-sprint2}
+  \includegraphics[width=0.84\textwidth]{c3-usecase-sprint2}
   \caption{Detailed use case diagram of Sprint 2}
   \label{fig:c3-usecase2}
 \end{figure}
-
-\runin{Rules of Reporting and Checking a Buyer}
-
-Two rules about buyers look alike and differ on purpose. To report a buyer, the store must be verified, which means
-it has an active, unexpired ownership period, and it must also have a recorded order with that number or have been
-verified for at least seven days. Without either, the claim is refused with \texttt{403 buyer\_report\_needs\_order}.
-To check a buyer before shipping, the store needs an active period older than seven days and no revoked right to check
-buyers; an order does not replace the seven days. A signed-in account may run 30 number checks a day. The difference
-follows the actions: a report concerns one event, and an order with that buyer is a direct link to it, so a new store
-may report from its first order. A check reads what other stores reported about a stranger and has no such link, so
-every store waits the same seven days. Chapter~4 describes the check.
 
 \runin[14]{Textual Description -- File a Claim}
 
@@ -619,9 +429,9 @@ Table~\ref{tab:c3-td-file} describes the filing of a claim against a store.
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endhead
 Use case & File a claim \\ \hline
-Actor & Buyer (primary); a store owner and a delivery company representative file in the same way \\ \hline
+Actor & Buyer (primary); a store owner files in the same way \\ \hline
 Objective & Report a problem with an online purchase as a controlled dispute backed by evidence. \\ \hline
-Precondition & The buyer is signed in with an active account. \\ \hline
+Precondition & The buyer is signed in with an active account, and filing is not suspended on it. \\ \hline
 Main Scenario &
 1. The buyer opens \ui{Déposer une réclamation}, chooses \ui{Une boutique} and pastes the store's link; the system
 recognizes the store. \newline
@@ -636,17 +446,15 @@ automatic checks. \\ \hline
 Postcondition & The claim has the status \texttt{submitted} and stays private until a moderator approves it or the
 automatic checks publish it. Its entry and evidence can no longer be changed or deleted. \\ \hline
 Exception &
-3a. A file has a type that is not accepted or is too large: \texttt{422 invalid\_file\_type} or \texttt{422
-file\_too\_large}; the window says why. \newline
-7a. Filing is suspended on the account: \texttt{403 filing\_suspended}. \newline
-7b. No photo or screenshot among the files: \texttt{422 photo\_required}. \newline
-7c. A required kind of evidence of the chosen type is missing: \texttt{422 missing\_evidence}. \newline
-7d. The target is the buyer's own number or linked to it: \texttt{422 self\_claim}. \newline
-7e. The same buyer already has an open claim on the same target, day and order: \texttt{409 duplicate\_claim}. \newline
-7f. A store reports a buyer without an order with that number and verified for less than seven days: \texttt{403
-buyer\_report\_needs\_order}. \newline
-7g. The daily limit of claims is reached (five by default): \texttt{429 rate\_limited}; the draft is kept and can be
-sent later. \\ \hline
+3a. A file has a type that is not accepted or is too large: it is not added, and the window says why. \newline
+7a. No photo or screenshot among the files (\texttt{photo\_required}), or a required kind of evidence of the chosen
+type is missing (\texttt{missing\_evidence}). \newline
+7b. The target is the buyer's own number or linked to it (\texttt{self\_claim}), or the same buyer already has an open
+claim on the same target, day and order (\texttt{duplicate\_claim}). \newline
+7c. The daily limit of claims is reached (a setting, five by default): the draft is kept and can be sent later. \newline
+7d. For a store reporting a buyer: there is no order with that number in its order book or on the Marché and the
+store has been verified for less than seven days (\texttt{buyer\_report\_needs\_order}). \\
+\hline
 \end{longtable}
 }
 
@@ -664,7 +472,7 @@ Table~\ref{tab:c3-td-review} describes the review of a submitted claim by a mode
 \headrow \hcell{Item} & \hcell{Description} \\ \hline
 \endhead
 Use case & Review a claim \\ \hline
-Actor & Moderator (primary); Messaging Gateway (secondary) \\ \hline
+Actor & Moderator (primary); WhatsApp or SMS service (secondary) \\ \hline
 Objective & Decide whether a submitted claim goes through, needs more evidence or is dismissed, after checking that the
 reported party really appears in the evidence. \\ \hline
 Precondition & The moderator is signed in with the moderator or administrator role, the claim is \texttt{submitted}, and
@@ -677,191 +485,108 @@ their triage flags. \newline
 results of the automatic checks. \newline
 4. The moderator opens the original files (each opening is audited with its reason, here the assigned case) and
 checks that the reported store or number appears in them. \newline
-5. The moderator chooses \ui{Approuver} and ticks \ui{La cible signalée apparaît dans les preuves}. The box is
-pre-ticked when the automatic check found the target in a file, and the moderator may untick it. The moderator may
-also classify the claim. \newline
+5. The moderator chooses \ui{Approuver}, ticks \ui{La cible signalée apparaît dans les preuves}, and may classify the
+claim. \newline
 6. The system records the claim as reviewed and starts the response window; a dispute against a store or a delivery
 company gets a case number and becomes a public thread. Both sides are notified. \newline
-7. The worker sends the reported party a neutral WhatsApp message, or an SMS when WhatsApp cannot deliver it. \\
-\hline
-Postcondition & The claim is \texttt{awaiting\_response}: the reported party can read it, with the original evidence
-of the claimant's visible entries, and answer before the deadline. \\ \hline
-Exception &
-2a. Another moderator opened the claim less than 30 minutes earlier: \texttt{409 assigned}. \newline
-5a. The claim was already reviewed: \texttt{400 claim\_not\_open}. \newline
-5b. The box is not ticked: \texttt{422 confirm\_target}. \newline
-5c. Evidence is missing or unreadable: \ui{Demander une preuve}; the claim waits in \ui{Preuve demandée} until the
+7. The worker sends the reported party a neutral WhatsApp message, or an SMS when WhatsApp cannot deliver it. \\ \hline
+Postcondition & The claim is \texttt{awaiting\_response}: the reported party can read it with its original evidence
+and answer before the deadline. \\ \hline
+Alternative scenario &
+2a. Another moderator opened the claim less than 30 minutes earlier: the case is refused. \newline
+4a. Evidence is missing or unreadable: \ui{Demander une preuve}; the claim waits in \ui{Preuve demandée} until the
 claimant adds a correction with evidence. \newline
-5d. The claim is out of scope, or its evidence is insufficient or manipulated: a dismissal with a written reason; a
+4b. The claim is out of scope, or its evidence is insufficient or manipulated: a dismissal with a written reason; a
 dismissal for manipulated evidence also gives the claimant a strike. \newline
-7a. The reported party has no WhatsApp channel allowed: nothing is sent. During their quiet hours the message waits.
-If WhatsApp refuses the message, an SMS is sent. \\ \hline
+5a. The box is not ticked: the approval is refused (\texttt{confirm\_target}). \\ \hline
 \end{longtable}
 }
 
 \runin{Sequence Diagram -- File a Claim with its Evidence}
 
-The filing has three figures: the upload, the claim itself and the processing in the background.
-Figure~\ref{fig:c3-seq-upload} shows the upload. The files never pass through the API: the client receives a
-presigned PUT URL valid fifteen minutes\cite{c3-s3-presigned} and sends the bytes straight to the object storage. The
-completion step is where the server stops trusting the client. It copies the object to a key that no upload URL can
-write, checks the size and the first bytes against the declared type, and computes the SHA-256 itself. A file that
-another user already sent is flagged for the moderator.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-upload-evidence}
-  \caption{Sequence diagram of the upload of an evidence file}
-  \label{fig:c3-seq-upload}
-\end{figure}
-
-Figure~\ref{fig:c3-seq-file} shows the claim. The service reads the target and the sender's open claims, counts the
-claims of the day, then applies the rules in one chain of exclusive branches; the branches are the exceptions of
-Table~\ref{tab:c3-td-file}. When all rules hold, the claim, its opening entry, its evidence links and the outbox row
-are written in one transaction.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-file-claim}
-  \caption{Sequence diagram of the filing of a claim}
-  \label{fig:c3-seq-file}
-\end{figure}
-
-The work of Figure~\ref{fig:c3-seq-processing} is outside the user's wait. The worker extracts the metadata (staff
-only), a 64-bit perceptual hash computed with ImageHash\cite{c3-imagehash} that finds the same photo resized in
-another claim, the faces found by the YuNet detector of OpenCV\cite{c3-yunet}, and the text read by
-RapidOCR\cite{c2-rapidocr}. The lines of that text with a number, an e-mail, a handle or an address become suggested
+Figure~\ref{fig:c3-seq-file} shows the filing of a claim, from the upload of the files to the claim record. The files
+never pass through the API: the client receives a presigned PUT URL valid fifteen minutes\cite{c3-s3-presigned} and
+sends the bytes straight to the object storage. The completion step is where the server stops trusting the client: it
+copies the object to a key that no upload URL can write, checks the size and the first bytes against the declared
+type, and computes the SHA-256 itself; a file that another user already sent is flagged for the moderator. The worker
+then extracts the metadata (staff only), a 64-bit perceptual hash computed with ImageHash\cite{c3-imagehash} that
+finds the same photo resized in another claim, the faces found by the YuNet detector of OpenCV\cite{c3-yunet}, and the
+text read by RapidOCR\cite{c2-rapidocr}, whose lines with a number, an e-mail, a handle or an address become suggested
 masks. A PDF is first rendered to images with pypdfium2\cite{c3-pypdfium2}, its first five pages with a longest side
-of 1,600 pixels, and those pages are read like screenshots; a claim still needs a photo or a screenshot. The job of
-the claim then runs the automatic checks presented in Chapter~4, and waits and retries while an image is still being
-processed.
+of 1,600 pixels (two settings), and those pages are read like screenshots, so that the checks also read a bank or D17
+receipt sent as a PDF; a claim still needs a photo or a screenshot. The claim itself is written in one transaction
+with the outbox row whose automatic checks are presented in Chapter~4.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\textwidth,height=23cm]{c3-seq-evidence-processing}
-  \caption{Sequence diagram of the processing of the evidence}
-  \label{fig:c3-seq-processing}
+  \includegraphics[width=1\textwidth]{c3-seq-file-claim}
+  \caption{Sequence diagram of the filing of a claim with presigned uploads}
+  \label{fig:c3-seq-file}
 \end{figure}
 
 \runin{Sequence Diagram -- Review and Approve a Claim}
 
-The review has two figures. Figure~\ref{fig:c3-seq-review} shows the queue and the opening of a case, which assigns the
-claim to the moderator for 30 minutes. Figure~\ref{fig:c3-seq-approve} shows the opening of an original file and the
-approval.
+Figure~\ref{fig:c3-seq-review} shows the review of a claim by a moderator and the notification of the reported party.
+The confirmation of the target matters most: once a claim is approved, the reported party sees its original evidence,
+so approving a claim with a mistyped number would show private screenshots to a stranger. The API refuses an approval
+without \texttt{target\_confirmed}, and the case view pre-ticks the box only when the automatic checks found the target
+in the text of a file. The response window comes from the claim's type, or from a setting (ten days) for a claim
+without one. The message uses the WhatsApp Cloud API\cite{c3-whatsapp} with a template approved by Meta: it says that
+a claim about the number or the store was published and that its owner can sign in to answer with proofs, never names
+the claimant, and respects the account's channels and quiet hours.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth,height=23cm]{c3-seq-review-claim}
-  \caption{Sequence diagram of the opening of a claim by a moderator}
+  \includegraphics[width=0.96\textwidth]{c3-seq-review-claim}
+  \caption{Sequence diagram of the review and approval of a claim}
   \label{fig:c3-seq-review}
 \end{figure}
 
-The confirmation of the target matters most. The reported party sees the original evidence only after a moderator
-approved the claim. A claim published by the automatic checks and not yet reviewed shows the reported party no
-original file, only the masked copies whose masking a moderator confirmed. An approval with a mistyped number would
-show private screenshots to a stranger. So the API refuses an approval without \texttt{target\_confirmed}.
-
-The case view pre-ticks the box when the automatic check \texttt{target\_in\_evidence} found the target in the text of
-a file. The moderator can untick it, or tick it when it was not suggested, and the button \ui{Approuver} stays disabled
-until the box is ticked. The decision is logged with \texttt{target\_confirmed}, and the moderator must still open the
-originals and look for the target. A pre-ticked box can lead a moderator to confirm without looking, a bias of
-automation, and this is a limit of the design that the logged openings of originals only partly offset.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-approve-claim}
-  \caption{Sequence diagram of the approval of a claim}
-  \label{fig:c3-seq-approve}
-\end{figure}
-
-The response window comes from the claim's type, or from a default of ten days for a claim without one. Figure~\ref{fig:c3-seq-notify}
-shows the notification of the reported party. The message uses the WhatsApp Cloud API\cite{c3-whatsapp} with a
-template approved by Meta. It says that a claim about the number or the store was published and that its owner can
-sign in to answer with proofs, and it never names the claimant. It respects the account's channels and quiet hours,
-and an SMS replaces it when WhatsApp refuses it.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-seq-notify-party}
-  \caption{Sequence diagram of the notification of the reported party}
-  \label{fig:c3-seq-notify}
-\end{figure}
-
-\runin{Class Diagram -- Claims and Evidence}
+\runin{Object Class Diagram -- Claims and Evidence}
 
 Figure~\ref{fig:c3-class-claims} presents the classes of the claims, their thread and their evidence. A
 \texttt{Claim} points to the \texttt{Identifier} of its target. Its type is optional, and the field
-\texttt{classifiedBy} records whether the user, the AI or a moderator chose it. A claim may point to an order of the
-order book or of the Marché when it is about one. A \texttt{ClaimType} lists its required evidence as groups of kinds,
-one kind from every group being needed. Each entry of the thread has a role and an entry type (opening, response,
-rebuttal, correction, settlement request, moderator note). Every entry whose role is not moderator carries at least
-one \texttt{Evidence}, while a moderator's note needs none. \texttt{Evidence} keeps the original and the masked copy,
-and each \texttt{Redaction} is a box with its source and its status.
+\texttt{classified\_by} records whether the user, the AI or a moderator chose it, and \texttt{order\_id} links it to
+an order of the order book or of the Marché when it is about one. A \texttt{ClaimType} lists its
+required evidence as groups of kinds, one kind from every group being needed. Each entry of the thread has a role and
+an entry type (opening, response, rebuttal, correction, settlement request, moderator note). \texttt{Evidence} keeps
+the storage keys of the original and of the masked copy, the fingerprints and the reporter's own masks, and each
+\texttt{Redaction} is a box with its source and its status. A \texttt{ClaimResolution} is a settlement proposed by one
+side, and an outcome words every ending as a fact, with its category, who may set it and its effect on credibility.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-class-claims}
-  \caption{Class diagram of the claims and the evidence}
+  \includegraphics[width=0.82\textwidth]{c3-class-claims}
+  \caption{Object class diagram of the claims and the evidence}
   \label{fig:c3-class-claims}
 \end{figure}
 
-PostgreSQL triggers\cite{c3-pg-trigger} enforce the rules that no code path may break. Claims, entries and evidence
-cannot be deleted. An entry cannot be modified, except its moderation status. The claimant, target and direction of a
-claim never change. A deferred trigger refuses at commit any entry other than a moderator's note without an uploaded
-file.
-
-\runin{Class Diagram -- Outcomes and Appeals}
-
-Figure~\ref{fig:c3-class-outcomes} shows how a claim ends. A \texttt{ClaimResolution} is a settlement proposed by one
-side, with an outcome, and accepted by the other. An outcome words every ending as a fact, with its category and who
-may set it; it is a lookup table, so an administrator can add one. Figure~\ref{fig:c3-class-appeals} shows the
-appeals. An \texttt{Appeal} contests exactly one decision: a claim outcome, an ownership rejection or a sanction. It
-has an appellant and a deciding moderator, who is neither the appellant nor the moderator of the contested decision.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-class-outcomes}
-  \caption{Class diagram of the settlements and the outcomes}
-  \label{fig:c3-class-outcomes}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth,height=23cm]{c3-class-appeals}
-  \caption{Class diagram of the appeals}
-  \label{fig:c3-class-appeals}
-\end{figure}
+PostgreSQL triggers\cite{c3-pg-trigger} enforce the rules that no code path may break: claims, entries and evidence
+cannot be deleted, an entry cannot be modified (except its moderation status), the claimant, target and direction of a
+claim never change, and a deferred trigger refuses at commit any entry other than a moderator's note without an
+uploaded file.
 
 \runin{State Diagram -- Life of a Claim}
 
-Figure~\ref{fig:c3-state-claim} gives the states of a claim and the events that move it. A claim starts private, in
-the state \ui{Submitted}, where a moderator may ask for evidence; that request has no timeout. A claim reaches the
-thread by two different transitions. A moderator approves it, or the automatic checks publish it with a weight of
-zero until a moderator's final review; the public states of the second case are in Chapter~4. A worker job run every
-fifteen minutes closes the claims whose window has passed as \texttt{unanswered}. That state is not final, since a
-late answer with evidence reopens the claim and reverses the effect of the closing.
+Figure~\ref{fig:c3-state-claim} gives the states of a claim and the events that move it. A claim starts private. It
+reaches the thread when a moderator approves it, or when the automatic checks publish it with a weight of zero until a
+moderator's final review. A worker job run every fifteen minutes closes the claims whose window has passed as
+\texttt{unanswered}; that state is not final, since a late answer with evidence reopens the claim and reverses the
+effect of the closing. A contested outcome needs an answered claim, a dismissal is possible at any stage, and both
+need a written reason.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{c3-state-claim}
+  \includegraphics[width=0.91\textwidth]{c3-state-claim}
   \caption{State diagram of a claim}
   \label{fig:c3-state-claim}
 \end{figure}
-
-A contested outcome needs an answered claim, and a dismissal is possible at any stage while the claim is open,
-which the composite state \textit{Open} groups into one transition; both need a written reason. A
-moderator can also pull back a claim that the automatic checks published and nobody reviewed. It becomes private again
-and is marked removed by moderation; its history is kept and both sides get the written reason. An overturned appeal
-reopens the claim, and a choice point sends it to \ui{Submitted} if it was private, to the response window if it was public and unanswered, and to
-the dispute if it was answered. A claim in the state \texttt{unanswered} cannot be appealed, since its respondent can
-answer with evidence instead.
 
 \subsection{Sprint Realization}
 \label{sec:c3-realization2}
 
 The visibility of evidence was the most sensitive part of the sprint: a single class of the backend decides every
-link and every list of evidence inside a claim, and Table~\ref{tab:c3-evidence} summarizes its rule. The reported party
-reads the claimant's originals only after a moderator approved the claim, as in Figure~\ref{fig:c3-seq-approve}.
+link and every list of evidence inside a claim, and Table~\ref{tab:c3-evidence} summarizes its rule.
 
 {\small
 \begin{longtable}{|L{4.4cm}|J{5.6cm}|J{4.6cm}|}
@@ -875,8 +600,7 @@ reads the claimant's originals only after a moderator approved the claim, as in 
 Uploader of the file & Always, through links valid five minutes & Yes \\ \hline
 The claimant, for the other side's files & Once the claim has left the review; files of visible entries only & Yes \\
 \hline
-The reported party, for the claimant's files & Only after a moderator approved the claim; files of visible entries
-only. Never for a claim published by the automatic checks and not yet reviewed &
+The reported party, for the claimant's files & Once a moderator approved the claim; files of visible entries only &
 Yes; before the approval of a claim published automatically, only the copies whose masking a moderator confirmed \\
 \hline
 Moderators and administrators & Always, after giving a reason when the case is not theirs; each opening is audited
@@ -889,10 +613,10 @@ Anyone else, private claim (a person, a buyer, a number, an agent) & Never & Nev
 
 A backend guarantee test files a claim with evidence and checks this table, down to the \texttt{404} that any other
 account receives, even a verified store. Figure~\ref{fig:c3-claim-window} shows the claim window, \ui{Déposer une
-réclamation}, with the steps \ui{Qui}, \ui{Ce qui s'est passé} and \ui{Les preuves} on the left. On the right, it shows
-the public card of the future dispute with the state \ui{Non vérifié}, the anonymous \ui{Acheteur} and the masked
-number. The send button stays disabled until a photo or a screenshot is added. In the mobile application the same
-steps are a four-page wizard; the figure shows its last page, \ui{Avant d'envoyer}, with the same public preview.
+réclamation}, with the steps \ui{Qui}, \ui{Ce qui s'est passé} and \ui{Les preuves} on the left and, on the right, the
+public card of the future dispute with the state \ui{Non vérifié}, the anonymous \ui{Acheteur} and the masked number.
+The send button stays disabled until a photo or a screenshot is added. In the phone application the same steps are a
+four-page wizard; the figure shows its last page, \ui{Avant d'envoyer}, with the same public preview.
 
 \begin{figure}[H]
   \centering
@@ -902,8 +626,8 @@ steps are a four-page wizard; the figure shows its last page, \ui{Avant d'envoye
 \end{figure}
 
 A claim about a number or a buyer shows \ui{Pas de version publique} instead of a public card. When a moderator opens
-a case and presses \ui{Approuver}, the page looks like Figure~\ref{fig:c3-mod-case}. The dialog requires the box
-\ui{La cible signalée apparaît dans les preuves}. Behind the dialog, the other decisions (\ui{Demander une preuve},
+a case and presses \ui{Approuver}, the page looks like Figure~\ref{fig:c3-mod-case}: the dialog requires the box
+\ui{La cible signalée apparaît dans les preuves}, and behind the dialog the other decisions (\ui{Demander une preuve},
 \ui{Classer}, \ui{Enregistrer une issue}) sit in the case's decision bar.
 
 \begin{figure}[H]
@@ -915,7 +639,7 @@ a case and presses \ui{Approuver}, the page looks like Figure~\ref{fig:c3-mod-ca
 
 The evidence of a public dispute goes through the page \ui{Preuves à masquer} (Figure~\ref{fig:c3-mod-evidence}). The
 moderator decides each proposed zone, adopts or dismisses the zones the sender drew, and can draw new ones. Publishing
-renders a new image with solid boxes, because a blur can sometimes be reversed on text, and without any metadata. That
+renders a new image with solid boxes, because a blur can sometimes be reversed on text, and without any metadata; that
 copy is the only version the public ever sees, and the original is never changed.
 
 \begin{figure}[H]
@@ -927,24 +651,23 @@ copy is the only version the public ever sees, and the original is never changed
 
 The originals are also guarded against the staff themselves. A moderator opens without a question the files of a
 case assigned to them, decided by them or still open. For any other case, the case view first shows \ui{Ce dossier
-n'est pas le vôtre} and asks for one reason from a list, with an optional note. The list holds an appeal, a ticket, an
-identity check, a leak to trace, a legal request and a quality review. The reason is written to the audit log and opens
-that case's originals for one hour. Every opening of an original file is logged with its reason, and for a PDF with the
-page number of its rendered image.
+n'est pas le vôtre} and asks for one reason from a list kept as a setting (an appeal, a ticket, an identity check, a
+leak to trace, a legal request, a quality review), with an optional note. The reason is written to the audit log and
+opens that case's originals for one hour (a setting), and every opening of an original file is logged with its
+reason (the rendered page of a PDF with its page number). A watcher job reads these logs every night: it raises an
+alert for a staff member who opened at least twenty originals in twenty-four hours and more than five per case
+handled, or ten outside their own cases (four settings), and only an administrator who is not the subject of the alert
+can close it.
 
-A watcher job reads these logs every night. It raises an alert for a staff member who opened at least twenty originals
-in twenty-four hours and more than five per case handled, or ten outside their own cases. Only an administrator who is
-not the subject of the alert can close it.
+A PDF never reaches the other party as a file. The worker's rendered pages are what the parties and the moderators
+read; the PDF itself goes back only to the person who sent it, the other party receives \texttt{403
+pdf\_pages\_only}, and staff open it behind a warning, logged. The order records that TrustLinkTN generates itself
+stay PDF files. In a claim about an order, the facts of the thread show both sides the order's reference and the day
+it was placed, and the API also gives its total; the buyer's number and address never appear there.
 
-A PDF never reaches the other party as a file. The rendered pages are what the parties and the moderators read. The
-PDF itself goes back only to the person who sent it, the other party receives \texttt{403 pdf\_pages\_only}, and staff
-open it behind a warning, logged. The order records that TrustLinkTN generates itself stay PDF files. In a claim about
-an order, the facts of the thread show both sides the order's reference and the day it was placed, and the API also
-gives its total. The buyer's number and address never appear there.
-
-Figure~\ref{fig:c3-dispute-answer} shows a public dispute as the reported store sees it when it has to answer. The
-band shows the state and the clock of the current turn. The composer \ui{À VOUS \textperiodcentered{} VOTRE RÉPONSE}
-requires a text and at least one proof, with \ui{Aperçu public} and \ui{Proposer un accord}.
+Figure~\ref{fig:c3-dispute-answer} shows a public dispute as the reported store sees it when it has to answer: the
+band shows the state and the clock of the current turn, and the composer \ui{À VOUS \textperiodcentered{} VOTRE
+RÉPONSE} requires a text and at least one proof, with \ui{Aperçu public} and \ui{Proposer un accord}.
 
 \begin{figure}[H]
   \centering
@@ -955,18 +678,17 @@ requires a text and at least one proof, with \ui{Aperçu public} and \ui{Propose
 
 The turns are computed from the entries rather than stored. The claim passes the turn to the reported side at once;
 each reply passes it back, and each side keeps one \ui{Ajout} per turn to add a fact or a proof it forgot. Each side
-has three turns after the opening, and every later turn lasts ten days. When the side that should write next has no
-turn left, a moderator decides. In a decided thread, the switch \ui{Originaux / Vue publique} lets a party compare its
-originals with what the public reads.
+has three turns after the opening, and every later turn lasts ten days (two settings); when the side that should write
+next has no turn left, a moderator decides. In a decided thread, the switch \ui{Originaux / Vue publique} lets a party
+compare its originals with what the public reads.
 
 A resolved outcome (refunded, replaced, partially compensated, misunderstanding) is proposed by one side and accepted
-by the other, so one side alone can never close a claim. A moderator's outcome needs a written reason that cites the
+by the other, so one side alone can never close a claim; a moderator's outcome needs a written reason that cites the
 proofs. When a claim closes, the worker updates the reporter's credibility, a value between 0 and 1 that starts at
-0.5. A claim that held up adds 0.05, a dismissal for insufficient evidence costs 0.1, and a dismissal for manipulated
-evidence costs 0.5 and a strike. Three strikes suspend filing for 90 days. No sanction ever blocks the right of reply.
-
-Each party may appeal an outcome once within the appeal window, seven days by default, with \ui{Faire appel}. The
-appeal is decided on the page \ui{Recours} by a moderator who neither took the first decision nor is a party. An
+0.5: a claim that held up adds 0.05, a dismissal for insufficient evidence costs 0.1, and a dismissal for manipulated
+evidence costs 0.5 and a strike; three strikes suspend filing for 90 days. No sanction ever blocks the right of reply.
+Each party may appeal an outcome once within the appeal window (seven days by default) with \ui{Faire appel}. The
+appeal is decided on the page \ui{Recours} by a moderator who neither took the first decision nor is a party, and an
 overturned outcome reopens the claim and reverses its effect on credibility.
 
 The identity groups of Sprint~1 are decided on the page \ui{Identités} of the moderation, whose part \ui{Groupes}
@@ -974,12 +696,12 @@ opens a group on a drawn graph, with the switch \ui{Graphe} / \ui{Liste} back to
 Figure~\ref{fig:c3-mod-identity-graph} shows the group of the invented TikTok store BestDeals: its renamed handle
 (\ui{Même compte, renommé}), the number of its chat (\ui{Dans le même litige}) and the number printed on a parcel
 label (\ui{Étiquette du colis}). Two dashed links (\ui{Même image}) are suggestions that point to two pages of other
-groups, drawn with a dashed outline. The selected one offers \ui{Refuser} and \ui{Confirmer le lien}, and each
+groups, drawn with a dashed outline, and the selected one offers \ui{Refuser} and \ui{Confirmer le lien}; each
 decision asks for a written reason. The shape of a node gives the type of the identifier (a circle for a number, a
 square for a store page, a diamond for a payment account) and the color of a link its reason. The graph is plain SVG
-placed by a force-directed layout written for the project, without a chart package, and draws 36 identifiers at most;
-the list keeps them all. The claim case shows a small read-only copy of the target's group, with the target ringed in
-red.
+placed by a force-directed layout written for the project, without a chart package, and draws 36 identifiers at
+most; the list keeps them all. The claim case shows a small read-only copy of the target's group, with the target
+ringed in red.
 
 \begin{figure}[H]
   \centering
@@ -988,33 +710,11 @@ red.
   \label{fig:c3-mod-identity-graph}
 \end{figure}
 
-\runin{Sprint Review}
-
-The increment shown at the end of Sprint~2 is the claim window with its evidence upload, the moderator's case view
-with the approval, the masking page, the dispute thread with its turns, the settlements, the appeals and the
-credibility of reporters. All fourteen stories of Table~\ref{tab:c3-backlog2} are in the delivered code: ten Must and
-four Should. No story points or velocity were recorded for this sprint, and no feedback from outside users is recorded
-either. The decisions of the project's decision log that belong to the sprint are the following.
-
-\begin{facts}
-\item \textbf{Claims and outcomes:} claims are free-form, with a title, a text and evidence, and the type is optional;
-  entries are immutable and a claimant cannot delete a claim; a dismissal is split into insufficient evidence, out of
-  scope and manipulated evidence; a claim that was not answered is not a dead end, since a late reply reopens it.
-\item \textbf{Evidence and who sees it:} the reporter, the reported party after the approval, and staff see the
-  originals; approving needs the confirmation that the target appears in the evidence.
-\item \textbf{Moderation, appeals and credibility:} opening a case assigns it for 30 minutes; an appeal is decided by
-  another moderator; credibility starts at 0.5 and three strikes suspend filing.
-\item \textbf{Public disputes and turns (5 October 2026):} the three public states of a dispute, three reply turns per
-  side and an appeal window of seven days.
-\item \textbf{A claim needs a photo (5 October 2026):} a PDF or a video alone is refused with
-  \texttt{photo\_required}; drafts live on the account; the reporter can mask their own screenshots before sending.
-\end{facts}
-
 \unnumberedsection{Conclusion}
 
 The first two sprints delivered the identity and trust layer of TrustLinkTN. An account exists only behind a
 confirmed Tunisian number, stored as an HMAC and an encrypted value, and a store gets its store actions only after
-proving its page or, when it is created here, its e-mail address. A claim stays a private, immutable record until a
+proving its page or, when it is born here, its e-mail address. A claim stays a private, immutable record until a
 moderator approves it or the automatic checks publish it; every entry carries its own evidence, the originals stay out
 of public reach, and the reported party answers in turns. The staff, who can see those originals, sign in with a
 second factor and give a reason before opening a case that is not theirs, and a recycled number does not hand its new

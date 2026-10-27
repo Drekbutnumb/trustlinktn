@@ -1,100 +1,90 @@
 @startuml
 !include ../style.iuml
 hide empty methods
-skinparam note {
-  BackgroundColor #FFFFFF
-  BorderColor #000000
+hide empty members
+skinparam nodesep 70
+skinparam ranksep 50
+
+class Session {
+  family_id : UUID
+  refresh_token_hash : Bytes
+  expires_at : DateTime
+  revoked_at : DateTime [0..1]
 }
-skinparam nodesep 40
-skinparam ranksep 45
 
 class User {
   nickname : String
-  fullName : String {stored encrypted}
-  email : String {stored encrypted + HMAC}
-  accountType : AccountType
-  status : AccountStatus
-  phoneSince : DateTime [0..1]
-  --
-  signup()
-  login()
-  refresh()
-}
-
-class Session {
-  expiresAt : DateTime
-  revokedAt : DateTime [0..1]
+  full_name_encrypted : Bytes
+  email_hmac : Bytes
+  email_encrypted : Bytes
+  password_hash : String
+  account_type : buyer | store
+  phone_since : DateTime [0..1]
+  status : active | suspended | deleted
 }
 
 class OtpChallenge {
+  phone_hmac : Bytes
+  code_hash : Bytes
   purpose : String
-  phone : String {HMAC only}
   attempts : Integer
-  expiresAt : DateTime
-  consumedAt : DateTime [0..1]
+  expires_at : DateTime
 }
 
 class Identifier {
-  type : IdentifierType
-  value : String {stored encrypted + HMAC}
-  displayHint : String
-  --
-  add(type, value)
-  find()
-  addEdge()
+  type_code : String
+  value_hmac : Bytes
+  hmac_key_version : Integer
+  value_encrypted : Bytes
+  display_hint : String
 }
 
 class Cluster {
-  status : ClusterStatus
-  --
-  view()
-  link(a, b, reason)
-}
-
-class IdentifierLink {
-  source : String
-  since : DateTime
-  removedAt : DateTime [0..1]
+  status : active | merged
 }
 
 class IdentifierEdge {
-  reason : EdgeReason
-  status : EdgeStatus
-  weight : Decimal
-  confirmedAt : DateTime [0..1]
-  --
-  confirm()
-  remove()
+  reason_code : String
+  status : active | suggested | removed
 }
 
-class EdgeReason <<enumeration>> {
-  same_claim
-  parcel_label
-  payment_handle_phone
-  owner_linked
-  moderator_link
-  link_resolved
-  same_account
-  business_phone
-  ..suggested only..
-  same_listing
-  phash_match
-  found_by_agent
-  name_similarity
-  found_in_evidence
+class Profile {
+  platform_code : String
+  platform_internal_id : String [0..1]
+  current_handle : String [0..1]
+  url : Text
 }
 
-Session "0..*" -- "1" User
-User "holder\n0..1" -- "phone\n1" Identifier
-Identifier "1..*" -- "cluster\n1" Cluster
-(Identifier, Cluster) .. IdentifierLink
-Identifier "*" -- "*" Identifier
-(Identifier, Identifier) .. IdentifierEdge
-IdentifierEdge ..> EdgeReason
+class OwnershipChallenge {
+  code : String
+  status : String
+  method : bio_code | screenshot | email
+  expires_at : DateTime
+}
 
-User -[hidden]right- OtpChallenge
-Identifier -[hidden]down- IdentifierEdge
-note bottom of IdentifierLink : {one active link per identifier}
-note bottom of OtpChallenge : Found by the phone HMAC: a code is sent\nbefore the account and its identifier exist.
-note bottom of EdgeReason : Only an active edge merges clusters.\nA suggested edge waits for a moderator.
+class OwnershipPeriod {
+  verification_kind : social | native
+  started_at : DateTime
+  valid_until : DateTime
+  ended_at : DateTime [0..1]
+}
+
+class StoreDetails {
+  slug : String
+  name : String
+  status : in_preparation | open\n| paused | closed
+}
+
+
+User "1" -- "0..*" Session : signs in >
+User "1" -- "1" Identifier : phone >
+OtpChallenge "0..*" ..> "0..1" Identifier : same HMAC
+User "1" -- "0..*" OwnershipChallenge : starts >
+Identifier "0..*" -- "1" Cluster : linked to >
+Identifier "2" -- "0..*" IdentifierEdge : connects >
+Identifier "1" -- "0..1" Profile : store page >
+OwnershipChallenge "0..*" -- "1" Profile : claims >
+OwnershipChallenge "1" -- "0..1" OwnershipPeriod : grants >
+Profile "1" -right- "0..*" OwnershipPeriod
+Profile "1" -- "0..1" StoreDetails : details >
 @enduml

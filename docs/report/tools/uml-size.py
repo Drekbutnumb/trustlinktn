@@ -28,11 +28,11 @@ def smallest_font(puml):
     return min(sizes)
 
 
-def length(value):
+def length(value, tw=TEXTWIDTH, th=TEXTHEIGHT):
     m = re.fullmatch(r"\s*([\d.]*)\s*\\(textwidth|linewidth|textheight)\s*", value)
     if m:
         k = float(m.group(1) or 1)
-        return k * (TEXTHEIGHT if m.group(2) == "textheight" else TEXTWIDTH)
+        return k * (th if m.group(2) == "textheight" else tw)
     m = re.fullmatch(r"\s*([\d.]+)\s*(cm|mm|pt)\s*", value)
     if m:
         return float(m.group(1)) * {"cm": 28.4528, "mm": 2.84528, "pt": 1}[m.group(2)]
@@ -48,7 +48,11 @@ def main():
         tex = Path(name)
         if not tex.is_absolute():
             tex = ROOT / tex
-        for m in re.finditer(r"\\includegraphics\[([^\]]*)\]\{([^}]+)\}", tex.read_text(encoding="utf-8")):
+        body = tex.read_text(encoding="utf-8")
+        sideways = [(s.start(), s.end()) for s in re.finditer(r"\\begin\{sidewaysfigure\}.*?\\end\{sidewaysfigure\}", body, re.S)]
+        for m in re.finditer(r"\\includegraphics\[([^\]]*)\]\{([^}]+)\}", body):
+            rot = any(a <= m.start() < b for a, b in sideways)
+            tw, th = (TEXTHEIGHT, TEXTWIDTH) if rot else (TEXTWIDTH, TEXTHEIGHT)
             stem = Path(m.group(2)).stem
             png = out / f"{stem}.png"
             puml = src / f"{stem}.puml"
@@ -60,10 +64,10 @@ def main():
                 (k.strip(), v) for k, v in (o.split("=", 1) for o in m.group(1).split(",") if "=" in o)
             )
             scales = []
-            if "width" in opts and length(opts["width"]):
-                scales.append(length(opts["width"]) / nat_w)
-            if "height" in opts and length(opts["height"]):
-                scales.append(length(opts["height"]) / nat_h)
+            if "width" in opts and length(opts["width"], tw, th):
+                scales.append(length(opts["width"], tw, th) / nat_w)
+            if "height" in opts and length(opts["height"], tw, th):
+                scales.append(length(opts["height"], tw, th) / nat_h)
             if "scale" in opts:
                 scales.append(float(opts["scale"]))
             s = min(scales) if scales else 1.0
@@ -72,13 +76,13 @@ def main():
             flags = []
             if font < MIN_PT:
                 flags.append(f"FONT {font:.2f}pt < {MIN_PT}")
-            if printed_h > TEXTHEIGHT - 40:
+            if printed_h > th - 40:
                 flags.append(f"TOO TALL {printed_h:.0f}pt")
-            if nat_w * s > TEXTWIDTH + 1:
+            if nat_w * s > tw + 1:
                 flags.append("WIDER THAN TEXT")
             bad += bool(flags)
             status = "; ".join(flags) if flags else "ok"
-            print(f"{tex.name:16} {stem:34} {w_px}x{h_px}px font {font:.2f}pt height {printed_h:.0f}pt  {status}")
+            print(f"{tex.name:16} {stem + (' (sideways)' if rot else ''):34} {w_px}x{h_px}px font {font:.2f}pt height {printed_h:.0f}pt  {status}")
     print(f"{bad} problem figure(s)")
     sys.exit(1 if bad else 0)
 

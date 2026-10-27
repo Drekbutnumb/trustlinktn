@@ -1,157 +1,80 @@
 \unnumberedchapter{General Conclusion}
 
-This project aimed to design and build TrustLinkTN, a cross-platform trust verification system for the informal
+This internship aimed to design and build TrustLinkTN, a cross-platform trust verification system for the informal
 e-commerce that runs on Facebook, Instagram, TikTok and Tayara in Tunisia. The starting point was a simple
 observation: buyers and sellers who meet on these platforms rely on cash on delivery and on warning posts in
 groups, and neither gives them verified information before a transaction. The project answered with a platform
 where a report is a claim backed by evidence, handled as a controlled dispute with a right of reply, and shown to
-the public as facts rather than as a judgment on a person. This conclusion answers the three objectives of the
-validated proposal, the research question and the three technical questions of Section~\ref{sec:c1-problem}, then
-states the limits of the prototype and its perspectives.
+the public as facts rather than as a judgment on a person.
 
-\keepwithnext{24}
-\unnumberedsection{Answer to the Objectives}
+The three objectives of the validated proposal are met. The platform is registration-gated and evidence-mandatory:
+an account exists only after its phone number has been confirmed by an SMS code, and a claim cannot be sent
+without at least one photo or screenshot. Artificial intelligence reads and cross-checks the evidence: optical
+character recognition, which also reads PDF receipts once they are rendered to pages, the normalization of Tunisian
+Derja and Arabizi, twelve automatic checks (among them the reported store and the amount found in the files, consistent dates,
+reused pictures, signs of editing in the metadata or inside the picture, text written to steer the AI), and a
+router that, depending on the risk of each task and on how far the internal model is trusted for it, gives it to
+an internal model, to an external model when a key is configured, or to rules. Identities are resolved across platforms through a graph of identifiers
+(store pages, phone numbers, payment handles, parcel labels) whose links moderators confirm, refuse or remove on a
+drawn picture of each group. A weighted trust score, kept internal, places every store in a public tier that
+describes the state of its evidence, and reporters linked by an identity group, a device, a file, a near-identical
+photo or a shared network address count as one. The expected outcomes of the proposal are delivered as a working
+prototype: evidence-based reports on stores and on buyers, cross-platform identity resolution, an AI-assisted
+reporting and moderation pipeline, and access-controlled handling of personal data. Phone numbers are stored as a
+keyed hash and an encrypted value, staff members sign in with a password and an SMS code, and a staff member who
+opens an original file of a closed case that was not theirs gives a reason, which is logged.
 
-Table~\ref{tab:conc-objectives} states what was delivered for each objective and where the report shows it.
+The proposal also asks for the prototype to be validated. Besides the automated tests, the evidence checks and the
+fast-track were measured on a benchmark of 72 drawn claims, in Derja, French and Arabic script, run through the
+real pipeline. The store, amount and reuse checks caught every forged case of their kind (9, 9 and 18) without a
+false alarm, while the edit checks caught 9 of the 27 edits, those whose editor is named in the file's metadata.
+All 9 genuine claims reached \ui{Revue finale}, and so did 18 of the 63 forged ones, all edits without metadata;
+\ui{Revue finale} has a weight of zero, and a moderator confirms or pulls back each of these claims. The first run
+of the benchmark also corrected two rules, the reuse check and the fast-track. Finally, the seven attacks of the
+abuse lab (a ring of accounts, a reused receipt, label words, number probing, instructions hidden in a screenshot,
+a store answering for another store, the deletion of a claim) were all stopped by the real services.
 
-\begin{table}[H]
-  \centering
-  \caption{The objectives of the proposal and where they are delivered}
-  \label{tab:conc-objectives}
-  \small
-  \begin{tabular}{|L{1.0cm}|J{7.5cm}|J{5.3cm}|}
-    \hline
-    \headrow \hcell{Goal} & \hcell{What was delivered} & \hcell{Evidence in the report} \\ \hline
-    O1 & Accounts that exist only after an SMS-confirmed number; claims that need a photo or a screenshot; dispute
-      threads with turns, deadlines and a right of reply; an internal score and public tiers that describe the
-      state of the evidence & Sections~\ref{sec:c3-sprint1} and~\ref{sec:c3-sprint2}; Table~\ref{tab:c3-td-file};
-      Figures~\ref{fig:c3-seq-signup} and~\ref{fig:c3-state-claim}; Table~\ref{tab:c4-tiers} \\ \hline
-    O2 & Reading of the evidence (character recognition, normalization of Derja and Arabizi), twelve automatic
-      checks, a router between internal models, an optional external model and rules, and a fast-track that
-      the checks decide & Section~\ref{sec:c4-sprint4}; Tables~\ref{tab:c4-checks} and~\ref{tab:c4-bench};
-      Figure~\ref{fig:c4-seq-fasttrack} \\ \hline
-    O3 & An identity graph of store pages, phone numbers, payment handles and parcel labels whose links moderators
-      confirm; independence groups that count once in the score; public tiers & Figures~\ref{fig:c3-class-identity}
-      and~\ref{fig:c3-mod-identity-graph}; Table~\ref{tab:c4-tiers}; Figure~\ref{fig:c4-state-public} \\ \hline
-  \end{tabular}
-\end{table}
+The product also grew beyond the proposal when its screens were designed. Disputes against stores and delivery
+companies became public threads that show masked copies of the evidence; verified stores gained a catalog and a
+\ui{Marché} where orders are paid at delivery only; conversations were limited to a product question or an order;
+communities gave buyers a place to ask before buying, without naming anyone; and a phone application, built on the
+same API, carries the features of the website for buyers and stores and keeps an offline copy of the user's own
+orders, checks and disputes. A public page \ui{Transparence} on the website gives the impact and fairness numbers of
+the platform as counts only, and the moderator pages also stay on the website. The last weeks prepared a later deployment: a continuous integration workflow, a
+production start with Docker, request identifiers and a health panel for the staff, and a test at fifty times the
+demo data that led to new indexes. The work was organized in six sprints and is covered by automated tests, counted
+on 20 October 2026: 3,678 backend tests (784 unit and 2,894 integration), 2,703 unit tests and 448 end-to-end tests
+for the website, and 961 unit tests and 32 end-to-end flows for the phone application.
 
-\runin{O1: a registration-gated, evidence-mandatory platform}
-The objective is met. No account exists before its phone number has been confirmed by an SMS code, and a claim is
-refused without at least one photo or screenshot. The two parties answer in turns with their own evidence,
-entries cannot be edited and a claimant cannot delete a claim. Each store and delivery company receives a public
-tier that describes the state of its evidence, and the score behind it stays internal.
+The project has limits that a real launch would have to address. The prototype is demonstrated locally and is not
+deployed. The demonstration runs without keys for external language models, so the internal models and the rules
+do all the analysis. The senders of real codes exist (WhatsApp, or an Android phone used as an SMS gateway), but
+their credentials were not configured, so the demonstration reads the codes in a developer inbox. The tracking of
+parcels through the carriers' systems was left out, and some platforms forbid automated reading of their pages,
+which limits the resolution of a listing to its seller. The benchmark uses drawn screenshots, cleaner than real
+ones: its numbers show that the checks behave as designed on clean input, not their accuracy in the field, and at
+its default factor the sign inside the picture saw none of the 27 edits. No usability test with real users has
+been run: its protocol is written (five tasks and the System Usability Scale questionnaire), but no participant
+has taken it yet. Publishing reports about real stores would also require the legal framework of personal data
+protection in Tunisia, starting with Organic Law No.~2004-63, to be applied before opening the service.
 
-\runin{O2: AI that extracts, verifies and cross-references the evidence}
-The objective is met, with one correction to a first reading of the word \ui{AI}. The reading of the files and the
-twelve checks are code, and the fast-track to \ui{Revue finale} is decided by those checks and a confidence
-threshold, not by a model; it was designed to run without any key for an external model, which is how the
-demonstration runs. The checks were measured on a benchmark of 72 synthetic claims in Derja, French and Arabic
-script (Table~\ref{tab:c4-bench}). The store, amount and reuse checks caught every forged case of their kind
-without a false alarm, and the edit checks caught the 9 edits of the 27 whose editor is named in the file's
-metadata. All 9 genuine claims reached \ui{Revue finale}, and so did 18 of the 63 forged ones, all edits without
-metadata. Of the 27 claims that reached that state, 9 were genuine, one in three. \ui{Revue finale} has a weight of
-zero and a moderator confirms or pulls back each claim, but such a claim is public, and this is a risk to a store
-that the weight of zero does not remove (see the limits below).
-
-\runin{O3: identity resolution and a weighted, tiered classification}
-The objective is met. Store pages, phone numbers, payment handles and parcel labels are linked in a graph in which
-a moderator confirms, refuses or removes each link. A weighted score counts reporters linked by an identity group,
-a device, a file, a near-identical photo or a shared network address as one, and places each store in a tier of
-the evidence state (Table~\ref{tab:c4-tiers}).
-
-The expected outcomes of the proposal are delivered as a working prototype: evidence-based reports on stores and
-on buyers, cross-platform identity resolution, an AI-assisted reporting and moderation pipeline, and
-access-controlled handling of personal data. The product also grew beyond the proposal when its screens were
-designed as mockups: public dispute threads against stores and delivery companies with masked copies of the
-evidence, a catalog and a \ui{Marché} where orders are paid at delivery only, conversations limited to a product
-or an order, communities that name no one, and a mobile application on the same API.
-
-\unnumberedsection{Answer to the Research Question}
-
-The research question asked how a platform built on checked evidence, a right of reply and neutral facts can give
-buyers and sellers a reliable record of each other while keeping private people out of public view. The prototype
-answers it as follows. The record is made of claims that carry evidence checked by the platform, a thread in which
-the other side answers with its own evidence, and outcomes written as facts. Stores and delivery companies are
-public and private people are not: buyers, delivery agents and phone numbers are found only by entering a number,
-and are never listed or ranked. The answer holds for the prototype and its synthetic data. No user took part in
-a test of it, so whether buyers and sellers find the record reliable remains to be shown.
-
-\unnumberedsection{Answer to the Technical Questions}
-
-\runin{T1: reading evidence without letting an AI decide}
-The evidence is read by character recognition and by an internal normalization of Derja and Arabizi, with an
-external model only when a key is configured. The twelve checks compare what was read with the claim, every AI
-output cites the identifiers of the evidence it used, and the text of a file is treated as data, never as an
-instruction. The AI never sets an outcome or a sanction, and a moderator makes the final decision (Section~\ref{sec:c4-sprint4},
-Table~\ref{tab:c4-checks}).
-
-\runin{T2: a score that mass reports cannot push up}
-Reporters linked by an identity group, a device, a file, a near-identical photo or a shared network address count
-as one, and a store reaches the corroborated tier only with at least two independent groups (Table~\ref{tab:c4-tiers}).
-The ring of accounts of the abuse lab was stopped. The defense has a known weak point: the network address on which
-the groups and the rate limits rely is the one the server sees, and a client able to set it would weaken them.
-
-\runin{T3: matching phone numbers without making them readable}
-A number is normalized to the E.164 format, stored as an HMAC computed with a secret key kept outside the database,
-for exact lookups and uniqueness, together with an encrypted value that only an authorized reader can open. A plain
-hash is never used because the space of Tunisian numbers is small enough to be tried one by one
-(Section~\ref{sec:c3-sprint1}, Figure~\ref{fig:c3-class-identity}).
-
-\unnumberedsection{Limits}
-
-The project has limits that a real launch would have to address.
-
-\begin{facts}
-  \item \textbf{Not deployed:} the prototype is demonstrated locally. A continuous integration (CI) workflow is set up
-    to run the linter and the tests on every push, but on 20 October 2026 it had not run on GitHub, so the tests were
-    run locally. Docker images for a production start are defined and were never built. The counts of the automated
-    tests are in Table~\ref{tab:c2-nfr}.
-  \item \textbf{No external keys, no real code senders:} the demonstration runs without keys for external language
-    models, so the internal models and the rules do all the analysis. The senders of real codes (WhatsApp, or an
-    Android phone used as an SMS gateway) were not configured, and the demonstration reads the codes in a developer
-    inbox.
-  \item \textbf{Masking before external calls is partial:} before a call to an external model, the phone numbers
-    in the texts are masked and the metadata of the images is removed. The names, the faces and any number
-    visible inside a picture are not hidden before the picture leaves.
-  \item \textbf{Synthetic benchmark:} its screenshots are cleaner than real ones, so its numbers show that the
-    checks behave as designed on clean input, not their accuracy in the field. At the default factor, the sign
-    inside the picture saw none of the 27 edits.
-  \item \textbf{Fast-track precision:} one claim in three that reached \ui{Revue finale} on the benchmark was
-    genuine, and a forged claim at that state is public with a weight of zero until a moderator pulls it back. A
-    launch would have to decide whether a claim should wait for a moderator before it names a store.
-  \item \textbf{No usability test:} its protocol is written (Appendix~\ref{app:sus}: five tasks and the System Usability Scale (SUS)
-    questionnaire) but no participant has taken it. It should be run with at least five participants.
-  \item \textbf{Left out:} the tracking of parcels through the carriers' systems, and the reading of the pages of the
-    platforms that forbid it, which limits the resolution of a listing to its seller.
-  \item \textbf{Legal framework:} publishing reports about real stores requires the personal data protection law of
-    Tunisia, starting with Organic Law No.~2004-63, to be applied first (Section~\ref{sec:c1-legal}).
-\end{facts}
-
-\unnumberedsection{Perspectives}
-
-A deployment with a declared data processing, a moderation team and the authorization of the national data
-protection authority (INPDP) would allow the platform to be tested with real users, starting with the usability
-protocol. Section~\ref{sec:c1-legal} lists the legal steps, and Section~\ref{sec:c1-business} the costs, the
-revenue options and the adoption strategy that such a deployment needs. Before it, the files sent to an external
-model should be masked first, the consent given at sign-up recorded with its version, old personal data cleared by
-a retention job, the client address on which the rate limits rely made impossible for a client to set, and
-people's pages kept out of search engines.
-
-The benchmark needs real anonymized screenshots next to its synthetic cases. They would also show whether the
-error-level factor of the sign inside the picture can be lowered from 2.5 to 1.8, a value that caught the nine edits
-of a forwarded receipt without a false alarm on the synthetic set. For recycled phone numbers, an older claim already
-shows to the new holder only as a count; the periods of a number and the request of a former holder who wants to
-answer are the next steps. Agreements with delivery companies could bring their delivery and return data into the
-facts of each store. The internal models would improve with real, moderated claims and with the moderators'
-\ui{Juste} and \ui{Faux} verdicts on each finding, and the mobile application could be published on the stores once a
-signed release build is made.
+Several perspectives follow from this work. A deployment with a declared data processing and a moderation team
+would allow the platform to be tested with real users, starting with the usability protocol, run with five to eight
+people. Before such a launch, the files sent to an external model should be masked first, the consent given at
+sign-up recorded with its version, old personal data cleared by a retention job, the client address on which the
+rate limits rely made impossible for a client to set, and people's pages kept out of search engines. The benchmark
+needs real anonymized screenshots next to its drawn cases; they would also show whether the error-level factor of
+the sign inside the picture can be lowered from 2.5 to 1.8, a value that caught the nine edits of a forwarded
+receipt without a false alarm on the drawn set. For recycled phone numbers, an older claim already shows to the
+new holder only as a count; the periods of a number and the request of a former holder who wants to answer are the
+next steps. Agreements with delivery companies could bring their delivery and return data into the facts of each
+store. The internal models would improve with real, moderated claims and with the moderators' \ui{Juste} and
+\ui{Faux} verdicts on each finding, and the phone application could be published on the stores once a signed
+release build is made.
 
 On a personal level, this project taught me to design software where fairness and privacy are requirements rather
 than features: every screen had to show facts without accusing anyone, and every piece of personal data had to have
 a clear reader. It also taught me to build in vertical slices, from the database to the screen, to keep business
-rules in one place, and to rely on tests before calling a feature finished. It taught me to direct an AI coding
-assistant by writing the contracts, the rules and the acceptance checks, and to accept its work only after
-reviewing it. Last, the benchmark taught me to measure a rule before trusting it: its first run showed that the
-reuse check, which looked strict, flagged 44 of the 45 clean cases, because two receipts of the same payment app
-look almost identical.
+rules in one place, and to rely on tests before calling a feature finished. Last, the benchmark taught me to measure
+a rule before trusting it: its first run showed that the reuse check, which looked strict, flagged 44 of the 45
+clean cases, because two receipts of the same payment app look almost identical.

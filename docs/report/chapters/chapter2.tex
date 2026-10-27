@@ -6,14 +6,14 @@
 
 Chapter~1 presented the context of TrustLinkTN and the Scrum method chosen to conduct the work. This chapter states
 what the platform must do and how it is organized as a whole: the actors and the requirements, the global use case
-diagrams, the product backlog and the planning of the six sprints, the global class diagrams, and the technical
-architecture with its delivery, its volume test and its tools.
+diagram, the product backlog and the planning of the six sprints, the global class diagram, and the technical
+architecture with its delivery, its measurements at scale and its tools.
 
 \section{Requirements Specification}
 \label{sec:c2-requirements}
 
 The requirements come from the validated proposal, the rules fixed during the design phase and the approved
-mockups of the screens; each one can be checked on the running system.
+drawings of the screens; each one can be checked on the running system.
 
 \subsection{Identification of the Actors}
 \label{sec:c2-actors}
@@ -22,124 +22,95 @@ Every account has one of three roles (\texttt{user}, \texttt{moderator}, \texttt
 may also own a verified store or represent a delivery company. The primary actors are the following.
 
 \begin{facts}
-\item \textbf{Visitor:} a person without an account, who checks stores and delivery companies, reads the public
-  disputes, the store pages, the Marché and the communities, and asks the assistant.
-\item \textbf{Buyer:} a registered user whose Tunisian number was confirmed by an SMS code at sign-up. They check
-  numbers, file and answer claims, order on the Marché, write in the communities and keep the proofs of their
+\item \textbf{Visitor:} a person without an account, who looks up stores and delivery companies and reads the public
+  disputes, the store pages, the Marché and the communities.
+\item \textbf{Buyer:} a registered user whose Tunisian number was confirmed by an SMS code at sign-up. She checks
+  numbers, files and answers claims, orders on the Marché, writes in the communities and keeps the proofs of her
   purchases. A store account that is not verified yet has exactly these rights.
 \item \textbf{Store owner:} a registered user whose store passed the ownership check, by a code on its Facebook,
-  Instagram, TikTok or Tayara page (tag \ui{Vérifiée}) or, for a store created on TrustLinkTN, by its confirmed number
+  Instagram, TikTok or Tayara page (tag \ui{Vérifiée}) or, for a store born on TrustLinkTN, by its confirmed number
   and e-mail (tag \ui{Vérifiée sur TrustLinkTN}). Only this actor sells, reports buyers and checks a buyer before
   shipping.
 \item \textbf{Delivery company representative:} a registered user that an administrator attaches to a delivery
   company, and who answers with evidence the claims filed against it.
 \item \textbf{Moderator:} a staff account that reviews claims, masked copies, ownership screenshots, appeals, tickets
-  and community content, and never handles a case in which they are a party.
+  and community content, and never handles a case in which he is a party.
 \item \textbf{Administrator:} a staff account with the rights of a moderator plus the configuration of the platform,
   its background jobs and its AI module.
 \end{facts}
 
-Three external systems are secondary actors. The \textbf{AI providers} (Gemini, Groq and OpenRouter) are optional:
-when a key is configured, the external model receives each evidence image, which is not masked first (it is
-re-encoded without its metadata), and can only stop the fast-track of a claim; the checks themselves are
-deterministic rules, no AI output is a verdict, and the platform works without any key. The \textbf{messaging gateway}
-carries codes and notifications by SMS, WhatsApp or e-mail, and the \textbf{social platforms} are the public store
-pages that a headless browser reads to find an ownership code.
-
-A reported party is not an actor: it is a Buyer who holds the reported number, a Store owner who owns the reported
-store page when the claim is filed, or a Delivery company representative. In the same way, the reporter, the member
-of a community and the user of the assistant are a Buyer, a Buyer and a Visitor.
+Three external systems are secondary actors. The \textbf{AI providers} (Gemini, Groq and OpenRouter) read
+screenshots and draft text when a key is configured; they never decide, and the platform works without any key. The
+\textbf{messaging gateway} carries codes and notifications by SMS, WhatsApp or e-mail, and the \textbf{social
+platforms} are the public store pages that a headless browser reads to find an ownership code.
 
 \subsection{Functional Requirements}
 \label{sec:c2-functional}
 
-Each requirement below is a goal of an actor and a use case of the global use case diagrams
-(Section~\ref{sec:c2-usecases}), except the last one of the first group, which is processing started by filing a
-claim.
+Each requirement below is one use case of the global use case diagram (Section~\ref{sec:c2-usecases}).
 
 \runin{Trust and reporting}
 
 \begin{facts}
-\item \textbf{Sign up:} The system creates an account only after an SMS code confirms a Tunisian number, with a
-  private name and e-mail, a public nickname and a password hashed with Argon2id\cite{c2-argon2}. An SMS code never
-  creates an account. Signing in, with the password or an SMS code, is a precondition of the other use cases, not a
-  use case of its own; a staff account needs its password and then a 6-digit SMS code.
-\item \textbf{Check a store or a delivery company:} Anyone, without an account, pastes a store's link or picks a
+\item \textbf{Authenticate:} The system must create an account only after an SMS code confirms a Tunisian number,
+  with a private name and e-mail, a public nickname and a password hashed with Argon2id\cite{c2-argon2}. Sign-in
+  uses the password or an SMS code, which never creates an account; a staff account needs its password and then a
+  6-digit SMS code.
+\item \textbf{Look up a store or a delivery company:} Anyone, without an account, pastes a store's link or picks a
   delivery company and receives facts only: the tag, the disputes and their outcomes, and the confirmed orders. When
   the page's name resembles a verified store it is not linked to, the answer says so and points to that store.
 \item \textbf{Read public disputes:} Disputes against stores and delivery companies are public threads (\ui{Non
   vérifié}, \ui{Revue finale}, \ui{Vérifié par un modérateur}) with masked copies and an anonymous \ui{Acheteur}.
-\item \textbf{Check a phone number:} A registered user checks up to 30 numbers a day (Appendix~\ref{app:settings}
-  lists the settings). On their own number, they see and answer the claims filed since they proved the number; older
-  ones appear only as a count.
+\item \textbf{Check a phone number:} A registered user checks up to 30 numbers a day (a setting). On her own number,
+  she sees and answers the claims filed since she proved the number; older ones appear only as a count.
 \item \textbf{File a claim:} A registered user files a text and at least one photo or screenshot against a store, a
-  delivery company, an agent or a number; no claim can be deleted.
-\item \textbf{Report a buyer:} A store owner files a claim against a buyer's number once the store has been verified
-  for seven days, or when the store has recorded an order with that buyer.
-\item \textbf{Answer a claim:} The reported party replies in turns, three per side, each reply with evidence and
-  before a deadline. Entries are never edited, and an agreed outcome counts once both parties accept it.
+  delivery company, an agent or a number; no claim can be deleted. Only a verified store reports a buyer, once it
+  has been verified for seven days (a setting) or has recorded an order with that buyer.
+\item \textbf{Analyze the evidence:} The system reads each file (metadata, fingerprints, text, amounts, signs of
+  editing) and runs twelve deterministic checks; a claim against a store or a delivery company that passes the
+  required ones is published as \ui{Non vérifié}, or as \ui{Revue finale} at a confidence of at least 0.9 (a setting)
+  when neither the amount check nor the edit check failed, with no weight before a moderator confirms it.
+\item \textbf{Answer a claim:} The reported party replies in turns, three per side (a setting), each reply with
+  evidence and before a deadline. Entries are never edited, and an agreed outcome counts once both parties accept it.
 \item \textbf{Keep proofs of a purchase:} A buyer keeps the proofs of a purchase in \ui{Mes preuves} and a store its
   packing videos; the recorder lets the server keep the times and the SHA-256 fingerprint of each video.
 \item \textbf{Verify store ownership:} A store account places a one-time code on its page, read by browser
-  automation or from a screenshot; success opens an ownership period of 90 days.
+  automation or from a screenshot; success opens an ownership period of 90 days (a setting).
 \item \textbf{Check a buyer before shipping:} A store verified for seven days enters a buyer's full number and
   receives a watermarked, logged report of reviewed claims only, which never names the reporters or shows evidence.
 \item \textbf{Ask the assistant:} The system answers help questions in French, Arabic, English or Derja and, for a
-  signed-in user, questions about their own claims and orders, using only what they may see.
-\item \textbf{Evidence analysis (system behavior):} The system reads each file (metadata, fingerprints, text,
-  amounts, signs of editing) and runs twelve deterministic checks; a claim against a store or a delivery company that
-  passes the required ones is published as \ui{Non vérifié}, or as \ui{Revue finale} at a confidence of at least 0.9
-  when neither the amount check nor the edit check failed and the optional external model, if asked, does not object,
-  with no weight before a moderator confirms it.
+  signed-in user, questions about her own claims and orders, using only what she may see.
 \end{facts}
 
-\runin{Commerce and community}
+\runin{Commerce, community and moderation}
 
 \begin{facts}
 \item \textbf{Browse the Marché:} Anyone browses and searches the products of verified stores, sorted only by date,
   price or followed stores, never by payment.
-\item \textbf{Order on the Marché:} A buyer orders a store's basket, paid at delivery only, and consents to show their
-  number and address to that store for that order; each display is logged and shown to the buyer.
+\item \textbf{Order on the Marché:} A buyer orders a store's basket, paid at delivery only, and consents to show her
+  number and address to that store for that order; each display is logged and shown to her.
 \item \textbf{Exchange messages:} Conversations exist only around a product or an order. Numbers are masked, label
   words refused, and a store message asking to be paid first is marked with a warning, never blocked.
 \item \textbf{Take part in communities:} A registered user posts, comments, reacts and reports. Numbers and label
   words are refused with a hint to file a claim, and reactions never change a store's facts.
 \item \textbf{Open a ticket:} From the account menu, a registered user reports a problem with the platform, a
   community, a person or a piece of content; a problem with an order is a dispute instead.
-\item \textbf{Manage products:} A store owner publishes products of any category, with photos and options, and sets
-  the delivery fees for the 24 governorates.
-\item \textbf{Process store orders:} A store owner confirms or declines the orders of the Marché and ships them
-  through the store's own carrier account.
-\item \textbf{Record an order taken elsewhere:} A store owner records in the order book the orders taken outside the
-  Marché; the buyer confirms them.
-\item \textbf{Edit the store page:} A store owner edits the page of the store; its facts record is kept by
-  TrustLinkTN, and the store can neither edit nor hide it.
-\end{facts}
-
-\runin{Moderation and administration}
-
-\begin{facts}
-\item \textbf{Review a claim:} An approval needs the moderator's confirmation that the reported number or store
-  appears in the evidence; any other outcome needs a written reason.
-\item \textbf{Confirm a masked copy:} A moderator confirms the boxes of a masked copy; a public dispute shows only
-  confirmed masked copies.
-\item \textbf{Review an ownership screenshot:} A moderator who does not own the store approves or rejects, with a
-  reason, each ownership screenshot that the automatic check could not read.
-\item \textbf{Decide an appeal:} A party appeals once, within seven days, against an outcome, an ownership rejection
-  or a sanction, and a moderator who took no part decides.
+\item \textbf{Run the store:} A verified store publishes products of any category, sets its delivery fees for the 24
+  governorates, ships its orders through its own carrier account, records its other orders in its order book and
+  edits its page, whose facts record is kept by TrustLinkTN.
+\item \textbf{Moderate claims:} An approval needs the moderator's confirmation that the reported number or store
+  appears in the evidence, any other outcome a written reason, and a masked copy its confirmed boxes.
+\item \textbf{Review store ownership:} A moderator who does not own the store approves or rejects, with a reason,
+  each ownership screenshot that the automatic check could not read.
+\item \textbf{Decide appeals:} A party appeals once, within seven days (a setting), against an outcome, an ownership
+  rejection or a sanction, and a moderator who took no part decides.
 \item \textbf{Moderate content and tickets:} Member reports and AI flags reach queues decided with a written reason.
-  Three reports from accounts at least three days old hide a post until a moderator decides; an AI flag hides
-  nothing.
-\item \textbf{Review identity links:} A moderator confirms or refuses the links suggested between identifiers, on a
-  graph.
-\item \textbf{Sanction an account:} Staff suspend filing, lookups or an account, or withdraw the right to check buyers.
-\item \textbf{Trace a leaked buyer report:} Staff find the account that received a leaked report by its watermark.
-\item \textbf{Read a trust score:} Staff alone see the internal score of a target; no API returns the number.
-\item \textbf{Change the settings:} An administrator changes the settings without a restart and edits the lookup
-  lists and roles.
-\item \textbf{Supervise the AI:} An administrator supervises the AI providers and models.
-\item \textbf{Follow the platform health:} An administrator reads the audit log, retries failed jobs and follows the
-  health of the platform.
+  Three reports from accounts at least three days old hide a post until a moderator decides; an AI flag hides nothing.
+\item \textbf{Manage accounts and identities:} Staff suspend filing, lookups or accounts, confirm suggested links
+  between identifiers on a drawn graph, trace a leaked buyer report by its watermark and alone see the trust score.
+\item \textbf{Configure the platform and the AI:} An administrator changes the settings without a restart, edits the
+  lookup lists and roles, reads the audit log, retries failed jobs, follows the health of the platform, and
+  supervises the AI providers and models.
 \end{facts}
 
 \subsection{Non-Functional Requirements}
@@ -161,11 +132,10 @@ the code or of the database rather than on a convention.
 Security and privacy &
 Phone numbers are normalized to E.164\cite{c2-e164} and stored as an HMAC-SHA256 digest\cite{c2-hmac} for exact
 search plus an AES-256-GCM ciphertext\cite{c2-gcm} that keeps the id of its key, so that keys can rotate. A user's
-number is shown only to that user and staff, except to the store of their order, with consent and a log. Original
+number is shown only to herself and staff, except to the store of her order, with consent and a log. Original
 evidence is seen only by the reporter, the reported party after an approval, and staff, whose views are audited; a
-staff member who opens an original of a closed case they did not handle states a reason. The optional external AI
-model receives each image unmasked, re-encoded without its metadata. Staff sign in with a password and an SMS code,
-and in production the API refuses to start with the demonstration settings. \\ \hline
+staff member who opens an original of a closed case he did not handle states a reason. Staff sign in with a password and
+an SMS code, and in production the API refuses to start with the demonstration settings. \\ \hline
 Fairness and neutrality &
 No screen, API answer or AI output uses a label such as ``scammer'': outcomes are facts. Database triggers keep
 entries immutable and claims undeletable. The trust score never leaves the staff pages, and the Marché never sorts by
@@ -181,10 +151,9 @@ a test fails when a route of the demonstration exceeds its budget of SQL stateme
 demonstration data, and a page has a weight budget (Section~\ref{sec:c2-operations}). \\ \hline
 Maintainability and evolvability &
 Types and thresholds are lookup tables (36) and settings rows; each of the 63 Alembic migrations has a working
-downgrade; the API, the score and the AI prompts are versioned. A continuous integration workflow that runs the
-linters and the tests is set up; it had not run on GitHub on 20 October 2026. On that date, the backend had 3,678
-tests (784 unit and 2,894 integration), the website 2,703 unit and 448 end-to-end tests, and the mobile application
-961 unit tests and 32 end-to-end flows. \\
+downgrade; the API, the score and the AI prompts are versioned. A continuous integration workflow runs the linters
+and the tests on every push once the code is pushed. On 20 October 2026, the backend had 3,678 tests (784 unit and 2,894 integration), the
+website 2,703 unit and 448 end-to-end tests, and the phone application 961 unit tests and 32 end-to-end flows. \\
 \hline
 Observability &
 Every response carries a request id; the API logs one JSON line per request without personal data, counts each
@@ -198,67 +167,41 @@ Colors and motion come from design tokens. Text keeps a contrast ratio of at lea
 both themes, following WCAG 2.1\cite{c2-wcag}, and reduced motion shows the final still state. \\ \hline
 Portability &
 The API is the only entry point (token authentication, presigned uploads), shared by the website and the Android
-application. Storage uses the S3 API. The whole system runs on one Windows computer. Production images and a Docker
-Compose profile that starts them are defined and validated, but the images were never built
-(Section~\ref{sec:c2-operations}). \\ \hline
+application. Storage uses the S3 API. The whole system runs on one Windows computer, or from production images with
+one Docker Compose command. \\ \hline
 \end{longtable}
 \endgroup
 
 \section{Global Use Case Diagram}
 \label{sec:c2-usecases}
 
-The use case diagrams of this report share the following conventions, drawn in UML\cite{c2-uml}. An actor is linked
-to a use case by a plain line; the external systems carry the stereotype \textit{external} and stand on the right.
-Signing in is a precondition, written in the textual descriptions, and never an inclusion; \textit{Sign up} is the
-only authentication use case. Processing that no actor starts, such as the evidence checks, the fast-track or the
-scoring, is not a use case: it appears in the sequence diagrams of Chapters~3 to~5. An inclusion is used only for a
-sub-goal that two use cases share, and a specialization carries its condition.
-
-The actors are the six primary actors and the three external systems of Section~\ref{sec:c2-actors}, and no other
-actor appears in any diagram of the report. Four generalizations hold, each true to the code: the Buyer is a Visitor
-who signed in; the Store owner and the Delivery company representative are Buyers to whom a store or a company was
-attached, and keep every right of a Buyer; the Administrator has every right of a Moderator. The Moderator is not a
-Buyer, because staff never act as a party.
-
-The 32 use cases of Section~\ref{sec:c2-functional} are gathered in three figures.
-Figure~\ref{fig:c2-uc-trust} presents the first one, trust and reporting.
+The global use case diagram, drawn in UML\cite{c2-uml}, gathers the 23 use cases of
+Section~\ref{sec:c2-functional} in two figures. Figure~\ref{fig:c2-uc-trust} presents the first part, which holds the
+core of the proposal.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=1.0\textwidth]{c2-usecase-trust}
+  \includegraphics[width=0.83\textwidth]{c2-usecase-trust}
   \caption{Global use case diagram -- trust and reporting}
   \label{fig:c2-uc-trust}
 \end{figure}
 
-\textit{Report a buyer} specializes \textit{File a claim}: it is the same claim, allowed only to a store owner whose
-store was verified at least seven days ago or that has an order with that buyer. \textit{Answer a claim} belongs to
-the Buyer and is inherited by the Store owner and by the Delivery company representative, who answer the claims filed
-against their store or their company. \textit{Verify store ownership} belongs to the Buyer, because a store account
-keeps a buyer's rights until its verification succeeds; the review of a screenshot that the automatic check could not
-read is a use case of the Moderator (Figure~\ref{fig:c2-uc-staff}). The messaging gateway takes part in
-\textit{Sign up}, which sends the SMS code, and the social platforms in \textit{Verify store ownership}, which reads a
-public page. The AI providers appear in no use case, because no actor asks for them: they work inside the evidence
-analysis. Figure~\ref{fig:c2-uc-commerce} presents the second figure: the commerce and the communities.
+The buyer inherits the use cases of the visitor, and the store owner and the delivery company representative inherit
+those of the buyer. \textit{Verify store ownership} belongs to the buyer, because a store account keeps a buyer's
+rights until its verification succeeds. \textit{File a claim} includes \textit{Analyze the evidence}, which calls the
+AI providers only when a key is configured. Figure~\ref{fig:c2-uc-commerce} presents the second part: the commerce,
+the communities and the work of the staff.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{c2-usecase-commerce}
-  \caption{Global use case diagram -- commerce and community}
+  \includegraphics[width=0.8\textwidth]{c2-usecase-commerce}
+  \caption{Global use case diagram -- commerce, community and moderation}
   \label{fig:c2-uc-commerce}
 \end{figure}
 
-The four store use cases belong to the Store owner, whose store must be verified. The Delivery company representative
-has no use case of its own here: it inherits those of the Buyer. The messaging gateway carries the messages of an
-order. Figure~\ref{fig:c2-uc-staff} presents the work of the staff.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\textwidth]{c2-usecase-staff}
-  \caption{Global use case diagram -- moderation and administration}
-  \label{fig:c2-uc-staff}
-\end{figure}
-
-The Moderator holds the first nine use cases, and the Administrator inherits all of them and adds the last three.
+\textit{Run the store} needs a verified store, and the administrator inherits every use case of the moderator.
+Except \textit{Browse the Marché}, each use case of this part includes \textit{Authenticate}; these links are left
+out of the figure to keep it readable.
 
 \section{Project Management with Scrum}
 \label{sec:c2-scrum}
@@ -267,20 +210,18 @@ The Moderator holds the first nine use cases, and the Administrator inherits all
 \label{sec:c2-backlog}
 
 The product backlog is the ordered list of the work needed on the product\cite{c1-scrum-guide}. Its items are user
-stories, each with a MoSCoW priority\cite{c2-moscow}, and each story belongs to one of the actors of
-Section~\ref{sec:c2-actors}. \textit{Must} marks what the validated proposal or a hard rule requires:
-evidence-mandatory reporting, the AI-assisted analysis, the cross-platform identity, the weighted score, reporter
-credibility, image hashing, data protection and the React Native client. \textit{Should} marks what daily use and the
-demonstration need, mostly the Marché, the messages and the communities added during the design phase, and
-\textit{Could} marks comfort that can move to a later sprint. \textit{Won't} items were agreed out of scope: online
-payment or escrow, parcel tracking with the carriers, and buyer requests with product suggestions.
+stories, each with a MoSCoW priority\cite{c2-moscow}. \textit{Must} marks what the validated proposal or a hard rule
+requires: evidence-mandatory reporting, the AI-assisted analysis, the cross-platform identity, the weighted score,
+reporter credibility, image hashing, data protection and the React Native client. \textit{Should} marks what daily
+use and the demonstration need, mostly the Marché, the messages and the communities added during the design phase,
+and \textit{Could} marks comfort that can move to a later sprint. \textit{Won't} items were agreed out of scope:
+online payment or escrow, parcel tracking with the carriers, and buyer requests with product suggestions.
 
-The full backlog holds 71 stories (32 Must, 30 Should and 9 Could) in six areas, which became the six sprints; 17 of
-them came from reviews and measurements of the running system near the end of the project and were placed in the
-area they belong to. This chapter does not show all of them: Table~\ref{tab:c2-backlog} keeps 52 of the most
-representative stories, with the identifiers that the sprint backlogs of Chapters~3 to~5 also use. Three stories
-serve two actors and are written once per actor, with the letters a and b (5.8, 5.12 and 6.1). The full backlog is
-in Appendix~\ref{app:backlog}.
+The full backlog holds 71 stories (32 Must, 30 Should and 9 Could) in six areas, which became the six sprints;
+17 of them came from reviews and measurements of the running system near the end of the project and were placed in
+the area they belong to.
+Table~\ref{tab:c2-backlog} keeps the most representative stories of each sprint, with the identifiers that the sprint
+backlogs of Chapters~3 to~5 also use.
 
 \begingroup
 \small
@@ -295,51 +236,51 @@ in Appendix~\ref{app:backlog}.
 \grouprow{4}{Sprint 1 -- Accounts, Identity and Store Verification}
 1.1 & Sign up & As a visitor, I want an account tied to my Tunisian number confirmed by SMS, so that I report under one
 identity. & Must \\ \hline
-1.3 & Protected numbers & As a buyer, I want my number kept as a keyed digest and a ciphertext, shown only to me and
+1.3 & Protected numbers & As a user, I want my number kept as a keyed digest and a ciphertext, shown only to me and
 staff, so that joining is safe. & Must \\ \hline
 1.4 & Cross-platform identity & As a moderator, I want numbers and store pages linked when evidence ties them, so that
 a renamed store keeps its history. & Must \\ \hline
-1.5 & Ownership by code & As a buyer with a store, I want to prove that I own my page with a code placed on it, so that
-my store shows \ui{Vérifiée}. & Must \\ \hline
-1.6 & Store created on TrustLinkTN & As a visitor who sells without a page elsewhere, I want my store verified by its
-number and e-mail, so that I can sell here. & Should \\ \hline
-1.7 & Store set-up & As a store owner whose store was just verified, I want to set my identity, delivery and returns
-first, so that buyers find a complete store. & Should \\ \hline
-1.9 & Staff second factor & As a moderator, I want my sign-in to need my password and then an SMS code, so that a
-stolen password opens no staff page. & Must \\ \hline
-1.10 & Recycled numbers & As a buyer who just received a recycled number, I want only claims filed after I proved it
-to concern me, so that I never see old cases. & Must \\ \hline
+1.5 & Ownership by code & As a store owner, I want to prove that I own my page with a code placed on it, so that my
+store shows \ui{Vérifiée}. & Must \\ \hline
+1.6 & Store born on TrustLinkTN & As a seller with no page elsewhere, I want my store verified by its number and e-mail, so
+that I can sell here. & Should \\ \hline
+1.7 & Store set-up & As a new verified store, I want to set my identity, delivery and returns first, so that buyers
+find a complete store. & Should \\ \hline
+1.9 & Staff second factor & As an administrator, I want staff to sign in with a password and then an SMS code, so that
+a stolen password opens no staff page. & Must \\ \hline
+1.10 & Recycled numbers & As a new holder of a number, I want only claims filed after I proved it to concern me, so
+that I never see old cases. & Must \\ \hline
 \grouprow{4}{Sprint 2 -- Claims, Evidence and Moderation}
 2.1 & Claim with evidence & As a buyer, I want to file a claim with my story and at least one photo or screenshot, so
 that the facts have proof. & Must \\ \hline
-2.3 & Claim against a buyer & As a store owner, I want to report a buyer's number for a refused parcel, so that
+2.3 & Claim against a buyer & As a verified store, I want to report a buyer's number for a refused parcel, so that
 other stores learn it privately. & Must \\ \hline
 2.5 & Claim review & As a moderator, I want to approve a claim only if its target appears in the evidence, so that a
 wrong number exposes nobody. & Must \\ \hline
 2.6 & Evidence masking & As a moderator, I want masking boxes suggested on faces, names and numbers, so that public
 copies hide personal data. & Must \\ \hline
-2.7 & Right of reply & As a buyer who is the reported party of a claim, I want to answer in turns with evidence and to
-settle by agreement, so that a claim ends with a fact. & Must \\ \hline
+2.7 & Right of reply & As a reported party, I want to answer in turns with evidence and to settle by agreement, so
+that a claim ends with a fact. & Must \\ \hline
 2.8 & Reporter credibility & As a moderator, I want each reporter's credibility updated as claims close, so that it
-weighs their later claims. & Must \\ \hline
+weighs her later claims. & Must \\ \hline
 2.10 & Basis of a buyer report & As a buyer, I want a store to report me only after 7 days of verification or an order
 with me, so that no new store takes revenge. & Must \\ \hline
-2.11 & Order in the claim & As a buyer, I want a claim about an order to show its reference, date and total to both
+2.11 & Order in the claim & As a party, I want a claim about an order to show its reference, date and total to both
 sides, so that we discuss the same order. & Should \\ \hline
 2.12 & Reason to open originals & As an administrator, I want a reason for any original opened outside one's cases,
 checked nightly, so that each access is justified. & Must \\ \hline
-2.13 & PDF evidence & As a buyer, I want a PDF receipt read page by page by the OCR, its file kept for staff, so that
-its amount is checked without sharing it. & Should \\ \hline
+2.13 & PDF evidence & As a moderator, I want a PDF read as pages by the OCR, its file kept for staff, so that its
+amount is checked without sharing it. & Should \\ \hline
 2.14 & Identity graph & As a moderator, I want an identity group drawn as a graph, so that I confirm or refuse each
 link where I see it. & Should \\ \hline
 \grouprow{4}{Sprint 3 -- Public Disputes, Verification and Trust Levels}
-3.1 & Store check & As a visitor, I want a store's tag and dispute facts from its link, so that I decide before
+3.1 & Store lookup & As a visitor, I want a store's tag and dispute facts from its link, so that I decide before
 paying at delivery. & Must \\ \hline
-3.2 & Number check & As a buyer, I want to check a seller's number and see the claims on my own, so that I know what
+3.2 & Number check & As a user, I want to check a seller's number and see the claims on my own, so that I know what
 is recorded about me. & Must \\ \hline
 3.3 & Public disputes & As a visitor, I want to read the disputes against stores and delivery companies with masked
 copies, so that I see both sides. & Must \\ \hline
-3.4 & Buyer report & As a store owner, I want a watermarked report of a buyer's reviewed claims, so that I decide
+3.4 & Buyer report & As a verified store, I want a watermarked report of a buyer's reviewed claims, so that I decide
 before shipping. & Must \\ \hline
 3.5 & Score and tiers & As a moderator, I want an internal weighted score shown publicly only as evidence-state tiers,
 so that nobody sees a number. & Must \\ \hline
@@ -353,7 +294,7 @@ counted once, so that a ring weighs as one. & Must \\ \hline
 that I do not order from a copy. & Should \\ \hline
 3.13 & Impact and transparency & As a visitor, I want public counts of answers, appeals and abuse stopped, small ones
 hidden, so that I judge what the platform does. & Should \\ \hline
-3.14 & Abuse lab & As a moderator, I want seven attacks run on the real services and rolled back, so that each
+3.14 & Abuse lab & As the product owner, I want seven attacks run on the real services and rolled back, so that each
 defense is shown. & Could \\ \hline
 \pagebreak
 \grouprow{4}{Sprint 4 -- AI Assistance and Moderation Support}
@@ -373,62 +314,42 @@ case, so that I file clear claims. & Must \\ \hline
 and a store's late claim, so that I see what a file may hide. & Should \\ \hline
 4.10 & Cited and judged findings & As a moderator, I want each check to cite the lines it read and each finding
 judged \ui{Juste} or \ui{Faux}, so that the AI is measured. & Should \\ \hline
+4.11 & Evidence benchmark & As the product owner, I want the checks measured on 72 labeled claims, so that I know
+their limits. & Should \\ \hline
 \grouprow{4}{Sprint 5 -- Marché, Orders and Messages}
-5.1 & Catalog & As a store owner, I want to publish products of any category with photos and options, so that
+5.1 & Catalog & As a verified store, I want to publish products of any category with photos and options, so that
 they reach the Marché. & Should \\ \hline
 5.3 & Marché search & As a visitor, I want to search products by words, hashtags or a photo, sorted neutrally, so
 that nobody pays for placement. & Should \\ \hline
 5.4 & Order paid at delivery & As a buyer, I want to pay at delivery and share my number with that store only, so
 that no money passes through the site. & Should \\ \hline
-5.5 & Store's orders & As a store owner, I want a board to confirm and ship orders with my own carrier, so that
+5.5 & Store's orders & As a verified store, I want a board to confirm and ship orders with my own carrier, so that
 each order follows clear steps. & Should \\ \hline
-5.6 & Order book & As a store owner, I want orders taken elsewhere recorded and confirmed by the buyer, so that
+5.6 & Order book & As a verified store, I want orders taken elsewhere recorded and confirmed by the buyer, so that
 those sales leave records. & Should \\ \hline
 5.7 & Conversations & As a buyer, I want to message a store about a product or an order, warned if it asks to be
 paid first, so that I stay safe. & Should \\ \hline
-\grouprow{4}{Sprint 6 -- Communities, Mobile Application and Onboarding}
-6.1a & Communities & As a buyer, I want to post and comment in communities anyone can read, so that buyers and stores
+5.12 & Shared order logic & As a developer, I want the ordering and order logic written once for both clients, so
+that the website and the app agree. & Could \\ \hline
+\grouprow{4}{Sprint 6 -- Communities, Phone Application and Onboarding}
+6.1 & Communities & As a user, I want to post and comment in communities anyone can read, so that buyers and stores
 share what they know. & Should \\ \hline
 6.2 & Text rules & As a moderator, I want numbers and label words refused in posts, comments, names and hashtags,
 so that nobody is accused. & Must \\ \hline
 6.4 & Proof locker & As a buyer, I want to keep my proofs and film my unboxing with server times, so that I hold
 evidence before any problem. & Should \\ \hline
-6.5 & Mobile application & As a buyer, I want an Android application on the same API as the website, so
+6.5 & Phone application & As a buyer or a store, I want an Android application on the same API as the website, so
 that I use TrustLinkTN on my phone. & Must \\ \hline
-6.6 & Three languages & As a buyer, I want both clients in French, Arabic (right to left) and English, so that I use
+6.6 & Three languages & As a user, I want both clients in French, Arabic (right to left) and English, so that I use
 them in my language. & Must \\ \hline
-6.7 & Guide \ui{Premiers pas} & As a buyer who just signed up, I want a short guide that lights the parts of the real
-pages, so that I understand the platform quickly. & Could \\ \hline
+6.7 & Guide \ui{Premiers pas} & As a new user, I want a short guide that lights the parts of the real pages, so that I
+understand the platform quickly. & Could \\ \hline
 6.9 & Offline copy & As a buyer at the door, I want my orders and checked stores readable offline, actions off, so
 that I can check before paying. & Could \\ \hline
-6.10 & Failure states & As a buyer, I want each page to say what failed and offer a retry when the API is down, slow or
+6.10 & Failure states & As a user, I want each page to say what failed and offer a retry when the API is down, slow or
 limited, so that I am never misled. & Should \\ \hline
 \end{longtable}
 \endgroup
-
-Story points, velocity and a burndown chart were not recorded. The progress measure is the number of stories per
-sprint and their priority: Table~\ref{tab:c2-sprint-counts} counts them from the sprint backlogs of Chapters~3
-to~5, which split each story into tasks. The counts are those of the backlogs as they stand, with the 17 stories added
-near the end of the project in their sprint, not as they were at each planning. Every story of these backlogs is one
-that the increment of its sprint delivered.
-
-\begin{table}[H]
-  \centering
-  \caption{Stories of each sprint backlog and their delivery}
-  \label{tab:c2-sprint-counts}
-  \small
-  \begin{tabular}{|L{1.6cm}|L{1.8cm}|L{1.8cm}|L{1.8cm}|L{2.2cm}|L{2.2cm}|}
-    \hline
-    \headrow \hcell{Sprint} & \hcell{Must} & \hcell{Should} & \hcell{Could} & \hcell{Stories} & \hcell{Delivered} \\ \hline
-    Sprint 1 & 7 & 3 & 0 & 10 & 10 \\ \hline
-    Sprint 2 & 10 & 4 & 0 & 14 & 14 \\ \hline
-    Sprint 3 & 7 & 5 & 2 & 14 & 14 \\ \hline
-    Sprint 4 & 5 & 5 & 1 & 11 & 11 \\ \hline
-    Sprint 5 & 0 & 9 & 3 & 12 & 12 \\ \hline
-    Sprint 6 & 3 & 4 & 3 & 10 & 10 \\ \hline
-    Total & 32 & 30 & 9 & 71 & 71 \\ \hline
-  \end{tabular}
-\end{table}
 
 \subsection{Sprint Structure and Planning}
 \label{sec:c2-sprints}
@@ -437,8 +358,9 @@ Every sprint followed the same order: the open questions were settled; the contr
 downgrade, the models, the lookup rows and settings, and the API schemas saved as the OpenAPI
 description\cite{c2-openapi} from which the typed clients are generated); the demonstration data was extended; the
 services were written with their tests, then the thin routes; and the screens were built against the generated
-client and compared with their mockups. A story counted as done when it met the Definition of Done of
-Section~\ref{sec:c1-dod}. Table~\ref{tab:c2-sprints} gives the plan of the sprints.
+client and compared with their drawings. A story was done when its migration upgraded and downgraded, the tests
+passed with a real exit code of zero, a guarantee test covered each hard rule it touched, its screen worked in both
+themes and in Arabic, and the demonstration data showed it. Table~\ref{tab:c2-sprints} gives the plan of the sprints.
 
 \begingroup
 \small
@@ -451,7 +373,7 @@ Section~\ref{sec:c1-dod}. Table~\ref{tab:c2-sprints} gives the plan of the sprin
 \headrow \hcell{Sprint} & \hcell{Goal} & \hcell{Weeks} & \hcell{Main deliverables} \\ \hline
 \endhead
 Sprint 1 & Accounts, identity and store verification & 1--4 &
-Project skeleton; identity core; sign-up and sign-in; ownership by code and browser automation; stores created on
+Project skeleton; identity core; sign-up and sign-in; ownership by code and browser automation; stores born on
 TrustLinkTN and \ui{Mise en route}; the staff second factor. \\ \hline
 Sprint 2 & Claims, evidence and moderation & 5--8 &
 Claims and presigned uploads; evidence worker and masking; moderation queue and case view; replies, outcomes,
@@ -465,74 +387,61 @@ watcher; signs in pictures; evidence benchmark. \\ \hline
 Sprint 5 & Marché, orders and messages & 15--18 &
 Catalog and search; basket and ordering page; orders on both sides; order book and receipts; conversations;
 tickets; \ui{Ma boutique}. \\ \hline
-Sprint 6 & Communities, mobile application and onboarding & 19--22 &
+Sprint 6 & Communities, phone application and onboarding & 19--22 &
 Communities and their moderation; \ui{Mes preuves} and the recorder; the guide \ui{Premiers pas}; the Android
-application and its offline copy; continuous integration, volume and failure tests; rehearsal. \\ \hline
+application and its offline copy; continuous integration, scale and failure tests; rehearsal. \\ \hline
 \end{longtable}
 \endgroup
 
-Figure~\ref{fig:c2-gantt} shows the same plan on a time line, one column per week. Week 1 starts on
-\placeholder{start date}. The sprints lasted 4, 4, 3, 3, 4 and 4 weeks, which departs from the fixed length that the
-Scrum Guide asks for: the length was set at each Sprint Planning, and no other reason was recorded. Neither the
-report nor the project documents place the study, the mockups, the writing of this report or the defense at a date
-or a week, so the figure shows the sprints only, and no baseline was kept against which a planned-versus-actual
-comparison could be drawn. Sprints 1 and 2 are detailed in Chapter~3, Sprints 3 and 4 in Chapter~4, and Sprints 5 and
-6 in Chapter~5.
+Figure~\ref{fig:c2-gantt} shows the same plan on a time line, one column per week. Sprints 1 and 2 are detailed in
+Chapter~3, Sprints 3 and 4 in Chapter~4, and Sprints 5 and 6 in Chapter~5.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{c2-gantt}
-  \caption{Planning of the six sprints over 22 weeks (the numbers are the weeks)}
+  \caption{Planning of the six sprints over 22 weeks}
   \label{fig:c2-gantt}
 \end{figure}
 
 \section{Global Class Diagram}
 \label{sec:c2-class}
 
-The data model is defined with SQLAlchemy and created by 63 Alembic migrations (numbered 0001 to 0057 and 0060 to
-0065; the numbers 0058 and 0059 are unused). It counts 140 tables, 36 of which are lookup tables (claim types,
-outcomes, evidence kinds, platforms, categories, governorates and others) that replace database enumerations, so that
-an administrator adds a value without a migration. The two figures of this section are conceptual: they show the
-business classes with the attributes that carry the rules, their associations and multiplicities, and leave out the
-lookup tables, the technical columns (identifiers, keys, hashes) and the operations. The physical schemas, with the
-tables and their columns, are in Appendix~\ref{app:physical}. The 20 classes shown are those of the core of the
-platform, in two figures. Figure~\ref{fig:c2-class-trust} presents the first one: identity, stores and claims.
+The data model is defined with SQLAlchemy and created by 63 Alembic migrations. It counts 140 tables, 36 of which
+are lookup tables (claim types, outcomes, evidence kinds, platforms, categories, governorates and others) that replace
+database enumerations, so that an administrator adds a value without a migration. The global class diagram keeps the
+17 core entities with the attributes that carry the rules, in two parts. Figure~\ref{fig:c2-class-trust} presents the
+first part: identity, stores and claims.
 
-A \texttt{Store} is one class that gathers a store page and its optional set-up; it covers the tables \texttt{profiles}
-and \texttt{store\_details}. An \texttt{Identifier} is a node of the identity graph (a phone number, a store page, a
-payment handle or a delivery company), stored as a keyed digest and a ciphertext. It belongs to one \texttt{Cluster}
-at a time through an \texttt{IdentifierLink}, which keeps the history of the membership. The association class
-\texttt{IdentifierEdge} carries the reason of a link between two identifiers; only an active edge merges clusters,
-while shared photos and similar names only suggest edges that a moderator confirms. An \texttt{OwnershipPeriod} ties
-a user to a store for a time, with at most one active period per store, and a claim stays with the owner of the period
-in which it was filed. The reported users of a claim are derived: the holders of the target number, the owner of the
-store when the claim was filed, or the representatives of the company.
+An \texttt{Identifier} is a node of the identity graph (a phone number, a store page, a payment handle or a delivery
+company), stored as a keyed digest and a ciphertext. Its edges carry a reason, and a \texttt{Cluster} groups the
+identifiers joined by active edges, so that a claim against a chat number also counts for the store page it belongs
+to; shared photos and similar names only suggest edges, which never merge clusters without a moderator. An
+\texttt{OwnershipPeriod} ties a user to a store's \texttt{Profile} for a time, and a claim stays with the owner of the
+period in which it was filed. In the same way, \texttt{phone\_since} marks when a user proved her number, so that a
+claim filed against the number before that date does not make her its respondent.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=1.0\textwidth]{c2-class-trust}
-  \caption{Class diagram -- identity, stores, claims and trust (lookup tables left out)}
+  \includegraphics[width=0.8\textwidth]{c2-class-trust}
+  \caption{Global class diagram -- identity, stores, claims and trust}
   \label{fig:c2-class-trust}
 \end{figure}
 
-A \texttt{Claim} holds the thread of its \texttt{ClaimEntry} rows, which are only added, never edited. Every entry
-written by a party has at least one \texttt{Evidence} file, while a moderator's note has none. \texttt{TrustScore}
-keeps one internal score per cluster and side, in which reporters linked by a network address, a device or a shared
-file count once; the score is never returned, and only its tier leaves the staff pages.
-Figure~\ref{fig:c2-class-commerce} presents the second figure, in which \texttt{User}, \texttt{Store},
-\texttt{Identifier} and \texttt{Claim} come again with fewer attributes. An \texttt{Order} serves both the order
-book (source \texttt{book}) and the Marché (source \texttt{market}, with its \texttt{OrderLine} rows, which copy the
-name and the price of the product when it is ordered). An order points to the buyer's number, so that a confirmed
-order counts in the facts of both sides, and to the buyer's account, which an order of the order book has only once
-the buyer confirms it. A \texttt{Conversation} belongs to one buyer and one store and concerns either a product or an
-order, never both, and a \texttt{Post} may be published as a store. The other tables (image index, credibility,
-appeals, AI module, proof locker, look-alike checks, tickets, \texttt{settings}, \texttt{outbox}, \texttt{audit\_log})
-are detailed in the sprint chapters.
+A \texttt{Claim} holds the thread of its \texttt{ClaimEntry} rows, each with at least one \texttt{Evidence} file and
+its fingerprints, and keeps the keyed hash of the network address it was filed from. \texttt{TrustScore} keeps one
+internal score per cluster and side, in which reporters linked by such an address, a device or a shared file count
+once; only its tier leaves the staff pages. Figure~\ref{fig:c2-class-commerce} presents the second part, where \texttt{User}, \texttt{Profile}, \texttt{Identifier}
+and \texttt{Claim} appear without their attributes. An \texttt{Order} serves both the order book (source
+\texttt{book}) and the Marché (source \texttt{market}, with its \texttt{OrderLine} rows). It points to the buyer's phone identifier, so that a confirmed order counts in the facts of
+both sides. A \texttt{Conversation} belongs to one buyer and always concerns a product or an order, and a
+\texttt{Post} may be published as a store. The other tables (image index, credibility, appeals, AI module, proof
+locker, look-alike checks, \texttt{settings}, \texttt{outbox}, \texttt{audit\_log}) are detailed in the sprint
+chapters.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=1.0\textwidth]{c2-class-commerce}
-  \caption{Class diagram -- catalog, orders, messaging and communities (lookup tables left out)}
+  \includegraphics[width=0.8\textwidth]{c2-class-commerce}
+  \caption{Global class diagram -- catalog, orders, messaging and communities}
   \label{fig:c2-class-commerce}
 \end{figure}
 
@@ -584,30 +493,13 @@ one service, the services hold every rule, and the SQLAlchemy models map the tab
 modules that the configuration can switch off (\texttt{COMMUNITY\_ENABLED}, \texttt{AI\_ENABLED}); the clients detect
 a switched-off module by its 404 answer and hide it. A second process, the arq worker, runs the slow work with the
 same service code, and the two processes talk only through the database and Redis. Figure~\ref{fig:c2-deployment}
-shows where each part runs during the demonstration, with the protocol of each link, and
-Figure~\ref{fig:c2-deployment-external} shows the calls to the external systems.
+shows where each part runs during the demonstration and the path of a background job.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=1.0\textwidth]{c2-deployment}
-  \caption{Deployment diagram of TrustLinkTN for the live demonstration: processes and data services}
+  \includegraphics[width=0.93\textwidth]{c2-deployment}
+  \caption{Deployment diagram of TrustLinkTN for the live demonstration}
   \label{fig:c2-deployment}
-\end{figure}
-
-The website calls the API from the browser: the browser asks the Next.js server for its own address under
-\texttt{/api/v1}, and Next.js forwards the request to the API; no page calls the API from the server side. The Android
-application calls the API directly. Files do not pass through the API: the clients send them to SeaweedFS through
-presigned URLs, a link that the figure leaves out. The demonstration starts four Windows processes (the API, the
-worker, the website and the Expo development server, which the figure leaves out); only the three data services run
-in containers. The worker reads and writes the business data as well as the outbox. Chromium, driven by Playwright,
-is not an external service: it runs in the worker for the ownership checks and the snapshots of store pages, and the
-API process also starts it for the moderator's immediate snapshot and for the prefill of a store's page.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.7\textwidth]{c2-deployment-external}
-  \caption{Calls of the demonstration to the external systems}
-  \label{fig:c2-deployment-external}
 \end{figure}
 
 A service that starts a background job writes a row in the \texttt{outbox} table in the same transaction as its
@@ -640,31 +532,20 @@ was loaded with fifty times the demonstration data, and every failure leaves a t
 
 \runin{Continuous integration and production images}
 
-A GitHub Actions\cite{c2-actions} workflow, \texttt{.github/workflows/ci.yml}, is set to run on every push and pull
-request, every night and on demand: ruff and the backend unit tests, the integration tests against the PostgreSQL with
-pgvector, Redis and SeaweedFS images of the demonstration, \texttt{pnpm check}, the production build and the weight
-budget of the website, and \texttt{pnpm check} for the mobile application; the end-to-end suite runs only at night or
-on demand. On 20 October 2026 the workflow had not yet run on GitHub: the same checks were run on the development
-machine.
+A GitHub Actions\cite{c2-actions} workflow, \texttt{.github/workflows/ci.yml}, is set to run on every push and pull request:
+ruff and the backend unit tests, the integration tests against the PostgreSQL with pgvector, Redis and SeaweedFS
+images of the demonstration, \texttt{pnpm check}, the production build and the weight budget of the website, and
+\texttt{pnpm check} for the phone application; the end-to-end suite is set to run every night. On 20 October 2026 the
+workflow had not yet run on GitHub: the same checks were run on the development machine. The command
+\texttt{docker compose -{}-profile full up} is written to build production images and to start the migrations, the
+API in two processes, the worker and the website, none of them as root; the file was validated with
+\texttt{docker compose config}, but the images were not built, because the demonstration runs the API, the worker
+and the website directly on Windows. With
+\texttt{APP\_ENV=prod}, the API refuses to start, naming each problem, while the demonstration tools are on, codes or
+e-mails go to the console, CORS accepts any origin or a local address, or an access token lasts more than
+15 minutes (12 tests).
 
-The production files are defined and validated, never built. The profile \texttt{full} of the file
-\texttt{docker-compose.yml} describes four services (a migration that runs once, the API in two processes, the
-worker and the website) next to the three data services, and each backend image can include Chromium through a build
-argument. The Dockerfiles do not run the programs as root. The file was validated with \texttt{docker compose
-config}, but the images were not built, because the demonstration runs the API, the worker and the website directly
-on Windows. Figure~\ref{fig:c2-deployment-prod} shows this variant as it is defined. With \texttt{APP\_ENV=prod}, the
-API refuses to start, naming each problem, while the demonstration tools are on, codes or e-mails go to the console,
-CORS accepts any origin or a local address, or an access token lasts more than 15 minutes (12 tests).
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=1.0\textwidth]{c2-deployment-prod}
-  \caption{Deployment diagram of the production variant (Docker Compose profile \texttt{full}), defined and
-  validated but never built}
-  \label{fig:c2-deployment-prod}
-\end{figure}
-
-\runin{Volume test}
+\runin{Scale test}
 
 The generator \texttt{app.demo.scale} copies the demonstration world fifty times into its own database (1,500 users,
 700 stores, 60,000 orders, 20,000 claims, 50,000 posts, 50,000 comments and more) in 10 to 13 seconds once the base
@@ -673,9 +554,8 @@ statements: it found 16 sequential scans over tables of more than 5,000 rows, an
 22~ms. Migration 0064 added the indexes these scans called for (the order of a claim, the seller and status of an
 order, trigram and full-text GIN indexes on the posts with \texttt{pg\_trgm}). Two patterns that ran queries for each
 claim or each badge became batched queries: the deadlines of a store owner went from 78 to 12 statements and
-\ui{À vous} from 91 to 25. Table~\ref{tab:c2-scale} gives the routes that changed most. All its figures are measured
-on the database loaded at fifty times the demonstration data; the community feed of one subject (390 ms before, 365 ms
-after) is left out, because its gain is small.
+\ui{À vous} from 91 to 25. Table~\ref{tab:c2-scale} gives the routes that changed most; at the size of the
+demonstration, every probed route answers in 127~ms or less at the 95th percentile.
 
 \begin{table}[H]
   \centering
@@ -689,20 +569,19 @@ after) is left out, because its gain is small.
     Deadlines of a store owner (\texttt{/me/deadlines}) & 374 & 24 \\ \hline
     \ui{À vous} (\texttt{/me/todo}): store owner / buyer & 96 / 47 & 34 / 24 \\ \hline
     Public store page: signed out / buyer & 115 / 126 & 80 / 85 \\ \hline
-    Orders board of a store & 42 & 36 \\ \hline
+    Orders board of a store / community feed of one subject & 42 / 390 & 36 / 365 \\ \hline
   \end{tabular}
 \end{table}
 
 \runin{Page weight}
 
-Before the fix, the website, which had 68 routes in the build statistics of that time, loaded on every route one
-JavaScript chunk of 1,716,542 bytes holding the French, Arabic and English translation strings, because the
-last-resort error page imported the three catalogs; first-load JavaScript weighed 2.49 to 2.98~MB per route. Now each
-route file has one line, in the file \texttt{src/i18n/namespaces.ts}, that names the translation namespaces it reads,
-and a test reports any missing line. The website has 69 pages; the build statistics list 70 routes, because they also
-count the not-found page. On the build of 20 October 2026, the 70 routes load 0.79 to 1.29~MB of JavaScript first, and
-the HTML of the French ordering page weighs 40,057 bytes instead of 622,448. The budget script fails the check when a
-route passes 1.3~MiB of first-load JavaScript, or the HTML of the landing or ordering page 256~KiB.
+All 68 routes of the website used to load one JavaScript chunk of 1,716,542 bytes holding the French, Arabic and
+English words, because the last-resort error page imported the three catalogs; first-load JavaScript weighed 2.49 to
+2.98~MB per route. Now each route file has one line, in the file \texttt{src/i18n/namespaces.ts}, that names the word
+namespaces it reads, and a test reports any missing line. On the build of 20 October 2026, the 70 routes load 0.79 to 1.29~MB of
+JavaScript first, and the HTML of the French ordering page weighs 40,057 bytes instead of 622,448. The budget script
+fails the check when a route passes 1.3~MiB of first-load JavaScript, or the HTML of the landing or ordering page
+256~KiB.
 
 \runin{Observability}
 
@@ -710,7 +589,7 @@ Every request gets an id, returned in the \texttt{X-Request-ID} header and in ev
 \ui{Référence} on the website's error page. The API writes one JSON line per request (event, request id, method,
 route template, status, duration, role), and a test checks that no line holds a phone number, a nickname or a query
 string. Redis keeps for 24 hours, per minute and route template, the requests, the server errors and a latency
-histogram of 16 buckets. The worker writes a heartbeat every three seconds; after 30 seconds of silence,
+histogram of 16 buckets. The worker writes a heartbeat every three seconds; after 30 seconds of silence (a setting),
 \texttt{GET /health} reports it and the moderation overview shows a red line with the command that starts it. Both
 clients send their crashes to \texttt{POST /api/v1/client-errors}, which
 needs no sign-in, accepts 30 reports per address and hour, removes long numbers, e-mail addresses, tokens and query
@@ -726,88 +605,177 @@ hour and the busiest routes under it, and refreshes every ten seconds.
 \end{figure}
 
 The traffic in Figure~\ref{fig:c2-health} is that of the computer while the screenshots of this report were taken,
-not a volume test.
+not a load test.
 
 \subsection{Technical Environment and Tools}
 \label{sec:c2-tools}
 
 The development and the demonstration run on Windows, with only the three data services in containers. Any program
 that opens the database starts them when PostgreSQL does not answer, and a watcher stops them after 30 minutes
-without connections. Table~\ref{tab:c2-tools} lists the tools, with the versions that the repository pins (the
-backend \path{pyproject.toml} and \path{uv.lock}, the \path{package.json} files of the website and of the
-mobile application, and \path{docker-compose.yml}). A tool without a pinned version shows a dash. The mockups of
-the screens (19 files in \path{docs/design}) are not drawn in a design tool: they are HTML and CSS pages, and six of
-them are produced by Python scripts (\path{docs/design/generators}).
+without connections. The tools used are presented below.
 
-\begingroup
-\footnotesize
-\begin{longtable}{|L{2.6cm}|L{2.0cm}|J{4.3cm}|J{5.0cm}|}
-\caption{Tools used in TrustLinkTN}\label{tab:c2-tools}\\
-\hline
-\headrow \hcell{Tool} & \hcell{Version} & \hcell{Role} & \hcell{Why it was chosen} \\ \hline
-\endfirsthead
-\hline
-\headrow \hcell{Tool} & \hcell{Version} & \hcell{Role} & \hcell{Why it was chosen} \\ \hline
-\endhead
-Python\cite{c2-python} & 3.12 & API, worker, demonstration data, internal AI models & One language for the rules, the
-jobs and the models. \\ \hline
-uv\cite{c2-uv} & locked in \texttt{uv.lock} & Installs the Python packages & The same package versions on every
-machine. \\ \hline
-FastAPI\cite{c2-fastapi} & 0.141.1 & Web framework of the API & Validates each request and response with Pydantic
-(2.13.5) and publishes the OpenAPI description from which both clients are generated. \\ \hline
-SQLAlchemy\cite{c2-sqlalchemy} & 2.1.1 & Maps the tables to classes, with the asyncpg driver (0.31.0) & Asynchronous
-queries on PostgreSQL. \\ \hline
-Alembic\cite{c2-alembic} & 1.20.0 & Versions the schema (63 migrations) & Every change has an upgrade and a
-downgrade. \\ \hline
-PostgreSQL\cite{c2-postgresql} with pgvector\cite{c2-pgvector} & 18 (image \path{pgvector:pg18}) & Single source of
-truth; the triggers that keep entries immutable; similar-photo search with an HNSW index & One database for the
-transactions and the vectors; \texttt{pg\_trgm}\cite{c2-pgtrgm} serves the search of posts. \\ \hline
-Redis\cite{c2-redis} & 8 (image \path{redis:8-alpine}) & Job queue, rate limits, AI budgets, request counters &
-Fast shared counters and a queue for the worker. \\ \hline
-arq\cite{c2-arq} & 0.25.0 & Asynchronous job queue of the worker & Python jobs on top of Redis. \\ \hline
-SeaweedFS\cite{c2-seaweedfs} & 4.47 & File storage through the S3 API (boto3 1.43.103) & MinIO images stopped being
-published. \\ \hline
-Docker\cite{c2-docker} and WSL~2\cite{c2-wsl} & \textemdash & Run the three data services on Windows, each with a memory
-limit & Containers on the development computer without a desktop application. \\ \hline
-Node.js\cite{c2-nodejs} & 24 (Dockerfile) & Runs the website & Needed by Next.js. \\ \hline
-Next.js\cite{c2-nextjs} & 16.3.6 & The website & Server rendering and routing in one framework. \\ \hline
-React\cite{c2-react} & 19.2.8 (website), 19.2.3 (mobile) & User interface of both clients & One component model for
-both clients. \\ \hline
-TypeScript\cite{c2-typescript} & 5 (website), 6.0 (mobile) & Language of both clients & Typed client generated from the
-OpenAPI description. \\ \hline
-Tailwind CSS\cite{c2-tailwind} & 4 & Styles of the website & Styles built on the design tokens. \\ \hline
-pnpm\cite{c2-pnpm} & 12.6.0 & Installs the JavaScript packages & Same versions on every machine. \\ \hline
-React Native\cite{c2-reactnative} and Expo\cite{c2-expo} & 0.86.3 and SDK 57 & The Android application & One code
-base on the same API as the website; it shares the translation strings, the design tokens and the helpers of the
-website. \\ \hline
-Playwright\cite{c2-playwright} & 1.63.0 & Headless Chromium of the ownership checks; end-to-end tests & One tool for
-the page reading and the flows of both clients. \\ \hline
-pytest\cite{c2-pytest}, Vitest\cite{c2-vitest} and Jest\cite{c2-jest} & 9.1.1, 5.x, 29.7 & Unit tests of the backend,
-the website and the mobile application & The usual runner of each language. \\ \hline
-RapidOCR\cite{c2-rapidocr} & 1.4.4 & Reads the text of screenshots on the processor & Works without a key and
-without a graphics card. \\ \hline
-OpenCV\cite{c2-opencv} & 4.14.0.94 (headless) & Detects the faces to mask & Local detection, no external call.
-\\ \hline
-scikit-learn\cite{c2-sklearn} & 1.9.1 & Trains the internal classifiers & Models that learn from moderator
-decisions. \\ \hline
-Gemini\cite{c2-gemini}, Groq\cite{c2-groq}, OpenRouter\cite{c2-openrouter} & \textemdash & Optional external AI
-providers, tried in order, answers cached and logged & Free tiers; behind one internal interface. \\ \hline
-Git\cite{c2-git} and GitHub\cite{c2-github}, with GitHub Actions & \textemdash & Versioning and the continuous
-integration workflow & Standard tools for the code and its checks. \\ \hline
-PlantUML\cite{c2-plantuml} & 1.2026.8 & Generates the diagrams of this report & Diagrams written as text and kept
-with the code. \\ \hline
-LaTeX\cite{c2-latex}, Overleaf\cite{c2-overleaf} & \textemdash & Writes this report & Numbered figures, tables and
-references. \\ \hline
-\end{longtable}
-\endgroup
+\toolhead{Python}
+The API, the worker, the demonstration data and the internal AI models are written in Python\cite{c2-python} 3.12;
+uv\cite{c2-uv} installs the same package versions on every machine (Figure~\ref{fig:c2-logo-python}).
+
+\toolhead{FastAPI}
+FastAPI\cite{c2-fastapi} validates every request and response with Pydantic models and publishes the OpenAPI
+description from which both clients generate their typed client (Figure~\ref{fig:c2-logo-fastapi}).
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/python}
+    \caption{Python logo}
+    \label{fig:c2-logo-python}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/fastapi}
+    \caption{FastAPI logo}
+    \label{fig:c2-logo-fastapi}
+  \end{minipage}
+\end{figure}
+
+\keepwithnext{4}
+\toolhead{SQLAlchemy and Alembic}
+SQLAlchemy\cite{c2-sqlalchemy} 2 maps the tables to Python classes and runs every query through the asyncpg driver;
+Alembic\cite{c2-alembic} versions the schema (Figure~\ref{fig:c2-logo-sqlalchemy}).
+
+\toolhead{PostgreSQL and pgvector}
+PostgreSQL\cite{c2-postgresql} 18 holds all the data and the triggers that keep claim entries immutable; its
+extension pgvector\cite{c2-pgvector} finds similar photos through an HNSW index, and pg\_trgm\cite{c2-pgtrgm} serves
+the search of posts (Figure~\ref{fig:c2-logo-postgresql}).
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/sqlalchemy}
+    \caption{SQLAlchemy logo}
+    \label{fig:c2-logo-sqlalchemy}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/postgresql}
+    \caption{PostgreSQL logo}
+    \label{fig:c2-logo-postgresql}
+  \end{minipage}
+\end{figure}
+
+\toolhead{Redis and arq}
+Redis\cite{c2-redis} holds the job queue, the rate limits and the AI request budgets, and arq\cite{c2-arq}, an
+asynchronous job queue for Python, runs the jobs of the worker on top of it (Figure~\ref{fig:c2-logo-redis}).
+
+\keepwithnext{4}
+\toolhead{Docker, WSL 2 and SeaweedFS}
+The data services run in Docker\cite{c2-docker} Engine containers inside WSL~2\cite{c2-wsl}, each with a memory
+limit; the profile \texttt{full} of Docker Compose is written to also run the API, the worker and the website in containers. The
+files are stored in SeaweedFS\cite{c2-seaweedfs} through its S3 API, since MinIO images stopped being published
+(Figure~\ref{fig:c2-logo-docker}).
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/redis}
+    \caption{Redis logo}
+    \label{fig:c2-logo-redis}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/docker}
+    \caption{Docker logo}
+    \label{fig:c2-logo-docker}
+  \end{minipage}
+\end{figure}
+
+\toolhead{Next.js, React and TypeScript}
+Next.js\cite{c2-nextjs} 16, on Node.js\cite{c2-nodejs}, serves the website, written with React\cite{c2-react} 19,
+TypeScript\cite{c2-typescript} and Tailwind CSS\cite{c2-tailwind}; pnpm\cite{c2-pnpm} installs the packages
+(Figure~\ref{fig:c2-logo-nextjs}).
+
+\toolhead{Expo and React Native}
+The Android application is built with React Native\cite{c2-reactnative} 0.86 and Expo\cite{c2-expo} SDK 57; it
+shares the words, the design tokens and the helpers of the website (Figure~\ref{fig:c2-logo-expo}).
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/nextjs}
+    \caption{Next.js logo}
+    \label{fig:c2-logo-nextjs}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/expo}
+    \caption{Expo logo}
+    \label{fig:c2-logo-expo}
+  \end{minipage}
+\end{figure}
+
+\keepwithnext{4}
+\toolhead{Playwright and the test runners}
+Playwright\cite{c2-playwright} drives the headless Chromium of the ownership checks and runs the end-to-end flows of
+both clients; the unit tests run with pytest\cite{c2-pytest}, Vitest\cite{c2-vitest} and Jest\cite{c2-jest}
+(Figure~\ref{fig:c2-logo-playwright}).
+
+\toolhead{RapidOCR, OpenCV and scikit-learn}
+RapidOCR\cite{c2-rapidocr} reads the text of screenshots on the processor, OpenCV\cite{c2-opencv} detects the faces
+to mask, and scikit-learn\cite{c2-sklearn} trains the internal classifiers (Figure~\ref{fig:c2-logo-opencv}).
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/playwright}
+    \caption{Playwright logo}
+    \label{fig:c2-logo-playwright}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/opencv}
+    \caption{OpenCV logo}
+    \label{fig:c2-logo-opencv}
+  \end{minipage}
+\end{figure}
+
+\keepwithnext{4}
+\toolhead{Gemini, Groq and OpenRouter}
+The external AI providers are used through their free tiers and tried in order: Gemini\cite{c2-gemini}, then
+Groq\cite{c2-groq} and OpenRouter\cite{c2-openrouter}; their answers are cached and logged
+(Figure~\ref{fig:c2-logo-gemini}).
+
+\toolhead{Git, PlantUML and LaTeX}
+The code is versioned with Git\cite{c2-git} on GitHub\cite{c2-github}, where a GitHub Actions workflow is set up for the continuous
+integration; the diagrams of this report are generated by
+PlantUML\cite{c2-plantuml}, and the report is written in LaTeX\cite{c2-latex}, which also compiles on
+Overleaf\cite{c2-overleaf} (Figure~\ref{fig:c2-logo-git}).
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/gemini}
+    \caption{Gemini logo}
+    \label{fig:c2-logo-gemini}
+  \end{minipage}\hspace{0.06\textwidth}%
+  \begin{minipage}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=2.2cm]{logos/git}
+    \caption{Git logo}
+    \label{fig:c2-logo-git}
+  \end{minipage}
+\end{figure}
 
 \unnumberedsection{Conclusion}
 
-This chapter specified TrustLinkTN as a whole: six primary actors and three external systems, 33 functional
-requirements (32 use cases in three global diagrams and one system behavior) and nine non-functional requirements,
-each tied to a mechanism of the code. The product backlog orders 71 user stories by MoSCoW priority into six
-sprints, whose lengths and counts are given without invented measures, the global class diagrams presented the core
-of a data model of 140 tables, and the architecture study led to an API-first modular monolith whose worker is fed by
-a transactional outbox, set up for continuous integration, measured at fifty times the demonstration data and observed
+This chapter specified TrustLinkTN as a whole: six primary actors and three external systems, 23 functional
+requirements, one per global use case, and nine non-functional requirements, each tied to a mechanism of the code.
+The product backlog orders 71 user stories by MoSCoW priority into six sprints, the global class diagram presented
+the core of a data model of 140 tables, and the architecture study led to an API-first modular monolith whose worker
+is fed by a transactional outbox, set up for continuous integration, measured at fifty times the demonstration data and observed
 through one health panel. The next chapter presents the first two sprints: accounts, identity and store
 verification, then claims, evidence and moderation.

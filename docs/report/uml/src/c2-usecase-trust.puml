@@ -1,56 +1,58 @@
-﻿@startuml
+@startuml
 !include ../style.iuml
 left to right direction
-skinparam note {
-  BackgroundColor #FFFFFF
-  BorderColor #000000
-}
 skinparam linetype polyline
-skinparam nodesep 10
-skinparam ranksep 45
+skinparam nodesep 20
+skinparam ranksep 70
 
 actor "Visitor" as V
 actor "Buyer" as B
-actor "Store owner" as S
 actor "Delivery company\nrepresentative" as R
+actor "Store owner" as S
 
-B -up-|> V
-S -up-|> B
-R -up-|> B
+B -left-|> V
+R -left-|> B
+S -left-|> B
 
 rectangle "TrustLinkTN" {
-  usecase "Sign up" as SIGN
-  usecase "Check a store or a\ndelivery company" as LOOK
+  usecase "Look up a store or\na delivery company" as LOOK
   usecase "Read public disputes" as PUB
   usecase "Ask the assistant" as ASK
-  usecase "Check a phone number" as PHONE
   usecase "File a claim" as FILE
-  usecase "Report a buyer" as REP
-  usecase "Answer a claim" as ANS
   usecase "Keep proofs\nof a purchase" as PROOF
-  usecase "Verify store ownership" as OWN
+  usecase "Check a phone number" as PHONE
   usecase "Check a buyer\nbefore shipping" as BUY
+  usecase "Verify store ownership" as OWN
+  usecase "Answer a claim" as ANS
+  usecase "Analyze the evidence" as ANA
+  usecase "Authenticate" as AUTH
 }
 
-actor "Messaging Gateway" as GW <<external>>
-actor "Social Platform" as SP <<external>>
+actor "AI providers" as AI
+actor "Messaging\ngateway" as GW
+actor "Social\nplatforms" as SP
 
-V -- SIGN
 V -- LOOK
 V -- PUB
 V -- ASK
-B -- PHONE
 B -- FILE
-B -- ANS
 B -- PROOF
+B -- PHONE
+B -- ANS
 B -- OWN
-S -- REP
+R -- ANS
 S -- BUY
 
-REP --|> FILE
-SIGN -right- GW
-ASK -[hidden]down- GW
-OWN -right- SP
-FILE -[hidden]down- SP
+FILE ..> ANA : <<include>>
+FILE ..> AUTH : <<include>>
+PHONE ..> AUTH : <<include>>
+PROOF ..> AUTH : <<include>>
+ANS ..> AUTH : <<include>>
+OWN ..> AUTH : <<include>>
+BUY ..> AUTH : <<include>>
 
+
+ANA -- AI
+AUTH -- GW
+OWN --- SP
 @enduml

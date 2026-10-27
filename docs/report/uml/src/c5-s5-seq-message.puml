@@ -1,45 +1,45 @@
 @startuml
 !include ../style.iuml
-mainframe sd Write a message with the pay-first warning
+mainframe sd Write in a conversation (pay-first warning)
 autonumber
-skinparam maxMessageSize 90
 
-actor "StoreOwner" as Store
-boundary "Website" as Web
-boundary "API" as API
-control "ConversationService" as CV
-control "MessageGuard" as MG
-entity "PostgreSQL" as PG
+actor "Store Owner" as Store
+boundary "Website\n(Messages)" as Web
+control "Conversation API\n(ConversationService)" as API
+control "guard_message" as Guard
+database "PostgreSQL" as DB
+actor "Buyer" as Buyer
 
-Store -> Web : write a pay-first message
+ref over Store, Web : Authenticate
+
+Store -> Web : write "payez d'avance..."
 activate Web
-Web -> API : POST .../{id}/messages
+Web -> API : POST /me/conversations/\n{id}/messages
 activate API
-API -> CV : send(conversation, text)
-activate CV
-CV -> PG : lock the conversation, read both sides
-PG --> CV : conversation
-alt the account is not one of the two sides
-  CV --> API : not_found
-  API --> Web : 404 not_found
-else a side of the conversation
-  CV -> MG : guard(text, side = store)
-  activate MG
-  alt the text holds a label word
-    MG --> CV : accusation_not_allowed
-    CV --> API : accusation_not_allowed
-    API --> Web : 422 accusation_not_allowed
-  else no label word
-    MG -> MG : mask phone numbers;\nfind pay_first_phrases
-    MG --> CV : text, masked, payFirst
-    deactivate MG
-    CV -> PG : message (with its payFirst flag), read times,\nnotification and outbox rows
-    CV --> API : message
-    API --> Web : 201 message
-  end
+API -> DB : lock the conversation\n(a stranger gets 404)
+API -> Guard : guard_message(text, store)
+activate Guard
+alt a label word
+  Guard --> API : 422 accusation_not_allowed
+  API --> Web : 422, "describe the facts\nor open a dispute"
+else no label word
+  Guard -> Guard : mask phone numbers;\nfind pay_first_phrases
+  Guard --> API : text, masked, pay_first
+  deactivate Guard
+  API -> DB : message (pay_first = true),\nread dates, notification
+  API --> Web : 201 message
 end
-deactivate CV
 deactivate API
-Web --> Store : the message or the error
+Web --> Store : the message is sent
+deactivate Web
+
+Buyer -> Web : open the conversation
+activate Web
+Web -> API : GET /me/conversations/{id}
+activate API
+API -> DB : messages + the order's\nevents (merged when read)
+API --> Web : 200 stream
+deactivate API
+Web --> Buyer : the message with the warning;\nnothing is blocked
 deactivate Web
 @enduml

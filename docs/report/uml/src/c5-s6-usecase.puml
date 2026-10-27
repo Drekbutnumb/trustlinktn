@@ -1,43 +1,45 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
-skinparam nodesep 14
-skinparam ranksep 30
+skinparam nodesep 12
+skinparam ranksep 70
 left to right direction
 
-actor "Visitor" as V
-actor "Buyer" as B
-actor "Store owner" as S
-actor "Moderator" as M
-actor "Administrator" as A
+actor "Visitor" as Visitor
+actor "Member" as Member
+actor "Moderator" as Mod
+actor "Administrator" as Admin
+actor "AI module" as AI <<secondary>>
 
-B -up-|> V
-S -up-|> B
-A -up-|> M
+Member -|> Visitor
 
-rectangle "TrustLinkTN" {
-  usecase "Create communities and\nname animateurs" as UC10
-  usecase "Decide on reported\ncontent" as UC9
-  usecase "Film an unboxing\nor packing video" as UC7
-  usecase "Publish a store post" as UC3
-  usecase "Read my orders and checks\noffline (mobile application)" as UC12
-  usecase "Follow the guide\nPremiers pas" as UC8
-  usecase "Keep a proof\nof purchase" as UC6
-  usecase "React to and report\ncontent" as UC5
-  usecase "Publish a post\nor a comment" as UC2
+rectangle "TrustLinkTN -- Sprint 6: Communities, Proofs and Onboarding" {
   usecase "Read communities\nand posts" as UC1
+  usecase "Publish a post\nor a comment" as UC2
+  usecase "React, follow and\nreport content" as UC5
+  usecase "Keep a proof\nof purchase" as UC6
+  usecase "Follow the guide\nPremiers pas" as UC8
+  usecase "Read my own lists\noffline (application)" as UC12
+  usecase "Check the text\n(numbers, label words)" as UC3
+  usecase "Film an unboxing\nor packing video" as UC7
+  usecase "Decide on reported\ncontent" as UC9
+  usecase "Flag content for\nthe moderators" as UC11
+  usecase "Create communities,\nname animateurs" as UC10
 }
 
-V -- UC1
-B -- UC2
-B -- UC5
-B -- UC6
-B -- UC8
-B -- UC12
-S -- UC3
-UC9 -- M
-UC10 -- A
+Visitor --> UC1
+Member --> UC2
+Member --> UC5
+Member --> UC6
+Member --> UC8
+Member --> UC12
 
-UC7 .up.> UC6 : <<extend>>
-UC3 .up.> UC2 : <<extend>>
+UC2 ..> UC3 : <<include>>
+UC6 <.. UC7 : <<extend>>
+UC9 <-- Mod
+UC11 <-- AI
+UC10 <-- Admin
+UC5 -[hidden]-> UC9
+UC5 -[hidden]-> UC11
+UC1 -[hidden]-> UC10
 @enduml

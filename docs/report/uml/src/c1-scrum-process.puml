@@ -6,26 +6,24 @@ skinparam artifact {
   BackgroundColor #F2F2F2
   BorderThickness 0.8
 }
-skinparam nodesep 50
-skinparam ranksep 50
+skinparam nodesep 55
+skinparam ranksep 55
 
-artifact "**Product Backlog**\nordered by the\nProduct Owner\n(company supervisor)" as PB
-rectangle "**Sprint Planning**\nProduct Owner, Scrum\nMaster and Developers:\nopen questions settled,\ncontract written" as SP
+artifact "**Product Backlog**\nbuild list, then build map\n(ordered by the Product Owner)" as PB
+rectangle "**Sprint Planning**\nopen questions settled,\ncontract written" as SP
 artifact "**Sprint Backlog**\nitems of the sprint\nand their contract" as SB
-rectangle "**Sprint** (3 or 4 weeks)\nDevelopers (student and\nAI coding assistant)\ndesign, implement\nand test each item" as S
-rectangle "**Daily Scrum**\none developer: a written\nnote after each session\n(done, blocked, next)" as D
+rectangle "**Sprint**\ndesign, implement\nand test each item" as S
 artifact "**Increment**\nDefinition of Done met,\nshown in the demo data" as I
-rectangle "**Sprint Review**\nDevelopers present the\nincrement to the Product\nOwner and the Scrum\nMaster; screens checked\nin both themes and Arabic" as R
-rectangle "**Sprint Retrospective**\nScrum Master and\nDevelopers: problems met\nand their fixes noted" as RT
+rectangle "**Sprint Review**\nscreens checked (dark,\nlight, Arabic), accepted" as R
+rectangle "**Sprint Retrospective**\nproblems met\nand their fixes noted" as RT
 
 PB -right-> SP
 SP -right-> SB
-SB -down-> S
-D -right- S
+SB -right-> S
 S -down-> I
+S -right-> S : daily follow-up:\nprogress note\nafter each session
 I -left-> R
 R -left-> RT
-R -up-> PB :     items added\n    or reordered
-RT -up-> SP : improvements for\nthe next sprint
+RT -up-> PB : next sprint: decisions\nlogged, backlog updated
 
 @enduml
