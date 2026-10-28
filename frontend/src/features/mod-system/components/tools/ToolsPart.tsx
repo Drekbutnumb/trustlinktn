@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, Chip, Icon, Mono, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 
 import { StateCard } from "./StateCard";
 import { recomputeAllScores, sendWhatsAppTest } from "../../api";

@@ -441,6 +441,7 @@ UX:
 unknown account, a wrong password and an account without a password: those use the SMS code), `429 rate_limited` after 5
 failures in 15 min for that identifier (`retry_after_seconds`, lock 5 min; settings `login_max_failures`,
 `login_failure_window_seconds`, `login_lock_seconds`), `403 account_inactive`, `422 invalid_identifier`.
+`403 staff_use_console`: a moderator or admin account never signs in here (nor by SMS code): staff use the console, `/moderation/sign-in` (e-mail + password, optional e-mail code); see `docs/contracts/staff-console.md`.
 **Forgot password:** `POST /auth/password/reset/start {phone}` -> 202 (same answer for any number; Tunisian only) ->
 `POST /auth/password/reset/verify {phone, code}` -> `{reset_token, expires_in}` (`otp_invalid` + `attempts_left`, `otp_locked`,
 `404 no_account` after the code) -> `POST /auth/password/reset {reset_token, password}` -> signed in (`TokenOut`), every

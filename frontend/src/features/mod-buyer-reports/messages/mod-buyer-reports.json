@@ -2,11 +2,11 @@
   "fr": {
     "shell": {
       "moderation": {
-        "tabs": { "buyerReports": "Rapports acheteurs" },
-        "sections": { "buyerReports": "Rapports acheteurs" },
+        "sections": {
+          "buyerReports": "Rapports acheteurs"
+        },
         "jobs": {
           "buyerReports": {
-            "title": "Rapports acheteurs.",
             "text": "Retrouver qui a lu un rapport à partir de son code, les comptes qui vérifient bien plus de numéros que leurs commandes, retirer ou rendre l'accès."
           }
         }
@@ -24,8 +24,15 @@
       "noStore": "aucune boutique",
       "verified": "Vérifiée",
       "verifiedHere": "Vérifiée sur TrustLinkTN",
-      "parts": { "flags": "Signalements du soir", "trace": "Tracer un code" },
-      "statuses": { "open": "À décider", "cleared": "Expliqué", "revoked": "Accès retiré" },
+      "parts": {
+        "flags": "Signalements du soir",
+        "trace": "Tracer un code"
+      },
+      "statuses": {
+        "open": "À décider",
+        "cleared": "Expliqué",
+        "revoked": "Accès retiré"
+      },
       "numbers": {
         "checks": "Vérifications",
         "checksSub": "rapports acheteurs lus en {days} jours",
@@ -107,7 +114,12 @@
         "next": "Le suivant est ouvert.",
         "empty": "Plus rien n'attend."
       },
-      "keys": { "move": "déplacer", "open": "ouvrir", "revoke": "retirer", "clear": "classer" },
+      "keys": {
+        "move": "déplacer",
+        "open": "ouvrir",
+        "revoke": "retirer",
+        "clear": "classer"
+      },
       "trace": {
         "title": "Tracer un code",
         "text": "Chaque rapport acheteur lu par une boutique porte un code. Tapez celui d'une capture qui circule pour savoir quel compte l'a lu.",
@@ -159,7 +171,9 @@
         },
         "never": "Un signalement est un fait pour l'équipe : il n'est montré à personne d'autre."
       },
-      "row": { "numbers": "{checks} vérifications · {orders} commandes" },
+      "row": {
+        "numbers": "{checks} vérifications · {orders} commandes"
+      },
       "help": {
         "code": "Chaque rapport acheteur affiché à une boutique porte un code, enregistré avec la vérification : une capture qui circule mène au compte qui l'a lue.",
         "scan": "Chaque nuit, les vérifications de chaque compte sur 30 jours sont comparées à ses commandes ; un écart trop grand est signalé ici (seuils dans les réglages).",
@@ -171,11 +185,11 @@
   "ar": {
     "shell": {
       "moderation": {
-        "tabs": { "buyerReports": "تقارير المشترين" },
-        "sections": { "buyerReports": "تقارير المشترين" },
+        "sections": {
+          "buyerReports": "تقارير المشترين"
+        },
         "jobs": {
           "buyerReports": {
-            "title": "تقارير المشترين.",
             "text": "معرفة من قرأ تقريرًا انطلاقًا من رمزه، الحسابات التي تتحقّق من أرقام أكثر بكثير من طلباتها، سحب الوصول أو إعادته."
           }
         }
@@ -193,8 +207,15 @@
       "noStore": "لا يوجد متجر",
       "verified": "موثَّق",
       "verifiedHere": "موثَّق على TrustLinkTN",
-      "parts": { "flags": "تنبيهات الليل", "trace": "تتبّع رمز" },
-      "statuses": { "open": "للبتّ", "cleared": "مُبرَّر", "revoked": "الوصول مسحوب" },
+      "parts": {
+        "flags": "تنبيهات الليل",
+        "trace": "تتبّع رمز"
+      },
+      "statuses": {
+        "open": "للبتّ",
+        "cleared": "مُبرَّر",
+        "revoked": "الوصول مسحوب"
+      },
       "numbers": {
         "checks": "عمليات التحقّق",
         "checksSub": "تقارير مشترين مقروءة في {days} يومًا",
@@ -276,7 +297,12 @@
         "next": "فُتح التالي.",
         "empty": "لم يعد هناك ما ينتظر."
       },
-      "keys": { "move": "تنقّل", "open": "فتح", "revoke": "سحب", "clear": "حفظ" },
+      "keys": {
+        "move": "تنقّل",
+        "open": "فتح",
+        "revoke": "سحب",
+        "clear": "حفظ"
+      },
       "trace": {
         "title": "تتبّع رمز",
         "text": "يحمل كلّ تقرير مشترٍ يقرأه متجر رمزًا. اكتب رمز لقطة متداولة لتعرف أيّ حساب قرأها.",
@@ -328,7 +354,9 @@
         },
         "never": "التنبيه واقعة للفريق فقط: لا يُعرض على أيّ أحد آخر."
       },
-      "row": { "numbers": "{checks} عمليات تحقّق · {orders} طلبات" },
+      "row": {
+        "numbers": "{checks} عمليات تحقّق · {orders} طلبات"
+      },
       "help": {
         "code": "يحمل كلّ تقرير مشترٍ يُعرض على متجر رمزًا يُحفظ مع عملية التحقّق: اللقطة المتداولة تقود إلى الحساب الذي قرأها.",
         "scan": "كلّ ليلة تُقارن عمليات تحقّق كلّ حساب خلال 30 يومًا بطلباته؛ يُنبَّه هنا إلى الفارق الكبير (العتبات في الإعدادات).",
@@ -340,11 +368,11 @@
   "en": {
     "shell": {
       "moderation": {
-        "tabs": { "buyerReports": "Buyer reports" },
-        "sections": { "buyerReports": "Buyer reports" },
+        "sections": {
+          "buyerReports": "Buyer reports"
+        },
         "jobs": {
           "buyerReports": {
-            "title": "Buyer reports.",
             "text": "Find who read a report from its code, the accounts that check far more numbers than their orders, revoke or give back the access."
           }
         }
@@ -362,8 +390,15 @@
       "noStore": "no store",
       "verified": "Verified",
       "verifiedHere": "Verified on TrustLinkTN",
-      "parts": { "flags": "Nightly flags", "trace": "Trace a code" },
-      "statuses": { "open": "To decide", "cleared": "Explained", "revoked": "Access revoked" },
+      "parts": {
+        "flags": "Nightly flags",
+        "trace": "Trace a code"
+      },
+      "statuses": {
+        "open": "To decide",
+        "cleared": "Explained",
+        "revoked": "Access revoked"
+      },
       "numbers": {
         "checks": "Checks",
         "checksSub": "buyer reports read in {days} days",
@@ -445,7 +480,12 @@
         "next": "The next one is open.",
         "empty": "Nothing else waits."
       },
-      "keys": { "move": "move", "open": "open", "revoke": "revoke", "clear": "close" },
+      "keys": {
+        "move": "move",
+        "open": "open",
+        "revoke": "revoke",
+        "clear": "close"
+      },
       "trace": {
         "title": "Trace a code",
         "text": "Every buyer report a store reads carries a code. Type the one on a screenshot going around to find which account read it.",
@@ -497,7 +537,9 @@
         },
         "never": "A flag is a fact for the team: it is shown to no one else."
       },
-      "row": { "numbers": "{checks} checks · {orders} orders" },
+      "row": {
+        "numbers": "{checks} checks · {orders} orders"
+      },
       "help": {
         "code": "Every buyer report shown to a store carries a code, recorded with the check: a screenshot going around leads back to the account that read it.",
         "scan": "Every night, each account's checks over 30 days are compared with its orders; a gap too wide is flagged here (thresholds in the settings).",

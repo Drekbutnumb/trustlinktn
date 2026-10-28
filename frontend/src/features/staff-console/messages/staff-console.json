@@ -1,0 +1,557 @@
+{
+  "fr": {
+    "staffConsole": {
+      "tag": "Console",
+      "loading": "Ouverture de la console…",
+      "strip": {
+        "home": "Accueil de la console",
+        "site": "Ouvrir le site public",
+        "theme": "Changer de mode clair / sombre"
+      },
+      "health": {
+        "unknown": "Services : vérification…",
+        "ok": "Services en ligne",
+        "worker": "Tâches de fond silencieuses",
+        "degraded": "Services dégradés",
+        "down": "API injoignable",
+        "open": "Voir la santé du système"
+      },
+      "rank": {
+        "admin": "Administrateur",
+        "moderator": "Modérateur"
+      },
+      "plate": {
+        "aria": "Mon accès : {name}, {rank}",
+        "code": "Code e-mail",
+        "codeOn": "activé",
+        "codeOff": "désactivé",
+        "secure": "Sécuriser"
+      },
+      "nav": {
+        "groups": {
+          "decide": "Décider",
+          "members": "Membres",
+          "commerce": "Commerce",
+          "admin": "Administration"
+        }
+      },
+      "recorded": {
+        "line": "Chaque action est inscrite au journal.",
+        "open": "Ouvrir le journal"
+      },
+      "account": {
+        "menu": "Menu de l'accès",
+        "button": "Accès de {name}",
+        "access": "Mon accès",
+        "signOut": "Se déconnecter"
+      },
+      "denied": {
+        "title": "Pas d'accès à la console",
+        "text": "Cette console est réservée aux administrateurs et aux modérateurs. Votre compte est un compte membre : il garde toutes ses pages sur le site.",
+        "home": "Aller à l'accueil",
+        "signOut": "Se déconnecter"
+      },
+      "secure": {
+        "title": "Sécurisez votre accès",
+        "first": "Première connexion : activez le code par e-mail. À chaque connexion, un code à 6 chiffres sera envoyé à votre adresse en plus du mot de passe.",
+        "text": "Le code par e-mail est désactivé sur votre compte. Activez-le : à chaque connexion, un code à 6 chiffres sera envoyé à votre adresse en plus du mot de passe.",
+        "cta": "Activer le code par e-mail",
+        "note": "Jamais imposé : vous choisissez."
+      },
+      "staffBar": {
+        "back": "Retour à la console",
+        "viewing": "Page publique ouverte en tant que {rank}"
+      },
+      "fields": {
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe"
+      },
+      "signin": {
+        "home": "TrustLinkTN — accueil",
+        "theme": "Changer de mode clair / sombre",
+        "eyebrow": "Accès staff",
+        "title": "Entrer dans la console.",
+        "text": "Réservé aux administrateurs et aux modérateurs : e-mail et mot de passe remis par l'équipe.",
+        "member": "Un compte membre ?",
+        "memberLink": "Connexion sur le site",
+        "email": "E-mail",
+        "emailPlaceholder": "prenom@equipe.tn",
+        "password": "Mot de passe",
+        "caps": "Majuscules verrouillées",
+        "checking": "Vérification…",
+        "locked": "Réessayez dans {time}",
+        "submit": "Ouvrir la console",
+        "recorded": "Chaque connexion est inscrite au journal.",
+        "code": {
+          "eyebrow": "Deuxième étape",
+          "title": "Le code reçu par e-mail",
+          "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé à {sentTo}.",
+          "label": "Code reçu par e-mail",
+          "checking": "Vérification…",
+          "expires": "Le code reste valable {time}.",
+          "expired": "Le code a expiré : revenez au mot de passe.",
+          "attemptsLeft": "{n, plural, =1 {Encore 1 essai.} other {Encore # essais.}}",
+          "back": "Revenir au mot de passe"
+        },
+        "errors": {
+          "invalid_credentials": "E-mail ou mot de passe incorrect. Un compte membre se connecte sur le site, pas ici.",
+          "rate_limited": "Trop de tentatives. Réessayez dans quelques minutes.",
+          "account_inactive": "Ce compte est suspendu : demandez à un administrateur.",
+          "staff_token_invalid": "Le code a expiré ou trop d'essais : entrez à nouveau le mot de passe.",
+          "code_invalid": "Code incorrect.",
+          "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+          "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+          "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+          "unknown": "Une erreur est survenue. Réessayez."
+        }
+      },
+      "access": {
+        "title": "Mon accès",
+        "job": "Votre compte de l'équipe : le code par e-mail, le mot de passe. Chaque changement est inscrit au journal.",
+        "eyebrow": "Compte staff",
+        "loadFailed": "Impossible de lire votre accès.",
+        "retry": "Réessayer",
+        "identity": {
+          "k": "Identité",
+          "email": "E-mail",
+          "nickname": "Pseudo",
+          "password": "Mot de passe",
+          "passwordChanged": "changé {when}",
+          "passwordNever": "jamais changé"
+        },
+        "prompt": {
+          "title": "Première connexion : sécurisez votre accès",
+          "text": "Activez le code par e-mail. Ce n'est jamais imposé, mais c'est conseillé pour un compte qui décide.",
+          "cta": "Activer maintenant"
+        },
+        "code": {
+          "title": "Code par e-mail",
+          "on": "activé",
+          "off": "désactivé",
+          "onText": "À chaque connexion, un code à 6 chiffres est envoyé à votre e-mail en plus du mot de passe.",
+          "onSince": "Activé {when}.",
+          "offText": "Seul le mot de passe ouvre la console. Avec le code, chaque connexion demande aussi un code à 6 chiffres envoyé à votre e-mail.",
+          "turnOn": "Activer",
+          "turnOff": "Désactiver",
+          "sending": "Envoi du code…",
+          "sentTo": "Code envoyé à {sentTo}",
+          "label": "Code reçu par e-mail",
+          "checking": "Vérification…",
+          "expires": "Le code reste valable {time}.",
+          "expired": "Le code a expiré : annulez et recommencez.",
+          "attemptsLeft": "{n, plural, =1 {Encore 1 essai.} other {Encore # essais.}}",
+          "cancel": "Annuler",
+          "askTitle": "Désactiver le code par e-mail",
+          "askText": "Confirmez avec votre mot de passe. Sans le code, le mot de passe seul ouvrira la console.",
+          "passwordLabel": "Mot de passe",
+          "confirmOff": "Désactiver le code"
+        },
+        "password": {
+          "title": "Mot de passe",
+          "current": "Mot de passe actuel",
+          "next": "Nouveau mot de passe",
+          "confirm": "Confirmer le nouveau mot de passe",
+          "rules": "8 caractères au moins",
+          "submit": "Changer le mot de passe",
+          "done": "Mot de passe changé.",
+          "others": "Vos autres sessions seront déconnectées.",
+          "mismatch": {
+            "short": "Au moins 8 caractères.",
+            "same": "Le nouveau mot de passe est le même que l'actuel.",
+            "different": "Les deux mots de passe ne correspondent pas."
+          }
+        },
+        "errors": {
+          "code_invalid": "Code incorrect.",
+          "otp_invalid": "Code incorrect.",
+          "otp_locked": "Trop d'essais : demandez un nouveau code.",
+          "staff_token_invalid": "Le code a expiré : recommencez.",
+          "wrong_password": "Ce n'est pas le bon mot de passe.",
+          "invalid_credentials": "Ce n'est pas le bon mot de passe.",
+          "rate_limited": "Trop de demandes. Réessayez dans quelques minutes.",
+          "password_too_short": "Mot de passe trop court.",
+          "password_too_long": "Mot de passe trop long (128 caractères au plus).",
+          "password_too_common": "Mot de passe trop courant : choisissez-en un autre.",
+          "password_contains_personal": "Le mot de passe contient votre pseudo ou votre e-mail.",
+          "weak_password": "Mot de passe trop faible : 8 caractères au moins, mélangez lettres et chiffres.",
+          "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+          "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+          "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+          "unknown": "Une erreur est survenue. Réessayez."
+        }
+      }
+    }
+  },
+  "ar": {
+    "staffConsole": {
+      "tag": "لوحة التحكّم",
+      "loading": "فتح لوحة التحكّم…",
+      "strip": {
+        "home": "الصفحة الرئيسية للوحة التحكّم",
+        "site": "فتح الموقع العمومي",
+        "theme": "تبديل الوضع الفاتح / الداكن"
+      },
+      "health": {
+        "unknown": "الخدمات: جارٍ التحقّق…",
+        "ok": "الخدمات تعمل",
+        "worker": "المهام الخلفية صامتة",
+        "degraded": "الخدمات متعثّرة",
+        "down": "تعذّر الوصول إلى الواجهة",
+        "open": "عرض حالة النظام"
+      },
+      "rank": {
+        "admin": "مشرف عام",
+        "moderator": "مشرف"
+      },
+      "plate": {
+        "aria": "وصولي: {name}، {rank}",
+        "code": "رمز البريد",
+        "codeOn": "مفعّل",
+        "codeOff": "معطّل",
+        "secure": "تأمين"
+      },
+      "nav": {
+        "groups": {
+          "decide": "القرارات",
+          "members": "الأعضاء",
+          "commerce": "التجارة",
+          "admin": "الإدارة"
+        }
+      },
+      "recorded": {
+        "line": "كل إجراء يُسجَّل في السجلّ.",
+        "open": "فتح السجلّ"
+      },
+      "account": {
+        "menu": "قائمة الوصول",
+        "button": "وصول {name}",
+        "access": "وصولي",
+        "signOut": "تسجيل الخروج"
+      },
+      "denied": {
+        "title": "لا وصول إلى لوحة التحكّم",
+        "text": "هذه اللوحة مخصّصة للمشرفين العامّين والمشرفين. حسابك حساب عضو: كل صفحاته تبقى على الموقع.",
+        "home": "الذهاب إلى الرئيسية",
+        "signOut": "تسجيل الخروج"
+      },
+      "secure": {
+        "title": "أمّن وصولك",
+        "first": "أول تسجيل دخول: فعّل رمز البريد. عند كل تسجيل دخول سيُرسَل رمز من 6 أرقام إلى عنوانك إضافة إلى كلمة السرّ.",
+        "text": "رمز البريد معطّل في حسابك. فعّله: عند كل تسجيل دخول سيُرسَل رمز من 6 أرقام إلى عنوانك إضافة إلى كلمة السرّ.",
+        "cta": "تفعيل رمز البريد",
+        "note": "غير مفروض أبدًا: أنت تختار."
+      },
+      "staffBar": {
+        "back": "العودة إلى لوحة التحكّم",
+        "viewing": "صفحة عمومية مفتوحة بصفة {rank}"
+      },
+      "fields": {
+        "show": "إظهار كلمة السرّ",
+        "hide": "إخفاء كلمة السرّ"
+      },
+      "signin": {
+        "home": "TrustLinkTN — الرئيسية",
+        "theme": "تبديل الوضع الفاتح / الداكن",
+        "eyebrow": "وصول الفريق",
+        "title": "الدخول إلى لوحة التحكّم.",
+        "text": "مخصّص للمشرفين العامّين والمشرفين: البريد وكلمة السرّ اللذان سلّمهما الفريق.",
+        "member": "حساب عضو؟",
+        "memberLink": "تسجيل الدخول على الموقع",
+        "email": "البريد الإلكتروني",
+        "emailPlaceholder": "prenom@equipe.tn",
+        "password": "كلمة السرّ",
+        "caps": "مفتاح الحروف الكبيرة مفعّل",
+        "checking": "جارٍ التحقّق…",
+        "locked": "أعد المحاولة بعد {time}",
+        "submit": "فتح لوحة التحكّم",
+        "recorded": "كل تسجيل دخول يُسجَّل في السجلّ.",
+        "code": {
+          "eyebrow": "الخطوة الثانية",
+          "title": "الرمز الذي وصلك بالبريد",
+          "text": "كلمة السرّ صحيحة. أُرسل للتوّ رمز من 6 أرقام إلى {sentTo}.",
+          "label": "الرمز الذي وصلك بالبريد",
+          "checking": "جارٍ التحقّق…",
+          "expires": "الرمز صالح لمدة {time}.",
+          "expired": "انتهت صلاحية الرمز: عد إلى كلمة السرّ.",
+          "attemptsLeft": "{n, plural, =1 {بقيت محاولة واحدة.} other {بقيت # محاولات.}}",
+          "back": "العودة إلى كلمة السرّ"
+        },
+        "errors": {
+          "invalid_credentials": "البريد أو كلمة السرّ غير صحيحة. حساب العضو يسجّل دخوله على الموقع، لا هنا.",
+          "rate_limited": "محاولات كثيرة. أعد المحاولة بعد بضع دقائق.",
+          "account_inactive": "هذا الحساب موقوف: اطلب من مشرف عام.",
+          "staff_token_invalid": "انتهت صلاحية الرمز أو كثرت المحاولات: أدخل كلمة السرّ من جديد.",
+          "code_invalid": "رمز غير صحيح.",
+          "network_error": "تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+          "service_unavailable": "الخدمات تنطلق. أعد المحاولة بعد ثوانٍ.",
+          "internal_error": "حدث خلل من جهتنا. أعد المحاولة.",
+          "invalid_input": "معلومات مرفوضة: تحقّق منها وأعد المحاولة.",
+          "unknown": "حدث خطأ. أعد المحاولة."
+        }
+      },
+      "access": {
+        "title": "وصولي",
+        "job": "حسابك في الفريق: رمز البريد وكلمة السرّ. كل تغيير يُسجَّل في السجلّ.",
+        "eyebrow": "حساب الفريق",
+        "loadFailed": "تعذّر قراءة وصولك.",
+        "retry": "إعادة المحاولة",
+        "identity": {
+          "k": "الهوية",
+          "email": "البريد الإلكتروني",
+          "nickname": "الاسم المستعار",
+          "password": "كلمة السرّ",
+          "passwordChanged": "غُيّرت {when}",
+          "passwordNever": "لم تُغيَّر قطّ"
+        },
+        "prompt": {
+          "title": "أول تسجيل دخول: أمّن وصولك",
+          "text": "فعّل رمز البريد. ليس مفروضًا، لكنه مستحسن لحساب يتّخذ القرارات.",
+          "cta": "التفعيل الآن"
+        },
+        "code": {
+          "title": "رمز البريد",
+          "on": "مفعّل",
+          "off": "معطّل",
+          "onText": "عند كل تسجيل دخول يُرسَل رمز من 6 أرقام إلى بريدك إضافة إلى كلمة السرّ.",
+          "onSince": "مفعّل {when}.",
+          "offText": "كلمة السرّ وحدها تفتح لوحة التحكّم. مع الرمز، يطلب كل تسجيل دخول أيضًا رمزًا من 6 أرقام يُرسَل إلى بريدك.",
+          "turnOn": "تفعيل",
+          "turnOff": "تعطيل",
+          "sending": "جارٍ إرسال الرمز…",
+          "sentTo": "أُرسل الرمز إلى {sentTo}",
+          "label": "الرمز الذي وصلك بالبريد",
+          "checking": "جارٍ التحقّق…",
+          "expires": "الرمز صالح لمدة {time}.",
+          "expired": "انتهت صلاحية الرمز: ألغِ وابدأ من جديد.",
+          "attemptsLeft": "{n, plural, =1 {بقيت محاولة واحدة.} other {بقيت # محاولات.}}",
+          "cancel": "إلغاء",
+          "askTitle": "تعطيل رمز البريد",
+          "askText": "أكّد بكلمة السرّ. بدون الرمز، ستفتح كلمة السرّ وحدها لوحة التحكّم.",
+          "passwordLabel": "كلمة السرّ",
+          "confirmOff": "تعطيل الرمز"
+        },
+        "password": {
+          "title": "كلمة السرّ",
+          "current": "كلمة السرّ الحالية",
+          "next": "كلمة السرّ الجديدة",
+          "confirm": "تأكيد كلمة السرّ الجديدة",
+          "rules": "8 أحرف على الأقل",
+          "submit": "تغيير كلمة السرّ",
+          "done": "غُيّرت كلمة السرّ.",
+          "others": "ستُغلَق جلساتك الأخرى.",
+          "mismatch": {
+            "short": "8 أحرف على الأقل.",
+            "same": "كلمة السرّ الجديدة هي نفسها الحالية.",
+            "different": "كلمتا السرّ غير متطابقتين."
+          }
+        },
+        "errors": {
+          "code_invalid": "رمز غير صحيح.",
+          "otp_invalid": "رمز غير صحيح.",
+          "otp_locked": "محاولات كثيرة: اطلب رمزًا جديدًا.",
+          "staff_token_invalid": "انتهت صلاحية الرمز: ابدأ من جديد.",
+          "wrong_password": "ليست كلمة السرّ الصحيحة.",
+          "invalid_credentials": "ليست كلمة السرّ الصحيحة.",
+          "rate_limited": "طلبات كثيرة. أعد المحاولة بعد بضع دقائق.",
+          "password_too_short": "كلمة السرّ قصيرة جدًا.",
+          "password_too_long": "كلمة السرّ طويلة جدًا (128 حرفًا على الأكثر).",
+          "password_too_common": "كلمة السرّ شائعة جدًا: اختر غيرها.",
+          "password_contains_personal": "كلمة السرّ تحتوي اسمك المستعار أو بريدك.",
+          "weak_password": "كلمة السرّ ضعيفة: 8 أحرف على الأقل، امزج الحروف والأرقام.",
+          "invalid_input": "معلومات مرفوضة: تحقّق منها وأعد المحاولة.",
+          "network_error": "تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+          "service_unavailable": "الخدمات تنطلق. أعد المحاولة بعد ثوانٍ.",
+          "internal_error": "حدث خلل من جهتنا. أعد المحاولة.",
+          "unknown": "حدث خطأ. أعد المحاولة."
+        }
+      }
+    }
+  },
+  "en": {
+    "staffConsole": {
+      "tag": "Console",
+      "loading": "Opening the console…",
+      "strip": {
+        "home": "Console home",
+        "site": "Open the public site",
+        "theme": "Switch light / dark mode"
+      },
+      "health": {
+        "unknown": "Services: checking…",
+        "ok": "Services online",
+        "worker": "Background jobs silent",
+        "degraded": "Services degraded",
+        "down": "API unreachable",
+        "open": "See the system health"
+      },
+      "rank": {
+        "admin": "Administrator",
+        "moderator": "Moderator"
+      },
+      "plate": {
+        "aria": "My access: {name}, {rank}",
+        "code": "E-mail code",
+        "codeOn": "on",
+        "codeOff": "off",
+        "secure": "Secure"
+      },
+      "nav": {
+        "groups": {
+          "decide": "Decide",
+          "members": "Members",
+          "commerce": "Commerce",
+          "admin": "Administration"
+        }
+      },
+      "recorded": {
+        "line": "Every action is written to the audit log.",
+        "open": "Open the audit log"
+      },
+      "account": {
+        "menu": "Access menu",
+        "button": "Access of {name}",
+        "access": "My access",
+        "signOut": "Sign out"
+      },
+      "denied": {
+        "title": "No access to the console",
+        "text": "This console is for administrators and moderators only. Your account is a member account: all its pages stay on the site.",
+        "home": "Go to the home page",
+        "signOut": "Sign out"
+      },
+      "secure": {
+        "title": "Secure your access",
+        "first": "First sign-in: turn on the e-mail code. At every sign-in, a 6-digit code will be sent to your address on top of the password.",
+        "text": "The e-mail code is off on your account. Turn it on: at every sign-in, a 6-digit code will be sent to your address on top of the password.",
+        "cta": "Turn on the e-mail code",
+        "note": "Never forced: your choice."
+      },
+      "staffBar": {
+        "back": "Back to the console",
+        "viewing": "Public page opened as {rank}"
+      },
+      "fields": {
+        "show": "Show the password",
+        "hide": "Hide the password"
+      },
+      "signin": {
+        "home": "TrustLinkTN — home",
+        "theme": "Switch light / dark mode",
+        "eyebrow": "Staff access",
+        "title": "Enter the console.",
+        "text": "Administrators and moderators only: the e-mail and password given by the team.",
+        "member": "A member account?",
+        "memberLink": "Sign in on the site",
+        "email": "E-mail",
+        "emailPlaceholder": "firstname@team.tn",
+        "password": "Password",
+        "caps": "Caps Lock is on",
+        "checking": "Checking…",
+        "locked": "Try again in {time}",
+        "submit": "Open the console",
+        "recorded": "Every sign-in is written to the audit log.",
+        "code": {
+          "eyebrow": "Second step",
+          "title": "The code received by e-mail",
+          "text": "Password correct. A 6-digit code was just sent to {sentTo}.",
+          "label": "Code received by e-mail",
+          "checking": "Checking…",
+          "expires": "The code stays valid for {time}.",
+          "expired": "The code expired: go back to the password.",
+          "attemptsLeft": "{n, plural, =1 {1 try left.} other {# tries left.}}",
+          "back": "Back to the password"
+        },
+        "errors": {
+          "invalid_credentials": "Wrong e-mail or password. A member account signs in on the site, not here.",
+          "rate_limited": "Too many attempts. Try again in a few minutes.",
+          "account_inactive": "This account is suspended: ask an administrator.",
+          "staff_token_invalid": "The code expired or too many tries: enter the password again.",
+          "code_invalid": "Wrong code.",
+          "network_error": "Cannot connect. Check your network and try again.",
+          "service_unavailable": "The services are starting. Try again in a few seconds.",
+          "internal_error": "Something went wrong on our side. Try again.",
+          "invalid_input": "Information refused: check it and try again.",
+          "unknown": "An error occurred. Try again."
+        }
+      },
+      "access": {
+        "title": "My access",
+        "job": "Your team account: the e-mail code, the password. Every change is written to the audit log.",
+        "eyebrow": "Staff account",
+        "loadFailed": "Your access could not be read.",
+        "retry": "Try again",
+        "identity": {
+          "k": "Identity",
+          "email": "E-mail",
+          "nickname": "Nickname",
+          "password": "Password",
+          "passwordChanged": "changed {when}",
+          "passwordNever": "never changed"
+        },
+        "prompt": {
+          "title": "First sign-in: secure your access",
+          "text": "Turn on the e-mail code. It is never forced, but advised for an account that decides.",
+          "cta": "Turn it on now"
+        },
+        "code": {
+          "title": "E-mail code",
+          "on": "on",
+          "off": "off",
+          "onText": "At every sign-in, a 6-digit code is sent to your e-mail on top of the password.",
+          "onSince": "On {when}.",
+          "offText": "The password alone opens the console. With the code, every sign-in also asks for a 6-digit code sent to your e-mail.",
+          "turnOn": "Turn on",
+          "turnOff": "Turn off",
+          "sending": "Sending the code…",
+          "sentTo": "Code sent to {sentTo}",
+          "label": "Code received by e-mail",
+          "checking": "Checking…",
+          "expires": "The code stays valid for {time}.",
+          "expired": "The code expired: cancel and start again.",
+          "attemptsLeft": "{n, plural, =1 {1 try left.} other {# tries left.}}",
+          "cancel": "Cancel",
+          "askTitle": "Turn off the e-mail code",
+          "askText": "Confirm with your password. Without the code, the password alone will open the console.",
+          "passwordLabel": "Password",
+          "confirmOff": "Turn off the code"
+        },
+        "password": {
+          "title": "Password",
+          "current": "Current password",
+          "next": "New password",
+          "confirm": "Confirm the new password",
+          "rules": "At least 8 characters",
+          "submit": "Change the password",
+          "done": "Password changed.",
+          "others": "Your other sessions will be signed out.",
+          "mismatch": {
+            "short": "At least 8 characters.",
+            "same": "The new password is the same as the current one.",
+            "different": "The two passwords do not match."
+          }
+        },
+        "errors": {
+          "code_invalid": "Wrong code.",
+          "otp_invalid": "Wrong code.",
+          "otp_locked": "Too many tries: ask for a new code.",
+          "staff_token_invalid": "The code expired: start again.",
+          "wrong_password": "That is not the right password.",
+          "invalid_credentials": "That is not the right password.",
+          "rate_limited": "Too many requests. Try again in a few minutes.",
+          "password_too_short": "Password too short.",
+          "password_too_long": "Password too long (128 characters at most).",
+          "password_too_common": "Password too common: choose another one.",
+          "password_contains_personal": "The password contains your nickname or your e-mail.",
+          "weak_password": "Password too weak: at least 8 characters, mix letters and digits.",
+          "invalid_input": "Information refused: check it and try again.",
+          "network_error": "Cannot connect. Check your network and try again.",
+          "service_unavailable": "The services are starting. Try again in a few seconds.",
+          "internal_error": "Something went wrong on our side. Try again.",
+          "unknown": "An error occurred. Try again."
+        }
+      }
+    }
+  }
+}

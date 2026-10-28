@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 
 import { Button, EmptyState, Icon, Kbd, Mono, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { useReference } from "@/lib/api";
 import { wordIn, type Words } from "@/lib/lookups";
 

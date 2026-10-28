@@ -80,6 +80,12 @@ export function pagesFor(visitor: Visitor, id: CrawlIds): string[] {
     ...(id.post ? [`/posts/${id.post}`] : []),
   ];
   if (visitor === "guest") return [...open, "/sign-in", "/sign-up"];
+  if (visitor === "moderator")
+    return [
+      ...open.filter((p) => p !== "/" && p !== "/home" && p !== "/check" && p !== "/market"),
+      "/moderation",
+      ...MOD.map((s) => `/moderation/${s}`),
+    ];
   const member = [
     ...open,
     "/disputes",
@@ -91,7 +97,5 @@ export function pagesFor(visitor: Visitor, id: CrawlIds): string[] {
     ...SETTINGS.map((s) => `/settings/${s}`),
   ];
   if (visitor === "buyer") return [...member, "/checkout"];
-  if (visitor === "store")
-    return [...member, "/setup", "/dashboard", ...DASH_TABS.map((t) => `/dashboard/${t}`)];
-  return [...member, "/moderation", ...MOD.map((s) => `/moderation/${s}`)];
+  return [...member, "/setup", "/dashboard", ...DASH_TABS.map((t) => `/dashboard/${t}`)];
 }

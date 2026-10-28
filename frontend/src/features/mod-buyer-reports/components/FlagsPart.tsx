@@ -28,7 +28,7 @@ import {
   useUrlParams,
   type Loaded,
 } from "@/features/mod-stores";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 
 import {
   clearFlag,

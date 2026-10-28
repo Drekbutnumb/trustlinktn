@@ -1,0 +1,281 @@
+{
+  "fr": {
+    "modStaff": {
+      "title": "Comptes staff",
+      "new": "Nouveau compte",
+      "you": "vous",
+      "never": "jamais",
+      "cancel": "Annuler",
+      "empty": "Aucun compte ne correspond.",
+      "loadFailed": "Impossible de lire les comptes.",
+      "retry": "Réessayer",
+      "count": "{n, plural, =0 {Aucun compte} =1 {1 compte} other {# comptes}}",
+      "filters": {
+        "search": "Chercher un nom, un pseudo, un e-mail",
+        "roleAria": "Filtrer par rôle",
+        "statusAria": "Filtrer par état",
+        "role": { "all": "Tous", "admin": "Administrateurs", "moderator": "Modérateurs" },
+        "status": { "all": "Tous états", "active": "Actifs", "suspended": "Suspendus" }
+      },
+      "columns": { "created": "Créé le", "lastActive": "Actif" },
+      "role": { "admin": "Administrateur", "moderator": "Modérateur" },
+      "status": { "active": "Actif", "suspended": "Suspendu" },
+      "code": { "on": "Code e-mail activé", "off": "Code e-mail désactivé" },
+      "actions": {
+        "toAdmin": "Passer administrateur",
+        "toModerator": "Passer modérateur",
+        "suspend": "Suspendre",
+        "reactivate": "Réactiver",
+        "codeOff": "Désactiver le code",
+        "password": "Nouveau mot de passe"
+      },
+      "guards": {
+        "notYourself": "Pas sur votre propre compte : un autre administrateur le fera.",
+        "lastAdmin": "Au moins un administrateur actif doit rester.",
+        "codeAlreadyOff": "Le code e-mail est déjà désactivé."
+      },
+      "confirm": {
+        "suspend": "Suspendre {name} ? Ses sessions seront fermées, la console lui sera refusée.",
+        "codeOff": "Désactiver le code e-mail de {name} ? Son mot de passe seul ouvrira la console.",
+        "toModerator": "Passer {name} modérateur ? Les parties Administration lui seront fermées."
+      },
+      "create": {
+        "title": "Nouveau compte staff",
+        "text": "Le compte n'a pas de téléphone : e-mail et mot de passe sont son accès. Remettez-les à la personne, elle changera le mot de passe à sa première connexion.",
+        "email": "E-mail",
+        "nickname": "Pseudo",
+        "nicknameHint": "3 à 20 : lettres minuscules, chiffres, point, tiret bas",
+        "displayName": "Nom affiché",
+        "role": "Rôle",
+        "password": "Mot de passe de départ",
+        "passwordHint": "8 caractères au moins",
+        "submit": "Créer le compte",
+        "cancel": "Annuler",
+        "done": {
+          "title": "Compte créé pour {name}",
+          "text": "Remettez ces accès à la personne. Le mot de passe ne sera plus affiché.",
+          "email": "E-mail",
+          "password": "Mot de passe",
+          "copy": "Copier les accès",
+          "copied": "Copiés",
+          "close": "Fermer"
+        }
+      },
+      "field": {
+        "generate": "Générer",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe",
+        "copy": "Copier le mot de passe",
+        "copied": "Copié"
+      },
+      "strength": { "weak": "Trop faible", "ok": "Correct", "strong": "Solide" },
+      "passwordDialog": {
+        "title": "Nouveau mot de passe",
+        "text": "Ses sessions seront fermées. Remettez-lui le nouveau mot de passe.",
+        "submit": "Enregistrer",
+        "cancel": "Annuler"
+      },
+      "errors": {
+        "email_taken": "Cet e-mail a déjà un compte.",
+        "nickname_taken": "Ce pseudo est déjà pris.",
+        "weak_password": "Mot de passe trop faible : 8 caractères au moins, mélangez lettres et chiffres.",
+        "invalid_input": "Vérifiez les champs indiqués.",
+        "rate_limited": "Trop de demandes. Réessayez plus tard.",
+        "internal_error": "Erreur interne. Réessayez.",
+        "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+        "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+        "last_admin": "Refusé : il resterait moins d'un administrateur actif.",
+        "not_yourself": "Refusé : pas sur votre propre compte.",
+        "not_found": "Compte introuvable : rechargez la liste.",
+        "conflict": "Modifié entre-temps. Rechargez et réessayez.",
+        "unknown": "Une erreur est survenue. Réessayez."
+      }
+    }
+  },
+  "ar": {
+    "modStaff": {
+      "title": "حسابات الفريق",
+      "new": "حساب جديد",
+      "you": "أنت",
+      "never": "أبدًا",
+      "cancel": "إلغاء",
+      "empty": "لا حساب يطابق.",
+      "loadFailed": "تعذّرت قراءة الحسابات.",
+      "retry": "إعادة المحاولة",
+      "count": "{n, plural, =0 {لا حسابات} =1 {حساب واحد} other {# حسابات}}",
+      "filters": {
+        "search": "ابحث عن اسم أو اسم مستعار أو بريد",
+        "roleAria": "التصفية حسب الدور",
+        "statusAria": "التصفية حسب الحالة",
+        "role": { "all": "الكلّ", "admin": "المشرفون العامّون", "moderator": "المشرفون" },
+        "status": { "all": "كل الحالات", "active": "نشطون", "suspended": "موقوفون" }
+      },
+      "columns": { "created": "أُنشئ في", "lastActive": "نشط" },
+      "role": { "admin": "مشرف عام", "moderator": "مشرف" },
+      "status": { "active": "نشط", "suspended": "موقوف" },
+      "code": { "on": "رمز البريد مفعّل", "off": "رمز البريد معطّل" },
+      "actions": {
+        "toAdmin": "ترقية إلى مشرف عام",
+        "toModerator": "تحويل إلى مشرف",
+        "suspend": "إيقاف",
+        "reactivate": "إعادة التفعيل",
+        "codeOff": "تعطيل الرمز",
+        "password": "كلمة سرّ جديدة"
+      },
+      "guards": {
+        "notYourself": "ليس على حسابك أنت: مشرف عام آخر يقوم بذلك.",
+        "lastAdmin": "يجب أن يبقى مشرف عام نشط واحد على الأقل.",
+        "codeAlreadyOff": "رمز البريد معطّل أصلًا."
+      },
+      "confirm": {
+        "suspend": "إيقاف {name}؟ ستُغلَق جلساته وتُرفَض له لوحة التحكّم.",
+        "codeOff": "تعطيل رمز البريد لـ {name}؟ ستفتح كلمة سرّه وحدها لوحة التحكّم.",
+        "toModerator": "تحويل {name} إلى مشرف؟ ستُغلَق له أقسام الإدارة."
+      },
+      "create": {
+        "title": "حساب فريق جديد",
+        "text": "لا هاتف للحساب: البريد وكلمة السرّ هما وصوله. سلّمهما للشخص، وسيغيّر كلمة السرّ عند أول تسجيل دخول.",
+        "email": "البريد الإلكتروني",
+        "nickname": "الاسم المستعار",
+        "nicknameHint": "3 إلى 20: حروف صغيرة، أرقام، نقطة، شرطة سفلية",
+        "displayName": "الاسم المعروض",
+        "role": "الدور",
+        "password": "كلمة السرّ الأولى",
+        "passwordHint": "8 أحرف على الأقل",
+        "submit": "إنشاء الحساب",
+        "cancel": "إلغاء",
+        "done": {
+          "title": "أُنشئ حساب {name}",
+          "text": "سلّم هذه البيانات للشخص. لن تُعرَض كلمة السرّ مرة أخرى.",
+          "email": "البريد الإلكتروني",
+          "password": "كلمة السرّ",
+          "copy": "نسخ بيانات الوصول",
+          "copied": "نُسخت",
+          "close": "إغلاق"
+        }
+      },
+      "field": {
+        "generate": "توليد",
+        "show": "إظهار كلمة السرّ",
+        "hide": "إخفاء كلمة السرّ",
+        "copy": "نسخ كلمة السرّ",
+        "copied": "نُسخت"
+      },
+      "strength": { "weak": "ضعيفة جدًا", "ok": "مقبولة", "strong": "قوية" },
+      "passwordDialog": {
+        "title": "كلمة سرّ جديدة",
+        "text": "ستُغلَق جلساته. سلّمه كلمة السرّ الجديدة.",
+        "submit": "حفظ",
+        "cancel": "إلغاء"
+      },
+      "errors": {
+        "email_taken": "لهذا البريد حساب بالفعل.",
+        "nickname_taken": "هذا الاسم المستعار مأخوذ.",
+        "weak_password": "كلمة السرّ ضعيفة: 8 أحرف على الأقل، امزج الحروف والأرقام.",
+        "invalid_input": "تحقّق من الحقول المشار إليها.",
+        "rate_limited": "طلبات كثيرة. أعد المحاولة لاحقًا.",
+        "internal_error": "خلل داخلي. أعد المحاولة.",
+        "network_error": "تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+        "service_unavailable": "الخدمات تنطلق. أعد المحاولة بعد ثوانٍ.",
+        "last_admin": "مرفوض: سيبقى أقلّ من مشرف عام نشط واحد.",
+        "not_yourself": "مرفوض: ليس على حسابك أنت.",
+        "not_found": "الحساب غير موجود: أعد تحميل القائمة.",
+        "conflict": "عُدّل في الأثناء. أعد التحميل وحاول مجددًا.",
+        "unknown": "حدث خطأ. أعد المحاولة."
+      }
+    }
+  },
+  "en": {
+    "modStaff": {
+      "title": "Staff accounts",
+      "new": "New account",
+      "you": "you",
+      "never": "never",
+      "cancel": "Cancel",
+      "empty": "No account matches.",
+      "loadFailed": "The accounts could not be read.",
+      "retry": "Try again",
+      "count": "{n, plural, =0 {No account} =1 {1 account} other {# accounts}}",
+      "filters": {
+        "search": "Search a name, a nickname, an e-mail",
+        "roleAria": "Filter by role",
+        "statusAria": "Filter by state",
+        "role": { "all": "All", "admin": "Administrators", "moderator": "Moderators" },
+        "status": { "all": "All states", "active": "Active", "suspended": "Suspended" }
+      },
+      "columns": { "created": "Created", "lastActive": "Active" },
+      "role": { "admin": "Administrator", "moderator": "Moderator" },
+      "status": { "active": "Active", "suspended": "Suspended" },
+      "code": { "on": "E-mail code on", "off": "E-mail code off" },
+      "actions": {
+        "toAdmin": "Make administrator",
+        "toModerator": "Make moderator",
+        "suspend": "Suspend",
+        "reactivate": "Reactivate",
+        "codeOff": "Turn off the code",
+        "password": "New password"
+      },
+      "guards": {
+        "notYourself": "Not on your own account: another administrator does it.",
+        "lastAdmin": "At least one active administrator must remain.",
+        "codeAlreadyOff": "The e-mail code is already off."
+      },
+      "confirm": {
+        "suspend": "Suspend {name}? Their sessions will be closed, the console refused.",
+        "codeOff": "Turn off the e-mail code of {name}? Their password alone will open the console.",
+        "toModerator": "Make {name} a moderator? The Administration parts will be closed to them."
+      },
+      "create": {
+        "title": "New staff account",
+        "text": "The account has no phone: e-mail and password are its access. Hand them to the person; they will change the password at their first sign-in.",
+        "email": "E-mail",
+        "nickname": "Nickname",
+        "nicknameHint": "3 to 20: lower-case letters, digits, dot, underscore",
+        "displayName": "Display name",
+        "role": "Role",
+        "password": "Starting password",
+        "passwordHint": "At least 8 characters",
+        "submit": "Create the account",
+        "cancel": "Cancel",
+        "done": {
+          "title": "Account created for {name}",
+          "text": "Hand these to the person. The password will not be shown again.",
+          "email": "E-mail",
+          "password": "Password",
+          "copy": "Copy the access",
+          "copied": "Copied",
+          "close": "Close"
+        }
+      },
+      "field": {
+        "generate": "Generate",
+        "show": "Show the password",
+        "hide": "Hide the password",
+        "copy": "Copy the password",
+        "copied": "Copied"
+      },
+      "strength": { "weak": "Too weak", "ok": "Fine", "strong": "Strong" },
+      "passwordDialog": {
+        "title": "New password",
+        "text": "Their sessions will be closed. Hand them the new password.",
+        "submit": "Save",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "email_taken": "This e-mail already has an account.",
+        "nickname_taken": "This nickname is taken.",
+        "weak_password": "Password too weak: at least 8 characters, mix letters and digits.",
+        "invalid_input": "Check the fields shown.",
+        "rate_limited": "Too many requests. Try again later.",
+        "internal_error": "Internal error. Try again.",
+        "network_error": "Cannot connect. Check your network and try again.",
+        "service_unavailable": "The services are starting. Try again in a few seconds.",
+        "last_admin": "Refused: fewer than one active administrator would remain.",
+        "not_yourself": "Refused: not on your own account.",
+        "not_found": "Account not found: reload the list.",
+        "conflict": "Changed in the meantime. Reload and try again.",
+        "unknown": "An error occurred. Try again."
+      }
+    }
+  }
+}

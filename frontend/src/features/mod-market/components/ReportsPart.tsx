@@ -11,7 +11,7 @@ import {
   toast,
   useCursorPagination,
 } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { cn } from "@/lib/utils";
 
 import { decideReport, getReportCase, listReports, removeProduct, type MarketReport } from "../api";

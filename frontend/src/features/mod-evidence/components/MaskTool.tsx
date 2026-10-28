@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Kbd, Mono, SegmentedSwitch, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { cn } from "@/lib/utils";
 
 import {

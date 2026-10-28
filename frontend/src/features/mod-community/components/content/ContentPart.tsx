@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { LoadMore, Skeleton, useCursorPagination } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { cn } from "@/lib/utils";
 
 import { listContent } from "../../api";

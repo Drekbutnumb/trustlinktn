@@ -2,11 +2,11 @@
   "fr": {
     "shell": {
       "moderation": {
-        "tabs": { "identity": "Identités" },
-        "sections": { "identity": "Identités" },
+        "sections": {
+          "identity": "Identités"
+        },
         "jobs": {
           "identity": {
-            "title": "Identités.",
             "text": "Les liens proposés entre numéros, pages et boutiques : confirmer ou refuser, lire un groupe, lier ou délier, toujours avec une raison écrite."
           }
         }
@@ -45,8 +45,14 @@
       "copyId": "Copier l'identifiant",
       "copied": "Identifiant copié",
       "system": "le système",
-      "parts": { "suggestions": "Suggestions", "groups": "Groupes" },
-      "filters": { "all": "Toutes", "aria": "Filtrer par raison" },
+      "parts": {
+        "suggestions": "Suggestions",
+        "groups": "Groupes"
+      },
+      "filters": {
+        "all": "Toutes",
+        "aria": "Filtrer par raison"
+      },
       "suggestions": {
         "search": "Chercher un nom, une page, un numéro masqué",
         "searchAria": "Chercher dans les suggestions",
@@ -59,7 +65,10 @@
           "text": "Les photos partagées et les numéros ou liens lus dans les preuves des plaignants arrivent ici. Aucun ne fusionne sans vous."
         }
       },
-      "row": { "fromClaim": "lu dans une preuve", "sameGroup": "déjà dans le même groupe" },
+      "row": {
+        "fromClaim": "lu dans une preuve",
+        "sameGroup": "déjà dans le même groupe"
+      },
       "done": {
         "confirm": "Lien confirmé : {a} et {b}",
         "reject": "Suggestion refusée : {a} et {b}",
@@ -140,7 +149,11 @@
         "openFile": "Ouvrir la preuve",
         "never": "Une suggestion ne fusionne rien et ne change aucun niveau tant qu'un modérateur ne l'a pas confirmée."
       },
-      "statuses": { "active": "Lien", "suggested": "En attente", "removed": "Retiré" },
+      "statuses": {
+        "active": "Lien",
+        "suggested": "En attente",
+        "removed": "Retiré"
+      },
       "member": {
         "value": "Valeur",
         "page": "Page",
@@ -229,8 +242,14 @@
         "text": "Un numéro ou un lien de boutique que vous savez appartenir au même propriétaire.",
         "from": "Depuis",
         "to": "Vers",
-        "types": { "phone": "Un numéro", "profile": "Un lien de boutique" },
-        "placeholders": { "phone": "+216 20 123 456", "profile": "instagram.com/nom.de.la.page" },
+        "types": {
+          "phone": "Un numéro",
+          "profile": "Un lien de boutique"
+        },
+        "placeholders": {
+          "phone": "+216 20 123 456",
+          "profile": "instagram.com/nom.de.la.page"
+        },
         "added": "Ajouté au registre s'il n'y est pas encore."
       },
       "groups": {
@@ -255,11 +274,11 @@
   "ar": {
     "shell": {
       "moderation": {
-        "tabs": { "identity": "الهويّات" },
-        "sections": { "identity": "الهويّات" },
+        "sections": {
+          "identity": "الهويّات"
+        },
         "jobs": {
           "identity": {
-            "title": "الهويّات.",
             "text": "الروابط المقترحة بين الأرقام والصفحات والمتاجر: التأكيد أو الرفض، قراءة مجموعة، الربط أو فكّ الربط، دائمًا مع سبب مكتوب."
           }
         }
@@ -298,8 +317,14 @@
       "copyId": "نسخ المعرّف",
       "copied": "تمّ نسخ المعرّف",
       "system": "النظام",
-      "parts": { "suggestions": "الاقتراحات", "groups": "المجموعات" },
-      "filters": { "all": "الكلّ", "aria": "تصفية حسب السبب" },
+      "parts": {
+        "suggestions": "الاقتراحات",
+        "groups": "المجموعات"
+      },
+      "filters": {
+        "all": "الكلّ",
+        "aria": "تصفية حسب السبب"
+      },
       "suggestions": {
         "search": "ابحث عن اسم أو صفحة أو رقم مخفي",
         "searchAria": "البحث في الاقتراحات",
@@ -312,7 +337,10 @@
           "text": "تصل إلى هنا الصور المشتركة والأرقام أو الروابط المقروءة في أدلّة أصحاب الشكاوى. لا يُدمج أيّ منها دونك."
         }
       },
-      "row": { "fromClaim": "مقروء في دليل", "sameGroup": "في المجموعة نفسها مسبقًا" },
+      "row": {
+        "fromClaim": "مقروء في دليل",
+        "sameGroup": "في المجموعة نفسها مسبقًا"
+      },
       "done": {
         "confirm": "تمّ تأكيد الرابط: {a} و{b}",
         "reject": "تمّ رفض الاقتراح: {a} و{b}",
@@ -393,7 +421,11 @@
         "openFile": "فتح الدليل",
         "never": "الاقتراح لا يدمج شيئًا ولا يغيّر أيّ مستوى ما لم يؤكّده مشرف."
       },
-      "statuses": { "active": "رابط", "suggested": "في الانتظار", "removed": "مسحوب" },
+      "statuses": {
+        "active": "رابط",
+        "suggested": "في الانتظار",
+        "removed": "مسحوب"
+      },
       "member": {
         "value": "القيمة",
         "page": "الصفحة",
@@ -482,8 +514,14 @@
         "text": "رقم أو رابط متجر تعرف أنّه للمالك نفسه.",
         "from": "من",
         "to": "إلى",
-        "types": { "phone": "رقم", "profile": "رابط متجر" },
-        "placeholders": { "phone": "+216 20 123 456", "profile": "instagram.com/page.name" },
+        "types": {
+          "phone": "رقم",
+          "profile": "رابط متجر"
+        },
+        "placeholders": {
+          "phone": "+216 20 123 456",
+          "profile": "instagram.com/page.name"
+        },
         "added": "يُضاف إلى السجلّ إن لم يكن موجودًا."
       },
       "groups": {
@@ -508,11 +546,11 @@
   "en": {
     "shell": {
       "moderation": {
-        "tabs": { "identity": "Identities" },
-        "sections": { "identity": "Identities" },
+        "sections": {
+          "identity": "Identities"
+        },
         "jobs": {
           "identity": {
-            "title": "Identities.",
             "text": "Suggested links between numbers, pages and stores: confirm or refuse, read a group, link or unlink, always with a written reason."
           }
         }
@@ -551,8 +589,14 @@
       "copyId": "Copy the id",
       "copied": "Id copied",
       "system": "the system",
-      "parts": { "suggestions": "Suggestions", "groups": "Groups" },
-      "filters": { "all": "All", "aria": "Filter by reason" },
+      "parts": {
+        "suggestions": "Suggestions",
+        "groups": "Groups"
+      },
+      "filters": {
+        "all": "All",
+        "aria": "Filter by reason"
+      },
       "suggestions": {
         "search": "Search a name, a page, a masked number",
         "searchAria": "Search the suggestions",
@@ -565,7 +609,10 @@
           "text": "Shared photos and the numbers or links read in claimants' evidence arrive here. None merges without you."
         }
       },
-      "row": { "fromClaim": "read in evidence", "sameGroup": "already in the same group" },
+      "row": {
+        "fromClaim": "read in evidence",
+        "sameGroup": "already in the same group"
+      },
       "done": {
         "confirm": "Link confirmed: {a} and {b}",
         "reject": "Suggestion refused: {a} and {b}",
@@ -646,7 +693,11 @@
         "openFile": "Open the evidence",
         "never": "A suggestion merges nothing and changes no level until a moderator confirms it."
       },
-      "statuses": { "active": "Link", "suggested": "Waiting", "removed": "Removed" },
+      "statuses": {
+        "active": "Link",
+        "suggested": "Waiting",
+        "removed": "Removed"
+      },
       "member": {
         "value": "Value",
         "page": "Page",
@@ -735,8 +786,14 @@
         "text": "A number or a store link you know belongs to the same owner.",
         "from": "From",
         "to": "To",
-        "types": { "phone": "A number", "profile": "A store link" },
-        "placeholders": { "phone": "+216 20 123 456", "profile": "instagram.com/page.name" },
+        "types": {
+          "phone": "A number",
+          "profile": "A store link"
+        },
+        "placeholders": {
+          "phone": "+216 20 123 456",
+          "profile": "instagram.com/page.name"
+        },
         "added": "Added to the registry if it is not there yet."
       },
       "groups": {

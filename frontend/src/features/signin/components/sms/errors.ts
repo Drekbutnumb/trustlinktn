@@ -15,9 +15,8 @@ export const SIGNIN_ERROR_CODES = [
   "service_unavailable",
   "internal_error",
   "invalid_input",
-  "staff_password_required",
   "staff_reset_blocked",
-  "staff_token_invalid",
+  "staff_use_console",
 ] as const;
 
 export type SigninErrorKey = (typeof SIGNIN_ERROR_CODES)[number] | "unknown";

@@ -22,6 +22,11 @@ import {
 import { type QueueSlots, readySummaries, type Slot, useResource } from "../hooks";
 import { RedPill, useItemTitle } from "./parts";
 
+export interface HeroWho {
+  name: string;
+  rank: "admin" | "moderator";
+}
+
 export function Hero({
   slots,
   mine,
@@ -29,6 +34,7 @@ export function Hero({
   now,
   round,
   admin,
+  who,
 }: {
   slots: QueueSlots;
   mine: Slot<MyWork>;
@@ -36,8 +42,10 @@ export function Hero({
   now: number;
   round: number;
   admin: boolean;
+  who?: HeroWho;
 }) {
   const t = useTranslations("modOverview");
+  const tr = useTranslations("staffConsole.rank");
   const queueT = useTranslations("modOverview.queues");
   const titleOf = useItemTitle();
   const ready = readySummaries(slots);
@@ -89,6 +97,23 @@ export function Hero({
     <div className="flex flex-col gap-4" data-testid="overview-hero">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="min-w-0 flex-1 basis-[420px]">
+          {who ? (
+            <p
+              className={
+                "m-0 mb-1.5 flex items-center gap-2 font-mono text-[10.5px] font-bold tracking-[0.14em] uppercase rtl:tracking-normal " +
+                (who.rank === "admin" ? "text-red-text" : "text-muted")
+              }
+              data-testid="overview-who"
+              data-rank={who.rank}
+            >
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+              {tr(who.rank)}
+              <span aria-hidden="true" className="text-faint">·</span>
+              <bdi className="font-sans text-[12px] font-bold tracking-normal text-text normal-case">
+                {who.name}
+              </bdi>
+            </p>
+          ) : null}
           {loaded === 0 && pending ? (
             <Skeleton className="h-9 w-80 max-w-full" />
           ) : loaded === 0 ? null : (

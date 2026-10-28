@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, Chip, Icon, Kbd, Mono, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { cn } from "@/lib/utils";
 
 import { resetSetting, setSetting, type Setting } from "../../api";

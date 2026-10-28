@@ -1293,7 +1293,8 @@
       "locked": {
         "title": "Too many attempts for now.",
         "text": "Wait for the countdown to end, or <sms>sign in with an SMS code</sms>."
-      }
+      },
+      "console": "<console>Open the console</console> with the same e-mail and password."
     },
     "done": {
       "title": "Welcome back, <nick>@{nickname}</nick>.",
@@ -1327,9 +1328,8 @@
       "internal_error": "Something went wrong on our side. Try again.",
       "invalid_input": "Information refused: check it and try again.",
       "unknown": "Something went wrong. Try again.",
-      "staff_password_required": "Staff account: sign in with the password, then a code by SMS.",
       "staff_reset_blocked": "A staff account's password is not changed by SMS: change it in Settings, or ask an administrator.",
-      "staff_token_invalid": "The code expired: enter the password again."
+      "staff_use_console": "Team account: it signs in on the staff console at /moderation/sign-in."
     },
     "sms": {
       "label": "Phone number",
@@ -1390,16 +1390,6 @@
         "met": "met",
         "unmet": "not met yet"
       }
-    },
-    "staff": {
-      "eyebrow": "Staff account",
-      "title": "One more code",
-      "text": "Password correct. A 6-digit code was just sent by SMS to this account's number: a staff account signs in with both.",
-      "codeLabel": "Code received by SMS",
-      "expires": "The code stays valid for {time}.",
-      "checking": "Checking…",
-      "back": "Back to the password",
-      "session": "Staff sign-in: 12 h at most, then the password and a code again."
     }
   },
   "shell": {
@@ -1755,8 +1745,6 @@
     "moderation": {
       "title": "Moderation",
       "sectionsAria": "Parts of moderation",
-      "denied": "These pages are for moderators.",
-      "home": "Back home",
       "sections": {
         "overview": "Overview",
         "claims": "Claims",
@@ -1771,64 +1759,54 @@
         "ai": "AI",
         "system": "System",
         "identity": "Identities",
-        "buyerReports": "Buyer reports"
+        "buyerReports": "Buyer reports",
+        "staff": "Staff accounts"
       },
       "jobs": {
         "overview": {
-          "title": "Overview.",
           "text": "What waits for a decision, oldest first."
         },
         "claims": {
-          "title": "Claims.",
           "text": "Read the facts and the evidence, approve, ask for evidence, classify, decide with a written reason."
         },
         "evidence": {
-          "title": "Evidence to mask.",
           "text": "Confirm each proposed zone, draw others, publish the masked copy: the original stays private."
         },
         "tickets": {
-          "title": "Tickets.",
           "text": "Members' messages about the platform and the communities: answer, take, close."
         },
         "market": {
-          "title": "Marché.",
           "text": "Reported products and comments, products of sensitive categories to check."
         },
         "reviews": {
-          "title": "Reviews.",
           "text": "Buyers' photos to show once their masking is checked or to hide with a reason, reported reviews to decide."
         },
         "stores": {
-          "title": "Stores.",
           "text": "Ownership proofs to check: the code on the page, the screenshot."
         },
         "appeals": {
-          "title": "Appeals.",
           "text": "A contested decision: read again, keep or change, with a written reason."
         },
         "users": {
-          "title": "Accounts.",
           "text": "An account by its number: its facts, sanctions, role, sessions."
         },
         "community": {
-          "title": "Communities.",
           "text": "Reported posts and comments, community proposals, animateurs."
         },
         "ai": {
-          "title": "AI.",
           "text": "What the AI proposed and on which evidence, its models, its alerts: it informs, the moderator decides."
         },
         "system": {
-          "title": "System.",
           "text": "Editable settings and lists, carriers, background jobs, the log."
         },
         "identity": {
-          "title": "Identities.",
           "text": "Suggested links between numbers, pages and stores: confirm or refuse, read a group, link or unlink, always with a written reason."
         },
         "buyerReports": {
-          "title": "Buyer reports.",
           "text": "Find who read a report from its code, the accounts that check far more numbers than their orders, revoke or give back the access."
+        },
+        "staff": {
+          "text": "Administrators and moderators: create an access, change a role, suspend, hand a password, turn off an e-mail code."
         }
       },
       "subsAria": "Parts of this section",
@@ -1837,22 +1815,6 @@
         "placeholder": "An account's phone number",
         "open": "Open",
         "none": "No account"
-      },
-      "tabs": {
-        "overview": "Overview",
-        "claims": "Claims",
-        "evidence": "Evidence",
-        "appeals": "Appeals",
-        "tickets": "Tickets",
-        "users": "Accounts",
-        "community": "Communities",
-        "market": "Marché",
-        "reviews": "Reviews",
-        "stores": "Stores",
-        "ai": "AI",
-        "system": "System",
-        "identity": "Identities",
-        "buyerReports": "Buyer reports"
       },
       "toolbar": {
         "aria": "Page tools",
@@ -16312,6 +16274,304 @@
         "passed": "passed",
         "not_passed": "not passed",
         "not_run": "not run"
+      }
+    }
+  },
+  "modStaff": {
+    "title": "Staff accounts",
+    "new": "New account",
+    "you": "you",
+    "never": "never",
+    "cancel": "Cancel",
+    "empty": "No account matches.",
+    "loadFailed": "The accounts could not be read.",
+    "retry": "Try again",
+    "count": "{n, plural, =0 {No account} =1 {1 account} other {# accounts}}",
+    "filters": {
+      "search": "Search a name, a nickname, an e-mail",
+      "roleAria": "Filter by role",
+      "statusAria": "Filter by state",
+      "role": {
+        "all": "All",
+        "admin": "Administrators",
+        "moderator": "Moderators"
+      },
+      "status": {
+        "all": "All states",
+        "active": "Active",
+        "suspended": "Suspended"
+      }
+    },
+    "columns": {
+      "created": "Created",
+      "lastActive": "Active"
+    },
+    "role": {
+      "admin": "Administrator",
+      "moderator": "Moderator"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "code": {
+      "on": "E-mail code on",
+      "off": "E-mail code off"
+    },
+    "actions": {
+      "toAdmin": "Make administrator",
+      "toModerator": "Make moderator",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "codeOff": "Turn off the code",
+      "password": "New password"
+    },
+    "guards": {
+      "notYourself": "Not on your own account: another administrator does it.",
+      "lastAdmin": "At least one active administrator must remain.",
+      "codeAlreadyOff": "The e-mail code is already off."
+    },
+    "confirm": {
+      "suspend": "Suspend {name}? Their sessions will be closed, the console refused.",
+      "codeOff": "Turn off the e-mail code of {name}? Their password alone will open the console.",
+      "toModerator": "Make {name} a moderator? The Administration parts will be closed to them."
+    },
+    "create": {
+      "title": "New staff account",
+      "text": "The account has no phone: e-mail and password are its access. Hand them to the person; they will change the password at their first sign-in.",
+      "email": "E-mail",
+      "nickname": "Nickname",
+      "nicknameHint": "3 to 20: lower-case letters, digits, dot, underscore",
+      "displayName": "Display name",
+      "role": "Role",
+      "password": "Starting password",
+      "passwordHint": "At least 8 characters",
+      "submit": "Create the account",
+      "cancel": "Cancel",
+      "done": {
+        "title": "Account created for {name}",
+        "text": "Hand these to the person. The password will not be shown again.",
+        "email": "E-mail",
+        "password": "Password",
+        "copy": "Copy the access",
+        "copied": "Copied",
+        "close": "Close"
+      }
+    },
+    "field": {
+      "generate": "Generate",
+      "show": "Show the password",
+      "hide": "Hide the password",
+      "copy": "Copy the password",
+      "copied": "Copied"
+    },
+    "strength": {
+      "weak": "Too weak",
+      "ok": "Fine",
+      "strong": "Strong"
+    },
+    "passwordDialog": {
+      "title": "New password",
+      "text": "Their sessions will be closed. Hand them the new password.",
+      "submit": "Save",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "email_taken": "This e-mail already has an account.",
+      "nickname_taken": "This nickname is taken.",
+      "weak_password": "Password too weak: at least 8 characters, mix letters and digits.",
+      "invalid_input": "Check the fields shown.",
+      "rate_limited": "Too many requests. Try again later.",
+      "internal_error": "Internal error. Try again.",
+      "network_error": "Cannot connect. Check your network and try again.",
+      "service_unavailable": "The services are starting. Try again in a few seconds.",
+      "last_admin": "Refused: fewer than one active administrator would remain.",
+      "not_yourself": "Refused: not on your own account.",
+      "not_found": "Account not found: reload the list.",
+      "conflict": "Changed in the meantime. Reload and try again.",
+      "unknown": "An error occurred. Try again."
+    }
+  },
+  "staffConsole": {
+    "tag": "Console",
+    "loading": "Opening the console…",
+    "strip": {
+      "home": "Console home",
+      "site": "Open the public site",
+      "theme": "Switch light / dark mode"
+    },
+    "health": {
+      "unknown": "Services: checking…",
+      "ok": "Services online",
+      "worker": "Background jobs silent",
+      "degraded": "Services degraded",
+      "down": "API unreachable",
+      "open": "See the system health"
+    },
+    "rank": {
+      "admin": "Administrator",
+      "moderator": "Moderator"
+    },
+    "plate": {
+      "aria": "My access: {name}, {rank}",
+      "code": "E-mail code",
+      "codeOn": "on",
+      "codeOff": "off",
+      "secure": "Secure"
+    },
+    "nav": {
+      "groups": {
+        "decide": "Decide",
+        "members": "Members",
+        "commerce": "Commerce",
+        "admin": "Administration"
+      }
+    },
+    "recorded": {
+      "line": "Every action is written to the audit log.",
+      "open": "Open the audit log"
+    },
+    "account": {
+      "menu": "Access menu",
+      "button": "Access of {name}",
+      "access": "My access",
+      "signOut": "Sign out"
+    },
+    "denied": {
+      "title": "No access to the console",
+      "text": "This console is for administrators and moderators only. Your account is a member account: all its pages stay on the site.",
+      "home": "Go to the home page",
+      "signOut": "Sign out"
+    },
+    "secure": {
+      "title": "Secure your access",
+      "first": "First sign-in: turn on the e-mail code. At every sign-in, a 6-digit code will be sent to your address on top of the password.",
+      "text": "The e-mail code is off on your account. Turn it on: at every sign-in, a 6-digit code will be sent to your address on top of the password.",
+      "cta": "Turn on the e-mail code",
+      "note": "Never forced: your choice."
+    },
+    "staffBar": {
+      "back": "Back to the console",
+      "viewing": "Public page opened as {rank}"
+    },
+    "fields": {
+      "show": "Show the password",
+      "hide": "Hide the password"
+    },
+    "signin": {
+      "home": "TrustLinkTN — home",
+      "theme": "Switch light / dark mode",
+      "eyebrow": "Staff access",
+      "title": "Enter the console.",
+      "text": "Administrators and moderators only: the e-mail and password given by the team.",
+      "member": "A member account?",
+      "memberLink": "Sign in on the site",
+      "email": "E-mail",
+      "emailPlaceholder": "firstname@team.tn",
+      "password": "Password",
+      "caps": "Caps Lock is on",
+      "checking": "Checking…",
+      "locked": "Try again in {time}",
+      "submit": "Open the console",
+      "recorded": "Every sign-in is written to the audit log.",
+      "code": {
+        "eyebrow": "Second step",
+        "title": "The code received by e-mail",
+        "text": "Password correct. A 6-digit code was just sent to {sentTo}.",
+        "label": "Code received by e-mail",
+        "checking": "Checking…",
+        "expires": "The code stays valid for {time}.",
+        "expired": "The code expired: go back to the password.",
+        "attemptsLeft": "{n, plural, =1 {1 try left.} other {# tries left.}}",
+        "back": "Back to the password"
+      },
+      "errors": {
+        "invalid_credentials": "Wrong e-mail or password. A member account signs in on the site, not here.",
+        "rate_limited": "Too many attempts. Try again in a few minutes.",
+        "account_inactive": "This account is suspended: ask an administrator.",
+        "staff_token_invalid": "The code expired or too many tries: enter the password again.",
+        "code_invalid": "Wrong code.",
+        "network_error": "Cannot connect. Check your network and try again.",
+        "service_unavailable": "The services are starting. Try again in a few seconds.",
+        "internal_error": "Something went wrong on our side. Try again.",
+        "invalid_input": "Information refused: check it and try again.",
+        "unknown": "An error occurred. Try again."
+      }
+    },
+    "access": {
+      "title": "My access",
+      "job": "Your team account: the e-mail code, the password. Every change is written to the audit log.",
+      "eyebrow": "Staff account",
+      "loadFailed": "Your access could not be read.",
+      "retry": "Try again",
+      "identity": {
+        "k": "Identity",
+        "email": "E-mail",
+        "nickname": "Nickname",
+        "password": "Password",
+        "passwordChanged": "changed {when}",
+        "passwordNever": "never changed"
+      },
+      "prompt": {
+        "title": "First sign-in: secure your access",
+        "text": "Turn on the e-mail code. It is never forced, but advised for an account that decides.",
+        "cta": "Turn it on now"
+      },
+      "code": {
+        "title": "E-mail code",
+        "on": "on",
+        "off": "off",
+        "onText": "At every sign-in, a 6-digit code is sent to your e-mail on top of the password.",
+        "onSince": "On {when}.",
+        "offText": "The password alone opens the console. With the code, every sign-in also asks for a 6-digit code sent to your e-mail.",
+        "turnOn": "Turn on",
+        "turnOff": "Turn off",
+        "sending": "Sending the code…",
+        "sentTo": "Code sent to {sentTo}",
+        "label": "Code received by e-mail",
+        "checking": "Checking…",
+        "expires": "The code stays valid for {time}.",
+        "expired": "The code expired: cancel and start again.",
+        "attemptsLeft": "{n, plural, =1 {1 try left.} other {# tries left.}}",
+        "cancel": "Cancel",
+        "askTitle": "Turn off the e-mail code",
+        "askText": "Confirm with your password. Without the code, the password alone will open the console.",
+        "passwordLabel": "Password",
+        "confirmOff": "Turn off the code"
+      },
+      "password": {
+        "title": "Password",
+        "current": "Current password",
+        "next": "New password",
+        "confirm": "Confirm the new password",
+        "rules": "At least 8 characters",
+        "submit": "Change the password",
+        "done": "Password changed.",
+        "others": "Your other sessions will be signed out.",
+        "mismatch": {
+          "short": "At least 8 characters.",
+          "same": "The new password is the same as the current one.",
+          "different": "The two passwords do not match."
+        }
+      },
+      "errors": {
+        "code_invalid": "Wrong code.",
+        "otp_invalid": "Wrong code.",
+        "otp_locked": "Too many tries: ask for a new code.",
+        "staff_token_invalid": "The code expired: start again.",
+        "wrong_password": "That is not the right password.",
+        "invalid_credentials": "That is not the right password.",
+        "rate_limited": "Too many requests. Try again in a few minutes.",
+        "password_too_short": "Password too short.",
+        "password_too_long": "Password too long (128 characters at most).",
+        "password_too_common": "Password too common: choose another one.",
+        "password_contains_personal": "The password contains your nickname or your e-mail.",
+        "weak_password": "Password too weak: at least 8 characters, mix letters and digits.",
+        "invalid_input": "Information refused: check it and try again.",
+        "network_error": "Cannot connect. Check your network and try again.",
+        "service_unavailable": "The services are starting. Try again in a few seconds.",
+        "internal_error": "Something went wrong on our side. Try again.",
+        "unknown": "An error occurred. Try again."
       }
     }
   }

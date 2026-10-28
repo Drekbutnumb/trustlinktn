@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Chip, EmptyState, Icon, Mono, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { useFormatter } from "@/i18n";
 
 import { decideOwnership, type OwnershipItem } from "../api";

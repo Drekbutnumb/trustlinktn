@@ -26,7 +26,7 @@ import {
   useUrlParams,
   type Loaded,
 } from "@/features/mod-stores";
-import { ModerationFrame, refreshModCounts } from "@/features/shell";
+import { ModerationFrame, refreshModCounts } from "@/features/staff-console";
 
 import { decideAppeal, listAppeals, type Appeal } from "../api";
 import {

@@ -1099,6 +1099,17 @@ pnpm dev                        # http://127.0.0.1:3000
 - A stale `.next/` from an older scaffold can make `pnpm typecheck` complain about files that moved
   (`.next/types/validator.ts`): delete `frontend/.next` and run again.
 
+## Staff console
+
+Moderators and admins do not use the user sign-in (it answers `403 staff_use_console`). They have their own door.
+
+- Route group `src/app/[locale]/(console)/`: the moderation pages and the console sign-in live here, in their own frame (no site header, no member menu).
+- `src/features/staff-console`: the console frame, the sign-in form (e-mail + password, then the e-mail code only if the account turned it on), the access page, the session handling.
+- `src/features/mod-staff`: the staff list and account management, for admins only (a moderator sees no link to it).
+- URLs: `/moderation/sign-in` (the only public console page), `/moderation/access` (the signed-in staff member's own security: password, the optional e-mail code), `/moderation/staff` (admins: create, suspend and reset staff accounts).
+- Test ids: `moderation` (the frame), `mod-tab-<id>` (a tab).
+- Demo staff (password `TrustDemo#2026`, code off): `sana.team@demo.trustlink.test`, `hedi.team@demo.trustlink.test` (moderators), `nour.team@demo.trustlink.test` (admin). The old staff SMS second step is gone. Contract: `docs/contracts/staff-console.md`.
+
 ## 14. Conventions (short list)
 
 - English route names, spelled once in `src/lib/routes.ts`; French default copy (the drawing's copy,

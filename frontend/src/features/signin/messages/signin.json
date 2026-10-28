@@ -43,7 +43,8 @@
         "locked": {
           "title": "Trop d'essais pour le moment.",
           "text": "Attendez la fin du compte à rebours, ou <sms>connectez-vous par code SMS</sms>."
-        }
+        },
+        "console": "<console>Ouvrir la console</console> avec le même e-mail et le même mot de passe."
       },
       "done": {
         "title": "Bon retour, <nick>@{nickname}</nick>.",
@@ -59,17 +60,8 @@
         "restored": "Votre compte est revenu : sa suppression est annulée."
       },
       "errors": {
-        "invalid_credentials": "Identifiant ou mot de passe incorrect."
-      },
-      "staff": {
-        "eyebrow": "Compte de l'équipe",
-        "title": "Un code en plus",
-        "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé par SMS au numéro de ce compte : un compte de l'équipe se connecte avec les deux.",
-        "codeLabel": "Code reçu par SMS",
-        "expires": "Le code reste valable {time}.",
-        "checking": "Vérification…",
-        "back": "Revenir au mot de passe",
-        "session": "Connexion de l'équipe : 12 h au plus, puis mot de passe et code à nouveau."
+        "invalid_credentials": "Identifiant ou mot de passe incorrect.",
+        "staff_use_console": "Compte de l’équipe : il se connecte à la console du personnel, à l’adresse /moderation/sign-in."
       }
     }
   },
@@ -117,7 +109,8 @@
         "locked": {
           "title": "محاولات كثيرة في الوقت الحالي.",
           "text": "انتظر نهاية العدّ التنازلي، أو <sms>سجّل الدخول برمز SMS</sms>."
-        }
+        },
+        "console": "<console>افتح لوحة التحكّم</console> بنفس البريد وكلمة السرّ."
       },
       "done": {
         "title": "مرحبًا بعودتك، <nick>@{nickname}</nick>.",
@@ -133,17 +126,8 @@
         "restored": "عاد حسابك: أُلغي حذفه."
       },
       "errors": {
-        "invalid_credentials": "المعرّف أو كلمة المرور غير صحيحة."
-      },
-      "staff": {
-        "eyebrow": "حساب الفريق",
-        "title": "رمز إضافي",
-        "text": "كلمة المرور صحيحة. أُرسل رمز من 6 أرقام عبر SMS إلى رقم هذا الحساب: حساب الفريق يدخل بالاثنين معًا.",
-        "codeLabel": "الرمز الوارد عبر SMS",
-        "expires": "يبقى الرمز صالحًا {time}.",
-        "checking": "جارٍ التحقق…",
-        "back": "الرجوع إلى كلمة المرور",
-        "session": "دخول الفريق: 12 ساعة على الأكثر، ثم كلمة المرور والرمز من جديد."
+        "invalid_credentials": "المعرّف أو كلمة المرور غير صحيحة.",
+        "staff_use_console": "حساب الفريق: يسجّل دخوله من لوحة تحكّم الفريق على العنوان /moderation/sign-in."
       }
     }
   },
@@ -191,7 +175,8 @@
         "locked": {
           "title": "Too many attempts for now.",
           "text": "Wait for the countdown to end, or <sms>sign in with an SMS code</sms>."
-        }
+        },
+        "console": "<console>Open the console</console> with the same e-mail and password."
       },
       "done": {
         "title": "Welcome back, <nick>@{nickname}</nick>.",
@@ -207,17 +192,8 @@
         "restored": "Your account is back: its deletion is cancelled."
       },
       "errors": {
-        "invalid_credentials": "Wrong identifier or password."
-      },
-      "staff": {
-        "eyebrow": "Staff account",
-        "title": "One more code",
-        "text": "Password correct. A 6-digit code was just sent by SMS to this account's number: a staff account signs in with both.",
-        "codeLabel": "Code received by SMS",
-        "expires": "The code stays valid for {time}.",
-        "checking": "Checking…",
-        "back": "Back to the password",
-        "session": "Staff sign-in: 12 h at most, then the password and a code again."
+        "invalid_credentials": "Wrong identifier or password.",
+        "staff_use_console": "Team account: it signs in on the staff console at /moderation/sign-in."
       }
     }
   }

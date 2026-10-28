@@ -850,7 +850,8 @@
       "locked": {
         "title": "Trop d'essais pour le moment.",
         "text": "Attendez la fin du compte à rebours, ou <sms>connectez-vous par code SMS</sms>."
-      }
+      },
+      "console": "<console>Ouvrir la console</console> avec le même e-mail et le même mot de passe."
     },
     "done": {
       "title": "Bon retour, <nick>@{nickname}</nick>.",
@@ -884,9 +885,8 @@
       "internal_error": "Un problème est survenu de notre côté. Réessayez.",
       "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
       "unknown": "Une erreur est survenue. Réessayez.",
-      "staff_password_required": "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS.",
       "staff_reset_blocked": "Le mot de passe d'un compte de l'équipe ne se change pas par SMS : changez-le dans Paramètres, ou demandez-le à un administrateur.",
-      "staff_token_invalid": "Le code a expiré : entrez à nouveau le mot de passe."
+      "staff_use_console": "Compte de l’équipe : il se connecte à la console du personnel, à l’adresse /moderation/sign-in."
     },
     "sms": {
       "label": "Numéro de téléphone",
@@ -947,16 +947,6 @@
         "met": "respecté",
         "unmet": "pas encore respecté"
       }
-    },
-    "staff": {
-      "eyebrow": "Compte de l'équipe",
-      "title": "Un code en plus",
-      "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé par SMS au numéro de ce compte : un compte de l'équipe se connecte avec les deux.",
-      "codeLabel": "Code reçu par SMS",
-      "expires": "Le code reste valable {time}.",
-      "checking": "Vérification…",
-      "back": "Revenir au mot de passe",
-      "session": "Connexion de l'équipe : 12 h au plus, puis mot de passe et code à nouveau."
     }
   },
   "shell": {
@@ -1312,8 +1302,6 @@
     "moderation": {
       "title": "Modération",
       "sectionsAria": "Parties de la modération",
-      "denied": "Ces pages sont pour les modérateurs.",
-      "home": "Retour à l'accueil",
       "sections": {
         "overview": "Vue d'ensemble",
         "claims": "Réclamations",
@@ -1328,64 +1316,54 @@
         "ai": "IA",
         "system": "Système",
         "identity": "Identités",
-        "buyerReports": "Rapports acheteurs"
+        "buyerReports": "Rapports acheteurs",
+        "staff": "Comptes staff"
       },
       "jobs": {
         "overview": {
-          "title": "Vue d'ensemble.",
           "text": "Ce qui attend une décision, le plus ancien d'abord."
         },
         "claims": {
-          "title": "Réclamations.",
           "text": "Lire les faits et les preuves, approuver, demander une preuve, classer, trancher avec une raison écrite."
         },
         "evidence": {
-          "title": "Preuves à masquer.",
           "text": "Confirmer chaque zone proposée, en dessiner d'autres, publier la copie masquée : l'original reste privé."
         },
         "tickets": {
-          "title": "Tickets.",
           "text": "Les messages des membres sur la plateforme et les communautés : répondre, prendre en charge, clore."
         },
         "market": {
-          "title": "Marché.",
           "text": "Produits et commentaires signalés, produits des catégories sensibles à vérifier."
         },
         "reviews": {
-          "title": "Avis.",
           "text": "Photos d'acheteurs à montrer une fois le masquage vérifié ou à cacher avec une raison, avis signalés à décider."
         },
         "stores": {
-          "title": "Boutiques.",
           "text": "Les preuves de propriété à vérifier : le code sur la page, la capture."
         },
         "appeals": {
-          "title": "Recours.",
           "text": "Une décision contestée : relire, maintenir ou changer, avec une raison écrite."
         },
         "users": {
-          "title": "Comptes.",
           "text": "Un compte par son numéro : ses faits, ses sanctions, son rôle, ses sessions."
         },
         "community": {
-          "title": "Communautés.",
           "text": "Publications et commentaires signalés, propositions de communautés, animateurs."
         },
         "ai": {
-          "title": "IA.",
           "text": "Ce que l'IA a proposé et sur quelles preuves, ses modèles, ses alertes : elle informe, le modérateur décide."
         },
         "system": {
-          "title": "Système.",
           "text": "Les réglages et les listes modifiables, les transporteurs, les tâches de fond, le journal."
         },
         "identity": {
-          "title": "Identités.",
           "text": "Les liens proposés entre numéros, pages et boutiques : confirmer ou refuser, lire un groupe, lier ou délier, toujours avec une raison écrite."
         },
         "buyerReports": {
-          "title": "Rapports acheteurs.",
           "text": "Retrouver qui a lu un rapport à partir de son code, les comptes qui vérifient bien plus de numéros que leurs commandes, retirer ou rendre l'accès."
+        },
+        "staff": {
+          "text": "Les administrateurs et modérateurs : créer un accès, changer un rôle, suspendre, remettre un mot de passe, éteindre un code e-mail."
         }
       },
       "subsAria": "Parties de cette section",
@@ -1394,22 +1372,6 @@
         "placeholder": "Numéro de téléphone d'un compte",
         "open": "Ouvrir",
         "none": "Aucun compte"
-      },
-      "tabs": {
-        "overview": "Vue d'ensemble",
-        "claims": "Réclamations",
-        "evidence": "Preuves",
-        "appeals": "Recours",
-        "tickets": "Tickets",
-        "users": "Comptes",
-        "community": "Communautés",
-        "market": "Marché",
-        "reviews": "Avis",
-        "stores": "Boutiques",
-        "ai": "IA",
-        "system": "Système",
-        "identity": "Identités",
-        "buyerReports": "Rapports acheteurs"
       },
       "toolbar": {
         "aria": "Outils de la page",

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, Icon, Kbd, LoadMore, Skeleton, toast, useCursorPagination } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 
 import { listAlerts, runWatcher, type WatcherAlert } from "../../api";
 import {

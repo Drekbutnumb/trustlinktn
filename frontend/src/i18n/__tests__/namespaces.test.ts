@@ -50,15 +50,16 @@ describe("the words each page receives", () => {
   });
 
   it("finds the layouts above a page", () => {
-    expect(ancestorsOf("(app)/moderation/claims/[id]/page")).toEqual([
+    expect(ancestorsOf("(console)/moderation/claims/[id]/page")).toEqual([
       "layout",
-      "(app)/layout",
-      "(app)/moderation/layout",
-      "(app)/moderation/claims/layout",
-      "(app)/moderation/claims/[id]/layout",
+      "(console)/layout",
+      "(console)/moderation/layout",
+      "(console)/moderation/claims/layout",
+      "(console)/moderation/claims/[id]/layout",
     ]);
     expect(ancestorsOf("layout")).toEqual([]);
-    expect(namespacesWithin("(app)/moderation/claims/[id]/page")).toContain("modClaims");
+    expect(namespacesWithin("(console)/moderation/claims/[id]/page")).toContain("modClaims");
+    expect(namespacesWithin("(console)/moderation/claims/[id]/page")).toContain("staffConsole");
   });
 
   it("picks only the named namespaces", () => {

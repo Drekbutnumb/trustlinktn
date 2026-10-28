@@ -25,7 +25,7 @@ Backend first (from the repo root; Postgres, Redis and storage start by themselv
 
 ```bash
 cd backend
-uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"   # demo data, once (wipes the DB)
+uv run python -m app.demo.seed --yes-wipe   # demo data, once (wipes the DB)
 uv run fastapi dev app/main.py                                          # API on 127.0.0.1:8000
 uv run arq app.workers.main.WorkerSettings                              # background jobs (2nd terminal)
 ```

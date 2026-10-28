@@ -14,4 +14,4 @@ export {
   type ModSection,
   type ModSub,
   type ModTint,
-} from "./moderation/ModerationFrame";
+} from "@/features/staff-console";

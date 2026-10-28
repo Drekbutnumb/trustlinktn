@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { useLoad, useUrlParams } from "@/features/mod-stores";
-import { ModerationFrame } from "@/features/shell";
+import { ModerationFrame } from "@/features/staff-console";
 
 import { listFlags } from "../api";
 import { PARTS, partOf, SHORTCUTS, statusOf, type Part } from "../data";

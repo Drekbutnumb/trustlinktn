@@ -13,7 +13,7 @@ import {
   SectionHead,
   shortId,
 } from "@/features/mod-stores";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { Link, useFormatter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 

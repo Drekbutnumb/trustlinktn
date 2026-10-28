@@ -22,7 +22,7 @@ export interface AppPageProps {
 }
 
 const RULE =
-  "before:pointer-events-none before:absolute before:inset-y-0 before:-start-[18px] before:w-px before:bg-[linear-gradient(180deg,transparent_0,var(--line)_120px,var(--line)_calc(100%-160px),transparent_100%)] max-[1180px]:before:-start-3.5 max-[900px]:before:-start-[9px] max-[640px]:before:hidden";
+  "before:pointer-events-none before:absolute before:inset-y-0 before:-start-[18px] before:w-px before:bg-[linear-gradient(180deg,transparent_0,var(--line)_120px,var(--line)_calc(100%-160px),transparent_100%)] max-[1180px]:before:-start-3.5 max-[900px]:before:-start-[9px] max-[640px]:before:hidden group-data-[staff]/frame:before:hidden";
 
 const ROW_LINE =
   "bg-[linear-gradient(90deg,transparent,var(--line)_12%,var(--line)_88%,transparent)] bg-[length:100%_1px] bg-bottom bg-no-repeat";

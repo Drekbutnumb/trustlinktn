@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Icon, Mono, Skeleton } from "@/components/ui";
-import { MOD_TINT_VAR } from "@/features/shell";
+import { MOD_TINT_VAR } from "@/features/staff-console";
 import { Link } from "@/i18n";
 import { cn } from "@/lib/utils";
 

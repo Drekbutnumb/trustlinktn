@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Button, Icon } from "@/components/ui";
-import { ModerationFrame } from "@/features/shell";
+import { ModerationFrame } from "@/features/staff-console";
 
 import { listOwnership, listPendingTiers } from "../api";
 import { PARTS, partOf, type Part } from "../data";

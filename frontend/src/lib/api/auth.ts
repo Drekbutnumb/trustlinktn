@@ -191,27 +191,6 @@ export async function loginWithPassword(
   return tokens;
 }
 
-export async function verifyStaffCode(
-  staffToken: string,
-  code: string,
-  options: AuthCallOptions = {},
-): Promise<TokenOut> {
-  const store = options.store ?? authStore;
-  const tokens = await unwrap(
-    api.POST("/api/v1/auth/staff/verify", {
-      body: {
-        staff_token: staffToken,
-        code: code.replace(/\s+/g, ""),
-        device_key: getDeviceKey(),
-        platform: "web",
-      },
-      signal: options.signal,
-    }),
-  );
-  store.setToken(tokens.access_token);
-  return tokens;
-}
-
 export function passwordResetStart(
   phone: string,
   options: AuthCallOptions = {},

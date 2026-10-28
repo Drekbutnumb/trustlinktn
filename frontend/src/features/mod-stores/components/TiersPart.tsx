@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, Chip, EmptyState, Icon, Mono, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { asTier, isTier } from "@/lib/api";
 import { TIER_LOOK } from "@/lib/tiers";
 import { cn } from "@/lib/utils";

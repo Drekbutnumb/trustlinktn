@@ -1,9 +1,12 @@
 "use client";
 
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 
+import { rankOf, StaffBar, staffMayOpen, staffNameOf } from "@/features/staff-console";
+import { usePathname, useRouter } from "@/i18n";
 import { useCounters, useMe, type Counters } from "@/lib/api";
 import { SessionGate } from "@/lib/auth/gate";
+import { ROUTES } from "@/lib/routes";
 
 import type { AccountInfo } from "./AccountButton";
 import { AppTabBar } from "./AppTabBar";
@@ -32,6 +35,15 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const { me, isSignedIn, loading } = useMe();
   const { counters, reload } = useCounters();
   const storeKind = useStoreKind(me?.id ?? null, me?.verified_store === true);
+  const pathname = usePathname();
+  const router = useRouter();
+  const rank = rankOf(me?.role);
+  const staffView = rank !== null && staffMayOpen(pathname);
+  const staffLeaves = rank !== null && !staffView;
+
+  useEffect(() => {
+    if (staffLeaves) router.replace(ROUTES.moderation);
+  }, [staffLeaves, router]);
 
   const state = useMemo<FrameState>(() => {
     const isStore = me?.account_type === "store" || me?.verified_store === true;
@@ -68,6 +80,23 @@ export function AppFrame({ children }: { children: ReactNode }) {
       restoring: loading,
     };
   }, [me, isSignedIn, loading, counters, reload, storeKind]);
+
+  if (staffLeaves) return null;
+
+  if (staffView && rank) {
+    return (
+      <FrameContext.Provider value={state}>
+        <TicketProvider>
+          <div className="group/frame flex flex-1 flex-col" data-staff="">
+            <StaffBar rank={rank} name={staffNameOf(me)} />
+            <div className="mx-auto box-border w-full max-w-[1100px] flex-1 px-8 max-[900px]:px-4 max-[640px]:px-3">
+              <SessionGate>{children}</SessionGate>
+            </div>
+          </div>
+        </TicketProvider>
+      </FrameContext.Provider>
+    );
+  }
 
   return (
     <FrameContext.Provider value={state}>

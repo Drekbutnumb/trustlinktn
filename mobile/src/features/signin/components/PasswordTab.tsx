@@ -14,10 +14,8 @@ import { useSecondsLeft, waitFor, type Wait } from "../web/hooks/useSecondsLeft"
 import { signinErrorKey } from "../web/components/sms/errors";
 import { COUNTRY_PREFIX } from "../web/components/sms/phone";
 import { formatClock } from "../web/components/sms/time";
-import { staffChallengeOf, type StaffChallenge } from "../web/components/card/staff";
 import { useFooterAction } from "./FooterAction";
 import { Dot, ErrorBox, FieldLabel, InlineLink } from "./parts";
-import { StaffStep } from "./StaffStep";
 
 export interface PasswordTabProps {
   onSignedIn: (restored?: boolean) => void;
@@ -44,8 +42,6 @@ export function PasswordTab({
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState<Wait | null>(null);
   const [identFocused, setIdentFocused] = useState(false);
-  const [staff, setStaff] = useState<StaffChallenge | null>(null);
-  const [staffBusy, setStaffBusy] = useState(false);
 
   const secondsLeft = useSecondsLeft(wait);
   const locked = secondsLeft > 0;
@@ -83,13 +79,8 @@ export function PasswordTab({
       const tokens = await loginWithPassword(identifierForApi(identifier), password);
       restored = tokens.deletion_cancelled === true;
     } catch (failure) {
-      const { code, retryAfterSeconds, details } = toApiError(failure);
+      const { code, retryAfterSeconds } = toApiError(failure);
       setBusy(false);
-      const challenge = staffChallengeOf(code, details);
-      if (challenge) {
-        setStaff(challenge);
-        return;
-      }
       setError(code);
       onRefused();
       haptic("error");
@@ -106,34 +97,14 @@ export function PasswordTab({
     onSignedIn(restored);
   }
 
-  useFooterAction(
-    staff
-      ? {
-          testID: "staff-back",
-          label: t("staff.back"),
-          ready: !staffBusy,
-          onPress: () => {
-            setStaff(null);
-            setPassword("");
-          },
-        }
-      : {
-          testID: "signin-submit",
-          label: locked
-            ? t("password.retryIn", { time: formatClock(secondsLeft) })
-            : t("password.submit"),
-          ready,
-          busy,
-          iconEnd: "arrowRight",
-          onPress: () => void submit(),
-        },
-  );
-
-  if (staff) {
-    return (
-      <StaffStep challenge={staff} onSignedIn={() => onSignedIn(false)} onBusy={setStaffBusy} />
-    );
-  }
+  useFooterAction({
+    testID: "signin-submit",
+    label: locked ? t("password.retryIn", { time: formatClock(secondsLeft) }) : t("password.submit"),
+    ready,
+    busy,
+    iconEnd: "arrowRight",
+    onPress: () => void submit(),
+  });
 
   const invalid = shownError !== null;
   const identBorder = invalid

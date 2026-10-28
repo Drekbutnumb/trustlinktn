@@ -5,9 +5,16 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { LiveDot } from "@/components/brand";
-import { isStaff, ModerationFrame, refreshModCounts } from "@/features/shell";
+import {
+  isStaff,
+  ModerationFrame,
+  refreshModCounts,
+  SecureAccessCard,
+  useConsole,
+} from "@/features/staff-console";
 import { usePathname, useRouter } from "@/i18n";
 import { ApiError, useMe } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
 
 import { getBriefing, getMyWork, getOpenAlerts, getStats, getWorker } from "../api";
 import { PARTS, type PartId, parsePart, REFRESH_MS, totalWaiting } from "../data";
@@ -45,6 +52,7 @@ export function OverviewScreen() {
   const part = parsePart(params.get("part"));
   const { me } = useMe();
   const staff = isStaff(me?.role);
+  const console = useConsole();
 
   const [round, setRound] = useState(0);
   const [refreshedAt, setRefreshedAt] = useState(() => Date.now());
@@ -133,6 +141,13 @@ export function OverviewScreen() {
           <WorkerLine worker={worker} />
           {part === "today" ? (
             <>
+              {console?.access ? (
+                <SecureAccessCard
+                  emailCodeOn={console.access.email_code_on}
+                  firstSignIn={console.access.first_sign_in}
+                  onSetUp={ROUTES.consoleAccess}
+                />
+              ) : null}
               <Hero
                 slots={slots}
                 mine={mine}
@@ -140,6 +155,7 @@ export function OverviewScreen() {
                 now={now}
                 round={round}
                 admin={me?.role === "admin"}
+                who={console ? { name: console.name, rank: console.rank } : undefined}
               />
               <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-[26px] max-[1100px]:grid-cols-1">
                 <QueueBoard slots={slots} now={now} />

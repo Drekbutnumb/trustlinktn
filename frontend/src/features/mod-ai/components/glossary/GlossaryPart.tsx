@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, Icon, LoadMore, Skeleton, toast, useCursorPagination } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 
 import { listTerms, upsertTerm, type AiOverview, type AiTerm } from "../../api";
 import {

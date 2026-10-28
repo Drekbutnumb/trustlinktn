@@ -6,7 +6,9 @@ import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type React
 
 import { TunisiaFlag } from "@/components/brand";
 import { Icon, Spinner } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import { getMe, loginWithPassword, toApiError } from "@/lib/api";
+import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -16,8 +18,6 @@ import {
   isIdentifierReady,
   MIN_PASSWORD_LENGTH,
 } from "./logic";
-import { staffChallengeOf, type StaffChallenge } from "./staff";
-import { StaffCodeStep } from "./StaffCodeStep";
 import { useSecondsLeft, waitFor, type Wait } from "../../hooks/useSecondsLeft";
 import styles from "../../signin.module.css";
 import { signinErrorKey } from "../sms/errors";
@@ -47,7 +47,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState<Wait | null>(null);
-  const [staff, setStaff] = useState<StaffChallenge | null>(null);
 
   const secondsLeft = useSecondsLeft(wait);
   const locked = secondsLeft > 0;
@@ -81,13 +80,8 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
       const tokens = await loginWithPassword(identifierForApi(identifier), password);
       restored = tokens.deletion_cancelled === true;
     } catch (failure) {
-      const { code, retryAfterSeconds, details } = toApiError(failure);
+      const { code, retryAfterSeconds } = toApiError(failure);
       setBusy(false);
-      const challenge = staffChallengeOf(code, details);
-      if (challenge) {
-        setStaff(challenge);
-        return;
-      }
       setError(code);
       if (code === "rate_limited" && retryAfterSeconds) setWait(waitFor(retryAfterSeconds));
       if (code === "invalid_credentials") {
@@ -104,19 +98,6 @@ export function PasswordTab({ onSignedIn, onForgot, onUseSms }: PasswordTabProps
 
   const invalid = shownError !== null;
   const describedBy = (...ids: Array<string | false>) => ids.filter(Boolean).join(" ") || undefined;
-
-  if (staff) {
-    return (
-      <StaffCodeStep
-        challenge={staff}
-        onSignedIn={() => onSignedIn(false)}
-        onBack={() => {
-          setStaff(null);
-          setPassword("");
-        }}
-      />
-    );
-  }
 
   return (
     <form noValidate onSubmit={onSubmit} className={cn(styles.up, "flex flex-col gap-4")}>
@@ -303,6 +284,19 @@ function ErrorBox({
   if (code === "invalid_credentials") {
     title = t("errors.invalid_credentials");
     text = t("password.neutral");
+  } else if (code === "staff_use_console") {
+    title = t("errors.staff_use_console");
+    text = t.rich("password.console", {
+      console: (chunks) => (
+        <Link
+          href={ROUTES.consoleSignIn}
+          data-slot="use-console"
+          className={cn(styles.link, "font-bold text-text")}
+        >
+          {chunks}
+        </Link>
+      ),
+    });
   } else if (code === "rate_limited" && locked) {
     title = t("password.locked.title");
     text = t.rich("password.locked.text", {

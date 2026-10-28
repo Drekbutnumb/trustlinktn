@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { MOD_TINT_VAR } from "@/features/shell";
+import { MOD_TINT_VAR } from "@/features/staff-console";
 import { useRouter } from "@/i18n";
 
 import { GROUPS, QUEUES, sectionHref, stepIndex } from "../data";

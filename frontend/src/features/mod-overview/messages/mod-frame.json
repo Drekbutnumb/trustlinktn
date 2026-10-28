@@ -2,20 +2,6 @@
   "fr": {
     "shell": {
       "moderation": {
-        "tabs": {
-          "overview": "Vue d'ensemble",
-          "claims": "Réclamations",
-          "evidence": "Preuves",
-          "appeals": "Recours",
-          "tickets": "Tickets",
-          "users": "Comptes",
-          "community": "Communautés",
-          "market": "Marché",
-          "reviews": "Avis",
-          "stores": "Boutiques",
-          "ai": "IA",
-          "system": "Système"
-        },
         "toolbar": {
           "aria": "Outils de la page",
           "refresh": "Actualiser",
@@ -42,20 +28,6 @@
   "ar": {
     "shell": {
       "moderation": {
-        "tabs": {
-          "overview": "نظرة عامة",
-          "claims": "الشكاوى",
-          "evidence": "الأدلة",
-          "appeals": "الطعون",
-          "tickets": "التذاكر",
-          "users": "الحسابات",
-          "community": "المجتمعات",
-          "market": "السوق",
-          "reviews": "الآراء",
-          "stores": "المتاجر",
-          "ai": "ذكاء اصطناعي",
-          "system": "النظام"
-        },
         "toolbar": {
           "aria": "أدوات الصفحة",
           "refresh": "تحديث",
@@ -82,20 +54,6 @@
   "en": {
     "shell": {
       "moderation": {
-        "tabs": {
-          "overview": "Overview",
-          "claims": "Claims",
-          "evidence": "Evidence",
-          "appeals": "Appeals",
-          "tickets": "Tickets",
-          "users": "Accounts",
-          "community": "Communities",
-          "market": "Marché",
-          "reviews": "Reviews",
-          "stores": "Stores",
-          "ai": "AI",
-          "system": "System"
-        },
         "toolbar": {
           "aria": "Page tools",
           "refresh": "Refresh",

@@ -12,6 +12,9 @@ export const ROUTES = {
   proofs: "/proofs",
   messages: "/messages",
   moderation: "/moderation",
+  consoleSignIn: "/moderation/sign-in",
+  consoleAccess: "/moderation/access",
+  consoleStaff: "/moderation/staff",
   notifications: "/notifications",
   communities: "/communities",
   saved: "/saved",
@@ -79,6 +82,9 @@ export const BUILT_ROUTES: ReadonlySet<RoutePath> = new Set<RoutePath>([
   ROUTES.proofs,
   ROUTES.messages,
   ROUTES.moderation,
+  ROUTES.consoleSignIn,
+  ROUTES.consoleAccess,
+  ROUTES.consoleStaff,
   ROUTES.settings,
   ROUTES.saved,
   ROUTES.notifications,
@@ -234,6 +240,7 @@ export function moderationHref(
     | "stores"
     | "identity"
     | "buyer-reports"
+    | "staff"
     | "ai"
     | "system",
   id?: string,

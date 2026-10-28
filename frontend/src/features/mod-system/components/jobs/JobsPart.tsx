@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 
 import { EmptyState, Icon, Mono, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 import { Link } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";

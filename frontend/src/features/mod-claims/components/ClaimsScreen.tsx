@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Icon, Kbd, SegmentedSwitch } from "@/components/ui";
-import { ModerationFrame, refreshModCounts } from "@/features/shell";
+import { ModerationFrame, refreshModCounts } from "@/features/staff-console";
 import { usePathname, useRouter } from "@/i18n";
 import { moderationHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";

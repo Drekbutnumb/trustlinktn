@@ -2,9 +2,10 @@ import type { AbstractIntlMessages } from "next-intl";
 
 export const WORDS = {
   layout: ["common", "errors"],
-  "(app)/layout": ["assistant", "guide", "header", "shell", "tiers"],
+  "(app)/layout": ["assistant", "guide", "header", "shell", "staffConsole", "tiers"],
   "(bare)/layout": [],
-  "(site)/layout": ["assistant", "footer", "header", "tiers"],
+  "(console)/layout": ["header", "shell", "staffConsole", "tiers"],
+  "(site)/layout": ["assistant", "footer", "header", "staffConsole", "tiers"],
   "(app)/check/page": ["claimTypes", "evidenceKinds", "outcomes", "proofs", "verify"],
   "(app)/check/s/[code]/page": ["claimTypes", "evidenceKinds", "outcomes", "publicLinks"],
   "(app)/dashboard/analysis/page": [
@@ -70,16 +71,20 @@ export const WORDS = {
   "(app)/home/page": ["claimTypes", "evidenceKinds", "home", "impact", "info", "outcomes", "post"],
   "(app)/market/page": ["market"],
   "(app)/messages/page": ["messages"],
-  "(app)/moderation/page": [
+  "(console)/moderation/sign-in/page": [],
+  "(console)/moderation/access/page": [],
+  "(console)/moderation/staff/page": ["modStaff"],
+  "(console)/moderation/page": [
     "claimTypes",
     "evidenceKinds",
+    "guide",
     "impact",
     "info",
     "modOverview",
     "outcomes",
   ],
-  "(app)/moderation/ai/page": ["modAi", "modClaims", "modFindings"],
-  "(app)/moderation/appeals/page": [
+  "(console)/moderation/ai/page": ["modAi", "modClaims", "modFindings"],
+  "(console)/moderation/appeals/page": [
     "claimTypes",
     "evidenceKinds",
     "modAppeals",
@@ -87,8 +92,8 @@ export const WORDS = {
     "modStores",
     "outcomes",
   ],
-  "(app)/moderation/buyer-reports/page": ["modBuyerReports", "modScore", "modStores"],
-  "(app)/moderation/claims/layout": [
+  "(console)/moderation/buyer-reports/page": ["modBuyerReports", "modScore", "modStores"],
+  "(console)/moderation/claims/layout": [
     "claimTypes",
     "evidenceKinds",
     "modClaims",
@@ -98,10 +103,10 @@ export const WORDS = {
     "modStores",
     "outcomes",
   ],
-  "(app)/moderation/community/page": ["claimTypes", "evidenceKinds", "modCommunity", "outcomes"],
-  "(app)/moderation/evidence/[id]/page": ["claimTypes", "evidenceKinds", "modEvidence", "outcomes"],
-  "(app)/moderation/evidence/page": ["claimTypes", "evidenceKinds", "modEvidence", "outcomes"],
-  "(app)/moderation/identity/page": [
+  "(console)/moderation/community/page": ["claimTypes", "evidenceKinds", "modCommunity", "outcomes"],
+  "(console)/moderation/evidence/[id]/page": ["claimTypes", "evidenceKinds", "modEvidence", "outcomes"],
+  "(console)/moderation/evidence/page": ["claimTypes", "evidenceKinds", "modEvidence", "outcomes"],
+  "(console)/moderation/identity/page": [
     "claimTypes",
     "evidenceKinds",
     "modIdentity",
@@ -109,14 +114,14 @@ export const WORDS = {
     "modStores",
     "outcomes",
   ],
-  "(app)/moderation/market/page": ["claimTypes", "evidenceKinds", "modMarket", "outcomes"],
-  "(app)/moderation/reviews/page": ["claimTypes", "evidenceKinds", "modReviews", "outcomes"],
-  "(app)/moderation/stores/page": ["modScore", "modStores"],
-  "(app)/moderation/system/page": ["claimTypes", "evidenceKinds", "modSystem", "outcomes"],
-  "(app)/moderation/tickets/[id]/page": ["claimTypes", "evidenceKinds", "modTickets", "outcomes"],
-  "(app)/moderation/tickets/page": ["claimTypes", "evidenceKinds", "modTickets", "outcomes"],
-  "(app)/moderation/users/[id]/page": ["claimTypes", "evidenceKinds", "modUsers", "outcomes"],
-  "(app)/moderation/users/page": ["claimTypes", "evidenceKinds", "modUsers", "outcomes"],
+  "(console)/moderation/market/page": ["claimTypes", "evidenceKinds", "modMarket", "outcomes"],
+  "(console)/moderation/reviews/page": ["claimTypes", "evidenceKinds", "modReviews", "outcomes"],
+  "(console)/moderation/stores/page": ["modScore", "modStores"],
+  "(console)/moderation/system/page": ["claimTypes", "evidenceKinds", "modSystem", "outcomes"],
+  "(console)/moderation/tickets/[id]/page": ["claimTypes", "evidenceKinds", "modTickets", "outcomes"],
+  "(console)/moderation/tickets/page": ["claimTypes", "evidenceKinds", "modTickets", "outcomes"],
+  "(console)/moderation/users/[id]/page": ["claimTypes", "evidenceKinds", "modUsers", "outcomes"],
+  "(console)/moderation/users/page": ["claimTypes", "evidenceKinds", "modUsers", "outcomes"],
   "(app)/orders/[id]/page": [
     "claimTypes",
     "evidenceKinds",

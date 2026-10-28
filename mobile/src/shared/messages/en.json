@@ -850,7 +850,8 @@
       "locked": {
         "title": "Too many attempts for now.",
         "text": "Wait for the countdown to end, or <sms>sign in with an SMS code</sms>."
-      }
+      },
+      "console": "<console>Open the console</console> with the same e-mail and password."
     },
     "done": {
       "title": "Welcome back, <nick>@{nickname}</nick>.",
@@ -884,9 +885,8 @@
       "internal_error": "Something went wrong on our side. Try again.",
       "invalid_input": "Information refused: check it and try again.",
       "unknown": "Something went wrong. Try again.",
-      "staff_password_required": "Staff account: sign in with the password, then a code by SMS.",
       "staff_reset_blocked": "A staff account's password is not changed by SMS: change it in Settings, or ask an administrator.",
-      "staff_token_invalid": "The code expired: enter the password again."
+      "staff_use_console": "Team account: it signs in on the staff console at /moderation/sign-in."
     },
     "sms": {
       "label": "Phone number",
@@ -947,16 +947,6 @@
         "met": "met",
         "unmet": "not met yet"
       }
-    },
-    "staff": {
-      "eyebrow": "Staff account",
-      "title": "One more code",
-      "text": "Password correct. A 6-digit code was just sent by SMS to this account's number: a staff account signs in with both.",
-      "codeLabel": "Code received by SMS",
-      "expires": "The code stays valid for {time}.",
-      "checking": "Checking…",
-      "back": "Back to the password",
-      "session": "Staff sign-in: 12 h at most, then the password and a code again."
     }
   },
   "shell": {
@@ -1312,8 +1302,6 @@
     "moderation": {
       "title": "Moderation",
       "sectionsAria": "Parts of moderation",
-      "denied": "These pages are for moderators.",
-      "home": "Back home",
       "sections": {
         "overview": "Overview",
         "claims": "Claims",
@@ -1328,64 +1316,54 @@
         "ai": "AI",
         "system": "System",
         "identity": "Identities",
-        "buyerReports": "Buyer reports"
+        "buyerReports": "Buyer reports",
+        "staff": "Staff accounts"
       },
       "jobs": {
         "overview": {
-          "title": "Overview.",
           "text": "What waits for a decision, oldest first."
         },
         "claims": {
-          "title": "Claims.",
           "text": "Read the facts and the evidence, approve, ask for evidence, classify, decide with a written reason."
         },
         "evidence": {
-          "title": "Evidence to mask.",
           "text": "Confirm each proposed zone, draw others, publish the masked copy: the original stays private."
         },
         "tickets": {
-          "title": "Tickets.",
           "text": "Members' messages about the platform and the communities: answer, take, close."
         },
         "market": {
-          "title": "Marché.",
           "text": "Reported products and comments, products of sensitive categories to check."
         },
         "reviews": {
-          "title": "Reviews.",
           "text": "Buyers' photos to show once their masking is checked or to hide with a reason, reported reviews to decide."
         },
         "stores": {
-          "title": "Stores.",
           "text": "Ownership proofs to check: the code on the page, the screenshot."
         },
         "appeals": {
-          "title": "Appeals.",
           "text": "A contested decision: read again, keep or change, with a written reason."
         },
         "users": {
-          "title": "Accounts.",
           "text": "An account by its number: its facts, sanctions, role, sessions."
         },
         "community": {
-          "title": "Communities.",
           "text": "Reported posts and comments, community proposals, animateurs."
         },
         "ai": {
-          "title": "AI.",
           "text": "What the AI proposed and on which evidence, its models, its alerts: it informs, the moderator decides."
         },
         "system": {
-          "title": "System.",
           "text": "Editable settings and lists, carriers, background jobs, the log."
         },
         "identity": {
-          "title": "Identities.",
           "text": "Suggested links between numbers, pages and stores: confirm or refuse, read a group, link or unlink, always with a written reason."
         },
         "buyerReports": {
-          "title": "Buyer reports.",
           "text": "Find who read a report from its code, the accounts that check far more numbers than their orders, revoke or give back the access."
+        },
+        "staff": {
+          "text": "Administrators and moderators: create an access, change a role, suspend, hand a password, turn off an e-mail code."
         }
       },
       "subsAria": "Parts of this section",
@@ -1394,22 +1372,6 @@
         "placeholder": "An account's phone number",
         "open": "Open",
         "none": "No account"
-      },
-      "tabs": {
-        "overview": "Overview",
-        "claims": "Claims",
-        "evidence": "Evidence",
-        "appeals": "Appeals",
-        "tickets": "Tickets",
-        "users": "Accounts",
-        "community": "Communities",
-        "market": "Marché",
-        "reviews": "Reviews",
-        "stores": "Stores",
-        "ai": "AI",
-        "system": "System",
-        "identity": "Identities",
-        "buyerReports": "Buyer reports"
       },
       "toolbar": {
         "aria": "Page tools",

@@ -13,8 +13,7 @@ export type MenuItemId =
   | "messages"
   | "communities"
   | "saved"
-  | "profile"
-  | "moderation";
+  | "profile";
 
 export type BadgeSource =
   "disputes_to_answer" | "orders_to_act" | "store_to_do" | "messages_unread" | "saved_unseen";
@@ -72,12 +71,6 @@ const ITEMS: Record<MenuItemId, MenuItem> = {
     match: [ROUTES.saved],
   },
   profile: { id: "profile", icon: "user", href: "/profile", match: ["/profile"] },
-  moderation: {
-    id: "moderation",
-    icon: "moderator",
-    href: ROUTES.moderation,
-    match: [ROUTES.moderation],
-  },
 };
 
 const MENUS: Record<FrameAudience, readonly MenuItemId[]> = {
@@ -86,9 +79,8 @@ const MENUS: Record<FrameAudience, readonly MenuItemId[]> = {
   store: ["home", "check", "disputes", "dashboard", "messages", "communities", "saved", "profile"],
 };
 
-export function menuFor(audience: FrameAudience, staff = false): MenuItem[] {
-  const items = MENUS[audience].map((id) => ITEMS[id]);
-  return staff && audience !== "guest" ? [...items, ITEMS.moderation] : items;
+export function menuFor(audience: FrameAudience): MenuItem[] {
+  return MENUS[audience].map((id) => ITEMS[id]);
 }
 
 export type TabId = "home" | "check" | "claim" | "communities" | "profile";

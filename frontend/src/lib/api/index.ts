@@ -62,6 +62,24 @@ export {
   type ReferenceOptions,
 } from "./reference";
 export {
+  changeStaffPassword,
+  confirmEmailCode,
+  createStaffAccount,
+  getStaffAccess,
+  listStaffAccounts,
+  patchStaffAccount,
+  setStaffAccountPassword,
+  staffSignIn,
+  staffVerify,
+  startEmailCode,
+  turnOffEmailCode,
+  type CodeStarted,
+  type StaffAccessInfo,
+  type StaffAccountInfo,
+  type StaffAccountInput,
+  type StaffAccountPatch,
+} from "./staff";
+export {
   getMe,
   loginWithPassword,
   logout,
@@ -78,7 +96,6 @@ export {
   signupVerifyPhone,
   updateMe,
   verifyOtp,
-  verifyStaffCode,
   type AuthCallOptions,
   type Language,
   type Me,

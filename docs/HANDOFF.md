@@ -409,7 +409,7 @@ Each line: the point, and what the drawing assumes today.
 cd backend && uv sync && uv run alembic upgrade head
 uv run fastapi dev app/main.py                      # API on 127.0.0.1:8000
 uv run arq app.workers.main.WorkerSettings          # worker
-uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"
+uv run python -m app.demo.seed --yes-wipe
 uv run ruff format . && uv run ruff check . && uv run pytest -q
 TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q
 cd frontend && pnpm install && pnpm dev             # web on 127.0.0.1:3000

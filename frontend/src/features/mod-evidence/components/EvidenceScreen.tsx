@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button, EmptyState, Icon, Kbd, useMediaQuery } from "@/components/ui";
-import { isStaff, ModerationFrame } from "@/features/shell";
+import { isStaff, ModerationFrame } from "@/features/staff-console";
 import { usePathname } from "@/i18n";
 import { useMe } from "@/lib/api";
 import { useLookupWords } from "@/lib/lookups";

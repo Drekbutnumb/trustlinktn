@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 
 import { useLoad, useUrlParams } from "@/features/mod-stores";
-import { ModerationFrame } from "@/features/shell";
+import { ModerationFrame } from "@/features/staff-console";
 
 import { listSuggestions } from "../api";
 import { PARTS, partOf, SHORTCUTS, type Part } from "../data";

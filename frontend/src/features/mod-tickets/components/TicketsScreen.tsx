@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { toast, useCursorPagination } from "@/components/ui";
-import { ModerationFrame, refreshModCounts } from "@/features/shell";
+import { ModerationFrame, refreshModCounts } from "@/features/staff-console";
 import { getPathname } from "@/i18n";
 import type { Locale } from "@/i18n/routing";
 import { useMe } from "@/lib/api";

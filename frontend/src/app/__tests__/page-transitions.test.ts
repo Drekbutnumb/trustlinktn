@@ -41,8 +41,8 @@ describe("page transitions", () => {
       [
         "(app)/communities/page.tsx",
         "(app)/dashboard/page.tsx",
-        "(app)/moderation/appeals/[id]/page.tsx",
-        "(app)/moderation/stores/[id]/page.tsx",
+        "(console)/moderation/appeals/[id]/page.tsx",
+        "(console)/moderation/stores/[id]/page.tsx",
         "(site)/[...rest]/page.tsx",
       ].sort(),
     );

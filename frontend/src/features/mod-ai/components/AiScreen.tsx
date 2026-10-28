@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, Icon } from "@/components/ui";
-import { ModerationFrame } from "@/features/shell";
+import { ModerationFrame } from "@/features/staff-console";
 
 import { getOverview, listAlerts } from "../api";
 import { AI_PARTS, partOf, type AiPart } from "../data";

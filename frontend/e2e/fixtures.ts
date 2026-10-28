@@ -91,7 +91,7 @@ export type BackendStatus = { up: true } | { up: false; reason: string };
 const START_HINT =
   "Start it: `cd backend && uv run fastapi dev app/main.py` (Postgres/Redis/storage start by " +
   "themselves, cold start about 30 s). Demo data: " +
-  '`uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"`.';
+  '`uv run python -m app.demo.seed --yes-wipe`.';
 
 export async function checkBackend(origin = API_ORIGIN, timeoutMs = 5_000): Promise<BackendStatus> {
   try {

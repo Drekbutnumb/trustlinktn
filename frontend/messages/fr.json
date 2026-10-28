@@ -1293,7 +1293,8 @@
       "locked": {
         "title": "Trop d'essais pour le moment.",
         "text": "Attendez la fin du compte à rebours, ou <sms>connectez-vous par code SMS</sms>."
-      }
+      },
+      "console": "<console>Ouvrir la console</console> avec le même e-mail et le même mot de passe."
     },
     "done": {
       "title": "Bon retour, <nick>@{nickname}</nick>.",
@@ -1327,9 +1328,8 @@
       "internal_error": "Un problème est survenu de notre côté. Réessayez.",
       "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
       "unknown": "Une erreur est survenue. Réessayez.",
-      "staff_password_required": "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS.",
       "staff_reset_blocked": "Le mot de passe d'un compte de l'équipe ne se change pas par SMS : changez-le dans Paramètres, ou demandez-le à un administrateur.",
-      "staff_token_invalid": "Le code a expiré : entrez à nouveau le mot de passe."
+      "staff_use_console": "Compte de l’équipe : il se connecte à la console du personnel, à l’adresse /moderation/sign-in."
     },
     "sms": {
       "label": "Numéro de téléphone",
@@ -1390,16 +1390,6 @@
         "met": "respecté",
         "unmet": "pas encore respecté"
       }
-    },
-    "staff": {
-      "eyebrow": "Compte de l'équipe",
-      "title": "Un code en plus",
-      "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé par SMS au numéro de ce compte : un compte de l'équipe se connecte avec les deux.",
-      "codeLabel": "Code reçu par SMS",
-      "expires": "Le code reste valable {time}.",
-      "checking": "Vérification…",
-      "back": "Revenir au mot de passe",
-      "session": "Connexion de l'équipe : 12 h au plus, puis mot de passe et code à nouveau."
     }
   },
   "shell": {
@@ -1755,8 +1745,6 @@
     "moderation": {
       "title": "Modération",
       "sectionsAria": "Parties de la modération",
-      "denied": "Ces pages sont pour les modérateurs.",
-      "home": "Retour à l'accueil",
       "sections": {
         "overview": "Vue d'ensemble",
         "claims": "Réclamations",
@@ -1771,64 +1759,54 @@
         "ai": "IA",
         "system": "Système",
         "identity": "Identités",
-        "buyerReports": "Rapports acheteurs"
+        "buyerReports": "Rapports acheteurs",
+        "staff": "Comptes staff"
       },
       "jobs": {
         "overview": {
-          "title": "Vue d'ensemble.",
           "text": "Ce qui attend une décision, le plus ancien d'abord."
         },
         "claims": {
-          "title": "Réclamations.",
           "text": "Lire les faits et les preuves, approuver, demander une preuve, classer, trancher avec une raison écrite."
         },
         "evidence": {
-          "title": "Preuves à masquer.",
           "text": "Confirmer chaque zone proposée, en dessiner d'autres, publier la copie masquée : l'original reste privé."
         },
         "tickets": {
-          "title": "Tickets.",
           "text": "Les messages des membres sur la plateforme et les communautés : répondre, prendre en charge, clore."
         },
         "market": {
-          "title": "Marché.",
           "text": "Produits et commentaires signalés, produits des catégories sensibles à vérifier."
         },
         "reviews": {
-          "title": "Avis.",
           "text": "Photos d'acheteurs à montrer une fois le masquage vérifié ou à cacher avec une raison, avis signalés à décider."
         },
         "stores": {
-          "title": "Boutiques.",
           "text": "Les preuves de propriété à vérifier : le code sur la page, la capture."
         },
         "appeals": {
-          "title": "Recours.",
           "text": "Une décision contestée : relire, maintenir ou changer, avec une raison écrite."
         },
         "users": {
-          "title": "Comptes.",
           "text": "Un compte par son numéro : ses faits, ses sanctions, son rôle, ses sessions."
         },
         "community": {
-          "title": "Communautés.",
           "text": "Publications et commentaires signalés, propositions de communautés, animateurs."
         },
         "ai": {
-          "title": "IA.",
           "text": "Ce que l'IA a proposé et sur quelles preuves, ses modèles, ses alertes : elle informe, le modérateur décide."
         },
         "system": {
-          "title": "Système.",
           "text": "Les réglages et les listes modifiables, les transporteurs, les tâches de fond, le journal."
         },
         "identity": {
-          "title": "Identités.",
           "text": "Les liens proposés entre numéros, pages et boutiques : confirmer ou refuser, lire un groupe, lier ou délier, toujours avec une raison écrite."
         },
         "buyerReports": {
-          "title": "Rapports acheteurs.",
           "text": "Retrouver qui a lu un rapport à partir de son code, les comptes qui vérifient bien plus de numéros que leurs commandes, retirer ou rendre l'accès."
+        },
+        "staff": {
+          "text": "Les administrateurs et modérateurs : créer un accès, changer un rôle, suspendre, remettre un mot de passe, éteindre un code e-mail."
         }
       },
       "subsAria": "Parties de cette section",
@@ -1837,22 +1815,6 @@
         "placeholder": "Numéro de téléphone d'un compte",
         "open": "Ouvrir",
         "none": "Aucun compte"
-      },
-      "tabs": {
-        "overview": "Vue d'ensemble",
-        "claims": "Réclamations",
-        "evidence": "Preuves",
-        "appeals": "Recours",
-        "tickets": "Tickets",
-        "users": "Comptes",
-        "community": "Communautés",
-        "market": "Marché",
-        "reviews": "Avis",
-        "stores": "Boutiques",
-        "ai": "IA",
-        "system": "Système",
-        "identity": "Identités",
-        "buyerReports": "Rapports acheteurs"
       },
       "toolbar": {
         "aria": "Outils de la page",
@@ -16312,6 +16274,304 @@
         "passed": "réussie",
         "not_passed": "pas réussie",
         "not_run": "pas lancée"
+      }
+    }
+  },
+  "modStaff": {
+    "title": "Comptes staff",
+    "new": "Nouveau compte",
+    "you": "vous",
+    "never": "jamais",
+    "cancel": "Annuler",
+    "empty": "Aucun compte ne correspond.",
+    "loadFailed": "Impossible de lire les comptes.",
+    "retry": "Réessayer",
+    "count": "{n, plural, =0 {Aucun compte} =1 {1 compte} other {# comptes}}",
+    "filters": {
+      "search": "Chercher un nom, un pseudo, un e-mail",
+      "roleAria": "Filtrer par rôle",
+      "statusAria": "Filtrer par état",
+      "role": {
+        "all": "Tous",
+        "admin": "Administrateurs",
+        "moderator": "Modérateurs"
+      },
+      "status": {
+        "all": "Tous états",
+        "active": "Actifs",
+        "suspended": "Suspendus"
+      }
+    },
+    "columns": {
+      "created": "Créé le",
+      "lastActive": "Actif"
+    },
+    "role": {
+      "admin": "Administrateur",
+      "moderator": "Modérateur"
+    },
+    "status": {
+      "active": "Actif",
+      "suspended": "Suspendu"
+    },
+    "code": {
+      "on": "Code e-mail activé",
+      "off": "Code e-mail désactivé"
+    },
+    "actions": {
+      "toAdmin": "Passer administrateur",
+      "toModerator": "Passer modérateur",
+      "suspend": "Suspendre",
+      "reactivate": "Réactiver",
+      "codeOff": "Désactiver le code",
+      "password": "Nouveau mot de passe"
+    },
+    "guards": {
+      "notYourself": "Pas sur votre propre compte : un autre administrateur le fera.",
+      "lastAdmin": "Au moins un administrateur actif doit rester.",
+      "codeAlreadyOff": "Le code e-mail est déjà désactivé."
+    },
+    "confirm": {
+      "suspend": "Suspendre {name} ? Ses sessions seront fermées, la console lui sera refusée.",
+      "codeOff": "Désactiver le code e-mail de {name} ? Son mot de passe seul ouvrira la console.",
+      "toModerator": "Passer {name} modérateur ? Les parties Administration lui seront fermées."
+    },
+    "create": {
+      "title": "Nouveau compte staff",
+      "text": "Le compte n'a pas de téléphone : e-mail et mot de passe sont son accès. Remettez-les à la personne, elle changera le mot de passe à sa première connexion.",
+      "email": "E-mail",
+      "nickname": "Pseudo",
+      "nicknameHint": "3 à 20 : lettres minuscules, chiffres, point, tiret bas",
+      "displayName": "Nom affiché",
+      "role": "Rôle",
+      "password": "Mot de passe de départ",
+      "passwordHint": "8 caractères au moins",
+      "submit": "Créer le compte",
+      "cancel": "Annuler",
+      "done": {
+        "title": "Compte créé pour {name}",
+        "text": "Remettez ces accès à la personne. Le mot de passe ne sera plus affiché.",
+        "email": "E-mail",
+        "password": "Mot de passe",
+        "copy": "Copier les accès",
+        "copied": "Copiés",
+        "close": "Fermer"
+      }
+    },
+    "field": {
+      "generate": "Générer",
+      "show": "Afficher le mot de passe",
+      "hide": "Masquer le mot de passe",
+      "copy": "Copier le mot de passe",
+      "copied": "Copié"
+    },
+    "strength": {
+      "weak": "Trop faible",
+      "ok": "Correct",
+      "strong": "Solide"
+    },
+    "passwordDialog": {
+      "title": "Nouveau mot de passe",
+      "text": "Ses sessions seront fermées. Remettez-lui le nouveau mot de passe.",
+      "submit": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "errors": {
+      "email_taken": "Cet e-mail a déjà un compte.",
+      "nickname_taken": "Ce pseudo est déjà pris.",
+      "weak_password": "Mot de passe trop faible : 8 caractères au moins, mélangez lettres et chiffres.",
+      "invalid_input": "Vérifiez les champs indiqués.",
+      "rate_limited": "Trop de demandes. Réessayez plus tard.",
+      "internal_error": "Erreur interne. Réessayez.",
+      "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+      "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+      "last_admin": "Refusé : il resterait moins d'un administrateur actif.",
+      "not_yourself": "Refusé : pas sur votre propre compte.",
+      "not_found": "Compte introuvable : rechargez la liste.",
+      "conflict": "Modifié entre-temps. Rechargez et réessayez.",
+      "unknown": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "staffConsole": {
+    "tag": "Console",
+    "loading": "Ouverture de la console…",
+    "strip": {
+      "home": "Accueil de la console",
+      "site": "Ouvrir le site public",
+      "theme": "Changer de mode clair / sombre"
+    },
+    "health": {
+      "unknown": "Services : vérification…",
+      "ok": "Services en ligne",
+      "worker": "Tâches de fond silencieuses",
+      "degraded": "Services dégradés",
+      "down": "API injoignable",
+      "open": "Voir la santé du système"
+    },
+    "rank": {
+      "admin": "Administrateur",
+      "moderator": "Modérateur"
+    },
+    "plate": {
+      "aria": "Mon accès : {name}, {rank}",
+      "code": "Code e-mail",
+      "codeOn": "activé",
+      "codeOff": "désactivé",
+      "secure": "Sécuriser"
+    },
+    "nav": {
+      "groups": {
+        "decide": "Décider",
+        "members": "Membres",
+        "commerce": "Commerce",
+        "admin": "Administration"
+      }
+    },
+    "recorded": {
+      "line": "Chaque action est inscrite au journal.",
+      "open": "Ouvrir le journal"
+    },
+    "account": {
+      "menu": "Menu de l'accès",
+      "button": "Accès de {name}",
+      "access": "Mon accès",
+      "signOut": "Se déconnecter"
+    },
+    "denied": {
+      "title": "Pas d'accès à la console",
+      "text": "Cette console est réservée aux administrateurs et aux modérateurs. Votre compte est un compte membre : il garde toutes ses pages sur le site.",
+      "home": "Aller à l'accueil",
+      "signOut": "Se déconnecter"
+    },
+    "secure": {
+      "title": "Sécurisez votre accès",
+      "first": "Première connexion : activez le code par e-mail. À chaque connexion, un code à 6 chiffres sera envoyé à votre adresse en plus du mot de passe.",
+      "text": "Le code par e-mail est désactivé sur votre compte. Activez-le : à chaque connexion, un code à 6 chiffres sera envoyé à votre adresse en plus du mot de passe.",
+      "cta": "Activer le code par e-mail",
+      "note": "Jamais imposé : vous choisissez."
+    },
+    "staffBar": {
+      "back": "Retour à la console",
+      "viewing": "Page publique ouverte en tant que {rank}"
+    },
+    "fields": {
+      "show": "Afficher le mot de passe",
+      "hide": "Masquer le mot de passe"
+    },
+    "signin": {
+      "home": "TrustLinkTN — accueil",
+      "theme": "Changer de mode clair / sombre",
+      "eyebrow": "Accès staff",
+      "title": "Entrer dans la console.",
+      "text": "Réservé aux administrateurs et aux modérateurs : e-mail et mot de passe remis par l'équipe.",
+      "member": "Un compte membre ?",
+      "memberLink": "Connexion sur le site",
+      "email": "E-mail",
+      "emailPlaceholder": "prenom@equipe.tn",
+      "password": "Mot de passe",
+      "caps": "Majuscules verrouillées",
+      "checking": "Vérification…",
+      "locked": "Réessayez dans {time}",
+      "submit": "Ouvrir la console",
+      "recorded": "Chaque connexion est inscrite au journal.",
+      "code": {
+        "eyebrow": "Deuxième étape",
+        "title": "Le code reçu par e-mail",
+        "text": "Mot de passe correct. Un code à 6 chiffres vient d'être envoyé à {sentTo}.",
+        "label": "Code reçu par e-mail",
+        "checking": "Vérification…",
+        "expires": "Le code reste valable {time}.",
+        "expired": "Le code a expiré : revenez au mot de passe.",
+        "attemptsLeft": "{n, plural, =1 {Encore 1 essai.} other {Encore # essais.}}",
+        "back": "Revenir au mot de passe"
+      },
+      "errors": {
+        "invalid_credentials": "E-mail ou mot de passe incorrect. Un compte membre se connecte sur le site, pas ici.",
+        "rate_limited": "Trop de tentatives. Réessayez dans quelques minutes.",
+        "account_inactive": "Ce compte est suspendu : demandez à un administrateur.",
+        "staff_token_invalid": "Le code a expiré ou trop d'essais : entrez à nouveau le mot de passe.",
+        "code_invalid": "Code incorrect.",
+        "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+        "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+        "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+        "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+        "unknown": "Une erreur est survenue. Réessayez."
+      }
+    },
+    "access": {
+      "title": "Mon accès",
+      "job": "Votre compte de l'équipe : le code par e-mail, le mot de passe. Chaque changement est inscrit au journal.",
+      "eyebrow": "Compte staff",
+      "loadFailed": "Impossible de lire votre accès.",
+      "retry": "Réessayer",
+      "identity": {
+        "k": "Identité",
+        "email": "E-mail",
+        "nickname": "Pseudo",
+        "password": "Mot de passe",
+        "passwordChanged": "changé {when}",
+        "passwordNever": "jamais changé"
+      },
+      "prompt": {
+        "title": "Première connexion : sécurisez votre accès",
+        "text": "Activez le code par e-mail. Ce n'est jamais imposé, mais c'est conseillé pour un compte qui décide.",
+        "cta": "Activer maintenant"
+      },
+      "code": {
+        "title": "Code par e-mail",
+        "on": "activé",
+        "off": "désactivé",
+        "onText": "À chaque connexion, un code à 6 chiffres est envoyé à votre e-mail en plus du mot de passe.",
+        "onSince": "Activé {when}.",
+        "offText": "Seul le mot de passe ouvre la console. Avec le code, chaque connexion demande aussi un code à 6 chiffres envoyé à votre e-mail.",
+        "turnOn": "Activer",
+        "turnOff": "Désactiver",
+        "sending": "Envoi du code…",
+        "sentTo": "Code envoyé à {sentTo}",
+        "label": "Code reçu par e-mail",
+        "checking": "Vérification…",
+        "expires": "Le code reste valable {time}.",
+        "expired": "Le code a expiré : annulez et recommencez.",
+        "attemptsLeft": "{n, plural, =1 {Encore 1 essai.} other {Encore # essais.}}",
+        "cancel": "Annuler",
+        "askTitle": "Désactiver le code par e-mail",
+        "askText": "Confirmez avec votre mot de passe. Sans le code, le mot de passe seul ouvrira la console.",
+        "passwordLabel": "Mot de passe",
+        "confirmOff": "Désactiver le code"
+      },
+      "password": {
+        "title": "Mot de passe",
+        "current": "Mot de passe actuel",
+        "next": "Nouveau mot de passe",
+        "confirm": "Confirmer le nouveau mot de passe",
+        "rules": "8 caractères au moins",
+        "submit": "Changer le mot de passe",
+        "done": "Mot de passe changé.",
+        "others": "Vos autres sessions seront déconnectées.",
+        "mismatch": {
+          "short": "Au moins 8 caractères.",
+          "same": "Le nouveau mot de passe est le même que l'actuel.",
+          "different": "Les deux mots de passe ne correspondent pas."
+        }
+      },
+      "errors": {
+        "code_invalid": "Code incorrect.",
+        "otp_invalid": "Code incorrect.",
+        "otp_locked": "Trop d'essais : demandez un nouveau code.",
+        "staff_token_invalid": "Le code a expiré : recommencez.",
+        "wrong_password": "Ce n'est pas le bon mot de passe.",
+        "invalid_credentials": "Ce n'est pas le bon mot de passe.",
+        "rate_limited": "Trop de demandes. Réessayez dans quelques minutes.",
+        "password_too_short": "Mot de passe trop court.",
+        "password_too_long": "Mot de passe trop long (128 caractères au plus).",
+        "password_too_common": "Mot de passe trop courant : choisissez-en un autre.",
+        "password_contains_personal": "Le mot de passe contient votre pseudo ou votre e-mail.",
+        "weak_password": "Mot de passe trop faible : 8 caractères au moins, mélangez lettres et chiffres.",
+        "invalid_input": "Informations refusées : vérifiez-les et réessayez.",
+        "network_error": "Connexion impossible. Vérifiez votre réseau et réessayez.",
+        "service_unavailable": "Les services démarrent. Réessayez dans quelques secondes.",
+        "internal_error": "Un problème est survenu de notre côté. Réessayez.",
+        "unknown": "Une erreur est survenue. Réessayez."
       }
     }
   }

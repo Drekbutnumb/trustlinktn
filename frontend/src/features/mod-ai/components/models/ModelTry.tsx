@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button, Kbd, Mono, toast } from "@/components/ui";
-import { refreshModCounts } from "@/features/shell";
+import { refreshModCounts } from "@/features/staff-console";
 
 import { addExample, listVersions, tryModel, type AiModel, type AiTry } from "../../api";
 import { DIRECTIONS, REPORTER_ROLES, scoresOf, TRY_MAX } from "../../data";

@@ -12,7 +12,6 @@ import {
   splitAtCode,
   tunisianNational,
 } from "../data";
-import { staffChallengeOf, staffCodeState } from "../web/components/card/staff";
 import { checkNewPassword } from "../web/components/forgot/password";
 import { signinErrorKey } from "../web/components/sms/errors";
 import { cleanCode, editedPhone, formatPhone, isValidPhone } from "../web/components/sms/phone";
@@ -169,16 +168,8 @@ describe("demo help", () => {
   });
 });
 
-describe("a staff account's second step", () => {
-  it("asks for the SMS code only after staff_code_required", () => {
-    const challenge = staffChallengeOf(
-      "staff_code_required",
-      { staff_token: "tok", expires_in: 60 },
-      0,
-    );
-    expect(challenge).toEqual({ token: "tok", wait: { until: 60_000, at: 0 } });
-    expect(staffChallengeOf("invalid_credentials", { staff_token: "tok" })).toBeNull();
-    expect(staffCodeState("otp_invalid", false)).toBe("wrong");
-    expect(signinErrorKey("staff_password_required")).toBe("staff_password_required");
+describe("a staff account", () => {
+  it("is sent to the console", () => {
+    expect(signinErrorKey("staff_use_console")).toBe("staff_use_console");
   });
 });
