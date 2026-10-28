@@ -1,6 +1,9 @@
 from app.services.identity.normalize import normalize_phone
 
 SIGNUP_PASSWORD = "quiet-Harbor-lamp-73"
+DEMO_MODERATOR = "sana.team@demo.trustlink.test"
+DEMO_MODERATOR2 = "hedi.team@demo.trustlink.test"
+DEMO_ADMIN = "nour.team@demo.trustlink.test"
 _DIGITS_AS_LETTERS = str.maketrans("0123456789", "abcdefghij")
 
 
@@ -49,7 +52,7 @@ async def sign_in(api, sms, phone: str, headers: dict | None = None, **extra) ->
         json={"phone": phone, "code": sms.last_code(), **extra},
         headers=headers or {},
     )
-    if r.status_code == 403 and r.json()["error"]["code"] == "staff_password_required":
+    if r.status_code == 403 and r.json()["error"]["code"] == "staff_use_console":
         return await staff_sign_in(api, sms, phone, headers, **extra)
     assert r.status_code == 200, r.text
     return r.json()
@@ -58,22 +61,19 @@ async def sign_in(api, sms, phone: str, headers: dict | None = None, **extra) ->
 async def staff_sign_in(
     api, sms, phone: str, headers: dict | None = None, password: str = SIGNUP_PASSWORD, **extra
 ) -> dict:
+    return await staff_email_sign_in(
+        api, signup_form_for(phone)["email"], headers, password=password, **extra
+    )
+
+
+async def staff_email_sign_in(
+    api, email: str, headers: dict | None = None, password: str | None = None, **extra
+) -> dict:
     from app.demo.personas import DEMO_PASSWORD
 
-    for tried in (password, DEMO_PASSWORD):
-        r = await api.post(
-            "/api/v1/auth/login",
-            json={"identifier": phone, "password": tried, **extra},
-            headers=headers or {},
-        )
-        if r.json()["error"]["code"] != "invalid_credentials":
-            break
-    assert r.status_code == 401, r.text
-    error = r.json()["error"]
-    assert error["code"] == "staff_code_required", r.text
     r = await api.post(
-        "/api/v1/auth/staff/verify",
-        json={"staff_token": error["staff_token"], "code": sms.last_code(), **extra},
+        "/api/v1/auth/staff/sign-in",
+        json={"email": email, "password": password or DEMO_PASSWORD, **extra},
         headers=headers or {},
     )
     assert r.status_code == 200, r.text

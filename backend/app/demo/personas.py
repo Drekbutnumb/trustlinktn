@@ -9,11 +9,19 @@ class Persona:
     kind: str
     label: str
 
+    @property
+    def staff(self) -> bool:
+        return self.role in ("moderator", "admin")
+
+    @property
+    def email(self) -> str | None:
+        return f"{nickname(self.key)}@{DEMO_EMAIL_DOMAIN}" if self.staff else None
+
 
 PERSONAS: list[Persona] = [
-    Persona("moderator", "20 400 100", "moderator", "moderator", "Moderator 1"),
-    Persona("moderator2", "20 400 200", "moderator", "moderator", "Moderator 2 (appeals)"),
-    Persona("admin", "20 400 300", "admin", "moderator", "Admin (settings, roles, AI models)"),
+    Persona("moderator", "", "moderator", "moderator", "Moderator 1"),
+    Persona("moderator2", "", "moderator", "moderator", "Moderator 2 (appeals)"),
+    Persona("admin", "", "admin", "moderator", "Admin (settings, staff accounts, AI models)"),
     Persona("chic_owner", "98 100 200", "user", "store", "Chic store (honest, Instagram)"),
     Persona("mode_owner", "97 300 400", "user", "store", "Mode Sfax (Facebook)"),
     Persona("newshop_owner", "95 222 333", "user", "store", "New shop (waiting verification)"),
@@ -50,7 +58,7 @@ PERSONAS: list[Persona] = [
     ),
 ]
 
-PHONES: dict[str, str] = {p.key: p.phone for p in PERSONAS}
+PHONES: dict[str, str] = {p.key: p.phone for p in PERSONAS if p.phone}
 
 DEMO_PASSWORD = "TrustDemo#2026"
 DEMO_EMAIL_DOMAIN = "demo.trustlink.test"

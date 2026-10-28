@@ -26,8 +26,8 @@
 2. Seed and start:
 ```bash
 cd backend
-uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"
-#   more staff: --moderator-phone "20 111 222" (repeatable), --admin-phone (repeatable)
+uv run python -m app.demo.seed --yes-wipe
+#   more staff (repeatable, created with the demo password): --moderator-email mod@exemple.tn, --admin-email you@exemple.tn
 uv run fastapi dev app/main.py --host 0.0.0.0   # terminal 1 (services start by themselves)
 uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 ```
@@ -41,8 +41,9 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 ### Demo tools (dev only, save time on stage)
 - **Switch account without OTP**: `GET /api/v1/dev/personas` (all demo accounts), then
   `POST /api/v1/dev/login-as {"key": "chic_owner"}` → same tokens as a normal sign-in.
-  The real OTP path still works: `POST /api/v1/auth/otp/request`, code in terminal 1 (`[DEV SMS]`); staff
-  accounts sign in with their password, then the code (scene R3 below).
+  The real OTP path still works for users: `POST /api/v1/auth/otp/request`, code in terminal 1 (`[DEV SMS]`).
+  Staff have no phone: they sign in at `/moderation/sign-in` with an e-mail and a password, then an optional
+  e-mail code (scene R3 below); `login-as` also signs the three staff personas in.
 - **Messages the app sent** (OTP codes, "a claim about you was published"): `GET /api/v1/dev/inbox`
   (`?persona=buyer_problem` for one account). Shows the SMS/WhatsApp text even without a real phone.
 - **Skip the 14-day reply window**: `POST /api/v1/dev/claims/{id}/expire-deadline` → the claim is
@@ -50,10 +51,17 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 - **In-app notifications** (the bell) of the signed-in account: `GET /api/v1/me/notifications`.
 
 ## Accounts (all demo numbers, from `backend/app/demo/personas.py`)
+Staff have **no phone**: they sign in at `/moderation/sign-in` with the e-mail and the password `TrustDemo#2026`
+(e-mail code off until the member turns it on in "Mon accès").
+
+| Account | E-mail | Plays |
+|---|---|---|
+| moderator | sana.team@demo.trustlink.test | moderator |
+| moderator2 | hedi.team@demo.trustlink.test | moderator who decides appeals |
+| admin | nour.team@demo.trustlink.test | administrator (settings, staff accounts, AI models; more with `--admin-email`) |
+
 | Account | Number | Plays |
 |---|---|---|
-| moderator / moderator2 | 20 400 100 / 20 400 200 | moderators (moderator2 decides appeals) |
-| admin | 20 400 300 | administrator (settings, roles, AI models; also `--admin-phone`) |
 | chic_owner | 98 100 200 | honest store `@chic.store.demo` (Instagram) |
 | mode_owner | 97 300 400 | store `@mode.sfax.demo` (Facebook) |
 | newshop_owner | 95 222 333 | store waiting for verification (its screenshot is with a moderator) |
@@ -69,8 +77,9 @@ uv run arq app.workers.main.WorkerSettings       # terminal 2 (background jobs)
 | (no account) | 98 100 300 | Chic Store's business number (SMS-confirmed; its page shows it on a click) |
 
 **Adding people later** (e.g. a new moderator): one line in `backend/app/demo/personas.py`, re-run the seed;
-it gets an account and shows in `/dev/personas`. Or, without touching code: `--moderator-phone` on the
-seed, or `POST /api/v1/admin/users/{id}/role` as admin. A new story = one `scene_...` method in
+it gets an account and shows in `/dev/personas` (a staff persona has an e-mail and no number). Or, without
+touching code: `--moderator-email` on the seed, or "Comptes staff" in the console as admin
+(`POST /api/v1/admin/staff-accounts`); a user account never becomes staff. A new story = one `scene_...` method in
 `backend/app/demo/seed.py`, added to `SCENES`.
 
 ## Scenarios (each ~1-2 min)
@@ -338,7 +347,7 @@ Moderator pages stay on the website.
 
 ## Moderator scenes
 The moderators' morning (`backend/app/demo/moderation.py`): every queue of `/moderation/<section>` holds a few
-items. Sign in as `moderator` (20 400 100) unless a line says `admin` (20 400 300) or `moderator2`. The seed's
+items. Sign in as `moderator` (sana.team@demo.trustlink.test) unless a line says `admin` (nour.team@demo.trustlink.test) or `moderator2` (hedi.team@demo.trustlink.test). The seed's
 cheat sheet lists the ids under "Moderator scene M…". Invented stores and people; facts only.
 
 - **M1 Réclamations** (`/moderation/claims`, "Les miennes"): two claims you already opened: Sport Zone sent 41
@@ -507,10 +516,16 @@ Seeded by `backend/app/demo/rules_accounts.py` (the cheat sheet's "Rules R1..R3"
   number (M16), sign up with it as a new account (`/sign-up`, code in the backend log), then Vérifier → the
   number: "1 signalement date d'avant que ce numéro soit à vous (le …)"; "Mes litiges" shows nothing about it
   and the old thread answers 404 to her. A claim filed about the number from now on is hers to answer.
-- **R3 Staff sign-in with two factors**: sign out, `/sign-in` → Mot de passe → `20 400 100` + `TrustDemo#2026`
-  → "Compte de l'équipe · Un code en plus" → the 6-digit code from `/dev/inbox` (or the backend log). A code
-  alone answers "Compte de l'équipe : connectez-vous avec le mot de passe, puis un code par SMS."; a staff sign-in
-  lasts 12 h and a refresh never extends it. The demo tools (`/dev/login-as`) still sign staff in without a code.
+- **R3 Staff sign-in at the console** (no phone, no sign-up): sign out, open `/moderation/sign-in` → e-mail
+  `sana.team@demo.trustlink.test` + `TrustDemo#2026` → the console opens on the dashboard with a "Sécurisez votre
+  accès" card (first sign-in, e-mail code off). "Mon accès" → turn the e-mail code on: the 6-digit code arrives
+  in `/dev/inbox?persona=moderator` (channel email) or the backend log → confirm. Sign out and in again: the
+  password alone now answers "un code a été envoyé" and the code from the inbox finishes the sign-in. The same
+  e-mail and password at the user app's `/sign-in` answer "Compte de l'équipe : utilisez la console"
+  (`403 staff_use_console`, said only after the right password). A staff sign-in lasts 12 h and a refresh never
+  extends it. The demo tools (`/dev/login-as`) still sign staff in without a code. As `admin`: "Comptes staff"
+  creates a member, suspends one (signed out at once) or turns a member's e-mail code off (lost access); every
+  change is in the audit log.
 - **R4 A reason to open originals** (as `moderator2`, through the demo tools): open the cheat sheet's R3 claim
   (Chic's refused parcel, decided by `moderator`, closed): "Ce dossier n'est pas le vôtre" and the files stay
   closed; pick "Un contrôle de qualité" (+ a note) → "Ouvrir les originaux". Every opening is logged with its

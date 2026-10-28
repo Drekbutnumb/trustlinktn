@@ -12,6 +12,7 @@ from app.core.crypto import get_crypto
 from app.core.errors import NotFoundError, ValidationFailedError
 from app.demo import attacks
 from app.demo.personas import PERSONAS, Persona
+from app.demo.staff_accounts import ensure_persona_staff
 from app.models.claims import Claim
 from app.models.users import User
 from app.services import maintenance
@@ -20,6 +21,7 @@ from app.services.claims import ConflictError
 from app.services.identity.normalize import normalize_phone
 from app.services.identity.service import IdentityService
 from app.services.sms import read_dev_messages
+from app.services.staff_accounts.common import staff_by_email
 
 router = APIRouter(
     prefix="/api/v1/dev", tags=["dev (demo tools)"], dependencies=[Depends(require_demo_tools)]
@@ -34,8 +36,8 @@ def _persona(key: str) -> Persona:
     raise NotFoundError(f"no persona '{key}'", code="persona_not_found")
 
 
-def _phone_to_persona() -> dict[str, str]:
-    return {normalize_phone(p.phone): p.key for p in PERSONAS}
+def _recipient_to_persona() -> dict[str, str]:
+    return {(p.email or normalize_phone(p.phone)): p.key for p in PERSONAS if p.email or p.phone}
 
 
 class AccountOut(BaseModel):
@@ -49,7 +51,10 @@ class PersonaOut(BaseModel):
     label: str
     kind: str
     role: str
-    phone: str
+    phone: str = Field(description="empty for a staff persona (it has no phone)")
+    email: str | None = Field(
+        default=None, description="staff personas only: the e-mail they sign in with"
+    )
     can_sign_in: bool
     account: AccountOut | None
 
@@ -61,13 +66,19 @@ async def list_dev_personas(session: DbSession) -> list[PersonaOut]:
     identity = IdentityService(session, get_crypto())
     out = []
     for p in PERSONAS:
-        phone = normalize_phone(p.phone)
+        phone = normalize_phone(p.phone) if p.phone else ""
         account = None
-        ident = await identity.find("phone", phone)
-        if ident is not None:
-            user = await session.scalar(select(User).where(User.phone_identifier_id == ident.id))
-            if user is not None:
-                account = AccountOut(user_id=str(user.id), role=user.role_code, status=user.status)
+        user = None
+        if p.staff:
+            user = await staff_by_email(session, get_crypto(), p.email or "")
+        elif phone:
+            ident = await identity.find("phone", phone)
+            if ident is not None:
+                user = await session.scalar(
+                    select(User).where(User.phone_identifier_id == ident.id)
+                )
+        if user is not None:
+            account = AccountOut(user_id=str(user.id), role=user.role_code, status=user.status)
         out.append(
             PersonaOut(
                 key=p.key,
@@ -75,6 +86,7 @@ async def list_dev_personas(session: DbSession) -> list[PersonaOut]:
                 kind=p.kind,
                 role=p.role,
                 phone=phone,
+                email=p.email,
                 can_sign_in=bool(p.role),
                 account=account,
             )
@@ -99,13 +111,24 @@ async def dev_login_as(
     ] = None,
 ) -> TokenOut:
     """Anyone, demo tools only. Sign in as a persona without OTP (creates the account
-    the first time). Same response as /auth/otp/verify (web clients sending
+    the first time; a staff persona has no phone: it is found by its e-mail and created with
+    the demo password). Same response as /auth/otp/verify (web clients sending
     `X-Client-Type: web` get the refresh token as a cookie).
     Errors: `404 persona_not_found`, `422 no_account` (a number without an account),
     `403 account_inactive`."""
     p = _persona(body.key)
     if not p.role:
         raise ValidationFailedError(f"'{p.key}' is a number without an account", code="no_account")
+    if p.staff:
+        staff = await ensure_persona_staff(auth.s, auth.redis, get_crypto(), p)
+        pair = await auth.dev_sign_in_staff(
+            staff,
+            platform="web",
+            user_agent=request.headers.get("user-agent"),
+            ip=client_ip(request),
+        )
+        await auth.s.commit()
+        return respond_with_tokens(pair, response, x_client_type == "web", settings)
     pair = await auth.dev_sign_in(
         p.phone,
         role_if_new=p.role,
@@ -134,11 +157,14 @@ async def read_dev_inbox(
     """Anyone, demo tools only. The last messages the app sent (OTP codes, claim
     notices), newest first.
     Errors: `404 persona_not_found`."""
-    to_persona = _phone_to_persona()
-    phone = normalize_phone(_persona(persona).phone) if persona else None
+    to_persona = _recipient_to_persona()
+    wanted = None
+    if persona:
+        chosen = _persona(persona)
+        wanted = chosen.email or normalize_phone(chosen.phone)
     out = []
     for m in await read_dev_messages(redis):
-        if phone and m["to"] != phone:
+        if wanted and m["to"] != wanted:
             continue
         out.append(DevMessageOut(**m, persona=to_persona.get(m["to"])))
         if len(out) >= limit:

@@ -30,13 +30,14 @@ from app.models.users import User
 from app.services.ai.watcher import detect_vote_rings
 from app.services.store_setup import StoreSetupService
 from app.storage import create_s3_client
+from tests.signup_flow import DEMO_MODERATOR, DEMO_MODERATOR2
 
-EXTRA_MODERATOR = "20 111 222"
+EXTRA_MODERATOR = "extra.mod@exemple.tn"
 
 
 async def test_demo_world_matches_the_script(api, signup, session, redis, test_bucket, tmp_path):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
-    await seeder.run(moderator_phones=[EXTRA_MODERATOR])
+    await seeder.run(moderator_emails=[EXTRA_MODERATOR])
     await session.commit()
     await _accounts_come_from_personas(session, seeder)
     await _store_lookups(api)
@@ -142,7 +143,7 @@ async def _identity_graph_and_carrier(api, signup):
 
 
 async def _queues_card_and_links(api, signup, session, seeded):
-    moderator, _ = await signup("20 400 100")
+    moderator, _ = await signup(DEMO_MODERATOR)
     r = await api.get("/api/v1/moderation/claims", headers=moderator)
     assert r.status_code == 200, r.text
     waiting = r.json()
@@ -154,7 +155,7 @@ async def _queues_card_and_links(api, signup, session, seeded):
         r = await api.get(f"/api/v1/moderation/claims?stage={stage}", headers=moderator)
         assert r.status_code == 200 and len(r.json()) == 1, (stage, r.text)
 
-    moderator2, _ = await signup("20 400 200")
+    moderator2, _ = await signup(DEMO_MODERATOR2)
     r = await api.get("/api/v1/moderation/appeals", headers=moderator2)
     assert r.status_code == 200, r.text
     assert len(r.json()) == 1
@@ -273,7 +274,7 @@ async def _community_store_posts(api, seeded):
 
 
 async def _community_moderation_and_members(api, signup, session, seeded):
-    moderator, _ = await signup("20 400 100")
+    moderator, _ = await signup(DEMO_MODERATOR)
     r = await api.get("/api/v1/moderation/content", headers=moderator)
     assert r.status_code == 200, r.text
     items = {i["target_id"]: i for i in r.json()["items"]}

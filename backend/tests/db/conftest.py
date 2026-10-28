@@ -273,9 +273,12 @@ def signup(api, sms, session):
     from app.services.identity.normalize import normalize_phone
     from app.services.permissions import STAFF_ROLES
     from app.services.signup import find_user_by_phone
-    from tests.signup_flow import bearer, sign_in, signup_flow, staff_sign_in
+    from tests.signup_flow import bearer, sign_in, signup_flow, staff_email_sign_in, staff_sign_in
 
     async def _signup(phone: str, **overrides) -> tuple[dict[str, str], str]:
+        if "@" in phone:
+            by_email = await staff_email_sign_in(api, phone)
+            return bearer(by_email), by_email["user_id"]
         user = await find_user_by_phone(session, get_crypto(), normalize_phone(phone))
         if user is not None:
             await session.refresh(user)

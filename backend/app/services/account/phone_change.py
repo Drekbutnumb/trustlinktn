@@ -60,6 +60,8 @@ class PhoneChangeService:
         self.crypto = auth.crypto
 
     async def start(self, user: User, raw_phone: str, ip: str | None) -> tuple[uuid.UUID, datetime]:
+        if user.phone_identifier_id is None:
+            raise ValidationFailedError("a staff account has no phone", code="staff_has_no_phone")
         phone = normalize_phone(raw_phone)
         if not phone.startswith("+216"):
             raise ValidationFailedError("only Tunisian numbers (+216)", code="phone_not_tunisian")

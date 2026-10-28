@@ -256,12 +256,12 @@ need the extra system libraries (`playwright install-deps`); Windows doesn't.
 Demo world (**wipes all data**; only when the user asks):
 ```powershell
 cd E:\trustlinktn\backend
-uv run python -m app.demo.seed --yes-wipe --admin-phone "22 123 456"
-# more staff (repeatable): --moderator-phone "20 111 222" --admin-phone "..."
+uv run python -m app.demo.seed --yes-wipe
+# more staff (repeatable, created with the demo password): --moderator-email mod@exemple.tn --admin-email you@exemple.tn
 ```
 It prints the accounts and a cheat sheet for `docs/demo-script.md`. Demo accounts: `backend/app/demo/personas.py`.
 
-Admin without the seed: `uv run python -m app.cli create-admin --phone "22 123 456"`, then sign in.
+Admin without the seed: `uv run python -m app.cli create-staff --email you@exemple.tn --nickname you.team --name "You" --role admin` (password asked, hidden), then sign in at `/moderation/sign-in`.
 
 Run (two terminals, both in `E:\trustlinktn\backend`):
 ```powershell

@@ -15,7 +15,7 @@ from app.storage import create_s3_client
 from tests.images import make_image
 
 API = "/api/v1"
-ADMIN_PHONE = "20 500 100"
+ADMIN_EMAIL = "extra.admin@exemple.tn"
 
 
 class Walk:
@@ -34,7 +34,7 @@ class Walk:
             return None
         if who not in self._headers:
             if who == "admin":
-                self._headers[who], _ = await self.signup(ADMIN_PHONE)
+                self._headers[who], _ = await self.signup(ADMIN_EMAIL)
             else:
                 r = await self.api.post(f"{API}/dev/login-as", json={"key": who})
                 assert r.status_code == 200, f"login-as {who}: {r.status_code} {r.text}"
@@ -1247,7 +1247,7 @@ SCENARIOS = [
 
 async def test_demo_walkthrough(api, signup, session, redis, test_bucket):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
-    await seeder.run(admin_phones=[ADMIN_PHONE])
+    await seeder.run(admin_emails=[ADMIN_EMAIL])
     await session.commit()
     session.add(Setting(key="otp_per_phone_10min", value=100))
     session.add(Setting(key="otp_per_ip_hour", value=1000))

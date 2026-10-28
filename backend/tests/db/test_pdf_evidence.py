@@ -106,9 +106,7 @@ async def test_only_staff_and_the_uploader_open_the_pdf_file(api, signup, sessio
     assert image.status_code == 422 and image.json()["error"]["code"] == "not_a_pdf"
 
 
-async def test_a_pdf_page_of_a_case_not_yours_needs_a_reason(
-    api, signup, session, s3, test_bucket
-):
+async def test_a_pdf_page_of_a_case_not_yours_needs_a_reason(api, signup, session, s3, test_bucket):
     _, _, claim_id, pdf_id = await _claim(api, signup, session, s3, test_bucket)
     mod, _ = await staff(signup, session, MOD)
     other, _ = await staff(signup, session, "22000079")

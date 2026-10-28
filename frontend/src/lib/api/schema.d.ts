@@ -130,12 +130,12 @@ export interface paths {
          * @description Anyone with the code, for an existing account (sign-up never happens here).
          *     Returns the access token (and the refresh token: body for mobile, cookie for web). Signing in
          *     during the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-         *     A staff account (moderator, admin) never signs in with a code alone: password first
-         *     (`POST /auth/login`), then the code.
+         *     A staff account (moderator, admin) never signs in here: it uses the staff console
+         *     (`POST /auth/staff/sign-in`).
          *     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
          *     codes), `401 account_deleted` (the account was deleted, or its deletion is due now),
          *     `404 no_account` (the number has no account: sign up; said only after the
-         *     code is proven), `403 staff_password_required` (a staff account: said only after the code is
+         *     code is proven), `403 staff_use_console` (a staff account: said only after the code is
          *     proven), `403 account_inactive`, `422 invalid_identifier`.
          */
         post: operations["verifyOtp"];
@@ -310,39 +310,14 @@ export interface paths {
          * @description Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
          *     password. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during
          *     the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-         *     A staff account (moderator, admin) gets no tokens here: the right password sends a code by
-         *     SMS and answers `401 staff_code_required` with `staff_token` and `expires_in`; finish with
-         *     `POST /auth/staff/verify`.
+         *     A staff account (moderator, admin) gets no tokens here: it signs in at the staff console
+         *     (`POST /auth/staff/sign-in`).
          *     Errors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion
-         *     is due now), `401 staff_code_required` (staff: second step), `429 rate_limited` (too many
-         *     failures for this identifier: `retry_after_seconds`), `403 account_inactive`, `422
-         *     invalid_identifier`.
+         *     is due now), `403 staff_use_console` (a staff account: said only after the right password),
+         *     `429 rate_limited` (too many failures for this identifier: `retry_after_seconds`), `403
+         *     account_inactive`, `422 invalid_identifier`.
          */
         post: operations["login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/staff/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Staff sign-in: the code after the password
-         * @description Staff (moderator, admin) after a right password at `POST /auth/login`. Checks the SMS code
-         *     sent to the account's number and signs in (logged as `auth.staff_sign_in`). A staff sign-in
-         *     lasts `STAFF_REFRESH_TOKEN_TTL_HOURS` (12 h), never extended by a refresh.
-         *     Errors: `401 staff_token_invalid` (expired or unknown: sign in again), `401 otp_invalid`
-         *     (with `attempts_left`), `401 otp_locked`, `403 account_inactive`.
-         */
-        post: operations["staffVerify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -382,8 +357,8 @@ export interface paths {
         /**
          * Forgot password: check the code
          * @description Anyone with the code. Returns a single-use reset token (15 min). A staff account's
-         *     password is never reset by an SMS code alone (it is the second factor): settings or an
-         *     administrator (`python -m app.cli staff-password`).
+         *     password is never reset by SMS: an administrator sets it (`POST
+         *     /admin/staff-accounts/{id}/password`, or `python -m app.cli staff-password`).
          *     Errors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only
          *     after the code is proven), `403 staff_reset_blocked` (a staff account, said only after the
          *     code is proven).
@@ -485,6 +460,61 @@ export interface paths {
          *     accept it).
          */
         post: operations["resendEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff sign-in: e-mail + password
+         * @description Staff console (a moderator or an admin account; staff never sign in at `/auth/login`).
+         *     Returns the tokens like `/auth/login` (refresh cookie for web); a staff sign-in lasts
+         *     `STAFF_REFRESH_TOKEN_TTL_HOURS` (12 h), never extended by a refresh, and is logged as
+         *     `auth.staff_sign_in` (`second_factor` "none"). When the account's e-mail code is on, the right
+         *     password sends a 6-digit code to its e-mail and answers `401 staff_code_required` with
+         *     `staff_token`, `expires_in` and `sent_to` (masked e-mail); finish with `POST
+         *     /auth/staff/verify`.
+         *     Errors: `401 invalid_credentials` (wrong e-mail, wrong password, or an account that is not
+         *     staff: the same answer), `401 staff_code_required` (the e-mail code is on: second step),
+         *     `403 account_inactive` (suspended), `429 rate_limited` (too many failures for this e-mail, or
+         *     too many codes sent: `retry_after_seconds`), `503 email_unavailable` (the code could not be
+         *     sent).
+         */
+        post: operations["staffSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/staff/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Staff sign-in: the e-mail code
+         * @description Staff (moderator, admin) after `401 staff_code_required` at `POST /auth/staff/sign-in`.
+         *     Checks the e-mail code and signs in (logged as `auth.staff_sign_in`, `second_factor`
+         *     "email"). After `staff_email_code_max_attempts` wrong codes the token is spent.
+         *     Errors: `401 staff_token_invalid` (expired, unknown or spent: sign in again), `401
+         *     code_invalid` (wrong code, with `attempts_left`), `403 account_inactive`.
+         */
+        post: operations["staffVerify"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3894,6 +3924,200 @@ export interface paths {
         get: operations["listStaffMembers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the staff accounts
+         * @description Admin. Every moderator and admin account, admins first, then by creation date.
+         *     Errors: `403 forbidden`.
+         */
+        get: operations["listStaffAccounts"];
+        put?: never;
+        /**
+         * Create a staff account
+         * @description Admin. Creates a moderator or admin account with an e-mail and a password (no phone, no
+         *     sign-up; logged as `staff.create`). The e-mail code starts off; the member turns it on in
+         *     their own "Mon accès".
+         *     Errors: `403 forbidden`, `409 email_taken`, `409 nickname_taken`, `422 email_invalid`, `422
+         *     nickname_invalid` / `nickname_not_allowed`, `422 display_name_invalid`, `422
+         *     password_too_short` / `password_too_long` / `password_too_common` /
+         *     `password_contains_personal`.
+         */
+        post: operations["createStaffAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff-accounts/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a staff account
+         * @description Admin. Changes the rank (moderator or admin) and/or the status (active or suspended: the
+         *     account's sessions are signed out), and/or turns the member's e-mail code off (lost access;
+         *     turning it on is the member's own step). Logged as `staff.update` / `staff.email_code_off`.
+         *     Errors: `403 forbidden`, `404 not_found`, `400 last_admin` (never fewer than one active
+         *     admin), `400 not_yourself` (an admin cannot suspend, demote or change the code of
+         *     themself).
+         */
+        patch: operations["updateStaffAccount"];
+        trace?: never;
+    };
+    "/api/v1/admin/staff-accounts/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a staff member's password
+         * @description Admin. Sets the member's password (the sign-up rules) and signs all their sessions out
+         *     (logged as `staff.password_reset`). Your own password changes in "Mon accès".
+         *     Errors: `403 forbidden`, `404 not_found`, `400 not_yourself`, `422 password_too_short` /
+         *     `password_too_long` / `password_too_common` / `password_contains_personal`.
+         */
+        post: operations["setStaffPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My access (staff)
+         * @description Moderator or admin, about their own account. E-mail, nickname, display name, rank,
+         *     whether the e-mail code is on, when the password last changed, and whether this is the
+         *     first sign-in.
+         *     Errors: `401 unauthorized`, `403 forbidden`, `403 account_inactive`.
+         */
+        get: operations["getMyAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/email-code/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn on the e-mail code: send it
+         * @description Moderator or admin. Sends a 6-digit code to the account's e-mail (it replaces an earlier
+         *     unused one). Finish with `POST /staff/me/email-code/confirm`.
+         *     Errors: `403 forbidden`, `409 email_code_already_on`, `429 rate_limited` (too many codes
+         *     sent this hour), `503 email_unavailable`.
+         */
+        post: operations["startEmailCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/email-code/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn on the e-mail code: confirm it
+         * @description Moderator or admin. Checks the code and turns the e-mail code on (the e-mail counts as
+         *     confirmed too; logged as `staff.email_code_on`). Returns the new access state.
+         *     Errors: `403 forbidden`, `422 code_invalid` (wrong code, with `attempts_left`), `422
+         *     code_expired` (no code asked for, expired, or too many tries: ask for a new one).
+         */
+        post: operations["confirmEmailCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/email-code/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn the e-mail code off
+         * @description Moderator or admin. Turns the e-mail code off after the password is proven (logged as
+         *     `staff.email_code_off`). Returns the new access state.
+         *     Errors: `403 forbidden`, `400 wrong_password`, `429 rate_limited`.
+         */
+        post: operations["turnOffEmailCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change my password (staff)
+         * @description Moderator or admin. Changes the password (the sign-up rules) and signs every other
+         *     session out; this session stays. Returns the new access state.
+         *     Errors: `403 forbidden`, `400 wrong_password`, `422 password_too_short` / `password_too_long` /
+         *     `password_too_common` / `password_contains_personal` / `password_unchanged`, `429
+         *     rate_limited`.
+         */
+        post: operations["staffConsoleChangeMyPassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11713,7 +11937,8 @@ export interface paths {
         /**
          * Sign in as a demo persona
          * @description Anyone, demo tools only. Sign in as a persona without OTP (creates the account
-         *     the first time). Same response as /auth/otp/verify (web clients sending
+         *     the first time; a staff persona has no phone: it is found by its e-mail and created with
+         *     the demo password). Same response as /auth/otp/verify (web clients sending
          *     `X-Client-Type: web` get the refresh token as a cookie).
          *     Errors: `404 persona_not_found`, `422 no_account` (a number without an account),
          *     `403 account_inactive`.
@@ -11887,6 +12112,37 @@ export interface components {
             count: number;
             /** Items */
             items: components["schemas"]["AcceptedAnswerOut"][];
+        };
+        /**
+         * AccessOut
+         * @description A staff member's own access: the facts the console's "Mon accès" page shows.
+         */
+        AccessOut: {
+            /** Email */
+            email: string;
+            /** Nickname */
+            nickname: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Role
+             * @description moderator | admin
+             */
+            role: string;
+            /**
+             * Email Code On
+             * @description true: signing in also asks for a code sent by e-mail
+             */
+            email_code_on: boolean;
+            /** Email Code On At */
+            email_code_on_at: string | null;
+            /** Password Changed At */
+            password_changed_at: string | null;
+            /**
+             * First Sign In
+             * @description true: no earlier sign-in is logged before the one this session came from (the console then offers to turn the e-mail code on)
+             */
+            first_sign_in: boolean;
         };
         /** AccountDeletionIn */
         AccountDeletionIn: {
@@ -16161,11 +16417,41 @@ export interface components {
             /** Edges */
             edges: components["schemas"]["EdgeOut"][];
         };
+        /** CodeConfirmIn */
+        CodeConfirmIn: {
+            /**
+             * Code
+             * @description the 6-digit code sent by e-mail
+             * @example 123456
+             */
+            code: string;
+        };
         /** CodeNameOut */
         CodeNameOut: {
             /** Code */
             code: string;
             name: components["schemas"]["Labels"];
+        };
+        /** CodeOffIn */
+        CodeOffIn: {
+            /**
+             * Password
+             * @description the account's password
+             */
+            password: string;
+        };
+        /** CodeStartOut */
+        CodeStartOut: {
+            /**
+             * Expires In
+             * @description seconds before the code expires
+             */
+            expires_in: number;
+            /**
+             * Sent To
+             * @description the account's e-mail, masked
+             */
+            sent_to: string;
         };
         /** CommentCountsOut */
         CommentCountsOut: {
@@ -21602,7 +21888,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Phone */
+            /**
+             * Phone
+             * @description masked; empty for a staff account (it has no phone)
+             */
             phone: string;
             /** Role */
             role: string;
@@ -24398,8 +24687,16 @@ export interface components {
             kind: string;
             /** Role */
             role: string;
-            /** Phone */
+            /**
+             * Phone
+             * @description empty for a staff persona (it has no phone)
+             */
             phone: string;
+            /**
+             * Email
+             * @description staff personas only: the e-mail they sign in with
+             */
+            email?: string | null;
             /** Can Sign In */
             can_sign_in: boolean;
             account: components["schemas"]["AccountOut"] | null;
@@ -29687,6 +29984,79 @@ export interface components {
             /** End */
             end: number;
         };
+        /** StaffAccountIn */
+        StaffAccountIn: {
+            /**
+             * Email
+             * @example sana.team@exemple.tn
+             */
+            email: string;
+            /**
+             * Nickname
+             * @description 3-20 characters: a-z 0-9 . _ (unique)
+             */
+            nickname: string;
+            /**
+             * Display Name
+             * @description 2-64 characters
+             */
+            display_name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "moderator" | "admin";
+            /** Password */
+            password: string;
+        };
+        /** StaffAccountOut */
+        StaffAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Nickname */
+            nickname: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Role
+             * @description moderator | admin
+             */
+            role: string;
+            /**
+             * Status
+             * @description active | suspended
+             */
+            status: string;
+            /** Email Code On */
+            email_code_on: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Active At */
+            last_active_at: string | null;
+        };
+        /**
+         * StaffAccountPatchIn
+         * @description Send only the fields to change.
+         */
+        StaffAccountPatchIn: {
+            /** Role */
+            role?: ("moderator" | "admin") | null;
+            /** Status */
+            status?: ("active" | "suspended") | null;
+            /**
+             * Email Code On
+             * @description false: turn a member's e-mail code off (lost access)
+             */
+            email_code_on?: false | null;
+        };
         /** StaffAnswerIn */
         StaffAnswerIn: {
             /** Body */
@@ -29859,6 +30229,23 @@ export interface components {
              */
             role: string;
         };
+        /** StaffPasswordChangeIn */
+        StaffPasswordChangeIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** StaffPasswordIn */
+        StaffPasswordIn: {
+            /** Password */
+            password: string;
+        };
+        /** StaffPasswordOut */
+        StaffPasswordOut: {
+            /** Sessions Revoked */
+            sessions_revoked: number;
+        };
         /**
          * StaffPersonOut
          * @description An account as staff see it: nickname only, never a phone number.
@@ -29922,6 +30309,25 @@ export interface components {
              * Format: uuid
              */
             target_id: string;
+        };
+        /** StaffSignInIn */
+        StaffSignInIn: {
+            /**
+             * Email
+             * @description the staff account's e-mail address
+             * @example sana.team@demo.trustlink.test
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /** Device Key */
+            device_key?: string | null;
+            /**
+             * Platform
+             * @default web
+             * @enum {string}
+             */
+            platform: "web" | "android" | "ios" | "other";
         };
         /** StaffStatusIn */
         StaffStatusIn: {
@@ -30090,14 +30496,14 @@ export interface components {
         };
         /**
          * StaffVerifyIn
-         * @description The staff sign-in's second step: the token from `staff_code_required` and the SMS code.
+         * @description The staff sign-in's second step: the token from `staff_code_required` and the e-mail code.
          */
         StaffVerifyIn: {
             /** Staff Token */
             staff_token: string;
             /**
              * Code
-             * @description the 6-digit code sent by SMS
+             * @description the 6-digit code sent by e-mail
              * @example 123456
              */
             code: string;
@@ -34280,51 +34686,6 @@ export interface operations {
             };
         };
     };
-    staffVerify: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description "web": the refresh token comes as an httpOnly cookie, not in the body */
-                "x-client-type"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StaffVerifyIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TokenOut"];
-                };
-            };
-            /** @description Error: see `error.code` */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description internal_error */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-        };
-    };
     resetStart: {
         parameters: {
             query?: never;
@@ -34554,6 +34915,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmailResendOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staffSignIn: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description "web": the refresh token comes as an httpOnly cookie, not in the body */
+                "x-client-type"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffSignInIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staffVerify: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description "web": the refresh token comes as an httpOnly cookie, not in the body */
+                "x-client-type"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffVerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
                 };
             };
             /** @description Error: see `error.code` */
@@ -40818,6 +41269,376 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffMemberOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    listStaffAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountOut"][];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    createStaffAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    updateStaffAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAccountPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setStaffPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffPasswordOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getMyAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    startEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeStartOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    confirmEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    turnOffEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeOffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staffConsoleChangeMyPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPasswordChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
                 };
             };
             /** @description Error: see `error.code` */

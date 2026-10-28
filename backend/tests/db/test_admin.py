@@ -1,10 +1,10 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.cli import create_admin
 from app.models.claims import ClaimType
 from app.models.system import AuditLog, OutboxJob
 from app.models.users import User, UserSanction
@@ -80,14 +80,6 @@ async def test_stats_timeseries(api, signup, admin):
     assert r.status_code == 422
 
 
-async def test_cli_creates_admin(session, engine):
-    def factory():
-        return AsyncSession(engine, expire_on_commit=False)
-
-    assert "admin (created)" in await create_admin("22 555 666", session_factory=factory)
-    assert "promoted from admin" in await create_admin("+21622555666", session_factory=factory)
-
-
 async def test_find_user_and_reveal_phone(api, signup, admin, session):
     await signup(USER)
     r = await api.post("/api/v1/admin/users/find", json={"phone": "22 111 111"}, headers=admin[0])
@@ -99,18 +91,23 @@ async def test_find_user_and_reveal_phone(api, signup, admin, session):
     assert logged.target_id == user["id"]
 
 
-async def test_roles(api, signup, admin, session):
+async def test_roles_never_cross_between_users_and_staff(api, signup, admin, session):
     user_headers, user_id = await signup(USER)
+    for target, role in ((user_id, "moderator"), (user_id, "admin"), (admin[1], "user")):
+        r = await api.post(
+            f"/api/v1/admin/users/{target}/role", json={"role": role}, headers=admin[0]
+        )
+        assert r.status_code == 422, r.text
+        assert r.json()["error"]["code"] == "staff_accounts_separate"
     r = await api.post(
-        f"/api/v1/admin/users/{user_id}/role", json={"role": "moderator"}, headers=admin[0]
+        f"/api/v1/admin/users/{user_id}/role", json={"role": "user"}, headers=admin[0]
     )
-    assert r.json()["role"] == "moderator"
+    assert r.status_code == 200 and r.json()["role"] == "user"
+    r = await api.post(
+        f"/api/v1/admin/users/{uuid.uuid4()}/role", json={"role": "moderator"}, headers=admin[0]
+    )
+    assert r.status_code == 404
     assert (await api.get("/api/v1/me", headers=user_headers)).status_code == 401
-
-    r = await api.post(
-        f"/api/v1/admin/users/{admin[1]}/role", json={"role": "user"}, headers=admin[0]
-    )
-    assert r.json()["error"]["code"] == "last_admin"
 
 
 async def test_settings_live_edit(api, signup, admin):

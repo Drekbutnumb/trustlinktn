@@ -42,6 +42,7 @@ from app.demo.seed_world import (
     STORE_AGE_DAYS,
     chic_original,
 )
+from app.demo.staff_accounts import create_persona_staff, promote_to_demo_staff
 from app.demo.store_numbers import build_store_numbers
 from app.models.ai import WatcherAlert
 from app.models.claims import (
@@ -65,7 +66,6 @@ from app.services.credibility import apply_claim_closed
 from app.services.email import email_hmac, encrypt_email
 from app.services.evidence_processing import process_evidence
 from app.services.guide.service import GUIDE_START
-from app.services.identity.normalize import mask_phone, normalize_phone
 from app.services.identity.service import IdentityService
 from app.services.moderation import ModerationService
 from app.services.ownership import new_code
@@ -116,8 +116,13 @@ class Seeder(ClaimScenes, MoreScenes, SeedHelpers):
                 await self.user(p.key, p.role, ACCOUNT_AGE_DAYS.get(p.kind, 120), p.label)
 
     async def user(self, key: str, role: str, age_days: int, label: str) -> User:
-        ident, _ = await self.identity.add("phone", PHONES[key], source="demo")
         persona = next(p for p in PERSONAS if p.key == key)
+        if persona.staff:
+            self.users[key] = await create_persona_staff(
+                self.s, self.redis, self.crypto, persona, age_days
+            )
+            return self.users[key]
+        ident, _ = await self.identity.add("phone", PHONES[key], source="demo")
         nick = nickname(key)
         email = f"{nick}@{DEMO_EMAIL_DOMAIN}"
         now = datetime.now(UTC)
@@ -145,17 +150,8 @@ class Seeder(ClaimScenes, MoreScenes, SeedHelpers):
         self.users[key] = user
         return user
 
-    async def promote(self, phone: str, role: str) -> str:
-        e164 = normalize_phone(phone)
-        ident, _ = await self.identity.add("phone", e164, source="demo")
-        user = await self.s.scalar(select(User).where(User.phone_identifier_id == ident.id))
-        if user is None:
-            user = User(phone_identifier_id=ident.id, role_code=role)
-            self.s.add(user)
-        user.role_code = role
-        user.password_hash = user.password_hash or self.demo_password_hash
-        await self.s.flush()
-        return f"{role.capitalize()}: {mask_phone(e164)} (password + SMS code)"
+    async def promote(self, email: str, role: str) -> str:
+        return await promote_to_demo_staff(self.s, self.redis, self.crypto, email, role)
 
     async def evidence(self, owner: User, kind: str, data: bytes) -> uuid.UUID:
         ev_id = uuid.uuid4()
@@ -284,14 +280,14 @@ class Seeder(ClaimScenes, MoreScenes, SeedHelpers):
         await apply_claim_closed(self.s, self.redis, claim.id)
 
     async def run(
-        self, admin_phones: list[str] | None = None, moderator_phones: list[str] | None = None
+        self, admin_emails: list[str] | None = None, moderator_emails: list[str] | None = None
     ) -> list[str]:
         await self.demo_carrier()
         await self.accounts()
-        for phone in moderator_phones or []:
-            self.report.append(await self.promote(phone, "moderator"))
-        for phone in admin_phones or []:
-            self.report.append(await self.promote(phone, "admin"))
+        for email in moderator_emails or []:
+            self.report.append(await self.promote(email, "moderator"))
+        for email in admin_emails or []:
+            self.report.append(await self.promote(email, "admin"))
         for scene in self.SCENES:
             await getattr(self, scene)()
         await self.backdate_claims()
@@ -527,7 +523,7 @@ GUIDE_ASK = "it opens from the account menu (Guide de démarrage) or Paramètres
 
 
 async def main(
-    admin_phones: list[str], moderator_phones: list[str], guide_seen: bool = False
+    admin_emails: list[str], moderator_emails: list[str], guide_seen: bool = False
 ) -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -544,7 +540,7 @@ async def main(
             seeder = Seeder(
                 session, redis, s3, settings.s3_bucket_evidence, create_s3_client(public=True)
             )
-            report = await seeder.run(admin_phones, moderator_phones)
+            report = await seeder.run(admin_emails, moderator_emails)
             await session.execute(text("TRUNCATE outbox"))
             await build_moderation(seeder)
             await build_ai_evidence(seeder)
@@ -559,11 +555,11 @@ async def main(
         await engine.dispose()
 
     print("\nDemo data ready.\n")
-    print("Accounts (sign in with the number; the code is in the backend log; staff: the number,")
-    print(f"the password {DEMO_PASSWORD}, then the code; or /dev/login-as without a code):")
+    print("Accounts (sign in with the number; the code is in the backend log; staff: no phone,")
+    print(f"the e-mail and the password {DEMO_PASSWORD} at /moderation/sign-in; or /dev/login-as):")
     for p in PERSONAS:
         if p.role:
-            print(f"  {p.key:17} {p.phone:12} {p.label}")
+            print(f"  {p.key:17} {p.email or p.phone:34} {p.label}")
     print("Numbers without an account:")
     for p in PERSONAS:
         if not p.role:
@@ -595,13 +591,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="app.demo.seed")
     parser.add_argument("--yes-wipe", action="store_true", help="required: wipes all data")
     parser.add_argument(
-        "--admin-phone", action="append", default=[], help="a number made admin (repeatable)"
-    )
-    parser.add_argument(
-        "--moderator-phone",
+        "--admin-email",
         action="append",
         default=[],
-        help="a number made moderator (repeatable)",
+        help="a staff account created as admin, with the demo password (repeatable)",
+    )
+    parser.add_argument(
+        "--moderator-email",
+        action="append",
+        default=[],
+        help="a staff account created as moderator, with the demo password (repeatable)",
     )
     parser.add_argument(
         "--guide-seen",
@@ -611,4 +610,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not args.yes_wipe:
         parser.error("this wipes all data; run again with --yes-wipe")
-    asyncio.run(main(args.admin_phone, args.moderator_phone, args.guide_seen))
+    asyncio.run(main(args.admin_email, args.moderator_email, args.guide_seen))

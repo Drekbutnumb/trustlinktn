@@ -342,7 +342,7 @@ async def seed_world(name: str, redis_db: int, bucket: str) -> None:
     try:
         await redis.flushdb()
         async with AsyncSession(engine, expire_on_commit=False) as session:
-            await Seeder(session, redis, s3, bucket).run(moderator_phones=[])
+            await Seeder(session, redis, s3, bucket).run(moderator_emails=[])
             await session.commit()
     finally:
         await redis.aclose()

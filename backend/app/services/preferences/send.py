@@ -94,6 +94,8 @@ async def deliver(
             return "skipped"
         await email_sender.send(decrypt_email(crypto, user.email_encrypted), subject, body)
         return "sent:email"
+    if user.phone_identifier_id is None:
+        return "skipped"
     phone = await session.get_one(Identifier, user.phone_identifier_id)
     delivery = await notifier.notice(
         crypto.decrypt(phone.value_encrypted, aad=phone.type_code),

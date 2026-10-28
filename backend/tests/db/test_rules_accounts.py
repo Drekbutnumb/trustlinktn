@@ -13,7 +13,7 @@ from app.services.ai import watcher
 from tests.db.test_claims import claim_body, evidence_ids
 from tests.db.test_commerce import order_body
 from tests.db.test_moderation import approve, file, staff
-from tests.signup_flow import SIGNUP_PASSWORD
+from tests.signup_flow import SIGNUP_PASSWORD, signup_form_for
 
 API = "/api/v1"
 BUYER, SELLER, OWNER, MOD1, MOD2, ADMIN = (
@@ -59,36 +59,27 @@ async def promote(signup, session, phone: str, role: str = "moderator") -> str:
     return user_id
 
 
-async def test_staff_sign_in_needs_password_then_code(api, signup, session, sms):
+async def test_staff_sign_in_is_the_console_not_the_user_app(api, signup, session, sms):
     mod_id = await promote(signup, session, MOD1)
     await api.post(f"{API}/auth/otp/request", json={"phone": MOD1})
     r = await api.post(f"{API}/auth/otp/verify", json={"phone": MOD1, "code": sms.last_code()})
-    assert r.status_code == 403 and r.json()["error"]["code"] == "staff_password_required"
+    assert r.status_code == 403 and r.json()["error"]["code"] == "staff_use_console"
 
     r = await api.post(f"{API}/auth/login", json={"identifier": MOD1, "password": "wrong-pass1"})
     assert r.json()["error"]["code"] == "invalid_credentials"
     r = await api.post(f"{API}/auth/login", json={"identifier": MOD1, "password": SIGNUP_PASSWORD})
-    assert r.status_code == 401
-    error = r.json()["error"]
-    assert error["code"] == "staff_code_required" and "access_token" not in r.json()
-    assert error["expires_in"] > 0
-    code = sms.last_code()
-    wrong = "000000" if code != "000000" else "111111"
+    assert r.status_code == 403 and r.json()["error"]["code"] == "staff_use_console"
+    assert "access_token" not in r.json()
+
+    email = signup_form_for(MOD1)["email"]
     r = await api.post(
-        f"{API}/auth/staff/verify", json={"staff_token": error["staff_token"], "code": wrong}
-    )
-    assert r.json()["error"]["code"] == "otp_invalid"
-    r = await api.post(
-        f"{API}/auth/staff/verify", json={"staff_token": error["staff_token"], "code": code}
+        f"{API}/auth/staff/sign-in", json={"email": email, "password": SIGNUP_PASSWORD}
     )
     assert r.status_code == 200, r.text
     assert r.json()["role"] == "moderator" and r.json()["refresh_token"]
-    r2 = await api.post(
-        f"{API}/auth/staff/verify", json={"staff_token": error["staff_token"], "code": code}
-    )
-    assert r2.json()["error"]["code"] == "staff_token_invalid"
     logged = await session.scalar(select(AuditLog).where(AuditLog.action == "auth.staff_sign_in"))
     assert logged is not None and logged.actor_id == uuid.UUID(str(mod_id))
+    assert logged.detail == {"second_factor": "none"}
 
     newest = await session.scalar(
         select(Session)

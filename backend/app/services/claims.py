@@ -216,8 +216,12 @@ class ClaimsService:
             target_type, target_value, target_provider, source="claim"
         )
         target_cluster = await self.identity.cluster_id_of(target.id)
-        own_cluster = await self.identity.cluster_id_of(user.phone_identifier_id)
-        if target_cluster == own_cluster:
+        own_cluster = (
+            await self.identity.cluster_id_of(user.phone_identifier_id)
+            if user.phone_identifier_id is not None
+            else None
+        )
+        if own_cluster is not None and target_cluster == own_cluster:
             raise ValidationFailedError(
                 "you can't file a claim against yourself", code="self_claim"
             )

@@ -188,8 +188,7 @@ class AuthService:
         if role in STAFF_ROLES:
             await self.s.commit()
             raise ForbiddenError(
-                "staff accounts sign in with their password, then a code",
-                code="staff_password_required",
+                "staff accounts sign in at the staff console", code="staff_use_console"
             )
         return await self._sign_in(phone, device_key, platform, user_agent, ip)
 
@@ -209,6 +208,20 @@ class AuthService:
         return await self._sign_in(
             phone, device_key, platform, user_agent, ip, role_if_new=role_if_new
         )
+
+    async def dev_sign_in_staff(
+        self,
+        user: User,
+        *,
+        platform: str = "web",
+        user_agent: str | None = None,
+        ip: str | None = None,
+    ) -> TokenPair:
+        if not self.settings.demo_tools_enabled:
+            raise ForbiddenError("demo tools are off", code="demo_tools_disabled")
+        if user.role_code not in STAFF_ROLES:
+            raise ForbiddenError("not a staff account", code="forbidden")
+        return await self._sign_in_user(user, None, platform, user_agent, ip)
 
     async def _sign_in(
         self,

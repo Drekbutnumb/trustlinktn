@@ -9,6 +9,7 @@ from app.demo.tickets import build_tickets
 from app.models.community import Comment
 from app.models.users import User
 from app.storage import create_s3_client
+from tests.signup_flow import DEMO_MODERATOR
 
 pytestmark = pytest.mark.integration
 
@@ -86,7 +87,7 @@ async def test_chics_three_tickets(api, signup, session, seeded):
 async def test_the_moderators_queue_and_the_comment_removed_with_a_ticket(
     api, signup, session, seeded
 ):
-    staff, _ = await signup("20 400 100")
+    staff, _ = await signup(DEMO_MODERATOR)
     r = await api.get(f"{API}/admin/tickets", headers=staff)
     assert r.status_code == 200, r.text
     queue = r.json()

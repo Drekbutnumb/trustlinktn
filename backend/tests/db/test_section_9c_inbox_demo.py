@@ -19,7 +19,7 @@ async def test_chic_stores_inbox_shows_the_demo_and_leaks_nothing(
     api, signup, session, redis, test_bucket
 ):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
-    await seeder.run(moderator_phones=["20 111 222"])
+    await seeder.run(moderator_emails=["extra.mod@exemple.tn"])
     await session.commit()
     chic, _ = await signup("98 100 200")
 

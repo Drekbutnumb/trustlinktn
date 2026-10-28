@@ -232,12 +232,12 @@ async def verify_otp(
     """Anyone with the code, for an existing account (sign-up never happens here).
     Returns the access token (and the refresh token: body for mobile, cookie for web). Signing in
     during the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-    A staff account (moderator, admin) never signs in with a code alone: password first
-    (`POST /auth/login`), then the code.
+    A staff account (moderator, admin) never signs in here: it uses the staff console
+    (`POST /auth/staff/sign-in`).
     Errors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong
     codes), `401 account_deleted` (the account was deleted, or its deletion is due now),
     `404 no_account` (the number has no account: sign up; said only after the
-    code is proven), `403 staff_password_required` (a staff account: said only after the code is
+    code is proven), `403 staff_use_console` (a staff account: said only after the code is
     proven), `403 account_inactive`, `422 invalid_identifier`."""
     pair = await auth.verify_otp(
         body.phone,
@@ -470,55 +470,15 @@ async def login(
     """Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong
     password. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during
     the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).
-    A staff account (moderator, admin) gets no tokens here: the right password sends a code by
-    SMS and answers `401 staff_code_required` with `staff_token` and `expires_in`; finish with
-    `POST /auth/staff/verify`.
+    A staff account (moderator, admin) gets no tokens here: it signs in at the staff console
+    (`POST /auth/staff/sign-in`).
     Errors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion
-    is due now), `401 staff_code_required` (staff: second step), `429 rate_limited` (too many
-    failures for this identifier: `retry_after_seconds`), `403 account_inactive`, `422
-    invalid_identifier`."""
+    is due now), `403 staff_use_console` (a staff account: said only after the right password),
+    `429 rate_limited` (too many failures for this identifier: `retry_after_seconds`), `403
+    account_inactive`, `422 invalid_identifier`."""
     pair = await LoginService(auth).login(
         body.identifier,
         body.password,
-        device_key=body.device_key,
-        platform=body.platform,
-        user_agent=request.headers.get("user-agent"),
-        ip=client_ip(request),
-    )
-    await auth.s.commit()
-    return respond_with_tokens(pair, response, x_client_type == "web", settings)
-
-
-class StaffVerifyIn(BaseModel):
-    """The staff sign-in's second step: the token from `staff_code_required` and the SMS code."""
-
-    staff_token: str = Field(min_length=16, max_length=128)
-    code: str = Field(
-        pattern=r"^\d{6}$", description="the 6-digit code sent by SMS", examples=["123456"]
-    )
-    device_key: str | None = Field(default=None, min_length=16, max_length=128)
-    platform: Literal["web", "android", "ios", "other"] = "web"
-
-
-@router.post(
-    "/staff/verify", response_model=TokenOut, summary="Staff sign-in: the code after the password"
-)
-async def staff_verify(
-    body: StaffVerifyIn,
-    request: Request,
-    response: Response,
-    auth: Auth,
-    settings: AppSettings,
-    x_client_type: ClientType = None,
-) -> TokenOut:
-    """Staff (moderator, admin) after a right password at `POST /auth/login`. Checks the SMS code
-    sent to the account's number and signs in (logged as `auth.staff_sign_in`). A staff sign-in
-    lasts `STAFF_REFRESH_TOKEN_TTL_HOURS` (12 h), never extended by a refresh.
-    Errors: `401 staff_token_invalid` (expired or unknown: sign in again), `401 otp_invalid`
-    (with `attempts_left`), `401 otp_locked`, `403 account_inactive`."""
-    pair = await LoginService(auth).staff_verify(
-        body.staff_token,
-        body.code,
         device_key=body.device_key,
         platform=body.platform,
         user_agent=request.headers.get("user-agent"),
@@ -549,8 +509,8 @@ async def reset_start(body: ResetStartIn, request: Request, auth: Auth) -> OtpRe
 )
 async def reset_verify(body: ResetVerifyIn, auth: Auth) -> ResetTokenOut:
     """Anyone with the code. Returns a single-use reset token (15 min). A staff account's
-    password is never reset by an SMS code alone (it is the second factor): settings or an
-    administrator (`python -m app.cli staff-password`).
+    password is never reset by SMS: an administrator sets it (`POST
+    /admin/staff-accounts/{id}/password`, or `python -m app.cli staff-password`).
     Errors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only
     after the code is proven), `403 staff_reset_blocked` (a staff account, said only after the
     code is proven)."""

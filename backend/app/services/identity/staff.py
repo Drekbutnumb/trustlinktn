@@ -151,7 +151,7 @@ class IdentityStaffService:
             return [value]
         user = await self.s.get(User, value)
         if user is not None:
-            return [user.phone_identifier_id]
+            return [user.phone_identifier_id] if user.phone_identifier_id is not None else []
         profile = await self.s.get(Profile, value)
         return [profile.identifier_id] if profile is not None else []
 
@@ -175,7 +175,7 @@ class IdentityStaffService:
                 out.append((ident_id, "handle"))
             if _NICKNAME.match(name):
                 user = await self.s.scalar(select(User).where(User.nickname == name))
-                if user is not None:
+                if user is not None and user.phone_identifier_id is not None:
                     out.append((user.phone_identifier_id, "account"))
         pattern = f"%{_like(text)}%"
         for ident_id in await self.s.scalars(

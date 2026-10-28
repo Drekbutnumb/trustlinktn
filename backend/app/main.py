@@ -17,11 +17,13 @@ from app.api.v1 import (
     admin_lookups,
     admin_products,
     admin_staff,
+    admin_staff_accounts,
     admin_tickets,
     ai,
     appeals,
     auth,
     auth_email,
+    auth_staff,
     catalogue_reference,
     checks,
     claim_drafts,
@@ -68,6 +70,7 @@ from app.api.v1 import (
     reviews,
     saved,
     saved_alerts,
+    staff_access,
     store_analysis,
     store_board,
     store_details,
@@ -450,6 +453,7 @@ app.include_router(client_errors.router)
 app.include_router(admin_health.router)
 app.include_router(auth.router)
 app.include_router(auth_email.router)
+app.include_router(auth_staff.router)
 app.include_router(me.router)
 app.include_router(account.router)
 app.include_router(account_data.router)
@@ -473,6 +477,8 @@ app.include_router(admin_products.router)
 app.include_router(tickets.router)
 app.include_router(admin_tickets.router)
 app.include_router(admin_staff.router)
+app.include_router(admin_staff_accounts.router)
+app.include_router(staff_access.router)
 app.include_router(market.router)
 app.include_router(market_alerts.router)
 app.include_router(market_comments.router)

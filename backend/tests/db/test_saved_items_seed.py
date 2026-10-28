@@ -10,7 +10,7 @@ AMIRA, YOUSSEF = "22 510 101", "23 510 102"
 
 async def test_amiras_saved_page(api, signup, session, redis, test_bucket):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
-    await seeder.run(moderator_phones=["20 111 222"])
+    await seeder.run(moderator_emails=["extra.mod@exemple.tn"])
     await session.commit()
     amira, _ = await signup(AMIRA)
     r = await api.get(f"{API}/me/saved/items", params={"limit": 60}, headers=amira)

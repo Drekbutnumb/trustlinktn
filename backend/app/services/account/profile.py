@@ -27,7 +27,9 @@ class NicknameTooSoonError(ConflictError):
         self.extra = {"next_at": next_at.isoformat()}
 
 
-async def own_phone(s: AsyncSession, crypto: IdentifierCrypto, user: User) -> str:
+async def own_phone(s: AsyncSession, crypto: IdentifierCrypto, user: User) -> str | None:
+    if user.phone_identifier_id is None:
+        return None
     ident = await s.get_one(Identifier, user.phone_identifier_id)
     return crypto.decrypt(ident.value_encrypted, aad=ident.type_code)
 
@@ -61,7 +63,7 @@ class AccountProfileService:
             full_name=decrypt_full_name(self.crypto, user),
             email=user_email(self.crypto, user),
             email_verified=user.email_verified_at is not None,
-            phone=await own_phone(self.s, self.crypto, user),
+            phone=await own_phone(self.s, self.crypto, user) or "",
             password_set=user.password_hash is not None,
             password_changed_at=user.password_changed_at,
             language=user.language,

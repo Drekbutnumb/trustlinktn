@@ -98,8 +98,9 @@ With `APP_ENV=prod` the API refuses to start while `DEMO_TOOLS` is on, `SMS_PROV
 ## Demo data
 ```bash
 cd backend
-uv run python -m app.demo.seed --yes-wipe --admin-phone "YOUR NUMBER"
-# extra staff (repeatable): --moderator-phone "20 111 222" --admin-phone "..."
+uv run python -m app.demo.seed --yes-wipe
+# extra staff accounts, created with the demo password (repeatable):
+#   --admin-email you@exemple.tn --moderator-email mod@exemple.tn
 ```
 Wipes the data and builds a realistic demo world, then prints the accounts and a cheat sheet
 (ids and URLs the scenarios need). Scenarios: `docs/demo-script.md`.
@@ -146,12 +147,18 @@ Wipes the data and builds a realistic demo world, then prints the accounts and a
   and reactions never change trust tiers, store facts or ratings.
 - Tests never call external AI providers (a test plugs in its own fake transport).
 
-## Become admin
+## Staff accounts (admins and moderators)
+Staff never sign up and have no phone: the owner creates each account with an e-mail and a password.
 ```bash
 cd backend
-uv run python -m app.cli create-admin --phone "22 123 456"
+uv run python -m app.cli create-staff --email you@exemple.tn --nickname you.team --name "Your Name" --role admin
+uv run python -m app.cli staff-password --email you@exemple.tn   # lost password: asked twice, hidden
 ```
-Then sign in normally with that number. Admin endpoints: `/api/v1/admin/*` (stats, users, roles, settings, claim types, outcomes, evidence kinds, audit log, jobs).
+The password is asked (hidden), never given on the command line. Then sign in at `/moderation/sign-in` with the
+e-mail and the password; once signed in, "Mon accès" offers an e-mail code as a second step (opt-in, 6 digits,
+logged). More staff are created by admins in the console (`/moderation/staff`), or `POST /api/v1/admin/staff-accounts`.
+A user account never becomes staff and the other way round (`422 staff_accounts_separate`). Admin endpoints:
+`/api/v1/admin/*` (stats, users, settings, claim types, outcomes, evidence kinds, audit log, jobs, staff accounts).
 
 ## WhatsApp notifications (free test mode, for the demo)
 1. developers.facebook.com → create an app (type Business) → add **WhatsApp**.
@@ -201,7 +208,7 @@ uv run alembic revision --autogenerate --rev-id 0002 -m "short description"
 ## Demo day
 
 - `demo-start.cmd`: services, the API (on 0.0.0.0:8000, reachable from a phone on the same Wi-Fi), the worker, the website (production build, :3000) and the phone app's Expo server, each in its own window.
-- `demo-snapshot.cmd`: save the demo database as it is (do it once after `uv run python -m app.demo.seed --yes-wipe --admin-phone +21620000999`).
+- `demo-snapshot.cmd`: save the demo database as it is (do it once after `uv run python -m app.demo.seed --yes-wipe`).
 - The guide "Premiers pas" opens on each demo account's first visit (the jury sees it). To turn it off: Système ›
   Réglages › `guide_auto_start` = false (or "Ne plus afficher" in the window); `--guide-seen` on the seed closes it for every
   account (the e2e copy is seeded with it).

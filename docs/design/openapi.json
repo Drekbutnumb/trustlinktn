@@ -257,7 +257,7 @@
      "auth"
     ],
     "summary": "Sign in with the SMS code",
-    "description": "Anyone with the code, for an existing account (sign-up never happens here).\nReturns the access token (and the refresh token: body for mobile, cookie for web). Signing in\nduring the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nA staff account (moderator, admin) never signs in with a code alone: password first\n(`POST /auth/login`), then the code.\nErrors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong\ncodes), `401 account_deleted` (the account was deleted, or its deletion is due now),\n`404 no_account` (the number has no account: sign up; said only after the\ncode is proven), `403 staff_password_required` (a staff account: said only after the code is\nproven), `403 account_inactive`, `422 invalid_identifier`.",
+    "description": "Anyone with the code, for an existing account (sign-up never happens here).\nReturns the access token (and the refresh token: body for mobile, cookie for web). Signing in\nduring the days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nA staff account (moderator, admin) never signs in here: it uses the staff console\n(`POST /auth/staff/sign-in`).\nErrors: `401 otp_invalid` (wrong or expired code), `401 otp_locked` (too many wrong\ncodes), `401 account_deleted` (the account was deleted, or its deletion is due now),\n`404 no_account` (the number has no account: sign up; said only after the\ncode is proven), `403 staff_use_console` (a staff account: said only after the code is\nproven), `403 account_inactive`, `422 invalid_identifier`.",
     "operationId": "verifyOtp",
     "parameters": [
      {
@@ -698,7 +698,7 @@
      "auth"
     ],
     "summary": "Sign in with a password",
-    "description": "Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong\npassword. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during\nthe days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nA staff account (moderator, admin) gets no tokens here: the right password sends a code by\nSMS and answers `401 staff_code_required` with `staff_token` and `expires_in`; finish with\n`POST /auth/staff/verify`.\nErrors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion\nis due now), `401 staff_code_required` (staff: second step), `429 rate_limited` (too many\nfailures for this identifier: `retry_after_seconds`), `403 account_inactive`, `422\ninvalid_identifier`.",
+    "description": "Anyone. Phone or e-mail + password. Same answer for an unknown account and a wrong\npassword. Returns the tokens like `/otp/verify` (refresh cookie for web). Signing in during\nthe days of a pending account deletion cancels it (`deletion_cancelled: true`, once).\nA staff account (moderator, admin) gets no tokens here: it signs in at the staff console\n(`POST /auth/staff/sign-in`).\nErrors: `401 invalid_credentials` (a deleted account too), `401 account_deleted` (its deletion\nis due now), `403 staff_use_console` (a staff account: said only after the right password),\n`429 rate_limited` (too many failures for this identifier: `retry_after_seconds`), `403\naccount_inactive`, `422 invalid_identifier`.",
     "operationId": "login",
     "parameters": [
      {
@@ -726,78 +726,6 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/LoginIn"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/TokenOut"
-        }
-       }
-      }
-     },
-     "4XX": {
-      "description": "Error: see `error.code`",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      }
-     },
-     "5XX": {
-      "description": "internal_error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorOut"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/auth/staff/verify": {
-   "post": {
-    "tags": [
-     "auth"
-    ],
-    "summary": "Staff sign-in: the code after the password",
-    "description": "Staff (moderator, admin) after a right password at `POST /auth/login`. Checks the SMS code\nsent to the account's number and signs in (logged as `auth.staff_sign_in`). A staff sign-in\nlasts `STAFF_REFRESH_TOKEN_TTL_HOURS` (12 h), never extended by a refresh.\nErrors: `401 staff_token_invalid` (expired or unknown: sign in again), `401 otp_invalid`\n(with `attempts_left`), `401 otp_locked`, `403 account_inactive`.",
-    "operationId": "staffVerify",
-    "parameters": [
-     {
-      "name": "x-client-type",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body",
-       "title": "X-Client-Type"
-      },
-      "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body"
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/StaffVerifyIn"
        }
       }
      }
@@ -894,7 +822,7 @@
      "auth"
     ],
     "summary": "Forgot password: check the code",
-    "description": "Anyone with the code. Returns a single-use reset token (15 min). A staff account's\npassword is never reset by an SMS code alone (it is the second factor): settings or an\nadministrator (`python -m app.cli staff-password`).\nErrors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only\nafter the code is proven), `403 staff_reset_blocked` (a staff account, said only after the\ncode is proven).",
+    "description": "Anyone with the code. Returns a single-use reset token (15 min). A staff account's\npassword is never reset by SMS: an administrator sets it (`POST\n/admin/staff-accounts/{id}/password`, or `python -m app.cli staff-password`).\nErrors: `401 otp_invalid` (with `attempts_left`) / `otp_locked`, `404 no_account` (only\nafter the code is proven), `403 staff_reset_blocked` (a staff account, said only after the\ncode is proven).",
     "operationId": "resetVerify",
     "requestBody": {
      "content": {
@@ -1166,6 +1094,150 @@
       "HTTPBearer": []
      }
     ]
+   }
+  },
+  "/api/v1/auth/staff/sign-in": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Staff sign-in: e-mail + password",
+    "description": "Staff console (a moderator or an admin account; staff never sign in at `/auth/login`).\nReturns the tokens like `/auth/login` (refresh cookie for web); a staff sign-in lasts\n`STAFF_REFRESH_TOKEN_TTL_HOURS` (12 h), never extended by a refresh, and is logged as\n`auth.staff_sign_in` (`second_factor` \"none\"). When the account's e-mail code is on, the right\npassword sends a 6-digit code to its e-mail and answers `401 staff_code_required` with\n`staff_token`, `expires_in` and `sent_to` (masked e-mail); finish with `POST\n/auth/staff/verify`.\nErrors: `401 invalid_credentials` (wrong e-mail, wrong password, or an account that is not\nstaff: the same answer), `401 staff_code_required` (the e-mail code is on: second step),\n`403 account_inactive` (suspended), `429 rate_limited` (too many failures for this e-mail, or\ntoo many codes sent: `retry_after_seconds`), `503 email_unavailable` (the code could not be\nsent).",
+    "operationId": "staffSignIn",
+    "parameters": [
+     {
+      "name": "x-client-type",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body",
+       "title": "X-Client-Type"
+      },
+      "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffSignInIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/staff/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Staff sign-in: the e-mail code",
+    "description": "Staff (moderator, admin) after `401 staff_code_required` at `POST /auth/staff/sign-in`.\nChecks the e-mail code and signs in (logged as `auth.staff_sign_in`, `second_factor`\n\"email\"). After `staff_email_code_max_attempts` wrong codes the token is spent.\nErrors: `401 staff_token_invalid` (expired, unknown or spent: sign in again), `401\ncode_invalid` (wrong code, with `attempts_left`), `403 account_inactive`.",
+    "operationId": "staffVerify",
+    "parameters": [
+     {
+      "name": "x-client-type",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body",
+       "title": "X-Client-Type"
+      },
+      "description": "\"web\": the refresh token comes as an httpOnly cookie, not in the body"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffVerifyIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/me": {
@@ -10447,6 +10519,515 @@
          },
          "type": "array",
          "title": "Response Liststaffmembers"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/staff-accounts": {
+   "get": {
+    "tags": [
+     "staff accounts"
+    ],
+    "summary": "List the staff accounts",
+    "description": "Admin. Every moderator and admin account, admins first, then by creation date.\nErrors: `403 forbidden`.",
+    "operationId": "listStaffAccounts",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/StaffAccountOut"
+         },
+         "type": "array",
+         "title": "Response Liststaffaccounts"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "staff accounts"
+    ],
+    "summary": "Create a staff account",
+    "description": "Admin. Creates a moderator or admin account with an e-mail and a password (no phone, no\nsign-up; logged as `staff.create`). The e-mail code starts off; the member turns it on in\ntheir own \"Mon accès\".\nErrors: `403 forbidden`, `409 email_taken`, `409 nickname_taken`, `422 email_invalid`, `422\nnickname_invalid` / `nickname_not_allowed`, `422 display_name_invalid`, `422\npassword_too_short` / `password_too_long` / `password_too_common` /\n`password_contains_personal`.",
+    "operationId": "createStaffAccount",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffAccountIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StaffAccountOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/staff-accounts/{user_id}": {
+   "patch": {
+    "tags": [
+     "staff accounts"
+    ],
+    "summary": "Change a staff account",
+    "description": "Admin. Changes the rank (moderator or admin) and/or the status (active or suspended: the\naccount's sessions are signed out), and/or turns the member's e-mail code off (lost access;\nturning it on is the member's own step). Logged as `staff.update` / `staff.email_code_off`.\nErrors: `403 forbidden`, `404 not_found`, `400 last_admin` (never fewer than one active\nadmin), `400 not_yourself` (an admin cannot suspend, demote or change the code of\nthemself).",
+    "operationId": "updateStaffAccount",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffAccountPatchIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StaffAccountOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/staff-accounts/{user_id}/password": {
+   "post": {
+    "tags": [
+     "staff accounts"
+    ],
+    "summary": "Set a staff member's password",
+    "description": "Admin. Sets the member's password (the sign-up rules) and signs all their sessions out\n(logged as `staff.password_reset`). Your own password changes in \"Mon accès\".\nErrors: `403 forbidden`, `404 not_found`, `400 not_yourself`, `422 password_too_short` /\n`password_too_long` / `password_too_common` / `password_contains_personal`.",
+    "operationId": "setStaffPassword",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "User Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffPasswordIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StaffPasswordOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/staff/me/access": {
+   "get": {
+    "tags": [
+     "staff console"
+    ],
+    "summary": "My access (staff)",
+    "description": "Moderator or admin, about their own account. E-mail, nickname, display name, rank,\nwhether the e-mail code is on, when the password last changed, and whether this is the\nfirst sign-in.\nErrors: `401 unauthorized`, `403 forbidden`, `403 account_inactive`.",
+    "operationId": "getMyAccess",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/staff/me/email-code/start": {
+   "post": {
+    "tags": [
+     "staff console"
+    ],
+    "summary": "Turn on the e-mail code: send it",
+    "description": "Moderator or admin. Sends a 6-digit code to the account's e-mail (it replaces an earlier\nunused one). Finish with `POST /staff/me/email-code/confirm`.\nErrors: `403 forbidden`, `409 email_code_already_on`, `429 rate_limited` (too many codes\nsent this hour), `503 email_unavailable`.",
+    "operationId": "startEmailCode",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CodeStartOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/staff/me/email-code/confirm": {
+   "post": {
+    "tags": [
+     "staff console"
+    ],
+    "summary": "Turn on the e-mail code: confirm it",
+    "description": "Moderator or admin. Checks the code and turns the e-mail code on (the e-mail counts as\nconfirmed too; logged as `staff.email_code_on`). Returns the new access state.\nErrors: `403 forbidden`, `422 code_invalid` (wrong code, with `attempts_left`), `422\ncode_expired` (no code asked for, expired, or too many tries: ask for a new one).",
+    "operationId": "confirmEmailCode",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeConfirmIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/staff/me/email-code/off": {
+   "post": {
+    "tags": [
+     "staff console"
+    ],
+    "summary": "Turn the e-mail code off",
+    "description": "Moderator or admin. Turns the e-mail code off after the password is proven (logged as\n`staff.email_code_off`). Returns the new access state.\nErrors: `403 forbidden`, `400 wrong_password`, `429 rate_limited`.",
+    "operationId": "turnOffEmailCode",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CodeOffIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/staff/me/password": {
+   "post": {
+    "tags": [
+     "staff console"
+    ],
+    "summary": "Change my password (staff)",
+    "description": "Moderator or admin. Changes the password (the sign-up rules) and signs every other\nsession out; this session stays. Returns the new access state.\nErrors: `403 forbidden`, `400 wrong_password`, `422 password_too_short` / `password_too_long` /\n`password_too_common` / `password_contains_personal` / `password_unchanged`, `429\nrate_limited`.",
+    "operationId": "staffConsoleChangeMyPassword",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffPasswordChangeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccessOut"
         }
        }
       }
@@ -35536,7 +36117,7 @@
      "dev (demo tools)"
     ],
     "summary": "Sign in as a demo persona",
-    "description": "Anyone, demo tools only. Sign in as a persona without OTP (creates the account\nthe first time). Same response as /auth/otp/verify (web clients sending\n`X-Client-Type: web` get the refresh token as a cookie).\nErrors: `404 persona_not_found`, `422 no_account` (a number without an account),\n`403 account_inactive`.",
+    "description": "Anyone, demo tools only. Sign in as a persona without OTP (creates the account\nthe first time; a staff persona has no phone: it is found by its e-mail and created with\nthe demo password). Same response as /auth/otp/verify (web clients sending\n`X-Client-Type: web` get the refresh token as a cookie).\nErrors: `404 persona_not_found`, `422 no_account` (a number without an account),\n`403 account_inactive`.",
     "operationId": "devLoginAs",
     "parameters": [
      {
@@ -36061,6 +36642,74 @@
      "items"
     ],
     "title": "AcceptedAnswersOut"
+   },
+   "AccessOut": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "nickname": {
+      "type": "string",
+      "title": "Nickname"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "description": "moderator | admin"
+     },
+     "email_code_on": {
+      "type": "boolean",
+      "title": "Email Code On",
+      "description": "true: signing in also asks for a code sent by e-mail"
+     },
+     "email_code_on_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email Code On At"
+     },
+     "password_changed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Password Changed At"
+     },
+     "first_sign_in": {
+      "type": "boolean",
+      "title": "First Sign In",
+      "description": "true: no earlier sign-in is logged before the one this session came from (the console then offers to turn the e-mail code on)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "nickname",
+     "display_name",
+     "role",
+     "email_code_on",
+     "email_code_on_at",
+     "password_changed_at",
+     "first_sign_in"
+    ],
+    "title": "AccessOut",
+    "description": "A staff member's own access: the facts the console's \"Mon accès\" page shows."
    },
    "AccountDeletionIn": {
     "properties": {
@@ -46704,6 +47353,24 @@
     ],
     "title": "ClusterOut"
    },
+   "CodeConfirmIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "description": "the 6-digit code sent by e-mail",
+      "examples": [
+       "123456"
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "CodeConfirmIn"
+   },
    "CodeNameOut": {
     "properties": {
      "code": {
@@ -46720,6 +47387,42 @@
      "name"
     ],
     "title": "CodeNameOut"
+   },
+   "CodeOffIn": {
+    "properties": {
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Password",
+      "description": "the account's password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "password"
+    ],
+    "title": "CodeOffIn"
+   },
+   "CodeStartOut": {
+    "properties": {
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In",
+      "description": "seconds before the code expires"
+     },
+     "sent_to": {
+      "type": "string",
+      "title": "Sent To",
+      "description": "the account's e-mail, masked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "expires_in",
+     "sent_to"
+    ],
+    "title": "CodeStartOut"
    },
    "CommentCountsOut": {
     "properties": {
@@ -60224,7 +60927,8 @@
      },
      "phone": {
       "type": "string",
-      "title": "Phone"
+      "title": "Phone",
+      "description": "masked; empty for a staff account (it has no phone)"
      },
      "role": {
       "type": "string",
@@ -67352,7 +68056,20 @@
      },
      "phone": {
       "type": "string",
-      "title": "Phone"
+      "title": "Phone",
+      "description": "empty for a staff persona (it has no phone)"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email",
+      "description": "staff personas only: the e-mail they sign in with"
      },
      "can_sign_in": {
       "type": "boolean",
@@ -80409,6 +81126,171 @@
     ],
     "title": "SpanOut"
    },
+   "StaffAccountIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "minLength": 3,
+      "title": "Email",
+      "examples": [
+       "sana.team@exemple.tn"
+      ]
+     },
+     "nickname": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Nickname",
+      "description": "3-20 characters: a-z 0-9 . _ (unique)"
+     },
+     "display_name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Display Name",
+      "description": "2-64 characters"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "moderator",
+       "admin"
+      ],
+      "title": "Role"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "nickname",
+     "display_name",
+     "role",
+     "password"
+    ],
+    "title": "StaffAccountIn"
+   },
+   "StaffAccountOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "nickname": {
+      "type": "string",
+      "title": "Nickname"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role",
+      "description": "moderator | admin"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "active | suspended"
+     },
+     "email_code_on": {
+      "type": "boolean",
+      "title": "Email Code On"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_active_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Active At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "nickname",
+     "display_name",
+     "role",
+     "status",
+     "email_code_on",
+     "created_at",
+     "last_active_at"
+    ],
+    "title": "StaffAccountOut"
+   },
+   "StaffAccountPatchIn": {
+    "properties": {
+     "role": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "moderator",
+         "admin"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "active",
+         "suspended"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "email_code_on": {
+      "anyOf": [
+       {
+        "type": "boolean",
+        "const": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email Code On",
+      "description": "false: turn a member's e-mail code off (lost access)"
+     }
+    },
+    "type": "object",
+    "title": "StaffAccountPatchIn",
+    "description": "Send only the fields to change."
+   },
    "StaffAnswerIn": {
     "properties": {
      "body": {
@@ -80783,6 +81665,56 @@
     "title": "StaffMemberOut",
     "description": "A moderator or an admin. Never a phone number, an e-mail or a full name."
    },
+   "StaffPasswordChangeIn": {
+    "properties": {
+     "current_password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Current Password"
+     },
+     "new_password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "New Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "current_password",
+     "new_password"
+    ],
+    "title": "StaffPasswordChangeIn"
+   },
+   "StaffPasswordIn": {
+    "properties": {
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "password"
+    ],
+    "title": "StaffPasswordIn"
+   },
+   "StaffPasswordOut": {
+    "properties": {
+     "sessions_revoked": {
+      "type": "integer",
+      "title": "Sessions Revoked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sessions_revoked"
+    ],
+    "title": "StaffPasswordOut"
+   },
    "StaffPersonOut": {
     "properties": {
      "user_id": {
@@ -80939,6 +81871,56 @@
     ],
     "title": "StaffReportOut",
     "description": "The community report filed with a ticket about a post or a comment."
+   },
+   "StaffSignInIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "maxLength": 254,
+      "minLength": 3,
+      "title": "Email",
+      "description": "the staff account's e-mail address",
+      "examples": [
+       "sana.team@demo.trustlink.test"
+      ]
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Password"
+     },
+     "device_key": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Key"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "web",
+       "android",
+       "ios",
+       "other"
+      ],
+      "title": "Platform",
+      "default": "web"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "StaffSignInIn"
    },
    "StaffStatusIn": {
     "properties": {
@@ -81499,7 +82481,7 @@
       "type": "string",
       "pattern": "^\\d{6}$",
       "title": "Code",
-      "description": "the 6-digit code sent by SMS",
+      "description": "the 6-digit code sent by e-mail",
       "examples": [
        "123456"
       ]
@@ -81535,7 +82517,7 @@
      "code"
     ],
     "title": "StaffVerifyIn",
-    "description": "The staff sign-in's second step: the token from `staff_code_required` and the SMS code."
+    "description": "The staff sign-in's second step: the token from `staff_code_required` and the e-mail code."
    },
    "StartIn": {
     "properties": {

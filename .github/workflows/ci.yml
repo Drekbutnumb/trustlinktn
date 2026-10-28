@@ -216,7 +216,7 @@ jobs:
         run: |
           uv sync --locked
           uv run alembic upgrade head
-          uv run python -m app.demo.seed --yes-wipe --admin-phone "+21620000999" --guide-seen
+          uv run python -m app.demo.seed --yes-wipe --admin-email "ci.admin@demo.trustlink.test" --guide-seen
           nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../api.log 2>&1 &
           nohup uv run arq app.workers.main.WorkerSettings > ../worker.log 2>&1 &
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:8000/health && break; sleep 2; done

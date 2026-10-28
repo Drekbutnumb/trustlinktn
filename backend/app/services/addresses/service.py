@@ -105,8 +105,12 @@ class AddressService:
             phone = normalize_phone(raw)
         except NormalizationError as exc:
             raise ValidationFailedError("not a valid phone number", code="invalid_phone") from exc
-        own = await self.s.get_one(Identifier, user.phone_identifier_id)
-        if own.value_hmac == self.crypto.hmac("phone", phone):
+        own = (
+            await self.s.get_one(Identifier, user.phone_identifier_id)
+            if user.phone_identifier_id is not None
+            else None
+        )
+        if own is not None and own.value_hmac == self.crypto.hmac("phone", phone):
             raise ValidationFailedError(
                 "the second number must not be your own number", code="own_phone"
             )

@@ -2384,3 +2384,17 @@ of improvement 24 is taken (docs/improvements.md):
   are cut into parts under about 400 lines; ESLint warns from 600 lines. The backend's `demo/seed.py`,
   `services/ai/brief.py` and `api/v1/community.py` are split the same way (scenes, brief parts, sub-routers),
   with the same behaviour and the same OpenAPI.
+
+## Staff accounts and the staff console (decided 2026-10-27, built from 2026-10-28)
+
+- **Staff never sign up.** The system's owner creates each admin and moderator account and gives it an e-mail and a
+  password (the CLI for the first admin, then admins in the console). A staff account has no phone. This is the one
+  exception to the hard rule "accounts come from the sign-up form": a user account never becomes staff, a staff
+  account never becomes a user.
+- **Second step: an e-mail code, opt-in.** After the first sign-in the console asks the staff member to turn on a
+  6-digit code sent to the account's e-mail; it replaces the SMS code of the old staff sign-in. An admin can turn
+  it off for a member who lost access.
+- **A dedicated console**, not the user app: its own frame, sign-in page, dashboard and admin sections (staff
+  accounts, system, AI), synchronised with the platform's design (same tokens, colours, fonts, motion) with the
+  rank plainly visible as a control point. The 20 moderation pages and their API are reused; the URLs stay
+  `/moderation/...`. Contract: `docs/contracts/staff-console.md`.

@@ -47,7 +47,7 @@ class PreferencesIn(BaseModel):
 
 class MeOut(BaseModel):
     id: uuid.UUID
-    phone: str
+    phone: str = Field(description="masked; empty for a staff account (it has no phone)")
     role: str
     status: str
     display_name: str | None
@@ -77,11 +77,15 @@ class MeUpdateIn(BaseModel):
 
 
 async def _out(user, session) -> MeOut:
-    phone = await session.get_one(Identifier, user.phone_identifier_id)
+    phone = (
+        await session.get_one(Identifier, user.phone_identifier_id)
+        if user.phone_identifier_id is not None
+        else None
+    )
     crypto = get_crypto()
     return MeOut(
         id=user.id,
-        phone=phone.display_hint,
+        phone=phone.display_hint if phone is not None else "",
         role=user.role_code,
         status=user.status,
         display_name=user.display_name,

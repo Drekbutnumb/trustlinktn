@@ -1,87 +1,93 @@
 import argparse
 import asyncio
 import getpass
-from datetime import UTC, datetime
-
-from sqlalchemy import select
 
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
-from app.models.users import User
-from app.services.audit import audit
-from app.services.identity.normalize import mask_phone, normalize_phone
-from app.services.identity.service import IdentityService
-from app.services.passwords import check_password, hash_password_async
-from app.services.permissions import STAFF_ROLES
-from app.services.settings import get_setting
-from app.services.signup import find_user_by_phone
+from app.redis_client import create_redis
+from app.services.email import mask_email
+from app.services.staff_accounts.accounts import StaffAccountService
+from app.services.staff_accounts.common import staff_by_email
 
 
-async def create_admin(phone: str, session_factory=SessionLocal) -> str:
-    e164 = normalize_phone(phone)
-    async with session_factory() as session:
-        ident, _ = await IdentityService(session, get_crypto()).add("phone", e164, source="cli")
-        user = await session.scalar(select(User).where(User.phone_identifier_id == ident.id))
-        if user is None:
-            user = User(phone_identifier_id=ident.id, role_code="admin")
-            session.add(user)
-            await session.flush()
-            action = "created"
-        else:
-            previous = user.role_code
-            user.role_code = "admin"
-            action = f"promoted from {previous}"
-        audit(session, None, "user.set_role", "user", user.id, {"to": "admin", "via": "cli"})
-        await session.commit()
-    return f"{mask_phone(e164)}: admin ({action})"
+async def create_staff(
+    email: str,
+    nickname: str,
+    name: str,
+    role: str,
+    password: str,
+    session_factory=SessionLocal,
+    redis=None,
+) -> str:
+    own_redis = redis is None
+    redis = redis or create_redis()
+    try:
+        async with session_factory() as session:
+            row = await StaffAccountService(session, redis, get_crypto()).create(
+                None,
+                email=email,
+                nickname=nickname,
+                display_name=name,
+                role=role,
+                password=password,
+            )
+            await session.commit()
+    finally:
+        if own_redis:
+            await redis.aclose()
+    return f"{mask_email(row.email)}: {row.user.role_code} created ({row.user.nickname})"
 
 
-async def set_staff_password(phone: str, password: str, session_factory=SessionLocal) -> str:
-    e164 = normalize_phone(phone)
-    async with session_factory() as session:
-        user = await find_user_by_phone(session, get_crypto(), e164)
-        if user is None or user.role_code not in STAFF_ROLES:
-            return f"{mask_phone(e164)}: no staff account"
-        check_password(
-            password,
-            await get_setting(session, "password_min_length"),
-            nickname=user.nickname,
-            phone_e164=e164,
-        )
-        user.password_hash = await hash_password_async(password)
-        user.password_changed_at = datetime.now(UTC)
-        audit(session, None, "user.staff_password_set", "user", user.id, {"via": "cli"})
-        await session.commit()
-    return f"{mask_phone(e164)}: staff password set"
+async def set_staff_password(
+    email: str, password: str, session_factory=SessionLocal, redis=None
+) -> str:
+    own_redis = redis is None
+    redis = redis or create_redis()
+    try:
+        async with session_factory() as session:
+            crypto = get_crypto()
+            user = await staff_by_email(session, crypto, email)
+            if user is None:
+                return f"{mask_email(email)}: no staff account"
+            await StaffAccountService(session, redis, crypto).set_password(None, user.id, password)
+            await session.commit()
+    finally:
+        if own_redis:
+            await redis.aclose()
+    return f"{mask_email(email)}: staff password set, sessions signed out"
+
+
+def _ask_twice(label: str) -> str:
+    first = getpass.getpass(f"{label}: ")
+    if getpass.getpass(f"{label} (again): ") != first:
+        raise SystemExit("the two passwords differ")
+    return first
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("create-admin", help="make a phone number's account admin")
-    p.add_argument("--phone", required=True)
+    p = sub.add_parser("create-staff", help="create a moderator or admin account (password asked)")
+    p.add_argument("--email", required=True)
+    p.add_argument("--nickname", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--role", required=True, choices=["moderator", "admin"])
     p = sub.add_parser("staff-password", help="set a staff account's password (asked, hidden)")
-    p.add_argument("--phone", required=True)
+    p.add_argument("--email", required=True)
     args = parser.parse_args()
-    if args.command == "create-admin":
+    password = _ask_twice(
+        "Password of the new staff account" if args.command == "create-staff" else "New password"
+    )
 
-        async def run() -> str:
-            try:
-                return await create_admin(args.phone)
-            finally:
-                await engine.dispose()
+    async def run() -> str:
+        try:
+            if args.command == "create-staff":
+                return await create_staff(args.email, args.nickname, args.name, args.role, password)
+            return await set_staff_password(args.email, password)
+        finally:
+            await engine.dispose()
 
-        print(asyncio.run(run()))
-    if args.command == "staff-password":
-        password = getpass.getpass("New staff password: ")
-
-        async def run_password() -> str:
-            try:
-                return await set_staff_password(args.phone, password)
-            finally:
-                await engine.dispose()
-
-        print(asyncio.run(run_password()))
+    print(asyncio.run(run()))
 
 
 if __name__ == "__main__":

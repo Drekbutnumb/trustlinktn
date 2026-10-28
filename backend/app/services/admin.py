@@ -37,8 +37,10 @@ from app.services.lookup_words import (
 from app.services.native_store import shown_valid_until
 from app.services.outbox import HANDLERS
 from app.services.ownership import OwnershipService
+from app.services.permissions import STAFF_ROLES
 from app.services.sanctions import SanctionService, active_kinds, revoke_all_sessions
 from app.services.settings import DEFAULTS, default_of
+from app.services.staff_accounts.common import StaffAccountsSeparateError
 
 ROLES = ("user", "moderator", "admin")
 
@@ -127,6 +129,9 @@ SETTING_MINIMUMS: dict[str, float] = {
     "saved_lists_max": 1,
     "saved_search_alert_hours": 1,
     "saved_watch_history_max": 2,
+    "staff_email_code_ttl_seconds": 60,
+    "staff_email_code_max_attempts": 1,
+    "staff_email_codes_per_hour": 1,
 }
 SETTING_FRACTIONS = {
     "credibility_start",
@@ -252,7 +257,11 @@ class AdminService:
         user = await self.s.get(User, user_id)
         if user is None:
             raise NotFoundError("user not found")
-        phone = await self.s.get_one(Identifier, user.phone_identifier_id)
+        phone = (
+            await self.s.get_one(Identifier, user.phone_identifier_id)
+            if user.phone_identifier_id is not None
+            else None
+        )
         filed = dict(
             (
                 await self.s.execute(
@@ -262,10 +271,14 @@ class AdminService:
                 )
             ).all()
         )
-        against = await self.s.scalar(
-            select(func.count())
-            .select_from(Claim)
-            .where(Claim.target_identifier_id == user.phone_identifier_id)
+        against = (
+            await self.s.scalar(
+                select(func.count())
+                .select_from(Claim)
+                .where(Claim.target_identifier_id == user.phone_identifier_id)
+            )
+            if user.phone_identifier_id is not None
+            else 0
         )
         stores = [
             {
@@ -280,7 +293,7 @@ class AdminService:
         cred = await self.s.get(ReporterCredibility, user.id)
         return UserProfile(
             user=user,
-            phone_display=phone.display_hint,
+            phone_display=phone.display_hint if phone is not None else "",
             claims_filed=filed,
             claims_against=against or 0,
             active_sanctions=sorted(await active_kinds(self.s, user.id)),
@@ -294,6 +307,8 @@ class AdminService:
         user = await self.s.get(User, user_id)
         if user is None:
             raise NotFoundError("user not found")
+        if user.phone_identifier_id is None:
+            raise NotFoundError("this account has no phone", code="no_phone")
         phone = await self.s.get_one(Identifier, user.phone_identifier_id)
         audit(self.s, admin.id, "user.reveal_phone", "user", user.id)
         await self.s.flush()
@@ -305,14 +320,10 @@ class AdminService:
         user = await self.s.get(User, user_id, with_for_update=True)
         if user is None:
             raise NotFoundError("user not found")
-        if user.role_code == "admin" and role != "admin":
-            admins = await self.s.scalar(
-                select(func.count())
-                .select_from(User)
-                .where(User.role_code == "admin", User.status == "active")
+        if user.role_code in STAFF_ROLES or role in STAFF_ROLES:
+            raise StaffAccountsSeparateError(
+                "staff accounts are created and changed in the staff console"
             )
-            if admins <= 1:
-                raise AppError("there must always be at least one admin", code="last_admin")
         old = user.role_code
         user.role_code = role
         await revoke_all_sessions(self.s, self.redis, user.id, "role_changed")

@@ -11,7 +11,7 @@ from app.models.messaging import Ticket
 from app.storage import create_s3_client
 
 API = "/api/v1"
-ADMIN_PHONE = "20 500 100"
+ADMIN_EMAIL = "extra.admin@exemple.tn"
 
 QUEUES = [
     ("moderator", "/moderation/claims", {"stage": "submitted"}, "new claims"),
@@ -46,7 +46,7 @@ def _items(body) -> list:
 
 async def test_every_staff_queue_holds_items(api, signup, sms, session, redis, test_bucket):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
-    await seeder.run(admin_phones=[ADMIN_PHONE])
+    await seeder.run(admin_emails=[ADMIN_EMAIL])
     await session.execute(text("TRUNCATE outbox"))
     await build_moderation(seeder)
     await session.commit()
@@ -57,7 +57,7 @@ async def test_every_staff_queue_holds_items(api, signup, sms, session, redis, t
         r = await api.post(f"{API}/dev/login-as", json={"key": who})
         assert r.status_code == 200, r.text
         heads[who] = {"Authorization": f"Bearer {r.json()['access_token']}"}
-    heads["admin"], _ = await signup(ADMIN_PHONE)
+    heads["admin"], _ = await signup(ADMIN_EMAIL)
 
     async def get(who: str, path: str, **params):
         r = await api.get(f"{API}{path}", headers=heads[who], params=params)

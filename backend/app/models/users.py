@@ -36,6 +36,10 @@ class User(UUIDPk, Timestamps, Base):
         CheckConstraint("language IN ('ar', 'fr', 'en')", name="language"),
         CheckConstraint("nickname ~ '^[a-z0-9._]{3,20}$'", name="nickname_format"),
         CheckConstraint("account_type IN ('buyer', 'store')", name="account_type"),
+        CheckConstraint(
+            "phone_identifier_id IS NOT NULL OR role_code IN ('moderator', 'admin')",
+            name="phone_or_staff",
+        ),
         Index(
             "uq_users_nickname",
             "nickname",
@@ -50,7 +54,7 @@ class User(UUIDPk, Timestamps, Base):
         ),
     )
 
-    phone_identifier_id: Mapped[uuid.UUID] = mapped_column(
+    phone_identifier_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("identifiers.id"), unique=True
     )
     role_code: Mapped[str] = mapped_column(ForeignKey("roles.code"), server_default="user")
@@ -74,6 +78,7 @@ class User(UUIDPk, Timestamps, Base):
     deletion_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     phone_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_code_on_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class UserHide(UUIDPk, CreatedAt, Base):

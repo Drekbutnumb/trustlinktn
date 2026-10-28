@@ -28,6 +28,7 @@ from app.services.proofs.settings import DEFAULTS as _PROOF_DEFAULTS
 from app.services.push.settings import DEFAULTS as _PUSH_DEFAULTS
 from app.services.saved.settings import DEFAULTS as _SAVED_DEFAULTS
 from app.services.saved_alerts.settings import DEFAULTS as _SAVED_ALERTS_DEFAULTS
+from app.services.staff_accounts.settings import DEFAULTS as _STAFF_ACCOUNTS_DEFAULTS
 from app.services.store_analysis.settings import DEFAULTS as _STORE_ANALYSIS_DEFAULTS
 from app.services.store_board.settings import DEFAULTS as _STORE_BOARD_DEFAULTS
 from app.services.store_inbox.settings import DEFAULTS as _STORE_INBOX_DEFAULTS
@@ -772,6 +773,7 @@ DEFAULTS.update(_STORE_ORDER_DEFAULTS)
 DEFAULTS.update(_CONVERSATION_DEFAULTS)
 DEFAULTS.update(_STORE_PAGE_DEFAULTS)
 DEFAULTS.update(_TICKET_DEFAULTS)
+DEFAULTS.update(_STAFF_ACCOUNTS_DEFAULTS)
 DEFAULTS.update(_PROFILE_DEFAULTS)
 DEFAULTS.update(_ACCOUNT_DEFAULTS)
 DEFAULTS.update(_ACCOUNT_DATA_DEFAULTS)

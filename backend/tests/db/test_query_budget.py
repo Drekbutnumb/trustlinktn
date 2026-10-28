@@ -281,7 +281,7 @@ def _over_budget(rows: list[Measure]) -> list[str]:
 
 async def test_query_budget_of_the_demo_routes(api, signup, session, redis, test_bucket, engine):
     seeder = Seeder(session, redis, create_s3_client(), test_bucket)
-    await seeder.run(moderator_phones=[])
+    await seeder.run(moderator_emails=[])
     await session.commit()
     await _lift_search_limit(session)
 

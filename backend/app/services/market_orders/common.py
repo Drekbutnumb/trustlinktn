@@ -253,6 +253,8 @@ def masked_phone(e164: str) -> str:
 async def account_phone_masked(
     session: AsyncSession, crypto: IdentifierCrypto, user: User
 ) -> str | None:
+    if user.phone_identifier_id is None:
+        return None
     ident = await session.get(Identifier, user.phone_identifier_id)
     if ident is None:
         return None
