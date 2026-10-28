@@ -2,18 +2,17 @@
 \label{sec:c1-related}
 
 Online markets between strangers need a substitute for the trust built by long relationships. Resnick et al. describe
-reputation systems as the collection and display of feedback about past behavior, and name three conditions for them
-to work: participants must expect future interactions, feedback about the past must be captured, and it must guide
-choices\cite{c1x-resnick}. They also list the weak points of such systems: few people leave feedback, feedback may be
-biased, and a person can change identity to escape a bad record. J{\o}sang, Ismail and Boyd survey the approaches used
-to compute trust and reputation (summation, Bayesian, belief and flow models, among others) and the attacks against
-them\cite{c1x-josang}.
+reputation systems as the collection and display of feedback about past behavior and name three conditions:
+participants must expect future interactions, feedback about the past must be captured, and it must guide
+choices\cite{c1x-resnick}. They also list weak points: few people leave feedback, feedback may be biased, and a person
+can change identity to escape a bad record. J{\o}sang, Ismail and Boyd survey the approaches to computing trust and
+reputation (summation, Bayesian, belief and flow models, among others) and the attacks against them\cite{c1x-josang}.
 
 EigenTrust computes a global reputation for each peer of a peer-to-peer network from the local ratings that peers give
 each other, so that ratings from trusted peers weigh more\cite{c1x-eigentrust}.
 
-The main threat to all these systems is the Sybil attack: one entity creates many identities and uses them to
-inflate or lower a reputation\cite{c1x-douceur}. Douceur shows that, without a trusted authority that certifies
-identities, such an attack cannot be excluded in general. The defenses proposed since then are of three kinds:
-a costly or certified identity, the analysis of the graph of relations between identities, as in
-SybilGuard\cite{c1x-sybilguard}, and the detection of behavior that identities of one person share.
+The main threat to all these systems is the Sybil attack: one entity creates many identities to inflate or lower a
+reputation\cite{c1x-douceur}. Douceur shows that, without a trusted authority that certifies identities, such an
+attack cannot be excluded in general. The defenses proposed since are a costly or certified identity, the analysis of
+the graph of relations between identities, as in SybilGuard\cite{c1x-sybilguard}, and the detection of behavior that
+the identities of one person share.

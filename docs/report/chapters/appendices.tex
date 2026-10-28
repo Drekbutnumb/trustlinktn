@@ -3,31 +3,29 @@
 \chapter{Usability Test Protocol}
 \label{app:sus}
 
-This appendix states the usability test protocol as it is written in the project documentation. The test has been
-written and has not been run: no participant has taken it, so the report gives no usability figure.
+This appendix states the written protocol of the usability test. No participant has taken the test, so the report gives
+no usability figure.
 \placeholder{results of the usability sessions and SUS scores, after the sessions}
 
 \section{Goal and Participants}
 
-The test asks first-time users, in their own language, whether the core flows make sense to them. It has four
-questions. Can a first-time buyer check a store before paying and say what the page tells them, in facts and not as a
-verdict? Is filing a claim with a masked screenshot understandable, and does the person see what will be public? Can a
-store answer a claim with proof without help? Are sign-up and an order on the \ui{Marché}, paid at delivery, quick
-enough?
+The test asks first-time users, in their own language, four questions about the core flows. Can a first-time buyer check a store before paying and say what the
+page tells them, in facts and not as a verdict? Is filing a claim with a masked screenshot understandable, and does the
+person see what will be public? Can a store answer a claim with proof without help? Are sign-up and an order on the
+\ui{Marché}, paid at delivery, quick enough?
 
-The protocol plans 5 to 8 participants recruited from my circle: students, a relative who buys on Facebook or
-Instagram, and one small online seller. Each person uses the platform in French or Arabic, half of them on the mobile
-application and half on the website. No participant gives a real phone number, name or account. Each person is
-identified as P1 to P8 in every note.
+The protocol plans 5 to 8 participants from my circle: students, a relative who buys on Facebook or Instagram, and one
+small online seller. Each uses the platform in French or Arabic, half on the application and half on the website, and
+gives no real phone number, name or account; the notes call them P1 to P8.
 
 \section{Setting}
 
-The test runs in the demo world only: the demo data is loaded, and the API, the worker and the website run, with the
-application for the participants who use a phone. A participant never types a real number: the facilitator gives a demo
-number and reads the code from the demo tools. One facilitator reads the tasks and keeps the time. The screen may be
-recorded, without the face and without the voice, only if the person ticks the box in the consent. The person thinks
-aloud and the facilitator does not help; after two minutes stuck on one step, a single hint is allowed and the task
-counts as done with help.
+The test runs in the demo world only: demo data, API, worker and website (and the application, for participants who use
+a phone). A participant never types a real number: the facilitator gives a demo number and reads the code from the
+demo tools. One facilitator reads the tasks and keeps the time. The screen may
+be recorded, without face or voice, only if the person ticks the box in the consent. The person thinks aloud and the
+facilitator does not help; after two minutes stuck on one step, a single hint is allowed and the task counts as done
+with help.
 
 \section{Consent}
 
@@ -45,11 +43,11 @@ for your answers to be deleted. The notes are deleted after the project's defens
 
 \section{Tasks and Measures}
 
-For every task, three measures are noted. The success is \emph{yes} when the rule is met alone, \emph{help} when it is
-met after the one hint, and \emph{no} when it is not met in time or the person gives up. The time on task is counted in
-seconds, and equals the time limit when the success is \emph{no}. The errors are the wrong turns that need a way back
-and the error messages shown by a form. One sentence records what the person said or showed. Table~\ref{tab:appx-sus-tasks}
-gives the five tasks.
+Three measures are noted for every task. The success is \emph{yes} when the rule is met alone, \emph{help} when it is
+met after the one hint, and \emph{no} when it is not met in time or the person gives up. The time is in seconds and
+equals the time limit when the success is \emph{no}. The errors are the wrong turns that need a way back and the error
+messages of a form. One sentence records what the person said or showed.
+Table~\ref{tab:appx-sus-tasks} gives the five tasks.
 
 \newpage
 \begingroup
@@ -81,9 +79,8 @@ the dispute thread with at least one proof file. & 5 minutes \\ \hline
 
 \section{System Usability Scale Questionnaire}
 
-After the tasks, each person answers the System Usability Scale (Brooke, 1996): ten statements, each answered from
-1 (strongly disagree) to 5 (strongly agree), read in the language of the person. Table~\ref{tab:appx-sus-items} gives
-them in English.
+Each person then answers the System Usability Scale (Brooke, 1996): ten statements rated from 1 (strongly disagree) to
+5 (strongly agree), read in the person's language and given in English in Table~\ref{tab:appx-sus-items}.
 
 \begingroup
 \small
@@ -109,34 +106,32 @@ them in English.
 \endgroup
 
 For the odd statements, the value is the answer minus 1; for the even ones, it is 5 minus the answer. The ten values are
-added and multiplied by 2.5, which gives a score from 0 to 100. The score of 68 is the usual average of published
-studies. Two open questions follow: ``What was the hardest moment?'' and ``What would make you trust a store's page?''
+added and multiplied by 2.5, for a score from 0 to 100; 68 is the usual average of published studies. Two open
+questions follow: ``What was the hardest moment?'' and ``What would make you trust a store's page?''
 
 \section{Analysis}
 
 Per task, the analysis gives the success rate (\emph{yes} over all, and \emph{yes} plus \emph{help} over all), the
-median and the range of the times, the total of errors and the screens where they happened. For the SUS, it gives the
-score of each person, the mean and the range, split by device and by language when a group holds at least two people.
-Each observed problem is counted with the number of people who met it and a severity: 3 when it blocks the task, 2 when
-it slows the person or needs the hint, and 1 for a remark. Only the three main problems (most people and highest
-severity) are fixed, and only the tasks they touch are tested again with two or three people. Everything else goes to
-the future work.
+median and range of the times, and the errors with the screens where they happened. For the SUS, it gives each
+person's score, the mean and the range, split by device and by language when a group holds at least two people. Each
+problem is counted with the number of people who met it and a severity: 3 when it blocks the task, 2 when it slows the
+person or needs the hint, 1 for a remark. Only the three main problems (most people, highest severity) are fixed, and
+only the tasks they touch are tested again with two or three people; the rest goes to the future work.
 
 \chapter{Evidence Benchmark Results}
 \label{app:bench}
 
-This appendix gives the detailed results of the evidence benchmark of Chapter~\ref{chap:c4}, run on
-20 October 2026: 72 drawn cases, the OCR engine \texttt{rapid}, the twelve checks in their third version, with the
-external AI off and no provider key. Chapter~\ref{chap:c4} presents the summary in Table~\ref{tab:c4-bench}. The
-screenshots are drawn by the demo seed, so these numbers describe the checks on clean input and not their accuracy on
-real phone captures.
+This appendix gives the detailed results of the evidence benchmark of Chapter~\ref{chap:c4} (summary in
+Table~\ref{tab:c4-bench}), run on 20 October 2026: 72 drawn cases, the OCR engine \texttt{rapid}, the twelve checks in
+their third version, the external AI off and no provider key. The screenshots are drawn, so the numbers describe the
+checks on clean input, not on real phone captures.
 
 \section{Confusion per Check}
 
-A problem is what the case was built with: a wrong amount, another store, an edit, a reused file. A check is
-\emph{caught} when it failed on a case with that problem and \emph{missed} when it passed; it is a \emph{false alarm}
+A problem is what the case was built with: a wrong amount, another store, an edit, a reused file. A check
+\emph{caught} a case with that problem when it failed and \emph{missed} it when it passed; it gave a \emph{false alarm}
 when it failed on a case without that problem and a \emph{clean pass} when it passed. \emph{Not run} means that the
-check could not run and gave no opinion. Table~\ref{tab:appx-bench-confusion} gives the results.
+check gave no opinion. Table~\ref{tab:appx-bench-confusion} gives the results.
 
 \begingroup
 \footnotesize
@@ -168,9 +163,8 @@ check could not run and gave no opinion. Table~\ref{tab:appx-bench-confusion} gi
 
 \section{Right Answers per Language}
 
-Table~\ref{tab:appx-bench-lang} gives the share of cases, among those where the check ran, in which the check gave the
-expected answer, for each language of the chat. Every case expects its own checks to fail and every other check to
-pass.
+Table~\ref{tab:appx-bench-lang} gives, for each language of the chat, the share of cases where the check ran and gave
+the expected answer. Every case expects its own checks to fail and every other check to pass.
 
 \begingroup
 \small
@@ -199,8 +193,8 @@ pass.
 
 \section{The Same Cases Under Other Settings}
 
-The fast-track rule was run again on the same cases under other settings, and nothing was saved.
-Table~\ref{tab:appx-bench-settings} gives the number of claims fast-tracked to \ui{Revue finale}.
+The fast-track rule was run again on the same cases under other settings, saving nothing.
+Table~\ref{tab:appx-bench-settings} gives the claims fast-tracked to \ui{Revue finale}.
 
 \begin{table}[H]
   \centering
@@ -218,10 +212,10 @@ Table~\ref{tab:appx-bench-settings} gives the number of claims fast-tracked to \
 
 \section{The Sign ``Line Compressed Differently'' Under Other Factors}
 
-The same error levels of every line read in the files were used with another value of the factor
-\texttt{forensics\_\allowbreak ela\_\allowbreak factor}. A line is odd when its level is over the factor times the median of its file, and over the
-minimum level \texttt{forensics\_\allowbreak ela\_\allowbreak min\_\allowbreak level}. Table~\ref{tab:appx-bench-ela} gives the edits caught for each factor; nothing
-was saved.
+The error levels of every line read in the files were reused with other values of the factor
+\texttt{forensics\_\allowbreak ela\_\allowbreak factor}. A line is odd when its level is over the factor times the median of its file and over
+the minimum level \texttt{forensics\_\allowbreak ela\_\allowbreak min\_\allowbreak level}. Table~\ref{tab:appx-bench-ela} gives the edits caught for each
+factor; nothing was saved.
 
 \begin{table}[H]
   \centering
@@ -242,9 +236,9 @@ was saved.
 \chapter{Parameters}
 \label{app:params}
 
-The thresholds, limits and durations of \TL{} are rows of the settings table, so that an administrator changes them
-without a new version of the code. Table~\ref{tab:appx-params} groups the parameters that the chapters mention, with
-the default value that the code gives them and the chapter that uses them. A key may be used in several chapters.
+The thresholds, limits and durations of \TL{} are rows of the settings table, which an administrator changes without a
+new version of the code. Table~\ref{tab:appx-params} groups the parameters that the chapters mention, with their
+defaults and the chapters that use them.
 
 \begingroup
 \small
@@ -311,8 +305,8 @@ the default value that the code gives them and the chapter that uses them. A key
 \chapter{Implementation Details}
 \label{app:impl}
 
-This appendix gathers the implementation details that Chapters~\ref{chap:c3} to~\ref{chap:c5} leave out of their text:
-names of files, tables and routes, error codes, sizes and values. Each section follows the order of its chapter.
+This appendix gathers the implementation details that Chapters~\ref{chap:c3} to~\ref{chap:c5} leave out (names of
+files, tables and routes, error codes, sizes, values), in the order of each chapter.
 
 \input{chapters/appx-impl-c3}
 \input{chapters/appx-impl-c4}
@@ -321,9 +315,9 @@ names of files, tables and routes, error codes, sizes and values. Each section f
 \chapter{Physical Schema}
 \label{app:physical}
 
-This appendix gives the physical schema of the platform, with its classes and their attributes as they are stored.
-Figure~\ref{fig:app-physical-trust} shows the trust side and Figure~\ref{fig:app-physical-commerce} the commerce side,
-as two global class diagrams.
+This appendix gives the physical schema of the platform, with its classes and stored attributes, as two global class
+diagrams: Figure~\ref{fig:app-physical-trust} for the trust side and Figure~\ref{fig:app-physical-commerce} for the
+commerce side.
 
 \begin{sidewaysfigure}
   \centering
