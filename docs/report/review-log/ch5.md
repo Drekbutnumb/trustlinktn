@@ -1,0 +1,30 @@
+R17 | applied: story 5.12 now has one actor (buyer) in Table 5.1 backlog (chapter5.tex); Chapter 2 and the Sprint 5 table must show the same sentence start "As a buyer".
+R23 | applied: Table "Tasks of Sprint 5" and "Tasks of Sprint 6" (one row per story, true to the code and docs/decisions.md); subsection "Sprint Review" in each sprint (increment, stories done, decisions recorded in docs/decisions.md; no feedback invented). The statement that story points, velocity and burndown were not recorded is not in Chapter 5 (Chapter 1/2 scope).
+R25 | applied: 5.8 "As a buyer, I want ..."; 5.12 "As a buyer, I want ..." (one user actor each).
+R27 | applied: "Object Class Diagram" -> "Class Diagram" in the 2 run-in headings and the 2 captions of Chapter 5.
+R39 | not applicable in Chapter 5: no "load test" in the chapter.
+R42 | applied: Marché, Messages, Ma boutique, Commandes, Mes preuves, Vérifier now in \ui{} everywhere in Chapter 5, including captions, section title, run-in heading.
+R43 | applied: every "(a setting)" / "(settings)" aside and the "Every delay is a setting" sentence removed from the text; values moved to the parameters table (label tab:appx-params, to be written by the appendices agent); see SETTINGS in the final answer.
+R44 | applied: the paragraph with 961 Jest tests, 78 suites and 32 Playwright flows replaced by a reference to Table~\ref{tab:c2-nfr}; the crawl counts 111 pages, 94 screens, 444 checks kept; "25 Vitest tests" kept (not one of the three places of p.18, 127, 130).
+R45 | applied: file names, function names, table names, error codes in exceptions, sizes in bytes, line counts, limits and the status codes of the offline copy moved to chapters/appx-impl-c5.tex (3 tables); text lightened in the sequence, class, state, shared logic, architecture, offline paragraphs and in the exception rows of the textual descriptions.
+R46 | applied: "words" (translation) -> translation strings (3 places); "store born on TrustLinkTN" -> "store created on TrustLinkTN"; "a cell ran out of stock" -> "a product variant ran out of stock"; "phone application" -> "mobile application" (heading, text, captions, conclusion). "drawings": none in Chapter 5.
+R47 | applied: her/she -> their/they (7 places).
+D-5.1 | applied: c5-s5-usecase.puml: plain lines; "Publish products" and "Set delivery fees and returns"; added "Confirm an order from a WhatsApp link" (5.6), "Review a store with a proof of purchase" (5.8), "Save items and searches" and "Set a price alert" (5.11); external actors Messaging Gateway and Delivery company. The delivery company is drawn without any connection (carrier connectors were dropped, decisions.md): the text says the store types the tracking number. Judgment call: reported. Sideways figure.
+D-5.2 | applied: c5-s5-seq-order.puml: alt confirmation vs 24 h cancellation; OrderTimers in the worker process (cron every 5 minutes); API, CheckoutService, StoreOrderService separated; branches consent_required, first_order_pending, new_store_order_limit, not_delivered, out_of_stock; automatic confirmation when in stock; notification to the store on creation. The Website lifeline is not drawn (size limit of 7.6 pt in portrait).
+D-5.3 | applied: c5-s5-seq-message.puml: 404 branch, buyer notification (when the buyer had nothing unread), MessageGuard lifeline. Website lifeline not drawn (size).
+D-5.4 | applied: c5-s5-class-commerce.puml: OrderLine - ProductVariant 0..1, Conversation - buyer and store, OrderContactView viewer, phone association, OrderStatus enumeration, {addOnly}, class Store, DeliveryZone, Review, receipt attributes, same Order rules as CONVENTIONS 3.4. OrderSource and ConversationKind typed by name (max 3 enumerations rule and width). Sideways.
+D-5.5 | applied: c5-s5-state-order.puml: final state, two cancel transitions, event parameters, Title Case, note on contest (the code adds an event note, it does not open a claim: CONVENTIONS 4.3 is wrong on this point), note on the column Terminées (a view), Delivered note.
+D-5.11 | applied: c5-s6-usecase.puml: AI module, "Flag content" and "Check the text" removed; Buyer and Store owner instead of Member; store post with a price and packing video added.
+D-5.12 | applied: c5-s6-seq-post.puml: live check loop, dispatcher (in the Worker lifeline) and Redis, TextRules lifeline, 429 and photo check (media_flagged). PostService and Website lifelines not drawn (size).
+D-5.13 | applied: c5-s6-seq-recorder.puml: recording_expired (15 min) and "file already sent by another account (no level 2)", step 1 covers a purchase outside the platform, note that the phone uses its own camera application. Website lifeline not drawn (size).
+D-5.14 | applied: c5-s6-class-community.puml: Comment author, Reaction and ContentReport targets as associations with {xor} note, ProofPurchase - Order, Animateur association class, device attribute of Reaction, enumerations, Community - Post plain association, Post onBehalfOf Store. Sideways.
+DC2 | applied: Reported party, Reporter, Member, User, AI module removed from the Chapter 5 diagrams and tables (Member -> Buyer).
+DC3 | applied: "Authenticate" refs removed; no sprint number in rectangle names.
+DC5 | applied: Order buyer, OrderLine, Conversation-Order, Post-Community drawn as in CONVENTIONS 3.4.
+DC6 | applied: outbox -> dispatcher -> Redis -> worker in Figure 5.x post; exclusive guards; exceptions of the textual descriptions as branches.
+DC7 | applied: final state, event [guard] / action syntax in the state diagram.
+DC8 | applied (same as R27).
+F1 | applied: no frame title inside the pictures other than the "sd" mainframe already used; French and English labels not mixed (French only in quotes).
+F2 | applied: "ref Authenticate" removed from all Chapter 5 sequences.
+F3 | applied: <<secondary>> removed; <<external>> is the only convention in Chapter 5 figures.
+R10-R16 | no occurrence to fix in Chapter 5 (no fast-track, no masking-before-AI, no IP defense, no 7-day rule). R13: the proof locker table says files are seen by the other party of a claim once a moderator approved it: already the true rule.

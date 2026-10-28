@@ -1,79 +1,89 @@
 @startuml
 !include ../style.iuml
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 skinparam linetype polyline
+skinparam nodesep 15
+skinparam ranksep 50
 hide methods
 
 class User {
-  role_code : String
+  role : Role
 }
 
 class AiModel {
   name : String
-  version : int
-  samples : int
-  metrics : JSON
-  storage_key : String
-  active : bool
+  version : Integer
+  samples : Integer
+  active : Boolean
 }
 
 class AiPrediction {
   task : String
-  source : String
-  model : String
-  target_id : UUID
-  confidence : float
+  source : PredictionSource
+  model : String {name and version, no key}
+  confidence : Decimal [0..1]
 }
 
 class AiFeedback {
   signal : String
-  target_type : String
-  target_id : UUID
-  detail : JSON
 }
 
 class AiCache {
-  key : String
-  prompt_version : String
-  response : JSON
+  task : String
+  provider : String
+  model : String
+  hits : Integer
 }
 
 class AssistantMessage {
-  role : String
+  role : AssistantRole
   content : String
 }
 
 class WatcherAlert {
   kind : String
-  dedup_key : String
-  resolved_at : DateTime
+  severity : AlertSeverity
+  resolvedAt : DateTime [0..1]
 }
 
 class DerjaTerm {
   term : String
   normalized : String
-  active : bool
+  active : Boolean
 }
 
 class Claim {
-  claim_type_code : String
-  ai_checks : JSON
-  ai_confidence : float
+  claimType : String [0..1]
+  confidence : Decimal [0..1]
+}
+
+class CheckResult {
+  code : String
+  passed : Boolean [0..1]
+  weight : Decimal
 }
 
 class Evidence {
-  ocr_text : String
-  extracted_fields : JSON
-  strength_level : int
+  ocrText : String [0..1]
+  strengthLevel : Integer
 }
 
-AiPrediction "0..*" ..> "0..1" AiModel : name@version
-AiPrediction "0..*" ..> "0..1" Claim : target
-AiPrediction "0..*" ..> "0..1" Evidence : target
-Claim "1" -- "1..*" Evidence : through its entries
-AiModel "0..*" -- "0..1" User : trained by
-DerjaTerm "0..*" -- "0..1" User : added by
+User "0..1 trainedBy" -- "0..*" AiModel
+User "0..1 addedBy" -- "0..*" DerjaTerm
 User "0..1" -- "0..*" AiFeedback
 User "0..1" -- "0..*" AssistantMessage
-User "0..1" -- "0..*" WatcherAlert : resolves
-AiCache -[hidden]- DerjaTerm
+User "0..1 resolvedBy" -- "0..*" WatcherAlert
+AssistantMessage -[hidden]down- AiPrediction
+AiPrediction "0..*" -- "0..1 claim" Claim
+AiPrediction "0..*" -- "0..1 evidence" Evidence
+Claim "1" *-- "0..*" CheckResult
+Claim "0..1" .. "0..*" Evidence : /evidence
+AiPrediction -[hidden]right- AiCache
+note bottom of AiPrediction : {xor}: exactly one target; the other\ntargets (post, comment, product, store,\nassistant message) are not in the figure.\nAiFeedback has the same kind of target.
+note bottom of AiCache : stands alone by design:\ncached by the hash of its prompt
+note right of DerjaTerm : terms suggested by the AI start inactive;\na staff member confirms them\n(recorded in the audit log)
+note bottom of Evidence : /evidence is derived, through the entries\nof the claim; proof-locker evidence\nhas no claim
 @enduml

@@ -1,30 +1,40 @@
 @startuml
 !include ../style.iuml
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 skinparam linetype polyline
 left to right direction
 
 actor "Visitor" as V
 actor "Buyer" as B
-actor "Store Owner\n(verified store)" as S
+actor "Store owner" as S
 actor "Moderator" as M
+actor "Administrator" as A
 
 B -left-|> V
 S -left-|> B
+A -left-|> M
 
-rectangle "TrustLinkTN - Sprint 3" {
+rectangle "TrustLinkTN" {
   usecase "Read the public\ndisputes" as UC1
   usecase "Check a store" as UC2
   usecase "Read a store's\nfacts record" as UC3
   usecase "Check a delivery\ncompany" as UC4
   usecase "Check a number\non a trust card" as UC5
   usecase "Read the\ntransparency numbers" as UC12
+  usecase "Read the\nhome page" as UC14
   usecase "Check a phone\nnumber" as UC6
   usecase "Check a buyer\nbefore shipping" as UC7
   usecase "Publish a\ntrust card" as UC8
+  usecase "Register original\nphotos" as UC15
+  usecase "Receive the weekly\nlook-alike count" as UC16
   usecase "Confirm the\nhighest tier" as UC10
   usecase "Try a what-if\non a score" as UC13
   usecase "Trace a leaked\nbuyer report" as UC11
-  usecase "Sign in\n(Sprint 1)" as UC9
+  usecase "Run the\nabuse lab" as UC17
+  usecase "Set the score thresholds\nand the tier settings" as UC18
 }
 
 V -- UC1
@@ -34,17 +44,25 @@ V -- UC4
 V -- UC5
 V -- UC12
 B -- UC6
+B -- UC14
 S -- UC7
 S -- UC8
+S -- UC15
+S -- UC16
+UC10 -- M
+UC13 -- M
+UC11 -- M
+V -- UC17
+UC18 -- A
 
-UC6 ..> UC9 : <<include>>
-UC7 ..> UC9 : <<include>>
-UC8 ..> UC9 : <<include>>
+note right of UC7
+  Precondition: the store has been verified
+  for at least 7 days and its buyer checks
+  have not been revoked
+end note
 
 UC1 -[hidden]- UC10
 UC2 -[hidden]- UC13
 UC3 -[hidden]- UC11
-UC10 -- M
-UC13 -- M
-UC11 -- M
+UC5 -[hidden]- UC18
 @enduml

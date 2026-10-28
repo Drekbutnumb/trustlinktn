@@ -1,0 +1,55 @@
+@startuml
+!include ../style.iuml
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 8
+skinparam ranksep 40
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+
+node "Web browser" <<device>> as BR
+node "Android phone" <<device>> as PH
+
+node "Docker host (Compose profile full)" <<device>> as HOST {
+  node "full-web\nnode:24-alpine" <<container>> as CW {
+    artifact "Next.js website\n(standalone)" as WEB
+  }
+  node "full-api\npython:3.12-slim" <<container>> as CA {
+    artifact "FastAPI application\n(2 processes)" as API
+  }
+  node "full-worker\npython:3.12-slim" <<container>> as CK {
+    artifact "arq worker" as WRK
+    artifact "Chromium\n(Playwright)" as CHR
+  }
+  node "full-migrate\n(runs once)" <<container>> as CM
+  node "PostgreSQL\npgvector:pg18" <<container>> as CP
+  node "Redis\nredis:8-alpine" <<container>> as CR
+  node "SeaweedFS\nseaweedfs:4.47" <<container>> as CS
+}
+
+node "AI providers" <<external>> as AI
+node "Messaging gateways" <<external>> as GW
+node "Social platforms" <<external>> as SP
+
+BR --> CW : <<HTTP>>
+CW --> CA : <<HTTP>>
+PH --> CA : <<HTTP>>
+
+CA --> CP : <<TCP 5432>>
+CA --> CR : <<RESP>>
+CA --> CS : <<S3 API>>
+CK --> CP : <<TCP 5432>>
+CK --> CR : <<RESP>>
+CK --> CS : <<S3 API>>
+CM --> CP : <<TCP 5432>>
+
+CA --> GW : <<HTTPS>>
+CA --> AI : <<HTTPS>>
+CK --> GW : <<HTTPS>>
+CK --> AI : <<HTTPS>>
+CHR --> SP : <<HTTPS>>
+
+note bottom of BR : Defined in docker-compose.yml, never built:\nthe demonstration does not use these images.
+@enduml

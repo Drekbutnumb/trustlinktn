@@ -5,31 +5,50 @@ skinparam linetype polyline
 skinparam nodesep 40
 skinparam ranksep 45
 
+state "Pending Confirmation" as Pending
+state "Confirmed" as Confirmed
+state "Shipped" as Shipped
+state "Delivered" as Delivered
+state "Declined" as Declined
+state "Cancelled" as Cancelled
+state "Refused" as Refused
+state "Returned" as Returned
+state "Not Picked Up" as NotPicked
 
-state "pending_confirmation" as Pending
-state "confirmed" as Confirmed
-state "shipped" as Shipped
-state "delivered" as Delivered
-state "declined" as Declined
-state "cancelled" as Cancelled
-state "refused" as Refused
-state "returned" as Returned
-state "not_picked_up" as NotPicked
-
-Delivered : the buyer says received or not
-Delivered : received by itself after 3 days
-Delivered : how it went: both answers together
-
-[*] --> Pending : placed\n(stock taken)
+[*] --> Pending : buyer places order\n[consent and commitment given,\nstock available] / take the stock
 Pending --> Confirmed : store confirms
-Pending --> Declined : store declines\n[reason code]
-Pending --> Cancelled : buyer cancels /\nno answer in 24 h
-Confirmed --> Cancelled : store cancels\n[reason code]
-Confirmed --> Shipped : handed to the courier\n[tracking number]
+Pending --> Declined : store declines(reasonCode)
+Pending --> Cancelled : buyer cancels
+Pending --> Cancelled : after 24 h\n[no answer from the store]
+Confirmed --> Cancelled : store cancels(reasonCode)
+Confirmed --> Shipped : store hands to courier(trackingNumber)
 Confirmed --> Delivered : own delivery or\npickup handed over
-Confirmed --> NotPicked : pickup not\ncollected in 3 days
+Confirmed --> NotPicked : after 3 days\n[pickup not collected]
 Shipped --> Delivered : parcel delivered
-Shipped --> Refused : refused at\nthe door
-Shipped --> Returned : parcel came back
-Delivered --> Returned : returned after\ndelivery
+Shipped --> Refused : buyer refuses at the door
+Shipped --> Returned : parcel comes back
+Delivered --> Returned : returned after delivery
+Delivered --> [*] : buyer answers received
+Delivered --> [*] : after 3 days\n[no answer from the buyer]
+Declined --> [*]
+Cancelled --> [*]
+Refused --> [*]
+Returned --> [*]
+NotPicked --> [*]
+
+note right of Delivered
+  The buyer says received or not.
+  How it went: both answers shown together.
+end note
+note bottom of Returned
+  A buyer who contests a Refused, Returned or
+  Not Picked Up order adds a note to its history
+  and the store is told: it is not a state.
+end note
+note bottom of NotPicked
+  The column "Terminées" of the board is not a state:
+  it lists the ended orders (Declined, Cancelled,
+  Refused, Returned, Not Picked Up) and the Delivered
+  orders the buyer received.
+end note
 @enduml

@@ -1,48 +1,58 @@
 @startuml
 !include ../style.iuml
-mainframe sd Sign up with an SMS code
 autonumber
+skinparam maxMessageSize 230
 
-actor "Visitor" as V
-boundary "Sign-up page" as P
-control "Auth API\n(AuthService)" as A
-database "Redis" as R
-database "PostgreSQL" as DB
-participant "SMS gateway" as SMS
+actor "Visitor\n(sign-up page)" as V
+boundary "API\n(SignupService)" as A
+entity "Redis" as R
+entity "PostgreSQL" as DB
+participant "SmsGateway" as SMS <<external>>
 
-V -> P : types the phone number
-activate P
-P -> A : POST /signup/start
+V -> A : POST /signup/start (phone number)
 activate A
-A -> A : E.164, +216 only
-A -> R : count requests (number, IP)
-A -> DB : INSERT otp_challenge\n(HMACs, 5 min)
-A -> SMS : send the 6-digit code
-A --> P : 202 (same answer for any number)
-deactivate A
-
-V -> P : types the code
-P -> A : POST /signup/verify-phone
-activate A
-A -> DB : newest challenge (row lock)
-alt wrong code
-  A --> P : 401 otp_invalid (attempts left)
-else number already registered
-  A --> P : 409 account_exists
-else code accepted
-  A -> R : SET sign-up token (15 min)
-  A --> P : 200 (sign-up token)
+alt number is not Tunisian (after normalizing to E.164)
+  A --> V : 422 phone_not_tunisian
+else number is Tunisian
+  A -> R : count requests (number, IP)
+  R --> A : count
+  alt too many requests
+    A --> V : 429 rate_limited (when a new code is possible)
+  else within the limits
+    A -> DB : INSERT code challenge (HMACs, 5 min)
+    A -> SMS : send the 6-digit code
+    SMS ->> V : SMS with the 6-digit code
+    A --> V : 202 (same answer for any number)
+  end
 end
 deactivate A
 
-V -> P : name, nickname, e-mail,\npassword, account type
-P -> A : POST /signup (token, form)
+V -> A : POST /signup/verify-phone (number, code)
 activate A
-A -> A : validate every field,\nargon2id hash
-A -> DB : one transaction: identifier,\nuser, store challenge, session,\noutbox email.verify
-A -> R : GETDEL sign-up token
-A --> P : 201 (tokens)
+A -> DB : read the newest challenge (row lock)
+DB --> A : challenge
+alt code is wrong
+  A --> V : 401 otp_invalid (attempts left)
+else number already has an account
+  A --> V : 409 account_exists
+else code is accepted
+  A -> R : SET sign-up token (15 min)
+  A --> V : 200 (sign-up token)
+end
 deactivate A
-P --> V : signed in, next step
-deactivate P
+
+V -> A : POST /signup (token and form fields)
+activate A
+A -> R : read sign-up token
+R --> A : phone number
+alt token expired or already used
+  A --> V : 401 signup_token_invalid
+else a field is refused (nickname taken, e-mail used, weak password)
+  A --> V : 409 nickname_taken, 409 email_taken or 422 password_too_short
+else token and fields are valid
+  A -> DB : one transaction: identifier, user, store verification, session, outbox row
+  A -> R : GETDEL sign-up token
+  A --> V : 201 (tokens)
+end
+deactivate A
 @enduml

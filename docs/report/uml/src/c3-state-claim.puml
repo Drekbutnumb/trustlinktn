@@ -1,45 +1,44 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
-skinparam nodesep 40
-skinparam ranksep 35
+skinparam nodesep 45
+skinparam ranksep 55
 hide empty description
 
-state "Submitted (private)" as Submitted {
-  state "In review" as InReview
-  state "Evidence\nrequested" as Requested
-  [*] -right-> InReview
-  InReview -right-> Requested : more evidence\nasked
-  Requested -left-> InReview : correction\nwith evidence
+state "Submitted" as Submitted {
+  state "In Review" as InReview
+  state "Evidence Requested" as Requested
+  [*] --> InReview
+  InReview -right-> Requested : moderator requests\nevidence
+  Requested -left-> InReview : claimant corrects\n(evidence)
 }
 
-state "Published" as Published {
-  state "Open for replies" as Open {
-    state "Awaiting\nresponse" as Awaiting
-    state "Disputed" as Disputed
-    Awaiting -right-> Disputed : answer with\nevidence
-  }
-  state "Unanswered" as Unanswered
-  Awaiting -down-> Unanswered : window\npassed
-  Unanswered -up-> Disputed : late\nanswer
-}
+state "Awaiting Response" as Awaiting
+state "Disputed" as Disputed
+state "Unanswered" as Unanswered
+state "Resolved By Agreement" as Resolved
+state "Closed By Moderation" as Closed
+state "Removed By Moderation" as Removed
 
-state "Closed by\nmoderation" as Closed
-state "Resolved by\nagreement" as Resolved
-state "Removed by\nmoderation" as Removed
-
-[*] -down-> Submitted : filed with one photo at least
-Submitted -down-> Awaiting : approved, or published\nby the automatic checks
-Disputed -down-> Closed : contested\noutcome
-Open -down-> Resolved : settlement\naccepted
-Published -right-> Removed : dismissed or\npulled back
-Submitted -[norank]-> Removed : dismissed
-
-note right of Removed
-  An overturned appeal
-  sends a closed or removed
-  claim back to Submitted
-  (private) or to Open for
-  replies (published).
-end note
+[*] -down-> Submitted : file(claim)\n[one photo at least]
+Submitted -down-> Awaiting : moderator approves\n[target in the evidence]
+Submitted -down-> Awaiting : after automatic checks\n[required checks passed]\n/ publish
+Awaiting -down-> Disputed : respondent answers\n(evidence)
+Awaiting -left-> Unanswered : after response\nwindow [no open\nproposal]
+Unanswered -down-> Disputed : late answer\n(evidence)
+Awaiting -down-> Resolved : other party\naccepts proposal
+Disputed -down-> Resolved : other party\naccepts proposal
+Disputed -down-> Closed : moderator sets outcome\n(reason) [outcome\nis contested]
+Closed -up-> Disputed : appeal overturned
+Submitted -right-> Removed : moderator\ndismisses (reason)
+Awaiting -right-> Removed : moderator\ndismisses (reason)
+Awaiting -right-> Removed : moderator pulls back\n(reason) [published\nbefore review]
+Unanswered -right-> Removed : moderator\ndismisses (reason)
+Disputed -right-> Removed : moderator\ndismisses (reason)
+Disputed -right-> Removed : moderator pulls back\n(reason) [published\nbefore review]
+Removed -up-> Awaiting : appeal overturned\n[claim was public]
+Removed -up-> Submitted : appeal overturned\n[claim was private]
+Resolved -down-> [*]
+Closed -down-> [*] : after appeal window\n[no appeal or upheld]
+Removed -down-> [*] : after appeal window\n[no appeal or upheld]
 @enduml

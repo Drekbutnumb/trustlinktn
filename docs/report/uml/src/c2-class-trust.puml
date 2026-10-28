@@ -1,84 +1,187 @@
 @startuml
 !include ../style.iuml
 hide empty methods
-skinparam nodesep 60
-skinparam ranksep 55
+hide empty fields
+skinparam minClassWidth 60
+left to right direction
+skinparam defaultFontSize 10
+skinparam nodesep 20
+skinparam ranksep 24
+skinparam linetype polyline
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 
-class OwnershipPeriod {
-  verification_kind : string
-  started_at : datetime
-  valid_until : datetime
-  ended_at : datetime
-}
-class StoreDetails {
-  name : string
-  store_type_code : string
-  hashtags : list
-  status : string
-}
 class User {
-  nickname : string
-  email_encrypted : bytes
-  password_hash : string
-  role_code : string
-  account_type : string
-  phone_since : datetime
-}
-class Profile {
-  platform_code : string
-  platform_internal_id : string
-  current_handle : string
-  url : string
-}
-class Claim {
-  case_number : string
-  title : string
-  direction : string
-  status : string
-  visibility : string
-  outcome_code : string
-  filed_ip_hash : bytes
+  nickname : String
+  email : String {encrypted + HMAC}
+  role : Role
+  accountType : AccountType
+  phoneSince : DateTime
+  --
+  signup()
+  login()
 }
 class Identifier {
-  type_code : string
-  value_hmac : bytes
-  value_encrypted : bytes
-  hmac_key_version : int
-}
-class ClaimEntry {
-  role : string
-  entry_type : string
-  round : int
-  text : string
+  type : IdentifierType
+  value : String {encrypted + HMAC}
+  --
+  add(type, value)
+  find()
+  addEdge()
 }
 class Cluster {
-  status : string
-  merged_into_id : uuid
+  status : ClusterStatus
+  --
+  view()
+  link(a, b, reason)
 }
-class TrustScore {
-  side : string
-  score : float
-  tier : string
-  score_version : string
+class IdentifierLink {
+  source : String
+  since : DateTime
+  removedAt : DateTime [0..1]
+}
+class IdentifierEdge {
+  reason : EdgeReason
+  status : EdgeStatus
+}
+class Store {
+  platform : Platform
+  handle : String [0..1]
+  url : String
+  name : String [0..1]
+  hashtags : String [0..*]
+  status : StoreStatus [0..1]
+  --
+  checkPage()
+}
+class OwnershipPeriod {
+  startedAt : DateTime
+  validUntil : DateTime
+  endedAt : DateTime [0..1]
+}
+class Claim {
+  caseNumber : String [0..1]
+  title : String
+  direction : ClaimDirection {readOnly}
+  status : ClaimStatus
+  visibility : Visibility
+  --
+  file()
+  approve(targetConfirmed)
+  setOutcome()
+}
+class ClaimEntry {
+  role : EntryRole
+  type : EntryType
+  round : Integer
+  text : String
 }
 class Evidence {
-  kind_code : string
-  sha256 : bytes
-  phash : int
-  strength_level : int
-  redacted_key : string
+  kind : EvidenceKind
+  capturedInApp : Boolean
+  strengthLevel : Integer
+  hasMaskedCopy : Boolean
+  --
+  upload()
+  complete()
 }
-OwnershipPeriod "*" -down- "1" User : owner >
-OwnershipPeriod "*" -down- "1" Profile
-StoreDetails "0..1" -down- "1" Profile
-User -[hidden]right- Profile
-Claim "*" -up- "1" User : claimant >
-User "0..1" -down- "1" Identifier : phone >
-Profile "0..1" -down- "1" Identifier
-Identifier "*" -down- "1" Cluster : linked in >
-Identifier "*" -right- "*" Identifier : edge
-Cluster "1" -right- "0..3" TrustScore
-Claim "*" -right- "1" Identifier : target >
+class TrustScore {
+  side : ScoreSide
+  tier : TrustTier
+  score : Decimal {internal}
+  --
+  recompute()
+}
+class ClaimType <<lookup>> {
+  code : String
+  requiredEvidence : String [0..*]
+  responseWindowDays : Integer
+}
+class ClaimOutcome <<lookup>> {
+  code : String
+  category : OutcomeCategory
+}
+class DeliveryCompany {
+  code : String
+  name : String
+}
+class Role <<enumeration>> {
+  user
+  moderator
+  admin
+}
+class AccountType <<enumeration>> {
+  buyer
+  store
+}
+class Visibility <<enumeration>> {
+  private
+  public
+}
+class ClaimDirection <<enumeration>> {
+  buyer_to_seller
+  seller_to_buyer
+  to_delivery
+}
+class ScoreSide <<enumeration>> {
+  seller
+  buyer
+  delivery
+}
+class ClaimStatus <<enumeration>> {
+  submitted
+  awaiting_response
+  disputed
+  unanswered
+  resolved_by_agreement
+  closed_by_moderation
+  removed_by_moderation
+}
+class TrustTier <<enumeration>> {
+  no_reports
+  under_review
+  under_final_review
+  single_report
+  multiple_reports
+  disputed
+  corroborated
+  resolved
+}
+
+(User, Store) .. OwnershipPeriod
+(Identifier, Cluster) .. IdentifierLink
+(Identifier, Identifier) .. IdentifierEdge
+
+User "holder\n0..1" -down- "phone\n1" Identifier
+Identifier "1..*" -down- "cluster\n1" Cluster
+Cluster "mergedInto\n0..1" -- "*" Cluster
+Store "0..1\n\n\n" -right- "pageIdentifier\n1" Identifier
+Cluster "1" *-down- "0..3" TrustScore
+Claim "*" -left- "claimant {readOnly}\n1" User
+Claim "*" -down- "target {readOnly}\n1" Identifier
+Claim "*\n\n\n" .[norank]. "\n\n\n/respondent\n0..*" User
 Claim "1" *-down- "1..*" ClaimEntry
-ClaimEntry "0..1" -right- "1..*" Evidence
+ClaimEntry "0..1" -down- "0..*" Evidence
+Claim "*" -down- "0..1" ClaimType
+Claim "*" -down- "outcome\n0..1" ClaimOutcome
+Claim "*" -- "0..1" DeliveryCompany
+
+note bottom of OwnershipPeriod : {only one active period per store}
+note bottom of IdentifierLink : {one active link per identifier}
+note bottom of IdentifierEdge : A suggested edge never\nmerges clusters.
+note bottom of TrustScore : {one row per Side}\nScore visible to staff only.
+note bottom of Evidence : {readOnly}
+note bottom of ClaimEntry : {readOnly} Every entry other than a\nmoderator's note has at least one Evidence.
+note bottom of User : phoneSince: a claim filed before it,\nwith a 2-day grace, does not make\nthe user its respondent.
+note bottom of Claim : /respondent is derived: holder of the\ntarget number, owner of the target store\nat filing, or company representative.
+Evidence -[hidden]down- Role
+Evidence -[hidden]down- AccountType
+DeliveryCompany -[hidden]down- Visibility
+Evidence -[hidden]right- DeliveryCompany
+IdentifierEdge -[hidden]right- ClaimDirection
+ClaimDirection -[hidden]right- ScoreSide
+TrustScore -[hidden]right- ClaimStatus
+ClaimStatus -[hidden]right- TrustTier
 @enduml

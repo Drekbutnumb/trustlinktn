@@ -6,40 +6,40 @@ skinparam ranksep 70
 left to right direction
 
 actor "Visitor" as Visitor
-actor "Member" as Member
+actor "Buyer" as Buyer
+actor "Store owner" as Store
 actor "Moderator" as Mod
 actor "Administrator" as Admin
-actor "AI module" as AI <<secondary>>
 
-Member -|> Visitor
+Buyer -up-|> Visitor
+Store -up-|> Buyer
 
-rectangle "TrustLinkTN -- Sprint 6: Communities, Proofs and Onboarding" {
+rectangle "TrustLinkTN" {
   usecase "Read communities\nand posts" as UC1
   usecase "Publish a post\nor a comment" as UC2
   usecase "React, follow and\nreport content" as UC5
   usecase "Keep a proof\nof purchase" as UC6
   usecase "Follow the guide\nPremiers pas" as UC8
   usecase "Read my own lists\noffline (application)" as UC12
-  usecase "Check the text\n(numbers, label words)" as UC3
-  usecase "Film an unboxing\nor packing video" as UC7
+  usecase "Film an unboxing\nvideo" as UC7
+  usecase "Publish a store post\nwith a price" as UC13
+  usecase "Film a packing\nvideo" as UC14
   usecase "Decide on reported\ncontent" as UC9
-  usecase "Flag content for\nthe moderators" as UC11
   usecase "Create communities,\nname animateurs" as UC10
 }
 
-Visitor --> UC1
-Member --> UC2
-Member --> UC5
-Member --> UC6
-Member --> UC8
-Member --> UC12
-
-UC2 ..> UC3 : <<include>>
+Visitor -- UC1
+Buyer -- UC2
+Buyer -- UC5
+Buyer -- UC6
+Buyer -- UC8
+Buyer -- UC12
+Store -- UC13
+Store -- UC14
 UC6 <.. UC7 : <<extend>>
-UC9 <-- Mod
-UC11 <-- AI
-UC10 <-- Admin
+UC6 <.. UC14 : <<extend>>
+UC9 -- Mod
+UC10 -- Admin
 UC5 -[hidden]-> UC9
-UC5 -[hidden]-> UC11
 UC1 -[hidden]-> UC10
 @enduml

@@ -1,0 +1,86 @@
+\section{Implementation Details of Chapter~\ref{chap:c3}}
+\label{sec:appx-impl-c3}
+
+This section gathers the file names, the error codes and the technical values that Chapter~\ref{chap:c3} leaves out of
+its text. Table~\ref{tab:appx-c3-errors} gives, for each exception of the textual descriptions, the answer of the API.
+
+{\small
+\begin{longtable}{|L{3.3cm}|J{5.5cm}|J{5.85cm}|}
+\caption{Answers of the API for the exceptions of Chapter~\ref{chap:c3}}\label{tab:appx-c3-errors}\\
+\hline
+\headrow \hcell{Use case} & \hcell{Exception} & \hcell{Answer of the API} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Use case} & \hcell{Exception} & \hcell{Answer of the API} \\ \hline
+\endhead
+Sign up (Table~\ref{tab:c3-td-signup}) & 2a. Number not Tunisian & \texttt{422 phone\_not\_tunisian} \\ \hline
+ & 2a. Too many codes requested & \texttt{429 rate\_limited} \\ \hline
+ & 4a. Wrong code & \texttt{401 otp\_invalid} \\ \hline
+ & 4b. Number already has an account & \texttt{409 account\_exists} \\ \hline
+ & 6a. Token expired or used & \texttt{401 signup\_token\_invalid} \\ \hline
+ & 6a. Nickname taken, e-mail used, weak password & \texttt{409 nickname\_taken}, \texttt{409 email\_taken},
+\texttt{422 password\_too\_short} \\ \hline
+Verify store ownership (Table~\ref{tab:c3-td-ownership}) & 2a. Another account holds the ownership &
+\texttt{409 store\_already\_verified} \\ \hline
+ & 3a. The 48 hours have passed & \texttt{400 challenge\_expired} \\ \hline
+ & 5a. Ten checks already made & \texttt{400 too\_many\_checks} \\ \hline
+ & 6a. Code found elsewhere on the page & check result \texttt{code\_in\_page\_body}, status \texttt{pending\_review}
+\\ \hline
+File a claim (Table~\ref{tab:c3-td-file}) & 3a. File type not accepted or too large & \texttt{422 invalid\_file\_type},
+\texttt{422 file\_too\_large} \\ \hline
+ & 7a. No photo or screenshot & \texttt{422 photo\_required} \\ \hline
+ & 7a. Required kind of evidence missing & \texttt{422 missing\_evidence} \\ \hline
+ & 7b. Own number & \texttt{422 self\_claim} \\ \hline
+ & 7b. Same incident already open & \texttt{409 duplicate\_claim} \\ \hline
+ & 7c. Daily limit reached & \texttt{429 rate\_limited} \\ \hline
+ & 7d. No order and store verified for less than seven days & \texttt{403 buyer\_report\_needs\_order} \\ \hline
+Review a claim (Table~\ref{tab:c3-td-review}) & 2a. Assigned to another moderator & \texttt{409 assigned\_to\_other} \\
+\hline
+ & 5a. Target not confirmed & \texttt{422 confirm\_target} \\ \hline
+Screenshot of a store page (Figure~\ref{fig:c3-seq-screenshot}) & Verification closed & \texttt{400 challenge\_closed}
+\\ \hline
+ & Code expired & \texttt{400 challenge\_expired} \\ \hline
+ & Upload not the owner's completed screenshot & \texttt{422 evidence\_invalid} \\ \hline
+ & Moderator owns the store & \texttt{403 conflict\_of\_interest} \\ \hline
+\end{longtable}
+}
+
+Table~\ref{tab:appx-c3-details} gives the technical details of the mechanisms described in the chapter.
+
+{\small
+\begin{longtable}{|L{3.3cm}|J{11.7cm}|}
+\caption{Technical details of Chapter~\ref{chap:c3}}\label{tab:appx-c3-details}\\
+\hline
+\headrow \hcell{Topic} & \hcell{Detail} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Topic} & \hcell{Detail} \\ \hline
+\endhead
+Sign-up codes & The challenge keeps an HMAC of the code, at most five attempts and an expiry of five minutes; only the newest
+code of a purpose is valid. \\ \hline
+Sign-up token & The token is kept in Redis under its SHA-256, for fifteen minutes, and is consumed last with an atomic
+\texttt{GETDEL}. \\ \hline
+Identifiers & The number is normalized to E.164 with the \texttt{phonenumbers} library, and stored as an HMAC (with a key
+version), an AES-256-GCM ciphertext (with a key identifier) and a masked hint. \\ \hline
+Recycled numbers & The date of the proof of the number is the column \texttt{phone\_since}; the grace is the setting
+\texttt{phone\_holder\_grace\_days}. \\ \hline
+Tokens & The access token is a JSON Web Token valid fifteen minutes; each session holds the hash of one refresh token,
+rotated at every use. \\ \hline
+Store verification & The page \texttt{/setup} holds the verification; the code is \texttt{TL-} and six characters; the
+methods of a challenge are \texttt{bio\_code}, \texttt{screenshot} and \texttt{email}; the gate
+\texttt{has\_verified\_store} guards every store route and answers \texttt{403 store\_not\_verified}. \\ \hline
+Ownership constraints & Partial unique indexes allow one open challenge per account and store and one active ownership
+period per store; the kinds of period are \texttt{social} (90 days) and \texttt{native} (no end date). \\ \hline
+Evidence upload & The presigned PUT URL is valid fifteen minutes; the completion copies the object to a key that no upload
+URL can write, checks the size and the first bytes against the declared type, and computes the SHA-256. \\ \hline
+Evidence reading & The perceptual hash has 64 bits; a PDF is rendered to its first five pages, with a longest side of
+1,600 pixels. \\ \hline
+Claim fields & The claim has the statuses \texttt{submitted}, \texttt{awaiting\_response} and \texttt{unanswered}; the
+attribute \texttt{classified\_by} records who chose the type, and \texttt{order\_id} links the claim to an order; the
+approval sends \texttt{target\_confirmed}. \\ \hline
+PDF evidence & The other party asking for the file receives \texttt{403 pdf\_pages\_only}. \\ \hline
+Database rules & Triggers refuse the deletion of claims, entries and evidence, the modification of an entry other than
+its moderation status, the change of the claimant, target and direction, and, at commit, an entry other than a
+moderator's note without an uploaded file. \\ \hline
+\end{longtable}
+}

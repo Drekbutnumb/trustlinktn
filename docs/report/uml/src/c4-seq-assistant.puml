@@ -1,41 +1,58 @@
 @startuml
 !include ../style.iuml
-mainframe sd Ask the Assistant
 autonumber
 
-actor "User" as U
-boundary "Assistant\npanel" as P
-control "Assistant\nService" as A
-control "router.py\nhelp_intent" as RT
-participant "AI\nprovider" as AI
-database "PostgreSQL" as DB
+actor "Visitor or Buyer" as U
+boundary "Website" as P
+control "AssistantService" as A
+control "AiRouter" as RT
+participant "AiProvider" as AI <<external>>
+entity "PostgreSQL" as DB
 
 U -> P : a question
 activate P
-P -> A : POST /ai/assistant
+P -> A : ask(question)
 activate A
-A -> A : limit, language
-A -> RT : help_answer (low)
+A -> A : rate limit, language
+A -> RT : run_task(help_answer)
 activate RT
 RT -> RT : intent, confidence
 alt confidence >= 0.6
   RT --> A : local intent
-  A -> A : topic or own state
-else not confident
-  RT -> AI : knowledge (masked)
-  AI --> RT : answer
-  RT --> A : no label word
-else nobody answered
-  RT --> A : none
-  A -> A : rules
+  opt "where do I stand"\nand the user is a Buyer
+    A -> DB : own claims, deadlines, orders
+    DB --> A : own state
+  end
+  A -> A : help topic
+else confidence < 0.6
+  opt a key is set
+    opt the user is a Visitor
+      RT -> DB : cached answer?
+      DB --> RT : answer or none
+    end
+    opt no cached answer,\nor the user is a Buyer\n(never cached)
+      RT -> AI : question (phone numbers masked)
+      AI --> RT : answer
+      opt the user is a Visitor
+        RT -> DB : cache the answer
+      end
+    end
+  end
+  alt an answer without a label word
+    RT --> A : external answer
+  else nobody answered,\nor the answer holds a label word
+    RT --> A : none
+    A -> A : answer by the rules
+  end
 end
 deactivate RT
-A -> DB : message, prediction
+A -> DB : save message, prediction
 A --> P : answer, links, engine
 deactivate A
 P --> U : the answer
-U -> P : Oui, utile
+U -> P : the answer helped
 P -> A : feedback
-A -> DB : ai_feedback
+A -> DB : save the feedback
+A --> P : feedback recorded
 deactivate P
 @enduml

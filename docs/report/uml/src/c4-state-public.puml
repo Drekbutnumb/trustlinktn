@@ -1,33 +1,43 @@
 @startuml
 !include ../style.iuml
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 skinparam linetype polyline
 hide empty description
-left to right direction
 
 state "Private" as PRIV
 state "Non v<U+00E9>rifi<U+00E9>" as NV
 state "Revue finale" as RF
 state "V<U+00E9>rifi<U+00E9> par\nun mod<U+00E9>rateur" as VER
-state "Removed" as REM
 
-PRIV : reporter, staff;
-PRIV : the other side knows
-PRIV : a claim exists
-NV : public, weight 0
-RF : public, weight 0
-VER : public, counts in
-VER : score and tier
-REM : not public,
-REM : history kept
+[*] --> PRIV : file(claim) [one photo at least]
+PRIV --> NV : automatic checks passed [required checks passed and fast-track conditions not met]
+PRIV --> RF : automatic checks passed [fast-track conditions met]
+PRIV --> VER : moderator approves [reported target appears in the evidence]
+NV --> VER : moderator confirms
+RF --> VER : moderator confirms
+NV --> PRIV : moderator pulls back(reason)
+RF --> PRIV : moderator pulls back(reason)
+VER --> PRIV : moderator dismisses(reason)
+PRIV --> VER : appeal overturned [dismissed after publication]
+VER --> [*] : claim closed [outcome recorded]
+PRIV --> [*] : after appeal window [claim removed]
 
-[*] --> PRIV : filed with\na photo
-PRIV --> NV : required\nchecks passed
-PRIV --> RF : fast-track\nconditions
-PRIV --> VER : moderator\napproves
-NV --> VER : Confirmer
-RF --> VER : Confirmer
-NV --> REM : Retirer\n(reason)
-RF --> REM : Retirer\n(reason)
-PRIV --> REM : dismissed
-VER --> REM : dismissed\n(reason)
+note right of PRIV
+  Visible to the reporter and the staff.
+  The other side knows that a claim exists.
+  Counts for nothing.
+end note
+note right of NV
+  Public, weight 0.
+end note
+note right of RF
+  Public, weight 0.
+end note
+note right of VER
+  Public. Counts in the score and the tier.
+  A closed dispute stays public with its outcome.
+end note
 @enduml

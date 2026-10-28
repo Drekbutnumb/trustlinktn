@@ -613,7 +613,8 @@ Cancelled | Delivered | Not Picked Up; Shipped -> Delivered | Refused | Returned
   (`order_auto_received_days`; the order is then *finished*: `commerce_facts.finished_sql`). Declined, Cancelled, Refused,
   Returned, Not Picked Up each go to `[*]`.
 - **Contest** (Figure 5.9 "Terminées" board) is not a status: a buyer contesting a Returned, Refused or Not Picked Up
-  order opens a **claim** from the order (`market_orders/buyer.py:contest`, `Claim - Order`); draw a note, not a state.
+  order adds an `OrderEvent` note and notifies the store (`market_orders/buyer.py:contest`, checked 28 October 2026; no
+  claim is opened); draw a note, not a state.
   The shop board's "Terminées" tab = Delivered orders with the buyer's answer.
 
 ### 4.4 Other lifecycles used in text (no figure): ownership challenge (pending -> checking -> verified | pending_review ->

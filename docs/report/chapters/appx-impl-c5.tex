@@ -1,0 +1,105 @@
+
+\section{Implementation Details of Chapter~\ref{chap:c5}}
+\label{sec:appx-impl-c5}
+
+This section collects the names, codes and sizes that Chapter~\ref{chap:c5} leaves out of its text, so
+that the chapter stays readable. Table~\ref{tab:appx-c5-names} gives the names of the functions, files and
+tables behind each paragraph of the chapter, Table~\ref{tab:appx-c5-codes} the error codes of the
+exceptions, and Table~\ref{tab:appx-c5-sizes} the sizes and limits.
+
+The text rules of the communities catch a phone number in any of these forms: spaced, dotted, written with
+\texttt{+216} or \texttt{00216}, written in Arabic-Indic digits or glued to a word. Dates, clock times and
+amounts are not taken for numbers.
+
+\begingroup
+\small
+\begin{longtable}{|J{4.6cm}|J{10.4cm}|}
+\caption{Names behind the paragraphs of Chapter~\ref{chap:c5}}\label{tab:appx-c5-names}\\
+\hline
+\headrow \hcell{Paragraph} & \hcell{Names} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Paragraph} & \hcell{Names} \\ \hline
+\endhead
+Sprint 5, use cases & The gate that every store use case passes through is \texttt{has\_verified\_store}. \\ \hline
+Place an order & The stock rows are locked with \texttt{SELECT \dots{} FOR UPDATE}. The function that changes the
+state of an order is \texttt{order\_flow.move()}; the timers of the worker select their rows with
+\texttt{SKIP LOCKED}. \\ \hline
+Write in a conversation & The guard is \texttt{guard\_message}. The list of pay-first phrases is the
+setting \texttt{pay\_first\_phrases}. \\ \hline
+Class diagram of Sprint 5 & The table \texttt{orders} holds both kinds of order, with the column
+\texttt{source} set to \texttt{book} or \texttt{market}. The states are rows of the table
+\texttt{order\_statuses}. Each display of the buyer's contact is a row of
+\texttt{order\_contact\_views}. A removed message keeps its row with the column \texttt{removed\_at}.
+The two unique indexes are partial indexes. \\ \hline
+State diagram & The transition table is that of \texttt{order\_flow}; adding a state adds a row to
+\texttt{order\_statuses}. \\ \hline
+Shared logic & The module of the ordering page is \texttt{checkout/flow.ts}, with the reducer
+\texttt{checkoutReducer}, the view of each step \texttt{checkoutView} and the order sent to the server
+\texttt{orderOf}. The module of one order is \texttt{orders/flow.ts}, with \texttt{orderView}, the tasks
+\texttt{buyerTodo} and \texttt{storeTodo}, the reducer of the screen \texttt{orderUiReducer} and the lines
+of the store's facts \texttt{storeFactLines}. Both are listed in the feature's file
+\texttt{shared.json}. \\ \hline
+Publish a post & The label words are the setting \texttt{label\_words}. \\ \hline
+Film an unboxing video & A file recorded in the application is marked \texttt{captured\_in\_app}. \\ \hline
+Class diagram of Sprint 6 & The flag of a reaction is \texttt{counted}; the sources of a report are
+\texttt{user}, \texttt{ai} and \texttt{animateur}. \\ \hline
+Architecture of the mobile application & The sync script is \texttt{sync-shared.mjs}. The routes
+follow the website's URLs, for example \texttt{/disputes/[id]}, \texttt{/market} and
+\texttt{/orders/[id]}. The secure-window flag of Android is \texttt{FLAG\_SECURE}. \\ \hline
+Offline copy & The code is in \texttt{mobile/src/lib/offline}. Each answer is one JSON file in the
+document folder (\texttt{expo-file-system}). The limits are the data list \texttt{OFFLINE\_LIMITS}. \\ \hline
+Failure states & The shared state is \texttt{LoadState} on the website and \texttt{LoadFailure} in the
+application. \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\begin{longtable}{|J{6.8cm}|J{8.2cm}|}
+\caption{Error codes of the exceptions of Chapter~\ref{chap:c5}}\label{tab:appx-c5-codes}\\
+\hline
+\headrow \hcell{Exception} & \hcell{Status and code} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Exception} & \hcell{Status and code} \\ \hline
+\endhead
+An account with no received order already has an open order & \texttt{409 first\_order\_pending} \\ \hline
+A store created on \TL{} has its limit of open orders & \texttt{409 new\_store\_order\_limit} \\ \hline
+The store does not deliver to the governorate & \texttt{422 not\_delivered} \\ \hline
+A product variant ran out of stock & \texttt{409 out\_of\_stock} \\ \hline
+A box of the ordering page is not ticked & \texttt{422 consent\_required} \\ \hline
+Another store's order, or a conversation of which the account is not a side & \texttt{404} \\ \hline
+The contact is asked after the access period that follows the delivery & \texttt{403 contact\_closed} \\ \hline
+A message with a label word & \texttt{422 accusation\_not\_allowed} \\ \hline
+A phone number in a post & \texttt{422 phone\_number\_not\_allowed} \\ \hline
+A label word in a post & \texttt{422 accusation\_not\_allowed}, with \texttt{suggest: file\_claim} \\ \hline
+A posting limit is reached & \texttt{429 rate\_limited} \\ \hline
+A photo shows a phone number or a face & \texttt{422 media\_flagged} \\ \hline
+The purchase already holds the maximum number of files & \texttt{409 proof\_files\_full} \\ \hline
+A recording sent too late & \texttt{409 recording\_too\_late} \\ \hline
+A session not finished within 15 minutes & \texttt{409 recording\_expired} \\ \hline
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\begin{longtable}{|J{6.8cm}|J{8.2cm}|}
+\caption{Sizes and limits behind Chapter~\ref{chap:c5}}\label{tab:appx-c5-sizes}\\
+\hline
+\headrow \hcell{Item} & \hcell{Value} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Item} & \hcell{Value} \\ \hline
+\endhead
+Order screen of the website & from 1,536 to 366 lines \\ \hline
+Ordering screen of the application & from 1,503 to 395 lines \\ \hline
+Namespaces of translation strings copied to the application & 38 of the 61 namespaces of the website \\ \hline
+Size of the three copies of the strings & 1,282,268 bytes instead of 2,222,292 \\ \hline
+Offline copy: orders & at most 30 \\ \hline
+Offline copy: copies of store facts & at most 30 \\ \hline
+Offline copy: store reports & at most 20 \\ \hline
+Errors that never show the offline copy & a server error, a \texttt{404} and a \texttt{401}; the copy is read when the request fails with status 0 \\ \hline
+Four ways of the failure crawl & every API call answers \texttt{503}; the network fails; the answers come 4 seconds late; \texttt{429} with \texttt{Retry-After} \\ \hline
+\end{longtable}
+\endgroup

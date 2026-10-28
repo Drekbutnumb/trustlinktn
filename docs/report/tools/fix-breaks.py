@@ -24,10 +24,68 @@ def default_textual():
         text = tex.read_text(encoding="utf-8")
         new = text.replace(BS + "runin{Textual Description", BS + "runin[14]{Textual Description")
         if new != text:
-            tex.write_text(new, encoding="utf-8")
+            tex.write_text(new, encoding="utf-8", newline=chr(10))
+
+
+COUNTED = re.compile(re.escape(BS) + r"(sub)?section(\*)?(\[[^\]]*\])?\{")
+INPUT = re.compile(re.escape(BS) + r"input\{(chapters/[^}]+)\}")
+
+
+def walk(tex):
+    text = tex.read_text(encoding="utf-8")
+    pos = 0
+    for m in INPUT.finditer(text):
+        for hit in COUNTED.finditer(text, pos, m.start()):
+            yield tex, hit
+        yield from walk(ROOT / (m.group(1) + ".tex"))
+        pos = m.end()
+    for hit in COUNTED.finditer(text, pos):
+        yield tex, hit
+
+
+def numbered_site(title_norm):
+    m = re.match(r"(\d+)\.(\d+)(?:\.(\d+))? ", title_norm)
+    if not m:
+        return None
+    chapter = ROOT / "chapters" / f"chapter{m.group(1)}.tex"
+    if not chapter.exists():
+        return None
+    want = (int(m.group(2)), int(m.group(3) or 0))
+    sec = sub = 0
+    for tex, hit in walk(chapter):
+        if hit.group(2):
+            continue
+        if hit.group(1):
+            sub += 1
+        else:
+            sec, sub = sec + 1, 0
+        if (sec, sub) == want:
+            return tex, hit.start()
+    return None
+
+
+def keep_before(tex, at, kind):
+    text = tex.read_text(encoding="utf-8")
+    start = text.rfind("\n", 0, at) + 1
+    prev_line_start = text.rfind("\n", 0, start - 1) + 1
+    prev = text[prev_line_start:start]
+    km = re.match(re.escape(KEEP) + r"\{(\d+)\}", prev.strip())
+    now = int(km.group(1)) if km else 10
+    value = now + 10
+    line = f"{KEEP}{{{value}}}\n"
+    if km:
+        text = text[:prev_line_start] + line + text[start:]
+    else:
+        text = text[:start] + line + text[start:]
+    tex.write_text(text, encoding="utf-8", newline="\n")
+    return f"{tex.name}: {kind} keep -> {value}"
 
 
 def raise_heading(title_norm, kind):
+    if kind != "runin":
+        site = numbered_site(title_norm)
+        if site:
+            return keep_before(site[0], site[1], kind)
     for tex in sorted((ROOT / "chapters").glob("*.tex")):
         text = tex.read_text(encoding="utf-8")
         if kind == "runin":
@@ -35,7 +93,7 @@ def raise_heading(title_norm, kind):
                 if norm(m.group(2)) == title_norm or norm(m.group(2)).startswith(title_norm[:40]):
                     now = int(m.group(1) or 7)
                     new = f"{BS}runin[{max(now + 10, 18)}]{{{m.group(2)}}}"
-                    tex.write_text(text[: m.start()] + new + text[m.end() :], encoding="utf-8")
+                    tex.write_text(text[: m.start()] + new + text[m.end() :], encoding="utf-8", newline=chr(10))
                     return f"{tex.name}: runin [{now} -> {max(now + 10, 18)}]"
         else:
             for m in SECTION.finditer(text):
@@ -51,7 +109,7 @@ def raise_heading(title_norm, kind):
                         text = text[:prev_line_start] + line + text[start:]
                     else:
                         text = text[:start] + line + text[start:]
-                    tex.write_text(text, encoding="utf-8")
+                    tex.write_text(text, encoding="utf-8", newline=chr(10))
                     return f"{tex.name}: {kind} keep -> {value}"
     return None
 

@@ -1,76 +1,95 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
+skinparam nodesep 20
 hide methods
 hide empty members
 
+class ContentStatus <<enumeration>> {
+  visible
+  hidden
+  removed
+}
+class ReportStatus <<enumeration>> {
+  open
+  actioned
+  dismissed
+}
+
 class Community {
   name : String
-  archived_at : DateTime
+  archivedAt : DateTime [0..1]
 }
-
 class User {
   nickname : String
-  created_at : DateTime
 }
-
+class Store {
+  handle : String
+}
+class Animateur {
+  removedAt : DateTime [0..1]
+}
 class Post {
-  kind : String
+  kind : PostKind
   title : String
-  status : visible | hidden | removed
-  hot_score : Float
+  status : ContentStatus
+  hotScore : Decimal
 }
-
 class Comment {
-  depth : Int
-  status : String
+  depth : Integer
+  status : ContentStatus
 }
-
 class Reaction {
-  target_type : String
-  kind : String
-  counted : Bool
+  kind : ReactionKind
+  counted : Boolean
+  device : String {key hash}
 }
-
 class ContentReport {
-  target_type : String
-  source : user | ai | animateur
-  status : open | actioned | dismissed
+  reason : ReportReason
+  source : ReportSource
+  status : ReportStatus
 }
-
+class Order {
+  reference : String
+}
 class ProofPurchase {
-  side : buyer | store
-  store_url : Text
-  purchased_on : Date
-  note : Text
+  side : PurchaseSide
+  storeUrl : String [0..1]
+  purchasedOn : Date [0..1]
 }
-
 class CaptureSession {
-  purpose : unboxing | packing
-  nonce : String
-  started_at : DateTime
-  stopped_at : DateTime
+  purpose : String
+  startedAt : DateTime
+  stoppedAt : DateTime [0..1]
 }
-
 class ProofFile {
-  removed_at : DateTime
+  removedAt : DateTime [0..1]
 }
-
 class Evidence {
-  sha256 : Bytes
-  strength_level : Int
-  captured_in_app : Bool
+  strengthLevel : Integer
+  capturedInApp : Boolean
 }
 
-Community "1" *-- "0..*" Post
-User "1" -- "0..*" Post : author >
-Post "1" *-- "0..*" Comment
-Comment "0..1" -- "0..*" Comment : replies
-User "1" -- "0..*" Reaction
-User "0..1" -- "0..*" ContentReport : reports >
-User "1" -- "0..*" ProofPurchase : keeps >
-User "1" -- "0..*" CaptureSession : films >
-ProofPurchase "1" *-- "0..*" ProofFile
-ProofFile "0..1" -- "1" Evidence
-CaptureSession "0..1" -- "0..1" Evidence : recording >
+Community "1" -right- "0..*" Post
+Post "*" -down- "onBehalfOf\n0..1" Store
+Comment "*" -left- "1" Post
+Comment "0..1 parent" -- "0..*" Comment
+(User, Community) .. Animateur
+Post "*" -down- "author\n1" User
+Comment "*" -down- "author\n1" User
+Reaction "*" -up- "0..1" Post
+Reaction "*" -up- "0..1" Comment
+Reaction "*" -down- "reactor\n1" User
+ContentReport "*" -up- "0..1" Post
+ContentReport "*" -up- "0..1" Comment
+ContentReport "*" -down- "reporter\n0..1" User
+ProofPurchase "*" -down- "owner\n1" User
+ProofPurchase "*" -right- "0..1" Order
+ProofPurchase "1" *-down- "0..*" ProofFile
+ProofFile "*" -down- "1" Evidence
+CaptureSession "*" -down- "1" User
+CaptureSession "0..1" -right- "0..1" Evidence
+
+note bottom of Reaction : {xor} one target: a post or a comment\n(or a product, a product comment)
+note bottom of ContentReport : {xor} one target: a post or a comment\n(or a product, a product comment)
 @enduml

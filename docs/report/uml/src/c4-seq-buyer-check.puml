@@ -1,35 +1,65 @@
 @startuml
 !include ../style.iuml
-mainframe sd Check a Buyer before Shipping
 autonumber
 
-actor "Store\nOwner" as O
-boundary "V<U+00E9>rifier" as P
-control "LookupService\n/lookup/phone" as L
-control "permissions" as PM
-database "Redis" as RD
-database "PostgreSQL" as DB
+actor "Store owner" as O
+boundary "Website" as W
+control "OrderService" as OS
+control "LookupService" as L
+control "Permissions" as PM
+entity "Redis" as RD
+entity "PostgreSQL" as DB
 
-O -> P : the full number
-activate P
-P -> L : POST {phone}
+O -> W : full number of the buyer
+activate W
+W -> L : check buyer(number)
 activate L
 L -> L : E.164, HMAC
-L -> RD : count (account, 1 day)
-L -> DB : cluster, buyers' claims
-L -> PM : can_check_buyers()
-activate PM
-PM -> DB : verified 7 days,\nnot revoked
-PM --> L : yes or no
-deactivate PM
-alt yes
-  L -> DB : reviewed store claims:\nmonth, type, outcome
-else no
-  L -> L : no buyer report
+L -> DB : the owner's own number?
+DB --> L : yes or no
+alt own number (self-check)
+  L --> W : the owner's own page
+else another number
+  L -> RD : count checks (account, 1 day)
+  RD --> L : count
+  alt daily limit reached
+    L --> W : 429 rate_limited (waiting time)
+  else within the limit
+    L -> DB : cluster of the number
+    DB --> L : cluster
+    L -> PM : can_check_buyers()
+    activate PM
+    PM -> DB : verified 7 days,\nnot revoked
+    DB --> PM : period, sanctions
+    PM --> L : allowed or refused
+    deactivate PM
+    alt allowed
+      L -> L : watermark code
+      L -> DB : reviewed store claims:\nmonth, type, outcome
+      DB --> L : buyer report
+    else refused
+      L -> DB : claims filed by\nbuyers only
+      DB --> L : claims
+    end
+    L -> DB : record the lookup (purpose, code)
+  end
 end
-L -> DB : INSERT lookups\n(purpose, code)
-L --> P : reports, code
 deactivate L
-P --> O : RAPPORT ACHETEUR
-deactivate P
+W --> O : report and code
+deactivate W
+
+group Second trigger: an order recorded in the order book
+  O -> W : record an order\n(buyer's number)
+  activate W
+  W -> OS : create order()
+  activate OS
+  OS -> L : check buyer(number)\n(same steps as above)
+  activate L
+  L --> OS : report and code,\nor "daily limit reached"
+  deactivate L
+  OS --> W : order and report
+  deactivate OS
+  W --> O : order with the buyer check
+  deactivate W
+end
 @enduml

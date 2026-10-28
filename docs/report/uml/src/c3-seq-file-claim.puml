@@ -1,51 +1,67 @@
 @startuml
 !include ../style.iuml
-mainframe sd File a claim with presigned uploads
 autonumber
+skinparam maxMessageSize 220
+skinparam sequence {
+  BoxBackgroundColor #FFFFFF
+}
 
-actor "Buyer" as U
-boundary "Claim window" as P
-control "Claims API\n(Evidence, Claims)" as A
-participant "Object storage\n(S3 API)" as S3
-database "PostgreSQL" as DB
-participant "Worker" as W
+actor "Buyer\n(claim window)" as B
+boundary "API" as A
+entity "ObjectStorage" as OS
+entity "PostgreSQL" as DB
+entity "Redis" as RD
+box "Worker process (arq)"
+  control "Dispatcher" as DP
+  control "Worker" as W
+end box
 
-loop for each file
-  U -> P : adds a file
-  activate P
-  P -> A : POST /evidence/uploads
+B -> A : POST /evidence/uploads (each file)
   activate A
-  A -> DB : INSERT evidence\n(pending_upload)
-  A --> P : presigned PUT URL (15 min)
+  A -> DB : INSERT evidence (pending_upload)
+  A --> B : presigned PUT URL (15 min)
   deactivate A
-  P -> S3 : PUT the bytes
-  P -> A : POST /evidence/{id}/complete
+  B -> OS : PUT the bytes
+  B -> A : POST /evidence/{id}/complete
   activate A
-  A -> S3 : copy to a frozen key
-  A -> A : size, magic bytes,\nSHA-256
-  A -> DB : uploaded,\nduplicate_of_id?,\noutbox row
-  A --> P : evidence
+  alt type not accepted or file too large
+    A --> B : 422 invalid_file_type or 422 file_too_large
+  else file accepted
+    A -> DB : frozen copy, size, magic bytes and SHA-256 checked, outbox row
+    A --> B : evidence
+  end
   deactivate A
-  deactivate P
-  W -> DB : takes the outbox row
-  activate W
-  W -> S3 : reads it
-  W -> DB : metadata, pHash,\nfaces, OCR masks\n(a PDF: its pages\nrendered, then read)
-  deactivate W
-end
-
-U -> P : "Envoyer la réclamation"
-activate P
-P -> A : POST /claims
+B -> A : GET /evidence/{id}/mask-suggestions
+A --> B : zones to mask
+B -> A : POST /evidence/{id}/reporter-masks
+A --> B : masks kept
+B -> A : POST /claims/public-preview
+A --> B : public card with masked text
+B -> B : ticks "J'ai compris qui verra quoi"
+B -> A : POST /claims
 activate A
-A -> A : one photo at least,\nevidence groups\nof the type
-A -> DB : target identifier, its cluster
-A -> A : not oneself, no double,\ndaily limit
-A -> DB : INSERT claim\n(submitted, private),\nopening entry,\nevidence links,\noutbox row, COMMIT
-A --> P : 201 (claim)
+alt no photo or required evidence missing
+  A --> B : 422 photo_required or 422 missing_evidence
+else own number or same incident
+  A --> B : 422 self_claim or 409 duplicate_claim
+else daily limit reached
+  A --> B : 429 rate_limited (draft kept)
+else store with no order and verified under 7 days
+  A --> B : 403 buyer_report_needs_order
+else claim accepted
+  A -> DB : claim (submitted, private), opening entry,\nevidence links, outbox rows (one transaction)
+  A --> B : 201 (claim)
+end
 deactivate A
-P --> U : "Réclamation envoyée"
-deactivate P
-
-ref over A, W : Automatic evidence checks (Chapter 4)
+... asynchronous ...
+DP -> DB : every 3 s: select pending rows
+DB --> DP : rows
+DP ->> RD : enqueue_job
+DP -> DB : dispatched_at = now
+RD ->> W : job
+activate W
+W -> OS : read the file
+OS --> W : bytes (a PDF: pages rendered)
+W -> DB : metadata, pHash, faces, OCR masks
+deactivate W
 @enduml
