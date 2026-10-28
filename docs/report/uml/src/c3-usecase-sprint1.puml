@@ -4,6 +4,7 @@ skinparam linetype polyline
 skinparam nodesep 6
 skinparam ranksep 50
 
+actor "Administrator" as Admin
 actor "Moderator" as Moderator
 actor "Visitor" as Visitor
 actor "Buyer" as Buyer
@@ -11,13 +12,16 @@ actor "Store owner" as Owner
 actor "Messaging Gateway" as Msg <<external>>
 actor "Social Platform" as Platform <<external>>
 
+Admin -[hidden]right- Moderator
 Moderator -[hidden]right- Visitor
+Admin -left-|> Moderator
 Visitor -[hidden]right- Buyer
 Buyer -[hidden]right- Owner
 Buyer -left-|> Visitor
 Owner -left-|> Buyer
 
 rectangle "TrustLinkTN" {
+  usecase "Create a\nstaff account" as UC17
   usecase "Review an\nownership\nscreenshot" as UC12
   usecase "Link\nidentifiers" as UC16
   usecase "Sign in" as UC3
@@ -31,6 +35,7 @@ rectangle "TrustLinkTN" {
   usecase "Confirm the number\nby an SMS code" as UC2
   usecase "Confirm the\ne-mail" as UC5
   usecase "Send a page\nscreenshot" as UC7
+  usecase "Confirm by an\ne-mail code" as UC18
 }
 
 UC12 -[hidden]right- UC16
@@ -43,8 +48,11 @@ UC15 -[hidden]right- UC13
 UC13 -[hidden]right- UC6
 UC6 -[hidden]right- UC9
 UC2 -[hidden]right- UC5
+UC17 -[hidden]right- UC18
+UC18 -[hidden]right- UC2
 UC5 -[hidden]right- UC7
 
+Admin -down- UC17
 Moderator -down- UC12
 Moderator -down- UC16
 Moderator -down- UC3
@@ -60,6 +68,7 @@ Owner -down- UC9
 UC1 .down.> UC2 : <<include>>
 UC5 .up.> UC1 : <<extend>>\n[the user confirms\nthe e-mail address]
 UC2 .up.> UC3 : <<extend>>\n[a code replaces\nthe password]
+UC18 .up.> UC3 : <<extend>>\n[staff account with\nthe e-mail code on]
 UC8 .down.> UC5 : <<include>>
 UC7 .up.> UC6 : <<extend>>\n[code not found\nor page blocked]
 

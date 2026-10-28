@@ -54,8 +54,9 @@ sell under the tag \ui{Vérifiée sur TrustLinkTN}. & Should \\ \hline
 before opening, so that buyers find a complete store. & Should \\ \hline
 1.8 & As a buyer, I want to change my sign-in details with a code, choose my notifications, close my
 sessions, export my data or delete my account, so that I keep control of my data. & Should \\ \hline
-1.9 & As an administrator, I want a staff sign-in to need the password and then a code sent by SMS, so that a
-stolen password alone never opens the evidence of every claim. & Must \\ \hline
+1.9 & As an administrator, I want staff accounts created by an administrator with an e-mail address and a password,
+and a code sent to that address as a second step, so that a stolen password alone never opens the evidence of every
+claim. & Must \\ \hline
 1.10 & As a buyer who holds a recycled number, I want to answer only the claims filed after I proved the number, so
 that I never receive another person's dispute and its evidence. & Must \\ \hline
 \end{longtable}
@@ -89,8 +90,8 @@ orders; test them. \\ \hline
 a store. \\ \hline
 1.8 & Write the changes of the sign-in details confirmed by a code, the sessions, the export of the data and the
 deletion of the account; build the settings page; test them. \\ \hline
-1.9 & Add the second step of the staff sign-in to the sign-in service; build the screen \ui{Un code en plus} on the
-website and in the mobile application; test the two steps. \\ \hline
+1.9 & Write the staff accounts (creation by an administrator, sign-in by e-mail and password, the optional e-mail
+code); build the staff console's sign-in page and its page \ui{Mon accès}; test the two steps. \\ \hline
 1.10 & Record the date of the proof of the number; apply one rule for who answers a claim about a number; show the
 older claims as a count in \ui{Vérifier}; test the rule. \\ \hline
 \end{longtable}
@@ -106,9 +107,11 @@ account was created as a store; it stays a buyer until the check of its store pa
 of the buyer. Signing up always includes the confirmation of the number by an SMS code, while the confirmation of the
 e-mail address only extends it, because it is optional for a buyer. For a store created on TrustLinkTN, that
 confirmation is the proof, so its verification includes it. Sending a screenshot extends the verification by a code: it
-is used only when the page cannot be read or the code is not found on it, and a moderator reviews it. The same SMS code
-extends signing in, in two ways: it is the whole proof on the tab \ui{Code SMS} for a buyer or a store, and the second
-step after the password for a moderator or an administrator. The diagram also shows the reset of a forgotten password,
+is used only when the page cannot be read or the code is not found on it, and a moderator reviews it. The SMS code
+extends signing in when it replaces the password on the tab \ui{Code SMS} of a buyer or a store. Staff accounts do not
+sign up: an administrator creates each one with an e-mail address and a password, and the administrator is a moderator
+with this right and the settings. A staff sign-in is extended by a code sent to that e-mail address when the staff
+member has turned the code on. The diagram also shows the reset of a forgotten password,
 the linking of identifiers by a moderator and the new holder of a recycled number.
 
 \begin{sidewaysfigure}
@@ -226,22 +229,26 @@ Section~\ref{sec:appx-impl-c3}.
   \label{fig:c3-seq-signup}
 \end{figure}
 
-\runin{Sequence Diagram -- Staff Sign-in with a Password and an SMS Code}
+\runin{Sequence Diagram -- Staff Sign-in with an E-mail, a Password and an E-mail Code}
 
 A moderator or an administrator can open the original files of every claim, so one stolen password must not be
-enough. Figure~\ref{fig:c3-seq-staff-signin} shows the two steps of a staff sign-in; a wrong password counts toward
-the lock of the identifier, as for any account. The right password returns no tokens: it sends a six-digit code to the account's
-number through the same code service as the sign-up, and the answer \texttt{staff\_code\_required} carries a
-short-lived token that links the second request to the first. The SMS code
-alone, which signs a buyer in, is refused to a staff account (\texttt{staff\_password\_required}), and so is a password
-reset by SMS (\texttt{staff\_reset\_blocked}). A staff session lasts twelve hours (a configuration value) and a refresh
+enough. Figure~\ref{fig:c3-seq-staff-signin} shows a staff sign-in on the staff console; a moderator and an
+administrator follow the same flow. The service reads the account by the HMAC of its e-mail address and checks the
+argon2id hash, the staff role and the status; a wrong e-mail address, a wrong password and an account that is not staff
+give the same answer, and five failures within fifteen minutes lock the address for five minutes, as for any account.
+When the staff member has turned the e-mail code on, the right password returns no tokens but the answer
+\texttt{401 staff\_code\_required}: the request is not yet authenticated, since only one factor of two is proven, and
+the answer carries a short-lived token that links the second request to the first. The six-digit code lives ten
+minutes; each wrong code returns the number of attempts left, and the fifth one cancels the token, so the sign-in
+starts again. The sign-in pages of the user application refuse a staff account (\texttt{staff\_use\_console}), and so
+does the password reset by SMS (\texttt{staff\_reset\_blocked}). A staff session lasts twelve hours (a configuration value) and a refresh
 never extends it, while the other accounts keep thirty days. The demo tools, which exist only while
 \texttt{DEMO\_TOOLS} is on, still sign the demo's staff personas in without a code.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.92\textwidth]{c3-seq-staff-signin}
-  \caption{Sequence diagram of a staff sign-in with a password and an SMS code}
+  \includegraphics[width=\textwidth]{c3-seq-staff-signin}
+  \caption{Sequence diagram of a staff sign-in with an e-mail, a password and an e-mail code}
   \label{fig:c3-seq-staff-signin}
 \end{figure}
 
@@ -349,9 +356,9 @@ the store's name.
 \end{figure}
 
 The sign-in page has two tabs, \ui{Mot de passe} and \ui{Code SMS}. A wrong identifier and a wrong password give the
-same message, and five failures within fifteen minutes lock the identifier for five minutes. For a
-staff account, the right password opens a second step, \ui{Un code en plus}, which asks for the code sent by SMS and
-says that a staff sign-in lasts twelve hours at most; the website and the mobile application both have it.
+same message, and five failures within fifteen minutes lock the identifier for five minutes. Staff sign
+in on the console's own sign-in page with their e-mail address and password, then, when the code is on, the code sent
+to that address; the page \ui{Mon accès} turns the code on or off and changes the password.
 
 A store account then follows its verification on the set-up page, which lists what the verification unlocks. The
 server enforces the same rule: every store route goes through one gate that refuses an account whose store is not
@@ -420,6 +427,9 @@ sprint are the following.
   such a store is verified once and never again, because there is no outside page to read.
   \item \textbf{19 October 2026:} a claim about a number belongs to its holder at the time, with a grace of two days; the
   older claims show only as a count.
+  \item \textbf{28 October 2026:} staff accounts no longer come from the sign-up form: an administrator creates them
+  with an e-mail address and a password, and the second step of their sign-in is an optional code sent to that address
+  instead of an SMS code.
 \end{facts}
 
 \section{Sprint 2 -- Claims, Evidence and Moderation}
@@ -886,8 +896,7 @@ The first two sprints delivered the identity and trust layer of TrustLinkTN. An 
 confirmed Tunisian number, stored as an HMAC and an encrypted value, and a store gets its store actions only after
 proving its page or, when it is created here, its e-mail address. A claim stays a private, immutable record until a
 moderator approves it or the automatic checks publish it; every entry carries its own evidence, the originals stay out
-of public reach, and the reported party answers in turns. The staff, who can see those originals, sign in with a
-second factor and give a reason before opening a case that is not theirs, and a recycled number does not hand its new
+of public reach, and the reported party answers in turns. The staff, who can see those originals, sign in on their own console with an optional second factor and give a reason before opening a case that is not theirs, and a recycled number does not hand its new
 holder the claims about its former one. The next chapter opens the reviewed disputes to the public,
 computes the evidence-based levels of stores and numbers, and adds the AI assistance that prepares the moderators'
 work without deciding.
