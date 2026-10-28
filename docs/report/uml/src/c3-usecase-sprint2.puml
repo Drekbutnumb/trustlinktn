@@ -1,53 +1,75 @@
 @startuml
 !include ../style.iuml
-left to right direction
 skinparam linetype polyline
-skinparam nodesep 26
-skinparam ranksep 70
+skinparam nodesep 8
+skinparam ranksep 50
 
-actor "Store Owner\n(verified store)" as Owner
+actor "Store owner" as Owner
 actor "Buyer" as Buyer
-actor "Reported Party" as Party
+actor "Delivery company\nrepresentative" as Rep
 actor "Moderator" as Moderator
-actor "WhatsApp / SMS\nService" as Msg <<secondary>>
+actor "Messaging Gateway" as Msg <<external>>
 
+Owner -[hidden]right- Buyer
+Buyer -[hidden]right- Rep
 Owner -right-|> Buyer
-Party -[hidden]left- Buyer
-Moderator -[hidden]left- Party
+Rep -left-|> Buyer
 
-rectangle "TrustLinkTN -- Sprint 2" {
-  usecase "Report a buyer" as UC4
-  usecase "File a claim" as UC1
+rectangle "TrustLinkTN" {
+  usecase "Report\na buyer" as UC4
+  usecase "File\na claim" as UC1
+  usecase "Report a\ndelivery company" as UC16
   usecase "Propose or accept\na settlement" as UC6
-  usecase "Appeal a decision" as UC7
-  usecase "Answer a claim" as UC5
-  usecase "Review a claim" as UC8
+  usecase "Appeal\na decision" as UC7
+  usecase "Answer\na claim" as UC5
+  usecase "Upload evidence" as UC2
+  usecase "Mask my\nscreenshots" as UC17
   usecase "Mask evidence for\nthe public copy" as UC11
-  usecase "Record an outcome" as UC12
-  usecase "Decide an appeal" as UC13
   usecase "Open another case's\noriginals with a reason" as UC14
   usecase "Read an identity\ngroup as a graph" as UC15
-  usecase "Upload evidence" as UC2
+  usecase "Review\na claim" as UC8
+  usecase "Record\nan outcome" as UC12
+  usecase "Decide\nan appeal" as UC13
 }
 
-Owner --> UC4
-Buyer --> UC1
-Buyer --> UC6
-Buyer --> UC7
-Party --> UC6
-Party --> UC7
-Party --> UC5
-Moderator --> UC8
-Moderator --> UC11
-Moderator --> UC12
-Moderator --> UC13
-Moderator --> UC14
-Moderator --> UC15
+UC4 -[hidden]right- UC1
+UC1 -[hidden]right- UC16
+UC16 -[hidden]right- UC6
+UC6 -[hidden]right- UC7
+UC7 -[hidden]right- UC5
+UC2 -[hidden]right- UC17
+UC11 -[hidden]right- UC14
+UC14 -[hidden]right- UC15
+UC15 -[hidden]right- UC8
+UC8 -[hidden]right- UC12
+UC12 -[hidden]right- UC13
+UC2 -[hidden]down- UC11
+UC17 -[hidden]down- UC14
+UC7 -[hidden]down- UC15
 
-UC4 -right-|> UC1
-UC1 ..> UC2 : <<include>>
-UC5 ..> UC2 : <<include>>
+Owner -down- UC4
+Buyer -down- UC1
+Buyer -down- UC6
+Buyer -down- UC7
+Buyer -down- UC5
+Moderator -up- UC11
+Moderator -up- UC14
+Moderator -up- UC15
+Moderator -up- UC8
+Moderator -up- UC12
+Moderator -up- UC13
 
-UC8 --> Msg
-UC2 -[hidden]-> Msg
+UC4 -up-|> UC1
+UC16 -up-|> UC1
+UC1 .down.> UC2 : <<include>>
+UC1 .down.> UC17 : <<include>>
+UC5 .down.> UC2 : <<include>>
+
+UC5 -right- Msg
+Msg -[hidden]down- UC13
+UC8 -right- Msg
+UC12 -right- Msg
+UC13 -right- Msg
+
+note bottom of UC4 : Only a store owner whose store is verified: an order\nwith that number, or the store verified for 7 days.
 @enduml

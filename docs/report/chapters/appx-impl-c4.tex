@@ -1,0 +1,47 @@
+\section{Implementation Details of Chapter~\ref{chap:c4}}
+\label{sec:appx-impl-c4}
+
+Chapter~\ref{chap:c4} keeps the text readable by leaving out the names of files, tables, routes, error codes and
+tests. Table~\ref{tab:appx-impl-c4} gives them, in the order of the chapter.
+
+\begingroup
+\small
+\begin{longtable}{|L{4.6cm}|J{10.4cm}|}
+\caption{Implementation details left out of Chapter~\ref{chap:c4}}\label{tab:appx-impl-c4}\\
+\hline
+\headrow \hcell{Subject in the chapter} & \hcell{Detail} \\ \hline
+\endfirsthead
+\hline
+\headrow \hcell{Subject in the chapter} & \hcell{Detail} \\ \hline
+\endhead
+Look-up of a store and of a number & The store lookup is the route \texttt{/lookup/store} and the number lookup the
+route \texttt{/lookup/phone}; both are served by the lookup service. \\ \hline
+Look-alike pages & The comparison is made by \texttt{services/lookalike}, and each match is recorded in the table
+\texttt{lookalike\_checks}, with the page kept as an HMAC. \\ \hline
+Trust score & The score is the function \texttt{trust\_score.compute}, in its second version. \\ \hline
+Address of a filed claim & The attribute is \texttt{Claim.filed\_ip\_hash}, a keyed HMAC. \\ \hline
+Impact and transparency numbers & The counts are made by \texttt{services/impact}, and the public page is
+\texttt{/transparency}. \\ \hline
+Abuse lab & The page is \texttt{/lab}, available only with the demo tools on. The coordinated filing raises the alert
+\texttt{sybil\_filing}; the reused receipt fails the check \texttt{evidence\_not\_reused}; the post with a label word
+or a number gets the error \texttt{422}; the 31st phone lookup of a day gets \texttt{429}; the owner of another store
+who answers a dispute gets \texttt{404}. The scenarios run as 15 tests in \texttt{test\_abuse\_scenarios.py}. \\
+\hline
+Public projection of a dispute & One service, \texttt{public\_disputes.py}, builds everything that a person who is not
+a party may read. \\ \hline
+Providers and router & All the external models are reached through the function \texttt{provider.complete()}; the
+router is \texttt{router.py}. \\ \hline
+Derja normalizer & The module is \texttt{derja.py}. \\ \hline
+Evidence checks & The set of checks has the version \texttt{checks@v3}. The picture signs are computed by
+\texttt{forensics.py}, the tripwire for instructions by \texttt{injection.py} and the fast-track rule by
+\texttt{fasttrack.py}. \\ \hline
+Citations of the AI & The files and entries are cited as \texttt{evidence:<id>} and \texttt{entry:<id>}. \\ \hline
+Fast-track job & The worker receives the outbox event \texttt{claim.submitted}, and the router runs the task
+\texttt{fast\_track}. \\ \hline
+Benchmark & The results are kept in \texttt{docs/\allowbreak ai-\allowbreak benchmark.md}. \\ \hline
+AI log and feedback & A prediction records its model as \texttt{claim\_type@v2} or as a provider and a model. The
+moderators' verdicts are the signal \texttt{finding\_verdict} and the tripwire's findings the signal
+\texttt{instruction\_text}. The OCR lines and the picture signs are kept in the field \texttt{extracted\_fields} of the
+evidence. \\ \hline
+\end{longtable}
+\endgroup

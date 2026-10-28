@@ -1,50 +1,65 @@
 @startuml
 !include ../style.iuml
-mainframe sd Review and approve a claim
 autonumber
+skinparam maxMessageSize 220
+skinparam sequence {
+  BoxBackgroundColor #FFFFFF
+}
 
 actor "Moderator" as M
-boundary "Moderation\npage" as P
-control "Moderation API\n(ModerationService)" as A
-database "PostgreSQL" as DB
-participant "Worker" as W
-participant "WhatsApp /\nSMS gateway" as WA
+participant "MessagingGateway" as WG <<external>>
+boundary "API" as A
+entity "ObjectStorage" as OS
+entity "PostgreSQL" as DB
+entity "Redis" as RD
+box "Worker process (arq)"
+  control "Dispatcher" as DP
+  control "Worker" as W
+end box
 
-M -> P : opens "À revoir"
-activate P
-P -> A : GET /moderation/claims
+M -> A : GET /moderation/claims
 activate A
-A -> DB : submitted claims,\noldest first, none\nthe moderator is\nparty to
-A --> P : queue with triage flags
+A -> DB : read submitted claims
+DB --> A : claims
+A --> M : queue with triage flags
 deactivate A
-
-M -> P : opens a claim
-P -> A : GET /moderation/claims/{id}
+M -> A : GET /moderation/claims/{id}
 activate A
 alt assigned to another moderator
-  A --> P : 409 (assigned)
+  A --> M : 409 assigned_to_other
 else free
   A -> DB : assign for 30 min
-  A --> P : case (entries, evidence,\nsummaries, checks)
+  A --> M : case, target box pre-ticked if the check found the target
 end
 deactivate A
-
-M -> P : opens the originals\n(audited, reason:\nassigned case), ticks\nthe target box,\n"Approuver"
-P -> A : POST .../approve\n(target_confirmed)
+M -> A : GET /evidence/{id}/view (original)
+activate A
+A -> DB : audit row (reason: assigned case)
+A --> M : short-lived link
+deactivate A
+M -> OS : GET the original
+OS --> M : file
+M -> M : ticks or keeps the target box
+M -> A : POST .../approve (target_confirmed)
 activate A
 alt target not confirmed
-  A --> P : 422 confirm_target
+  A --> M : 422 confirm_target
 else target confirmed
-  A -> DB : awaiting_response,\ndeadline, case number
-  A -> DB : notices, outbox row,\naudit log
-  A --> P : 200
+  A -> DB : awaiting_response, deadline, case number\n(public dispute against a store or a company),\nnotices, outbox row, audit log
+  A --> M : 200
 end
 deactivate A
-deactivate P
-
-W -> DB : takes the row
+... asynchronous ...
+DP -> DB : every 3 s: select pending rows
+DB --> DP : rows
+DP ->> RD : enqueue_job
+DP -> DB : dispatched_at = now
+RD ->> W : job
 activate W
-W -> DB : recomputes\nthe score
-W -> WA : neutral message\nto the reported\nparty
+W -> DB : recompute the score
+W -> WG : neutral WhatsApp message to the reported party
+opt WhatsApp cannot deliver it
+  W -> WG : the same message by SMS
+end
 deactivate W
 @enduml

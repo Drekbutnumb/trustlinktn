@@ -1,0 +1,59 @@
+@startuml
+!include ../style.iuml
+skinparam sequence {
+  BoxBackgroundColor #FFFFFF
+}
+autonumber
+
+actor "Moderator" as M
+boundary "Website" as W
+control "ModerationService" as MS
+entity "PostgreSQL" as DB
+entity "Redis" as RD
+box "Worker process (arq)"
+  control "Dispatcher" as DP
+  control "Worker" as WK
+end box
+
+M -> W : open a published claim
+activate W
+W -> MS : open_case(claim)
+activate MS
+MS -> DB : claim, checks, brief
+DB --> MS : case
+MS --> W : case
+deactivate MS
+W --> M : checks, brief, evidence
+M -> W : confirm, or pull back
+W -> MS : final_review(decision,\nreason)
+activate MS
+MS -> DB : lock the claim
+DB --> MS : claim
+alt the moderator is a party
+  MS --> W : 403 conflict_of_interest
+else not waiting for a final review
+  MS --> W : 400 not_in_final_review
+else decision is confirm
+  MS -> DB : set the reviewer;\ntell the followers;\naudit row; outbox row
+  MS --> W : claim, now reviewed
+else pull back, reason under\n10 characters
+  MS --> W : 422 reason_required
+else pull back, claim closed
+  MS --> W : 400 claim_not_open
+else pull back with a reason
+  MS -> DB : removed, private again;\ntell both sides;\naudit row; outbox row
+  MS --> W : claim, private again
+end
+deactivate MS
+W --> M : the decision or the error
+deactivate W
+... later, asynchronously ...
+loop every 3 seconds
+  DP -> DB : select pending outbox rows
+  DB --> DP : rows
+  DP ->> RD : enqueue_job
+  DP -> DB : dispatched_at = now
+end
+RD ->> WK : recompute_score
+WK -> DB : recompute score and tier
+@enduml

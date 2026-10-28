@@ -2,81 +2,114 @@
 !include ../style.iuml
 hide empty methods
 hide empty members
-skinparam nodesep 55
-skinparam ranksep 45
+skinparam nodesep 30
+skinparam ranksep 40
 
 class User {
   nickname : String
-  role_code : user | moderator | admin
+  role : Role
 }
 
 class Identifier {
-  type_code : String
-  value_hmac : Bytes
+  type : IdentifierType
+  value : String {stored encrypted + HMAC}
 }
 
-class ClaimType {
+class Order {
+  reference : String
+  source : OrderSource
+}
+
+class ClaimType <<lookup>> {
   code : String
-  required_evidence : List of groups
-  response_window_days : Integer
+  responseWindowDays : Integer
 }
 
 class Claim {
+  caseNumber : String [0..1]
   title : String
-  direction : buyer_to_seller\n| seller_to_buyer | to_delivery
-  status : String
-  classified_by : user | ai | moderator [0..1]
-  response_deadline : DateTime [0..1]
-  case_number : String [0..1]
-  order_id : UUID [0..1]
+  direction : ClaimDirection
+  status : ClaimStatus
+  visibility : Visibility
+  incidentDate : Date
+  amount : Decimal [0..1]
+  responseDeadline : DateTime [0..1]
+  classifiedBy : ClassifiedBy [0..1]
 }
 
 class ClaimEntry {
-  role : claimant | respondent | moderator
-  entry_type : String
-  text : Text
+  role : EntryRole
+  type : EntryType
+  round : Integer
+  text : String
+  status : EntryStatus
 }
 
 class Evidence {
-  storage_key : String
-  redacted_key : String [0..1]
-  sha256 : Bytes
-  phash : Integer [0..1]
-  reporter_masks : JSON [0..1]
+  kind : EvidenceKind
+  mime : String
+  strengthLevel : Integer
+  hasMaskedCopy : Boolean
 }
 
 class Redaction {
-  source : face_detector | ocr | ai | moderator
-  x, y, w, h : Integer
-  status : suggested | confirmed | rejected
+  kind : RedactionKind
+  source : RedactionSource
+  status : RedactionStatus
 }
 
 class ClaimResolution {
-  proposed_role : claimant | respondent
-  accepted_at : DateTime [0..1]
+  proposedRole : EntryRole
+  acceptedAt : DateTime [0..1]
 }
 
-class ClaimOutcome {
+class ClaimOutcome <<lookup>> {
   code : String
-  category : resolved | unanswered\n| contested | dismissed
-  set_by : both_parties | moderator | system
-  claimant_strike : Boolean
+  category : OutcomeCategory
+  setBy : OutcomeSetBy
+  claimantStrike : Boolean
 }
 
 class Appeal {
-  target_type : String
-  status : open | upheld | overturned
-  decision_reason : Text [0..1]
+  target : AppealTarget
+  status : AppealStatus
+  decisionReason : String [0..1]
 }
 
-User "1" -- "0..*" Claim : files >
-User "1" -right- "0..*" Appeal
-Appeal "0..*" ..> "1" Claim : contests
-ClaimType "0..1" -- "0..*" Claim : classifies >
-Claim "0..*" -- "0..1" ClaimOutcome : < ends
-Claim "0..*" -left- "1" Identifier
-Claim "1" -right- "0..*" ClaimResolution
-Claim "1" *-- "1..*" ClaimEntry : thread >
-ClaimEntry "0..1" -right- "0..*" Evidence
-Evidence "1" *-- "0..*" Redaction
+class ReporterCredibility {
+  score : Decimal {internal}
+  strikes : Integer
+}
+
+class UserSanction {
+  kind : SanctionKind
+  startsAt : DateTime
+  endsAt : DateTime [0..1]
+}
+
+Claim "0..*" -up- "0..1" ClaimType
+Claim "0..*" -up- "1 target" Identifier
+Claim "0..*" -up- "0..1" Order
+Claim "0..*" -up- "0..1 outcome" ClaimOutcome
+Claim "0..*" -down- "1 claimant" User
+Claim "1" *-down- "1..*" ClaimEntry
+ClaimEntry "0..1" -down- "0..*" Evidence
+Evidence "1" *-down- "0..*" Redaction
+ClaimResolution "0..*" -up- "1" Claim
+ClaimResolution "0..*" -up- "1 proposedOutcome" ClaimOutcome
+Appeal "0..*" -left---- "1 appellant" User
+Appeal "0..*" -left---- "0..1 decidedBy" User
+Appeal "0..*" -up- "0..1 contests" Claim
+Appeal "0..*" -down- "0..1 contests" UserSanction
+User "1" -down- "0..1" ReporterCredibility
+User "1" -down- "0..*" UserSanction
+
+User -[hidden]right- Appeal
+Appeal -[hidden]right- ClaimEntry
+ClaimType -[hidden]right- Identifier
+Identifier -[hidden]right- Order
+
+note bottom of Claim : claimant, target and direction are {readOnly}
+note bottom of ClaimEntry : {readOnly}\nEvery entry other than a moderator's\nnote has at least one Evidence.
+note bottom of Appeal : {xor} exactly one target (a Claim or a UserSanction;\nan OwnershipChallenge is not shown)\n{decidedBy and appellant are different people}
 @enduml

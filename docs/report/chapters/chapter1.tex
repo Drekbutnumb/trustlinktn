@@ -5,16 +5,18 @@
 \unnumberedsection{Introduction}
 
 This chapter places the project in its setting. It presents the host organization, the informal e-commerce that
-TrustLinkTN serves and the means people use today when a purchase goes wrong. It then states the problem, the
-proposed solution and the work methodology.
+TrustLinkTN serves and the means people use today when a purchase goes wrong, and it states the legal framework. It
+then states the problem, the proposed solution, a possible business model and the work methodology.
 
 \section{Host Organization}
 \label{sec:c1-host}
 
 \subsection{Presentation of the Company}
 
-My internship was carried out at \placeholder{Company}, \placeholder{one-sentence presentation of the company:
-what it is, where it is based and since when}. Table~\ref{tab:c1-company-identity} summarizes its identity.
+My internship was carried out at the AI4U research unit of Esprit School of Business (ESB), the research team that ESB
+calls \ui{Intelligence Artificielle}\cite{c1-esb-ai4u}. ESB belongs to the ESPRIT group, which has existed since 2003,
+and the unit is based on the campus of ESB in Ariana, Tunisia. The year in which the unit was created is
+\placeholder{year}. Table~\ref{tab:c1-company-identity} summarizes its identity.
 
 \begin{table}[H]
   \centering
@@ -24,24 +26,26 @@ what it is, where it is based and since when}. Table~\ref{tab:c1-company-identit
   \begin{tabular}{|J{4cm}|J{11cm}|}
     \hline
     \headrow \hcell{Item} & \hcell{Description} \\ \hline
-    Company name & \placeholder{Company name} \\ \hline
+    Company name & AI4U research unit, Esprit School of Business\cite{c1-esb-ai4u} \\ \hline
     Legal form & \placeholder{Legal form} \\ \hline
     Year of creation & \placeholder{Year} \\ \hline
-    Head office & \placeholder{Address, city} \\ \hline
-    Field of activity & \placeholder{Field of activity} \\ \hline
-    Workforce & \placeholder{Number of employees} \\ \hline
-    Website & \placeholder{Website address} \\ \hline
+    Head office & Campus ESB, Lot No 46, Z.I. Chotrana II, 2088 Ariana, Tunisia\cite{c1-esb-ai4u} \\ \hline
+    Field of activity & Research in artificial intelligence, pedagogical innovation and digitalization in higher
+      education\cite{c1-esb-ai4u} \\ \hline
+    Workforce & 11 to 50 people, as shown on the public LinkedIn page of the unit\cite{c1-ai4u-linkedin} \\ \hline
+    Website & \url{https://www.esb.tn/rdi/equipes-de-recherche/ai4u-fr/} \\ \hline
   \end{tabular}
 \end{table}
 
 \subsection{Activities and Hosting Team}
 
-The activities of \placeholder{Company} are the following:
+ESB publishes three research axes for the unit\cite{c1-esb-ai4u}:
 
 \begin{facts}
-  \item \textbf{\placeholder{Activity 1}:} \placeholder{Short description of the activity and of its clients}.
-  \item \textbf{\placeholder{Activity 2}:} \placeholder{Short description of the activity and of its clients}.
-  \item \textbf{\placeholder{Activity 3}:} \placeholder{Short description of the activity and of its clients}.
+  \item \textbf{Artificial intelligence for personalized learning:} adaptive learning environments.
+  \item \textbf{Pedagogical innovation and the metaverse:} immersive virtual environments.
+  \item \textbf{Digitalization and university systems:} information and communication technologies in higher
+    education.
 \end{facts}
 
 During the internship, I was part of \placeholder{name of the team or department}, which
@@ -64,6 +68,8 @@ deposit first, paid with a mobile wallet such as D17 or Flouci, or by transfer.
 The parties know each other through weak identifiers. A page name or a handle can change, a page can be sold or
 closed, and the number used in the conversation may differ from the one printed on the parcel label. Since nothing
 ties these identifiers together, a seller's history does not follow it from one platform to the next.
+
+\input{chapters/c1-context}
 
 \subsection{Risks and Evidence on Both Sides}
 
@@ -98,7 +104,7 @@ people cannot.
 
 \subsection{Analysis of Existing Practices and Solutions}
 
-Today, a buyer or a seller who wants to check the other party, or to warn others, has four kinds of means.
+Today, a buyer or a seller who wants to check the other party, or to warn others, has six kinds of means.
 
 \begin{facts}
   \item \textbf{Facebook warning groups:} members post about a seller or a buyer, naming a page or giving a phone
@@ -116,39 +122,63 @@ Today, a buyer or a seller who wants to check the other party, or to warn others
   \item \textbf{Sellers' shared lists of numbers:} after refused parcels, some sellers share a list of numbers in
     a group. A number enters it on one seller's word, without the order or the delivery status, and the buyer
     never knows.
+  \item \textbf{Caller-ID apps with community spam reports:} applications such as Truecaller\cite{c1-truecaller}
+    show a name or a warning when an unknown number calls, from a directory and from reports sent by their users.
+    They work on any phone number, which is also what a buyer or a store holds, but they are built for calls and
+    messages, not for orders. As far as their public descriptions go, a report is a user's flag, not a case with
+    evidence, and the number's owner has no thread in which to answer with proof.
+  \item \textbf{The internal records of delivery companies:} a delivery company knows which parcels were refused,
+    returned or not paid back, and may keep its own list of them. These records are generally private to the company: neither
+    the buyer nor the store can read them, and they cover only the parcels of that company.
 \end{facts}
 
 \subsection{Critique of the Existing System}
 
-Table~\ref{tab:c1-existing-comparison} compares these solutions with the criteria that TrustLinkTN meets. The
-review sites are Trustpilot and ScamAdviser, ``Partial'' means that the criterion is met only in some cases
-(depending on the group, the platform or the site), and ``n/a'' means that nothing is published.
+Table~\ref{tab:c1-existing-comparison} compares these solutions with the criteria of TrustLinkTN's rules, then with
+three criteria on which the existing solutions are ahead. The review sites are Trustpilot and ScamAdviser,
+``Partial'' means that the criterion is met only in some cases (depending on the group, the platform or the site),
+and ``n/a'' means that nothing is published. The columns on the caller-ID apps and on the delivery records rest on
+the general description of how such services work, not on a test of them, and the whole table is a judgment, not a
+measurement.
 
 \begin{table}[H]
   \centering
   \caption{Comparison of the existing solutions with TrustLinkTN}
   \label{tab:c1-existing-comparison}
-  \small
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{|L{5cm}|>{\centering\arraybackslash}p{1.75cm}|>{\centering\arraybackslash}p{1.75cm}%
-      |>{\centering\arraybackslash}p{1.75cm}|>{\centering\arraybackslash}p{1.75cm}%
-      |>{\centering\arraybackslash}p{2.2cm}|}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{|L{3.2cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}%
+      |>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}%
+      |>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.95cm}|}
     \hline
-    \headrow \hcell{Criterion} & \hcell{Facebook warning groups} & \hcell{Platform reporting tools}
-      & \hcell{Review sites} & \hcell{Sellers' shared lists} & \hcell{\TL} \\ \hline
-    Evidence for every report & No & No & No & No & Yes \\ \hline
-    Counted only after a person's review & Partial & Partial & Partial & No & Yes \\ \hline
-    Right of reply with evidence & Partial & No & Partial & No & Yes \\ \hline
-    Facts shown, never labels & No & n/a & No & No & Yes \\ \hline
-    Private people never exposed & No & Yes & Yes & No & Yes \\ \hline
-    Sellers on all four platforms & Yes & Partial & No & No & Yes \\ \hline
-    Check by phone number & Partial & No & No & Yes & Yes \\ \hline
-    One record across platforms & No & No & No & No & Yes \\ \hline
-    Buyer check before shipping & No & No & No & Yes & Yes \\ \hline
-    Delivery companies covered & Partial & No & Partial & No & Yes \\ \hline
-    Derja and Arabizi evidence read & No & No & No & No & Yes \\ \hline
+    \headrow \hcell{Criterion} & \hcell{Warning groups} & \hcell{Platform tools}
+      & \hcell{Review sites} & \hcell{Shared lists} & \hcell{Caller-\allowbreak ID apps}
+      & \hcell{Delivery records} & \hcell{\TL} \\ \hline
+    \multicolumn{8}{|l|}{\cellcolor{headerblue}\textbf{Criteria of TrustLinkTN's rules}} \\ \hline
+    Evidence for every report & No & No & No & No & No & n/a & Yes \\ \hline
+    Published only after a person's review & Partial & Partial & Partial & No & n/a & n/a & No \\ \hline
+    Right of reply with evidence & Partial & No & Partial & No & No & n/a & Yes \\ \hline
+    Facts shown, never labels & No & n/a & No & No & No & n/a & Yes \\ \hline
+    Private people never exposed & No & Yes & Yes & No & No & Yes & Yes \\ \hline
+    Sellers on all four platforms & Yes & Partial & No & No & No & No & Yes \\ \hline
+    Check by phone number & Partial & No & No & Yes & Yes & No & Yes \\ \hline
+    One record across platforms & No & No & No & No & No & No & Yes \\ \hline
+    Buyer check before shipping & No & No & No & Yes & Partial & No & Yes \\ \hline
+    Delivery companies covered & Partial & No & Partial & No & No & n/a & Yes \\ \hline
+    Derja and Arabizi evidence read & No & No & No & No & No & No & Yes \\ \hline
+    \multicolumn{8}{|l|}{\cellcolor{headerblue}\textbf{Criteria on which the existing solutions are ahead}} \\ \hline
+    Large user base today & Yes & Yes & Yes & Partial & Yes & Partial & No \\ \hline
+    Network effect (the value grows with the members) & Yes & Yes & Yes & Partial & Yes & Partial & No \\ \hline
+    Low adoption cost for the user & Yes & Yes & Yes & Yes & Partial & Yes & No \\ \hline
   \end{tabular}
 \end{table}
+
+TrustLinkTN is a prototype with demonstration data and has no users, so it does not meet the first of these three
+criteria. It meets the other two only if enough people join, and its adoption cost is real: an account needs a phone
+number confirmed by an SMS code, and a claim needs a photo or a screenshot. The row on the review by a person needs a
+precise reading. TrustLinkTN does not publish only after a review: a claim whose automatic checks of the proof pass
+is shown at once as \ui{Non vérifié}, with a weight of zero, and it counts in the score only after a moderator has
+verified it.
 
 These practices answer part of the need, but none of them produces a fair record that can be checked. A warning
 post often states a verdict in its title before anybody has read the evidence, and the word stays attached to a
@@ -158,6 +188,10 @@ outcome. Pages, handles and numbers are never linked, so a renamed page starts w
 names, numbers and faces of private people are published. A store that wants to check a buyer has only unverified
 lists, and nothing reads a screenshot written in Derja or Arabizi. In short, the solutions that protect private
 people publish nothing about informal sellers, and those that publish expose private people without proof.
+
+\input{chapters/c1-related-work}
+
+\input{chapters/c1-legal}
 
 \section{Problem Statement}
 \label{sec:c1-problem}
@@ -177,11 +211,15 @@ These constraints raise three technical questions: how to read evidence written 
 without letting an AI decide in place of a person, how to compute a score that mass reports from linked accounts
 cannot push up, and how to store phone numbers so that they can be matched without being readable.
 
+The research question of this project is therefore the following: how can a platform give the buyers and the sellers
+of Tunisian informal e-commerce a reliable and fair record of each other, built from evidence that can be checked and
+answered, without exposing private people and without letting an AI decide?
+
 \section{Proposed Solution}
 \label{sec:c1-solution}
 
 TrustLinkTN is an evidence-backed reporting and trust verification platform for Tunisian online commerce, made of a
-website and a phone application that use one versioned API (\texttt{/api/v1}). It is neither a payment nor a
+website and a mobile application that use one versioned API (\texttt{/api/v1}). It is neither a payment nor a
 delivery service, since no money passes through it and delivery stays the store's own.
 
 \subsection{Principles}
@@ -190,8 +228,7 @@ The solution follows a small set of rules, applied in the data model, the servic
 
 \begin{facts}
   \item \textbf{Evidence is mandatory:} every claim and every entry of a dispute thread needs evidence, and a claim
-    needs at least one photo or screenshot (a PDF or a video alone is not enough; setting
-    \texttt{claim\_min\_photos}).
+    needs at least one photo or screenshot (a PDF or a video alone is not enough).
   \item \textbf{Facts, never labels:} the platform shows counts, dates, answers and outcomes, and words such as
     ``scammer'' or ``fraud'' never appear. Outcomes read ``resolved: refunded'' or ``answered with contradicting
     evidence'', never ``won'' or ``lost''.
@@ -201,17 +238,19 @@ The solution follows a small set of rules, applied in the data model, the servic
   \item \textbf{Public versus private:} disputes against stores and delivery companies are public threads with
     masked copies of the evidence (names, numbers, addresses and faces hidden), and the buyer appears as the
     anonymous \ui{Acheteur}. The public state describes the evidence: \ui{Non vérifié} once the automatic proof checks have
-    passed, \ui{Revue finale} after an AI fast-track, and \ui{Vérifié par un modérateur} once a moderator has
-    confirmed that the reported store or company appears in the evidence. Only this last state counts in the
-    score. Claims about people, buyers, delivery agents and phone numbers stay private: they are found only by
+    passed, \ui{Revue finale} after the automatic fast-track, and \ui{Vérifié par un modérateur} once a moderator has
+    confirmed that the reported store or company appears in the evidence. The first two states are shown with a
+    weight of zero, and only the last state counts in the score. Claims about people, buyers, delivery agents and phone numbers stay private: they are found only by
     entering the number, and never listed or ranked.
   \item \textbf{The AI assists and never decides:} it reads the evidence, proposes a claim type and prepares a
-    brief that cites the evidence. It may move a claim to \ui{Revue finale} with a weight of zero, but it never
-    blocks, hides, dismisses or judges a claim, and never sets an outcome or a sanction.
+    brief that cites the evidence. The move of a claim to \ui{Revue finale}, with a weight of zero, is decided by the
+    deterministic checks, and an external model, when a key is configured, can only veto it. The AI never blocks,
+    hides, dismisses or judges a claim, and never sets an outcome or a sanction.
   \item \textbf{Two-sided:} buyers report sellers, buyers and stores report delivery companies, and only verified
-    stores report buyers: a store verified for at least seven days, or one that recorded an order with that buyer
-    (a setting). A store checking a buyer enters the full number and receives a watermarked and logged report of
-    reviewed claims, without the reporters' identity or their evidence.
+    stores report buyers: a store that recorded an order with that buyer, or one verified for at least seven days, so
+    that no new store takes revenge. A store checks a buyer only after it has been verified for at least seven days,
+    whether or not it has an order with that buyer. It enters the full number and receives a watermarked and logged
+    report of reviewed claims, without the reporters' identity or their evidence.
   \item \textbf{Protected data:} phone numbers are normalized to the E.164 format and stored as an HMAC together
     with an encrypted value, never as plain text or a plain hash. A user's phone is shown to no other user, except
     to the store of an order, with the buyer's consent, each display being logged and shown to the buyer. Original
@@ -219,8 +258,11 @@ The solution follows a small set of rules, applied in the data model, the servic
     and by the staff.
   \item \textbf{An internal score:} a weighted, corroboration-based trust score is computed for each linked
     identity, and reporters linked by an identity group, a device, a file, a near-identical photo or a shared
-    network address count as one. No API returns the number, and the public sees only tiers that describe the state of the evidence. A
-    store's facts record is built from its orders, disputes and answers, never from the score, and the store can
+    network address count as one. The network address is the weakest of these signals: a shared or a changing
+    address can group strangers or split one person, so it is used only when few accounts share it and it never
+    creates a tier alone. No API returns the number. A dispute has a state, and a store or a company that someone
+    looks up has a tier built from the states of its disputes; the public sees only tiers, which describe the state
+    of the evidence. A store's facts record is built from its orders, disputes and answers, never from the score, and the store can
     neither edit nor hide it.
 \end{facts}
 
@@ -231,9 +273,9 @@ The platform has six modules, each built in one sprint and presented in the foll
 
 \begin{facts}
   \item \textbf{Accounts, identity and store verification:} sign-up with a Tunisian number confirmed by an SMS
-    code, and an identity graph that links phone numbers, store pages and payment handles, including the sender
+    code (a one-time password, OTP), and an identity graph that links phone numbers, store pages and payment handles, including the sender
     printed on a parcel label. A store proves that it owns its page with a one-time code placed in the page's bio
-    and read by browser automation (tag \ui{Vérifiée}), or, when it was born on TrustLinkTN, by its confirmed number
+    and read by browser automation (tag \ui{Vérifiée}), or, when it was created on TrustLinkTN, by its confirmed number
     and e-mail (tag \ui{Vérifiée sur TrustLinkTN}).
   \item \textbf{Claims, evidence and moderation:} the claim window \ui{Déposer une réclamation}, a background
     pipeline that fingerprints and reads the files, the moderators' queues, appeals, sanctions and the credibility
@@ -243,18 +285,18 @@ The platform has six modules, each built in one sprint and presented in the foll
     a public page \ui{Transparence} that gives the platform's impact and fairness numbers as counts only.
   \item \textbf{AI assistance and moderation support:} external providers tried in a configured order (Gemini, then Groq, then
     OpenRouter), internal models that work without any key, twelve automatic evidence checks measured on a
-    benchmark of 72 drawn claims, the fast-track, the reading of Derja and Arabizi, and an assistant.
+    benchmark of 72 drawn claims, the automatic fast-track, the reading of Derja and Arabizi, and an assistant.
   \item \textbf{\ui{Marché}, orders and messages:} a market where verified stores sell products paid at delivery
     only, the store's dashboard \ui{Ma boutique}, and conversations around a product or an order.
-  \item \textbf{Communities, phone application and onboarding:} discussion communities that refuse phone numbers and label
-    words, the phone application for Android, which keeps an offline copy of the user's own orders, checks and
+  \item \textbf{Communities, mobile application and onboarding:} discussion communities that refuse phone numbers and label
+    words, the mobile application for Android, which keeps an offline copy of the user's own orders, checks and
     disputes, and the guide for new users.
 \end{facts}
 
 Figure~\ref{fig:c1-landing} shows the landing page of the website. Its title states the two uses of the platform,
 checking before paying and checking before shipping. Like every screenshot in this report, the figure shows the
-website on the left and the same screen in the phone application on the right, in the light theme (top row) and the
-dark theme (bottom row). The phone application has no landing page: it opens on \ui{Accueil}, which holds the same
+website on the left and the same screen in the mobile application on the right, in the light theme (top row) and the
+dark theme (bottom row). The mobile application has no landing page: it opens on \ui{Accueil}, which holds the same
 scan box.
 
 \begin{figure}[H]
@@ -267,40 +309,46 @@ scan box.
 The project is not deployed. TrustLinkTN runs on a local machine with demo data about invented stores and people,
 and it is evaluated through a live demonstration. Hosting is therefore out of scope, but the core logic (evidence
 checks, identity resolution, scoring and access rules) is real and covered by automated tests. A later deployment
-was still prepared: a production start with Docker and a test at fifty times the demo data, presented in
-Chapter~2.
+was still prepared: a production start with Docker, defined and checked with the \texttt{docker compose config}
+command but whose images were never built, and a test at fifty times the demo data, presented in Chapter~2.
+
+\input{chapters/c1-business}
 
 \section{Work Methodology}
 \label{sec:c1-methodology}
 
 \subsection{Development Approaches}
 
-Two families of approaches organize a software project. The waterfall model runs the phases one after the other
-(requirements, design, implementation, testing, delivery), each validated before the next one starts. Royce's
-article, usually cited as its origin, already warned that problems found only at testing can force the design to
-be redone\cite{c1-royce}. The agile approaches build the product in short iterations, each delivering a working
+Two families of approaches organize a software project. The traditional (predictive) approach plans the whole
+project first and runs the phases one after the other (requirements, design, implementation, testing, delivery),
+each validated before the next one starts. Royce's article, usually cited as the origin of the waterfall model,
+already warned that problems found only at testing can force the design to be redone\cite{c1-royce}. The V-model
+belongs to the same family: it pairs each design phase with a test phase of the same level, so that the
+requirements are checked by the acceptance tests and the architecture by the integration tests\cite{c1-forsberg}.
+The agile approaches build the product in short iterations, each delivering a working
 part that the client reviews before the next one is planned. The Agile Manifesto (2001) puts people and their
 interactions, working software, collaboration with the customer and the response to change ahead of processes,
 documentation, contracts and fixed plans\cite{c1-agile-manifesto}.
 
+\keepwithnext{20}
 \subsection{Comparison of the Approaches}
 
 Table~\ref{tab:c1-agile-waterfall} compares the two approaches on seven criteria.
 
 \begin{table}[H]
   \centering
-  \caption{Comparison of the waterfall and the agile approaches}
+  \caption{Comparison of the traditional (predictive) and the agile approaches}
   \label{tab:c1-agile-waterfall}
   \small
   \begin{tabular}{|L{3.2cm}|L{5.7cm}|L{5.7cm}|}
     \hline
-    \headrow \hcell{Criterion} & \hcell{Waterfall} & \hcell{Agile} \\ \hline
-    Life cycle & Sequential phases, one delivery at the end & Short iterations, each delivering a working
+    \headrow \hcell{Criterion} & \hcell{Traditional (predictive)} & \hcell{Agile} \\ \hline
+    Life cycle & Sequential phases (or a V of design and test phases), one delivery at the end & Short iterations, each delivering a working
       increment \\ \hline
     Requirements & Fixed and documented at the start & Refined during the project and ordered by value \\ \hline
     Client involvement & At the start and at the final acceptance & At the end of every iteration \\ \hline
     Response to change & Costly once a phase is closed & Expected; a change enters the backlog \\ \hline
-    Testing & A phase after the implementation & Part of every iteration \\ \hline
+    Testing & A phase after the implementation (matched to a design phase in the V-model) & Part of every iteration \\ \hline
     Risk & Discovered late, often at the testing phase & Visible early, at each review \\ \hline
     Suited to & Stable and well-known requirements & Evolving requirements and new products \\ \hline
   \end{tabular}
@@ -335,10 +383,10 @@ sprint ends with an increment that can be demonstrated. The backlog changed duri
 again before each sprint. Last, a product with strict rules on privacy and fairness needs a shared Definition of
 Done, which Scrum makes the commitment of the Increment. Two XP practices were kept inside the sprints: each service
 received its tests in the same change, and the full test suites ran each time the work of a sprint was joined. At
-the end of the project, a continuous integration workflow was added, set to run the linter and the test suites on
-every push.
+the end of the project, a continuous integration (CI) workflow was written, set to run the linter, the test suites
+and the build on every push. It had not run on GitHub by 20 October 2026.
 Figure~\ref{fig:c1-scrum-process} shows the cycle followed in each of the six sprints, one per module of
-Section~\ref{sec:c1-modules}; Chapter~2 details their planning.
+Section~\ref{sec:c1-modules}; each sprint lasted four or three weeks, and Chapter~2 details their planning.
 
 \begin{figure}[H]
   \centering
@@ -350,7 +398,7 @@ Section~\ref{sec:c1-modules}; Chapter~2 details their planning.
 The artifacts and events took the following form in the project.
 
 \begin{facts}
-  \item \textbf{Product Backlog:} first the ordered build list of the project context. After the drawings, a build
+  \item \textbf{Product Backlog:} first the ordered build list of the project context. After the mockups, a build
     map that lists every part of every screen with the endpoint it needs, and every missing backend piece with an
     identifier, a size and its dependencies (117 pieces in its first version).
   \item \textbf{Sprint Planning:} the open product questions were settled first, then a contract was written (the
@@ -363,25 +411,62 @@ The artifacts and events took the following form in the project.
     down with their fix, for example a nightly clean-up job that deleted store logos still in use.
 \end{facts}
 
-The Definition of Done had five parts. The database migration of an item upgrades and downgrades. Its service has
-tests for the normal case, each permission case and each error code, plus a guarantee test for every hard rule it
-touches, for example that no public endpoint returns an original file or a phone number. The linter and all the
-tests pass, and the API description and the typed client are regenerated. The screen matches its drawing in both
-themes, with reduced motion and in Arabic from right to left, and its words exist in French, Arabic and English.
-Last, the demo data shows the item.
+\subsection{Definition of Done}
+\label{sec:c1-dod}
 
-\runin{Roles in this Project}
+The Definition of Done had five parts. The database
+migration of an item upgrades and downgrades. Its service has tests for the normal case, each permission case and
+each error code, plus a guarantee test for every hard rule it touches, for example that no public endpoint returns an
+original file or a phone number. The linter and all the tests pass with a real exit code of zero, and the API
+description and the typed client are regenerated. The screen matches its mockup in both themes, with reduced motion
+and in Arabic from right to left, and its translation strings exist in French, Arabic and English. Last, the demo data
+shows the item.
+
+\subsection{Roles in this Project}
 
 \begin{facts}
-  \item \textbf{Product Owner:} myself, advised by my academic supervisor, \placeholder{Mr./Mrs. First name Last
-    name}. I ordered the backlog, settled the product rules and accepted or refused each increment, within the
-    product goal set by the validated proposal, every item of which must be delivered.
-  \item \textbf{Scrum Master:} my internship supervisor at \placeholder{Company}, \placeholder{Mr./Mrs. First name
-    Last name}, who followed the sprints, helped remove obstacles and made sure the events took place.
-  \item \textbf{Developers:} myself, with the help of an AI coding assistant. I reviewed each increment against
-    its drawing and the product rules before accepting it, and every change passed the same tests and Definition of
-    Done before it was committed.
+  \item \textbf{Product Owner:} my internship supervisor at the AI4U research unit, \placeholder{Mr./Mrs. First name
+    Last name}. In Scrum, this role is accountable for the Product Backlog and for the product goal\cite{c1-scrum-guide},
+    which here is set by the validated proposal, every item of which must be delivered.
+  \item \textbf{Scrum Master:} my academic supervisor, \placeholder{Mr./Mrs. First name Last name}. In Scrum, this
+    role is accountable for establishing Scrum as the Scrum Guide defines it\cite{c1-scrum-guide}.
+  \item \textbf{Developers:} myself, with the help of an AI coding assistant
+    (Section~\ref{sec:c1-ai-assistant}). I reviewed each increment against its mockup and the product rules, and every
+    change passed the same tests and Definition of Done before it was committed.
 \end{facts}
+
+\subsection{Use of an AI Coding Assistant}
+\label{sec:c1-ai-assistant}
+
+\runin{The Tool}
+
+The code and part of the documents of the project were written with Claude Code, a coding assistant that runs in the
+terminal and edits the files of the repository, using models of the Anthropic family. The commit trailers of the
+repository name two of them, Claude Opus 5.5 (207 commits) and Claude Fable 5.1 (8 commits). The build plan of the
+project also gives helper agents, on a smaller model, the clear and bounded jobs, such as lists, settings and screens
+that copy an existing pattern.
+
+\runin{What the Assistant Produced}
+
+Up to the version of this report reviewed by the examiners, 215 of the 216 commits of the repository name the assistant as co-author. The
+assistant wrote the source code of the backend (111 commits touch it), of the website (78) and of the mobile
+application (53), with their tests and database migrations, and the documents of the \texttt{docs/} folder, among
+them this report (14 commits touch it).
+
+\runin{How the Output Was Reviewed}
+
+The build plan of the project fixes the checks that a piece of work passes before it is joined: the migration upgrades
+and downgrades, the tests run with a real exit code, a guarantee test covers each hard rule, the linter is clean, and
+each screen is compared with its mockup in both themes and in Arabic. The lead session reads every result of a helper
+agent before joining it, and a commit is made only when I ask for it.
+
+\runin{My Own Share}
+
+The topic and the objectives come from the validated proposal. I decided what to build and every product rule, which
+are recorded in \texttt{docs/decisions.md} (79 sections) and in the rules file given to the assistant, approved each
+mockup and looked at each finished slice before it was committed. The part of the code and of the text that I wrote
+by hand is \placeholder{share of the work written by hand, to be given by the student}.
+
 
 \unnumberedsection{Conclusion}
 

@@ -1,45 +1,42 @@
 @startuml
 !include ../style.iuml
-mainframe sd Write in a conversation (pay-first warning)
+skinparam maxMessageSize 120
 autonumber
 
-actor "Store Owner" as Store
-boundary "Website\n(Messages)" as Web
-control "Conversation API\n(ConversationService)" as API
-control "guard_message" as Guard
-database "PostgreSQL" as DB
+actor "Store\nOwner" as Store
+boundary "API" as API
+control "Conversation\nService" as CS
+control "Message\nGuard" as Guard
+entity "Postgre\nSQL" as DB
 actor "Buyer" as Buyer
 
-ref over Store, Web : Authenticate
-
-Store -> Web : write "payez d'avance..."
-activate Web
-Web -> API : POST /me/conversations/\n{id}/messages
-activate API
-API -> DB : lock the conversation\n(a stranger gets 404)
-API -> Guard : guard_message(text, store)
-activate Guard
-alt a label word
-  Guard --> API : 422 accusation_not_allowed
-  API --> Web : 422, "describe the facts\nor open a dispute"
-else no label word
-  Guard -> Guard : mask phone numbers;\nfind pay_first_phrases
-  Guard --> API : text, masked, pay_first
-  deactivate Guard
-  API -> DB : message (pay_first = true),\nread dates, notification
-  API --> Web : 201 message
+Store -> API : POST /me/conversations/{id}/messages
+API -> CS : send(conversation, text)
+CS -> DB : lock the conversation
+DB --> CS : conversation
+alt not one of its two sides
+  CS --> API : 404 not_found
+else the account is a side
+  CS -> Guard : guard(text, side)
+  alt a label word
+    Guard --> CS : 422 accusation_not_allowed
+    CS --> API : 422 accusation_not_allowed
+  else no label word
+    Guard -> Guard : mask phone numbers; find pay-first phrases
+    Guard --> CS : text, masked, pay_first
+    CS -> DB : message (pay_first = true), read dates
+    opt the buyer had nothing unread
+      CS -> DB : notification to the buyer
+    end
+    CS --> API : message
+  end
 end
-deactivate API
-Web --> Store : the message is sent
-deactivate Web
+API --> Store : 201 message, or the status above
 
-Buyer -> Web : open the conversation
-activate Web
-Web -> API : GET /me/conversations/{id}
-activate API
-API -> DB : messages + the order's\nevents (merged when read)
-API --> Web : 200 stream
-deactivate API
-Web --> Buyer : the message with the warning;\nnothing is blocked
-deactivate Web
+Buyer -> API : GET /me/conversations/{id}
+API -> CS : view(conversation)
+CS -> DB : messages + the order's events (merged when read)
+DB --> CS : messages, events
+CS --> API : stream
+API --> Buyer : 200 stream (the message with its warning; nothing is blocked)
 @enduml

@@ -1,87 +1,101 @@
 @startuml
 !include ../style.iuml
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 skinparam linetype polyline
+skinparam nodesep 15
+skinparam ranksep 50
 hide methods
 
 class User {
-  role_code : String
-  phone_identifier_id : UUID
-}
-
-class Identifier {
-  type_code : String
-  value_hmac : bytes
-  hmac_key_version : int
-  value_encrypted : bytes
-}
-
-class Profile {
-  platform_code : String
-  platform_internal_id : String
-  current_handle : String
-}
-
-class IdentifierEdge {
-  reason_code : String
-  status : String
-  confirm_reason : String
-}
-
-class IdentifierLink {
-  created_at : DateTime
-  removed_at : DateTime
-}
-
-class Cluster {
-  status : String
-}
-
-class Claim {
-  direction : String
-  visibility : String
-  case_number : String
-  fast_tracked_at : DateTime
-  filed_ip_hash : bytes
-}
-
-class TrustScore {
-  side : String
-  score : float
-  tier : String
-  proposed_tier : String
-  score_version : String
-  breakdown : JSON
+  role : Role
 }
 
 class ReporterCredibility {
-  score : float
-  dismissed : int
-  strikes : int
+  score : Decimal {internal}
+  closedClaims : Integer
+  dismissed : Integer
+  strikes : Integer
 }
 
 class Lookup {
-  query_hmac : bytes
   purpose : String
-  watermark_code : String
+  watermark : String [0..1]
+  at : DateTime
 }
 
 class LookalikeCheck {
-  page_hmac : bytes
   source : String
-  created_at : DateTime
+  at : DateTime
 }
 
-Profile "0..1" -- "1" Identifier
-IdentifierEdge "0..*" -- "2" Identifier : links
-User "0..1" -- "1" Identifier : phone
+class Identifier {
+  type : IdentifierType
+  value : String {encrypted + HMAC}
+}
+
+class IdentifierLink {
+  source : String
+  since : DateTime
+  removedAt : DateTime [0..1]
+}
+
+class IdentifierEdge {
+  reason : EdgeReason
+  status : EdgeStatus
+  confirmReason : String [0..1]
+}
+
+class Cluster {
+  status : ClusterStatus
+}
+
+class Store {
+  platform : Platform
+  internalId : String
+  handle : String [0..1]
+}
+
+class Claim {
+  direction : ClaimDirection
+  visibility : Visibility
+  caseNumber : String [0..1]
+  fastTrackedAt : DateTime [0..1]
+}
+
+class TrustScore {
+  side : ScoreSide
+  score : Decimal {internal only}
+  tier : TrustTier
+  proposedTier : TrustTier [0..1]
+  version : String
+}
+
+class IndependenceGroup {
+  reporters : Integer
+  weight : Decimal
+  live : Boolean
+  reasons : String [0..*]
+}
+
 User "1" -- "0..1" ReporterCredibility
-User "0..1" -- "0..*" Lookup
-Identifier "1" -- "0..*" IdentifierLink
-Identifier "1" -- "0..*" Claim : target
-User "1" -- "0..*" Claim : claimant
-IdentifierLink "0..*" -- "1" Cluster
-Claim "0..*" -- "1" Cluster : target cluster
-Lookup "0..*" -- "0..1" Cluster : result
-TrustScore "0..3" -- "1" Cluster
-LookalikeCheck "0..*" -- "1" Profile : verified page
+User "0..1 who checked" -- "0..*" Lookup
+User "0..1 holder" -- "1 phone" Identifier
+User "1 claimant" -- "0..*" Claim
+Store "0..1" -- "1 pageIdentifier" Identifier
+Store "1 verified page" -- "0..*" LookalikeCheck
+Identifier "1 target" -- "0..*" Claim
+IdentifierEdge "0..*" -- "2" Identifier
+Identifier "1..*" -- "1 cluster" Cluster
+(Identifier, Cluster) .. IdentifierLink
+Claim "0..*" .. "1 /targetCluster" Cluster
+Lookup "0..*" -- "0..1 result" Cluster
+Cluster "1" -- "0..3" TrustScore
+TrustScore "1" *-- "0..*" IndependenceGroup
+IndependenceGroup "1..*" -- "0..1" Claim
+note bottom of IdentifierLink : {one active link per identifier}
+note bottom of Claim : /targetCluster is derived:\nthe active cluster of the target identifier
+note bottom of IdentifierEdge : a suggested edge never merges clusters;\nonly an active edge does
 @enduml

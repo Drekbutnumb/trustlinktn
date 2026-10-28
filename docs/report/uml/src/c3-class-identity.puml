@@ -2,89 +2,111 @@
 !include ../style.iuml
 hide empty methods
 hide empty members
-skinparam nodesep 70
-skinparam ranksep 50
-
-class Session {
-  family_id : UUID
-  refresh_token_hash : Bytes
-  expires_at : DateTime
-  revoked_at : DateTime [0..1]
-}
+skinparam nodesep 28
+skinparam ranksep 36
 
 class User {
   nickname : String
-  full_name_encrypted : Bytes
-  email_hmac : Bytes
-  email_encrypted : Bytes
-  password_hash : String
-  account_type : buyer | store
-  phone_since : DateTime [0..1]
-  status : active | suspended | deleted
+  fullName : String {stored encrypted}
+  email : String {stored encrypted + HMAC}
+  accountType : AccountType
+  status : AccountStatus
+  phoneSince : DateTime [0..1]
 }
 
 class OtpChallenge {
-  phone_hmac : Bytes
-  code_hash : Bytes
   purpose : String
   attempts : Integer
-  expires_at : DateTime
+  expiresAt : DateTime
+  phone : String {HMAC only}
+}
+
+class Session {
+  expiresAt : DateTime
+  revokedAt : DateTime [0..1]
 }
 
 class Identifier {
-  type_code : String
-  value_hmac : Bytes
-  hmac_key_version : Integer
-  value_encrypted : Bytes
-  display_hint : String
+  type : IdentifierType
+  value : String {stored encrypted + HMAC}
+  displayHint : String
 }
 
 class Cluster {
-  status : active | merged
+  status : ClusterStatus
+}
+
+class IdentifierLink {
+  source : String
+  since : DateTime
+  removedAt : DateTime [0..1]
 }
 
 class IdentifierEdge {
-  reason_code : String
-  status : active | suggested | removed
+  reason : EdgeReason
+  status : EdgeStatus
 }
 
-class Profile {
-  platform_code : String
-  platform_internal_id : String [0..1]
-  current_handle : String [0..1]
-  url : Text
+class Store {
+  platform : Platform
+  handle : String [0..1]
+  url : String
+  name : String [0..1]
+  hashtags : String [0..*]
+  status : StoreStatus [0..1]
 }
 
 class OwnershipChallenge {
   code : String
-  status : String
-  method : bio_code | screenshot | email
-  expires_at : DateTime
+  status : ChallengeStatus
+  method : String [0..1]
+  expiresAt : DateTime
+  attempts : Integer
 }
 
 class OwnershipPeriod {
-  verification_kind : social | native
-  started_at : DateTime
-  valid_until : DateTime
-  ended_at : DateTime [0..1]
+  kind : VerificationKind
+  startedAt : DateTime
+  validUntil : DateTime
+  endedAt : DateTime [0..1]
 }
 
-class StoreDetails {
-  slug : String
-  name : String
-  status : in_preparation | open\n| paused | closed
+class AccountType <<enumeration>> {
+  buyer
+  store
 }
 
+class EdgeStatus <<enumeration>> {
+  active
+  suggested
+  removed
+}
 
-User "1" -- "0..*" Session : signs in >
-User "1" -- "1" Identifier : phone >
-OtpChallenge "0..*" ..> "0..1" Identifier : same HMAC
-User "1" -- "0..*" OwnershipChallenge : starts >
-Identifier "0..*" -- "1" Cluster : linked to >
-Identifier "2" -- "0..*" IdentifierEdge : connects >
-Identifier "1" -- "0..1" Profile : store page >
-OwnershipChallenge "0..*" -- "1" Profile : claims >
-OwnershipChallenge "1" -- "0..1" OwnershipPeriod : grants >
-Profile "1" -right- "0..*" OwnershipPeriod
-Profile "1" -- "0..1" StoreDetails : details >
+class VerificationKind <<enumeration>> {
+  social
+  native
+}
+
+User "0..1 holder" -- "1 phone" Identifier
+User "1" -- "0..*" Session
+Identifier "1..*" -- "1 cluster" Cluster
+(Identifier, Cluster) .. IdentifierLink
+Identifier "*" -- "*" Identifier
+(Identifier, Identifier) .. IdentifierEdge
+Store "0..1" -- "1 pageIdentifier" Identifier
+User "owner\n0..*" -- "store\n0..*" Store
+(User, Store) .. OwnershipPeriod
+OwnershipChallenge "*" -- "1 applicant" User
+OwnershipChallenge "*" -- "1" Store
+OwnershipPeriod "0..1" -- "1" OwnershipChallenge
+
+note bottom of OwnershipPeriod : {only one active period per store}
+note bottom of IdentifierLink : {one active link per identifier}
+note bottom of IdentifierEdge : A suggested edge never merges clusters.
+note bottom of OtpChallenge : phone holds the same HMAC as\nthe Identifier of the number
+note bottom of User : phoneSince: claims filed before it, minus\na 2-day grace, are not answered by the account
+
+OtpChallenge -[hidden]down- AccountType
+IdentifierEdge -[hidden]right- EdgeStatus
+OwnershipPeriod -[hidden]left- VerificationKind
 @enduml

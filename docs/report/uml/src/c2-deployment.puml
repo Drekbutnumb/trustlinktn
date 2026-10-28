@@ -2,39 +2,52 @@
 !include ../style.iuml
 left to right direction
 skinparam linetype polyline
-skinparam nodesep 30
-skinparam ranksep 55
-skinparam cloud {
-  BorderColor #000000
-  BackgroundColor #FFFFFF
+skinparam nodesep 16
+skinparam ranksep 40
+
+node "Web browser" <<device>> as BR {
+  artifact "Website pages\n(JavaScript)" as BRA
+}
+node "Android phone" <<device>> as PH {
+  artifact "Mobile application\n(React Native, Expo)" as APP
 }
 
-node "Web browser" as BR
-node "Android phone" as PHONE {
-  component "Expo application" as APP
-}
-
-node "Demonstration computer (Windows)" as PC {
-  component "Next.js website" as WEB
-  component "FastAPI API /api/v1\n(routes, services)" as API
-  component "arq worker\n(outbox dispatcher,\njobs)" as WRK
-  node "WSL 2 Ubuntu,\nDocker Engine" as WSL {
-    database "SeaweedFS\n(S3 API)" as S3
-    database "PostgreSQL 18\n+ pgvector" as PG
-    database "Redis" as RD
+node "Demonstration computer (Windows)" <<device>> as PC {
+  node "Node.js" <<executionEnvironment>> as ENVW {
+    artifact "Next.js website (port 3000)\nproxy of /api/v1" as WEB
+  }
+  node "Uvicorn, Python 3.12" <<executionEnvironment>> as ENVA {
+    artifact "FastAPI application\n/api/v1 (port 8000)" as API
+  }
+  node "arq, Python 3.12" <<executionEnvironment>> as ENVK {
+    artifact "Worker: jobs and\noutbox dispatcher" as WRK
+    artifact "Chromium\n(Playwright)" as CHR
+  }
+  node "WSL 2 Ubuntu, Docker Engine" <<executionEnvironment>> as WSL {
+    node "PostgreSQL 18\n+ pgvector" <<container>> as PGN
+    node "Redis 8" <<container>> as RDN
+    node "SeaweedFS 4.47" <<container>> as S3N
   }
 }
 
-cloud "External services:\nAI providers,\nmessaging gateway,\npublic store pages" as EXT
+node "AI providers\n(Gemini, Groq, OpenRouter)" <<external>> as AI
+node "Messaging gateways\n(SMS, WhatsApp, e-mail)" <<external>> as GW
+node "Social platforms\n(public store pages)" <<external>> as SP
 
-BR --> WEB : HTTP
-WEB -right-> API : /api/v1
-APP --> API : JSON, token
-API --> S3 : files
-API --> PG : data + outbox row\n(one transaction)
-WRK --> PG : pending rows
-WRK --> RD : job queue,\nheartbeat
-API --> RD : rate limits,\nmetrics
-API ..> EXT : codes, assistant
-WRK ..> EXT : notifications,\nAI analysis, Chromium
+BR --> WEB : <<HTTP>>
+WEB --> API : <<HTTP>>
+PH --> API : <<HTTP>>
+
+API --> PGN : <<TCP 5432>>
+API --> RDN : <<RESP>>
+API --> S3N : <<S3 API>>
+WRK --> PGN : <<TCP 5432>>
+WRK --> RDN : <<RESP>>
+WRK --> S3N : <<S3 API>>
+
+API --> GW : <<HTTPS>>
+API --> AI : <<HTTPS>>
+WRK --> GW : <<HTTPS>>
+WRK --> AI : <<HTTPS>>
+CHR --> SP : <<HTTPS>>
 @enduml

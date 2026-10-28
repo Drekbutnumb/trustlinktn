@@ -1,0 +1,58 @@
+@startuml
+!include ../style.iuml
+autonumber
+skinparam maxMessageSize 220
+
+actor "Store owner" as O
+boundary "API" as A
+entity "ObjectStorage" as OS
+entity "PostgreSQL" as DB
+actor "Moderator" as M
+
+O -> A : POST /evidence/uploads (profile_screenshot)
+activate A
+A -> DB : INSERT evidence (pending_upload)
+A --> O : presigned PUT URL
+deactivate A
+O -> OS : PUT the image
+O -> A : POST /evidence/{id}/complete
+activate A
+A -> OS : copy to a frozen key
+A -> DB : evidence uploaded
+A --> O : evidence
+deactivate A
+O -> A : POST .../{id}/screenshot
+activate A
+alt verification closed or code expired
+  A --> O : 400 challenge_closed or 400 challenge_expired
+else not the owner's completed upload
+  A --> O : 422 evidence_invalid
+else screenshot accepted
+  A -> DB : method screenshot, pending_review
+  A --> O : 200 (pending_review)
+end
+deactivate A
+M -> A : GET /moderation/ownership
+activate A
+A -> DB : read verifications to review
+DB --> A : queue
+A --> M : queue, oldest first
+deactivate A
+M -> A : POST .../{id}/decision (decision, reason)
+activate A
+alt moderator owns the store
+  A --> M : 403 conflict_of_interest
+else nothing to review
+  A --> M : 400 challenge_closed
+else another account owns the store
+  A --> M : 409 store_already_verified
+else approved
+  A -> DB : ownership period, identity link, notice store.verified
+  A --> M : 200 (verified)
+else rejected
+  A -> DB : rejected, notice store.refused
+  A --> M : 200 (rejected)
+end
+deactivate A
+note over O, DB : The owner reads the notice in the bell;\na rejection can be appealed.
+@enduml

@@ -4,41 +4,40 @@ skinparam linetype polyline
 left to right direction
 
 actor "Visitor" as VIS
-actor "Reporter" as REP
+actor "Buyer" as BUY
 actor "Moderator" as MOD
 actor "Administrator" as ADM
-actor "External AI\nprovider" as EXT
+actor "AI Provider" as EXT <<external>>
 
-REP -right-|> VIS
+BUY -left-|> VIS
 ADM -left-|> MOD
 
-rectangle "TrustLinkTN - Sprint 4" {
+rectangle "TrustLinkTN" {
   usecase "Ask the assistant" as UC5
   usecase "Get a factual draft\nof a claim" as UC4
-  usecase "File a claim\n(Sprint 2)" as UC1
-  usecase "Run the evidence\nchecks" as UC2
-  usecase "Fast-track to\nRevue finale" as UC3
+  usecase "File a claim" as UC1
   usecase "Do the final review" as UC6
   usecase "Read the checks\nand the brief" as UC7
-  usecase "Judge a finding\n(Juste / Faux)" as UC8
+  usecase "Judge a finding as\nright or wrong" as UC8
+  usecase "Get a claim type\nproposed" as UC13
   usecase "Teach an\ninternal model" as UC9
   usecase "Follow the\nwatcher's alerts" as UC11
   usecase "Retrain or activate\na version" as UC12
+  usecase "Monitor the AI providers\nand their budgets" as UC14
 }
 
 VIS -- UC5
-REP -- UC4
-REP -- UC1
-UC1 ..> UC2 : <<include>>
-UC2 <.. UC3 : <<extend>>
+BUY -- UC4
+BUY -- UC1
 MOD -- UC6
+MOD -- UC13
 MOD -- UC9
 MOD -- UC11
 ADM -- UC12
+ADM -- UC14
 UC6 ..> UC7 : <<include>>
 UC7 <.. UC8 : <<extend>>
 
 UC5 -- EXT
 UC4 -- EXT
-UC2 -- EXT
 @enduml

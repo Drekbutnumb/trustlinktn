@@ -1,35 +1,47 @@
 @startuml
 !include ../style.iuml
-mainframe sd Check a Store
 autonumber
 
 actor "Visitor" as V
-boundary "V<U+00E9>rifier" as P
-control "LookupService\n/lookup/store" as L
-control "Identity\nService" as I
-database "Redis" as RD
-database "PostgreSQL" as DB
+boundary "Website" as W
+control "LookupService" as L
+control "IdentityService" as I
+entity "Redis" as RD
+entity "PostgreSQL" as DB
 
-V -> P : paste a link
-activate P
-P -> L : POST {url}
+V -> W : paste a store link
+activate W
+W -> L : check store(link)
 activate L
-L -> RD : count (hashed IP, 1 h)
-L -> L : parse: internal id or handle
-L -> DB : identifier by HMAC
-L -> I : cluster_id_of()
-activate I
-I -> DB : active link
-I --> L : cluster
-deactivate I
-L -> DB : public claims, tier, facts
-opt the page is not verified
-  L -> DB : verified pages with\nlook-alike names
-  L -> DB : INSERT lookalike_checks
+L -> RD : count requests (hashed IP, 1 hour)
+RD --> L : count
+alt hourly limit reached
+  L --> W : 429 rate_limited (waiting time)
+else within the limit
+  L -> L : parse the link: internal id or handle
+  L -> DB : identifier by HMAC
+  DB --> L : identifier
+  L -> I : cluster_id_of(identifier)
+  activate I
+  I -> DB : active link
+  DB --> I : link
+  I --> L : cluster
+  deactivate I
+  L -> DB : read public claims only, tier, facts
+  DB --> L : public claims, tier, facts
+  opt the page is not verified
+    L -> DB : verified pages with look-alike names
+    DB --> L : matching pages
+    L -> DB : record the look-alike check
+  end
+  L -> DB : record the lookup
+  alt no public claim: store unknown or private claims only
+    L --> W : report with no reports (same answer in both cases)
+  else public claims found
+    L --> W : report: facts, tier, timeline, look-alike band
+  end
 end
-L -> DB : INSERT lookups
-L --> P : the report
 deactivate L
-P --> V : facts, tier, timeline,\nlook-alike band
-deactivate P
+W --> V : the report or the waiting time
+deactivate W
 @enduml

@@ -1,79 +1,121 @@
 @startuml
 !include ../style.iuml
 skinparam linetype polyline
+skinparam nodesep 14
+skinparam ranksep 40
 hide methods
 hide empty members
 
+class OrderStatus <<enumeration>> {
+  pending_confirmation
+  confirmed
+  shipped
+  delivered
+  declined
+  cancelled
+  refused
+  returned
+  not_picked_up
+}
+
 class User {
   nickname : String
-  phone_identifier_id : UUID
 }
-
-class "Profile (store)" as Profile {
-  current_handle : String
+class Identifier {
+  value : String {stored encrypted + HMAC}
 }
-
-class Order {
-  reference : String
-  source : book | market
-  status : String
-  delivery_encrypted : Bytes
-  total : Decimal
-  buyer_received_at : DateTime
+class Store {
+  name : String [0..1]
+  handle : String
 }
-
+class DeliveryZone {
+  governorate : String
+  served : Boolean
+  fee : Decimal [0..1]
+  delayDays : Integer [0..1]
+}
+class DeliveryCompany {
+  name : String
+}
 class Product {
   name : String
-  category_code : String
-  price : Decimal
+  category : String
+  price : Decimal [0..1]
   status : String
 }
-
-class OrderEvent {
-  status : String
-  created_at : DateTime
-}
-
-class OrderContactView {
-  field : phone | address | record
-  created_at : DateTime
-}
-
-class OrderLine {
-  name : String
-  options : JSON
-  unit_price : Decimal
-  quantity : Int
-}
-
-class Conversation {
-  kind_code : question | order
-  buyer_read_at : DateTime
-  store_read_at : DateTime
-  closed_at : DateTime
-}
-
 class ProductVariant {
-  options : JSON
-  stock : Int
+  options : String [0..*]
+  stock : Integer
 }
-
-class ConversationMessage {
-  side : buyer | store
-  body : Text
-  masked : Bool
-  pay_first : Bool
-  removed_at : DateTime
+class Order {
+  reference : String
+  source : OrderSource
+  status : OrderStatus
+  total : Decimal
+  deliveryAddress : String {stored encrypted}
+  receiptNumber : String [0..1]
+  receiptIssuedAt : DateTime [0..1]
+  buyerReceivedAt : DateTime [0..1]
 }
+class OrderLine {
+  name : String {copy}
+  unitPrice : Decimal {copy}
+  quantity : Integer
+  options : String [0..*]
+}
+class OrderEvent {
+  status : OrderStatus
+  note : String [0..1]
+}
+class OrderContactView {
+  field : ContactField
+}
+class Review {
+  stars : Integer [0..1]
+  comment : String [0..1]
+  status : String
+}
+class Conversation {
+  kind : ConversationKind
+  lastMessageAt : DateTime [0..1]
+  closedAt : DateTime [0..1]
+}
+class Message {
+  side : MessageSide
+  body : String [0..1]
+  masked : Boolean
+  payFirst : Boolean
+  removedAt : DateTime [0..1]
+}
+Store "1" *-left- "0..*" DeliveryZone
+Store "1" -right- "*" Product
+Product "1" *-right- "0..*" ProductVariant
+Review "*" -up- "1" Store
+Conversation "*" -up- "store\n1" Store
+Conversation "*" -up- "0..1" Product
+Conversation "1" *-right- "0..*" Message
+Review "0..1" -down- "0..1" Order
+Conversation "0..1" -down- "0..1" Order
+Order "*" -up- "\n\n\nstore\n1" Store
+Order "*" -left- "0..1" DeliveryCompany
+Order "1" *-right- "0..*" OrderLine
+OrderLine "*" -up- "1" Product
+OrderLine "*" -up- "0..1" ProductVariant
+Order "*" -down- "buyerNumber\n1" Identifier
+Order "*" -down- "buyer\n0..1" User
+Order "1" *-down- "0..*" OrderContactView
+Order "1" *-down- "0..*" OrderEvent
+User "holder\n0..1" -down- "phone\n1" Identifier
+OrderContactView "*" -left- "viewer\n1" User
+Conversation "*" -- "buyer\n1" User
 
-User "0..1" -- "0..*" Order : buyer >
-Profile "1" -- "0..*" Order : store >
-Profile "1" -- "0..*" Product : sells >
-Order "1" *-- "1..*" OrderEvent : append-only
-Order "1" *-- "0..*" OrderContactView : logged
-Order "1" *-- "0..*" OrderLine : copies
-Order "0..1" -- "0..1" Conversation : thread
-Product "0..1" -- "0..*" Conversation : question
-Product "1" *-- "1..*" ProductVariant : stock
-Conversation "1" *-- "0..*" ConversationMessage
+note left of Order
+  Marché orders always have a buyer account; an order-book
+  order has none until the buyer confirms it. A Marché order
+  has one or more lines; an order-book order has none.
+end note
+note bottom of OrderEvent : {addOnly}
+note right of Conversation : {xor} a question is about a product,\nan order conversation about an order
+note bottom of Message : {addOnly}
+Identifier -[hidden]right- OrderStatus
 @enduml

@@ -2,57 +2,55 @@
 !include ../style.iuml
 left to right direction
 skinparam linetype polyline
+skinparam minClassWidth 0
 skinparam nodesep 20
-skinparam ranksep 70
+skinparam ranksep 60
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 
 actor "Visitor" as V
 actor "Buyer" as B
-actor "Delivery company\nrepresentative" as R
 actor "Store owner" as S
+actor "Delivery company\nrepresentative" as R
 
 B -left-|> V
-R -left-|> B
 S -left-|> B
+R -down-|> B
 
 rectangle "TrustLinkTN" {
   usecase "Look up a store or\na delivery company" as LOOK
+  usecase "Sign up" as SIGN
   usecase "Read public disputes" as PUB
   usecase "Ask the assistant" as ASK
-  usecase "File a claim" as FILE
   usecase "Keep proofs\nof a purchase" as PROOF
   usecase "Check a phone number" as PHONE
-  usecase "Check a buyer\nbefore shipping" as BUY
   usecase "Verify store ownership" as OWN
   usecase "Answer a claim" as ANS
-  usecase "Analyze the evidence" as ANA
-  usecase "Authenticate" as AUTH
+  usecase "File a claim" as FILE
+  usecase "Report a buyer" as REP
+  usecase "Check a buyer\nbefore shipping" as BUY
 }
 
-actor "AI providers" as AI
-actor "Messaging\ngateway" as GW
-actor "Social\nplatforms" as SP
+actor "Messaging Gateway" as GW <<external>>
+actor "Social Platform" as SP <<external>>
 
 V -- LOOK
+V -- SIGN
 V -- PUB
 V -- ASK
-B -- FILE
 B -- PROOF
 B -- PHONE
-B -- ANS
 B -- OWN
-R -- ANS
+B -- ANS
+B -- FILE
+S -- REP
 S -- BUY
 
-FILE ..> ANA : <<include>>
-FILE ..> AUTH : <<include>>
-PHONE ..> AUTH : <<include>>
-PROOF ..> AUTH : <<include>>
-ANS ..> AUTH : <<include>>
-OWN ..> AUTH : <<include>>
-BUY ..> AUTH : <<include>>
-
-
-ANA -- AI
-AUTH -- GW
+REP -left-|> FILE
+SIGN --- GW
 OWN --- SP
+
+note right of REP : Condition: the store has been\nverified for 7 days or has\nrecorded an order with the buyer
 @enduml

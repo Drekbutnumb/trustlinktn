@@ -1,50 +1,73 @@
 @startuml
 !include ../style.iuml
-left to right direction
 skinparam linetype polyline
-skinparam nodesep 26
-skinparam ranksep 70
+skinparam nodesep 6
+skinparam ranksep 50
 
+actor "Moderator" as Moderator
 actor "Visitor" as Visitor
 actor "Buyer" as Buyer
-actor "Store Owner" as Owner
-actor "Moderator" as Moderator
-actor "SMS Gateway" as Sms <<secondary>>
-actor "Social Platform" as Platform <<secondary>>
+actor "Store owner" as Owner
+actor "Messaging Gateway" as Msg <<external>>
+actor "Social Platform" as Platform <<external>>
 
-Buyer -[hidden]left- Visitor
+Moderator -[hidden]right- Visitor
+Visitor -[hidden]right- Buyer
+Buyer -[hidden]right- Owner
+Buyer -left-|> Visitor
 Owner -left-|> Buyer
-Moderator -[hidden]left- Owner
 
-rectangle "TrustLinkTN -- Sprint 1" {
-  usecase "Sign up" as UC1
+rectangle "TrustLinkTN" {
+  usecase "Review an\nownership\nscreenshot" as UC12
+  usecase "Link\nidentifiers" as UC16
   usecase "Sign in" as UC3
+  usecase "Reset the\npassword" as UC14
+  usecase "Sign up\n--\nextension point:\nconfirm the e-mail" as UC1
+  usecase "Verify a store\ncreated on\nTrustLinkTN" as UC8
+  usecase "Take over a\nrecycled number" as UC15
   usecase "Manage account\nsettings" as UC13
-  usecase "Verify a store born\non TrustLinkTN" as UC8
-  usecase "Verify store ownership\nby a code" as UC6
-  usecase "Prepare and open\nthe store" as UC9
-  usecase "Review an ownership\nscreenshot" as UC12
+  usecase "Verify store\nownership by a code\n--\nextension point:\nscreenshot" as UC6
+  usecase "Prepare and\nopen the store" as UC9
   usecase "Confirm the number\nby an SMS code" as UC2
-  usecase "Confirm the e-mail" as UC5
+  usecase "Confirm the\ne-mail" as UC5
   usecase "Send a page\nscreenshot" as UC7
 }
 
-Visitor --> UC1
-Visitor --> UC3
-Buyer --> UC13
-Owner --> UC8
-Owner --> UC6
-Owner --> UC9
-Moderator --> UC12
-Moderator --> UC3
+UC12 -[hidden]right- UC16
+UC16 -[hidden]right- UC3
+UC3 -[hidden]right- UC14
+UC14 -[hidden]right- UC1
+UC1 -[hidden]right- UC8
+UC8 -[hidden]right- UC15
+UC15 -[hidden]right- UC13
+UC13 -[hidden]right- UC6
+UC6 -[hidden]right- UC9
+UC2 -[hidden]right- UC5
+UC5 -[hidden]right- UC7
 
-UC1 ..> UC2 : <<include>>
-UC1 <.. UC5 : <<extend>>
-UC3 <.. UC2 : <<extend>>
-UC8 ..> UC5 : <<include>>
-UC6 <.. UC7 : <<extend>>
+Moderator -down- UC12
+Moderator -down- UC16
+Moderator -down- UC3
+Visitor -down- UC3
+Visitor -down- UC14
+Visitor -down- UC1
+Buyer -down- UC8
+Buyer -down- UC15
+Buyer -down- UC13
+Buyer -down- UC6
+Owner -down- UC9
 
-UC2 --> Sms
-UC6 --> Platform
-UC7 -[hidden]-> Platform
+UC1 .down.> UC2 : <<include>>
+UC5 .up.> UC1 : <<extend>>\n[the user confirms\nthe e-mail address]
+UC2 .up.> UC3 : <<extend>>\n[a code replaces\nthe password]
+UC8 .down.> UC5 : <<include>>
+UC7 .up.> UC6 : <<extend>>\n[code not found\nor page blocked]
+
+UC2 -down- Msg
+UC6 -down- Platform
+
+note bottom of UC2
+  Included by Sign up
+  and extends Sign in.
+end note
 @enduml

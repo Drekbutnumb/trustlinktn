@@ -102,6 +102,42 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{bookmark}
 
+\raggedbottom
+\interlinepenalty=10000
+\makeatletter
+\newcount\LTk@no
+\newdimen\LTk@h
+\def\ltpos#1#2#3#4#5{\expandafter\xdef\csname LTk@#1@#2\endcsname{#3}%
+  \expandafter\xdef\csname LTk@#1@#2y\endcsname{#4}}
+\def\LTk@mark#1#2{\edef\LTk@x{\write\@auxout{\string\ltpos{\the\LTk@no}{#1}{\noexpand\the\c@page}%
+  {\noexpand\the\pdflastypos}{#2}}}\pdfsavepos\LTk@x}
+\def\LTk@check{%
+  \global\advance\LTk@no\@ne
+  \@ifundefined{LTk@\the\LTk@no @e}{}{\@ifundefined{LTk@\the\LTk@no @s}{}{\LTk@keep}}}
+\def\LTk@keep{%
+  \edef\LTk@ps{\csname LTk@\the\LTk@no @s\endcsname}%
+  \edef\LTk@pe{\csname LTk@\the\LTk@no @e\endcsname}%
+  \edef\LTk@ys{\csname LTk@\the\LTk@no @sy\endcsname}%
+  \edef\LTk@ye{\csname LTk@\the\LTk@no @ey\endcsname}%
+  \ifnum\LTk@ps=\LTk@pe
+    \LTk@h=\dimexpr\LTk@ys sp-\LTk@ye sp\relax
+  \else
+    \LTk@h=\dimexpr\LTk@ys sp-2.5cm+\paperheight-2.5cm-\LTk@ye sp
+      +\numexpr\LTk@pe-\LTk@ps-1\relax\textheight\relax
+  \fi
+  \advance\LTk@h\LTpre
+  \ifdim\LTk@h<\textheight
+    \ifdim\pagegoal<\maxdimen
+      \ifdim\dimexpr\pagegoal-\pagetotal\relax<\dimexpr\LTk@h+1.5\baselineskip\relax\newpage\fi
+    \fi
+  \fi}
+\AtBeginEnvironment{longtable}{\par\LTk@check}
+\patchcmd{\LT@start}{\ifvoid\LT@firsthead\copy\LT@head}{\LTk@mark{s}{\thetable}\nobreak\ifvoid\LT@firsthead\copy\LT@head}{}%
+  {\PackageError{report}{LT@start patch failed}{}}
+\patchcmd{\endlongtable}{\let\LT@entry\LT@entry@chop}{\LTk@mark{e}{}\let\LT@entry\LT@entry@chop}{}%
+  {\PackageError{report}{endlongtable patch failed}{}}
+\makeatother
+
 \DeclareRobustCommand{\_}{\textunderscore\allowbreak}
 \newcommand{\placeholder}[1]{\textcolor{todo}{[#1]}}
 \newcommand{\ui}[1]{\textit{#1}}

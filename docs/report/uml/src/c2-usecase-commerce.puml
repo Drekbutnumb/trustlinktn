@@ -2,15 +2,21 @@
 !include ../style.iuml
 left to right direction
 skinparam linetype polyline
-skinparam nodesep 22
-skinparam ranksep 60
+skinparam nodesep 10
+skinparam ranksep 50
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
 
 actor "Visitor" as V
 actor "Buyer" as B
 actor "Store owner" as S
+actor "Delivery company\nrepresentative" as R
 
 B -left-|> V
 S -left-|> B
+R -down-|> B
 
 rectangle "TrustLinkTN" {
   usecase "Browse the Marché" as BROWSE
@@ -18,18 +24,31 @@ rectangle "TrustLinkTN" {
   usecase "Exchange messages" as MSG
   usecase "Take part\nin communities" as COMM
   usecase "Open a ticket" as TICKET
-  usecase "Run the store" as RUN
+  usecase "Manage products" as PROD
+  usecase "Set delivery fees" as FEES
+  usecase "Process store orders" as PROC
+  usecase "Record an order\ntaken elsewhere" as BOOK
+  usecase "Edit the store page" as PAGE
   usecase "Moderate claims" as MC
-  usecase "Review store ownership" as OWN
+  usecase "Review store\nownership" as OWN
   usecase "Decide appeals" as APP
   usecase "Moderate content\nand tickets" as CONT
-  usecase "Manage accounts\nand identities" as IDS
-  usecase "Configure the\nplatform and the AI" as CONF
+  usecase "Suspend filing, lookups\nor an account" as SUS
+  usecase "Confirm links between\nidentifiers" as LINK
+  usecase "Trace a leaked\nbuyer report" as TRACE
+  usecase "See the trust score" as SCORE
+  usecase "Change the settings" as SET
+  usecase "Edit lookup lists\nand roles" as LOOKUP
+  usecase "Read the audit log" as AUDIT
+  usecase "Retry failed jobs" as JOBS
+  usecase "Follow the\nplatform health" as HEALTH
+  usecase "Supervise the AI\nproviders and models" as AIM
 }
 
-actor "AI providers" as AI
+actor "AI Provider" as AI <<external>>
 actor "Moderator" as M
 actor "Administrator" as A
+actor "Messaging Gateway" as GW <<external>>
 
 A -left-|> M
 
@@ -38,20 +57,54 @@ B -- ORDER
 B -- MSG
 B -- COMM
 B -- TICKET
-S -- RUN
+S -- PROD
+S -- FEES
+S -- PROC
+S -- BOOK
+S -- PAGE
 
-BROWSE -[hidden]- MC
-ORDER -[hidden]- OWN
-MSG -[hidden]- APP
-COMM -[hidden]- CONT
-TICKET -[hidden]- IDS
-RUN -[hidden]- CONF
+ORDER -- GW
+MSG -- GW
 
 MC -- AI
 MC -- M
 OWN -- M
 APP -- M
 CONT -- M
-IDS -- M
-CONF -- A
+SUS -- M
+LINK -- M
+TRACE -- M
+SCORE -- M
+SET -- A
+LOOKUP -- A
+AUDIT -- A
+JOBS -- A
+HEALTH -- A
+AIM -- A
+
+BROWSE -[hidden]right- ORDER
+ORDER -[hidden]right- MSG
+MSG -[hidden]right- COMM
+COMM -[hidden]right- TICKET
+TICKET -[hidden]right- PROD
+PROD -[hidden]right- FEES
+FEES -[hidden]right- PROC
+PROC -[hidden]right- BOOK
+BOOK -[hidden]right- PAGE
+MC -[hidden]right- OWN
+OWN -[hidden]right- APP
+APP -[hidden]right- CONT
+CONT -[hidden]right- SUS
+SUS -[hidden]right- LINK
+LINK -[hidden]right- TRACE
+TRACE -[hidden]right- SCORE
+SCORE -[hidden]right- SET
+SET -[hidden]right- LOOKUP
+LOOKUP -[hidden]right- AUDIT
+AUDIT -[hidden]right- JOBS
+JOBS -[hidden]right- HEALTH
+HEALTH -[hidden]right- AIM
+BROWSE -[hidden]down- MC
+AI -[hidden]right- M
+note right of AI : Reads screenshots when a key is\nconfigured; never decides a claim
 @enduml

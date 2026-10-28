@@ -52,7 +52,7 @@ def main():
         known.update(entries)
         uncited = [k for k in entries if k not in rank]
         keys = sorted(entries, key=lambda k: (rank.get(k, 10**9), k))
-        main_file.write_text("\n\n".join(entries[k] for k in keys) + "\n", encoding="utf-8")
+        main_file.write_text("\n\n".join(entries[k] for k in keys) + "\n", encoding="utf-8", newline="\n")
         if extra.exists():
             extra.unlink()
         print(f"bib-c{n}: {len(keys)} items" + (f", uncited: {', '.join(uncited)}" if uncited else ""))

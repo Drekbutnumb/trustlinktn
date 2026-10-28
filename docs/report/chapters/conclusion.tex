@@ -7,22 +7,45 @@ groups, and neither gives them verified information before a transaction. The pr
 where a report is a claim backed by evidence, handled as a controlled dispute with a right of reply, and shown to
 the public as facts rather than as a judgment on a person.
 
-The three objectives of the validated proposal are met. The platform is registration-gated and evidence-mandatory:
-an account exists only after its phone number has been confirmed by an SMS code, and a claim cannot be sent
-without at least one photo or screenshot. Artificial intelligence reads and cross-checks the evidence: optical
-character recognition, which also reads PDF receipts once they are rendered to pages, the normalization of Tunisian
-Derja and Arabizi, twelve automatic checks (among them the reported store and the amount found in the files, consistent dates,
-reused pictures, signs of editing in the metadata or inside the picture, text written to steer the AI), and a
-router that, depending on the risk of each task and on how far the internal model is trusted for it, gives it to
-an internal model, to an external model when a key is configured, or to rules. Identities are resolved across platforms through a graph of identifiers
-(store pages, phone numbers, payment handles, parcel labels) whose links moderators confirm, refuse or remove on a
-drawn picture of each group. A weighted trust score, kept internal, places every store in a public tier that
-describes the state of its evidence, and reporters linked by an identity group, a device, a file, a near-identical
-photo or a shared network address count as one. The expected outcomes of the proposal are delivered as a working
-prototype: evidence-based reports on stores and on buyers, cross-platform identity resolution, an AI-assisted
-reporting and moderation pipeline, and access-controlled handling of personal data. Phone numbers are stored as a
-keyed hash and an encrypted value, staff members sign in with a password and an SMS code, and a staff member who
-opens an original file of a closed case that was not theirs gives a reason, which is logged.
+The three objectives of the validated proposal are met, and they are answered here one by one.
+
+\textbf{Objective 1, a registration-gated, evidence-mandatory platform.} An account exists only after its phone
+number has been confirmed by an SMS code, and a claim cannot be sent without at least one photo or screenshot.
+
+\textbf{Objective 2, AI to extract, verify and cross-reference evidence.} Artificial intelligence reads the evidence:
+optical character recognition, which also reads PDF receipts once they are rendered to pages, and the normalization
+of Tunisian Derja and Arabizi. Twelve automatic checks, which are deterministic rules and not an AI model, compare
+it with the claim (among them the reported store and the amount found in the files, consistent dates, reused
+pictures, signs of editing in the metadata or inside the picture, text written to steer the AI). A router, depending
+on the risk of each task and on how far the internal model is trusted for it, gives a task to an internal model, to an
+external model when a key is configured, or to rules.
+
+\textbf{Objective 3, cross-platform identity resolution and a weighted, tiered classification.} Identities are
+resolved across platforms through a graph of identifiers (store pages, phone numbers, payment handles, parcel
+labels) whose links moderators confirm, refuse or remove on a drawn picture of each group. A weighted trust score,
+kept internal, places every store in a public tier that describes the state of its evidence, and reporters linked
+by an identity group, a device, a file, a near-identical photo or a shared network address count as one.
+
+The expected outcomes of the proposal are delivered as a working prototype: evidence-based reports on stores and on
+buyers, cross-platform identity resolution, an AI-assisted reporting and moderation pipeline, and access-controlled
+handling of personal data. Phone numbers are stored as a keyed hash and an encrypted value, staff members sign in
+with a password and an SMS code, and a staff member who opens an original file of a closed case that was not theirs
+gives a reason, which is logged.
+
+The research question of Section~\ref{sec:c1-problem} asked how a platform can give the buyers and the sellers of
+Tunisian informal e-commerce a reliable and fair record of each other, without exposing private people and without
+letting an AI decide. In TrustLinkTN, the record is a dispute thread in which every entry carries evidence and the
+reported party can answer. It shows facts and outcomes, never labels. Stores and delivery companies are public, with
+masked copies of the evidence, while people, buyers, delivery agents and phone numbers stay private and are found only
+by entering the number. A moderator, never the AI, makes each final decision.
+
+The three technical questions of the same section were answered as follows. Evidence written in Derja, Arabizi and
+French is read by optical character recognition and by the normalization of the two dialect forms, then compared with
+the claim by the deterministic checks, while the AI only proposes and a moderator decides. The score, which mass
+reports from linked accounts should not push up, counts linked reporters as one, and its top tier needs at least two
+independent groups of reporters and the confirmation of a moderator. The network address is the weakest of these
+links, as the limits below say. Phone numbers are matched through an HMAC and stored as an encrypted value, so they
+can be matched without being readable.
 
 The proposal also asks for the prototype to be validated. Besides the automated tests, the evidence checks and the
 fast-track were measured on a benchmark of 72 drawn claims, in Derja, French and Arabic script, run through the
@@ -37,14 +60,14 @@ a store answering for another store, the deletion of a claim) were all stopped b
 The product also grew beyond the proposal when its screens were designed. Disputes against stores and delivery
 companies became public threads that show masked copies of the evidence; verified stores gained a catalog and a
 \ui{Marché} where orders are paid at delivery only; conversations were limited to a product question or an order;
-communities gave buyers a place to ask before buying, without naming anyone; and a phone application, built on the
+communities gave buyers a place to ask before buying, without naming anyone; and a mobile application, built on the
 same API, carries the features of the website for buyers and stores and keeps an offline copy of the user's own
 orders, checks and disputes. A public page \ui{Transparence} on the website gives the impact and fairness numbers of
-the platform as counts only, and the moderator pages also stay on the website. The last weeks prepared a later deployment: a continuous integration workflow, a
-production start with Docker, request identifiers and a health panel for the staff, and a test at fifty times the
-demo data that led to new indexes. The work was organized in six sprints and is covered by automated tests, counted
-on 20 October 2026: 3,678 backend tests (784 unit and 2,894 integration), 2,703 unit tests and 448 end-to-end tests
-for the website, and 961 unit tests and 32 end-to-end flows for the phone application.
+the platform as counts only, and the moderator pages also stay on the website. The last weeks prepared a later deployment: a continuous integration workflow, written but not run on GitHub by
+20 October 2026, a production start with Docker, defined and checked with the \texttt{docker compose config} command
+but whose images were never built, request identifiers and a health panel for the staff, and a test at fifty times
+the demo data that led to new indexes. The work was organized in six sprints and is covered by automated tests,
+whose counts are given in Table~\ref{tab:c2-nfr}.
 
 The project has limits that a real launch would have to address. The prototype is demonstrated locally and is not
 deployed. The demonstration runs without keys for external language models, so the internal models and the rules
@@ -55,12 +78,16 @@ which limits the resolution of a listing to its seller. The benchmark uses drawn
 ones: its numbers show that the checks behave as designed on clean input, not their accuracy in the field, and at
 its default factor the sign inside the picture saw none of the 27 edits. No usability test with real users has
 been run: its protocol is written (five tasks and the System Usability Scale questionnaire), but no participant
-has taken it yet. Publishing reports about real stores would also require the legal framework of personal data
+has taken it yet. No survey or interview with buyers or sellers was carried out either: the needs come only from the
+validated proposal. The links between reporters rest partly on the network address, which is weak evidence: a shared
+address groups unrelated people and a changing address splits one person, so these links are used only when few
+accounts share the address and never create a tier alone. Publishing reports about real stores would also require the legal framework of personal data
 protection in Tunisia, starting with Organic Law No.~2004-63, to be applied before opening the service.
 
 Several perspectives follow from this work. A deployment with a declared data processing and a moderation team
 would allow the platform to be tested with real users, starting with the usability protocol, run with five to eight
-people. Before such a launch, the files sent to an external model should be masked first, the consent given at
+people. Before such a launch, the images sent to an external model, which are re-encoded but not masked today (only the phone
+numbers of the texts are replaced), should be masked first, the consent given at
 sign-up recorded with its version, old personal data cleared by a retention job, the client address on which the
 rate limits rely made impossible for a client to set, and people's pages kept out of search engines. The benchmark
 needs real anonymized screenshots next to its drawn cases; they would also show whether the error-level factor of
@@ -69,7 +96,7 @@ receipt without a false alarm on the drawn set. For recycled phone numbers, an o
 new holder only as a count; the periods of a number and the request of a former holder who wants to answer are the
 next steps. Agreements with delivery companies could bring their delivery and return data into the facts of each
 store. The internal models would improve with real, moderated claims and with the moderators' \ui{Juste} and
-\ui{Faux} verdicts on each finding, and the phone application could be published on the stores once a signed
+\ui{Faux} verdicts on each finding, and the mobile application could be published on the stores once a signed
 release build is made.
 
 On a personal level, this project taught me to design software where fairness and privacy are requirements rather
