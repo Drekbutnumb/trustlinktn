@@ -20,13 +20,13 @@ Data only you have (red placeholders in the PDF):
    Chapter 1). The section gives only facts from the git log and the docs: check it says what you want.
 8. **Business model (R37).** Target values of the indicators, if you want to set any (Chapter 1).
 9. **Usability test (R40).** The rapporteur asks you to run the SUS test with at least five people before the
-   defense. The protocol is Appendix B; its results stay a red placeholder until the sessions are run.
+   defense. The protocol is Appendix A; its results stay a red placeholder until the sessions are run.
 
 Choices taken without you (tell me if one is wrong):
 
 10. **Story actors (R17, DC2).** Every story now uses one actor of the list of Chapter 2 (Visitor, Buyer, Store
     owner, Delivery company representative, Moderator, Administrator), the same in Chapter 2, in the sprint tables
-    and in Appendix A. Story 3.14 (abuse lab) is "visitor", because the code lets anyone run it when the demo tools are
+    (the full product backlog is Table 2.x in Chapter 2 again, your request of 28 October). Story 3.14 (abuse lab) is "visitor", because the code lets anyone run it when the demo tools are
     on. Story 4.11 (benchmark) keeps "the product owner" in both tables: no review item names it.
 11. **Table 1.2 (R32, R33).** The columns on caller-ID apps and on the delivery companies' records are a judgment from
     the public descriptions of such services, and the text says so. Check them.
