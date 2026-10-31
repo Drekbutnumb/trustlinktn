@@ -1,0 +1,53 @@
+# Performance runs (KPI numbers and screenshots)
+
+The kit in `perf/` measures the real stack under load on a Linux machine: the whole app in Docker (profile
+`full`), a Locust load test on the routes that work, and Prometheus + Grafana for live graphs. Nothing is mocked:
+the numbers are what the machine measured. The report states the machine and the settings next to every number.
+
+## What is in `perf/`
+
+| File | What it does |
+|---|---|
+| `docker-compose.perf.yml` | Override for the laptop: Postgres sized for 16 GB (1 GB buffers, 200 connections), 6 API workers, app containers pinned to the fast cores (`PERF_APP_CPUS`, default `0-11`), monitoring pinned to the others (`PERF_TOOL_CPUS`, default `12-19`), profile `perf` for cAdvisor, node-exporter, postgres-exporter, Prometheus, Grafana |
+| `locustfile.py` | Visitors (Marché list, search, product, public disputes list and page, store page, carrier lookup) and signed-in buyers (`/dev/login-as`, counters, basket, Marché), 3 visitors for 1 buyer |
+| `run.sh` | `RUNS` headless runs (default 3 × 5 min, 100 users), saves CSV + HTML per run, the machine details and `summary.md` (median of the runs per route: median, p95, p99, req/s, errors) |
+| `summary.py` | Builds `summary.md` from the runs |
+| `prepare.sh` | Shows the CPUs (which ones are the fast cores), memory, disks, the CPU governor |
+| `prometheus.yml`, `grafana/` | Scrape config and the ready dashboard "TrustLinkTN load test" |
+
+Results go to `perf/results/<date>-<label>/` (not committed).
+
+## Downloads on the laptop (ask before, see the memory rule)
+
+- Docker images, pulled by compose: `gcr.io/cadvisor/cadvisor:v0.49.1`, `prom/node-exporter:v1.8.1`,
+  `prometheuscommunity/postgres-exporter:v0.15.0`, `prom/prometheus:v2.53.0`, `grafana/grafana:11.1.0` (about 700 MB
+  together), plus the app images built from `backend/` and `frontend/` (the backend image with Chromium, about 1.5 GB).
+- Locust, through `uvx --from locust==2.31.8` (about 60 MB, cached).
+- `cpupower` (package `linux-tools-common` / `linux-tools-$(uname -r)` on Ubuntu) if the governor command is missing.
+
+## Steps on the laptop
+
+1. Plugged in, power mode "performance", browser and heavy apps closed.
+2. `git clone` the repo, copy `.env` (same as the PC; `APP_ENV=dev`, `DEMO_TOOLS=true` so `/dev/login-as` works).
+3. `bash perf/prepare.sh`: note which CPU numbers are the fast cores; if they are not `0-11`, export
+   `PERF_APP_CPUS` and `PERF_TOOL_CPUS` accordingly. Run the two `sudo` lines it prints.
+4. Start everything:
+   `docker compose -f docker-compose.yml -f perf/docker-compose.perf.yml --profile full --profile perf up -d --build`
+5. Seed the demo world: `cd backend && uv sync && uv run python -m app.demo.seed` (as in README, against
+   127.0.0.1).
+6. Test at demo size: `bash perf/run.sh demo`.
+7. Optional, 50 times the demo: `uv run python -m app.demo.scale --factor 50` (its own database
+   `trustlink_scale`), then restart the API on it:
+   `PERF_DB=trustlink_scale docker compose -f docker-compose.yml -f perf/docker-compose.perf.yml --profile full --profile perf up -d`
+   and `bash perf/run.sh scale50`. Product photos of the copied world point to the scale bucket, so images may be
+   missing; the API numbers are still real.
+8. Screenshots while a run is going: Grafana http://127.0.0.1:3001 (dashboard "TrustLinkTN load test"), and the
+   Locust HTML report of each run (`runN.html`: charts of response times, users, requests/s).
+
+## Reading the numbers
+
+- Use the medians of `summary.md` for the report table, with `machine.txt` (CPU, RAM, kernel) and the settings
+  (users, duration, workers, CPU pinning).
+- Errors: a `429` is the rate limit doing its job, not a failure of the server; say so if any appear.
+- Compare `demo` and `scale50` per route: that is the "p95 at demo size vs 50×" chart proposed in
+  `docs/improvements.md`.

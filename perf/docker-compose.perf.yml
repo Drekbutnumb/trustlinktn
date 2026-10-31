@@ -1,0 +1,105 @@
+services:
+  postgres:
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=4GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=200
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+    mem_limit: 3g
+    cpuset: ${PERF_APP_CPUS:-0-11}
+    environment:
+      POSTGRES_DB: ${PERF_DB:-trustlink}
+
+  redis:
+    mem_limit: 512m
+    cpuset: ${PERF_APP_CPUS:-0-11}
+
+  full-migrate:
+    environment:
+      POSTGRES_DB: ${PERF_DB:-trustlink}
+
+  full-api:
+    mem_limit: 4g
+    cpuset: ${PERF_APP_CPUS:-0-11}
+    environment:
+      POSTGRES_DB: ${PERF_DB:-trustlink}
+      WEB_CONCURRENCY: ${PERF_WORKERS:-6}
+
+  full-worker:
+    mem_limit: 2g
+    cpuset: ${PERF_APP_CPUS:-0-11}
+    environment:
+      POSTGRES_DB: ${PERF_DB:-trustlink}
+
+  full-web:
+    mem_limit: 1g
+    cpuset: ${PERF_APP_CPUS:-0-11}
+
+  cadvisor:
+    profiles: ["perf"]
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    privileged: true
+    cpuset: ${PERF_TOOL_CPUS:-12-19}
+    mem_limit: 256m
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg
+
+  node-exporter:
+    profiles: ["perf"]
+    image: prom/node-exporter:v1.8.1
+    pid: host
+    cpuset: ${PERF_TOOL_CPUS:-12-19}
+    mem_limit: 128m
+    command: ["--path.rootfs=/host"]
+    volumes:
+      - /:/host:ro,rslave
+
+  postgres-exporter:
+    profiles: ["perf"]
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    cpuset: ${PERF_TOOL_CPUS:-12-19}
+    mem_limit: 128m
+    environment:
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${PERF_DB:-trustlink}?sslmode=disable
+
+  prometheus:
+    profiles: ["perf"]
+    image: prom/prometheus:v2.53.0
+    cpuset: ${PERF_TOOL_CPUS:-12-19}
+    mem_limit: 512m
+    volumes:
+      - ./perf/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    profiles: ["perf"]
+    image: grafana/grafana:11.1.0
+    cpuset: ${PERF_TOOL_CPUS:-12-19}
+    mem_limit: 512m
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./perf/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./perf/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3001:3000"
