@@ -18,3 +18,4 @@ from app.models import (  # noqa: F401
     system,
     users,
 )
+from app.models import hot_indexes as hot_indexes

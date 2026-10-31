@@ -44,6 +44,22 @@ Results go to `perf/results/<date>-<label>/` (not committed).
 8. Screenshots while a run is going: Grafana http://127.0.0.1:3001 (dashboard "TrustLinkTN load test"), and the
    Locust HTML report of each run (`runN.html`: charts of response times, users, requests/s).
 
+## Cache off, then on (before / after)
+
+`app/core/response_cache.py` keeps the GET answers of the busy read routes (Marché list, search and recent,
+public disputes and public store pages, the carrier list, `/me/counters`, `/me/basket`) in Redis for
+`RESPONSE_CACHE_SECONDS`. The key holds the path, the query, the `Authorization` header and the language, so each
+signed-in token has its own entry; evidence files, non-GET requests and answers other than 200 are never kept.
+A hit carries the header `x-cache: hit`. Off by default (0).
+
+1. `bash perf/run.sh nocache` (the override passes `PERF_CACHE`, default 0).
+2. `PERF_CACHE=20 docker compose -f docker-compose.yml -f perf/docker-compose.perf.yml --profile full --profile perf up -d`
+   then `bash perf/run.sh cache20`.
+3. The report states "with a 20-second response cache" next to the cached numbers.
+
+Migration 0067 indexes 39 foreign keys that are read often and had no index (found with a catalogue query:
+foreign keys whose column starts no index), declared for the models in `app/models/hot_indexes.py`.
+
 ## Reading the numbers
 
 - Use the medians of `summary.md` for the report table, with `machine.txt` (CPU, RAM, kernel) and the settings

@@ -47,6 +47,7 @@ class Settings(BaseSettings):
 
     demo_tools: bool = True
     request_log: bool = True
+    response_cache_seconds: int = 0
     prod_max_access_token_ttl_minutes: int = 15
     prod_local_origin_words: str = "127.0.0.1,localhost,0.0.0.0,[::1]"
 

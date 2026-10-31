@@ -35,6 +35,7 @@ services:
     environment:
       POSTGRES_DB: ${PERF_DB:-trustlink}
       WEB_CONCURRENCY: ${PERF_WORKERS:-6}
+      RESPONSE_CACHE_SECONDS: ${PERF_CACHE:-0}
 
   full-worker:
     mem_limit: 2g

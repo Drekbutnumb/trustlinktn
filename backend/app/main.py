@@ -91,6 +91,7 @@ from app.core.observability import (
     RequestObservability,
     configure_request_log,
 )
+from app.core.response_cache import ResponseCache
 from app.db import engine
 from app.redis_client import create_redis
 from app.storage import create_s3_client
@@ -439,6 +440,7 @@ app = FastAPI(
 )
 install_error_handlers(app)
 configure_request_log()
+app.add_middleware(ResponseCache, seconds=get_settings().response_cache_seconds)
 app.add_middleware(RequestObservability, log=get_settings().request_log)
 app.add_middleware(
     CORSMiddleware,
