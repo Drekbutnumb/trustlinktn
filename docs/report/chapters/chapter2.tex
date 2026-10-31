@@ -4,89 +4,86 @@
 
 \unnumberedsection{Introduction}
 
-Chapter~1 presented the context of TrustLinkTN and the Scrum method chosen to conduct the work. This chapter states
-what the platform must do and how it is organized as a whole: the actors and the requirements, the global use case
-diagram, the product backlog and the planning of the six sprints, the global class diagram, and the technical
-architecture with its delivery, its measurements at scale and its tools.
+Chapter~1 presented the context of TrustLinkTN and the Scrum method. This chapter states what the platform must do and
+how it is organized: the actors and requirements, the global use case diagram, the product backlog and sprint plan,
+the global class diagram, and the technical architecture with its delivery, scale measurements and tools.
 
 \section{Requirements Specification}
 \label{sec:c2-requirements}
 
-The requirements come from the validated proposal, the rules fixed during the design phase and the approved
-mockups of the screens; each one can be checked on the running system.
+The requirements come from the validated proposal, the rules fixed during design and the approved mockups; each can be
+checked on the running system.
 
 \subsection{Identification of the Actors}
 \label{sec:c2-actors}
 
-Every account has one of three roles (\texttt{user}, \texttt{moderator}, \texttt{admin}), and a \texttt{user} account
-may also own a verified store or represent a delivery company. The primary actors are the following.
+Every account has one of three roles (\texttt{user}, \texttt{moderator}, \texttt{admin}); a \texttt{user} may also own
+a verified store or represent a delivery company. The primary actors are the following.
 
 \begin{facts}
-\item \textbf{Visitor:} a person without an account, who looks up stores and delivery companies and reads the public
-  disputes, the store pages, the \ui{Marché} and the communities.
-\item \textbf{Buyer:} a registered user whose Tunisian number was confirmed by an SMS code at sign-up. They check
-  numbers, file and answer claims, order on the \ui{Marché}, write in the communities and keep the proofs of their
-  purchases. A store account that is not verified yet has exactly these rights.
-\item \textbf{Store owner:} a registered user whose store passed the ownership check, by a code on its Facebook,
-  Instagram, TikTok or Tayara page (tag \ui{Vérifiée}) or, for a store created on TrustLinkTN, by its confirmed number
+\item \textbf{Visitor:} a person without an account, who looks up stores and delivery companies and reads public
+  disputes, store pages, the \ui{Marché} and the communities.
+\item \textbf{Buyer:} a registered user whose Tunisian number an SMS code confirmed at sign-up. They check numbers,
+  file and answer claims, order on the \ui{Marché}, write in the communities and keep proofs of purchases. An
+  unverified store account has exactly these rights.
+\item \textbf{Store owner:} a registered user whose store passed the ownership check: a code on its Facebook,
+  Instagram, TikTok or Tayara page (tag \ui{Vérifiée}) or, for a store created on TrustLinkTN, its confirmed number
   and e-mail (tag \ui{Vérifiée sur TrustLinkTN}). Only this actor sells, reports buyers and checks a buyer before
   shipping.
-\item \textbf{Delivery company representative:} a registered user that an administrator attaches to a delivery
-  company, and who answers with evidence the claims filed against it. Since the user stays a registered user, they
-  keep every right of a buyer, and the diagrams draw the representative as a specialization of the buyer.
+\item \textbf{Delivery company representative:} a registered user attached to a delivery company by an administrator,
+  who answers with evidence the claims filed against it. The representative keeps every right of a buyer, so the
+  diagrams draw it as a specialization of the buyer.
 \item \textbf{Moderator:} a staff account that reviews claims, masked copies, ownership screenshots, appeals, tickets
   and community content, and never handles a case in which they are a party.
 \item \textbf{Administrator:} a staff account with the rights of a moderator plus the configuration of the platform,
   its background jobs and its AI module.
 \end{facts}
 
-The party reported in a claim is not a separate actor. It is a buyer (the holder of a number), a store owner (the
-owner of the reported store page when the claim was filed) or a delivery company representative, according to the
-target of the claim.
+The party reported in a claim is not a separate actor: according to the target, it is a buyer (the holder of a
+number), a store owner (the owner of the reported store page when the claim was filed) or a delivery company
+representative.
 
 Three external systems are secondary actors, marked \texttt{<<external>>} in the diagrams. The \textbf{AI Provider}
 (Gemini, Groq and OpenRouter) reads screenshots and drafts text when a key is configured; it never decides, and the
-platform works without any key. The \textbf{Messaging Gateway} carries codes and notifications by SMS, WhatsApp or
-e-mail, and the \textbf{Social Platform} stands for the public store pages that a headless browser reads to find an
+platform works without a key. The \textbf{Messaging Gateway} carries codes and notifications by SMS, WhatsApp or
+e-mail, and the \textbf{Social Platform} stands for the public store pages that a headless browser reads for an
 ownership code.
 
 \subsection{Functional Requirements}
 \label{sec:c2-functional}
 
 Each requirement below is one use case of the global use case diagram (Section~\ref{sec:c2-usecases}). Except
-\textit{Sign up}, \textit{Look up a store or a delivery company}, \textit{Read public disputes},
-\textit{Ask the assistant} and \textit{Browse the Marché}, which need no account, every use case has the precondition
-that the actor is signed in. Sign-in uses the password or an SMS code, which never creates an account; a staff
-account needs its password and then a 6-digit SMS code.
+\textit{Sign up}, \textit{Look up a store or a delivery company}, \textit{Read public disputes}, \textit{Ask the
+assistant} and \textit{Browse the Marché}, which need no account, every use case requires a signed-in actor. Sign-in
+uses the password or an SMS code, which never creates an account; a staff account needs its password and then a
+6-digit SMS code.
 
 \runin{Trust and reporting}
 
 \begin{facts}
-\item \textbf{Sign up:} The system must create an account only after an SMS code confirms a Tunisian number,
-  with a private name and e-mail, a public nickname and a password
-  hashed with the Argon2id algorithm\cite{c2-argon2}.
+\item \textbf{Sign up:} The system must create an account only after an SMS code confirms a Tunisian number, with a
+  private name and e-mail, a public nickname and a password hashed with the Argon2id algorithm\cite{c2-argon2}.
 \item \textbf{Look up a store or a delivery company:} Anyone, without an account, pastes a store's link or picks a
-  delivery company and receives facts only: the tag, the disputes and their outcomes, and the confirmed orders. When
-  the page's name resembles a verified store it is not linked to, the answer says so and points to that store.
+  delivery company and receives facts only: the tag, the disputes and their outcomes, and the confirmed orders. When the
+  page's name resembles a verified store it is not linked to, the answer says so and points to that store.
 \item \textbf{Read public disputes:} Disputes against stores and delivery companies are public threads, each in one
   of three states (\ui{Non vérifié}, \ui{Revue finale}, \ui{Vérifié par un modérateur}), with masked copies and an
   anonymous \ui{Acheteur}.
-\item \textbf{Check a phone number:} A registered user checks up to 30 numbers a day. On their own number,
-  they see and answer the claims filed since they proved the number; older ones appear only as a count.
+\item \textbf{Check a phone number:} A registered user checks up to 30 numbers a day. On their own number, they see
+  and answer the claims filed since they proved it; older ones appear only as a count.
 \item \textbf{File a claim:} A registered user files a text and at least one photo or screenshot against a store, a
-  delivery company, an agent or a number; no claim can be deleted. The system reads each file (metadata,
-  fingerprints, text, amounts, signs of editing) and runs twelve deterministic checks. A claim against a store or a
-  delivery company that passes the required ones is published as \ui{Non vérifié}, or as \ui{Revue finale} at a
-  confidence of at least 0.9 when neither the amount check nor the edit check failed, with no weight before a
-  moderator confirms it. The checks decide and need no AI key; when a key is configured, the external model can
-  only stop a \ui{Revue finale}.
-\item \textbf{Report a buyer:} A verified store reports a buyer's number, once it has been verified for seven days
-  or has recorded an order with that buyer. This use case specializes \textit{File a claim}, with the same evidence
+  delivery company, an agent or a number; no claim can be deleted. The system reads each file (metadata, fingerprints,
+  text, amounts, signs of editing) and runs twelve deterministic checks. A claim against a store or a delivery company
+  that passes the required checks is published as \ui{Non vérifié}, or as \ui{Revue finale} at a confidence of at
+  least 0.9 when neither the amount check nor the edit check failed, and has no weight until a moderator confirms it.
+  The checks decide without an AI key; with a key, the external model can only stop a \ui{Revue finale}.
+\item \textbf{Report a buyer:} A verified store reports a buyer's number once it has been verified for seven days or
+  has recorded an order with that buyer. This use case specializes \textit{File a claim}, with the same evidence
   rules.
-\item \textbf{Answer a claim:} The reported party replies in turns, three per side, each reply with
-  evidence and before a deadline. Entries are never edited, and an agreed outcome counts once both parties accept it.
-\item \textbf{Keep proofs of a purchase:} A buyer keeps the proofs of a purchase in \ui{Mes preuves} and a store its
-  packing videos; the recorder lets the server keep the times and the SHA-256 fingerprint of each video.
+\item \textbf{Answer a claim:} The reported party replies in turns, three per side, each reply with evidence and
+  before a deadline. Entries are never edited; an agreed outcome counts once both parties accept it.
+\item \textbf{Keep proofs of a purchase:} A buyer keeps proofs of a purchase in \ui{Mes preuves} and a store its
+  packing videos; the recorder lets the server keep the times and SHA-256 fingerprint of each video.
 \item \textbf{Verify store ownership:} A store account places a one-time code on its page, read by browser
   automation or from a screenshot; success opens an ownership period of 90 days.
 \item \textbf{Check a buyer before shipping:} A store verified for seven days enters a buyer's full number and
@@ -199,13 +196,13 @@ as one Docker Compose command (the profile \texttt{full}), but its images were n
 \subsection{Legal Constraints}
 \label{sec:c2-legal}
 
-The law is a constraint on the design, studied in Section~\ref{sec:c1-legal}. Four points apply: a prior declaration
-or authorization with the National Authority for the Protection of Personal Data (INPDP) under Organic Law
-No.~2004-63 for the phone numbers, names and e-mail addresses that the platform collects; the authorization that the
-law requires for a transfer of data abroad, which concerns Gemini, Groq and OpenRouter when a key is configured; the
-consent that the law makes the rule for the keyed hashes of the network address and of the device key, which no
-sign-up request collects yet; and the risk of defamation, notably under Decree-law No.~2022-54, from publishing a
-dispute before any review. The project was not deployed, and no declaration was filed.
+The law constrains the design, as studied in Section~\ref{sec:c1-legal}. Four points apply: a prior declaration or
+authorization with the National Authority for the Protection of Personal Data (INPDP) under Organic Law No.~2004-63
+for the phone numbers, names and e-mail addresses collected; the authorization required for a transfer of data abroad,
+which concerns Gemini, Groq and OpenRouter when a key is configured; the consent that the law makes the rule for the
+keyed hashes of the network address and of the device key, which no sign-up request collects yet; and the risk of
+defamation, notably under Decree-law No.~2022-54, from publishing a dispute before any review. The project was not
+deployed, and no declaration was filed.
 
 \section{Global Use Case Diagram}
 \label{sec:c2-usecases}
@@ -229,11 +226,10 @@ core of the proposal.
 \end{figure}
 
 The buyer inherits the use cases of the visitor, and the store owner and the delivery company representative inherit
-those of the buyer: an administrator attaches a company to a registered user, who keeps every right of a buyer.
-\textit{Report a buyer} specializes \textit{File a claim}, and the store owner needs a store verified for seven days
-or an order with that buyer to use it. \textit{Verify store ownership} belongs to the buyer, because a store account
-keeps a buyer's rights until its verification succeeds. Figure~\ref{fig:c2-uc-commerce} presents the second part: the
-commerce, the communities and the work of the staff.
+those of the buyer (Section~\ref{sec:c2-actors}). \textit{Report a buyer} specializes \textit{File a claim}; the store
+owner needs a store verified for seven days or an order with that buyer to use it. \textit{Verify store ownership}
+belongs to the buyer, because a store account keeps a buyer's rights until its verification succeeds.
+Figure~\ref{fig:c2-uc-commerce} presents the second part: the commerce, the communities and the work of the staff.
 
 \begin{sidewaysfigure}
   \centering
@@ -243,8 +239,7 @@ commerce, the communities and the work of the staff.
 \end{sidewaysfigure}
 
 The five use cases of the store owner need a verified store, and the administrator inherits every use case of the
-moderator. Except \textit{Browse the Marché}, every use case of this part has the precondition that the actor is
-signed in.
+moderator.
 
 \section{Project Management with Scrum}
 \label{sec:c2-scrum}
@@ -252,157 +247,110 @@ signed in.
 \subsection{Product Backlog}
 \label{sec:c2-backlog}
 
-The product backlog is the ordered list of the work needed on the product\cite{c1-scrum-guide}. Its items are user
-stories, each with a MoSCoW priority\cite{c2-moscow}. \textit{Must} marks what the validated proposal or a hard rule
-requires: evidence-mandatory reporting, the AI-assisted analysis, the cross-platform identity, the weighted score,
-reporter credibility, image hashing, data protection and the React Native client. \textit{Should} marks what daily
-use and the demonstration need, mostly the \ui{Marché}, the messages and the communities added during the design phase,
-and \textit{Could} marks comfort that can move to a later sprint. \textit{Won't} items were agreed out of scope:
-online payment or escrow, parcel tracking with the carriers, and buyer requests with product suggestions.
+The product backlog is the ordered list of the work on the product\cite{c1-scrum-guide}. Its items are user stories,
+each with a MoSCoW priority\cite{c2-moscow}. \textit{Must} marks what the validated proposal or a hard rule requires:
+evidence-mandatory reporting, AI-assisted analysis, cross-platform identity, the weighted score, reporter credibility,
+image hashing, data protection and the React Native client. \textit{Should} marks what daily use and the demonstration
+need, mostly the \ui{Marché}, the messages and the communities added during design; \textit{Could} marks comfort that
+can move to a later sprint. \textit{Won't} items were agreed out of scope: online payment or escrow, parcel tracking
+with the carriers, and buyer requests with product suggestions.
 
-The full backlog holds 71 stories (32 Must, 30 Should and 9 Could) in six areas, which became the six sprints;
-17 of them came from reviews and measurements of the running system near the end of the project and were placed in
-the area they belong to.
-Table~\ref{tab:c2-backlog} keeps the most representative stories of each sprint, with the identifiers that the sprint
-backlogs of Chapters~3 to~5 also use.
+The backlog holds 71 stories (32 Must, 30 Should and 9 Could) in six areas, which became the six sprints; 17 came from
+reviews and measurements of the running system near the end of the project and sit in the area they belong to.
+Table~\ref{tab:c2-backlog} lists them. An identifier is the sprint number followed by the number of the story in that
+sprint, as in the sprint backlogs of Chapters~3 to~5.
 
-\begingroup
-\small
-\begin{longtable}{|L{0.8cm}|L{2.4cm}|J{9.8cm}|L{1.2cm}|}
+{\small
+\begin{longtable}{|L{0.9cm}|L{2.4cm}|J{7.6cm}|L{1.3cm}|L{1.2cm}|}
 \caption{Product backlog of TrustLinkTN}\label{tab:c2-backlog}\\
 \hline
-\headrow \hcell{ID} & \hcell{Functionality} & \hcell{User Story} & \hcell{Prio.} \\ \hline
+\headrow \hcell{ID} & \hcell{Actor} & \hcell{Story} & \hcell{Prio.} & \hcell{Sprint} \\ \hline
 \endfirsthead
 \hline
-\headrow \hcell{ID} & \hcell{Functionality} & \hcell{User Story} & \hcell{Prio.} \\ \hline
+\headrow \hcell{ID} & \hcell{Actor} & \hcell{Story} & \hcell{Prio.} & \hcell{Sprint} \\ \hline
 \endhead
-\grouprow{4}{Sprint 1 -- Accounts, Identity and Store Verification}
-1.1 & Sign up & As a visitor, I want an account tied to my Tunisian number confirmed by SMS, so that I report under one
-identity. & Must \\ \hline
-1.3 & Protected numbers & As a buyer, I want my number kept as a keyed digest and a ciphertext, shown only to me and
-staff, so that joining is safe. & Must \\ \hline
-1.4 & Cross-platform identity & As a moderator, I want numbers and store pages linked when evidence ties them, so that
-a renamed store keeps its history. & Must \\ \hline
-1.5 & Ownership by code & As a buyer, I want to prove that I own my page with a code placed on it, so that my
-store shows \ui{Vérifiée}. & Must \\ \hline
-1.6 & Store created on TrustLinkTN & As a buyer with no page elsewhere, I want my store verified by its number and e-mail, so
-that I can sell here. & Should \\ \hline
-1.7 & Store set-up & As a store owner, I want to set my identity, delivery and returns first, so that buyers
-find a complete store. & Should \\ \hline
-1.9 & Staff second factor & As an administrator, I want staff to sign in with a password and then an SMS code, so that
-a stolen password opens no staff page. & Must \\ \hline
-1.10 & Recycled numbers & As a buyer who just proved a number, I want only claims filed after I proved it to concern me, so
-that I never see old cases. & Must \\ \hline
-\grouprow{4}{Sprint 2 -- Claims, Evidence and Moderation}
-2.1 & Claim with evidence & As a buyer, I want to file a claim with my story and at least one photo or screenshot, so
-that the facts have proof. & Must \\ \hline
-2.3 & Claim against a buyer & As a store owner, I want to report a buyer's number for a refused parcel, so that
-other stores learn it privately. & Must \\ \hline
-2.5 & Claim review & As a moderator, I want to approve a claim only if its target appears in the evidence, so that a
-wrong number exposes nobody. & Must \\ \hline
-2.6 & Evidence masking & As a moderator, I want masking boxes suggested on faces, names and numbers, so that public
-copies hide personal data. & Must \\ \hline
-2.7 & Right of reply & As a buyer, I want to answer in turns with evidence and to settle by agreement, so
-that a claim ends with a fact. & Must \\ \hline
-2.8 & Reporter credibility & As a moderator, I want each reporter's credibility updated as claims close, so that it
-weighs their later claims. & Must \\ \hline
-2.10 & Basis of a buyer report & As a buyer, I want a store to report me only after 7 days of verification or an order
-with me, so that no new store takes revenge. & Must \\ \hline
-2.11 & Order in the claim & As a buyer, I want a claim about an order to show its reference, date and total to both
-sides, so that we discuss the same order. & Should \\ \hline
-2.12 & Reason to open originals & As an administrator, I want a reason for any original opened outside one's cases,
-checked nightly, so that each access is justified. & Must \\ \hline
-2.13 & PDF evidence & As a moderator, I want a PDF read as pages by the OCR, its file kept for staff, so that its
-amount is checked without sharing it. & Should \\ \hline
-2.14 & Identity graph & As a moderator, I want an identity group drawn as a graph, so that I confirm or refuse each
-link where I see it. & Should \\ \hline
-\grouprow{4}{Sprint 3 -- Public Disputes, Verification and Trust Levels}
-3.1 & Store lookup & As a visitor, I want a store's tag and dispute facts from its link, so that I decide before
-paying at delivery. & Must \\ \hline
-3.2 & Number check & As a buyer, I want to check a seller's number and see the claims on my own, so that I know what
-is recorded about me. & Must \\ \hline
-3.3 & Public disputes & As a visitor, I want to read the disputes against stores and delivery companies with masked
-copies, so that I see both sides. & Must \\ \hline
-3.4 & Buyer report & As a store owner, I want a watermarked report of a buyer's reviewed claims, so that I decide
-before shipping. & Must \\ \hline
-3.5 & Score and tiers & As a moderator, I want an internal weighted score shown publicly only as evidence-state tiers,
-so that nobody sees a number. & Must \\ \hline
-3.6 & Photo facts & As a buyer, I want to know how many of a store's photos appear on other stores, so that reused
-photos become visible. & Must \\ \hline
-3.7 & Facts record & As a visitor, I want a store page whose facts record TrustLinkTN keeps, so that a store cannot
-hide its history. & Should \\ \hline
-3.11 & Independent reporters & As a moderator, I want reporters linked by a device, a file, a photo or a network
-counted once, so that a ring weighs as one. & Must \\ \hline
-3.12 & Look-alike pages & As a buyer, I want to be told when a page resembles a verified store it is not linked to, so
-that I do not order from a copy. & Should \\ \hline
-3.13 & Impact and transparency & As a visitor, I want public counts of answers, appeals and abuse stopped, small ones
-hidden, so that I judge what the platform does. & Should \\ \hline
-3.14 & Abuse lab & As a visitor, I want seven attacks run on the real services and rolled back, so that each
-defense is shown. & Could \\ \hline
-\pagebreak
-\grouprow{4}{Sprint 4 -- AI Assistance and Moderation Support}
-4.1 & AI providers & As an administrator, I want the AI providers behind one interface with budgets, so that the
-platform works without any key. & Must \\ \hline
-4.2 & Evidence reading & As a moderator, I want the text, numbers, dates and amounts of each screenshot read by OCR,
-so that I see what it shows. & Must \\ \hline
-4.3 & Derja and Arabizi & As a moderator, I want Derja, Arabizi and French texts normalized and translated, so that
-every claim is understood. & Must \\ \hline
-4.4 & Checks and fast-track & As a buyer, I want my claim published once the required checks pass, so that strong
-evidence shows before a review. & Must \\ \hline
-4.6 & Models that learn & As an administrator, I want models retrained from decisions and kept only if not worse, so
-that the AI improves safely. & Should \\ \hline
-4.7 & Claim helper and assistant & As a buyer, I want help turning my story into a factual draft and answers about my
-case, so that I file clear claims. & Must \\ \hline
-4.9 & Checks inside the evidence & As a moderator, I want checks for signs inside a picture, text that steers an AI
-and a store's late claim, so that I see what a file may hide. & Should \\ \hline
-4.10 & Cited and judged findings & As a moderator, I want each check to cite the lines it read and each finding
-judged \ui{Juste} or \ui{Faux}, so that the AI is measured. & Should \\ \hline
-4.11 & Evidence benchmark & As the product owner, I want the checks measured on 72 labeled claims, so that I know
-their limits. & Should \\ \hline
-\grouprow{4}{Sprint 5 -- Marché, Orders and Messages}
-5.1 & Catalog & As a store owner, I want to publish products of any category with photos and options, so that
-they reach the \ui{Marché}. & Should \\ \hline
-5.3 & \ui{Marché} search & As a visitor, I want to search products by words, hashtags or a photo, sorted neutrally, so
-that nobody pays for placement. & Should \\ \hline
-5.4 & Order paid at delivery & As a buyer, I want to pay at delivery and share my number with that store only, so
-that no money passes through the site. & Should \\ \hline
-5.5 & Store's orders & As a store owner, I want a board to confirm and ship orders with my own carrier, so that
-each order follows clear steps. & Should \\ \hline
-5.6 & Order book & As a store owner, I want orders taken elsewhere recorded and confirmed by the buyer, so that
-those sales leave records. & Should \\ \hline
-5.7 & Conversations & As a buyer, I want to message a store about a product or an order, warned if it asks to be
-paid first, so that I stay safe. & Should \\ \hline
-5.12 & Shared order logic & As a buyer, I want the website and the app to follow the same ordering and order rules, so
-that they agree. & Could \\ \hline
-\grouprow{4}{Sprint 6 -- Communities, Mobile Application and Onboarding}
-6.1 & Communities & As a buyer, I want to post and comment in communities anyone can read, so that buyers and stores
-share what they know. & Should \\ \hline
-6.2 & Text rules & As a moderator, I want numbers and label words refused in posts, comments, names and hashtags,
-so that nobody is accused. & Must \\ \hline
-6.4 & Proof locker & As a buyer, I want to keep my proofs and film my unboxing with server times, so that I hold
-evidence before any problem. & Should \\ \hline
-6.5 & Mobile application & As a buyer, I want an Android application on the same API as the website, so
-that I use TrustLinkTN on my phone. & Must \\ \hline
-6.6 & Three languages & As a buyer, I want both clients in French, Arabic (right to left) and English, so that I use
-them in my language. & Must \\ \hline
-6.7 & Guide \ui{Premiers pas} & As a buyer, I want a short guide that lights the parts of the real pages, so that I
-understand the platform quickly. & Could \\ \hline
-6.9 & Offline copy & As a buyer at the door, I want my orders and checked stores readable offline, actions off, so
-that I can check before paying. & Could \\ \hline
-6.10 & Failure states & As a buyer, I want each page to say what failed and offer a retry when the API is down, slow or
-limited, so that I am never misled. & Should \\ \hline
+1.1 & Visitor & I want to create an account with my SMS-confirmed Tunisian number, my name, e-mail, a public nickname and a password, so that I report and check numbers under one confirmed identity. & Must & 1 \\ \hline
+1.2 & Buyer & I want to sign in with my number or e-mail and password, or an SMS code, and to reset a forgotten password by SMS, so that I keep access to my disputes. & Must & 1 \\ \hline
+1.3 & Buyer & I want my number stored only as a keyed digest and an encrypted value, and shown only to me and the staff, so that joining does not expose me. & Must & 1 \\ \hline
+1.4 & Moderator & I want phone numbers, store pages and parcel-label numbers linked into one group when evidence connects them, so that a renamed store or a second number keeps its history. & Must & 1 \\ \hline
+1.5 & Buyer & I want to prove I own my Facebook, Instagram, TikTok or Tayara page with a one-time code on it, checked automatically or from a screenshot, so that my store shows the tag \ui{Vérifiée}. & Must & 1 \\ \hline
+1.6 & Buyer without a page elsewhere & I want my store verified by its confirmed number and e-mail, so that I sell under the tag \ui{Vérifiée sur TrustLinkTN}. & Should & 1 \\ \hline
+1.7 & Store owner with a newly verified store & I want to fill in its identity, delivery, returns and first product before opening, so that buyers find a complete store. & Should & 1 \\ \hline
+1.8 & Buyer & I want to change my sign-in details with a code, choose my notifications, close my sessions, export my data or delete my account, so that I control my data. & Should & 1 \\ \hline
+1.9 & Administrator & I want a staff sign-in to need the password and then an SMS code, so that a stolen password alone never opens the evidence of every claim. & Must & 1 \\ \hline
+1.10 & Buyer who holds a recycled number & I want to answer only the claims filed after I proved the number, so that I never receive another person's dispute and its evidence. & Must & 1 \\ \hline
+2.1 & Buyer & I want to file a claim with a title, my story and at least one photo or screenshot, the type being optional, so that what happened is recorded with its proof. & Must & 2 \\ \hline
+2.2 & Buyer & I want my files sent straight to storage and checked (real file type, size, fingerprint, reuse by another account), so that large uploads are fast and copied evidence is detected. & Must & 2 \\ \hline
+2.3 & Store owner & I want to file a claim against a buyer's number for a refused parcel or a manipulated return, so that other verified stores learn the facts privately. & Must & 2 \\ \hline
+2.4 & Buyer & I want to report a delivery company or one of its agents with a dated storyline, so that delivery problems are recorded with proof. & Must & 2 \\ \hline
+2.5 & Moderator & I want to approve a claim only after confirming that the reported number or store appears in the evidence, so that a mistyped number never shows evidence to a stranger. & Must & 2 \\ \hline
+2.6 & Moderator & I want masking boxes suggested on faces, names and numbers, which I confirm, reject or draw, so that public copies hide personal data while the originals stay intact. & Must & 2 \\ \hline
+2.7 & Buyer who is the reported party & I want to answer in turns with my own evidence before a deadline and to settle by agreement, so that my side stands next to the claim, which ends with a fact. & Must & 2 \\ \hline
+2.8 & Moderator & I want each reporter's credibility updated when their claims close, with a strike for manipulated evidence, so that a claim's weight reflects its reporter's record. & Must & 2 \\ \hline
+2.9 & Buyer who is a party & I want to appeal a moderator's decision to a different moderator, so that every decision can be reviewed. & Should & 2 \\ \hline
+2.10 & Buyer & I want a store's claim against my number to need an order with me or a store verified for at least seven days, so that a store opened yesterday cannot report me without having sold to me. & Must & 2 \\ \hline
+2.11 & Buyer who is a party to a claim about an order & I want to read that order's reference and date in the thread, never the buyer's number or address, so that both sides speak of the same order. & Should & 2 \\ \hline
+2.12 & Administrator & I want staff to give a reason before opening the originals of a case that is not theirs, with a nightly review of what each one opened, so that staff access is watched. & Must & 2 \\ \hline
+2.13 & Moderator & I want a PDF receipt read like a screenshot while the PDF file itself stays with staff, so that the checks read it and nobody opens a file that may carry a script. & Should & 2 \\ \hline
+2.14 & Moderator & I want an identity group drawn as a graph, so that I see how its numbers and pages are linked and decide each suggested link. & Should & 2 \\ \hline
+3.1 & Visitor & I want to paste a store's link and see its verification tag and the facts of its disputes, so that I decide before paying at delivery. & Must & 3 \\ \hline
+3.2 & Buyer & I want to check a seller's number and see the claims filed against my own number since I proved it, so that I know what is recorded and can answer it. & Must & 3 \\ \hline
+3.3 & Visitor & I want to read the disputes against stores and delivery companies with masked copies and their public state, so that I see both sides of a case. & Must & 3 \\ \hline
+3.4 & Store owner & I want a watermarked report on a buyer's full number, limited to reviewed claims, so that I decide before shipping without learning who reported. & Must & 3 \\ \hline
+3.5 & Moderator & I want an internal score weighted by evidence strength, reporter independence, credibility and age, turned into public evidence-state tiers, so that the public never sees a number or a verdict. & Must & 3 \\ \hline
+3.6 & Buyer & I want to see how many of a store's photos appear on other stores and, as a store owner, to register my original photos, so that reused photos become visible. & Must & 3 \\ \hline
+3.7 & Visitor & I want a public store page whose facts record is kept by TrustLinkTN, so that a store cannot hide or edit its own history. & Should & 3 \\ \hline
+3.8 & Store owner & I want a delivery company's public report with statistics drawn from buyer-confirmed orders of several stores, so that I choose a carrier on facts. & Should & 3 \\ \hline
+3.9 & Buyer & I want a home page with the feed of public disputes, what concerns me (\ui{À vous}) and the communities, so that I see what changed since my last visit. & Should & 3 \\ \hline
+3.10 & Store owner & I want a public trust card with a QR code and a box that tells a buyer whether a number is really mine, so that buyers recognize my store. & Could & 3 \\ \hline
+3.11 & Moderator & I want reporters linked by a device, a file, a near-identical photo or one network address to count as one, the highest tier held while an abuse alert is open, and a what-if that saves nothing, so that coordinated claims cannot raise a tier. & Must & 3 \\ \hline
+3.12 & Buyer & I want \ui{Vérifier} to say when an unverified page has a name close to a verified store's and, as a store owner, a weekly count of such checks, so that a copied page is recognized. & Should & 3 \\ \hline
+3.13 & Visitor & I want public counts of how claims are answered and closed and of the abuse stopped, with small counts hidden, so that I judge the platform on facts. & Should & 3 \\ \hline
+3.14 & Visitor & I want a lab that runs known attacks through the real services and shows the defense that stopped each one, so that each protection is shown and tested. & Could & 3 \\ \hline
+4.1 & Administrator & I want the external AI providers behind one interface with an order, daily budgets and a cache, and the platform to work without any key, so that no feature depends on one provider. & Must & 4 \\ \hline
+4.2 & Moderator & I want the text, numbers, handles, dates and amounts of each screenshot read by a local OCR and, with a key, by a vision model, so that I see what every file shows. & Must & 4 \\ \hline
+4.3 & Moderator & I want texts written in Derja, Arabizi and French normalized and translated, so that a claim is understood whatever its language. & Must & 4 \\ \hline
+4.4 & Buyer & I want my claim published once every required automatic check passes, with no weight in the score until a moderator confirms it, so that strong evidence becomes visible quickly. & Must & 4 \\ \hline
+4.5 & Moderator & I want a type proposed for each unclassified claim, with the words that led to it, so that classification is faster and explained. & Should & 4 \\ \hline
+4.6 & Administrator & I want the local models retrained from moderator decisions and activated only when they do not do worse, with a rollback, so that the AI improves without risk. & Should & 4 \\ \hline
+4.7 & Buyer & I want help turning my story into a factual draft and answers about where I stand, in French, Arabic, English or Derja, so that I file clear claims and find my way. & Must & 4 \\ \hline
+4.8 & Administrator & I want hourly alerts on claim spikes, vote rings, new accounts filing together and stuck jobs, so that abuse and failures are seen early. & Could & 4 \\ \hline
+4.9 & Moderator & I want checks for signs inside a picture, for text that steers an AI and for a store's late claim, so that I see what a file may hide. & Should & 4 \\ \hline
+4.10 & Moderator & I want each check to cite the lines it read and each finding judged \ui{Juste} or \ui{Faux}, so that the AI is measured on real cases. & Should & 4 \\ \hline
+4.11 & The product owner & I want the checks measured on labeled claims, so that I know their limits. & Should & 4 \\ \hline
+5.1 & Store owner & I want to publish products of any category with photos, options, stock and hashtags, as drafts or at a chosen date, so that my products appear on the \ui{Marché}. & Should & 5 \\ \hline
+5.2 & Store owner & I want to set my delivery fees for each governorate and my return rule, so that buyers know the full price and the conditions before ordering. & Should & 5 \\ \hline
+5.3 & Visitor & I want to search products by words, hashtags or a photo, with a neutral sort, so that I find products without paid placement. & Should & 5 \\ \hline
+5.4 & Buyer & I want a basket grouped by store and an ordering page with payment at delivery only, sharing my number and address with that store for that order, so that no money passes through the site. & Should & 5 \\ \hline
+5.5 & Store owner & I want a board to confirm, prepare and ship my orders through my own carrier account, so that every order follows clear steps with timers. & Should & 5 \\ \hline
+5.6 & Store owner & I want to record an order taken outside the \ui{Marché}, send the buyer a confirmation link and issue a PDF receipt with a QR code, so that my other sales leave records. & Should & 5 \\ \hline
+5.7 & Buyer & I want to write to a store about a product or an order only, with a warning when a store asks to be paid first, so that the talk stays useful and safe. & Should & 5 \\ \hline
+5.8 & Buyer & I want to say how a finished order went and to leave a review with a proof of purchase, so that real orders build the record of each side. & Should & 5 \\ \hline
+5.9 & Buyer & I want to open a ticket about the platform or a community from any page and follow its answer, so that problems outside an order reach the moderators. & Should & 5 \\ \hline
+5.10 & Store owner & I want \ui{Ma boutique} with today's tasks, orders, products, messages, analysis, market prices, delivery, reputation and settings, so that I run my store from one place. & Could & 5 \\ \hline
+5.11 & Buyer & I want to save products, stores, disputes and searches and to be told when a price drops, so that I come back to them. & Could & 5 \\ \hline
+5.12 & Buyer & I want the ordering page and an order to follow the same steps and actions on the website and in the application, so that both clients apply one set of rules. & Could & 5 \\ \hline
+6.1 & Buyer & I want to post questions and experiences, comment and react in communities that anyone can read, so that buyers and stores share what they know. & Should & 6 \\ \hline
+6.2 & Moderator & I want phone numbers and label words refused in posts, comments, names and hashtags, with a hint to file a claim instead, so that communities never accuse people. & Must & 6 \\ \hline
+6.3 & Moderator & I want member reports and AI flags in one queue, decided with a written reason, so that content is handled fairly and the AI never hides anything alone. & Should & 6 \\ \hline
+6.4 & Buyer & I want to keep the proofs of a purchase and to record an unboxing video whose time is checked by the server, so that I hold strong evidence before any problem. & Should & 6 \\ \hline
+6.5 & Buyer & I want an Android application with the features of the website on the same API, so that I use \TL{} on my phone. & Must & 6 \\ \hline
+6.6 & Buyer & I want the website and the application in French, Arabic (right to left) and English, so that I use them in my language. & Must & 6 \\ \hline
+6.7 & Buyer & I want a short guide, adapted to my role, that lights the parts of the real pages, so that I understand the platform quickly. & Could & 6 \\ \hline
+6.8 & Buyer using the mobile application & I want push notifications, screenshot sharing to the application and screenshot blocking on screens with private data, so that the application fits the phone. & Could & 6 \\ \hline
+6.9 & Buyer & I want my orders, checked stores and disputes to stay readable in the application without network, dated and with the actions off, so that I check the total and the store at the door when the signal is weak. & Could & 6 \\ \hline
+6.10 & Buyer & I want every screen of both clients to say what failed and to offer \ui{Réessayer} when the API is down, slow or limits me, so that I never see an empty list or a loading that never ends. & Should & 6 \\ \hline
 \end{longtable}
-\endgroup
+}
 
 \subsection{Sprint Structure and Planning}
 \label{sec:c2-sprints}
 
 Every sprint followed the same order: the open questions were settled; the contract was fixed (the migration with its
 downgrade, the models, the lookup rows and settings, and the API schemas saved as the OpenAPI
-description\cite{c2-openapi} from which the typed clients are generated); the demonstration data was extended; the
-services were written with their tests, then the thin routes; and the screens were built against the generated
-client and compared with their mockups. The Definition of Done that closes each story is given in
-Section~\ref{sec:c1-dod}. Table~\ref{tab:c2-sprints} gives the plan of the sprints.
+description\cite{c2-openapi} that generates the typed clients); the demonstration data was extended; the services were
+written with their tests, then the thin routes; and the screens were built against the generated client and compared
+with their mockups. The Definition of Done is in Section~\ref{sec:c1-dod}. Table~\ref{tab:c2-sprints} gives the plan.
 
 \begingroup
 \small
@@ -435,17 +383,15 @@ application and its offline copy; continuous integration, scale and failure test
 \end{longtable}
 \endgroup
 
-The sprints do not have the same length: they last 4, 4, 3, 3, 4 and 4 weeks. This departs from Scrum, where a
-sprint is an event of fixed length\cite{c1-scrum-guide}, and the two shortest sprints, 3 and 4, are the ones that
-deliver the public disputes and the AI assistance. No reason for these lengths is recorded in the project documents,
-so none is claimed here. Story points, velocity and burndown were not recorded. The tasks of each sprint are in the
-sprint backlogs of Chapters~3 to~5.
+The sprints last 4, 4, 3, 3, 4 and 4 weeks. This departs from Scrum, where a sprint is an event of fixed
+length\cite{c1-scrum-guide}, and the two shortest sprints, 3 and 4, deliver the public disputes and the AI assistance.
+The project documents record no reason for these lengths, so none is claimed. Story points, velocity and burndown were
+not recorded. The tasks of each sprint are in the sprint backlogs of Chapters~3 to~5.
 
-Figure~\ref{fig:c2-gantt} shows the same plan on a time line, one column per week, with the sprint names in a column
-on the left. It carries week numbers only: the calendar dates of the sprints are
-\placeholder{internship dates and start week of Sprint 1}. No baseline plan was kept, so the figure does not compare
-the plan with what happened. The study phase, the mockup phase, the writing of the report and the milestones
-(reviews, submission, defense) are not drawn, because neither the report nor the project documents place them in
+Figure~\ref{fig:c2-gantt} shows the same plan on a time line, one column per week. It carries week numbers only: the
+calendar dates of the sprints are \placeholder{internship dates and start week of Sprint 1}. No baseline plan was
+kept, so the figure does not compare the plan with what happened. The study and mockup phases, the writing of the
+report and the milestones (reviews, submission, defense) are not drawn, because no project document places them in
 weeks. Sprints 1 and 2 are detailed in Chapter~3, Sprints 3 and 4 in Chapter~4, and Sprints 5 and 6 in Chapter~5.
 
 \begin{sidewaysfigure}
@@ -458,26 +404,24 @@ weeks. Sprints 1 and 2 are detailed in Chapter~3, Sprints 3 and 4 in Chapter~4, 
 \section{Global Class Diagram}
 \label{sec:c2-class}
 
-The data model is defined with SQLAlchemy and created by 63 Alembic migrations, numbered 0001 to 0065 (the numbers
-0058 and 0059 are unused). It counts 140 tables, 36 of which are lookup tables (claim types, outcomes, evidence kinds,
-platforms, categories, governorates and others) that replace database enumerations, so that an administrator adds a
-value without a migration. The global class diagram is conceptual: it shows the business attributes of 27 classes, in
-two parts, and not the columns of the tables. What the database protects is written in a note on the attribute (for
-example, a phone number is stored encrypted with an HMAC), the other lookup tables are left out, and the main
-operations are those of the services. Figure~\ref{fig:c2-class-trust} presents the first part: identity, stores and
-claims.
+The data model is defined with SQLAlchemy and created by 63 Alembic migrations, numbered 0001 to 0065 (0058 and 0059
+are unused). It counts 140 tables, 36 of them lookup tables (claim types, outcomes, platforms and others) that replace
+database enumerations, so that an administrator adds a value without a migration. The global class diagram is
+conceptual: it shows the business attributes of 27 classes, in two parts, not table columns. What the database
+protects is written in a note on the attribute (a phone number is stored encrypted with an HMAC), the other lookup
+tables are left out, and the main operations are those of the services. Figure~\ref{fig:c2-class-trust} presents the
+first part: identity, stores and claims.
 
 An \texttt{Identifier} is a node of the identity graph (a phone number, a store page, a payment handle or a delivery
-company). A user has one phone \texttt{Identifier}, and an identifier is the phone of at most one user. The identifiers
-join a \texttt{Cluster} through an \texttt{IdentifierLink}, which keeps its history, and only one link is active per
-identifier. An \texttt{IdentifierEdge} carries a reason and a status; a \texttt{Cluster} groups the identifiers joined
-by active edges, so that a claim against a chat number also counts for the store page it belongs to. Shared photos
-and similar names only suggest edges, and a suggested edge never merges clusters without a moderator. An
-\texttt{OwnershipPeriod} ties a user to a \texttt{Store} for a time, only one period is active per store, and a claim
-stays with the owner of the period in which it was filed. In the same way, \texttt{phoneSince} marks when a user
-proved their number, so that a claim filed against the number before that date, with a grace of two days, does not
-make them its respondent. The respondent is derived: it is the holder of the target number, the owner of the target
-store when the claim was filed, or a representative of the target company.
+company). A user has one phone \texttt{Identifier}, and an identifier is the phone of at most one user. Identifiers
+join a \texttt{Cluster} through an \texttt{IdentifierLink}, which keeps its history, with one active link per
+identifier. An \texttt{IdentifierEdge} carries a reason and a status, and a \texttt{Cluster} groups the identifiers
+joined by active edges, so that a claim against a chat number also counts for its store page. Shared photos and
+similar names only suggest edges, and no cluster merges without a moderator. An \texttt{OwnershipPeriod} ties a user
+to a \texttt{Store} for a time, with one active period per store, and a claim stays with the owner of the period in
+which it was filed. Likewise, \texttt{phoneSince} marks when a user proved their number, so that a claim filed against
+it earlier (with a grace of two days) does not make them its respondent, who is derived as in
+Section~\ref{sec:c2-actors}.
 
 \begin{sidewaysfigure}
   \centering
@@ -488,21 +432,20 @@ store when the claim was filed, or a representative of the target company.
 
 A \texttt{Claim} holds the thread of its \texttt{ClaimEntry} rows, which are only added, never edited. Every entry
 other than a moderator's note has at least one \texttt{Evidence} file, and an \texttt{Evidence} may belong to no entry
-(a proof kept in the locker, for example). A claim keeps the keyed hash of the network address it was filed from.
+(a proof kept in the locker). A claim keeps the keyed hash of the network address it was filed from.
 \texttt{TrustScore} keeps one internal score per cluster and side, shown to staff only, in which reporters linked by
 such an address, a device or a shared file count once; only its tier leaves the staff pages. The network address is a
 weak signal: a mobile operator, a family or a VPN gives unrelated people one address, and a changing address gives one
-person several, so this link is used only when at most five accounts were seen on the address in the window, and it
-never creates a tier alone. The rate limits by address share this weakness, which makes this defense partial and not
-robust. Figure~\ref{fig:c2-class-commerce} presents the second part, where \texttt{User}, \texttt{Identifier} and
+person several. The link is therefore used only when at most five accounts were seen on the address in the window, and
+never creates a tier alone; the rate limits by address share this weakness, so this defense is partial.
+Figure~\ref{fig:c2-class-commerce} presents the second part, where \texttt{User}, \texttt{Identifier} and
 \texttt{Claim} appear without their attributes. An \texttt{Order} serves both the order book (source \texttt{book})
-and the \ui{Marché} (source \texttt{market}, with its \texttt{OrderLine} rows). It points to the phone number of the
-buyer, an \texttt{Identifier}, so that a confirmed order counts in the facts of both sides, and, for a \ui{Marché}
-order, to the buyer's account; an order recorded by a store in its order book has no lines and no buyer account until
-the buyer confirms it. A \texttt{Conversation} links one buyer and one store and concerns a product or an order, never
-both, and a \texttt{Post} belongs to a \texttt{Community} and may be published on behalf of a store. The other tables
-(image index, credibility, appeals, AI module, proof locker, look-alike checks, \texttt{settings}, \texttt{outbox},
-\texttt{audit\_log}) are detailed in the sprint chapters.
+and the \ui{Marché} (source \texttt{market}, with its \texttt{OrderLine} rows). It points to the buyer's phone number,
+an \texttt{Identifier}, so that a confirmed order counts in the facts of both sides, and, for a \ui{Marché} order, to
+the buyer's account; an order recorded by a store in its order book has neither lines nor buyer account until the
+buyer confirms it. A \texttt{Conversation} links one buyer and one store and concerns a product or an order, never
+both; a \texttt{Post} belongs to a \texttt{Community} and may be published on behalf of a store. The other tables are
+detailed in the sprint chapters.
 
 \begin{sidewaysfigure}
   \centering
@@ -518,9 +461,9 @@ both, and a \texttt{Post} belongs to a \texttt{Community} and may be published o
 \label{sec:c2-study}
 
 Three architectural styles were considered for the backend. A layered monolith deploys the whole application as one
-unit on one database. Microservices split it into small services, each with its own process and data, which
-communicate over the network\cite{c2-microservices}. A modular monolith keeps one unit and one database but divides
-the code into modules with explicit boundaries, which can later become services\cite{c2-monolithfirst}.
+unit on one database. Microservices split it into small services, each with its own process and data, communicating
+over the network\cite{c2-microservices}. A modular monolith keeps one unit and one database but divides the code into
+modules with explicit boundaries, which can later become services\cite{c2-monolithfirst}.
 Table~\ref{tab:c2-architectures} compares them against the constraints of TrustLinkTN.
 
 \begingroup
@@ -545,11 +488,10 @@ One developer, five months & Good, at the risk of tangled code. & Poor: infrastr
 \end{longtable}
 \endgroup
 
-The constraints decide the choice. Many rules touch several areas in one step: approving a claim changes its state,
-opens the reply window, writes the audit log and schedules the notification of the reported side, and all of these
-must succeed or fail together, which one database gives in one transaction. The whole system must also run on one
-laptop where the data services share 2~GB of memory, and one developer gains nothing from network boundaries.
-TrustLinkTN is therefore an \textbf{API-first modular monolith with a background worker}.
+Many rules touch several areas in one step: approving a claim changes its state, opens the reply window, writes the
+audit log and schedules the notification of the reported side, all in one transaction, which one database gives. The
+whole system must also run on one laptop where the data services share 2~GB of memory, and one developer gains nothing
+from network boundaries. TrustLinkTN is therefore an \textbf{API-first modular monolith with a background worker}.
 
 \subsection{Chosen Architecture}
 \label{sec:c2-chosen}
@@ -558,13 +500,12 @@ The backend is one FastAPI application in three layers: thin routes under \textt
 one service, the services hold every rule, and the SQLAlchemy models map the tables. The communities and the AI are
 modules that the configuration can switch off (\texttt{COMMUNITY\_ENABLED}, \texttt{AI\_ENABLED}); the clients detect
 a switched-off module by its 404 answer and hide it. A second process, the arq worker, runs the slow work with the
-same service code, and the two processes talk only through the database and Redis. The worker also writes business
-data, since it runs the same services. Figure~\ref{fig:c2-deployment} shows where each part runs during the
-demonstration and the path of a background job, with the protocol of each link and the three external systems apart.
-The website calls the API from the browser: the generated client uses the address of the website, and the Next.js
-server forwards the requests under \texttt{/api/v1} to the API, while the Android application calls the API directly.
-The headless Chromium runs inside the worker for the ownership checks; the API process also starts it when a
-moderator asks for a snapshot of a store page and for the prefill of a store page.
+same services, so it also writes business data; the two processes talk only through the database and Redis.
+Figure~\ref{fig:c2-deployment} shows where each part runs during the demonstration, the path of a background job and
+the protocol of each link, with the three external systems apart. The generated client of the website uses the
+website's own address, and the Next.js server forwards the requests under \texttt{/api/v1} to the API; the Android
+application calls the API directly. The headless Chromium runs inside the worker for the ownership checks, and the API
+process also starts it for a moderator's snapshot and prefill of a store page.
 
 \begin{sidewaysfigure}
   \centering
@@ -573,10 +514,10 @@ moderator asks for a snapshot of a store page and for the prefill of a store pag
   \label{fig:c2-deployment}
 \end{sidewaysfigure}
 
-Figure~\ref{fig:c2-deployment-prod} shows the production variant, which is the profile \texttt{full} of the Docker
-Compose file. It is defined but was never built: the images were validated with \texttt{docker compose config} only,
-and the demonstration does not use them. In it, the API container starts two processes of the same application, the
-worker container holds a Chromium, and a container that runs once applies the migrations.
+Figure~\ref{fig:c2-deployment-prod} shows the production variant, the profile \texttt{full} of the Docker Compose
+file. Its images were validated with \texttt{docker compose config} only, never built, and the demonstration does not
+use them. In it, the API container starts two processes of the same application, the worker container holds a
+Chromium, and a container that runs once applies the migrations.
 
 \begin{sidewaysfigure}
   \centering
@@ -585,12 +526,12 @@ worker container holds a Chromium, and a container that runs once applies the mi
   \label{fig:c2-deployment-prod}
 \end{sidewaysfigure}
 
-A service that starts a background job writes a row in the \texttt{outbox} table in the same transaction as its
-data. Every three seconds, the dispatcher of the worker places the pending rows in the Redis queue, with a job id made
-of the row id and its run number, and the worker runs the job by calling the same services. The API answers as soon
-as its transaction is committed, and a job waits in the table when Redis or the worker is stopped. The worker also
-runs the scheduled jobs, such as the closing of unanswered claims every 15 minutes and the nightly recomputation of
-the scores. The architecture has five tiers.
+A service that starts a background job writes a row in the \texttt{outbox} table in the same transaction as its data.
+Every three seconds, the worker's dispatcher places the pending rows in the Redis queue, with a job id made of the row
+id and its run number, and the worker runs the job through the same services. The API answers once its transaction is
+committed, and a job waits in the table when Redis or the worker is stopped. The worker also runs the scheduled jobs,
+such as the closing of unanswered claims every 15 minutes and the nightly recomputation of the scores. The
+architecture has five tiers.
 
 \begin{facts}
 \item \textbf{Presentation tier:} the Next.js website and the Expo application, which call the API only through a
@@ -615,34 +556,31 @@ was loaded with fifty times the demonstration data, and every failure leaves a t
 
 \runin{Continuous integration and production images}
 
-A GitHub Actions\cite{c2-actions} workflow, \texttt{.github/workflows/ci.yml}, is set to run on every push and pull request:
-ruff and the backend unit tests, the integration tests against the PostgreSQL with pgvector, Redis and SeaweedFS
-images of the demonstration, \texttt{pnpm check}, the production build and the weight budget of the website, and
-\texttt{pnpm check} for the mobile application; the end-to-end suite is set to run every night. On 20 October 2026 the
-workflow had not yet run on GitHub: the same checks were run on the development machine. The command
-\texttt{docker compose -{}-profile full up} is written to build production images and to start the migrations, the
-API in two processes of the same application, the worker and the website, none of them as root; the file was validated with
-\texttt{docker compose config}, but the images were not built, because the demonstration runs the API, the worker
-and the website directly on Windows. With
-\texttt{APP\_ENV=prod}, the API refuses to start, naming each problem, while the demonstration tools are on, codes or
-e-mails go to the console, CORS accepts any origin or a local address, or an access token lasts more than
-15 minutes (12 tests).
+A GitHub Actions\cite{c2-actions} workflow, \texttt{.github/workflows/ci.yml}, is set to run on every push and pull
+request: ruff and the backend unit tests, the integration tests against the PostgreSQL with pgvector, Redis and
+SeaweedFS images of the demonstration, \texttt{pnpm check}, the production build and the weight budget of the website,
+and \texttt{pnpm check} for the mobile application; the end-to-end suite is set to run every night. As of 20 October
+2026 the workflow had not run on GitHub; the same checks were run on the development machine. The command
+\texttt{docker compose -{}-profile full up} (Section~\ref{sec:c2-chosen}) is written to build production images that
+run the migrations, the API in two processes, the worker and the website, none as root; the images were never built,
+because the demonstration runs these parts directly on Windows. With \texttt{APP\_ENV=prod}, the API refuses to start,
+naming each problem, while the demonstration tools are on, codes or e-mails go to the console, CORS accepts any origin
+or a local address, or an access token lasts more than 15 minutes (12 tests).
 
 \runin{Volume test}
 
 The generator \texttt{app.demo.scale} copies the demonstration world fifty times into its own database (1,500 users,
 700 stores, 60,000 orders, 20,000 claims, 50,000 posts, 50,000 comments and more) in 10 to 13 seconds once the base
 world is seeded. The query budget test then calls 25 routes 21 times each and runs \texttt{EXPLAIN ANALYZE} on their
-statements: it found 16 sequential scans over tables of more than 5,000 rows, and 4 remain, costing about 8 to
-22~ms. This is a volume test, not a load test: each route is called one request at a time on a much larger database,
-so the figures show the effect of the amount of data on a request, not of the number of simultaneous users.
-Migration 0064 added the indexes these scans called for (the order of a claim, the seller and status of an
-order, trigram and full-text GIN indexes on the posts with \texttt{pg\_trgm}). Two patterns that ran queries for each
-claim or each badge became batched queries: the deadlines of a store owner went from 78 to 12 statements and
-\ui{À vous} from 91 to 25. Table~\ref{tab:c2-scale} gives the routes that changed most, measured at 50 times the demonstration data; after the
-changes, the slowest of them is the community feed of one subject, at 365~ms. The feed went from 390 to 365~ms, a gain
-of 25~ms (6 percent), and no change specific to this route is recorded. At the size of the demonstration itself,
-every probed route answers in 127~ms or less at the 95th percentile.
+statements: it found 16 sequential scans over tables of more than 5,000 rows, and 4 remain, costing about 8 to 22~ms.
+This is a volume test, not a load test: each route is called one request at a time on a much larger database, so the
+figures show the effect of data volume, not of simultaneous users. Migration 0064 added the indexes these scans called
+for, among them trigram and full-text GIN indexes on the posts (\texttt{pg\_trgm}). Two patterns that ran queries for
+each claim or each badge became batched queries: the deadlines of a store owner went from 78 to 12 statements and
+\ui{À vous} from 91 to 25. Table~\ref{tab:c2-scale} gives the routes that changed most, at 50 times the demonstration
+data; the slowest is now the community feed of one subject, at 365~ms, down from 390~ms (25~ms, or 6 percent), with no
+change specific to this route recorded. At the size of the demonstration itself, every probed route answers in 127~ms
+or less at the 95th percentile.
 
 \begin{table}[H]
   \centering
@@ -662,28 +600,26 @@ every probed route answers in 127~ms or less at the 95th percentile.
 
 \runin{Page weight}
 
-Before the change, each of the 68 routes that the build counted then loaded one JavaScript chunk of 1,716,542 bytes
-holding the French, Arabic and English translation strings, because the last-resort error page imported the three
-catalogs; first-load JavaScript weighed 2.49 to 2.98~MB per route. Now each route file has one line, in the file
-\texttt{src/i18n/namespaces.ts}, that names the translation namespaces it reads, and a test reports any missing line.
-On the build of 20 October 2026, the 70 routes (the 69 pages and the not-found page) load 0.79 to 1.29~MB of
-JavaScript first, and the HTML of the French ordering page weighs 40,057 bytes instead of 622,448. The budget script
-fails the check when a route passes 1.3~MiB of first-load JavaScript, or the HTML of the landing or ordering page
-256~KiB.
+Before the change, each of the 68 routes counted by the build loaded one JavaScript chunk of 1,716,542 bytes with the
+French, Arabic and English translation strings, because the last-resort error page imported the three catalogs;
+first-load JavaScript weighed 2.49 to 2.98~MB per route. Now each route has one line in
+\texttt{src/i18n/namespaces.ts} naming the translation namespaces it reads, and a test reports any missing line. On
+the build of 20 October 2026, the 70 routes (69 pages and the not-found page) load 0.79 to 1.29~MB of JavaScript
+first, and the HTML of the French ordering page weighs 40,057 bytes instead of 622,448. The budget script fails the
+check when a route passes 1.3~MiB of first-load JavaScript or the landing or ordering page 256~KiB of HTML.
 
 \runin{Observability}
 
 Every request gets an id, returned in the \texttt{X-Request-ID} header and in every error body, and shown as
-\ui{Référence} on the website's error page. The API writes one JSON line per request (event, request id, method,
-route template, status, duration, role), and a test checks that no line holds a phone number, a nickname or a query
-string. Redis keeps for 24 hours, per minute and route template, the requests, the server errors and a latency
-histogram of 16 buckets. The worker writes a heartbeat every three seconds; after 30 seconds of silence,
-\texttt{GET /health} reports it and the moderation overview shows a red line with the command that starts it. Both
-clients send their crashes to \texttt{POST /api/v1/client-errors}, which
-needs no sign-in, accepts 30 reports per address and hour, removes long numbers, e-mail addresses, tokens and query
-strings, and keeps the reports 14 days. Figure~\ref{fig:c2-health} shows the part \ui{Santé} of
-\ui{Modération~\guilsinglright{} Système}, which gathers these numbers for the staff, with the requests of the last
-hour and the busiest routes under it, and refreshes every ten seconds.
+\ui{Référence} on the website's error page. The API writes one JSON line per request (event, request id, method, route
+template, status, duration, role), and a test checks that no line holds a phone number, a nickname or a query string.
+Redis keeps for 24 hours, per minute and route template, the requests, the server errors and a latency histogram of 16
+buckets. The worker writes a heartbeat every three seconds; after 30 seconds of silence, \texttt{GET /health} reports
+it and the moderation overview shows a red line with the command that starts it. Both clients send their crashes to
+\texttt{POST /api/v1/client-errors}, which needs no sign-in, accepts 30 reports per address and hour, removes long
+numbers, e-mail addresses, tokens and query strings, and keeps the reports 14 days. Figure~\ref{fig:c2-health} shows
+the part \ui{Santé} of \ui{Modération~\guilsinglright{} Système}, which gathers these numbers for the staff and
+refreshes every ten seconds.
 
 \begin{figure}[H]
   \centering
@@ -699,9 +635,9 @@ not a load test.
 \label{sec:c2-tools}
 
 The development and the demonstration run on Windows, with only the three data services in containers. Any program
-that opens the database starts them when PostgreSQL does not answer, and a watcher stops them after 30 minutes
-without connections. Table~\ref{tab:c2-tools} presents the tools used, with the version in the lock files of the
-project, the role of each and the reason it was kept.
+that opens the database starts them when PostgreSQL does not answer, and a watcher stops them after 30 minutes without
+connections. Table~\ref{tab:c2-tools} presents the tools, with the version in the lock files, the role of each and the
+reason it was kept.
 
 \begingroup
 \small
@@ -771,9 +707,9 @@ assistant, edited with Python scripts and viewed with a local preview server
 \unnumberedsection{Conclusion}
 
 This chapter specified TrustLinkTN as a whole: six primary actors and three external systems, 35 functional
-requirements, one per global use case, and nine non-functional requirements, each tied to a mechanism of the code.
-The product backlog orders 71 user stories by MoSCoW priority into six sprints, the global class diagram presented
-27 classes of a data model of 140 tables, and the architecture study led to an API-first modular monolith whose worker
-is fed by a transactional outbox, with a continuous integration workflow written but not yet run on GitHub, a
-volume test at fifty times the demonstration data and one health panel for observation. The next chapter presents the first two sprints: accounts, identity and store
-verification, then claims, evidence and moderation.
+requirements (one per global use case) and nine non-functional requirements tied to mechanisms of the code. The
+product backlog orders 71 user stories by MoSCoW priority into six sprints, and the global class diagram presents 27
+classes of a data model of 140 tables. The architecture is an API-first modular monolith whose worker is fed by a
+transactional outbox, with a continuous integration workflow written but not yet run on GitHub, a volume test at fifty
+times the demonstration data and one health panel. The next chapter presents the first two sprints: accounts, identity
+and store verification, then claims, evidence and moderation.

@@ -1,47 +1,46 @@
 \section{Legal and Regulatory Framework}
 \label{sec:c1-legal}
 
-TrustLinkTN processes personal data of Tunisian residents and publishes statements about named stores, so the law is a
-constraint on its design. The project was not deployed, no declaration was filed with any authority, and no lawyer
-reviewed the platform. This section is the author's reading of the texts, not legal advice. It covers four points.
+TrustLinkTN processes personal data of Tunisian residents and publishes statements about named stores, so the law
+constrains its design. The project was not deployed, no declaration was filed with any authority, and no lawyer
+reviewed the platform. This section is the author's reading of the texts, not legal advice, and covers four points.
 
 \subsection{Declaration or Authorization with the INPDP}
 
 Organic Law No.~2004-63 submits every processing of personal data to a prior declaration filed with the National
-Authority for the Protection of Personal Data (INPDP); if the authority does not object within one month, the
-declaration is accepted (Article~7). Some processing needs an authorization instead (Articles~15 and~69). The law
-punishes with one year of imprisonment and a fine of 5,000 dinars anyone who processes personal data without them
-(Article~90)\cite{c1-law-2004-63}. The platform collects phone numbers, full names and e-mail addresses, so a real
-deployment would need the declaration or the authorization first.
+Authority for the Protection of Personal Data (INPDP), accepted if the authority does not object within one month
+(Article~7). Some processing needs an authorization instead (Articles~15 and~69). Processing without one of them is
+punished by one year of imprisonment and a fine of 5,000 dinars (Article~90)\cite{c1-law-2004-63}. The platform
+collects phone numbers, full names and e-mail addresses, so a real deployment would need the declaration or the
+authorization first.
 
 \subsection{Transfers to Gemini, Groq and OpenRouter}
 
-The law allows a transfer of personal data abroad only toward a country that ensures an adequate level of protection,
-and it makes the authorization of the INPDP compulsory (Articles~51 and~52)\cite{c1-law-2004-63}. The code can send
-data to three external providers, Gemini, Groq and OpenRouter, in this order of preference. The text of a claim sent to
-them has its phone numbers replaced; the reading of evidence sends one resized JPEG copy of the screenshot as filed,
-before any masking, so it can show names and numbers. The three keys are empty by default and the platform works
-without them. A deployment that sets a key would need the authorization for the destination country of each provider.
+The law allows a transfer of personal data abroad only toward a country with an adequate level of protection, and
+makes the authorization of the INPDP compulsory (Articles~51 and~52)\cite{c1-law-2004-63}. The code can send data to
+three external providers, Gemini, Groq and OpenRouter, in this order of preference. The text of a claim sent to them
+has its phone numbers replaced; the reading of evidence sends one resized JPEG copy of the screenshot as filed, before
+any masking, so it can show names and numbers. The three keys are empty by default and the platform works without
+them; a deployment that sets one would need the authorization for that provider's country.
 
 \subsection{Consent for IP Hashing and Device Fingerprints}
 
-The platform keeps keyed hashes of the network address of the user (on sign-in codes, claims, devices and lookups) and
-a hash of a device key, with the user agent of the browser. They serve to detect several accounts of one person. A keyed
-hash still lets the platform link records, so these hashes are treated here as personal data, for which the law makes
-the consent of the person the rule (Article~27)\cite{c1-law-2004-63}. The sign-up requests have no consent field for
-them, so no consent is collected yet.
+The platform keeps keyed hashes of the user's network address (on sign-in codes, claims, devices and lookups) and a
+hash of a device key, with the browser's user agent, to detect several accounts of one person. A keyed hash still lets
+the platform link records, so these hashes are treated here as personal data, for which the law makes the person's
+consent the rule (Article~27)\cite{c1-law-2004-63}. The sign-up requests have no consent field for them, so no consent
+is collected yet.
 
 \subsection{Defamation and Decree-law 2022-54}
 
-Articles~245 to~247 of the Penal Code punish defamation, the public imputation of a fact that harms the honor or the
-esteem of a person, with imprisonment and a fine\cite{c1x-hrw}. Article~24 of Decree-law No.~2022-54 punishes the
-knowing spread of false news through information systems with the intent to harm the rights of others, with five
-years of imprisonment and a fine of 50,000 dinars at the time of its publication\cite{c1x-rsf}. Press reports say that
-the Council of Ministers decided on 29 September 2026 to replace the prison term of a first offense with a fine of 10,000
+Articles~245 to~247 of the Penal Code punish defamation, the public imputation of a fact that harms a person's honor
+or esteem, with imprisonment and a fine\cite{c1x-hrw}. Article~24 of Decree-law No.~2022-54 punishes the knowing
+spread of false news through information systems with the intent to harm the rights of others, with five years of
+imprisonment and a fine of 50,000 dinars at the time of its publication\cite{c1x-rsf}. Press reports say that the
+Council of Ministers decided on 29 September 2026 to replace the prison term of a first offense with a fine of 10,000
 to 20,000 dinars\cite{c1x-courrier}; the Official Journal text was not checked.
 
-The risk comes from the publication of disputes before any review. A claim that has passed the automatic checks is
-published as \ui{Non vérifié} with weight zero, and it names the store before a moderator has read it. The platform
-lowers the risk and does not remove it: it shows facts and blocks label words, the reported store can answer with its
-own evidence, and the buyer appears as an anonymous \ui{Acheteur}. A court, not the platform, decides whether a
-statement is defamatory.
+The risk comes from publishing disputes before any review. A claim that has passed the automatic checks is published
+as \ui{Non vérifié} with weight zero and names the store before a moderator has read it. The platform lowers the risk
+without removing it: it shows facts and blocks label words, the reported store can answer with its own evidence, and
+the buyer appears as an anonymous \ui{Acheteur}. A court, not the platform, decides whether a statement is defamatory.
