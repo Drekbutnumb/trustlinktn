@@ -32,7 +32,7 @@ export function Avatar({
         "flex shrink-0 items-center justify-center rounded-full font-display font-bold",
         rank === "admin"
           ? "bg-[linear-gradient(135deg,var(--red),color-mix(in_srgb,var(--red)_53%,black))] text-on-red"
-          : "bg-(--avatar-bg) text-(--avatar-text) shadow-[inset_0_0_0_1.5px_var(--line-hi)]",
+          : "bg-(image:--avatar-bg) text-(--avatar-text) shadow-[inset_0_0_0_1.5px_var(--line-hi)]",
         className,
       )}
     >

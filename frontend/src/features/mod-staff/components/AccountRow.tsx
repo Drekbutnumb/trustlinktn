@@ -87,7 +87,7 @@ export function AccountRow({
               "grid size-9 shrink-0 place-items-center rounded-full font-display text-[15px] font-bold",
               admin
                 ? "bg-[linear-gradient(135deg,var(--red),color-mix(in_srgb,var(--red)_53%,black))] text-on-red"
-                : "bg-(--avatar-bg) text-(--avatar-text) shadow-[inset_0_0_0_1.5px_var(--line-hi)]",
+                : "bg-(image:--avatar-bg) text-(--avatar-text) shadow-[inset_0_0_0_1.5px_var(--line-hi)]",
             )}
           >
             {account.display_name.trim().charAt(0).toLocaleUpperCase("fr")}
@@ -101,8 +101,13 @@ export function AccountRow({
                 </span>
               ) : null}
             </span>
-            <span className="truncate text-[12px] text-muted">
-              <Mono className="text-[12px]">@{account.nickname}</Mono> · <Mono className="text-[12px]">{account.email}</Mono>
+            <span dir="ltr" className="truncate text-start text-[12px] text-muted rtl:text-end">
+              {account.nickname ? (
+                <>
+                  <Mono className="text-[12px]">@{account.nickname}</Mono> ·{" "}
+                </>
+              ) : null}
+              <Mono className="text-[12px]">{account.email}</Mono>
             </span>
           </span>
         </div>
