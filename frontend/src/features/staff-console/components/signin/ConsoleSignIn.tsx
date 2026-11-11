@@ -64,7 +64,7 @@ export function ConsoleSignIn({
         id="main"
         className="relative z-[1] flex flex-1 flex-col items-center justify-center gap-5 px-4 pt-8 pb-16 md:py-16"
       >
-        <div className="w-full max-w-[440px] tl-up">
+        <div className="w-full max-w-[420px] tl-up">
           <div className="relative rounded-xl border border-line bg-paper p-6 shadow-lg sm:p-8">
             <span aria-hidden="true" className="tl-gb" />
             <div className="flex flex-col gap-5">

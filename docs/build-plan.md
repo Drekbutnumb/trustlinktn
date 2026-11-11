@@ -165,6 +165,13 @@ dashboard tabs, moderator screens, phone versions.
 
 ## 9. Progress (update at every stop)
 
+**2026-11-03 — the staff console finished.** The console e2e runs green on the isolated copy (3 passed, a new
+test for the administrator's "Comptes staff"); checked in Arabic and in light mode by screenshots: the avatars of
+the other members used a gradient token as a colour and vanished in light mode (now a background image), the
+e-mail line is isolated left-to-right, an account without a nickname shows only its e-mail, the sign-in card is
+420 px. `pnpm check`: typecheck and lint clean, 2,765 unit tests passed, one sign-up test timed out under load and
+passes alone (26/26).
+
 **2026-10-17 — the internship report (`docs/report/`).** A LaTeX report that copies the look of the school's
 reference report rule by rule (`docs/report/STYLE.md`: Times 12 pt, A4, the cover, the signature page, the chapter
 pages, the running heads, the tables). It has 5 chapters and six sprints, 34 UML diagrams from PlantUML
