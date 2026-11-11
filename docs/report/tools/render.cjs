@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { chromium } = require("D:/trustlinktn/frontend/node_modules/@playwright/test");
+const { chromium } = require(require("path").join(__dirname, "../../../frontend/node_modules/@playwright/test"));
 
 const [pdfPath, outDir, scaleArg] = process.argv.slice(2);
 const scale = Number(scaleArg || 1.6);

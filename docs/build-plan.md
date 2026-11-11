@@ -169,7 +169,7 @@ dashboard tabs, moderator screens, phone versions.
 reference report rule by rule (`docs/report/STYLE.md`: Times 12 pt, A4, the cover, the signature page, the chapter
 pages, the running heads, the tables). It has 5 chapters and six sprints, 34 UML diagrams from PlantUML
 (`uml/src/`), 86 references and screenshots of the real demo (`screens/c*.md`). It is built with Tectonic
-(`build.ps1`), and `tools/overleaf-zip.ps1` packs it for Overleaf. Red placeholders wait for the user: the company,
+(`build.ps1`, Linux `build.sh`), and `tools/overleaf-zip.ps1` (Linux `.sh`) packs it for Overleaf. Red placeholders wait for the user: the company,
 the supervisors, the dates and the dedication names. Questions are in `docs/report/QUESTIONS.md`.
 - **The defence slides** are `docs/defence/index.html`: 22 slides that work offline, with a PDF copy made by
   `export-pdf.mjs`.

@@ -1,5 +1,5 @@
 const fs = require("fs");
-const { chromium } = require("D:/trustlinktn/frontend/node_modules/@playwright/test");
+const { chromium } = require(require("path").join(__dirname, "../../../frontend/node_modules/@playwright/test"));
 
 const [pdfPath, outFile] = process.argv.slice(2);
 

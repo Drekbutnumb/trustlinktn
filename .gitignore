@@ -41,3 +41,6 @@ data/demo-snapshot.dump
 data/demo-video/
 .claude/worktrees/
 perf/results/
+
+# local Docker settings of one machine
+docker-compose.override.yml

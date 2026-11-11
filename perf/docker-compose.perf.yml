@@ -11,48 +11,55 @@ services:
       - -c
       - maintenance_work_mem=256MB
       - -c
-      - max_connections=200
+      - max_connections=600
       - -c
       - random_page_cost=1.1
       - -c
       - effective_io_concurrency=200
-    mem_limit: 3g
-    cpuset: ${PERF_APP_CPUS:-0-11}
+    mem_limit: !reset null
+    cpuset: ${PERF_DB_CPUS:-12-15}
     environment:
       POSTGRES_DB: ${PERF_DB:-trustlink}
 
   redis:
-    mem_limit: 512m
-    cpuset: ${PERF_APP_CPUS:-0-11}
+    mem_limit: !reset null
+    cpuset: ${PERF_DB_CPUS:-12-15}
 
   full-migrate:
     environment:
       POSTGRES_DB: ${PERF_DB:-trustlink}
 
+  storage:
+    mem_limit: !reset null
+    cpuset: ${PERF_DB_CPUS:-12-15}
+
   full-api:
-    mem_limit: 4g
+    mem_limit: !reset null
     cpuset: ${PERF_APP_CPUS:-0-11}
+    command: ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers $${WEB_CONCURRENCY} --loop uvloop --http httptools --no-access-log --backlog 4096 --timeout-keep-alive 120"]
     environment:
       POSTGRES_DB: ${PERF_DB:-trustlink}
-      WEB_CONCURRENCY: ${PERF_WORKERS:-6}
+      WEB_CONCURRENCY: ${PERF_WORKERS:-12}
       RESPONSE_CACHE_SECONDS: ${PERF_CACHE:-0}
+      REQUEST_LOG: ${PERF_REQUEST_LOG:-false}
 
   full-worker:
-    mem_limit: 2g
-    cpuset: ${PERF_APP_CPUS:-0-11}
+    mem_limit: !reset null
+    cpuset: ${PERF_DB_CPUS:-12-15}
     environment:
       POSTGRES_DB: ${PERF_DB:-trustlink}
 
   full-web:
-    mem_limit: 1g
+    mem_limit: !reset null
     cpuset: ${PERF_APP_CPUS:-0-11}
 
   cadvisor:
     profiles: ["perf"]
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ghcr.io/google/cadvisor:v0.60.6
+    command: ["--housekeeping_interval=10s", "--docker_only=true", "--store_container_labels=false"]
     privileged: true
-    cpuset: ${PERF_TOOL_CPUS:-12-19}
-    mem_limit: 256m
+    cpuset: ${PERF_TOOL_CPUS:-16}
+    mem_limit: !reset null
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -66,8 +73,8 @@ services:
     profiles: ["perf"]
     image: prom/node-exporter:v1.8.1
     pid: host
-    cpuset: ${PERF_TOOL_CPUS:-12-19}
-    mem_limit: 128m
+    cpuset: ${PERF_TOOL_CPUS:-16}
+    mem_limit: !reset null
     command: ["--path.rootfs=/host"]
     volumes:
       - /:/host:ro,rslave
@@ -75,16 +82,16 @@ services:
   postgres-exporter:
     profiles: ["perf"]
     image: prometheuscommunity/postgres-exporter:v0.15.0
-    cpuset: ${PERF_TOOL_CPUS:-12-19}
-    mem_limit: 128m
+    cpuset: ${PERF_TOOL_CPUS:-16}
+    mem_limit: !reset null
     environment:
       DATA_SOURCE_NAME: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${PERF_DB:-trustlink}?sslmode=disable
 
   prometheus:
     profiles: ["perf"]
     image: prom/prometheus:v2.53.0
-    cpuset: ${PERF_TOOL_CPUS:-12-19}
-    mem_limit: 512m
+    cpuset: ${PERF_TOOL_CPUS:-16}
+    mem_limit: !reset null
     volumes:
       - ./perf/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
@@ -93,8 +100,8 @@ services:
   grafana:
     profiles: ["perf"]
     image: grafana/grafana:11.1.0
-    cpuset: ${PERF_TOOL_CPUS:-12-19}
-    mem_limit: 512m
+    cpuset: ${PERF_TOOL_CPUS:-16}
+    mem_limit: !reset null
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
@@ -104,3 +111,18 @@ services:
       - ./perf/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "127.0.0.1:3001:3000"
+
+  edge:
+    profiles: ["perf"]
+    image: nginx:1.27-alpine
+    sysctls:
+      net.ipv4.ip_local_port_range: "1024 65535"
+      net.ipv4.tcp_tw_reuse: 1
+      net.core.somaxconn: 8192
+    cpuset: ${PERF_DB_CPUS:-12-15}
+    depends_on:
+      - full-api
+    volumes:
+      - ./perf/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "127.0.0.1:8088:80"

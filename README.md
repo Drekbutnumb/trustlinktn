@@ -15,6 +15,23 @@ uv run playwright install chromium
 # Linux only (e.g. the backend/worker containers): sudo .venv/bin/playwright install-deps chromium
 ```
 
+## Linux laptop
+Everything runs natively (no WSL): Docker Engine on the host, `.env` in the repo root.
+- Tools, once: `scripts/setup-linux.sh` (apt: ffmpeg, Graphviz, Java 17; uv Python 3.12 + `uv sync`; Chromium;
+  pnpm 12.6.0 + both `pnpm install`; Docker images; PlantUML jar in `~/tools/plantuml`; Tectonic in `~/.local/bin`;
+  image model).
+- Services: start by themselves like on Windows (`app/core/dev_services.py` runs `scripts/services.sh start`);
+  by hand `scripts/services.sh start|stop|status`. A watcher stops them after 30 min without connections
+  (`TRUSTLINK_IDLE_MINUTES`). Docker itself too, once (sudo): it then starts only when a docker command needs it,
+  and a timer stops it 10 min after the last container:
+  `sudo install -m644 scripts/linux/docker-idle-stop.{service,timer} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl disable docker.service containerd.service && sudo systemctl enable --now docker.socket docker-idle-stop.timer`
+- Demo: `scripts/demo.sh start|snapshot|restore|phone-check` (the `.cmd` files on Windows).
+- Report: `docs/report/build.sh [--only-uml] [--only-pdf] [--no-break-check]`,
+  `docs/report/tools/build-chapter.sh NAME [--uml]`, `docs/report/tools/overleaf-zip.sh`.
+- ffmpeg/ffprobe: from the PATH, leave `FFPROBE_PATH` empty.
+- A phone on the network: `docker-compose.yml` binds storage (8333) to 127.0.0.1, so uploads from a phone need
+  that port on the laptop's address (`scripts/demo.sh phone-check` says so).
+
 ## Setup
 ```bash
 cp .env.example .env        # then change every secret

@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop Docker when no container runs
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'systemctl is-active --quiet docker.service || exit 0; pgrep -x docker >/dev/null && exit 0; pgrep -x docker-compose >/dev/null && exit 0; [ -n "$(docker ps -q)" ] && exit 0; systemctl stop docker.service containerd.service'

@@ -8,7 +8,7 @@ the numbers are what the machine measured. The report states the machine and the
 
 | File | What it does |
 |---|---|
-| `docker-compose.perf.yml` | Override for the laptop: Postgres sized for 16 GB (1 GB buffers, 200 connections), 6 API workers, app containers pinned to the fast cores (`PERF_APP_CPUS`, default `0-11`), monitoring pinned to the others (`PERF_TOOL_CPUS`, default `12-19`), profile `perf` for cAdvisor, node-exporter, postgres-exporter, Prometheus, Grafana |
+| `docker-compose.perf.yml` | Override for the laptop: Postgres sized for 16 GB (1 GB buffers, 200 connections), 12 API workers (one per fast-core thread), no memory limits, app containers pinned to the fast cores (`PERF_APP_CPUS`, default `0-11`), monitoring pinned to the others (`PERF_TOOL_CPUS`, default `12-19`), profile `perf` for cAdvisor, node-exporter, postgres-exporter, Prometheus, Grafana |
 | `locustfile.py` | Visitors (Marché list, search, product, public disputes list and page, store page, carrier lookup) and signed-in buyers (`/dev/login-as`, counters, basket, Marché), 3 visitors for 1 buyer |
 | `run.sh` | `RUNS` headless runs (default 3 × 5 min, 100 users), saves CSV + HTML per run, the machine details and `summary.md` (median of the runs per route: median, p95, p99, req/s, errors) |
 | `summary.py` | Builds `summary.md` from the runs |
@@ -19,7 +19,7 @@ Results go to `perf/results/<date>-<label>/` (not committed).
 
 ## Downloads on the laptop (ask before, see the memory rule)
 
-- Docker images, pulled by compose: `gcr.io/cadvisor/cadvisor:v0.49.1`, `prom/node-exporter:v1.8.1`,
+- Docker images, pulled by compose: `ghcr.io/google/cadvisor:v0.60.6`, `prom/node-exporter:v1.8.1`,
   `prometheuscommunity/postgres-exporter:v0.15.0`, `prom/prometheus:v2.53.0`, `grafana/grafana:11.1.0` (about 700 MB
   together), plus the app images built from `backend/` and `frontend/` (the backend image with Chromium, about 1.5 GB).
 - Locust, through `uvx --from locust==2.31.8` (about 60 MB, cached).

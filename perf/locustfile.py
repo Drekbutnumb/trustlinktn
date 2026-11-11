@@ -1,7 +1,7 @@
 import os
 import random
 
-from locust import HttpUser, between, task
+from locust import FastHttpUser, between, task
 
 BUYERS = ["buyer_amira", "buyer_youssef", "buyer_salma", "buyer_karim", "buyer_ines", "buyer_mehdi"]
 SEARCHES = ["robe", "chemise", "telephone", "parfum", "sac", "table"]
@@ -17,7 +17,17 @@ def remember(kind, values):
     del pool[kind][200:]
 
 
-class Visitor(HttpUser):
+HOSTS = [h for h in os.environ.get("PERF_HOSTS", "").split(",") if h]
+
+
+class Spread:
+    def __init__(self, environment):
+        if HOSTS:
+            self.host = random.choice(HOSTS)
+        super().__init__(environment)
+
+
+class Visitor(Spread, FastHttpUser):
     weight = 3
     wait_time = between(1, 3)
 
@@ -73,25 +83,33 @@ class Visitor(HttpUser):
         )
 
 
-class Buyer(HttpUser):
+class Buyer(Spread, FastHttpUser):
     weight = 1
     wait_time = between(1, 3)
 
     def on_start(self):
+        self.auth = {}
+        self.login()
+
+    def login(self):
         r = self.client.post(
             "/api/v1/dev/login-as", json={"key": random.choice(BUYERS)}, name="POST /dev/login-as"
         )
         token = r.json().get("access_token") if r.ok else None
-        if token:
-            self.client.headers["Authorization"] = f"Bearer {token}"
+        self.auth = {"Authorization": f"Bearer {token}"} if token else {}
+        return bool(token)
 
     @task(3)
     def counters(self):
-        self.client.get("/api/v1/me/counters", name="GET /me/counters")
+        if not self.auth and not self.login():
+            return
+        self.client.get("/api/v1/me/counters", name="GET /me/counters", headers=self.auth)
 
     @task(2)
     def basket(self):
-        self.client.get("/api/v1/me/basket", name="GET /me/basket")
+        if not self.auth and not self.login():
+            return
+        self.client.get("/api/v1/me/basket", name="GET /me/basket", headers=self.auth)
 
     @task(3)
     def market(self):

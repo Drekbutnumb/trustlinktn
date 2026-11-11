@@ -536,17 +536,32 @@ class LookupService:
         carriers = await self.s.scalars(
             select(Carrier).where(Carrier.active).order_by(Carrier.name)
         )
-        for carrier in list(carriers):
-            cluster_id = await self._cluster_for(
-                self.crypto.hmac("carrier", carrier.code), "carrier"
+        carriers = list(carriers)
+        stats = await carriers_stats(self.s, [c.code for c in carriers])
+        hmacs = {self.crypto.hmac("carrier", c.code): c.code for c in carriers}
+        clusters: dict[str, uuid.UUID] = {}
+        if hmacs:
+            rows = await self.s.execute(
+                select(Identifier.value_hmac, IdentifierLink.cluster_id)
+                .join(IdentifierLink, IdentifierLink.identifier_id == Identifier.id)
+                .where(
+                    Identifier.type_code == "carrier",
+                    Identifier.value_hmac.in_(list(hmacs)),
+                    Identifier.deleted_at.is_(None),
+                    IdentifierLink.removed_at.is_(None),
+                )
             )
+            clusters = {hmacs[bytes(h)]: cid for h, cid in rows}
+        facts = await self.side_facts_many(clusters.values(), "to_delivery")
+        for carrier in carriers:
+            cid = clusters.get(carrier.code)
             out.append(
                 CarrierSummary(
                     carrier.code,
                     carrier.name,
                     carrier.website,
-                    await self._facts(cluster_id, "to_delivery"),
-                    await carrier_stats(self.s, carrier.code),
+                    facts.get(cid, SideFacts()) if cid else SideFacts(),
+                    stats[carrier.code],
                 )
             )
         return out
@@ -1081,7 +1096,7 @@ class LookupService:
         await self.s.flush()
 
 
-from app.services.carrier_stats import CarrierStats, carrier_stats  # noqa: E402
+from app.services.carrier_stats import CarrierStats, carrier_stats, carriers_stats  # noqa: E402
 from app.services.commerce_facts import (  # noqa: E402
     BuyerCommerce,
     StoreCommerce,

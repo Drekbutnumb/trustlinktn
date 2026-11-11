@@ -75,6 +75,7 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Manual (rarely needed): `services-start.cmd` / `services-stop.cmd` / `services-status.cmd` (`scripts/services.ps1`). Start keeps Ubuntu awake with a hidden `wsl --exec sleep infinity` (WSL otherwise shuts Ubuntu down mid-work); stop shuts Ubuntu down so all its RAM returns to Windows. Any other docker command: prefix with `wsl -d Ubuntu`.
 - Memory: `C:\Users\asus\.wslconfig` caps WSL at 2 GB (+ autoMemoryReclaim, sparseVhd); each container has a `mem_limit` in docker-compose.yml. Services use ~200 MB. If the backend/worker containers (`--profile app`) also run in Docker, raise the WSL cap to 3 GB.
 - Windows: use 127.0.0.1, not localhost (IPv6 stall). Use asyncpg, not psycopg async (Proactor loop unsupported).
+- **Linux laptop (since 2026-10-27, `~/code/trustlinktn`)**: all native, Docker Engine on the host, no WSL. Auto-start runs `scripts/services.sh start`, which also starts an idle watcher (stop after 30 min without connections); Docker itself is socket-activated and stopped by `scripts/linux/docker-idle-stop.timer`; manual `scripts/services.sh`, demo `scripts/demo.sh`, report `docs/report/build.sh`; tools from `scripts/setup-linux.sh` (PlantUML jar `~/tools/plantuml`, Tectonic `~/.local/bin`, ffmpeg on PATH). README "Linux laptop".
 - Commands: see README.md.
 
 ## Frontend rules (web app in `frontend/`, Next.js)

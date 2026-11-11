@@ -406,7 +406,14 @@ def find_spans(text: str, rules: MaskRules) -> list[Span]:
 
 
 def mask(text: str | None, rules: MaskRules) -> Masked:
-    text = text or ""
+    m = _mask(text or "", rules)
+    return replace(
+        m, masks=list(m.masks), label_words=list(m.label_words), label_spans=list(m.label_spans)
+    )
+
+
+@lru_cache(maxsize=8192)
+def _mask(text: str, rules: MaskRules) -> Masked:
     found = find_label_words(text, list(rules.label_words))
     if found:
         return Masked(

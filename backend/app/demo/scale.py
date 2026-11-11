@@ -160,7 +160,8 @@ def uniquifier(column: Column, copy: str, tag: str) -> str | None:
     if column.type == "uuid":
         return "gen_random_uuid()"
     if column.type in TEXT_TYPES:
-        suffix = f"'{tag}' || {copy}::text"
+        mark = tag.upper() if column.name == "case_number" else tag
+        suffix = f"'{mark}' || {copy}::text"
         if column.max_len:
             room = f"greatest({column.max_len} - length({suffix}), 1)"
             return f"left({src}, {room}) || {suffix}"
