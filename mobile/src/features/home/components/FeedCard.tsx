@@ -17,12 +17,12 @@ import {
   useToast,
   type IconName,
 } from "@/components/ui";
-import { TINTS, tintTokens, type TintCode } from "@/components/brand";
+import { StoreBanner, StoreLogo } from "@/components/brand";
 import { webOrigin } from "@/lib/config";
 import { toSegments } from "@/lib/masked-text";
 import { disputeHref } from "@/lib/routes";
 import { useFormatter, useTranslations } from "@/lib/i18n";
-import { useTheme, type ThemeColors } from "@/theme";
+import { useTheme } from "@/theme";
 
 import { absoluteUrl, EDGE_TONE, STATE_TONE } from "../data";
 import { getThread, type DisputeThread } from "../web/api";
@@ -39,14 +39,6 @@ export interface CardActions {
   outcome: (code: string) => string;
   shareTo?: ((caseNumber: string) => string) | null;
   report?: ((card: Card) => void) | null;
-}
-
-function miniColors(colors: ThemeColors, target: Card["target"]) {
-  const code = (TINTS as readonly string[]).includes(target.tint ?? "")
-    ? (target.tint as TintCode)
-    : "ardoise";
-  const keys = tintTokens(code);
-  return { company: target.kind === "company", light: colors[keys.hi], deep: colors[keys.deep] };
 }
 
 export function FeedCard({
@@ -70,7 +62,6 @@ export function FeedCard({
   const [why, setWhy] = useState<string | null>(null);
 
   const look = STATE_TONE[card.state];
-  const mini = miniColors(theme.colors, card.target);
   const date = (iso: string) =>
     format.dateTime(new Date(iso), { day: "2-digit", month: "2-digit" });
   const ago = agoOf(card.at, now);
@@ -244,67 +235,18 @@ export function FeedCard({
         </View>
 
         <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 10 }}>
-          <View
-            style={{
-              height: 56,
-              borderRadius: theme.radii.tile,
-              borderWidth: 1,
-              borderColor: theme.colors.lineHi,
-              backgroundColor: mini.company ? theme.colors.panel2 : mini.light,
-              overflow: "hidden",
-            }}
-          >
-            {!mini.company ? (
-              <View
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  bottom: 0,
-                  end: 0,
-                  width: "55%",
-                  backgroundColor: mini.deep,
-                  opacity: 0.85,
-                }}
-              />
-            ) : null}
-            {card.target.coverUrl ? (
-              <Image
-                source={{ uri: card.target.coverUrl }}
-                style={{ position: "absolute", top: 0, bottom: 0, start: 0, end: 0 }}
-                contentFit="cover"
-              />
-            ) : null}
-          </View>
+          <StoreBanner
+            coverUrl={card.target.coverUrl}
+            tint={card.target.tint}
+            company={card.target.kind === "company"}
+          />
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-            <View
-              style={{
-                width: 50,
-                height: 50,
-                marginTop: -34,
-                marginStart: 10,
-                borderRadius: theme.radii.tile + 2,
-                backgroundColor: mini.company ? theme.colors.panel2 : mini.deep,
-                borderWidth: 3,
-                borderColor: theme.colors.panel,
-                alignItems: "center",
-                justifyContent: "center",
-                overflow: "hidden",
-              }}
-            >
-              {card.target.logoUrl ? (
-                <Image
-                  source={{ uri: card.target.logoUrl }}
-                  style={{ width: "100%", height: "100%" }}
-                  contentFit="cover"
-                />
-              ) : card.target.kind === "company" ? (
-                <Icon name="van" size={18} strokeWidth={2.2} />
-              ) : (
-                <Text face="display" weight={700} size={15} style={{ color: theme.colors.onPhoto }}>
-                  {card.target.initials}
-                </Text>
-              )}
-            </View>
+            <StoreLogo
+              initials={card.target.initials}
+              logoUrl={card.target.logoUrl}
+              tint={card.target.tint}
+              company={card.target.kind === "company"}
+            />
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <View
                 style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}

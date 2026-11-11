@@ -13,3 +13,4 @@ export {
 export { Seal, type SealProps } from "./Seal";
 export { SharedProduct } from "./SharedProduct";
 export { TunisiaFlag } from "./TunisiaFlag";
+export { StoreBanner, StoreLogo, type StoreBannerProps, type StoreLogoProps } from "./StoreMini";

@@ -32027,6 +32027,31 @@ export interface components {
             verified: boolean;
             /** Verification Kind */
             verification_kind?: ("social" | "native") | null;
+            /**
+             * Name
+             * @description the store page's name; null: no page here
+             */
+            name?: string | null;
+            /**
+             * Slug
+             * @description its page on TrustLinkTN (/stores/<slug>)
+             */
+            slug?: string | null;
+            /**
+             * Logo Url
+             * @description its logo (small copy); null: none
+             */
+            logo_url?: string | null;
+            /**
+             * Cover Url
+             * @description its cover (small copy); null: none
+             */
+            cover_url?: string | null;
+            /**
+             * Tint Code
+             * @description its page's tint (lookup code)
+             */
+            tint_code?: string | null;
         };
         /** StoreReferenceOut */
         StoreReferenceOut: {

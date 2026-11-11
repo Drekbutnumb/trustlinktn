@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { SharedProduct } from "@/components/brand";
+import { SharedProduct, StoreMini } from "@/components/brand";
 import { usePresentValue } from "@/components/motion";
 import { Button, Icon, useDismiss } from "@/components/ui";
 import { FactLinks } from "@/features/info";
@@ -15,7 +15,7 @@ import { useMe } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth";
 import { isTransient, LoadFailure } from "@/lib/load";
 import { photoFactsOf } from "@/lib/photo-facts";
-import { postHref, ROUTES } from "@/lib/routes";
+import { postHref, ROUTES, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -490,39 +490,75 @@ function PostHead({
           </span>
         ) : null}
       </div>
-      <div className="flex items-center gap-3 px-[22px] pt-4 max-[640px]:px-3.5">
-        <span
-          aria-hidden
-          className={cn(
-            "grid size-[46px] shrink-0 place-items-center font-display font-bold outline-[1.5px] outline-offset-2 outline-solid",
-            isStore
-              ? "bg-avatar-bg rounded-tile text-[15px] text-avatar-text outline-seller"
-              : post.viewer.is_author
-                ? "rounded-full bg-[linear-gradient(135deg,var(--red),color-mix(in_srgb,var(--red)_53%,black))] text-[17px] text-white outline-buyer"
-                : "rounded-full border border-line bg-input text-[17px] text-text outline-buyer",
-          )}
-        >
-          {initials(post.author.display_name)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-[7px]">
-            <AuthorName
-              author={post.author}
-              label={nameOf(post.author)}
-              className={cn("text-[15.5px]", isStore ? "text-seller" : "text-buyer")}
-            />
-            {role === "reporter" ? <Chip tone="warn">{t("role.reporter")}</Chip> : null}
-            {role === "store" ? <Chip tone="seller">{t("role.store")}</Chip> : null}
-            {post.viewer.is_author ? <Chip tone="red">{t("yours")}</Chip> : null}
-          </div>
-          {post.shared_dispute || post.kind === "question" ? (
-            <p className="m-0 mt-0.5 text-[12.5px] text-muted">
-              {post.shared_dispute ? t("sharedLine") : t("asks")}
-            </p>
-          ) : null}
+      {isStore ? (
+        <div className="px-[22px] pt-4 max-[640px]:px-3.5">
+          <StoreMini
+            kind="store"
+            name={post.author.store?.name ?? nameOf(post.author)}
+            initials={initials(post.author.store?.name ?? post.author.display_name)}
+            coverUrl={post.author.store?.cover_url}
+            logoUrl={post.author.store?.logo_url}
+            tint={post.author.store?.tint_code}
+            href={post.author.store?.slug ? storeHref(post.author.store.slug) : null}
+            badges={
+              <>
+                {post.author.store?.verified ? (
+                  <span role="img" aria-label={t("badge.store")} className="flex text-red-text">
+                    <Icon name="verify" size={15} strokeWidth={2.4} />
+                  </span>
+                ) : null}
+                {role === "reporter" ? <Chip tone="warn">{t("role.reporter")}</Chip> : null}
+                {role === "store" ? <Chip tone="seller">{t("role.store")}</Chip> : null}
+                {post.viewer.is_author ? <Chip tone="red">{t("yours")}</Chip> : null}
+              </>
+            }
+            meta={
+              post.shared_dispute || post.kind === "question" ? (
+                <p className="m-0 text-[12.5px] text-muted">
+                  {post.shared_dispute ? t("sharedLine") : t("asks")}
+                </p>
+              ) : null
+            }
+            aside={
+              <PostMenu post={post} signedIn={signedIn} onEdit={onEdit} onDeleted={onDeleted} />
+            }
+          />
         </div>
-        <PostMenu post={post} signedIn={signedIn} onEdit={onEdit} onDeleted={onDeleted} />
-      </div>
+      ) : (
+        <div className="flex items-center gap-3 px-[22px] pt-4 max-[640px]:px-3.5">
+          <span
+            aria-hidden
+            className={cn(
+              "grid size-[46px] shrink-0 place-items-center font-display font-bold outline-[1.5px] outline-offset-2 outline-solid",
+              isStore
+                ? "bg-avatar-bg rounded-tile text-[15px] text-avatar-text outline-seller"
+                : post.viewer.is_author
+                  ? "rounded-full bg-[linear-gradient(135deg,var(--red),color-mix(in_srgb,var(--red)_53%,black))] text-[17px] text-white outline-buyer"
+                  : "rounded-full border border-line bg-input text-[17px] text-text outline-buyer",
+            )}
+          >
+            {initials(post.author.display_name)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-[7px]">
+              <AuthorName
+                author={post.author}
+                label={nameOf(post.author)}
+                className={cn("text-[15.5px]", isStore ? "text-seller" : "text-buyer")}
+              />
+              {role === "reporter" ? <Chip tone="warn">{t("role.reporter")}</Chip> : null}
+              {role === "store" ? <Chip tone="seller">{t("role.store")}</Chip> : null}
+              {post.viewer.is_author ? <Chip tone="red">{t("yours")}</Chip> : null}
+            </div>
+            {post.shared_dispute || post.kind === "question" ? (
+              <p className="m-0 mt-0.5 text-[12.5px] text-muted">
+                {post.shared_dispute ? t("sharedLine") : t("asks")}
+              </p>
+            ) : null}
+          </div>
+          <PostMenu post={post} signedIn={signedIn} onEdit={onEdit} onDeleted={onDeleted} />
+        </div>
+      )}
     </header>
   );
 }

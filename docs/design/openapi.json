@@ -86903,6 +86903,66 @@
        }
       ],
       "title": "Verification Kind"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name",
+      "description": "the store page's name; null: no page here"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "its page on TrustLinkTN (/stores/<slug>)"
+     },
+     "logo_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Logo Url",
+      "description": "its logo (small copy); null: none"
+     },
+     "cover_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cover Url",
+      "description": "its cover (small copy); null: none"
+     },
+     "tint_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tint Code",
+      "description": "its page's tint (lookup code)"
      }
     },
     "type": "object",

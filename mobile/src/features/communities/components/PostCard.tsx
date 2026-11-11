@@ -3,7 +3,7 @@ import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { SharedProduct } from "@/components/brand";
+import { SharedProduct, StoreBanner, StoreLogo } from "@/components/brand";
 import { Icon, OutlineChip, Text, tick, useToast } from "@/components/ui";
 import { isApiError } from "@/lib/api";
 import { useFormatter, useTranslations } from "@/lib/i18n";
@@ -248,10 +248,18 @@ export function PostCard({
         paddingHorizontal: 14,
       }}
     >
+      {store ? (
+        <View style={{ paddingTop: 12 }}>
+          <StoreBanner
+            coverUrl={post.author.store?.cover_url}
+            tint={post.author.store?.tint_code}
+          />
+        </View>
+      ) : null}
       <View
         style={{
           flexDirection: "row",
-          alignItems: "center",
+          alignItems: store ? "flex-start" : "center",
           gap: 10,
           borderBottomWidth: 1,
           borderBottomColor: theme.colors.line2,
@@ -263,12 +271,24 @@ export function PostCard({
           style={{
             flex: 1,
             flexDirection: "row",
-            alignItems: "center",
+            alignItems: store ? "flex-start" : "center",
             gap: 10,
             paddingVertical: 12,
           }}
         >
-          <Mark name={post.author.display_name} store={store} size={38} />
+          {store ? (
+            <StoreLogo
+              initials={(post.author.store?.name ?? post.author.display_name)
+                .replace(/^@/, "")
+                .slice(0, 2)
+                .toUpperCase()}
+              logoUrl={post.author.store?.logo_url}
+              tint={post.author.store?.tint_code}
+              overlap={46}
+            />
+          ) : (
+            <Mark name={post.author.display_name} store={store} size={38} />
+          )}
           <View style={{ flex: 1, gap: 1 }}>
             <View
               style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 5 }}

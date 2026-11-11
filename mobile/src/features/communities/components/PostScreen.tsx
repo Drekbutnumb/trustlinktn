@@ -2,7 +2,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { SharedProduct } from "@/components/brand";
+import { SharedProduct, StoreBanner, StoreLogo } from "@/components/brand";
 import {
   Button,
   Card,
@@ -652,22 +652,42 @@ function PostHead({
           </View>
         ) : null}
       </View>
+      {isStore ? (
+        <View style={{ paddingHorizontal: 14, paddingTop: 14 }}>
+          <StoreBanner
+            coverUrl={post.author.store?.cover_url}
+            tint={post.author.store?.tint_code}
+          />
+        </View>
+      ) : null}
       <View
         style={{
           flexDirection: "row",
-          alignItems: "center",
+          alignItems: isStore ? "flex-start" : "center",
           gap: 12,
           paddingHorizontal: 14,
-          paddingTop: 14,
+          paddingTop: isStore ? 0 : 14,
         }}
       >
-        <Mark
-          name={post.author.display_name}
-          store={isStore}
-          me={post.viewer.is_author && !isStore}
-          size={42}
-          ring={isStore ? "seller" : "buyer"}
-        />
+        {isStore ? (
+          <StoreLogo
+            initials={(post.author.store?.name ?? post.author.display_name)
+              .replace(/^@/, "")
+              .slice(0, 2)
+              .toUpperCase()}
+            logoUrl={post.author.store?.logo_url}
+            tint={post.author.store?.tint_code}
+            overlap={30}
+          />
+        ) : (
+          <Mark
+            name={post.author.display_name}
+            store={isStore}
+            me={post.viewer.is_author && !isStore}
+            size={42}
+            ring={isStore ? "seller" : "buyer"}
+          />
+        )}
         <View style={{ flex: 1, gap: 3 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
             <AuthorName

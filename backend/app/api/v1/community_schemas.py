@@ -34,6 +34,11 @@ class StoreRefOut(BaseModel):
     url: str
     verified: bool
     verification_kind: Literal["social", "native"] | None = None
+    name: str | None = Field(default=None, description="the store page's name; null: no page here")
+    slug: str | None = Field(default=None, description="its page on TrustLinkTN (/stores/<slug>)")
+    logo_url: str | None = Field(default=None, description="its logo (small copy); null: none")
+    cover_url: str | None = Field(default=None, description="its cover (small copy); null: none")
+    tint_code: str | None = Field(default=None, description="its page's tint (lookup code)")
 
 
 class AuthorOut(BaseModel):

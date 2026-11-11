@@ -477,6 +477,27 @@ class Presenter:
         )
         verified = await self.verified_profiles(profile_ids)
         badges = await self._user_badges(user_ids)
+        from app.models.stores import StoreDetails
+        from app.services.store_page.common import Pictures
+
+        details = (
+            {
+                d.profile_id: d
+                for d in await self.s.scalars(
+                    select(StoreDetails).where(StoreDetails.profile_id.in_(profile_ids))
+                )
+            }
+            if profile_ids
+            else {}
+        )
+        pictures = await Pictures(self.s, s3_public=self.s3_public, bucket=self.bucket).many(
+            [m for d in details.values() for m in (d.logo_media_id, d.cover_media_id)]
+        )
+
+        def picture(media_id: uuid.UUID | None) -> str | None:
+            pic = pictures.get(media_id) if media_id else None
+            return (pic.thumb_url or pic.url) if pic else None
+
         words = await self.label_words() if users else []
         out: dict[tuple, AuthorOut] = {}
         for r in rows:
@@ -496,6 +517,11 @@ class Presenter:
                         url=p.url,
                         verified=is_verified,
                         verification_kind=verified.get(p.id),
+                        name=d.name if (d := details.get(p.id)) else None,
+                        slug=d.slug if d else None,
+                        logo_url=picture(d.logo_media_id) if d else None,
+                        cover_url=picture(d.cover_media_id) if d else None,
+                        tint_code=d.tint_code if d else None,
                     ),
                     badges=["verified_store"] if is_verified else [],
                 )

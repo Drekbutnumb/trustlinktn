@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 
-import { SharedProduct } from "@/components/brand";
+import { SharedProduct, StoreMini } from "@/components/brand";
 import { usePresentValue } from "@/components/motion";
 import { Icon, useDismiss, type IconName } from "@/components/ui";
 import {
@@ -19,7 +19,7 @@ import {
 import { Link, useFormatter } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { photoFactOf, type PhotoFact } from "@/lib/photo-facts";
-import { postHref } from "@/lib/routes";
+import { postHref, storeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -150,6 +150,159 @@ export function PostCard({
     </button>
   );
 
+  const headerRight = (
+    <>
+      {post.has_accepted_answer ? (
+        <span className={cn(styles.badge, "h-7 text-green")} data-border="ok">
+          <Icon name="check" size={13} strokeWidth={2.6} />
+          {t("accepted")}
+        </span>
+      ) : post.kind === "question" && post.counts.comments === 0 ? (
+        <span className={cn(styles.chip, "h-7")}>{t("unanswered")}</span>
+      ) : post.shared_dispute ? (
+        <span className={cn(styles.chip, "h-7 gap-1 text-text")}>
+          <Icon name="clipboard" size={12} strokeWidth={2.4} />
+          {t("shared")}
+        </span>
+      ) : null}
+      {pinned ? (
+        <span className={cn(styles.chip, "h-7 gap-1 text-text")}>
+          <Icon name="pin" size={12} strokeWidth={2.4} />
+          {t("pinned")}
+        </span>
+      ) : null}
+      {signedIn ? (
+        <span ref={menuRef} className="relative">
+          <button
+            type="button"
+            aria-label={t("reader.menu")}
+            aria-expanded={menu !== null}
+            onClick={() => setMenu((m) => (m ? null : "menu"))}
+            className={styles.iconBtn}
+            data-testid="post-card-menu"
+          >
+            <Icon name="more" size={18} strokeWidth={3} />
+          </button>
+          {layer.mounted ? (
+            <span
+              {...layer.props}
+              role="menu"
+              className={cn(styles.menu, "top-10 tl-popover tl-origin-top-end")}
+            >
+              {shown === "menu" ? (
+                <>
+                  {mine ? (
+                    <>
+                      <Link href={`${href}?edit=1`} role="menuitem" className={styles.menuItem}>
+                        <Icon name="pencil" size={15} strokeWidth={2.2} />
+                        {t("own.edit")}
+                      </Link>
+                      {item("close", t("own.delete"), () => setMenu("delete"))}
+                    </>
+                  ) : (
+                    <>
+                      {item("flag", reported ? t("reader.reported") : t("reader.report"), () =>
+                        reported ? setMenu(null) : setMenu("report"),
+                      )}
+                      {item(
+                        "eyeOff",
+                        t("reader.notInterested"),
+                        () => {
+                          setMenu(null);
+                          setGone(true);
+                          void setPostNotInterested(post.id, true).catch(() => setGone(false));
+                        },
+                        "post-not-interested",
+                      )}
+                    </>
+                  )}
+                  {item(
+                    "info",
+                    t("reader.why"),
+                    async () => {
+                      setMenu(null);
+                      const out = await explainPost(post.id).catch(() => null);
+                      setWhyLine(out ? out.map(reasonText).join(" · ") : t("reader.whyFailed"));
+                    },
+                    "post-why",
+                  )}
+                  {animateur && !mine ? (
+                    <>
+                      <span className="mt-1 block border-t border-line2 px-2.5 pt-2 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+                        {t("animateur.menu")}
+                      </span>
+                      {item("pin", pinned ? t("animateur.unpin") : t("animateur.pin"), async () => {
+                        setMenu(null);
+                        const next = !pinned;
+                        setPinned(next);
+                        await pinPost(post.id, next).catch(() => setPinned(!next));
+                      })}
+                      {item("eyeOff", t("animateur.hideMenu"), () => setMenu("hide"))}
+                    </>
+                  ) : null}
+                </>
+              ) : shown === "report" ? (
+                <>
+                  <span className="block px-2.5 py-1.5 text-[12.5px] text-muted">
+                    {t("reader.reportWhy")}
+                  </span>
+                  {reasons.map((r) => (
+                    <button
+                      key={r.code}
+                      type="button"
+                      role="menuitem"
+                      className={styles.menuItem}
+                      onClick={async () => {
+                        setMenu(null);
+                        await report("post", post.id, r.code).then(
+                          () => setReported(true),
+                          () => say(t("reader.failed")),
+                        );
+                      }}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </>
+              ) : shown === "hide" ? (
+                HIDE_REASONS.map((reason) =>
+                  item("eyeOff", t(`animateur.hide.${reason}`), async () => {
+                    setMenu(null);
+                    setHidden(true);
+                    setCanRestore(true);
+                    await hidePostAsAnimateur(post.id, reason).catch(() => setHidden(false));
+                  }),
+                )
+              ) : (
+                <>
+                  <span className="block px-2.5 py-1.5 text-[12.5px] leading-[1.45] text-muted">
+                    {t("own.deleteWhy")}
+                  </span>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={cn(styles.menuItem, "text-red-text")}
+                    data-testid="post-card-delete-confirm"
+                    onClick={async () => {
+                      setMenu(null);
+                      await deletePost(post.id).then(
+                        () => setDeleted(true),
+                        () => say(t("reader.failed")),
+                      );
+                    }}
+                  >
+                    {t("own.deleteConfirm")}
+                  </button>
+                  {item("arrowLeft", t("own.keep"), () => setMenu("menu"))}
+                </>
+              )}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </>
+  );
+
   return (
     <article
       className={styles.card}
@@ -159,198 +312,91 @@ export function PostCard({
       aria-label={post.title || post.body_preview}
     >
       <div className="px-5 max-[640px]:px-3.5">
-        <header className="flex items-center gap-3 border-b border-line2 py-3.5">
-          <span
-            aria-hidden="true"
-            className={cn(
-              styles.mark,
-              "size-[38px] text-[13px]",
-              store ? "rounded-tile" : "rounded-full border border-line bg-transparent",
-            )}
-          >
-            {post.author.display_name
-              .replace(/^@/, "")
-              .slice(0, store ? 2 : 1)
-              .toUpperCase()}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 text-[14px]">
-              <AuthorName author={post.author} className="text-text" />
-              {store && post.author.store?.verified ? (
-                <span role="img" aria-label={t("verifiedStore")} className="flex text-red-text">
-                  <Icon name="verify" size={14} strokeWidth={2.4} />
+        {store ? (
+          <header className="relative border-b border-line2 pt-3.5 pb-3">
+            <StoreMini
+              kind="store"
+              name={post.author.store?.name ?? post.author.display_name}
+              initials={(post.author.store?.name ?? post.author.display_name)
+                .replace(/^@/, "")
+                .slice(0, 2)
+                .toUpperCase()}
+              coverUrl={post.author.store?.cover_url}
+              logoUrl={post.author.store?.logo_url}
+              tint={post.author.store?.tint_code}
+              href={post.author.store?.slug ? storeHref(post.author.store.slug) : null}
+              badges={
+                <>
+                  {post.author.store?.verified ? (
+                    <span role="img" aria-label={t("verifiedStore")} className="flex text-red-text">
+                      <Icon name="verify" size={14} strokeWidth={2.4} />
+                    </span>
+                  ) : null}
+                  {post.shared_dispute?.poster_role ? (
+                    <span className={cn(styles.chip, "h-6 text-[11.5px]")}>
+                      {t(`role.${post.shared_dispute.poster_role}`)}
+                    </span>
+                  ) : null}
+                  <span className="text-[13px] text-muted">
+                    {t("in")}{" "}
+                    <strong className="text-text">
+                      <bdi>#{post.community.name}</bdi>
+                    </strong>
+                  </span>
+                </>
+              }
+              meta={
+                <div className="flex items-center gap-1.5 font-mono text-[11.5px] text-faint">
+                  {agoText}
+                  <EditedMark at={post.edited_at} />
+                </div>
+              }
+              aside={headerRight}
+            />
+          </header>
+        ) : (
+          <header className="flex items-center gap-3 border-b border-line2 py-3.5">
+            <span
+              aria-hidden="true"
+              className={cn(
+                styles.mark,
+                "size-[38px] text-[13px]",
+                store ? "rounded-tile" : "rounded-full border border-line bg-transparent",
+              )}
+            >
+              {post.author.display_name
+                .replace(/^@/, "")
+                .slice(0, store ? 2 : 1)
+                .toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 text-[14px]">
+                <AuthorName author={post.author} className="text-text" />
+                {store && post.author.store?.verified ? (
+                  <span role="img" aria-label={t("verifiedStore")} className="flex text-red-text">
+                    <Icon name="verify" size={14} strokeWidth={2.4} />
+                  </span>
+                ) : null}
+                {post.shared_dispute?.poster_role ? (
+                  <span className={cn(styles.chip, "h-6 text-[11.5px]")}>
+                    {t(`role.${post.shared_dispute.poster_role}`)}
+                  </span>
+                ) : null}
+                <span className="text-[13px] text-muted">
+                  {t("in")}{" "}
+                  <strong className="text-text">
+                    <bdi>#{post.community.name}</bdi>
+                  </strong>
                 </span>
-              ) : null}
-              {post.shared_dispute?.poster_role ? (
-                <span className={cn(styles.chip, "h-6 text-[11.5px]")}>
-                  {t(`role.${post.shared_dispute.poster_role}`)}
-                </span>
-              ) : null}
-              <span className="text-[13px] text-muted">
-                {t("in")}{" "}
-                <strong className="text-text">
-                  <bdi>#{post.community.name}</bdi>
-                </strong>
-              </span>
+              </div>
+              <div className="flex items-center gap-1.5 font-mono text-[11.5px] text-faint">
+                {agoText}
+                <EditedMark at={post.edited_at} />
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 font-mono text-[11.5px] text-faint">
-              {agoText}
-              <EditedMark at={post.edited_at} />
-            </div>
-          </div>
-          {post.has_accepted_answer ? (
-            <span className={cn(styles.badge, "h-7 text-green")} data-border="ok">
-              <Icon name="check" size={13} strokeWidth={2.6} />
-              {t("accepted")}
-            </span>
-          ) : post.kind === "question" && post.counts.comments === 0 ? (
-            <span className={cn(styles.chip, "h-7")}>{t("unanswered")}</span>
-          ) : post.shared_dispute ? (
-            <span className={cn(styles.chip, "h-7 gap-1 text-text")}>
-              <Icon name="clipboard" size={12} strokeWidth={2.4} />
-              {t("shared")}
-            </span>
-          ) : null}
-          {pinned ? (
-            <span className={cn(styles.chip, "h-7 gap-1 text-text")}>
-              <Icon name="pin" size={12} strokeWidth={2.4} />
-              {t("pinned")}
-            </span>
-          ) : null}
-          {signedIn ? (
-            <span ref={menuRef} className="relative">
-              <button
-                type="button"
-                aria-label={t("reader.menu")}
-                aria-expanded={menu !== null}
-                onClick={() => setMenu((m) => (m ? null : "menu"))}
-                className={styles.iconBtn}
-                data-testid="post-card-menu"
-              >
-                <Icon name="more" size={18} strokeWidth={3} />
-              </button>
-              {layer.mounted ? (
-                <span
-                  {...layer.props}
-                  role="menu"
-                  className={cn(styles.menu, "top-10 tl-popover tl-origin-top-end")}
-                >
-                  {shown === "menu" ? (
-                    <>
-                      {mine ? (
-                        <>
-                          <Link href={`${href}?edit=1`} role="menuitem" className={styles.menuItem}>
-                            <Icon name="pencil" size={15} strokeWidth={2.2} />
-                            {t("own.edit")}
-                          </Link>
-                          {item("close", t("own.delete"), () => setMenu("delete"))}
-                        </>
-                      ) : (
-                        <>
-                          {item("flag", reported ? t("reader.reported") : t("reader.report"), () =>
-                            reported ? setMenu(null) : setMenu("report"),
-                          )}
-                          {item(
-                            "eyeOff",
-                            t("reader.notInterested"),
-                            () => {
-                              setMenu(null);
-                              setGone(true);
-                              void setPostNotInterested(post.id, true).catch(() => setGone(false));
-                            },
-                            "post-not-interested",
-                          )}
-                        </>
-                      )}
-                      {item(
-                        "info",
-                        t("reader.why"),
-                        async () => {
-                          setMenu(null);
-                          const out = await explainPost(post.id).catch(() => null);
-                          setWhyLine(out ? out.map(reasonText).join(" · ") : t("reader.whyFailed"));
-                        },
-                        "post-why",
-                      )}
-                      {animateur && !mine ? (
-                        <>
-                          <span className="mt-1 block border-t border-line2 px-2.5 pt-2 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
-                            {t("animateur.menu")}
-                          </span>
-                          {item(
-                            "pin",
-                            pinned ? t("animateur.unpin") : t("animateur.pin"),
-                            async () => {
-                              setMenu(null);
-                              const next = !pinned;
-                              setPinned(next);
-                              await pinPost(post.id, next).catch(() => setPinned(!next));
-                            },
-                          )}
-                          {item("eyeOff", t("animateur.hideMenu"), () => setMenu("hide"))}
-                        </>
-                      ) : null}
-                    </>
-                  ) : shown === "report" ? (
-                    <>
-                      <span className="block px-2.5 py-1.5 text-[12.5px] text-muted">
-                        {t("reader.reportWhy")}
-                      </span>
-                      {reasons.map((r) => (
-                        <button
-                          key={r.code}
-                          type="button"
-                          role="menuitem"
-                          className={styles.menuItem}
-                          onClick={async () => {
-                            setMenu(null);
-                            await report("post", post.id, r.code).then(
-                              () => setReported(true),
-                              () => say(t("reader.failed")),
-                            );
-                          }}
-                        >
-                          {r.label}
-                        </button>
-                      ))}
-                    </>
-                  ) : shown === "hide" ? (
-                    HIDE_REASONS.map((reason) =>
-                      item("eyeOff", t(`animateur.hide.${reason}`), async () => {
-                        setMenu(null);
-                        setHidden(true);
-                        setCanRestore(true);
-                        await hidePostAsAnimateur(post.id, reason).catch(() => setHidden(false));
-                      }),
-                    )
-                  ) : (
-                    <>
-                      <span className="block px-2.5 py-1.5 text-[12.5px] leading-[1.45] text-muted">
-                        {t("own.deleteWhy")}
-                      </span>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={cn(styles.menuItem, "text-red-text")}
-                        data-testid="post-card-delete-confirm"
-                        onClick={async () => {
-                          setMenu(null);
-                          await deletePost(post.id).then(
-                            () => setDeleted(true),
-                            () => say(t("reader.failed")),
-                          );
-                        }}
-                      >
-                        {t("own.deleteConfirm")}
-                      </button>
-                      {item("arrowLeft", t("own.keep"), () => setMenu("menu"))}
-                    </>
-                  )}
-                </span>
-              ) : null}
-            </span>
-          ) : null}
-        </header>
+            {headerRight}
+          </header>
+        )}
         {hidden ? (
           <p
             className="mt-3 mb-0 flex flex-wrap items-center gap-2.5 rounded-md border border-dashed border-line px-3 py-2 text-[13px] text-muted"
