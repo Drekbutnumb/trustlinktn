@@ -17702,6 +17702,21 @@ export interface components {
              * @description social: "Vérifiée" (a code on its page elsewhere); native: "Vérifiée sur TrustLinkTN" (a store born here)
              */
             verification_kind: ("social" | "native") | null;
+            /**
+             * Logo Url
+             * @description the store's logo (small copy), as on its page; null: none
+             */
+            logo_url?: string | null;
+            /**
+             * Cover Url
+             * @description the store's cover (small copy), as on its page; null: none
+             */
+            cover_url?: string | null;
+            /**
+             * Tint Code
+             * @description the store page's tint (lookup code); null: the default
+             */
+            tint_code?: string | null;
         };
         /** DisputeSeenOut */
         DisputeSeenOut: {

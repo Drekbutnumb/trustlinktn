@@ -68,6 +68,15 @@ class DisputeRespondentOut(_Out):
         description='social: "Vérifiée" (a code on its page elsewhere); native: "Vérifiée sur '
         'TrustLinkTN" (a store born here)'
     )
+    logo_url: str | None = Field(
+        default=None, description="the store's logo (small copy), as on its page; null: none"
+    )
+    cover_url: str | None = Field(
+        default=None, description="the store's cover (small copy), as on its page; null: none"
+    )
+    tint_code: str | None = Field(
+        default=None, description="the store page's tint (lookup code); null: the default"
+    )
 
 
 class DisputeClaimantOut(_Out):

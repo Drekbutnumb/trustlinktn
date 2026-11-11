@@ -40,3 +40,6 @@ export { SharedProduct } from "./SharedProduct";
 
 export { Seal } from "./Seal";
 export type { SealProps } from "./Seal";
+
+export { StoreMini } from "./StoreMini";
+export type { StoreMiniProps } from "./StoreMini";

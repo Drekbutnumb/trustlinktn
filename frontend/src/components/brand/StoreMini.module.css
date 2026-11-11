@@ -1,0 +1,98 @@
+.mini {
+  position: relative;
+}
+
+.banner {
+  position: relative;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(
+      60% 120% at 82% 10%,
+      color-mix(in srgb, var(--on-photo) 30%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(120deg, var(--st-hi), var(--st));
+}
+
+.company .banner {
+  background:
+    radial-gradient(60% 120% at 82% 10%, var(--panel), transparent 70%),
+    linear-gradient(120deg, var(--panel2), var(--line-hi));
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--on-photo) 26%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 12px 12px;
+  mask-image: linear-gradient(115deg, var(--bg), transparent 60%);
+  pointer-events: none;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 35%,
+    color-mix(in srgb, var(--bg) 45%, transparent)
+  );
+  pointer-events: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 4px 0 12px;
+}
+
+.logo {
+  display: grid;
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  margin-top: -27px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: calc(var(--r-lg) + 2px);
+  background: linear-gradient(150deg, var(--st), color-mix(in srgb, var(--st) 55%, var(--bg)));
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 4px var(--line-hi),
+    0 14px 22px -16px var(--st);
+  color: var(--on-photo);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  position: relative;
+  z-index: 1;
+}
+
+.company .logo {
+  background: var(--panel2);
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 4px var(--line-hi);
+  color: var(--text);
+}
+
+.logoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

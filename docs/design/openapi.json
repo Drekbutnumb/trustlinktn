@@ -50560,6 +50560,42 @@
       ],
       "title": "Verification Kind",
       "description": "social: \"Vérifiée\" (a code on its page elsewhere); native: \"Vérifiée sur TrustLinkTN\" (a store born here)"
+     },
+     "logo_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Logo Url",
+      "description": "the store's logo (small copy), as on its page; null: none"
+     },
+     "cover_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cover Url",
+      "description": "the store's cover (small copy), as on its page; null: none"
+     },
+     "tint_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tint Code",
+      "description": "the store page's tint (lookup code); null: the default"
      }
     },
     "type": "object",

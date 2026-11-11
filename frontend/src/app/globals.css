@@ -236,9 +236,9 @@
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--red);
+    outline: 2px solid var(--field-focus);
     outline-offset: 0;
-    box-shadow: var(--shadow-focus);
+    box-shadow: var(--shadow-field-focus);
   }
 
   input.border-0.outline-none:focus-visible,
@@ -250,9 +250,9 @@
     > input.border-0.outline-none:focus-visible,
     > textarea.border-0.outline-none:focus-visible
   ) {
-    outline: 2px solid var(--red);
+    outline: 2px solid var(--field-focus);
     outline-offset: 0;
-    box-shadow: var(--shadow-focus);
+    box-shadow: var(--shadow-field-focus);
   }
 
   button:focus-visible,

@@ -203,6 +203,11 @@ def _first_words(text: PublicText, limit: int) -> PublicText:
     return PublicText(text.text[:cut].rstrip() + "…", masks, text.withheld)
 
 
+def _picture(pictures: dict, media_id: uuid.UUID | None) -> str | None:
+    pic = pictures.get(media_id) if media_id else None
+    return (pic.thumb_url or pic.url) if pic else None
+
+
 @dataclass
 class Respondent:
     kind: str
@@ -215,6 +220,9 @@ class Respondent:
     carrier_code: str | None
     owner_verified: bool
     verification_kind: str | None
+    logo_url: str | None = None
+    cover_url: str | None = None
+    tint_code: str | None = None
 
 
 @dataclass
@@ -1050,6 +1058,11 @@ class PublicDisputes:
                         )
                     ).all()
                 )
+        from app.services.store_page.common import Pictures
+
+        pictures = await Pictures(self.s).many(
+            [m for d in details.values() for m in (d.logo_media_id, d.cover_media_id)]
+        )
         codes = {c.carrier_code for c in claims if c.direction == "to_delivery" and c.carrier_code}
         carriers = (
             {
@@ -1091,6 +1104,9 @@ class PublicDisputes:
                 carrier_code=None,
                 owner_verified=kind is not None,
                 verification_kind=kind,
+                logo_url=_picture(pictures, d.logo_media_id if d else None),
+                cover_url=_picture(pictures, d.cover_media_id if d else None),
+                tint_code=d.tint_code if d else None,
             )
         return out
 

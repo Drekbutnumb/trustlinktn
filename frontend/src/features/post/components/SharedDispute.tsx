@@ -2,12 +2,21 @@
 
 import { useTranslations } from "next-intl";
 
+import { StoreMini } from "@/components/brand";
 import { Link } from "@/i18n";
 import { toSegments, type Segment } from "@/lib/masked-text";
 import { disputeHref } from "@/lib/routes";
 
 import type { DisputeCard, Post } from "../api";
 import { Chip } from "./parts";
+
+function initialsOf(name: string): string {
+  const words = name
+    .replace(/^@/, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? words[0]?.[1] ?? "")).toUpperCase();
+}
 
 function Masked({ segments }: { segments: Segment[] }) {
   const t = useTranslations("post.mask");
@@ -46,14 +55,20 @@ export function SharedDispute({ shared }: { shared: NonNullable<Post["shared_dis
       style={{ boxShadow: "inset 3px 0 0 var(--seller)" }}
       data-testid="shared-dispute"
     >
-      <span className="flex flex-wrap items-center gap-2 text-[13px]">
-        <strong>{card.respondent.name}</strong>
-        <span className="font-mono text-[11.5px] text-muted">{card.case_number}</span>
-        <span className="flex-1" />
-        <Chip tone={card.public_state === "verified" ? "ok" : "plain"}>
-          {t(`state.${card.public_state as "unverified" | "final_review" | "verified"}`)}
-        </Chip>
-      </span>
+      <StoreMini
+        kind={card.respondent.kind}
+        name={card.respondent.name}
+        initials={initialsOf(card.respondent.name)}
+        coverUrl={card.respondent.cover_url}
+        logoUrl={card.respondent.logo_url}
+        tint={card.respondent.tint_code}
+        meta={<span className="font-mono text-[11.5px] text-muted">{card.case_number}</span>}
+        aside={
+          <Chip tone={card.public_state === "verified" ? "ok" : "plain"}>
+            {t(`state.${card.public_state as "unverified" | "final_review" | "verified"}`)}
+          </Chip>
+        }
+      />
       <strong className="mt-1.5 block text-[15.5px]">
         <Masked segments={toSegments(card.title)} />
       </strong>

@@ -33,6 +33,9 @@ export interface FeedCard {
     href: string | null;
     profileId: string | null;
     verified: boolean;
+    logoUrl: string | null;
+    coverUrl: string | null;
+    tint: string | null;
   };
   state: PublicState;
   status: CardStatus;

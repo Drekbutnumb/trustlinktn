@@ -217,6 +217,8 @@
   --bg-grid-size: 28px 28px;
 
   --shadow-focus: 0 0 0 6px rgba(231, 0, 19, 0.16);
+  --field-focus: var(--red);
+  --shadow-field-focus: var(--shadow-focus);
   --shadow-cta-hover: 0 0 0 4px rgba(231, 0, 19, 0.18), 0 14px 34px rgba(231, 0, 19, 0.38);
   --shadow-chip: 0 6px 18px rgba(231, 0, 19, 0.38);
   --shadow-dot: 0 0 0 6px rgba(231, 0, 19, 0.22), 0 0 24px rgba(231, 0, 19, 0.9);
@@ -258,4 +260,9 @@
   --pop-scale: 0.96;
   --press-scale: 0.98;
   --dur-ink: 260ms;
+}
+
+:root[data-theme="light"] {
+  --field-focus: var(--muted);
+  --shadow-field-focus: 0 0 0 4px color-mix(in srgb, var(--muted) 12%, transparent);
 }

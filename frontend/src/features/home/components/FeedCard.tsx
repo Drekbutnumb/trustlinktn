@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, type CSSProperties } from "react";
 
+import { StoreMini } from "@/components/brand";
 import { usePresence } from "@/components/motion";
 import { Icon } from "@/components/ui";
 import { Link, useFormatter } from "@/i18n";
@@ -123,70 +124,68 @@ export function FeedCard({
       </div>
 
       <div className="px-5 pb-1 max-[640px]:px-3.5">
-        <header className="relative flex items-center gap-3 border-b border-line2 py-3.5">
-          <span aria-hidden="true" className={styles.mark}>
-            {card.target.kind === "company" ? (
-              <Icon name="van" size={18} strokeWidth={2.2} />
-            ) : (
-              card.target.initials
-            )}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-[7px]">
-              {card.target.href ? (
-                <Link
-                  href={card.target.href}
-                  className="text-[15.5px] font-bold text-text no-underline hover:underline"
-                >
-                  {card.target.name}
-                </Link>
-              ) : (
-                <strong className="text-[15.5px]">{card.target.name}</strong>
-              )}
-              {card.target.verified ? (
+        <header className="relative border-b border-line2 pt-3.5 pb-3">
+          <StoreMini
+            kind={card.target.kind}
+            name={card.target.name}
+            initials={card.target.initials}
+            coverUrl={card.target.coverUrl}
+            logoUrl={card.target.logoUrl}
+            tint={card.target.tint}
+            href={card.target.href}
+            badges={
+              <>
+                {card.target.verified ? (
+                  <span
+                    role="img"
+                    aria-label={t("verifiedOwner")}
+                    title={t("verifiedOwner")}
+                    className="flex text-red-text"
+                  >
+                    <Icon name="verify" size={15} strokeWidth={2.4} />
+                  </span>
+                ) : null}
+                {card.target.platform ? (
+                  <span className="text-[13px] text-muted">· {card.target.platform}</span>
+                ) : null}
+                {card.mine ? (
+                  <span className={cn(styles.chip, "border-red-text text-red-text")}>
+                    {t(`mine.${card.mine}`)}
+                  </span>
+                ) : null}
+              </>
+            }
+            meta={
+              card.target.link ? (
+                <div className="truncate font-mono text-[11.5px] text-faint">
+                  {card.target.link}
+                </div>
+              ) : null
+            }
+            aside={
+              <>
                 <span
-                  role="img"
-                  aria-label={t("verifiedOwner")}
-                  title={t("verifiedOwner")}
-                  className="flex text-red-text"
+                  className={cn(styles.badge, look.text)}
+                  data-border={look.border}
+                  title={t(`stateTitle.${card.state}`)}
+                  data-testid="feed-card-state"
+                  data-guide-alt="states"
                 >
-                  <Icon name="verify" size={15} strokeWidth={2.4} />
+                  <Icon name={look.icon} size={13} strokeWidth={2.4} />
+                  {t(`state.${card.state}`)}
                 </span>
-              ) : null}
-              {card.target.platform ? (
-                <span className="text-[13px] text-muted">· {card.target.platform}</span>
-              ) : null}
-              {card.mine ? (
-                <span className={cn(styles.chip, "border-red-text text-red-text")}>
-                  {t(`mine.${card.mine}`)}
-                </span>
-              ) : null}
-            </div>
-            {card.target.link ? (
-              <div className="mt-0.5 truncate font-mono text-[11.5px] text-faint">
-                {card.target.link}
-              </div>
-            ) : null}
-          </div>
-          <span
-            className={cn(styles.badge, look.text)}
-            data-border={look.border}
-            title={t(`stateTitle.${card.state}`)}
-            data-testid="feed-card-state"
-            data-guide-alt="states"
-          >
-            <Icon name={look.icon} size={13} strokeWidth={2.4} />
-            {t(`state.${card.state}`)}
-          </span>
-          <button
-            type="button"
-            aria-label={t("menu.more")}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-            className={styles.iconBtn}
-          >
-            <Icon name="more" size={18} strokeWidth={3} />
-          </button>
+                <button
+                  type="button"
+                  aria-label={t("menu.more")}
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((o) => !o)}
+                  className={styles.iconBtn}
+                >
+                  <Icon name="more" size={18} strokeWidth={3} />
+                </button>
+              </>
+            }
+          />
           {menu.mounted ? (
             <div
               {...menu.props}

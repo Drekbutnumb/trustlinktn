@@ -173,7 +173,11 @@ export function DisputesFeed({
   };
 
   return (
-    <section aria-labelledby="feed-title" className="mt-7" data-guide="feed">
+    <section
+      aria-labelledby="feed-title"
+      className="mt-6 border-t border-line-hi pt-6"
+      data-guide="feed"
+    >
       <div className="relative z-[6] flex items-center justify-between gap-3 border-b border-line2 pb-2.5">
         <div className="flex min-w-0 items-baseline gap-2.5">
           <h2
