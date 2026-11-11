@@ -106,10 +106,11 @@ function EmailBox({ email, emailSent }: BuyerEndingProps) {
 function ContinueFromQuery() {
   const t = useTranslations("signup.done.buyer.continue");
   const next = useSearchParams()?.get("next") ?? null;
-  const href = safeNextPath(next);
+  const safe = safeNextPath(next);
+  const href = safe === ROUTES.landing ? ROUTES.home : safe;
   const path = href.split(/[?#]/)[0];
   const label =
-    href === ROUTES.landing ? t("home") : path === ROUTES.check ? t("checkNumber") : t("next");
+    href === ROUTES.home ? t("home") : path === ROUTES.check ? t("checkNumber") : t("next");
   return <ContinueLink href={href} label={label} />;
 }
 

@@ -296,7 +296,7 @@ describe("DemoBox: reset and personas", () => {
 
     await act(async () => finish({ tokens: tokenOut("tok-amira"), me: ME }));
     expect(router.push).toHaveBeenCalledTimes(1);
-    expect(router.push.mock.calls[0]![0]).toBe("/");
+    expect(router.push.mock.calls[0]![0]).toBe("/home");
   });
 
   it("goes to the ?next= path when the page has one (and only a path of this app)", async () => {
@@ -314,7 +314,7 @@ describe("DemoBox: reset and personas", () => {
     await act(async () => {
       fireEvent.click(within(group).getByRole("button", { name: "Moderator 1" }));
     });
-    expect(router.push.mock.calls[1]![0]).toBe("/");
+    expect(router.push.mock.calls[1]![0]).toBe("/home");
   });
 
   it("says why when the API refuses, and names an unknown code", async () => {

@@ -29,7 +29,7 @@ export function SuccessView({ via, next, restored = false }: SuccessViewProps) {
 
   useEffect(() => {
     const id = setTimeout(
-      () => router.push(next ?? ROUTES.landing),
+      () => router.push(next ?? ROUTES.home),
       restored ? REDIRECT_MS * 2 : REDIRECT_MS,
     );
     return () => clearTimeout(id);

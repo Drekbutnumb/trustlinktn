@@ -61,12 +61,15 @@ function DemoCard({
   const accounts = personas.filter((persona) => persona.can_sign_in);
 
   const signInAs = async (key: string) => {
+    const staff = accounts.some(
+      (p) => p.key === key && (p.role === "moderator" || p.role === "admin"),
+    );
     setPending(key);
     setError(null);
     try {
       await loginAs(key);
       const next = new URLSearchParams(window.location.search).get(NEXT_PARAM);
-      router.push(next ? safeNextPath(next) : ROUTES.landing);
+      router.push(next ? safeNextPath(next) : staff ? ROUTES.moderation : ROUTES.home);
     } catch (failure) {
       const { code } = toApiError(failure);
       setError({ key: loginErrorKey(code), code });

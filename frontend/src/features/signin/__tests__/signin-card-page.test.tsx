@@ -414,7 +414,7 @@ describe("success", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REDIRECT_MS);
     });
-    expect(router.push).toHaveBeenCalledWith("/");
+    expect(router.push).toHaveBeenCalledWith("/home");
   });
 
   it("goes back to the ?next= path", async () => {
@@ -449,7 +449,7 @@ describe("success", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REDIRECT_MS);
     });
-    expect(router.push).toHaveBeenCalledWith("/");
+    expect(router.push).toHaveBeenCalledWith("/home");
   });
 
   it("has no unread chip at zero and no name without a nickname", async () => {
@@ -504,7 +504,7 @@ describe("already signed in", () => {
   it("goes home without ?next=", () => {
     authStore.setSession({ accessToken: "t", user: ME });
     renderPage();
-    expect(router.replace).toHaveBeenCalledWith(ROUTES.landing);
+    expect(router.replace).toHaveBeenCalledWith(ROUTES.home);
   });
 
   it("stays for a signed-out visitor, and after a sign-in made on the page", async () => {

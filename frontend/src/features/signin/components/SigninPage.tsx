@@ -47,7 +47,7 @@ export function SigninPage() {
   useEffect(() => {
     if (arrived.current || status === "unknown") return;
     arrived.current = true;
-    if (status === "signed_in") router.replace(next ?? ROUTES.landing);
+    if (status === "signed_in") router.replace(next ?? ROUTES.home);
   }, [status, next, router]);
 
   const method: SigninMethod = chosen ?? (last === "sms" ? "sms" : "password");
