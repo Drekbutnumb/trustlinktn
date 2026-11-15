@@ -68,6 +68,9 @@ Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic (uv), PostgreSQL 18 + pgvector, R
 - Build in vertical slices: schema → models → endpoint → tests, one at a time.
 - Frontend only builds against endpoints that already exist and work.
 - Write tests for every service; run `ruff` and `pytest` before committing.
+- Integration tests run in lanes (README "Checks"): the fast lane with fake AI models `-n 10`, then `-m ml -n 2`, then
+  browser / video / budget `-n 2`, on Linux inside `systemd-run --user --scope -p MemoryMax=<free-700M> -p MemorySwapMax=4G`.
+  A test that fails only because of the fakes gets `@pytest.mark.ml`.
 
 ## Dev notes
 - **Project, code, uv and Claude run on Windows** (`E:	rustlinktn`). **Only the services** (Postgres, Redis, SeaweedFS) run in **WSL2 Ubuntu with Docker Engine**; Docker Desktop is not used (RAM). Windows reaches them on 127.0.0.1 (WSL port forwarding).

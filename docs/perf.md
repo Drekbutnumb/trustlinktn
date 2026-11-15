@@ -67,3 +67,19 @@ foreign keys whose column starts no index), declared for the models in `app/mode
 - Errors: a `429` is the rate limit doing its job, not a failure of the server; say so if any appear.
 - Compare `demo` and `scale50` per route: that is the "p95 at demo size vs 50×" chart proposed in
   `docs/improvements.md`.
+
+## Backend test speed (integration lanes)
+
+Same lanes as README "Checks", inside a memory cap (free RAM minus 700 MB, up to 4 GB of zram swap):
+```bash
+cd backend
+CAP=$(( $(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo) - 700 ))M
+RUN="systemd-run --user --scope -p MemoryMax=$CAP -p MemorySwapMax=4G"
+$RUN uv run pytest -m "integration and not ml and not browser and not video and not budget" -n 10
+$RUN uv run pytest -m "integration and ml" -n 2
+$RUN uv run pytest -m "integration and (browser or video or budget)" -n 2
+```
+- First full fast-lane run with `-n 10`; try `-n 12` later if RAM stays fine (at most 14: one Redis db per worker).
+- The fast lane uses fake AI models (`tests/fake_models.py`) and one thread per worker (`tests/conftest.py`): about
+  400 MB per worker instead of 1.0-1.6 GB. A test that fails only because of the fakes gets `@pytest.mark.ml`.
+- Measured on a 4-file sample (25 tests, `-n 4`): 35.6 s before, 12.2 s after, CPU time 529 s to about 36 s.

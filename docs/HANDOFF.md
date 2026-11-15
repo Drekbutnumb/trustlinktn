@@ -411,7 +411,7 @@ uv run fastapi dev app/main.py                      # API on 127.0.0.1:8000
 uv run arq app.workers.main.WorkerSettings          # worker
 uv run python -m app.demo.seed --yes-wipe
 uv run ruff format . && uv run ruff check . && uv run pytest -q
-TEST_REDIS_DB=7 uv run pytest -m integration -n 3 -q
+uv run pytest -m "integration and not ml and not browser and not video and not budget" -n 10 -q   # then the ml and heavy lanes: README "Checks"
 cd frontend && pnpm install && pnpm dev             # web on 127.0.0.1:3000
 pnpm check                                          # typecheck + lint + unit;  pnpm e2e = Playwright
 pnpm gen:api                                        # after any API change: save the API's /openapi.json to docs/design/openapi.json first

@@ -72,8 +72,25 @@ pnpm dev                       # http://127.0.0.1:3000  (127.0.0.1, never localh
 cd backend
 uv run ruff format . && uv run ruff check .
 uv run pytest                  # unit tests
-uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
+uv run pytest -m integration   # all DB/API tests, needs docker compose up (uses <db>_test)
 ```
+
+Integration lanes (faster; on Linux inside a memory cap, on Windows run the `uv run ...` part alone):
+```bash
+cd backend
+CAP=$(( $(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo) - 700 ))M
+RUN="systemd-run --user --scope -p MemoryMax=$CAP -p MemorySwapMax=4G"
+$RUN uv run pytest -m "integration and not ml and not browser and not video and not budget" -n 10
+$RUN uv run pytest -m "integration and ml" -n 2
+$RUN uv run pytest -m "integration and (browser or video or budget)" -n 2
+```
+- Fast lane: the AI models are replaced by fakes (`tests/fake_models.py`), one thread per worker. `-n 10` for the
+  first full run; try `-n 12` later if RAM stays fine (at most 14: one Redis db per worker).
+- `ml`: tests that need the real CLIP, RapidOCR or face detector. A test that fails only because of the fakes
+  gets `@pytest.mark.ml`.
+- `browser` (real Chromium store checks), `video` (ffprobe), `budget` (query budget per route).
+- The first worker migrates once into `<db>_test_template`; the others copy it. It is rebuilt when the
+  migration head changes, or with `TEST_TEMPLATE_REBUILD=1`.
 
 At 50x the demo data (`backend/app/demo/scale.py`, its own databases `<db>_scale_base` and `<db>_scale`,
 never the demo one; about 10 s once the base is seeded, `--reseed` seeds it again):
