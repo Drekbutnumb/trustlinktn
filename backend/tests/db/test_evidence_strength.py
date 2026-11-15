@@ -55,6 +55,7 @@ async def checked(session, claim_id: uuid.UUID) -> Claim:
     return claim
 
 
+@pytest.mark.ml
 async def test_files_showing_the_claims_facts_are_consistent(
     api, signup, session, s3, test_bucket, no_type_model
 ):

@@ -1,5 +1,6 @@
 import uuid
 
+import pytest
 from sqlalchemy import select
 
 from app.core.crypto import get_crypto
@@ -48,6 +49,7 @@ async def _view(api, headers, ev_id, **query):
     return await api.get(f"/api/v1/evidence/{ev_id}/view", params=query, headers=headers)
 
 
+@pytest.mark.ml
 async def test_a_pdf_is_read_from_its_rendered_pages(api, signup, session, s3, test_bucket):
     headers, _, claim_id, pdf_id = await _claim(api, signup, session, s3, test_bucket)
     ev = await session.get(Evidence, uuid.UUID(pdf_id), populate_existing=True)
@@ -70,6 +72,7 @@ async def test_a_pdf_is_read_from_its_rendered_pages(api, signup, session, s3, t
     assert (shown["pages"], shown["pages_total"]) == (2, 2)
 
 
+@pytest.mark.ml
 async def test_only_staff_and_the_uploader_open_the_pdf_file(api, signup, session, s3, test_bucket):
     buyer, seller, claim_id, pdf_id = await _claim(api, signup, session, s3, test_bucket)
     mod, _ = await staff(signup, session, MOD)

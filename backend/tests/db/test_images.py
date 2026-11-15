@@ -93,6 +93,7 @@ async def test_evidence_is_indexed_with_both_fingerprints(api, signup, session, 
     assert image.phash is not None and len(image.embedding) == 512
 
 
+@pytest.mark.ml
 async def test_moderator_finds_cropped_copy_not_unrelated(api, signup, session, s3, test_bucket):
     a, _ = await signup(BUYER)
     b, _ = await signup(COPIER)
@@ -139,6 +140,7 @@ async def register(api, headers, ev_id):
     )
 
 
+@pytest.mark.ml
 async def test_registry_rules(api, signup, session, s3, test_bucket, verified_stores):
     owner, owner_id = await signup(OWNER)
     ev = await uploaded(api, session, s3, test_bucket, owner, circles(), kind="original_photo")
@@ -160,6 +162,7 @@ async def test_registry_rules(api, signup, session, s3, test_bucket, verified_st
     assert r.status_code == 409 and r.json()["error"]["code"] == "photo_already_registered"
 
 
+@pytest.mark.ml
 async def test_copy_on_another_store_alerts_owner_and_shows_publicly(
     api, signup, session, s3, test_bucket, verified_stores
 ):
@@ -235,6 +238,7 @@ async def test_store_photo_web_search_links(api, signup, session, s3, test_bucke
     assert await session.scalar(select(func.count()).select_from(Image)) == 1
 
 
+@pytest.mark.ml
 async def test_victim_of_copying_is_never_flagged(
     api, signup, session, s3, test_bucket, verified_stores
 ):

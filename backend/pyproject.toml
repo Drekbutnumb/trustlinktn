@@ -66,4 +66,7 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-m 'not integration'"
-markers = ["integration: needs the docker compose services running"]
+markers = [
+    "integration: needs the docker compose services running",
+    "ml: runs the real AI models (CLIP, RapidOCR, face detector); other integration tests get fakes",
+]

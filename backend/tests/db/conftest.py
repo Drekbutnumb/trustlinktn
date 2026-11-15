@@ -12,6 +12,7 @@ from sqlalchemy.pool import NullPool
 from alembic import command
 from app.core.config import get_settings
 from app.redis_client import create_redis
+from tests import fake_models
 
 _WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
 _WORKER_N = int(_WORKER[2:]) if _WORKER.startswith("gw") else 0
@@ -131,6 +132,12 @@ async def engine(test_db_url):
 async def session(engine):
     async with AsyncSession(engine, expire_on_commit=False) as s:
         yield s
+
+
+@pytest.fixture(autouse=True)
+def fake_models_unless_ml(request, monkeypatch):
+    if request.node.get_closest_marker("ml") is None:
+        fake_models.install(monkeypatch)
 
 
 @pytest.fixture(autouse=True)
