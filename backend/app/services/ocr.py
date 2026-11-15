@@ -68,7 +68,12 @@ class RapidOcr:
         if self._engine is None:
             from rapidocr_onnxruntime import RapidOCR
 
-            self._engine = RapidOCR()
+            threads = get_settings().model_threads
+            self._engine = (
+                RapidOCR(intra_op_num_threads=threads, inter_op_num_threads=threads)
+                if threads
+                else RapidOCR()
+            )
         return self._engine
 
     def read(self, img: Image.Image) -> list[OcrWord]:

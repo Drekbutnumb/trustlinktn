@@ -1,7 +1,21 @@
-import base64
 import os
 
-from app.core.config import ROOT_ENV_FILE
+for _name in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "MODEL_THREADS",
+):
+    os.environ.setdefault(_name, "1")
+
+import base64  # noqa: E402
+
+import cv2  # noqa: E402
+
+from app.core.config import ROOT_ENV_FILE  # noqa: E402
+
+cv2.setNumThreads(1)
 
 if not ROOT_ENV_FILE.exists():
     _key = base64.b64encode(b"k" * 32).decode()

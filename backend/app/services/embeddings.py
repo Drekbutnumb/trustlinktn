@@ -26,7 +26,12 @@ def cache_dir() -> str:
 def _model():
     from fastembed import ImageEmbedding
 
-    return ImageEmbedding(get_settings().image_embedding_model, cache_dir=cache_dir())
+    settings = get_settings()
+    return ImageEmbedding(
+        settings.image_embedding_model,
+        cache_dir=cache_dir(),
+        threads=settings.model_threads or None,
+    )
 
 
 def model_name() -> str:

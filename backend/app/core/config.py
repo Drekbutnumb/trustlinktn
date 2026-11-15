@@ -84,6 +84,7 @@ class Settings(BaseSettings):
     ocr_paddle_det_max_side: int = 2000
     ocr_paddle_mkldnn: bool = True
     image_embedding_model: str = "Qdrant/clip-ViT-B-32-vision"
+    model_threads: int = 0
     image_embeddings_enabled: bool = True
     serpapi_key: SecretStr = SecretStr("")
     face_detection: bool = True
