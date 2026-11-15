@@ -83,3 +83,7 @@ $RUN uv run pytest -m "integration and (browser or video or budget)" -n 2
 - The fast lane uses fake AI models (`tests/fake_models.py`) and one thread per worker (`tests/conftest.py`): about
   400 MB per worker instead of 1.0-1.6 GB. A test that fails only because of the fakes gets `@pytest.mark.ml`.
 - Measured on a 4-file sample (25 tests, `-n 4`): 35.6 s before, 12.2 s after, CPU time 529 s to about 36 s.
+- TODO: per-test `TRUNCATE` (about 70 tables) -> `SAVEPOINT` rollback; check the setup time with `--durations`
+  after the first full run.
+- RapidOCR: `MODEL_THREADS=6` measured about 2x faster than the default (202 vs 447 ms per image, 10 images);
+  don't pin it to the P-cores (305 ms per image when pinned).
