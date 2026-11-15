@@ -17,6 +17,8 @@ from app.demo.seed import Seeder
 from app.services.settings import drop_settings_cache
 from app.storage import create_s3_client
 
+pytestmark = pytest.mark.budget
+
 CHIC = "98 100 200"
 AMIRA = "22 510 101"
 RUNS = max(int(os.environ.get("QB_RUNS", "2")), 2)

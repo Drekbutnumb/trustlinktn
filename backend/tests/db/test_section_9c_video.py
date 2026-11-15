@@ -17,7 +17,7 @@ from app.storage import create_s3_client
 from tests.db.test_claims import claim_body
 from tests.db.test_evidence_pipeline import BUYER, SELLER, make_staff, uploaded
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.video]
 
 FRAMES, FPS, SIZE = 25, 10.0, (160, 120)
 

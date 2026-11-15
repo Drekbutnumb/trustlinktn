@@ -61,6 +61,7 @@ def _ffmpeg() -> str | None:
     return sibling if os.path.isfile(sibling) else shutil.which("ffmpeg")
 
 
+@pytest.mark.video
 def test_a_real_file_read_by_ffprobe(tmp_path):
     ffmpeg = _ffmpeg()
     if ffmpeg is None:

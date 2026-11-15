@@ -65,6 +65,7 @@ def site():
     server.shutdown()
 
 
+@pytest.mark.browser
 async def test_real_browser_reads_public_page(site):
     page = await fetch_page(f"{site}/store")
     assert page.result == "ok" and page.status == 200
@@ -73,6 +74,7 @@ async def test_real_browser_reads_public_page(site):
     assert page.content_hash and len(page.content_hash) == 64
 
 
+@pytest.mark.browser
 async def test_real_browser_keeps_visitor_posts_out_of_the_owner_text(site):
     page = await fetch_page(f"{site}/wall")
     assert page.result == "ok"
@@ -80,6 +82,7 @@ async def test_real_browser_keeps_visitor_posts_out_of_the_owner_text(site):
     assert "TL-7F3K9Q" in page.text
 
 
+@pytest.mark.browser
 async def test_real_browser_detects_blocks(site):
     assert (await fetch_page(f"{site}/private")).result == "blocked"
     assert (await fetch_page(f"{site}/shell")).result == "blocked"
@@ -319,6 +322,7 @@ async def test_recycled_handle_is_not_linked(session, checker_for):
     assert profile.platform_internal_id == "1111"
 
 
+@pytest.mark.browser
 def test_real_browser_works_on_the_dev_server_loop(site):
     import asyncio
     import sys
