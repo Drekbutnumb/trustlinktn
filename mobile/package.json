@@ -70,6 +70,8 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "maxWorkers": 4,
+    "workerIdleMemoryLimit": "1GB",
     "setupFiles": [
       "react-native-gesture-handler/jestSetup.js",
       "<rootDir>/jest.setup.js"
