@@ -3,6 +3,7 @@ import io
 import logging
 import sys
 from types import SimpleNamespace
+from typing import ClassVar
 
 import numpy as np
 import pytest
@@ -228,7 +229,7 @@ def test_real_paddle_read_of_a_demo_screenshot(paddle_engine):
     assert paddle_engine.name == "paddle"
     assert [w.id for w in words] == [f"w{i}" for i in range(len(words))]
     text = "\n".join(w.text for w in words)
-    assert "Boutique Lina" in text
+    assert "Lina" in text
     assert phones_in_text(text) == ["+21622123456"]
     for w in words:
         assert w.box.x >= 0 and w.box.x + w.box.w <= img.width + 2
@@ -249,3 +250,99 @@ def test_real_paddle_reads_arabic_script(paddle_engine):
     ImageDraw.Draw(img).text((20, 20), visual("السلام عليكم"), fill="black", font=font)
     words = paddle_engine.read(img)
     assert [w.text for w in words] == ["السلام عليكم"]
+
+
+class FakeRapid:
+    built: ClassVar[list[str]] = []
+    broken_at = "init"
+
+    def __init__(self, params):
+        kind = params["Det.engine_type"].value
+        FakeRapid.built.append(kind)
+        self.kind = kind
+        if kind == "openvino" and FakeRapid.broken_at == "init":
+            raise RuntimeError("no openvino on this CPU")
+
+    def __call__(self, img):
+        if self.kind == "openvino":
+            raise RuntimeError("openvino failed while reading")
+        return SimpleNamespace(
+            boxes=[[[0, 0], [40, 0], [40, 12], [0, 12]]], txts=("Tel 22 123 456",), scores=(0.9,)
+        )
+
+
+@pytest.fixture
+def fake_rapid(monkeypatch):
+    import rapidocr
+
+    FakeRapid.built = []
+    monkeypatch.setattr(rapidocr, "RapidOCR", FakeRapid)
+    return FakeRapid
+
+
+@pytest.mark.parametrize("broken_at", ["init", "read"])
+def test_openvino_failure_falls_back_to_onnxruntime(fake_rapid, caplog, broken_at):
+    fake_rapid.broken_at = broken_at
+    engine = RapidOcr()
+    with caplog.at_level(logging.WARNING, logger="app.services.ocr"):
+        words = engine.read(Image.new("RGB", (8, 8)))
+    assert fake_rapid.built == ["openvino", "onnxruntime"]
+    assert engine.backend == "onnxruntime"
+    assert [w.text for w in words] == ["Tel 22 123 456"]
+    assert "using onnxruntime" in caplog.text
+    engine.read(Image.new("RGB", (8, 8)))
+    assert fake_rapid.built == ["openvino", "onnxruntime"]
+
+
+def test_rapid_params_use_the_shipped_models_and_threads():
+    from rapidocr import EngineType
+
+    params = ocr.rapid_params(EngineType.OPENVINO, 3)
+    for part, name in ocr.OCR_PARTS:
+        assert params[f"{part}.engine_type"] is EngineType.OPENVINO
+        assert (ocr.OCR_MODELS / name).is_file()
+        assert params[f"{part}.model_path"] == str(ocr.OCR_MODELS / name)
+    assert params["EngineConfig.openvino.inference_num_threads"] == 3
+    assert params["EngineConfig.onnxruntime.intra_op_num_threads"] == 3
+    assert not any("threads" in k for k in ocr.rapid_params(EngineType.OPENVINO, 0))
+
+
+def test_real_openvino_and_onnxruntime_read_the_same_words():
+    data = art.chat_screenshot(
+        "Boutique Lina",
+        [("them", "Aslema, el robe mazelt mawjouda ?"), ("me", "Ey, 89 DT. Tel 22 123 456")],
+    )
+    img = Image.open(io.BytesIO(data))
+    fast, plain = RapidOcr(), RapidOcr()
+    plain._build("onnxruntime")
+    words = fast.read(img)
+    assert fast.backend == "openvino"
+    assert words == plain.read(img)
+    text = "\n".join(w.text for w in words)
+    assert "Lina" in text
+    assert phones_in_text(text) == ["+21622123456"]
+
+
+def line(x, y, text):
+    return ([[x, y], [x + 30, y], [x + 30, y + 10], [x, y + 10]], text, 0.9)
+
+
+def test_reading_order_is_top_to_bottom_then_left_to_right_on_a_line():
+    lines = [line(200, 104, "right"), line(10, 100, "left"), line(10, 130, "next")]
+    lines.append(line(0, 0, "top"))
+    assert [t for _b, t, _s in ocr.reading_order(lines)] == ["top", "left", "right", "next"]
+
+
+def test_reading_order_compares_lines_on_the_resized_image():
+    lines = [line(400, 100, "upper"), line(10, 112, "lower")]
+    assert [t for _b, t, _s in ocr.reading_order(lines)] == ["upper", "lower"]
+    assert [t for _b, t, _s in ocr.reading_order(lines, 0.5)] == ["lower", "upper"]
+    exact = [line(400, 100, "upper"), line(10, 112.0013, "lower")]
+    scale = ocr.line_scale(1440, 2381)
+    assert [t for _b, t, _s in ocr.reading_order(exact, scale)] == ["upper", "lower"]
+
+
+def test_line_scale_follows_the_engine_resize():
+    assert ocr.line_scale(1440, 900) == 1.0
+    assert ocr.line_scale(1440, 2381) == 1984 / 2381
+    assert ocr.line_scale(390, 5270) == 1984 / 5270

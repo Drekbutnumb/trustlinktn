@@ -85,5 +85,10 @@ $RUN uv run pytest -m "integration and (browser or video or budget)" -n 2
 - Measured on a 4-file sample (25 tests, `-n 4`): 35.6 s before, 12.2 s after, CPU time 529 s to about 36 s.
 - TODO: per-test `TRUNCATE` (about 70 tables) -> `SAVEPOINT` rollback; check the setup time with `--durations`
   after the first full run.
-- RapidOCR: `MODEL_THREADS=6` measured about 2x faster than the default (202 vs 447 ms per image, 10 images);
-  don't pin it to the P-cores (305 ms per image when pinned).
+- RapidOCR on onnxruntime (until 2026-11-15): `MODEL_THREADS=6` measured about 2x faster than the default (202 vs
+  447 ms per image, 10 images); don't pin it to the P-cores (305 ms per image when pinned).
+- RapidOCR since 2026-11-15: `rapidocr` 3.10 with its OpenVINO engine on CPU, same PP-OCRv4 model files, same text as
+  before on 20 of 20 sample images (lines, order and count). 686 -> 304 ms per image (about 2.3x). Threads don't matter
+  here (default 304 ms, `MODEL_THREADS=6` 304 ms), so `MODEL_THREADS` still applies to OCR (1 in the tests). The Iris Xe
+  GPU was slower (142 vs 101 ms per image, 3 images) and lost text: not used. If OpenVINO can't load, the backend logs a
+  warning and reads with onnxruntime (same models, same words).

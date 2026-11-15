@@ -14,7 +14,7 @@ Script: `backend/scripts/ocr_benchmark.py`; images: `backend/benchmarks/ocr/` (R
 
 | engine | what it is | setting |
 | --- | --- | --- |
-| `rapid` (today's default) | RapidOCR 1.4: PaddleOCR's older PP-OCRv4 Chinese/English models on ONNX Runtime | `OCR_ENGINE=rapid` |
+| `rapid` (today's default) | RapidOCR (1.4 when measured, 3.10 with OpenVINO since 2026-11-15, same output): PaddleOCR's older PP-OCRv4 Chinese/English models | `OCR_ENGINE=rapid` |
 | `paddle` | PaddleOCR 3.4.1 (paddlepaddle 3.2.2, CPU): detector `PP-OCRv5_mobile_det` + recognizer `arabic_PP-OCRv5_mobile_rec` (Arabic letters, Latin letters with French accents, digits) | `OCR_ENGINE=paddle` |
 | `paddle:latin…` | same detector, Latin recognizer (no Arabic) | comparison only |
 | `paddle:…server_det` | Arabic recognizer with the big server detector | comparison only |
@@ -107,7 +107,7 @@ Machine: AMD Ryzen 7 5800X (8 cores), 32 GB, Windows 10, CPU only.
 | time per screenshot (540 x 960, warm) | ~0.32 s | ~0.30 s |
 | first read in a fresh process (import + models) | ~1 s | ~6 s |
 | memory once loaded | +120 MB | +480 MB |
-| install | in the main environment (rapidocr 16 MB + onnxruntime 41 MB, shared) | optional extra, ~460 MB (paddle 361 MB) + 13 MB of models |
+| install | in the main environment (rapidocr 32 MB + openvino 178 MB, onnxruntime shared; models 16 MB in `app/assets/models/ocr`) | optional extra, ~460 MB (paddle 361 MB) + 13 MB of models |
 
 ## What this shows
 

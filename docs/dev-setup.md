@@ -336,7 +336,7 @@ PowerShell `$LASTEXITCODE`, Git Bash `echo $?` (0 = passed).
 |---|---|
 | Async DB errors about the event loop | Use **asyncpg** (`postgresql+asyncpg`), never psycopg async: it needs a Selector loop, Windows uses the Proactor loop. |
 | Every DB/Redis call takes ~2 s | `localhost` in `.env` or code. Use `127.0.0.1` (IPv6 stall). |
-| `import cv2` fails, `cv2.data` missing, DLL errors | Keep **`opencv-python-headless` < 5** (it bundles the Haar face data). `rapidocr-onnxruntime` asks for `opencv-python` (GUI build, 5.x): `[tool.uv] override-dependencies` in `backend/pyproject.toml` blocks it. Never `uv add opencv-python` or `pip install` anything. Fix: `uv sync --reinstall-package opencv-python-headless`. |
+| `import cv2` fails, `cv2.data` missing, DLL errors | Keep **`opencv-python-headless` < 5** (it bundles the Haar face data). Some packages ask for `opencv-python` (GUI build, 5.x): `[tool.uv] override-dependencies` in `backend/pyproject.toml` blocks it. Never `uv add opencv-python` or `pip install` anything. Fix: `uv sync --reinstall-package opencv-python-headless`. |
 | Git Bash turns `/var/lib/...` into `C:/Program Files/Git/var/lib/...` | MSYS path conversion. Prefix the command with `MSYS_NO_PATHCONV=1` (e.g. `MSYS_NO_PATHCONV=1 wsl -d Ubuntu ls /var/lib`) or use PowerShell. |
 | Every file shows as modified after cloning / `\r: command not found` | Line endings. `git config core.autocrlf false`; `.gitattributes` decides (LF, CRLF only for .cmd/.bat/.ps1). On a fresh clone with no work in it: `git checkout -- .`. |
 | Services vanish mid-work | WSL shut Ubuntu down (no Windows program was using it). `services-status.cmd` -> "Keep-alive running: False" -> `services-start.cmd`. |

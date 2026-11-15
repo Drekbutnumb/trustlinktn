@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Protocol
 
 from PIL import Image
@@ -56,31 +57,109 @@ class NoOcr:
         return []
 
 
+OCR_MODELS = Path(__file__).resolve().parents[1] / "assets" / "models" / "ocr"
+OCR_PARTS = (
+    ("Det", "ch_PP-OCRv4_det_infer.onnx"),
+    ("Cls", "ch_ppocr_mobile_v2.0_cls_infer.onnx"),
+    ("Rec", "ch_PP-OCRv4_rec_infer.onnx"),
+)
+
+
+SAME_LINE_PX = 10
+MAX_SIDE_PX = 2000
+
+
+def line_scale(width: int, height: int) -> float:
+    longest = max(width, height)
+    if longest <= MAX_SIDE_PX:
+        return 1.0
+    resized = round(int(height * MAX_SIDE_PX / longest) / 32) * 32
+    return resized / height
+
+
+def reading_order(lines: list, scale: float = 1.0) -> list:
+    def corner(line):
+        x, y = line[0][0][0], line[0][0][1]
+        return round(float(y) * scale, 2), round(float(x) * scale, 2)
+
+    ordered = sorted(lines, key=corner)
+    for i in range(len(ordered) - 1):
+        for j in range(i, -1, -1):
+            top, below = corner(ordered[j]), corner(ordered[j + 1])
+            if abs(below[0] - top[0]) < SAME_LINE_PX and below[1] < top[1]:
+                ordered[j], ordered[j + 1] = ordered[j + 1], ordered[j]
+            else:
+                break
+    return ordered
+
+
+def rapid_params(engine_type: Any, threads: int) -> dict[str, Any]:
+    from rapidocr import ModelType, OCRVersion
+
+    params: dict[str, Any] = {
+        "Global.log_level": "warning",
+        "Global.text_score": 0.0,
+        "Global.max_side_len": MAX_SIDE_PX,
+    }
+    for part, name in OCR_PARTS:
+        params[f"{part}.engine_type"] = engine_type
+        params[f"{part}.model_path"] = str(OCR_MODELS / name)
+        params[f"{part}.ocr_version"] = OCRVersion.PPOCRV4
+        params[f"{part}.model_type"] = ModelType.MOBILE
+    if threads:
+        params["EngineConfig.openvino.inference_num_threads"] = threads
+        params["EngineConfig.onnxruntime.intra_op_num_threads"] = threads
+        params["EngineConfig.onnxruntime.inter_op_num_threads"] = threads
+    return params
+
+
 class RapidOcr:
     name = "rapid"
 
     def __init__(self, min_score: float = 0.5):
         self.min_score = min_score
         self._engine = None
+        self.backend: str | None = None
         self._lock = threading.Lock()
+
+    def _build(self, backend: str):
+        from rapidocr import EngineType, RapidOCR
+
+        kind = EngineType.OPENVINO if backend == "openvino" else EngineType.ONNXRUNTIME
+        engine = RapidOCR(params=rapid_params(kind, get_settings().model_threads))
+        self._engine, self.backend = engine, backend
+        return engine
+
+    def _fallback(self, exc: BaseException):
+        logger.warning("OpenVINO OCR engine unavailable (%r): using onnxruntime", exc)
+        return self._build("onnxruntime")
 
     def _get(self):
         if self._engine is None:
-            from rapidocr_onnxruntime import RapidOCR
-
-            threads = get_settings().model_threads
-            self._engine = (
-                RapidOCR(intra_op_num_threads=threads, inter_op_num_threads=threads)
-                if threads
-                else RapidOCR()
-            )
+            try:
+                self._build("openvino")
+            except Exception as exc:
+                self._fallback(exc)
         return self._engine
+
+    def _run(self, rgb: Image.Image):
+        engine = self._get()
+        try:
+            return engine(rgb)
+        except Exception as exc:
+            if self.backend != "openvino":
+                raise
+            return self._fallback(exc)(rgb)
 
     def read(self, img: Image.Image) -> list[OcrWord]:
         rgb = img.convert("RGB")
         with self._lock:
-            result, _ = self._get()(rgb)
-        return words_from_lines(result or [], self.min_score)
+            out = self._run(rgb)
+        if not out.txts:
+            return []
+        lines = list(zip(out.boxes, out.txts, out.scores, strict=True))
+        ordered = reading_order(lines, line_scale(*rgb.size))
+        return words_from_lines(ordered, self.min_score)
 
 
 ENGINE_NAMES = {

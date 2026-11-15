@@ -580,9 +580,9 @@ def score(image: str, engine: str, seconds: float, read: str, expected: str | No
 def make_engine(spec: str) -> tuple[object | None, str]:
     if spec == "rapid":
         try:
-            import rapidocr_onnxruntime  # noqa: F401
+            import rapidocr  # noqa: F401
         except ImportError:
-            return None, "rapidocr-onnxruntime is not installed"
+            return None, "rapidocr is not installed"
         return RapidOcr(), ""
     if spec == "paddle" or spec.startswith("paddle:"):
         from app.core.config import get_settings
