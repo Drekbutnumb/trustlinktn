@@ -5,6 +5,7 @@ from pathlib import Path
 import asyncpg
 import pytest
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -89,15 +90,19 @@ def pytest_collection_modifyitems(items):
             item.add_marker(pytest.mark.integration)
 
 
-async def _recreate(name: str) -> None:
+async def _admin(database: str = "postgres") -> asyncpg.Connection:
     s = get_settings()
-    conn = await asyncpg.connect(
+    return await asyncpg.connect(
         host=s.postgres_host,
         port=s.postgres_port,
         user=s.postgres_user,
         password=s.postgres_password.get_secret_value(),
-        database="postgres",
+        database=database,
     )
+
+
+async def _recreate(name: str) -> None:
+    conn = await _admin()
     try:
         await conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
         await conn.execute(f'CREATE DATABASE "{name}"')
@@ -105,17 +110,50 @@ async def _recreate(name: str) -> None:
         await conn.close()
 
 
+async def _template_revision(template: str) -> str | None:
+    conn = await _admin()
+    try:
+        if not await conn.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", template):
+            return None
+    finally:
+        await conn.close()
+    conn = await _admin(template)
+    try:
+        return await conn.fetchval("SELECT version_num FROM alembic_version")
+    except asyncpg.UndefinedTableError:
+        return None
+    finally:
+        await conn.close()
+
+
+async def _from_template(name: str, template: str, cfg: Config) -> None:
+    head = ScriptDirectory.from_config(cfg).get_current_head()
+    lock = await _admin()
+    try:
+        await lock.execute("SELECT pg_advisory_lock(hashtext($1))", template)
+        fresh = os.environ.get("TEST_TEMPLATE_REBUILD") != "1"
+        if not fresh or await _template_revision(template) != head:
+            await lock.execute(f'DROP DATABASE IF EXISTS "{template}" WITH (FORCE)')
+            await lock.execute(f'CREATE DATABASE "{template}"')
+            build = Config(str(ALEMBIC_INI))
+            build.attributes["database_url"] = cfg.attributes["database_url"].set(database=template)
+            await asyncio.to_thread(command.upgrade, build, "head")
+        await lock.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+        await lock.execute(f'CREATE DATABASE "{name}" TEMPLATE "{template}"')
+    finally:
+        await lock.execute("SELECT pg_advisory_unlock(hashtext($1))", template)
+        await lock.close()
+
+
 @pytest.fixture(scope="session")
 def test_db_url():
     s = get_settings()
-    name = os.environ.get("TEST_DB_NAME") or f"{s.postgres_db}_test"
-    if _WORKER:
-        name = f"{name}_{_WORKER}"
-    asyncio.run(_recreate(name))
+    base = os.environ.get("TEST_DB_NAME") or f"{s.postgres_db}_test"
+    name = f"{base}_{_WORKER}" if _WORKER else base
     url = s.database_url.set(database=name)
     cfg = Config(str(ALEMBIC_INI))
     cfg.attributes["database_url"] = url
-    command.upgrade(cfg, "head")
+    asyncio.run(_from_template(name, f"{base}_template", cfg))
     return url
 
 
