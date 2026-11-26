@@ -5,6 +5,7 @@ import {
   daysBetween,
   deadlineOf,
   deliveryReportHref,
+  entryTypeFor,
   factOf,
   flatProofs,
   maskedCopyOpens,
@@ -13,6 +14,7 @@ import {
   segmentsText,
   sideOf,
   sideStats,
+  stateKeyOf,
   translatableText,
   turnsOf,
 } from "../rules";
@@ -238,5 +240,44 @@ describe("the page's links", () => {
       }),
     ).toBe("Robe verte\n\nAppelez le •••");
     expect(translatableText({ title: null, text: [] })).toBe("");
+  });
+});
+
+describe("entryTypeFor", () => {
+  it("sends the requested proof as a correction when that is all the claimant may add", () => {
+    expect(entryTypeFor("proof", ["correction"])).toBe("correction");
+    expect(entryTypeFor("reply", ["correction"])).toBe("correction");
+  });
+
+  it("keeps the side's own type first, and correction for an add", () => {
+    expect(entryTypeFor("reply", ["response", "correction"])).toBe("response");
+    expect(entryTypeFor("proof", ["claim_followup", "correction"])).toBe("claim_followup");
+    expect(entryTypeFor("add", ["response", "correction"])).toBe("correction");
+    expect(entryTypeFor("reply", [])).toBe("response");
+  });
+});
+
+describe("a private claim a moderator decided", () => {
+  const ending = {
+    kind: "decided" as const,
+    outcome: "dismissed_out_of_scope",
+    reason: "A file shows signs of alteration.",
+    at: "2026-11-26T00:39:32Z",
+    appealUntil: "2099-12-03T00:39:32Z",
+    canAppeal: true,
+    appealed: false,
+  };
+
+  it("tells the reporter it is decided, never still under review", () => {
+    const view = makeView({ state: "private", viewer: "reporter", status: "decided", ending });
+    expect(stateKeyOf(view)).toBe("private_decided");
+    expect(factOf(view)).toBe("decided");
+    expect(deadlineOf(view, Date.parse("2026-11-26T01:00:00Z"))?.key).toBe("decidedAppeal");
+  });
+
+  it("keeps it hidden from anyone else", () => {
+    const view = makeView({ state: "private", viewer: "store", status: "decided", ending });
+    expect(stateKeyOf(view)).toBe("private");
+    expect(factOf(view)).toBe("hidden");
   });
 });

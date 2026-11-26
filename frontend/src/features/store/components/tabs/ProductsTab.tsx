@@ -138,7 +138,7 @@ export function ProductsTab({
                           {tv("priceDrop")}
                         </span>
                       ) : it.sold_out ? (
-                        <span className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-faint uppercase">
+                        <span className="font-mono text-[11.5px] font-bold tracking-[0.1em] text-text uppercase tl-kick">
                           {tv("soldOut")}
                         </span>
                       ) : (

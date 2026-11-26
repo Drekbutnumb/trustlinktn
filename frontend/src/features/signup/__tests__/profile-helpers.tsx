@@ -101,6 +101,7 @@ export function spyActions(): SpyActions {
     setFocus: vi.fn<SignupActions["setFocus"]>(),
     submit: vi.fn<SignupActions["submit"]>(async () => {}),
     verifyStore: vi.fn<SignupActions["verifyStore"]>(async () => {}),
+    withdrawStore: vi.fn<SignupActions["withdrawStore"]>(async () => {}),
     checkEmail: vi.fn<SignupActions["checkEmail"]>(async () => {}),
     chooseShot: vi.fn<SignupActions["chooseShot"]>(),
     removeShot: vi.fn<SignupActions["removeShot"]>(),

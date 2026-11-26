@@ -20,6 +20,7 @@ import { useEmailResend } from "../web/components/profile/useEmailResend";
 import { useNow } from "../web/hooks/useNow";
 import type { StoreShot } from "../web/types";
 import { isolate, StatusBox, useForwardIcon } from "./parts";
+import { StoreReceipt } from "./StoreReceipt";
 
 const go = (href: string) => router.replace(href as Href);
 const toSetup = () => go(ROUTES.setup);
@@ -165,7 +166,7 @@ function StoreEnding() {
   const tApp = useTranslations("app.signup");
   const th = useTheme();
   const errorText = useErrorText();
-  const { state, derived } = useSignupFlow();
+  const { state, derived, actions } = useSignupFlow();
   const now = useNow(60_000);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -270,8 +271,15 @@ function StoreEnding() {
       </View>
 
       {verified ? (
-        <StatusBox tone="ok" icon="check" testID="store-verified">
-          {handle ? t.rich("verified", { handle, ltr: isolate }) : t("verifiedNoHandle")}
+        <>
+          <StatusBox tone="ok" icon="check" testID="store-verified">
+            {handle ? t.rich("verified", { handle, ltr: isolate }) : t("verifiedNoHandle")}
+          </StatusBox>
+          <StoreReceipt challengeId={challenge.challenge_id} onWithdraw={actions.withdrawStore} />
+        </>
+      ) : status === "withdrawn" ? (
+        <StatusBox tone="neutral" icon="info" testID="store-withdrawn">
+          {t("receipt.withdrawn")}
         </StatusBox>
       ) : status === "pending_review" ? (
         <StatusBox tone="neutral" icon="clock" testID="store-pending">
@@ -283,7 +291,9 @@ function StoreEnding() {
         </StatusBox>
       ) : null}
 
-      {verified || status === "pending_review" ? null : <ShotImport shot={state.shot} />}
+      {verified || status === "withdrawn" || status === "pending_review" ? null : (
+        <ShotImport shot={state.shot} />
+      )}
 
       {hours !== null ? (
         <Text size={13} tone="muted">
@@ -310,6 +320,18 @@ function StoreFooter() {
         size="xl"
         block
         onPress={toSetup}
+      />
+    );
+  }
+  if (status === "withdrawn") {
+    return (
+      <Button
+        testID="ending-home"
+        label={t("continueHome")}
+        iconEnd={forward}
+        size="xl"
+        block
+        onPress={() => go(ROUTES.home)}
       />
     );
   }

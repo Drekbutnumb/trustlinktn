@@ -70,6 +70,7 @@ import {
   type About,
   type StoryLine,
 } from "../web/rules";
+import { daysBefore, type DemoClaim } from "../demo";
 import { hasContent, readDraftData, readStart, type DraftData } from "../web/start";
 import { useProofs } from "./useProofs";
 
@@ -571,6 +572,32 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     [about, provider, companyTarget, carrier, targetInput, resolve],
   );
 
+  const demoFill = useCallback(
+    async (d: DemoClaim): Promise<boolean> => {
+      if (about !== "store") {
+        if (directionOf("store") !== directionOf(about)) setType(null);
+        setAbout("store");
+        setCompanyTargetState("company");
+      }
+      clearTarget();
+      setTargetInput(d.store);
+      setTitleState(d.title.slice(0, TITLE_MAX));
+      setTextState(d.text.slice(0, TEXT_MAX));
+      setIncidentDate(daysBefore(today, d.daysAgo));
+      setAmountState(sanitizeAmount(d.amount));
+      if (d.type) setType(d.type);
+      setConsent(d.consent);
+      return resolve({
+        about: "store",
+        provider,
+        companyTarget: "company",
+        carrier: "",
+        targetInput: d.store,
+      });
+    },
+    [about, provider, today, clearTarget, resolve],
+  );
+
   const setTitle = useCallback((v: string) => setTitleState(v.slice(0, TITLE_MAX)), []);
   const setText = useCallback((v: string) => setTextState(v.slice(0, TEXT_MAX)), []);
   const setAmount = useCallback((v: string) => setAmountState(sanitizeAmount(v)), []);
@@ -779,6 +806,7 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     addFiles,
     takeKept,
     removeProof: proofs.remove,
+    keepProofKind: proofs.keepKind,
     changeKind,
     saveMasks: proofs.saveMasks,
     dismissRefused: proofs.dismissRefused,
@@ -802,6 +830,7 @@ export function useClaimForm({ verifiedStore: store, params }: UseClaimFormOptio
     keepDraft,
     dropDraft,
     today,
+    demoFill,
   };
 }
 

@@ -1,0 +1,506 @@
+[
+ {
+  "id": "q01",
+  "topic": "product",
+  "q": {
+   "fr": "Pourquoi des preuves et pas des accusations ?",
+   "en": "Why evidence and not accusations?"
+  },
+  "a": {
+   "fr": "TrustLinkTN ne qualifie jamais personne. Chaque litige exige au moins une photo ou une capture, et la plateforme affiche des faits : preuves, réponses, issue. Cela protège les vendeurs honnêtes contre les fausses accusations et laisse le droit de réponse à la partie visée.",
+   "en": "TrustLinkTN never labels anyone. Every dispute needs at least one photo or screenshot, and the platform shows facts: evidence, replies, outcome. This protects honest sellers from false accusations and gives the other party a right of reply."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q02",
+  "topic": "product",
+  "q": {
+   "fr": "Qui voit les preuves originales ?",
+   "en": "Who sees the original evidence?"
+  },
+  "a": {
+   "fr": "Seulement l'auteur du signalement, la partie visée (après approbation par un modérateur) et le personnel. Personne d'autre. Les pages publiques montrent uniquement des copies masquées (noms, numéros, adresses, visages).",
+   "en": "Only the reporter, the reported party (once a moderator approved) and staff. Nobody else. Public pages show masked copies only (names, phone numbers, addresses, faces)."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q03",
+  "topic": "privacy",
+  "q": {
+   "fr": "Comment les copies publiques sont-elles masquées ?",
+   "en": "How are public copies masked?"
+  },
+  "a": {
+   "fr": "Un texte masqué peut être public automatiquement. La copie masquée d'un fichier n'est publique qu'après confirmation du masquage par un modérateur. Les originaux restent privés.",
+   "en": "Masked text may go public automatically. A masked copy of a file goes public only after a moderator confirmed the masking. Originals stay private."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q04",
+  "topic": "product",
+  "q": {
+   "fr": "Pourquoi un modérateur décide-t-il, et pas l'IA ?",
+   "en": "Why does a moderator decide, not the AI?"
+  },
+  "a": {
+   "fr": "L'IA propose et explique, mais ne bloque, ne cache, ne rejette et ne juge jamais. Elle ne fixe ni issue ni sanction. Un modérateur prend chaque décision finale, par écrit pour les issues modérées.",
+   "en": "The AI suggests and explains, but never blocks, hides, dismisses or judges. It sets no outcome and no sanction. A moderator makes every final decision, with a written reason for moderator outcomes."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q05",
+  "topic": "ai",
+  "q": {
+   "fr": "Que peut faire l'IA, et que ne peut-elle pas faire ?",
+   "en": "What may the AI do and not do?"
+  },
+  "a": {
+   "fr": "Elle lit les preuves (OCR et vision), classe le type de litige, vérifie des points précis et peut faire passer un litige solide en « Revue finale » (poids 0). Elle ne rend jamais de verdict. Tout ce qu'elle cite renvoie à des identifiants de preuve.",
+   "en": "It reads evidence (OCR and vision), classifies the dispute type, runs precise checks and may fast-track a strong claim to final review (weight 0). It never issues a verdict. Everything it cites points to evidence ids."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q06",
+  "topic": "ai",
+  "q": {
+   "fr": "Que se passe-t-il sans clé d'IA ou sans internet ?",
+   "en": "What happens without an AI key or internet?"
+  },
+  "a": {
+   "fr": "Le module marche sans clé externe : modèles internes et règles. Le fast-track devient des contrôles déterministes suivis d'une revue finale par un modérateur. Les réponses déjà obtenues sont en cache, donc une démo répétée peut être rejouée hors ligne.",
+   "en": "The module works with no external key: internal models and rules. Fast-track becomes deterministic checks followed by a moderator's final review. Answers are cached, so a rehearsed demo can replay offline."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q07",
+  "topic": "ai",
+  "q": {
+   "fr": "Quels fournisseurs d'IA utilisez-vous ?",
+   "en": "Which AI providers do you use?"
+  },
+  "a": {
+   "fr": "Une seule interface interne, choisie en configuration : Gemini, puis Groq, puis OpenRouter, avec des budgets quotidiens. Le fournisseur externe est le « professeur », les modèles locaux sont l'« élève ». Aucun fournisseur n'est obligatoire.",
+   "en": "One internal interface, chosen in config: Gemini, then Groq, then OpenRouter, with daily budgets. The external provider is the teacher, local models are the student. No provider is mandatory."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q08",
+  "topic": "ai",
+  "q": {
+   "fr": "Comment l'IA se protège-t-elle des instructions cachées dans une preuve ?",
+   "en": "How does the AI resist instructions hidden inside evidence?"
+  },
+  "a": {
+   "fr": "Le contenu d'une preuve est traité comme une donnée, jamais comme une instruction : il est délimité dans les prompts. Chaque constat doit citer un identifiant de preuve, sinon il est écarté. Un détecteur d'injection existe dans le code de l'IA.",
+   "en": "Evidence content is data, never instructions: it is delimited in prompts. Every finding must cite an evidence id or it is dropped. An injection tripwire exists in the AI code."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q09",
+  "topic": "ai",
+  "q": {
+   "fr": "Quelles données partent vers un fournisseur d'IA externe ?",
+   "en": "What data goes to an external AI provider?"
+  },
+  "a": {
+   "fr": "Les numéros de téléphone sont masqués avant tout appel externe. Les images sont ré-encodées sans métadonnées. L'IA ne voit que ce que l'utilisateur concerné a le droit de voir.",
+   "en": "Phone numbers are masked before any external call. Images are re-encoded without metadata. The AI only sees what the current user may see."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q10",
+  "topic": "ai",
+  "q": {
+   "fr": "Les modèles internes apprennent-ils ? Comment éviter qu'ils se dégradent ?",
+   "en": "Do the internal models learn? How do you avoid regressions?"
+  },
+  "a": {
+   "fr": "Oui, chaque nuit, à partir des décisions des modérateurs (références) et des réponses du professeur (poids 0,5). Une nouvelle version n'est activée que si son score F1 sur un jeu de test ne baisse pas. Sinon l'ancienne reste active.",
+   "en": "Yes, nightly, from moderator decisions (gold) and teacher answers (weight 0.5). A new version is activated only if its holdout F1 does not drop. Otherwise the old one stays."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q11",
+  "topic": "privacy",
+  "q": {
+   "fr": "Comment stockez-vous les numéros de téléphone ?",
+   "en": "How do you store phone numbers?"
+  },
+  "a": {
+   "fr": "Normalisés en E.164 (Tunisie par défaut), puis stockés en HMAC avec une clé secrète et en valeur chiffrée. Un simple hash serait cassable : les mobiles tunisiens n'ont que 8 chiffres.",
+   "en": "Normalized to E.164 (Tunisian default), then stored as an HMAC with a secret key plus an encrypted value. A plain hash would be brute-forceable: Tunisian mobiles have only 8 digits."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q12",
+  "topic": "privacy",
+  "q": {
+   "fr": "Pourquoi le score de confiance n'est-il jamais affiché en chiffre ?",
+   "en": "Why is the trust score never shown as a number?"
+  },
+  "a": {
+   "fr": "Un chiffre deviendrait un verdict et pourrait être testé et manipulé. Aucune API ne renvoie le score. Le public voit des paliers qui décrivent l'état des preuves, jamais la personne. Les modérateurs voient le détail.",
+   "en": "A number would become a verdict and could be probed and gamed. No API returns it. The public sees tiers that describe the state of the evidence, never the person. Moderators see the breakdown."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q13",
+  "topic": "product",
+  "q": {
+   "fr": "Comment le score résiste-t-il aux signalements en masse ?",
+   "en": "How does the score resist mass reporting?"
+  },
+  "a": {
+   "fr": "Seuls les litiges revus par un modérateur comptent. Les comptes liés (même appareil, même réseau, comptes créés ensemble, photo quasi identique) comptent comme un seul signalant. La courbe est saturante, et une alerte ouverte retient le palier le plus haut.",
+   "en": "Only moderator-reviewed claims count. Linked accounts (same device, same network, accounts created together, near-identical photo) count as one reporter. The curve saturates, and an open alert holds the top tier."
+  },
+  "source": "docs/demo-script.md",
+  "draft": true
+ },
+ {
+  "id": "q14",
+  "topic": "privacy",
+  "q": {
+   "fr": "Qui peut voir une personne ou un numéro ?",
+   "en": "Who can look up a person or a number?"
+  },
+  "a": {
+   "fr": "Les personnes, acheteurs, livreurs et numéros restent privés : on ne peut les consulter qu'en connaissant le numéro complet, jamais les lister ni les classer. Une consultation exige un compte avec téléphone confirmé et est limitée en débit.",
+   "en": "People, buyers, delivery agents and numbers stay private: lookup only with the full number, never listed or ranked. A lookup needs an account with a confirmed phone and is rate-limited."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q15",
+  "topic": "product",
+  "q": {
+   "fr": "Quelle différence entre litige public et privé ?",
+   "en": "What is the difference between public and private disputes?"
+  },
+  "a": {
+   "fr": "Les litiges contre les boutiques et les sociétés de livraison sont des fils publics, avec l'acheteur anonyme (« Acheteur »). Les litiges contre des personnes, des acheteurs ou des livreurs, et ceux d'un vendeur contre un acheteur, restent privés.",
+   "en": "Disputes against stores and delivery companies are public threads with the buyer shown as the anonymous \"Acheteur\". Disputes against people, buyers or delivery agents, and seller-to-buyer claims, stay private."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q16",
+  "topic": "product",
+  "q": {
+   "fr": "Quels sont les états publics d'un litige ?",
+   "en": "What are the public states of a dispute?"
+  },
+  "a": {
+   "fr": "Non vérifié (contrôles automatiques passés, poids 0), puis Revue finale (fast-track IA, poids 0), puis Vérifié par un modérateur (compte dans le score). Ces états décrivent les preuves, pas la personne. L'IA ne conditionne jamais la publication.",
+   "en": "Non vérifié (automatic checks passed, weight 0), then Revue finale (AI fast-track, weight 0), then Vérifié par un modérateur (counts in the score). They describe the evidence, not the person. The AI never gates publishing."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q17",
+  "topic": "product",
+  "q": {
+   "fr": "Un vendeur peut-il signaler un acheteur ?",
+   "en": "Can a seller report a buyer?"
+  },
+  "a": {
+   "fr": "Oui, mais seulement une boutique vérifiée. Pour consulter un acheteur, elle saisit le numéro complet et reçoit un rapport limité : litiges revus, mois, type, statut, issue, réponse de l'acheteur. Jamais l'auteur, les preuves ni les litiges rejetés. La consultation est filigranée et journalisée.",
+   "en": "Yes, but only a verified store. To check a buyer it enters the full number and gets a limited report: reviewed claims, month, type, status, outcome, buyer reply. Never the reporter, evidence or dismissed claims. It is watermarked and logged."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q18",
+  "topic": "product",
+  "q": {
+   "fr": "Comment une boutique est-elle vérifiée ?",
+   "en": "How is a store verified?"
+  },
+  "a": {
+   "fr": "Soit par un code placé sur sa page ailleurs (étiquette « Vérifiée »), soit, pour une boutique née sur TrustLinkTN, par son numéro et son e-mail confirmés (« Vérifiée sur TrustLinkTN »). Avant cela, un compte boutique n'a que les droits d'un acheteur.",
+   "en": "Either by a code placed on its page elsewhere (tag \"Vérifiée\") or, for a store born on TrustLinkTN, by its confirmed number and e-mail (\"Vérifiée sur TrustLinkTN\"). Before that, a store account has a buyer's rights only."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q19",
+  "topic": "product",
+  "q": {
+   "fr": "Pourquoi une boutique ne peut-elle pas modifier sa fiche de faits ?",
+   "en": "Why can a store not edit its facts record?"
+  },
+  "a": {
+   "fr": "La fiche de faits appartient à TrustLinkTN : commandes, litiges, réponses. Si la boutique pouvait la masquer ou la retoucher, elle perdrait toute valeur pour les acheteurs. Elle est construite sur des faits, pas sur le score.",
+   "en": "The facts record belongs to TrustLinkTN: orders, disputes, answers. If a store could hide or curate it, it would be worthless to buyers. It is built from facts, not from the score."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q20",
+  "topic": "product",
+  "q": {
+   "fr": "Le Marché : passe-t-il de l'argent par le site ?",
+   "en": "The Marché: does money pass through the site?"
+  },
+  "a": {
+   "fr": "Non. Le paiement se fait à la livraison uniquement, et la livraison reste celle de la boutique, avec son propre compte transporteur. Le tri est neutre (récent, prix, boutiques suivies) : rien de payant, jamais « recommandé ».",
+   "en": "No. Payment is at delivery only and delivery stays the store's own, through its carrier account. Sorting is neutral (newest, price, followed stores): nothing paid, never \"recommended\"."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q21",
+  "topic": "privacy",
+  "q": {
+   "fr": "Comment la boutique reçoit-elle le téléphone de l'acheteur ?",
+   "en": "How does a store get the buyer's phone?"
+  },
+  "a": {
+   "fr": "Seulement à l'intérieur d'une commande de cette boutique, avec le consentement de l'acheteur. Chaque affichage est journalisé et montré à l'acheteur. Hors de ce cas, le téléphone d'un utilisateur n'est montré qu'à lui-même et au personnel.",
+   "en": "Only inside an order of that store, with the buyer's consent. Every display is logged and shown to the buyer. Otherwise a user's phone is shown only to themselves and to staff."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q22",
+  "topic": "security",
+  "q": {
+   "fr": "Comment les comptes et les mots de passe sont-ils protégés ?",
+   "en": "How are accounts and passwords protected?"
+  },
+  "a": {
+   "fr": "Le téléphone est confirmé par SMS avant que le compte existe, et un code SMS ne crée jamais de compte à lui seul. Les mots de passe sont hachés avec argon2id. Le nom complet et l'e-mail sont privés et chiffrés. Les clés peuvent être renouvelées : l'identifiant de clé est stocké avec le chiffré.",
+   "en": "The phone is SMS-confirmed before the account exists, and an SMS code alone never creates an account. Passwords use argon2id. Full name and e-mail are private and encrypted. Keys can be rotated: the key id is stored with the ciphertext."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q23",
+  "topic": "security",
+  "q": {
+   "fr": "Où sont les secrets et que se passe-t-il en production ?",
+   "en": "Where are secrets kept, and what changes in production?"
+  },
+  "a": {
+   "fr": "Les secrets sont dans `.env`, jamais versionnés, avec `.env.example` tenu à jour. Avec APP_ENV=prod, l'API refuse de démarrer avec des réglages de démo et dit pourquoi.",
+   "en": "Secrets live in `.env`, never committed, with `.env.example` kept up to date. With APP_ENV=prod, the API refuses to start with demo settings and says why."
+  },
+  "source": "docs/demo-script.md",
+  "draft": true
+ },
+ {
+  "id": "q24",
+  "topic": "architecture",
+  "q": {
+   "fr": "Comment les tâches de fond sont-elles fiabilisées ?",
+   "en": "How are background jobs made reliable?"
+  },
+  "a": {
+   "fr": "Chaque changement de données et sa demande de tâche sont écrits dans la même transaction, dans la table outbox. Le worker la lit toutes les 3 secondes et crée des tâches arq dans Redis. Une tâche ne se perd donc pas si Redis tombe.",
+   "en": "Each data change and its job request are written in the same transaction into the outbox table. The worker reads it every 3 seconds and creates arq jobs in Redis. A job is not lost if Redis is down."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q25",
+  "topic": "architecture",
+  "q": {
+   "fr": "Quelle est la pile technique ?",
+   "en": "What is the tech stack?"
+  },
+  "a": {
+   "fr": "Backend Python 3.12 avec FastAPI, SQLAlchemy 2 et Alembic. Base PostgreSQL avec pgvector, Redis et arq, stockage SeaweedFS en API S3. Site Next.js, application téléphone Expo, le tout orchestré avec Docker Compose.",
+   "en": "Python 3.12 backend with FastAPI, SQLAlchemy 2 and Alembic. PostgreSQL with pgvector, Redis and arq, SeaweedFS storage over the S3 API. Next.js website, Expo phone app, orchestrated with Docker Compose."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q26",
+  "topic": "architecture",
+  "q": {
+   "fr": "Pourquoi une API d'abord ?",
+   "en": "Why API-first?"
+  },
+  "a": {
+   "fr": "L'API versionnée `/api/v1` sert à la fois le site et l'application téléphone, avec une authentification par jeton et des envois présignés. La logique métier vit dans des services, les routes restent fines, et chaque service a des tests.",
+   "en": "The versioned `/api/v1` API serves both the website and the phone app, with token auth and presigned uploads. Business logic lives in services, routes stay thin, and every service has tests."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q27",
+  "topic": "architecture",
+  "q": {
+   "fr": "Comment faire évoluer une règle sans toucher au code ?",
+   "en": "How can a rule change without changing code?"
+  },
+  "a": {
+   "fr": "Types, plateformes, raisons, seuils et poids sont des tables de référence ou des lignes de réglages modifiables, pas des énumérations figées. Les algorithmes (score, prompts) sont versionnés. Chaque changement de schéma est une migration Alembic avec retour arrière.",
+   "en": "Types, platforms, reasons, thresholds and weights are lookup tables or editable settings rows, not fixed enums. Algorithms (score, prompts) are versioned. Every schema change is an Alembic migration with a downgrade."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q28",
+  "topic": "data",
+  "q": {
+   "fr": "Pourquoi garder l'historique au lieu d'effacer ?",
+   "en": "Why keep history instead of deleting?"
+  },
+  "a": {
+   "fr": "Les entrées d'un litige sont immuables et l'auteur ne peut pas supprimer son litige : cela empêche le chantage du type « payez-moi ou je vous signale ». La seule sortie est une résolution par accord confirmée par les deux parties. Les journaux sont en ajout seul.",
+   "en": "Claim entries are immutable and the claimant cannot delete a claim: this stops extortion like \"pay me or I report you\". The only exit is a resolution by agreement confirmed by both parties. Logs are append-only."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q29",
+  "topic": "data",
+  "q": {
+   "fr": "Comment sont reliés les numéros et les boutiques d'un même acteur ?",
+   "en": "How are an actor's numbers and stores linked?"
+  },
+  "a": {
+   "fr": "Par un graphe d'identité : numéros, profils de boutique et photos sont des nœuds, les co-occurrences des liens. Photos partagées, noms proches ou trouvailles de l'agent créent seulement des liens suggérés. Seuls les modérateurs confirment ou séparent un groupe, avec une raison écrite.",
+   "en": "Through an identity graph: numbers, store profiles and photos are nodes, co-occurrences are edges. Shared photos, similar names or agent findings only create suggested links. Only moderators confirm or split a group, with a written reason."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q30",
+  "topic": "demo",
+  "q": {
+   "fr": "La démo fonctionne-t-elle hors ligne ?",
+   "en": "Does the demo work offline?"
+  },
+  "a": {
+   "fr": "Oui, tout tourne en local : base, Redis, stockage, API, worker, site et téléphone virtuel. Les modèles internes marchent sans réseau et les réponses d'IA déjà obtenues sont en cache. Seul le SMS réel ou une nouvelle réponse d'un fournisseur externe demande internet.",
+   "en": "Yes, everything runs locally: database, Redis, storage, API, worker, website and virtual phone. Internal models work without a network and past AI answers are cached. Only real SMS or a fresh external provider answer needs internet."
+  },
+  "source": "docs/demo-script.md",
+  "draft": true
+ },
+ {
+  "id": "q31",
+  "topic": "demo",
+  "q": {
+   "fr": "Les données de la démo sont-elles réelles ?",
+   "en": "Is the demo data real?"
+  },
+  "a": {
+   "fr": "Non. Les litiges et les signalements utilisent des boutiques et des personnes inventées, et la société de livraison fictive ColisExpress. Les numéros sont des numéros de démonstration. Rien n'est déployé : la démo est locale.",
+   "en": "No. Disputes and reports use invented stores and people, and the fictional delivery company ColisExpress. Numbers are demo numbers. Nothing is deployed: the demo is local."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ },
+ {
+  "id": "q32",
+  "topic": "architecture",
+  "q": {
+   "fr": "Comment testez-vous le projet, et qu'est-ce que la CI vérifie ?",
+   "en": "How do you test the project, and what does CI check?"
+  },
+  "a": {
+   "fr": "Chaque service a des tests. À chaque push, la CI lance ruff et les tests unitaires du backend, les tests d'intégration avec Postgres, Redis et SeaweedFS, puis la vérification du site, son build et son budget de taille, et celle de l'application. Les tests de bout en bout tournent la nuit.",
+   "en": "Every service has tests. On every push, CI runs ruff and the backend unit tests, the integration tests against Postgres, Redis and SeaweedFS, then the website check, build and bundle budget, and the phone app check. End-to-end tests run at night."
+  },
+  "source": "docs/demo-script.md",
+  "draft": true
+ },
+ {
+  "id": "q33",
+  "topic": "architecture",
+  "q": {
+   "fr": "Le système tiendrait-il avec beaucoup plus de données ?",
+   "en": "Would the system hold with far more data?"
+  },
+  "a": {
+   "fr": "Un générateur construit 50 fois les données de démo (60 000 commandes, 20 000 litiges, 50 000 publications) dans sa propre base, et un test de budget de requêtes mesure chaque route. Cela a permis de corriger des lenteurs : la recherche de publications est passée de 806 à 118 ms.",
+   "en": "A generator builds 50 times the demo data (60,000 orders, 20,000 claims, 50,000 posts) in its own database, and a query budget test measures each route. It found and fixed slow spots: post search went from 806 to 118 ms."
+  },
+  "source": "docs/demo-script.md",
+  "draft": true
+ },
+ {
+  "id": "q34",
+  "topic": "limits",
+  "q": {
+   "fr": "Quelles sont les limites connues ?",
+   "en": "What are the known limits?"
+  },
+  "a": {
+   "fr": "Les cartes SIM jetables, les photos vraiment nouvelles à chaque fois et les numéros cachés dans des messages privés échappent au graphe. L'IA ne remplace pas la revue humaine, et la partie juridique (INPDP, loi 2004-63, transferts de données) est reportée.",
+   "en": "Burner SIMs, genuinely new photos each time and numbers hidden in private messages escape the graph. The AI does not replace human review, and the legal work (INPDP, Law 2004-63, data transfers) is parked for later."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q35",
+  "topic": "limits",
+  "q": {
+   "fr": "Quelles sont les prochaines étapes ?",
+   "en": "What are the next steps?"
+  },
+  "a": {
+   "fr": "Le raisonnement complet de l'IA sur un dossier et les étiquettes de masquage sur les mots lus par l'OCR sont encore ouverts. Ensuite : le déploiement réel, le volet juridique et d'autres modules, comme les commerces locaux, prévus après le cœur du produit.",
+   "en": "The full AI reasoning brief and redaction labels on OCR words are still open. Next: a real deployment, the legal work and extra modules such as local businesses, planned after the core product."
+  },
+  "source": "docs/project-context.md",
+  "draft": true
+ },
+ {
+  "id": "q36",
+  "topic": "privacy",
+  "q": {
+   "fr": "Les communautés peuvent-elles devenir un mur de la honte ?",
+   "en": "Can the communities become a wall of shame?"
+  },
+  "a": {
+   "fr": "Non. Les numéros de téléphone et les mots d'étiquette sont bloqués dans les publications, commentaires, noms d'affichage, conversations et mots-clés : on renvoie vers un litige avec preuves. Les réactions et signalements communautaires ne touchent jamais les paliers, les faits ou les notes.",
+   "en": "No. Phone numbers and label words are blocked in posts, comments, display names, conversations and hashtags: users are sent to file a claim with evidence. Community reactions and reports never touch tiers, facts or ratings."
+  },
+  "source": "CLAUDE.md",
+  "draft": true
+ }
+]

@@ -214,7 +214,7 @@ export function StoreReport({
               padding: 12,
             }}
           >
-            <Text caps tone="faint" weight={600}>
+            <Text caps tone="muted" weight={600}>
               {t("ruleK")}
             </Text>
             <Text size={13.5} lineHeight={20}>

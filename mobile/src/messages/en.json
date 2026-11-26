@@ -45,7 +45,12 @@
     "drawnAria": "Drawn zone {n}: drag it to move it",
     "file": "Choose a file",
     "fileHint": "A PDF, a photo or a video kept on the phone",
-    "sharedAdded": "{n, plural, one {The shared file is added to your proofs.} other {The # shared files are added to your proofs.}}"
+    "sharedAdded": "{n, plural, one {The shared file is added to your proofs.} other {The # shared files are added to your proofs.}}",
+    "demoTag": "DEMO",
+    "demoHint": "local only · the text comes from demo-claim.json",
+    "demoFill": "Fill the whole claim",
+    "demoDone": "Filled. Add the proofs, then continue.",
+    "demoFailed": "Filled, but the store was not recognised: check the link."
   },
   "communities": {
     "composerTitle": "New post",

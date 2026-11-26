@@ -572,3 +572,18 @@ async def test_a_tickets_proof_is_never_reused_in_a_claim(api, signup):
     assert (
         await api.post("/api/v1/claims", json=claim_body(ids), headers=headers)
     ).status_code == 201
+
+
+async def test_a_picture_sent_under_another_picture_type_keeps_its_real_type(api, signup):
+    headers, _ = await signup(BUYER)
+    r = await upload(
+        api, headers, data=jpeg(b"re-encoded by the phone picker" * 4), mime="image/webp"
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["mime"] == "image/jpeg"
+
+
+async def test_a_non_picture_sent_as_a_picture_is_still_refused(api, signup):
+    headers, _ = await signup(BUYER)
+    r = await upload(api, headers, data=b"%PDF-1.7 not a picture" * 4, mime="image/png")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_file_type"

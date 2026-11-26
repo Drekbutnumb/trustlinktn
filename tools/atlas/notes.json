@@ -1,0 +1,404 @@
+{
+  "folders": {
+    "backend": "The API (FastAPI), the worker (arq), the database models and migrations, the tests.",
+    "backend/alembic": "Database migrations (Alembic). Every schema change is a new file with a working downgrade.",
+    "backend/alembic/versions": "One file per migration, numbered 0001, 0002... Never edit an applied one.",
+    "backend/app": "The Python package of the backend.",
+    "backend/app/api": "HTTP layer: thin routes that check input and call services.",
+    "backend/app/api/v1": "Every /api/v1 route, one file per area. Route docstrings say who may call and which errors come back.",
+    "backend/app/agent": "Placeholder package for agent code (empty today).",
+    "backend/app/assets": "Files the backend ships: fonts for PDFs and watermarks, small model files.",
+    "backend/app/core": "Settings from .env, crypto (HMAC + encryption with key ids), errors, rate limits, the dev auto-start of the services.",
+    "backend/app/demo": "The demo world: personas, the seed, scenes, the abuse lab, the 50x scale data.",
+    "backend/app/models": "SQLAlchemy models, one file per area. The source of the database map.",
+    "backend/app/services": "All business logic. Routes and jobs call these; tests cover each one.",
+    "backend/app/signals": "Placeholder package for internal signals (empty today).",
+    "backend/app/workers": "The arq worker: job functions, cron jobs, the outbox dispatcher.",
+    "backend/scripts": "Backend helper scripts: OpenAPI export, OCR and evidence benchmarks.",
+    "backend/tests": "pytest tests. tests/db needs the services (integration); the rest are unit tests.",
+    "backend/tests/db": "Integration tests against a real Postgres, Redis and storage (lanes in README 'Checks').",
+    "backend/tests/ai": "Tests of the AI pieces with fake transports (no external call).",
+    "backend/app/services/account": "A user's own account: profile, password, phone and e-mail change, sessions, devices.",
+    "backend/app/services/account_data": "Data export (a zip of everything about you) and account deletion.",
+    "backend/app/services/addresses": "Saved delivery addresses (encrypted).",
+    "backend/app/services/ai": "The AI system: provider interface (Gemini, Groq, OpenRouter), router, checks, fast-track, brief, assistant, internal models, watcher.",
+    "backend/app/services/buyer_reports": "The buyer report a verified store gets for a number: watermark, log, leak tracing.",
+    "backend/app/services/catalogue": "Products, variants, photos, hashtags, comments, shared product cards, alerts.",
+    "backend/app/services/community": "Communities: posts, comments, feed, follows, filters that block numbers and labels.",
+    "backend/app/services/conversations": "Messages around a product or an order only: guards, ready replies, closing.",
+    "backend/app/services/data": "Data files used by services (common passwords list).",
+    "backend/app/services/guide": "The 'Premiers pas' guide shown on a first visit.",
+    "backend/app/services/identity": "Identifiers: phone normalisation to E.164, HMAC + encrypted storage, profile links.",
+    "backend/app/services/impact": "Impact facts: refusals and what the platform prevented.",
+    "backend/app/services/listing_seller": "Resolve a marketplace listing (Tayara) to its seller.",
+    "backend/app/services/lookalike": "Store names that look like a verified store (homoglyphs).",
+    "backend/app/services/market_orders": "Marché orders: basket, checkout, order moves, both sides of an order, contact views.",
+    "backend/app/services/ops": "Operations: client error reports, metrics, the staff ops panel.",
+    "backend/app/services/preferences": "Notification groups, quiet hours, sending notifications.",
+    "backend/app/services/profiles": "The buyer profile: public view and the private record of facts.",
+    "backend/app/services/proofs": "The proof locker and recorder (keep proof before filing).",
+    "backend/app/services/push": "Push notifications to the phone app (Expo).",
+    "backend/app/services/reviews": "Reviews of products and stores, with photos.",
+    "backend/app/services/saved": "The saved page: saved things, lists, notes, what changed since.",
+    "backend/app/services/saved_alerts": "Price and search alerts, a store's 'Prix à suivre'.",
+    "backend/app/services/staff_accounts": "Staff accounts (e-mail + password, no phone), staff sign-in and codes.",
+    "backend/app/services/store_analysis": "'Ma boutique' Analyse and Audience tabs.",
+    "backend/app/services/store_board": "'Ma boutique' Livraison and Réputation tabs.",
+    "backend/app/services/store_inbox": "The store's inbox of questions and answers.",
+    "backend/app/services/store_market": "'Ma boutique' Marché and Veille tabs: prices, demand, competitor watch.",
+    "backend/app/services/store_notices": "Notices to a store: low stock, cash, verification.",
+    "backend/app/services/store_page": "The public store page and its facts record kept by TrustLinkTN.",
+    "backend/app/services/store_settings": "A store's settings: pause, close, reopen, holidays, the morning summary.",
+    "backend/app/services/store_today": "'Ma boutique' Aujourd'hui tab.",
+    "backend/app/services/tickets": "Tickets about the platform and the communities (not orders: those are disputes).",
+    "frontend": "The website (Next.js, pnpm). French default, /ar right to left, /en.",
+    "frontend/src/app": "Next.js routes. [locale] then route groups: (site) public pages, (app) the signed-in frame, (console) staff pages, (bare) own frame.",
+    "frontend/src/features": "One folder per feature (components, hooks, api calls, tests). Features never import each other's internals.",
+    "frontend/src/components": "Shared UI and brand components.",
+    "frontend/src/lib": "Shared helpers: the typed API client, auth, routes, formatting.",
+    "frontend/src/styles": "Design tokens (tokens.css): every colour, radius, shadow and timing.",
+    "frontend/src/i18n": "next-intl setup and the Words helper.",
+    "frontend/messages": "Every user-facing word: fr.json, ar.json, en.json.",
+    "frontend/e2e": "Playwright flows against the real backend with the demo seed.",
+    "mobile": "The phone app (Expo SDK, Expo Router), Android first. Same backend and rules.",
+    "mobile/src/app": "Expo Router screens: every file is a screen, (tabs) is the tab bar.",
+    "mobile/src/features": "One folder per feature of the phone app.",
+    "mobile/src/shared": "Words, tokens and helpers copied from the website by 'pnpm sync'.",
+    "scripts": "Shell and PowerShell scripts: services, demo, Linux setup, comment stripper.",
+    "scripts/linux": "systemd units that stop Docker when idle.",
+    "scripts/strip-comments": "Removes comments only when the program stays identical.",
+    "docs": "All documentation: context, proposal, decisions, design drawings, report, presentation.",
+    "docs/design": "The approved drawings (*.dc.html), the OpenAPI file, generators.",
+    "docs/report": "The written report (LaTeX, Tectonic) and its figures and UML.",
+    "docs/presentation": "The jury presentation (HTML).",
+    "docs/defence": "Defence slides and versions.",
+    "docs/contracts": "Contracts per build section: what was promised and built.",
+    "docs/atlas": "This atlas (generated by tools/atlas/build.py).",
+    "tools": "Tools beside the app: the atlas generator, the control panel.",
+    "tools/atlas": "The atlas generator (stdlib Python) and its hand-written notes.",
+    "tools/control": "The local control panel on http://127.0.0.1:9000 (stdlib Python): start, stop, logs, warnings. README there.",
+    "tools/control/panel": "Panel server: pieces and presets (config), processes and logs (procs), Docker/ports/git (system), live state (monitor), warnings (checks), HTTP (server).",
+    "tools/atlas/tests": "Tests of the atlas generator (unittest).",
+    "tools/control/tests": "Tests of the panel (unittest): warnings, processes, server guards."
+  },
+  "files": {
+    "backend/app/main.py": "Builds the FastAPI app: middleware, every router, module switches (COMMUNITY_ENABLED, AI_ENABLED).",
+    "backend/app/db.py": "Database engine, sessions, the declarative Base.",
+    "backend/app/cli.py": "Command line: create-staff, staff-password.",
+    "backend/app/storage.py": "S3 storage (SeaweedFS) with presigned uploads.",
+    "backend/app/redis_client.py": "The Redis connection.",
+    "backend/app/workers/main.py": "WorkerSettings: every job function and cron of the worker.",
+    "backend/app/services/outbox.py": "The outbox: events written in the same transaction, then sent to Redis jobs.",
+    "backend/app/services/settings.py": "Every live setting with its default (the settings table rows).",
+    "backend/app/services/moderation.py": "Moderator decisions on claims: approve, dismiss, ask for more, outcomes.",
+    "backend/app/services/claims.py": "Claims: filing, entries (immutable), resolution proposals.",
+    "backend/app/services/evidence.py": "Evidence uploads, completion, who may view originals.",
+    "backend/app/services/evidence_processing.py": "The evidence pipeline run by the worker: metadata, OCR, faces, image index.",
+    "backend/app/services/trust_score.py": "The internal trust score (never returned by any API).",
+    "backend/app/services/public_disputes.py": "Public dispute threads: masked projection, public states.",
+    "backend/app/services/ownership.py": "Store ownership proof: a code placed on the store's page elsewhere.",
+    "backend/app/demo/personas.py": "The demo accounts list (key, role, label).",
+    "backend/app/demo/seed.py": "Wipes and builds the demo world: uv run python -m app.demo.seed --yes-wipe.",
+    "backend/app/api/v1/dev.py": "Demo tools (APP_ENV=dev, DEMO_TOOLS): personas, login-as, inbox, skip a reply window, abuse lab.",
+    "scripts/services.sh": "Start, stop, status of Postgres, Redis, SeaweedFS + the idle watcher.",
+    "scripts/demo.sh": "Demo: start everything, snapshot, restore, phone check.",
+    "scripts/setup-linux.sh": "Installs the tools on the Linux laptop.",
+    "docker-compose.yml": "Postgres 18 + pgvector, Redis, SeaweedFS; profiles app and full.",
+    "CLAUDE.md": "Project rules and the current step (read first).",
+    "README.md": "Setup, commands, checks, demo day.",
+    "docs/design/openapi.json": "The OpenAPI file the typed clients are generated from (pnpm gen:api)."
+  },
+  "skip_dirs": [
+    "node_modules",
+    ".venv",
+    "__pycache__",
+    ".next",
+    "test-results",
+    "playwright-report",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".expo",
+    "dist",
+    "build",
+    "coverage",
+    ".turbo",
+    "photos",
+    "videos",
+    "fonts",
+    "models",
+    "var",
+    "static"
+  ],
+  "topics": {
+    "claims": [
+      "claim",
+      "dispute",
+      "appeal",
+      "outcome",
+      "thread",
+      "turn",
+      "resolution",
+      "litige"
+    ],
+    "evidence": [
+      "evidence",
+      "proof",
+      "ocr",
+      "image",
+      "video",
+      "face",
+      "redaction",
+      "mask",
+      "forensic",
+      "original",
+      "photo",
+      "pdf"
+    ],
+    "stores": [
+      "store",
+      "ownership",
+      "shop",
+      "boutique",
+      "dashboard",
+      "setup",
+      "lookalike"
+    ],
+    "orders": [
+      "order",
+      "checkout",
+      "receipt",
+      "delivery",
+      "carrier",
+      "basket",
+      "parcel"
+    ],
+    "market": [
+      "market",
+      "product",
+      "catalogue",
+      "hashtag",
+      "review",
+      "saved",
+      "alert",
+      "price"
+    ],
+    "communities": [
+      "community",
+      "post",
+      "feed",
+      "comment",
+      "animateur"
+    ],
+    "ai": [
+      "ai",
+      "assistant",
+      "embedding",
+      "derja",
+      "brief",
+      "fasttrack",
+      "teacher",
+      "training",
+      "watcher",
+      "textmodel"
+    ],
+    "identity": [
+      "identity",
+      "auth",
+      "login",
+      "signin",
+      "signup",
+      "phone",
+      "password",
+      "account",
+      "session",
+      "nickname",
+      "otp",
+      "sms",
+      "email_verification"
+    ],
+    "moderation": [
+      "moderation",
+      "admin",
+      "staff",
+      "sanction",
+      "ticket",
+      "mod-",
+      "console",
+      "audit"
+    ],
+    "messages": [
+      "message",
+      "conversation",
+      "notification",
+      "notices",
+      "whatsapp",
+      "push",
+      "inbox",
+      "email"
+    ],
+    "trust": [
+      "trust",
+      "score",
+      "credibility",
+      "tier",
+      "level",
+      "rating",
+      "impact",
+      "buyer_report",
+      "buyer-report",
+      "lookup",
+      "check",
+      "verify"
+    ],
+    "demo": [
+      "demo",
+      "seed",
+      "persona",
+      "attack",
+      "scale"
+    ]
+  },
+  "drawings": {
+    "/": "landing-desktop.dc.html",
+    "/sign-in": "signin-desktop.dc.html",
+    "/sign-up": "signup-desktop.dc.html",
+    "/setup": "start-desktop.dc.html",
+    "/home": "home-desktop.dc.html",
+    "/check": "verify-desktop.dc.html",
+    "/disputes": "disputes-desktop.dc.html",
+    "/disputes/new": "claim-desktop.dc.html",
+    "/disputes/[id]": "dispute-desktop.dc.html",
+    "/posts/[id]": "post-desktop.dc.html",
+    "/market": "home-desktop.dc.html",
+    "/orders": "orders-desktop.dc.html",
+    "/orders/[id]": "orders-desktop.dc.html",
+    "/checkout": "order-desktop.dc.html",
+    "/dashboard": "dashboard-desktop.dc.html",
+    "/stores/[slug]": "store-desktop.dc.html",
+    "/profile/[nickname]": "profile-desktop.dc.html",
+    "/settings": "settings-desktop.dc.html",
+    "/saved": "saved-desktop.dc.html",
+    "/messages": "messages-desktop.dc.html"
+  },
+  "audience": {
+    "(site)": "everyone (no sign-in)",
+    "(app)": "the app frame: signed-in users; some pages also open to visitors",
+    "(console)": "staff only (moderators, admins)",
+    "(bare)": "own frame (the ordering page, the lab)"
+  },
+  "glossary": [
+    {
+      "term": "Non vérifié",
+      "means": "Public state of a dispute: automatic proof checks passed, weight 0.",
+      "key": "dispute.band.state.unverified"
+    },
+    {
+      "term": "Revue finale",
+      "means": "Public state: the AI fast-tracked it, a moderator still has to confirm, weight 0.",
+      "key": "dispute.band.state.final_review"
+    },
+    {
+      "term": "Vérifié par un modérateur",
+      "means": "Public state: a moderator checked the evidence; it counts in the score.",
+      "key": "dispute.band.state.verified"
+    },
+    {
+      "term": "Litige",
+      "means": "A dispute: a controlled thread between two parties with evidence, never an accusation.",
+      "key": "dispute.screen.title"
+    },
+    {
+      "term": "Vérifiée",
+      "means": "Store tag: ownership proved by a code on its page elsewhere.",
+      "key": "shell.dashboard.verified"
+    },
+    {
+      "term": "Vérifiée sur TrustLinkTN",
+      "means": "Store tag for a store born here: confirmed number + e-mail.",
+      "key": "shell.account.storeVerifiedHere"
+    },
+    {
+      "term": "Acheteur",
+      "means": "Buyer. On a public dispute the buyer is shown only as the anonymous 'Acheteur'.",
+      "key": "signup.profile.accountType.buyer.title"
+    },
+    {
+      "term": "Mise en route",
+      "means": "The checklist that opens a newly verified store (page /setup)."
+    },
+    {
+      "term": "Ma boutique",
+      "means": "The store dashboard (/dashboard) with its nine tabs."
+    },
+    {
+      "term": "Marché",
+      "means": "The shop of verified stores; paid at delivery only, no money passes through the site."
+    },
+    {
+      "term": "Vérifier",
+      "means": "The check page (/check): look up a store, a number or a receipt."
+    },
+    {
+      "term": "Mes litiges",
+      "means": "My disputes (/disputes)."
+    },
+    {
+      "term": "Mes commandes",
+      "means": "My orders (/orders)."
+    },
+    {
+      "term": "Scène à trois",
+      "means": "The jury demo with three actors: buyer on the phone, store and moderator on the website."
+    },
+    {
+      "term": "Outbox",
+      "means": "Table of events written in the same transaction as the data; the worker sends them to jobs."
+    },
+    {
+      "term": "Persona",
+      "means": "A demo account from backend/app/demo/personas.py; sign in with POST /api/v1/dev/login-as."
+    },
+    {
+      "term": "Fast-track",
+      "means": "The AI may publish a claim as 'Revue finale' when all checks pass; it never blocks or judges."
+    },
+    {
+      "term": "Trust score",
+      "means": "Internal number, never returned by any API; the public sees evidence-state tiers."
+    },
+    {
+      "term": "has_verified_store",
+      "means": "The one gate that guards every store action."
+    }
+  ],
+  "start_here": [
+    [
+      "Fix a bug in the website",
+      "map-screens.md (find the URL) -> the feature folder -> map-api.md for its endpoints. Rules: CLAUDE.md 'Frontend rules'."
+    ],
+    [
+      "Fix a bug in the API",
+      "map-api.md (find the route) -> its file:line and the service it calls -> map-services.md -> the tests listed in map-code.md."
+    ],
+    [
+      "Add a migration",
+      "how-to.md 'Add a migration'; then map-database.md to check links. Downgrade must work."
+    ],
+    [
+      "Change a word",
+      "how-to.md 'Change a word': frontend/messages/{fr,ar,en}.json, then pnpm sync for the phone app."
+    ],
+    [
+      "Add a phone screen",
+      "map-screens.md 'Phone app' -> mobile/src/app and mobile/src/features; rules in mobile/CLAUDE.md."
+    ],
+    [
+      "Understand a rule",
+      "rules.md (each rule has an id and labels) and decisions.md (why)."
+    ],
+    [
+      "Run or test things",
+      "how-to.md."
+    ]
+  ]
+}

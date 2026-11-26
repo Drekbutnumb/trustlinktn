@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from app.core.crypto import get_crypto
 from app.models.identity import Profile
-from app.models.ownership import OwnershipChallenge
+from app.models.ownership import OwnershipChallenge, OwnershipPeriod
 from app.models.system import OutboxJob, Snapshot
 from app.services.browser import PageFetch, fetch_page
 from app.services.identity.service import IdentityService
@@ -47,6 +47,21 @@ class _Pages(BaseHTTPRequestHandler):
                 <section><h2>Publications des visiteurs</h2>
                 <p>Visiteur : TL-7F3K9Q</p></section></body></html>""",
             )
+        elif self.path == "/profile":
+            self._send(
+                200,
+                f"""<html><head><title>TikTok - Make Your Day</title></head>
+                <body style="margin:0;background:#fff">
+                <div data-e2e="user-page" style="padding:40px">
+                <img data-e2e="user-avatar" width="120" height="120"
+                  style="background:#e70013;display:inline-block">
+                <h1 data-e2e="user-title">chic.store</h1>
+                <h2 data-e2e="user-subtitle">Chic Store</h2>
+                <h2 data-e2e="user-bio">{BIO_TEXT}</h2></div>
+                <div style="height:1400px"></div>
+                <div id="captcha-verify-container-main-page" style="position:fixed;inset:0;
+                  background:rgb(0,200,0)">puzzle</div></body></html>""",
+            )
         elif self.path == "/private":
             self._send(302, "", {"Location": "/accounts/login/?next=/private"})
         elif self.path.startswith("/accounts/login/"):
@@ -83,6 +98,23 @@ async def test_real_browser_keeps_visitor_posts_out_of_the_owner_text(site):
 
 
 @pytest.mark.browser
+async def test_real_browser_crops_the_profile_header_without_the_captcha(site):
+    import io
+
+    from PIL import Image
+
+    page = await fetch_page(f"{site}/profile")
+    assert page.result == "ok" and page.bio_shot
+    full = Image.open(io.BytesIO(page.screenshot)).convert("RGB")
+    bio = Image.open(io.BytesIO(page.bio_shot)).convert("RGB")
+    assert bio.width < full.width and bio.height < full.height / 2
+    for img in (full, bio):
+        green = sum(1 for p in img.getdata() if p == (0, 200, 0))
+        assert green < img.width * img.height * 0.01
+    assert any(p[0] > 200 and p[1] < 40 for p in bio.getdata())
+
+
+@pytest.mark.browser
 async def test_real_browser_detects_blocks(site):
     assert (await fetch_page(f"{site}/private")).result == "blocked"
     assert (await fetch_page(f"{site}/shell")).result == "blocked"
@@ -96,6 +128,7 @@ def fake_fetcher(
     profile=None,
     body: str = BIO_TEXT,
     title: str = "Chic Store",
+    bio_shot: bytes | None = None,
 ):
     async def _fetch(url: str) -> PageFetch:
         return PageFetch(
@@ -108,6 +141,7 @@ def fake_fetcher(
             text=body,
             html=b"<html>snapshot</html>",
             screenshot=b"\x89PNG fake",
+            bio_shot=bio_shot,
             profile=profile,
         )
 
@@ -453,3 +487,69 @@ async def test_staff_snapshot_now_and_view_it(api, signup, session, test_bucket)
     owner, _ = await signup(OWNER)
     r = await api.get(f"/api/v1/moderation/snapshots/{snap['id']}", headers=owner)
     assert r.status_code == 403
+
+
+async def verified_owner(api, signup, session, checker_for):
+    owner, challenge = await start_and_request(api, signup)
+    svc = checker_for(fake_fetcher("ok", f"Bio: {challenge['code']} livraison"))
+    assert await svc.run_check(challenge["id"]) == "verified"
+    await session.commit()
+    return owner, challenge
+
+
+async def test_receipt_shows_the_owner_what_the_check_read(api, signup, session, checker_for):
+    owner, challenge = await verified_owner(api, signup, session, checker_for)
+    r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}/receipt", headers=owner)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "verified" and body["title"] == "Chic Store"
+    assert challenge["code"] in body["description"]
+    assert body["screenshot_url"] and body["store"]["platform"]
+    assert body["bio_url"] is None
+    stranger, _ = await signup("22999888")
+    r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}/receipt", headers=stranger)
+    assert r.status_code == 404
+
+
+async def test_receipt_before_any_reading_is_not_found(api, signup):
+    owner, challenge = await start_and_request(api, signup)
+    r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}/receipt", headers=owner)
+    assert r.status_code == 404
+
+
+async def test_not_my_account_undoes_the_verification(api, signup, session, checker_for):
+    owner, challenge = await verified_owner(api, signup, session, checker_for)
+    assert len((await api.get("/api/v1/stores/mine", headers=owner)).json()) == 1
+    r = await api.post(f"/api/v1/stores/ownership/{challenge['id']}/withdraw", headers=owner)
+    assert r.status_code == 200 and r.json()["status"] == "withdrawn"
+    assert (await api.get("/api/v1/stores/mine", headers=owner)).json() == []
+    period = await session.scalar(
+        select(OwnershipPeriod).where(OwnershipPeriod.challenge_id == challenge["id"])
+    )
+    await session.refresh(period)
+    assert period.ended_at is not None and period.ended_reason == "owner_withdrew"
+    again = await api.post(f"/api/v1/stores/ownership/{challenge['id']}/withdraw", headers=owner)
+    assert again.status_code == 409 and again.json()["error"]["code"] == "challenge_closed"
+
+
+async def test_only_a_verified_check_can_be_withdrawn(api, signup):
+    owner, challenge = await start_and_request(api, signup)
+    r = await api.post(f"/api/v1/stores/ownership/{challenge['id']}/withdraw", headers=owner)
+    assert r.status_code == 409
+
+
+async def test_receipt_gives_the_close_up_of_the_header(api, signup, session, checker_for):
+    owner, challenge = await start_and_request(api, signup)
+    fetcher = fake_fetcher("ok", f"Bio: {challenge['code']}", bio_shot=b"\x89PNG close-up")
+    assert await checker_for(fetcher).run_check(challenge["id"]) == "verified"
+    await session.commit()
+    r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}/receipt", headers=owner)
+    assert r.status_code == 200 and "-bio.png" in r.json()["bio_url"]
+
+
+async def test_receipt_picture_is_the_page_picture_until_a_logo_is_set(
+    api, signup, session, checker_for
+):
+    owner, challenge = await verified_owner(api, signup, session, checker_for)
+    r = await api.get(f"/api/v1/stores/ownership/{challenge['id']}/receipt", headers=owner)
+    assert r.status_code == 200 and r.json()["picture_url"] is None

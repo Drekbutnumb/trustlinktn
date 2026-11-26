@@ -11,7 +11,7 @@ import { issueReceipt, myReceipt, setNote } from "../api";
 export function Kicker({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-2.5">
-      <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+      <h2 className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
         {children}
       </h2>
       <span

@@ -14,9 +14,18 @@
           "kept": "Nous gardons",
           "encrypted": "chiffré",
           "facts": {
-            "profile": { "label": "Sur votre profil", "value": "jamais" },
-            "communities": { "label": "Dans les communautés", "value": "jamais" },
-            "usedFor": { "label": "Sert à", "value": "vous connecter · vos signalements" }
+            "profile": {
+              "label": "Sur votre profil",
+              "value": "jamais"
+            },
+            "communities": {
+              "label": "Dans les communautés",
+              "value": "jamais"
+            },
+            "usedFor": {
+              "label": "Sert à",
+              "value": "vous connecter · vos signalements"
+            }
           },
           "caption": "Illustration : le vrai chiffrement se fait sur nos serveurs (AES-256 + HMAC)."
         },
@@ -92,7 +101,8 @@
             "checking": "Lecture de votre page publique…",
             "verified": "Code trouvé : boutique vérifiée",
             "failed": "Code pas encore trouvé : vérifiez la bio, puis relancez.",
-            "pending_review": "Capture reçue : un modérateur vérifie."
+            "pending_review": "Capture reçue : un modérateur vérifie.",
+            "withdrawn": "Vérification annulée : compte acheteur"
           },
           "note": "Page publique seulement : pas de connexion à votre compte, jamais de mot de passe demandé.",
           "native": {
@@ -102,7 +112,8 @@
               "idle": "En attente : confirmez votre e-mail",
               "checking": "Vérification de votre e-mail…",
               "verified": "E-mail confirmé : boutique vérifiée",
-              "failed": "E-mail pas encore confirmé : ouvrez le lien, puis relancez."
+              "failed": "E-mail pas encore confirmé : ouvrez le lien, puis relancez.",
+              "withdrawn": "Vérification annulée : compte acheteur"
             },
             "note": "Votre badge dira « Vérifiée sur TrustLinkTN », pour cette plateforme seulement."
           }
@@ -145,9 +156,18 @@
           "kept": "ما نحتفظ به",
           "encrypted": "مشفَّر",
           "facts": {
-            "profile": { "label": "على ملفك الشخصي", "value": "أبدًا" },
-            "communities": { "label": "في المجتمعات", "value": "أبدًا" },
-            "usedFor": { "label": "يُستخدم في", "value": "تسجيل دخولك · بلاغاتك" }
+            "profile": {
+              "label": "على ملفك الشخصي",
+              "value": "أبدًا"
+            },
+            "communities": {
+              "label": "في المجتمعات",
+              "value": "أبدًا"
+            },
+            "usedFor": {
+              "label": "يُستخدم في",
+              "value": "تسجيل دخولك · بلاغاتك"
+            }
           },
           "caption": "توضيح: التشفير الحقيقي يتم على خوادمنا (AES-256 + HMAC)."
         },
@@ -223,7 +243,8 @@
             "checking": "جارٍ قراءة صفحتك العامة…",
             "verified": "تم العثور على الرمز: المتجر موثَّق",
             "failed": "لم يُعثر على الرمز بعد: تحقق من النبذة ثم أعد المحاولة.",
-            "pending_review": "وصلت لقطة الشاشة: مشرف يتحقق منها."
+            "pending_review": "وصلت لقطة الشاشة: مشرف يتحقق منها.",
+            "withdrawn": "أُلغي التحقق: حساب مشترٍ"
           },
           "note": "الصفحة العامة فقط: لا دخول إلى حسابك، ولا يُطلب منك أي كلمة مرور.",
           "native": {
@@ -233,7 +254,8 @@
               "idle": "في الانتظار: أكِّد بريدك الإلكتروني",
               "checking": "جارٍ التحقق من بريدك الإلكتروني…",
               "verified": "تم تأكيد البريد: المتجر موثَّق",
-              "failed": "لم يتم تأكيد البريد بعد: افتح الرابط ثم أعد المحاولة."
+              "failed": "لم يتم تأكيد البريد بعد: افتح الرابط ثم أعد المحاولة.",
+              "withdrawn": "أُلغي التحقق: حساب مشترٍ"
             },
             "note": "ستحمل شارتك عبارة «موثَّق على TrustLinkTN»، لهذه المنصة فقط."
           }
@@ -276,9 +298,18 @@
           "kept": "We keep",
           "encrypted": "encrypted",
           "facts": {
-            "profile": { "label": "On your profile", "value": "never" },
-            "communities": { "label": "In communities", "value": "never" },
-            "usedFor": { "label": "Used for", "value": "signing in · your reports" }
+            "profile": {
+              "label": "On your profile",
+              "value": "never"
+            },
+            "communities": {
+              "label": "In communities",
+              "value": "never"
+            },
+            "usedFor": {
+              "label": "Used for",
+              "value": "signing in · your reports"
+            }
           },
           "caption": "Illustration: the real encryption happens on our servers (AES-256 + HMAC)."
         },
@@ -354,7 +385,8 @@
             "checking": "Reading your public page…",
             "verified": "Code found: store verified",
             "failed": "Code not found yet: check your bio, then try again.",
-            "pending_review": "Screenshot received: a moderator is checking."
+            "pending_review": "Screenshot received: a moderator is checking.",
+            "withdrawn": "Verification cancelled: buyer account"
           },
           "note": "Public page only: no access to your account, never a password asked.",
           "native": {
@@ -364,7 +396,8 @@
               "idle": "Waiting: confirm your email",
               "checking": "Checking your email…",
               "verified": "Email confirmed: store verified",
-              "failed": "Email not confirmed yet: open the link, then try again."
+              "failed": "Email not confirmed yet: open the link, then try again.",
+              "withdrawn": "Verification cancelled: buyer account"
             },
             "note": "Your badge will say “Verified on TrustLinkTN”, for this platform only."
           }

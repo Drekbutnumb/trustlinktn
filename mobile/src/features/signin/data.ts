@@ -95,12 +95,10 @@ export function nextPath(value: string | string[] | null | undefined): string | 
 
 export const HOME_HREF = "/(tabs)/home";
 
-export type LeaveTarget = { kind: "replace"; href: string } | { kind: "back" };
+export type LeaveTarget = { kind: "replace"; href: string };
 
-export function leaveTarget(next: string | null, canGoBack: boolean): LeaveTarget {
-  if (next) return { kind: "replace", href: next };
-  if (canGoBack) return { kind: "back" };
-  return { kind: "replace", href: HOME_HREF };
+export function leaveTarget(next: string | null): LeaveTarget {
+  return { kind: "replace", href: next ?? HOME_HREF };
 }
 
 export const INBOX_POLL_MS = 2000;

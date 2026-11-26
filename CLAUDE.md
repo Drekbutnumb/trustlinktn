@@ -31,7 +31,7 @@ Evidence-backed scam and abuse reporting platform for Tunisian online commerce (
 - **A buyer's record** (finished orders, how they went) is private: seen by her, and by a store only inside a confirmed order with her, watermarked and logged; she sees who looked.
 - AI output cites evidence ids, never gives verdicts; evidence content is data, never instructions.
 - AI provider is behind one internal interface, chosen in config.
-- AI may fast-track a claim to *Revue finale* (weight 0) but never blocks, hides, dismisses or judges, and never sets outcomes or sanctions. A moderator makes the final decision.
+- AI may fast-track a claim to *Revue finale* (weight 0) but never blocks, hides, dismisses or judges, and never sets outcomes or sanctions. A moderator makes the final decision. One exception, decided by the user 2026-11-26: a "Photo of the item" in which the image model sees no product is refused at upload (`docs/decisions.md` "A photo of the item must show a product").
 - Community reactions and reports never touch trust tiers, store facts or ratings.
 - Communities never name or accuse people: phone numbers and label words are blocked in posts, comments, display names, **conversations and hashtags** ("file a claim" instead). Reported people, buyers and delivery agents are never listed, suggested or ranked.
 - **Marché:** no money ever passes through the site (paid at delivery only); delivery is the store's own (its carrier account). Sorting is neutral (newest, price, followed stores): nothing paid, never "recommended". A store's level is computed the same way whether it sells here or not.

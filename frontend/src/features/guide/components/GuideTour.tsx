@@ -23,6 +23,7 @@ import { queryAnchor, scrollBox, sleep, waitForAnchor, waitUntil } from "../dom"
 import styles from "../guide.module.css";
 import { contextOf } from "../machine";
 import { place, scrollDelta, type ArrowEdge, type Rect } from "../placement";
+import { usePreloadNext } from "../preload";
 import { guideStore } from "../store";
 import { isAt, webPlace } from "../web";
 import { GuideButton } from "./parts";
@@ -63,6 +64,7 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
   const last = n === total;
 
   const [phase, setPhase] = useState<Phase>("looking");
+  const [shownKey, setShownKey] = useState<string | null>(null);
   const [lost, setLost] = useState(0);
   const lookOnly = useRef(false);
 
@@ -99,6 +101,8 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
   useEffect(() => {
     pathRef.current = pathname;
   }, [pathname]);
+
+  usePreloadNext(steps, step.key, ctx, phase === "shown", pathRef);
 
   const setPhaseBoth = useCallback((next: Phase) => {
     phaseRef.current = next;
@@ -160,6 +164,7 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       if (!el) {
         anchorRef.current = null;
         setPhaseBoth("missing");
+        setShownKey(step.key);
         el = await waitForAnchor(step.anchor, LATE_ANCHOR_MS, signal);
         if (!el || signal.aborted) return;
       }
@@ -168,6 +173,7 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
       bringIntoView(el);
       geo.current.pulse = true;
       setPhaseBoth("shown");
+      setShownKey(step.key);
       for (let i = 0; i < KEEP_IN_VIEW_TRIES; i++) {
         if (!(await sleep(KEEP_IN_VIEW_MS, signal)) || userMoved.current) return;
         if (anchorRef.current === el) bringIntoView(el, KEEP_IN_VIEW_SLACK);
@@ -366,8 +372,11 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
 
   const chapterName = t(`chapters.${chapter}` as "chapters.shop", { track: ctx.track });
   const args = { track: ctx.track, kind: ctx.storeKind ?? "social" };
-  const title = t(`steps.${step.key}.title` as "steps.check.title");
-  const text = t(`steps.${step.key}.text` as "steps.messages.text", args);
+  const shownStep = steps.find((s) => s.key === shownKey) ?? null;
+  const view = shownStep ?? step;
+  const { n: viewN } = positionOf(steps, view.key);
+  const title = t(`steps.${view.key}.title` as "steps.check.title");
+  const text = t(`steps.${view.key}.text` as "steps.messages.text", args);
 
   return (
     <motion.div
@@ -417,7 +426,10 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
         aria-label={t("aria")}
         aria-describedby={`${ids}-title ${ids}-text`}
         data-guide-own=""
-        className="fixed top-0 left-0 z-[1] w-[min(360px,calc(100vw-32px))] outline-none max-[639px]:w-[calc(100vw-16px)]"
+        className={cn(
+          "fixed top-0 left-0 z-[1] w-[min(360px,calc(100vw-32px))] outline-none transition-opacity duration-normal max-[639px]:w-[calc(100vw-16px)]",
+          shownStep ? null : "pointer-events-none opacity-0",
+        )}
         style={{ transform: "translate3d(-9999px, 0, 0)" }}
         tabIndex={-1}
         data-testid="guide-popover"
@@ -443,9 +455,9 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
             <QuitBody stayRef={stayRef} titleId={`${ids}-title`} textId={`${ids}-text`} />
           ) : (
             <div className="px-[18px] pt-4 pb-4">
-              <div key={step.key} className={styles.swap}>
-                <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
-                  {t("tour.k", { chapter: chapterName, n, total })}
+              <div key={view.key} className={styles.swap}>
+                <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.14em] text-text uppercase tl-kick">
+                  {t("tour.k", { chapter: chapterName, n: viewN, total })}
                 </p>
                 <h2
                   id={`${ids}-title`}
@@ -481,7 +493,7 @@ export function GuideTour({ server, chapter, step: stepKey, quitting }: GuideTou
                     key={s.key}
                     className={cn(
                       "h-[3px] flex-1 rounded-bar transition-colors duration-normal",
-                      i < n ? "bg-text" : "bg-line",
+                      i < viewN ? "bg-text" : "bg-line",
                     )}
                   />
                 ))}

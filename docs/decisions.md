@@ -2398,3 +2398,73 @@ of improvement 24 is taken (docs/improvements.md):
   accounts, system, AI), synchronised with the platform's design (same tokens, colours, fonts, motion) with the
   rank plainly visible as a control point. The 20 moderation pages and their API are reused; the URLs stay
   `/moderation/...`. Contract: `docs/contracts/staff-console.md`.
+
+## The bio receipt after a store check (2026-11-16)
+Decided with the user: once the automatic check finds the code, the sign-up page (website and app) shows what it
+read on the store's page (the screenshot it took, the page's title and bio, when it read it) as a receipt, not a
+step that blocks: the code already proves ownership.
+- "Ce n'est pas mon compte" (asked once more before it acts) undoes that verification at once: the ownership period
+  ends (`ended_reason = owner_withdrew`), the challenge becomes `withdrawn` (migration 0068), the owner link and the
+  business number go as when a store changes owner, and the account keeps a buyer's rights.
+- The picture is a close-up of the page's header (logo, name, numbers, bio: `snapshots/<id>-bio.png`, taken at twice
+  the pixel density), shown full width with no tap; pages without a known header fall back to the full
+  screenshot. Pop-ups (a captcha box, a login window) are hidden before the pictures are taken: the page was
+  already read, nothing on them is touched.
+- The page's own profile picture (the file, not a crop of the screenshot; TikTok's from its page data when there is
+  no `og:image`) becomes the store's logo as soon as the code check verifies it, only if the store has no logo yet
+  (logged in the store's changes, changed by its owner). It shows everywhere a logo shows, starting with the
+  card beside the sign-up; the owner changes it in "Mise en route" or the store settings. Done by the worker
+  after the check and again once the picture is copied (`StorePrefillService.adopt_page_picture`).
+- API: `GET /stores/ownership/{id}/receipt` (the user who started it; the screenshot is a short-lived link) and
+  `POST /stores/ownership/{id}/withdraw` (only the check that made the user the owner, `409 challenge_closed`
+  otherwise).
+
+## The wrong kind of proof and each file's dates (2026-11-26, checks@v4)
+
+Decided with the user: a moderator who asked for more evidence found the same chat screenshot filed as both the
+conversation and the photo of the item, and nothing had noticed.
+- **The same file twice in one claim is refused at upload**, a plain rule, no AI: `POST /evidence/{id}/complete`
+  returns `same_as_id` (the uploader's own earlier upload with the same SHA-256) and the claim window refuses the
+  file when that id is already one of its proofs ("it is already proof P1"), on the website and in the app.
+- **A screenshot in the photo-of-the-item slot is a warning, never a block** (the AI never blocks a person).
+  `GET /evidence/{id}/mask-suggestions` gives `looks_like` (screenshot | photo) from plain facts: a
+  screen-shaped picture (setting `forensics_screen_ratios`), at least 80 characters of text read, no camera
+  data in the EXIF. The window offers "File it as a conversation" or "Keep it as a photo". The claim windows now
+  ask for up to about a minute (30 polls) because a large picture can take 20 seconds to read.
+- **New check `kind_matches`** (weight 1): an item photo that looks like a screenshot, or the same file twice,
+  fails it, and it is added to `ai_fast_track_blocking_checks`, so such a claim never goes fast; a moderator
+  decides.
+- **New fact-only check `dates_by_file`** (weight 0): for each file, the date read in it (OCR) and, for an item
+  photo or an unboxing / packing video, the day it was taken (EXIF `DateTimeOriginal`, the video's creation
+  time), with the gap to the incident date. A photo taken before the incident, or any date far from it, is
+  pointed out. It never stops the claimant; the moderator page lists P1, P2… with their dates.
+- The date reader also reads English month-first dates ("Jul 18, 2023", even glued by the OCR: "JUL18,2023").
+- `checks@v3` becomes `checks@v4` (fourteen checks). The report (chapter 4, Table 4.7, appendix) still says v3
+  and twelve checks.
+
+## A photo of the item must show a product (2026-11-26, exception to "the AI never blocks")
+
+Decided by the user: a picture filed as "Photo of the item" that shows no product (a screenshot, a receipt, a
+document, a selfie) is refused, not only flagged.
+- How it is seen: the CLIP image model already used for similar photos, plus the CLIP text model
+  (`Qdrant/clip-ViT-B-32-text`, downloaded with the user's approval into `backend/data/models`). The picture is
+  compared with short descriptions: product ones ("a photo of shoes or boots", "a photo of a bag"…) and other ones
+  ("a screenshot of a chat conversation", "a payment receipt"…); the share of the product ones is kept in
+  `extracted_fields.product.share`. Settings: `product_photo_check_enabled`, `product_photo_kinds`
+  (`item_photo`), `product_photo_min` (0.5), `product_photo_prompts`. Measured on 25 pictures: products 0.98 to
+  1.00, screenshots and receipts 0.00 to 0.17.
+- What happens: the worker checks the picture after upload; `mask-suggestions` gives `looks_like: no_product`;
+  the claim window removes it with "it shows no product. Add a photo of the item you received". The server also
+  refuses a claim or a thread entry holding such a file (`422 not_a_product_photo`).
+- When the check cannot run (model missing, still reading), nothing is refused. A video is not checked yet.
+- This is the one place where an automatic model blocks a person's file. It never decides a claim, an outcome or
+  a sanction.
+
+## Approving a claim answers at once; shoe sizes for any fashion product (2026-11-26)
+- Approving a claim (and adding an entry to a public dispute) no longer waits for the AI that looks for person
+  names in the texts: that look runs in the worker (outbox job `claim.names`). The rule-based name finder still
+  masks names at once, so a public page never waits on the AI. The approve went from about 20 s (Gemini slow or
+  failing, then the fallbacks) to under a second.
+- In the product form, a fashion product has a size choice: "Taille" (XS–XXL) or "Pointure" (35–46). The type
+  picks the default (Chaussures → Pointure), the store can change it; switching clears the sizes already chosen.
+  The saved product keeps its choice. Shoe sizes 35 and 46 added (migration 0069).

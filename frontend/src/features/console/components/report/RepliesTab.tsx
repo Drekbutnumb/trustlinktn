@@ -23,7 +23,7 @@ function CodeList({
   if (!entries.length) return null;
   return (
     <div className="flex flex-col gap-1 text-[12.5px]">
-      <span className="text-[11px] font-bold tracking-[0.06em] text-faint uppercase">{title}</span>
+      <span className="text-[11.5px] font-bold tracking-[0.06em] text-text uppercase tl-kick">{title}</span>
       {entries.map((entry) => (
         <span key={entry.code} className="text-muted">
           {t("report.replies.item", { count: entry.count, label: label(entry.code) })}

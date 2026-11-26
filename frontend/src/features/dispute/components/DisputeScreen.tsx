@@ -40,7 +40,7 @@ import {
   type EntryType,
 } from "../api";
 import { EVIDENCE_KINDS } from "../data";
-import { communityShareHref, translatableText } from "../rules";
+import { communityShareHref, entryTypeFor, translatableText } from "../rules";
 import type { Entry } from "../types";
 import { useDispute, type DisputeData } from "../useDispute";
 import { DisputePage, type DisputeActions } from "./DisputePage";
@@ -212,10 +212,7 @@ function Loaded({ data, reload }: { data: DisputeData; reload: () => void }) {
     reload();
   };
   const entryType = (kind: "reply" | "add" | "proof"): EntryType =>
-    kind === "add"
-      ? "correction"
-      : ((claim?.allowed_entry_types.find((x) => x !== "correction") as EntryType | undefined) ??
-        "response");
+    entryTypeFor(kind, claim?.allowed_entry_types) as EntryType;
 
   const actions: DisputeActions = {
     preview: async (text) => {

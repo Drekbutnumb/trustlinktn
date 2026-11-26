@@ -75,7 +75,7 @@ function Frame({
         data-testid={testId}
       >
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-1 max-[639px]:px-5">
-          <div className="font-mono text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
+          <div className="font-mono text-[11.5px] font-bold tracking-[0.14em] text-text uppercase tl-kick">
             {kicker}
           </div>
           <DialogTitle className="mt-2.5 text-[23px] leading-[1.2] tracking-[-0.02em]">
@@ -296,7 +296,7 @@ function EndWindow({
     >
       {more.length > 0 ? (
         <div className="mt-5" data-chapter={chapter ?? undefined}>
-          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
+          <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.14em] text-text uppercase tl-kick">
             {t("end.more")}
           </p>
           <ul

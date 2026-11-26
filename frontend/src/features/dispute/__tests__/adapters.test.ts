@@ -255,6 +255,33 @@ describe("fromClaim", () => {
     ).toBe(true);
   });
 
+  it("shows the claimant the moderator's own words when more evidence is asked", () => {
+    const asked = {
+      ...CLAIM,
+      viewer_role: "claimant",
+      status: "submitted",
+      public_state: "private",
+      more_evidence_request: {
+        note: "  The shop name on the screenshot is not the store you reported. Add a capture of its page.  ",
+        requested_at: "2026-09-16T10:00:00Z",
+      },
+    } as unknown as ClaimDetail;
+    const line = fromClaim(asked, { labels, proofUrls: {}, target: null }).blocks.find(
+      (b) => b.type === "system" && b.line.key === "evidenceRequested",
+    );
+    expect(line?.type === "system" && line.line.quote).toBe(
+      "The shop name on the screenshot is not the store you reported. Add a capture of its page.",
+    );
+    const empty = {
+      ...asked,
+      more_evidence_request: { note: null, requested_at: "2026-09-16T10:00:00Z" },
+    } as unknown as ClaimDetail;
+    const bare = fromClaim(empty, { labels, proofUrls: {}, target: null }).blocks.find(
+      (b) => b.type === "system" && b.line.key === "evidenceRequested",
+    );
+    expect(bare?.type === "system" && "quote" in bare.line).toBe(false);
+  });
+
   it("keeps the originals from the store until a moderator approved the claim", () => {
     const waiting = {
       ...CLAIM,

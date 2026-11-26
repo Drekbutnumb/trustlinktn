@@ -11,7 +11,14 @@ import {
 } from "@/lib/api/uploads";
 
 import { maskSuggestions, setMasks, viewEvidence, type SuggestedMask } from "../api";
-import { refusalOf, type Box, type ProofState, type Refusal } from "../rules";
+import {
+  duplicateOf,
+  refusalOf,
+  showsNoProduct,
+  type Box,
+  type ProofState,
+  type Refusal,
+} from "../rules";
 
 type Evidence = components["schemas"]["EvidenceOut"];
 
@@ -25,6 +32,8 @@ export interface Proof extends ProofState {
   suggestions: SuggestedMask[];
   boxes: Box[];
   processing: string;
+  looksLike?: string | null;
+  kindKept?: boolean;
 }
 
 export interface RefusedFile {
@@ -33,7 +42,7 @@ export interface RefusedFile {
   refusal: Refusal;
 }
 
-const POLLS = 8;
+const POLLS = 30;
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
@@ -72,11 +81,30 @@ export function useProofs(limits: ReferenceLimits | null) {
                 suggestions: s.suggestions,
                 boxes: s.boxes,
                 processing: s.processing_status,
+                looksLike: s.looks_like ?? null,
                 toMask: s.suggestions.length > 0,
               }
             : p,
         ),
       );
+      if (
+        showsNoProduct({
+          kind: current.current.find((p) => p.key === key)?.kind ?? "",
+          looksLike: s.looks_like,
+        })
+      ) {
+        setProofs((prev) => {
+          const gone = prev.find((p) => p.key === key);
+          if (gone?.preview) URL.revokeObjectURL(gone.preview);
+          return prev.filter((p) => p.key !== key);
+        });
+        const name = current.current.find((p) => p.key === key)?.name ?? "capture";
+        setRefused((prev) => [
+          ...prev,
+          { key: crypto.randomUUID(), name, refusal: { reason: "noProduct" } },
+        ]);
+        return;
+      }
       if (s.processing_status !== "pending") return;
     }
   }, []);
@@ -123,6 +151,19 @@ export function useProofs(limits: ReferenceLimits | null) {
         ]);
         try {
           const ev = await uploadEvidence(file, { kind, mime });
+          const of = duplicateOf(current.current, ev.same_as_id, key);
+          if (of !== null) {
+            setProofs((prev) => {
+              const gone = prev.find((p) => p.key === key);
+              if (gone?.preview) URL.revokeObjectURL(gone.preview);
+              return prev.filter((p) => p.key !== key);
+            });
+            setRefused((prev) => [
+              ...prev,
+              { key: crypto.randomUUID(), name, refusal: { reason: "duplicate", of } },
+            ]);
+            continue;
+          }
           patch(key, { id: ev.id, kind: ev.kind, status: "ready" });
           if (image) void watch(key, ev.id);
         } catch (error) {
@@ -248,7 +289,20 @@ export function useProofs(limits: ReferenceLimits | null) {
     setRefused((prev) => prev.filter((r) => r.key !== key));
   }, []);
 
-  return { proofs, refused, add, addKept, remove, changeKind, saveMasks, restore, dismissRefused };
+  const keepKind = useCallback((key: string) => patch(key, { kindKept: true }), [patch]);
+
+  return {
+    proofs,
+    refused,
+    add,
+    addKept,
+    remove,
+    changeKind,
+    keepKind,
+    saveMasks,
+    restore,
+    dismissRefused,
+  };
 }
 
 export type ProofsApi = ReturnType<typeof useProofs>;

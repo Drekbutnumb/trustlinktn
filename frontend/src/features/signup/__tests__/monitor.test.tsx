@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +15,10 @@ import { checkPassword, detectStoreLink, isValidPhone } from "../rules";
 import type { SignupState } from "../types";
 
 const flow = vi.hoisted(() => ({ current: null as unknown as SignupFlow }));
+vi.mock("../api", () => ({
+  getStoreReceipt: vi.fn(async () => ({ picture_url: "http://127.0.0.1:8333/logo.jpg" })),
+}));
+
 vi.mock("../hooks/useSignupFlow", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../hooks/useSignupFlow")>();
   return { ...actual, useSignupFlow: () => flow.current };
@@ -301,7 +305,7 @@ describe("done scenes", () => {
     expect(slot("email-state")).toHaveTextContent("e-mail : lien non envoyé");
   });
 
-  it("shows the store page as the robot reads it: waiting, checking, verified", () => {
+  it("shows the store page as the robot reads it: waiting, checking, verified", async () => {
     const store = {
       step: "done" as const,
       phone: PHONE,
@@ -332,8 +336,12 @@ describe("done scenes", () => {
     expect(slot("beam")).not.toBeNull();
     expect(slot("store-status")).toHaveTextContent("Lecture de votre page publique…");
 
+    expect(slot("store-picture")).toBeNull();
     update({ ...store, storeVerification: { status: "verified", message: null } });
     expect(slot("verified")).toHaveTextContent("Propriétaire vérifié");
+    await waitFor(() =>
+      expect(slot("store-picture")).toHaveAttribute("src", "http://127.0.0.1:8333/logo.jpg"),
+    );
     expect(slot("bio-code")).toHaveTextContent("TL-7F3K9M");
     expect(slot("store-status")).toHaveTextContent("Code trouvé : boutique vérifiée");
     expect(slot("beam")).toBeNull();

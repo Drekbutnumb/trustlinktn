@@ -157,7 +157,13 @@
         "dismissAria": "Fermer ce message",
         "limits": "Images (JPG, PNG, WEBP, HEIC) {image} Mo, vidéos (MP4, MOV) {video} Mo, PDF {pdf} Mo au plus.",
         "toMaskSummary": "{n, plural, one {# capture à masquer} other {# captures à masquer}}",
-        "missingSummary": "il en manque une requise"
+        "missingSummary": "il en manque une requise",
+        "refusedDuplicate": "n'a pas été ajoutée : c'est déjà la preuve P{n}.",
+        "looksScreenshot": "Ressemble à une capture d'écran",
+        "looksScreenshotHint": "Une photo de l'article doit montrer l'article reçu. Un modérateur le verra.",
+        "moveToChat": "La classer en conversation",
+        "keepAsPhoto": "Garder comme photo",
+        "refusedNoProduct": "n'a pas été ajoutée : on n'y voit aucun produit. Ajoutez une photo de l'article reçu (une conversation va dans « Conversation »)."
       },
       "mask": {
         "back": "Retour au formulaire",
@@ -561,7 +567,13 @@
         "dismissAria": "إغلاق هذه الرسالة",
         "limits": "صور (JPG، PNG، WEBP، HEIC) {image} م.ب، فيديو (MP4، MOV) {video} م.ب، PDF {pdf} م.ب على الأكثر.",
         "toMaskSummary": "{n, plural, one {لقطة واحدة للإخفاء} two {لقطتان للإخفاء} few {# لقطات للإخفاء} many {# لقطة للإخفاء} other {# لقطة للإخفاء}}",
-        "missingSummary": "ينقص دليل مطلوب"
+        "missingSummary": "ينقص دليل مطلوب",
+        "refusedDuplicate": "لم تُضف: هي بالفعل الإثبات P{n}.",
+        "looksScreenshot": "تبدو لقطة شاشة",
+        "looksScreenshotHint": "صورة المنتج يجب أن تُظهر المنتج المستلم. سيرى المشرف ذلك.",
+        "moveToChat": "صنّفها كمحادثة",
+        "keepAsPhoto": "احتفظ بها كصورة",
+        "refusedNoProduct": "لم تُضف: لا يظهر فيها أي منتج. أضف صورة للمنتج الذي استلمته (المحادثة تُضاف في «محادثة»)."
       },
       "mask": {
         "back": "العودة إلى الاستمارة",
@@ -965,7 +977,13 @@
         "dismissAria": "Close this message",
         "limits": "Images (JPG, PNG, WEBP, HEIC) {image} MB, videos (MP4, MOV) {video} MB, PDF {pdf} MB at most.",
         "toMaskSummary": "{n, plural, one {# screenshot to mask} other {# screenshots to mask}}",
-        "missingSummary": "a required one is missing"
+        "missingSummary": "a required one is missing",
+        "refusedDuplicate": "was not added: it is already proof P{n}.",
+        "looksScreenshot": "Looks like a screenshot",
+        "looksScreenshotHint": "A photo of the item should show the item you received. A moderator will see it.",
+        "moveToChat": "File it as a conversation",
+        "keepAsPhoto": "Keep it as a photo",
+        "refusedNoProduct": "was not added: it shows no product. Add a photo of the item you received (a conversation goes under “Conversation”)."
       },
       "mask": {
         "back": "Back to the form",

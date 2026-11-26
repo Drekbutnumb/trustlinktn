@@ -1091,3 +1091,40 @@
   animation-duration: 0s !important;
   animation-delay: 0s !important;
 }
+
+@utility tl-kick {
+  &::before {
+    content: "";
+    display: inline-block;
+    flex: none;
+    align-self: center;
+    width: 3px;
+    height: 0.95em;
+    margin-inline-end: 7px;
+    vertical-align: -0.12em;
+    border-radius: 1px;
+    background: var(--red);
+  }
+}
+
+@utility tl-kick-rule {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  &::before {
+    content: "";
+    flex: none;
+    width: 3px;
+    height: 0.95em;
+    margin-inline-end: 7px;
+    border-radius: 1px;
+    background: var(--red);
+  }
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    margin-inline-start: 10px;
+    background: var(--line-hi);
+  }
+}

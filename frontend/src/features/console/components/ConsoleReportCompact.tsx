@@ -37,7 +37,7 @@ export function ConsoleReportCompact({ view, input, platform }: ConsoleReportCom
 
   return (
     <div data-slot="last-scan" className="flex flex-col gap-2">
-      <span className="text-[11px] font-semibold tracking-[0.08em] text-faint uppercase">
+      <span className="text-[11.5px] font-bold tracking-[0.08em] text-text uppercase tl-kick">
         {t("compact.eyebrow")}
       </span>
       <div className="flex tl-up flex-col overflow-hidden rounded-strip border border-line bg-panel">

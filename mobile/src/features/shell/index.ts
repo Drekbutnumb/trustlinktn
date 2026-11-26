@@ -6,6 +6,8 @@ export * from "./data";
 export { Bell } from "./components/Bell";
 export { NotificationsScreen } from "./components/NotificationsScreen";
 export { PreferencesButton, PreferencesCard, PreferencesSheet } from "./components/Preferences";
+export { AuthGate } from "./components/AuthGate";
+export { entryTarget, gateTarget } from "./gate";
 export { PushBridge } from "./components/PushBridge";
 export { ShareReceiver } from "./components/ShareReceiver";
 export {

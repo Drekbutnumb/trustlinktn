@@ -10,6 +10,7 @@ import { renderIntl } from "./profile-helpers";
 import { DoneStep } from "../components/profile/DoneStep";
 import { ProfileStep } from "../components/profile/ProfileStep";
 import { SignupFlowProvider, useSignupFlow, type SignupFlow } from "../hooks/useSignupFlow";
+import { forgetStoreReceipts } from "../hooks/useStoreReceipt";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => {
@@ -52,6 +53,8 @@ const storeApi = vi.hoisted(() => ({
   submitStoreScreenshot: vi.fn(),
   checkStoreChallenge: vi.fn(),
   getStoreChallenge: vi.fn(),
+  getStoreReceipt: vi.fn((): Promise<unknown> => Promise.reject(new Error("no reading"))),
+  withdrawStoreChallenge: vi.fn(),
   getNativeStoreLimits: vi.fn(() =>
     Promise.resolve({ openOrdersMax: 5, finishedOrdersToUnlock: 3 }),
   ),
@@ -132,6 +135,7 @@ const apiError = (status: number, code: string, details: Record<string, unknown>
   new ApiError({ status, code, message: code, details });
 
 beforeEach(() => {
+  forgetStoreReceipts();
   flowRef.current = null;
   router.push.mockReset();
   for (const mock of [
@@ -364,6 +368,89 @@ describe('"J\'ai ouvert le lien" of a store born here', () => {
     expect(api.getMe).toHaveBeenCalledOnce();
     await act(async () => finish({ email_verified: true }));
     await screen.findByRole("status");
+  });
+});
+
+describe("the code check of a store with a page", () => {
+  async function openPageEnding() {
+    api.signup.mockResolvedValue({ ...SIGNUP_OK, store_challenge: CHALLENGE });
+    await openProfile();
+    act(() => flow().actions.setAccountType("store"));
+    type("Lien de votre boutique", "instagram.com/chic.store.demo");
+    await fillCommon();
+    createAccount();
+    await screen.findByText("TL-7F3K9M");
+  }
+
+  it("shows the store verified when the check was already finished in the background", async () => {
+    await openPageEnding();
+    storeApi.checkStoreChallenge.mockRejectedValue(
+      new ApiError({ status: 409, code: "challenge_closed", message: "closed" }),
+    );
+    storeApi.getStoreChallenge.mockResolvedValue({ status: "verified" });
+    fireEvent.click(screen.getByRole("button", { name: "Vérifier maintenant" }));
+    expect(await screen.findByText(/Code trouvé/, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByText("Cette vérification est déjà terminée.")).toBeNull();
+  });
+
+  it("shows what the check read, and 'not my account' undoes the verification", async () => {
+    await openPageEnding();
+    storeApi.checkStoreChallenge.mockResolvedValue({ status: "verified" });
+    storeApi.getStoreReceipt.mockResolvedValue({
+      challenge_id: "c1",
+      status: "verified",
+      store: { platform: "instagram", handle: "chic.store.demo" },
+      taken_at: "2026-11-16T10:00:00Z",
+      title: "Chic Store",
+      description: "Bio TL-7F3K9M livraison 24 gouvernorats",
+      screenshot_url: "http://127.0.0.1:8333/shot.png",
+      bio_url: "http://127.0.0.1:8333/shot-bio.png",
+      picture_url: "http://127.0.0.1:8333/logo.jpg",
+      expires_in: 600,
+    });
+    storeApi.withdrawStoreChallenge.mockResolvedValue({ status: "withdrawn" });
+    fireEvent.click(screen.getByRole("button", { name: "Vérifier maintenant" }));
+    const receipt = await screen.findByTestId("store-receipt");
+    expect(screen.getByTestId("store-receipt-picture")).toHaveAttribute(
+      "src",
+      "http://127.0.0.1:8333/shot-bio.png",
+    );
+    expect(receipt).not.toHaveTextContent("TL-7F3K9M livraison");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ce n'est pas mon compte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Non" }));
+    expect(storeApi.withdrawStoreChallenge).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ce n'est pas mon compte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Oui, annuler" }));
+    expect(
+      await screen.findByText("Vérification annulée : votre compte reste un compte acheteur."),
+    ).toBeInTheDocument();
+    expect(storeApi.withdrawStoreChallenge).toHaveBeenCalledWith(CHALLENGE.challenge_id);
+    expect(screen.queryByText(/Code trouvé/)).toBeNull();
+  });
+
+  it("keeps the store verified and says so when the undo fails", async () => {
+    await openPageEnding();
+    storeApi.checkStoreChallenge.mockResolvedValue({ status: "verified" });
+    storeApi.withdrawStoreChallenge.mockRejectedValue(new Error("down"));
+    fireEvent.click(screen.getByRole("button", { name: "Vérifier maintenant" }));
+    await screen.findByText(/Code trouvé/);
+    fireEvent.click(screen.getByRole("button", { name: "Ce n'est pas mon compte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Oui, annuler" }));
+    expect(
+      await screen.findByText("Impossible d'annuler pour le moment. Réessayez."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Code trouvé/)).toBeInTheDocument();
+  });
+
+  it("still says it is finished when the store is not verified", async () => {
+    await openPageEnding();
+    storeApi.checkStoreChallenge.mockRejectedValue(
+      new ApiError({ status: 409, code: "challenge_closed", message: "closed" }),
+    );
+    storeApi.getStoreChallenge.mockResolvedValue({ status: "expired" });
+    fireEvent.click(screen.getByRole("button", { name: "Vérifier maintenant" }));
+    expect(await screen.findByText("Cette vérification est déjà terminée.")).toBeInTheDocument();
   });
 });
 

@@ -130,7 +130,7 @@ function Receipt({ data, onLarge }: { data: EvidenceReview; onLarge: () => void 
 
       {groups.length ? (
         <div className="flex flex-col gap-2" data-testid="receipt-reading">
-          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+          <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
             {t("receipt.read")}
           </p>
           {groups.map((g) => (
@@ -162,7 +162,7 @@ function Receipt({ data, onLarge }: { data: EvidenceReview; onLarge: () => void 
       ) : null}
 
       <div className="flex flex-col gap-1.5" data-testid="receipt-similar">
-        <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+        <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
           {t("receipt.similar", { n: data.similar.length })}
         </p>
         {data.similar.length ? (

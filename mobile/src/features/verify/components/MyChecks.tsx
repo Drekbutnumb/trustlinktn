@@ -123,7 +123,7 @@ function Group({
       <Divider />
       <Text
         caps
-        tone="faint"
+        tone="muted"
         weight={600}
         style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }}
       >

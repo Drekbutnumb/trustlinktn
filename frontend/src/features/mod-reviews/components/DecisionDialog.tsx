@@ -124,7 +124,7 @@ function Body({
           ))}
         </ul>
         <div className="flex flex-col gap-2">
-          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+          <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
             {def.reasonRequired ? t("reason.required") : t("reason.optional")}
           </p>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("reason.readyAria")}>

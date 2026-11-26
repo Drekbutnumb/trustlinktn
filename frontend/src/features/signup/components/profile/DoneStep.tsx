@@ -27,6 +27,7 @@ export function DoneStep() {
         fallbackHandle={derived.store?.handle ?? null}
         verification={state.storeVerification}
         onVerify={() => void actions.verifyStore()}
+        onWithdraw={actions.withdrawStore}
         shot={state.shot}
         onChooseShot={actions.chooseShot}
         onRemoveShot={actions.removeShot}

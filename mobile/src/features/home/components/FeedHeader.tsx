@@ -397,7 +397,7 @@ function ClaimSheet({
         </Text>
       }
     >
-      <Text caps tone="faint" size={10.5}>
+      <Text caps tone="text" size={11.5}>
         {t("about")}
       </Text>
       <View style={{ marginHorizontal: -16 }}>

@@ -375,7 +375,7 @@ function Loaded() {
             <section aria-labelledby="group-drafts" className="mt-5">
               <h2
                 id="group-drafts"
-                className="m-0 mb-2 font-mono text-[11px] font-semibold tracking-[0.14em] text-faint"
+                className="m-0 mb-2 font-mono text-[11.5px] font-bold tracking-[0.14em] text-text tl-kick"
               >
                 {t("groups.drafts", { n: draftsShown.length })}
               </h2>

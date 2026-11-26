@@ -73,6 +73,7 @@ export function GuideTour({
   const last = n === total;
 
   const [phase, setPhase] = useState<TourPhase>("looking");
+  const [shownKey, setShownKey] = useState<string | null>(null);
   const [lost, setLost] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [cardH, setCardH] = useState(0);
@@ -166,9 +167,11 @@ export function GuideTour({
         geo.current.gliding = true;
         geo.current.pulse = true;
         setPhaseBoth("shown");
+        setShownKey(step.key);
       } else {
         foundRef.current = null;
         setPhaseBoth("missing");
+        setShownKey(step.key);
       }
     };
     void run();
@@ -366,7 +369,10 @@ export function GuideTour({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [leaving, quitting, waitingNow, rtl, n]);
 
-  const title = t(`steps.${step.key}.title` as "steps.check.title");
+  const shownStep = steps.find((s) => s.key === shownKey) ?? null;
+  const view = shownStep ?? step;
+  const { n: viewN } = positionOf(steps, view.key);
+  const title = t(`steps.${view.key}.title` as "steps.check.title");
   useEffect(() => {
     if (phase === "shown" || phase === "missing")
       AccessibilityInfo.announceForAccessibility(t("tour.aria", { n, total, title }));
@@ -382,7 +388,7 @@ export function GuideTour({
   };
 
   const chapterName = t(`chapters.${chapter}` as "chapters.shop", { track: ctx.track });
-  const text = t(`steps.${step.key}.text` as "steps.messages.text", {
+  const text = t(`steps.${view.key}.text` as "steps.messages.text", {
     track: ctx.track,
     kind: ctx.storeKind ?? "social",
   });
@@ -503,7 +509,7 @@ export function GuideTour({
             top: 0,
             left: PHONE_EDGE,
             width: Math.max(0, box.w - 2 * PHONE_EDGE),
-            opacity: cardIn,
+            opacity: shownStep ? cardIn : 0,
             transform: [
               { translateY: cardY },
               { translateY: cardIn.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
@@ -513,13 +519,13 @@ export function GuideTour({
           <Card
             rtl={rtl}
             quitting={quitting}
-            stepKey={step.key}
-            kicker={t("tour.k", { chapter: chapterName, n, total })}
+            stepKey={view.key}
+            kicker={t("tour.k", { chapter: chapterName, n: viewN, total })}
             title={title}
             text={text}
             phase={phase}
             busy={busy}
-            n={n}
+            n={viewN}
             total={total}
             last={last}
           />

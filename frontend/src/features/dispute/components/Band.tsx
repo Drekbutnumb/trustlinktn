@@ -10,7 +10,13 @@ import { cn } from "@/lib/utils";
 
 import { currentStep, edgeColor, STATES, STATUS_TONE, STEPS } from "../data";
 import styles from "../dispute.module.css";
-import { originalsWaitForReview, segmentsText, sideStats, type DeadlineLine } from "../rules";
+import {
+  originalsWaitForReview,
+  segmentsText,
+  sideStats,
+  stateKeyOf,
+  type DeadlineLine,
+} from "../rules";
 import type { ThreadView } from "../types";
 
 export interface BandProps {
@@ -85,7 +91,9 @@ export function Band(props: BandProps) {
     const waiting = originalsWaitForReview(view);
     if (view.viewer === "reporter")
       return view.state === "private"
-        ? t("band.note.reporterPrivate")
+        ? view.ending
+          ? t("band.note.reporterDecided")
+          : t("band.note.reporterPrivate")
         : waiting
           ? t("band.note.reporterWaiting")
           : t("band.note.reporter");
@@ -165,13 +173,13 @@ export function Band(props: BandProps) {
 
         <div className="flex flex-wrap items-center gap-2.5 px-3 ps-3.5 pt-2 pb-[9px] text-[13px]">
           <span
-            title={t(`band.stateTitle.${view.state}`)}
+            title={t(`band.stateTitle.${stateKeyOf(view)}`)}
             className={styles.stateBadge}
             data-border={state.border}
             data-testid="dispute-state"
           >
             <Icon name={state.icon} size={14} strokeWidth={2.4} className={state.iconTone} />
-            {t(`band.state.${view.state}`)}
+            {t(`band.state.${stateKeyOf(view)}`)}
           </span>
           {clock ? (
             <span className={styles.clock}>

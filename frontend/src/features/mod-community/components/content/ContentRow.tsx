@@ -55,7 +55,7 @@ export function ContentRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className="truncate font-mono text-[10px] font-semibold tracking-[0.08em] text-faint uppercase">
+            <span className="truncate font-mono text-[10px] font-semibold tracking-[0.08em] text-muted uppercase">
               {words.kind(item.content.kind)} · {item.community.name}
             </span>
             <span className="flex-1" />

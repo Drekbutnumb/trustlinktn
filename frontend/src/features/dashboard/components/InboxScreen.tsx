@@ -154,7 +154,7 @@ function InboxTab() {
                     <span className="flex-1" />
                     <When at={it.at} />
                   </span>
-                  <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+                  <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-muted uppercase">
                     {t(`kinds.${it.kind}`)}
                     {it.refs.order_reference ? ` · ${it.refs.order_reference}` : ""}
                     {it.refs.product_name ? ` · ${it.refs.product_name}` : ""}

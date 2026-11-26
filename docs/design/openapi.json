@@ -2676,7 +2676,7 @@
      "evidence"
     ],
     "summary": "Finish an upload",
-    "description": "The uploader. Step 2: after the PUT, confirm. The server checks size and file\ntype, fingerprints the file and queues its processing (OCR, blur suggestions...).\nReturns the evidence (`processing_status` pending until the worker is done).\nErrors: `404 not_found`, `400 upload_missing` (no PUT yet), `400 evidence_rejected`,\n`422 upload_mismatch` (size differs), `422 invalid_file_type` (content doesn't match\nthe mime).",
+    "description": "The uploader. Step 2: after the PUT, confirm. The server checks size and file\ntype, fingerprints the file and queues its processing (OCR, blur suggestions...).\nReturns the evidence (`processing_status` pending until the worker is done) and\n`same_as_id`, your own earlier upload with the same bytes if there is one.\nErrors: `404 not_found`, `400 upload_missing` (no PUT yet), `400 evidence_rejected`,\n`422 upload_mismatch` (size differs), `422 invalid_file_type` (content doesn't match\nthe mime).",
     "operationId": "completeEvidenceUpload",
     "security": [
      {
@@ -2828,7 +2828,7 @@
      "evidence"
     ],
     "summary": "Zones proposed to hide on my screenshot",
-    "description": "The uploader, an image. The zones the evidence pipeline already found (faces, lines with a\nphone number) as shares of the image, and the zones you drew yourself (`boxes`). The reading\ntakes a few seconds after the upload: `processing_status` pending = ask again. Only you see\nthis; nothing is public.\nErrors: `404 not_found` (unknown or not yours), `422 not_an_image`.",
+    "description": "The uploader, an image. The zones the evidence pipeline already found (faces, lines with a\nphone number) as shares of the image, the zones you drew yourself (`boxes`) and\n`looks_like` (screenshot or photo, a hint only). The reading\ntakes a few seconds after the upload: `processing_status` pending = ask again. Only you see\nthis; nothing is public.\nErrors: `404 not_found` (unknown or not yours), `422 not_an_image`.",
     "operationId": "getMaskSuggestions",
     "security": [
      {
@@ -2956,7 +2956,7 @@
      "claims"
     ],
     "summary": "File a claim",
-    "description": "Signed-in, active user (seller_to_buyer: verified stores only). Every claim needs\nevidence. Returns the new thread. Every claim starts private (`public_state` null):\nthe automatic checks publish it when every required check passed (\"Non vérifié\" /\n\"Revue finale\"), otherwise a moderator does (\"Vérifié par un modérateur\"). A claim\nagainst a store or a delivery company then becomes a public thread, masked (preview\nthe public text first: `POST /claims/public-preview`).\nA claim about a Marché order you bought (`order_id`) also gets the order's record, made by the\nserver (a PDF: the lines, the prices, the fee, the steps with their dates, the tracking\nnumber), attached to its first entry as evidence of kind `order_record`; the claim still needs\nits own photo.\nAnother claim of yours on the same target that is still open does not stop this one (it\nmay be another order or another problem): the answer carries it as `open_dispute`. Only a\nreal double (the same incident day and the same order) is refused. With `draft_id` the\ndraft this claim was written from is deleted.\nA store reporting a buyer (seller_to_buyer) without `order_id` needs an order with that\nnumber in its order book or on the Marché, or a store verified for at least\n`buyer_report_min_ownership_days` days.\nErrors: `403 filing_suspended`, `403 store_required`, `403 buyer_report_needs_order`\n(seller_to_buyer: no order with this number and the store is too new: `min_days`), `409\nduplicate_claim` (you already\nhave an open claim about this same incident: same day, same order), `422\nmissing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting\nclaim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,\n`invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,\n`invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,\n`invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`.",
+    "description": "Signed-in, active user (seller_to_buyer: verified stores only). Every claim needs\nevidence. Returns the new thread. Every claim starts private (`public_state` null):\nthe automatic checks publish it when every required check passed (\"Non vérifié\" /\n\"Revue finale\"), otherwise a moderator does (\"Vérifié par un modérateur\"). A claim\nagainst a store or a delivery company then becomes a public thread, masked (preview\nthe public text first: `POST /claims/public-preview`).\nA claim about a Marché order you bought (`order_id`) also gets the order's record, made by the\nserver (a PDF: the lines, the prices, the fee, the steps with their dates, the tracking\nnumber), attached to its first entry as evidence of kind `order_record`; the claim still needs\nits own photo.\nAnother claim of yours on the same target that is still open does not stop this one (it\nmay be another order or another problem): the answer carries it as `open_dispute`. Only a\nreal double (the same incident day and the same order) is refused. With `draft_id` the\ndraft this claim was written from is deleted.\nA store reporting a buyer (seller_to_buyer) without `order_id` needs an order with that\nnumber in its order book or on the Marché, or a store verified for at least\n`buyer_report_min_ownership_days` days.\nErrors: `403 filing_suspended`, `403 store_required`, `403 buyer_report_needs_order`\n(seller_to_buyer: no order with this number and the store is too new: `min_days`), `409\nduplicate_claim` (you already\nhave an open claim about this same incident: same day, same order), `422\nmissing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting\nclaim_min_photos), `evidence_invalid`, `not_a_product_photo` (a photo of the item\nshows no product), `too_much_evidence`, `invalid_type`,\n`invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,\n`invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,\n`invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`.",
     "operationId": "fileClaim",
     "requestBody": {
      "content": {
@@ -3384,7 +3384,7 @@
      "claims"
     ],
     "summary": "Reply in a claim thread",
-    "description": "The claimant or the respondent. Reply in the thread; the two sides write in turns\n(`turn` in the thread says whose turn it is). A reply passes the turn at once and you\nkeep one more entry for that turn (the ajout, `correction`), even while it is the other\nside's turn. Each entry needs its own evidence; entries can't be edited. A suspended\naccount keeps its right of reply (respondent side only). Returns the updated thread.\nErrors: `404 not_found`, `403 account_inactive`, `409 claim_not_open`, `409\nnewer_claim_open`, `409 not_your_turn` (the other side writes now), `409 ajout_used`\n(you already added to this turn), `400 rounds_exhausted` (every turn used), `422\ninvalid_entry_type`, `missing_evidence`, `evidence_invalid`.",
+    "description": "The claimant or the respondent. Reply in the thread; the two sides write in turns\n(`turn` in the thread says whose turn it is). A reply passes the turn at once and you\nkeep one more entry for that turn (the ajout, `correction`), even while it is the other\nside's turn. Each entry needs its own evidence; entries can't be edited. A suspended\naccount keeps its right of reply (respondent side only). Returns the updated thread.\nErrors: `404 not_found`, `403 account_inactive`, `409 claim_not_open`, `409\nnewer_claim_open`, `409 not_your_turn` (the other side writes now), `409 ajout_used`\n(you already added to this turn), `400 rounds_exhausted` (every turn used), `422\ninvalid_entry_type`, `missing_evidence`, `evidence_invalid`, `not_a_product_photo` (a\nphoto of the item shows no product).",
     "operationId": "addClaimEntry",
     "security": [
      {
@@ -5153,6 +5153,124 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/SnapshotOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/stores/ownership/{challenge_id}/receipt": {
+   "get": {
+    "tags": [
+     "stores"
+    ],
+    "summary": "What the check read on my store's page",
+    "description": "The user who started the verification. The page reading saved by the last automatic\ncheck (shown after the code is found, so the owner sees what was read).\nErrors: `404 not_found` (not yours, or no reading saved).",
+    "operationId": "getStoreReceipt",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "challenge_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Challenge Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoreReceiptOut"
+        }
+       }
+      }
+     },
+     "4XX": {
+      "description": "Error: see `error.code`",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     },
+     "5XX": {
+      "description": "internal_error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/stores/ownership/{challenge_id}/withdraw": {
+   "post": {
+    "tags": [
+     "stores"
+    ],
+    "summary": "This is not my account: undo the verification",
+    "description": "The user whose check verified the store. Ends that ownership at once (the account\nkeeps a buyer's rights) and marks the verification `withdrawn`.\nErrors: `404 not_found`, `409 challenge_closed` (not the verification that made\nyou the owner, or already ended).",
+    "operationId": "withdrawStoreVerification",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "challenge_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Challenge Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChallengeOut"
         }
        }
       }
@@ -51759,6 +51877,19 @@
       ],
       "title": "Pages Total",
       "description": "a PDF: its number of pages (only the first ones are rendered)"
+     },
+     "same_as_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Same As Id",
+      "description": "set only by `complete`: your own earlier upload with exactly the same bytes (null if none), so a claim window can refuse the same file twice"
      }
     },
     "type": "object",
@@ -60811,6 +60942,23 @@
       "type": "array",
       "title": "Suggestions",
       "description": "zones the system proposes (faces, lines with a phone number), not decided by anyone yet; `boxes` are yours"
+     },
+     "looks_like": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "screenshot",
+         "photo",
+         "no_product"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Looks Like",
+      "description": "once read: no_product (a photo of the item in which the image model sees no product: it can't join a claim, `422 not_a_product_photo`), screenshot (a screen-shaped picture full of text, no camera data) or photo; null while pending"
      }
     },
     "type": "object",
@@ -86858,6 +87006,101 @@
      "name"
     ],
     "title": "StoreProfileOut"
+   },
+   "StoreReceiptOut": {
+    "properties": {
+     "challenge_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Challenge Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "store": {
+      "$ref": "#/components/schemas/StoreOut"
+     },
+     "taken_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Taken At"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "screenshot_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Screenshot Url"
+     },
+     "bio_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bio Url"
+     },
+     "picture_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Picture Url"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In",
+      "default": 300
+     }
+    },
+    "type": "object",
+    "required": [
+     "challenge_id",
+     "status",
+     "store",
+     "taken_at",
+     "title",
+     "description",
+     "screenshot_url",
+     "bio_url",
+     "picture_url"
+    ],
+    "title": "StoreReceiptOut",
+    "description": "What the automatic check read on the store's page when it found the code: the\npage's title and description, a short-lived link to its screenshot and, when the\npage has a profile header (logo, name, bio), a close-up of it (`bio_url`). `picture_url`:\nthe store's logo (taken from the page's own profile picture when the store had none), or\nthe page's picture while it is being copied; `null` until one is ready."
    },
    "StoreRefOut": {
     "properties": {

@@ -97,7 +97,7 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
   return (
     <Card testID="analysis-per-day">
       <View style={{ gap: 4 }}>
-        <Text caps size={10.5} weight={600} tone="faint">
+        <Text caps size={11.5} weight={700} tone="text">
           {t("perDay")}
         </Text>
         <Text face="display" weight={700} size={21} lineHeight={26}>
@@ -117,7 +117,7 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
           ] as const
         ).map(([k, v]) => (
           <View key={k}>
-            <Text caps size={10.5} weight={600} tone="faint">
+            <Text caps size={11.5} weight={700} tone="text">
               {t(`kpi.${k}`)}
             </Text>
             <Text face="display" weight={700} size={21}>
@@ -216,7 +216,7 @@ function PerDay({ a, compare }: { a: Analysis; compare: boolean }) {
         }}
       >
         <View style={{ gap: 3 }}>
-          <Text caps size={10.5} weight={600} tone="faint">
+          <Text caps size={11.5} weight={700} tone="text">
             {t("hoursK")}
           </Text>
           {f.peak.orders ? (
@@ -484,7 +484,7 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
             backgroundColor: theme.colors.input,
           }}
         >
-          <Text caps size={10.5} weight={600} tone="faint">
+          <Text caps size={11.5} weight={700} tone="text">
             {t("todoK")}
           </Text>
           <Text size={14}>{answer.todo}</Text>
@@ -503,7 +503,7 @@ function Answer({ a, open }: { a: Analysis; open: Question }) {
         </View>
         {answer.groups.map((g) => (
           <View key={g.label} style={{ marginTop: 8 }}>
-            <Text caps size={10.5} weight={600} tone="faint">
+            <Text caps size={11.5} weight={700} tone="text">
               {g.label}
             </Text>
             {g.rows.length ? (

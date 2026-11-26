@@ -19,6 +19,10 @@ import {
   timelineOf,
   wantedRows,
   type ClaimDraftState,
+  duplicateOf,
+  screenshotInPhotoSlot,
+  SCREENSHOT_KIND,
+  showsNoProduct,
 } from "../rules";
 
 const base: ClaimDraftState = {
@@ -226,5 +230,39 @@ describe("the day limit and an order's day", () => {
     expect(orderDay("2026-11-01T10:00:00Z", "2026-09-12T08:00:00Z", "2026-10-05")).toBe(
       "2026-10-05",
     );
+  });
+});
+
+describe("the same file twice and a screenshot in the photo slot", () => {
+  const proofs = [
+    { id: "ev-1", key: "a" },
+    { id: "ev-2", key: "b" },
+    { id: "", key: "new" },
+  ];
+
+  it("names the earlier proof that has the same bytes", () => {
+    expect(duplicateOf(proofs, "ev-2", "new")).toBe(2);
+    expect(duplicateOf(proofs, "ev-9", "new")).toBeNull();
+    expect(duplicateOf(proofs, null, "new")).toBeNull();
+    expect(duplicateOf([{ id: "ev-1", key: "a" }], "ev-1", "a")).toBeNull();
+  });
+
+  it("warns only for a screenshot filed as a photo of the item, until it is kept", () => {
+    expect(screenshotInPhotoSlot({ kind: "item_photo", looksLike: "screenshot" })).toBe(true);
+    expect(
+      screenshotInPhotoSlot({ kind: "item_photo", looksLike: "screenshot", kindKept: true }),
+    ).toBe(false);
+    expect(screenshotInPhotoSlot({ kind: "item_photo", looksLike: "photo" })).toBe(false);
+    expect(screenshotInPhotoSlot({ kind: "chat_screenshot", looksLike: "screenshot" })).toBe(false);
+    expect(SCREENSHOT_KIND).toBe("chat_screenshot");
+  });
+});
+
+describe("showsNoProduct", () => {
+  it("refuses only a photo of the item in which no product is seen", () => {
+    expect(showsNoProduct({ kind: "item_photo", looksLike: "no_product" })).toBe(true);
+    expect(showsNoProduct({ kind: "item_photo", looksLike: "photo" })).toBe(false);
+    expect(showsNoProduct({ kind: "chat_screenshot", looksLike: "no_product" })).toBe(false);
+    expect(showsNoProduct({ kind: "item_photo", looksLike: null })).toBe(false);
   });
 });

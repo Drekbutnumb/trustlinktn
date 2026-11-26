@@ -75,7 +75,7 @@ export function Suggestions({
           {gi > 0 ? <Divider /> : null}
           <Text
             caps
-            tone="faint"
+            tone="muted"
             weight={600}
             accessibilityRole="header"
             style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 }}

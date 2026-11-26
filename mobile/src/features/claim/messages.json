@@ -18,7 +18,12 @@
       "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer",
       "file": "Choisir un fichier",
       "fileHint": "Un PDF, une photo ou une vidéo gardés sur le téléphone",
-      "sharedAdded": "{n, plural, one {Le fichier partagé est ajouté à vos preuves.} other {Les # fichiers partagés sont ajoutés à vos preuves.}}"
+      "sharedAdded": "{n, plural, one {Le fichier partagé est ajouté à vos preuves.} other {Les # fichiers partagés sont ajoutés à vos preuves.}}",
+      "demoTag": "DÉMO",
+      "demoHint": "local seulement · le texte vient de demo-claim.json",
+      "demoFill": "Remplir toute la réclamation",
+      "demoDone": "Rempli. Ajoutez les preuves, puis continuez.",
+      "demoFailed": "Rempli, mais la boutique n’a pas été reconnue : vérifiez le lien."
     }
   },
   "ar": {
@@ -40,7 +45,12 @@
       "drawnAria": "المنطقة المرسومة {n}: اسحبها لتحريكها",
       "file": "اختيار ملف",
       "fileHint": "ملف PDF أو صورة أو فيديو محفوظ على الهاتف",
-      "sharedAdded": "{n, plural, one {أُضيف الملف المُشارَك إلى أدلتك.} two {أُضيف الملفان المُشارَكان إلى أدلتك.} other {أُضيفت الملفات المُشارَكة (#) إلى أدلتك.}}"
+      "sharedAdded": "{n, plural, one {أُضيف الملف المُشارَك إلى أدلتك.} two {أُضيف الملفان المُشارَكان إلى أدلتك.} other {أُضيفت الملفات المُشارَكة (#) إلى أدلتك.}}",
+      "demoTag": "تجربة",
+      "demoHint": "محلي فقط · النص من demo-claim.json",
+      "demoFill": "املأ الشكوى كاملة",
+      "demoDone": "تم الملء. أضف الإثباتات ثم تابع.",
+      "demoFailed": "تم الملء، لكن المتجر لم يُعرف: تحقق من الرابط."
     }
   },
   "en": {
@@ -62,7 +72,12 @@
       "drawnAria": "Drawn zone {n}: drag it to move it",
       "file": "Choose a file",
       "fileHint": "A PDF, a photo or a video kept on the phone",
-      "sharedAdded": "{n, plural, one {The shared file is added to your proofs.} other {The # shared files are added to your proofs.}}"
+      "sharedAdded": "{n, plural, one {The shared file is added to your proofs.} other {The # shared files are added to your proofs.}}",
+      "demoTag": "DEMO",
+      "demoHint": "local only · the text comes from demo-claim.json",
+      "demoFill": "Fill the whole claim",
+      "demoDone": "Filled. Add the proofs, then continue.",
+      "demoFailed": "Filled, but the store was not recognised: check the link."
     }
   }
 }

@@ -138,6 +138,19 @@
               "kb": "{value} Ko",
               "mb": "{value} Mo"
             }
+          },
+          "receipt": {
+            "title": "Ce que nous avons lu sur votre page",
+            "read": "Lu le {date}",
+            "bio": "Bio",
+            "notMine": "Ce n'est pas mon compte",
+            "confirm": "Annuler la vérification de cette boutique ? Votre compte restera un compte acheteur.",
+            "confirmYes": "Oui, annuler",
+            "confirmNo": "Non",
+            "withdrawn": "Vérification annulée : votre compte reste un compte acheteur.",
+            "failed": "Impossible d'annuler pour le moment. Réessayez.",
+            "unavailable": "Capture indisponible.",
+            "pictureAlt": "Le haut de votre page : logo, nom et bio"
           }
         },
         "native": {
@@ -330,6 +343,19 @@
               "kb": "{value} ك.ب",
               "mb": "{value} م.ب"
             }
+          },
+          "receipt": {
+            "title": "ما قرأناه على صفحتك",
+            "read": "قُرئت في {date}",
+            "bio": "النبذة",
+            "notMine": "هذا ليس حسابي",
+            "confirm": "إلغاء التحقق من هذا المتجر؟ سيبقى حسابك حساب مشترٍ.",
+            "confirmYes": "نعم، ألغِ",
+            "confirmNo": "لا",
+            "withdrawn": "أُلغي التحقق: يبقى حسابك حساب مشترٍ.",
+            "failed": "تعذّر الإلغاء الآن. أعد المحاولة.",
+            "unavailable": "الصورة غير متوفرة.",
+            "pictureAlt": "أعلى صفحتك: الشعار والاسم والنبذة"
           }
         },
         "native": {
@@ -522,6 +548,19 @@
               "kb": "{value} KB",
               "mb": "{value} MB"
             }
+          },
+          "receipt": {
+            "title": "What we read on your page",
+            "read": "Read on {date}",
+            "bio": "Bio",
+            "notMine": "This is not my account",
+            "confirm": "Cancel the verification of this store? Your account stays a buyer account.",
+            "confirmYes": "Yes, cancel",
+            "confirmNo": "No",
+            "withdrawn": "Verification cancelled: your account stays a buyer account.",
+            "failed": "Could not cancel right now. Try again.",
+            "unavailable": "Screenshot unavailable.",
+            "pictureAlt": "The top of your page: logo, name and bio"
           }
         },
         "native": {

@@ -72,7 +72,7 @@ export function Block({
     <Card testID={testID}>
       <View style={{ gap: 12 }}>
         <View style={s.head}>
-          <Text caps tone="faint" weight={600} accessibilityRole="header">
+          <Text caps tone="muted" weight={600} accessibilityRole="header">
             {k}
           </Text>
           {sub ? (

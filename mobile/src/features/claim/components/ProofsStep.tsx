@@ -21,6 +21,7 @@ import { useTranslations } from "@/lib/i18n";
 import { useTheme } from "@/theme";
 
 import { kindOptions, proofStatus, type Proof } from "../data";
+import { SCREENSHOT_KIND, screenshotInPhotoSlot } from "../web/rules";
 import type { ClaimForm } from "../hooks/useClaimForm";
 import type { RefusedFile } from "../hooks/useProofs";
 import { CameraIcon } from "./parts";
@@ -149,6 +150,16 @@ export function ProofsStep({ form, onMask }: { form: ClaimForm; onMask: (key: st
               </Tile>
             ))}
           </View>
+          {form.proofs.map((p, i) =>
+            p.status === "ready" && screenshotInPhotoSlot(p) ? (
+              <ScreenshotHint
+                key={`hint-${p.key}`}
+                n={i + 1}
+                onMove={() => form.changeKind(p.key, SCREENSHOT_KIND)}
+                onKeep={() => form.keepProofKind(p.key)}
+              />
+            ) : null,
+          )}
         </View>
       ) : null}
 
@@ -332,6 +343,56 @@ function WantedLine({
   );
 }
 
+function ScreenshotHint({
+  n,
+  onMove,
+  onKeep,
+}: {
+  n: number;
+  onMove: () => void;
+  onKeep: () => void;
+}) {
+  const t = useTranslations("claim.proofs");
+  const theme = useTheme();
+  return (
+    <View
+      testID="proof-looks-screenshot"
+      accessibilityRole="alert"
+      style={{
+        gap: 8,
+        padding: 12,
+        borderRadius: theme.radii.md,
+        borderWidth: 1,
+        borderColor: theme.colors.warnText,
+        backgroundColor: theme.colors.panel2,
+      }}
+    >
+      <Text size={13.5} weight={700} tone="warnText">
+        {`P${n} · ${t("looksScreenshot")}`}
+      </Text>
+      <Text size={12.5} tone="muted">
+        {t("looksScreenshotHint")}
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Button
+          size="sm"
+          variant="outline"
+          label={t("moveToChat")}
+          onPress={onMove}
+          testID="proof-move-to-chat"
+        />
+        <Button
+          size="sm"
+          variant="ghost"
+          label={t("keepAsPhoto")}
+          onPress={onKeep}
+          testID="proof-keep-kind"
+        />
+      </View>
+    </View>
+  );
+}
+
 function RefusedLine({
   file,
   limitsText,
@@ -344,13 +405,17 @@ function RefusedLine({
   const t = useTranslations("claim.proofs");
   const r = file.refusal;
   const why =
-    r.reason === "format"
-      ? t("refusedFormat", { limits: limitsText })
-      : r.reason === "size"
-        ? r.maxMb
-          ? t("refusedSize", { mb: r.maxMb })
-          : t("refusedSizeAny", { limits: limitsText })
-        : t("refusedOther");
+    r.reason === "noProduct"
+      ? t("refusedNoProduct")
+      : r.reason === "duplicate"
+        ? t("refusedDuplicate", { n: r.of ?? 1 })
+        : r.reason === "format"
+          ? t("refusedFormat", { limits: limitsText })
+          : r.reason === "size"
+            ? r.maxMb
+              ? t("refusedSize", { mb: r.maxMb })
+              : t("refusedSizeAny", { limits: limitsText })
+            : t("refusedOther");
   return (
     <View
       testID="claim-refused"

@@ -129,7 +129,7 @@ export function RatingCase({
             )}
             {r.store_reply ? (
               <p className="m-0 mt-3 rounded-tile bg-panel2 px-3 py-2 text-[13px]">
-                <span className="block font-mono text-[10px] tracking-[0.1em] text-faint uppercase">
+                <span className="block font-mono text-[10px] tracking-[0.1em] text-muted uppercase">
                   {t("rating.storeReply")}
                 </span>
                 {r.store_reply}

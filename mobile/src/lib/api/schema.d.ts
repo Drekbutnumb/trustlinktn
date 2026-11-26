@@ -1091,7 +1091,8 @@ export interface paths {
          * Finish an upload
          * @description The uploader. Step 2: after the PUT, confirm. The server checks size and file
          *     type, fingerprints the file and queues its processing (OCR, blur suggestions...).
-         *     Returns the evidence (`processing_status` pending until the worker is done).
+         *     Returns the evidence (`processing_status` pending until the worker is done) and
+         *     `same_as_id`, your own earlier upload with the same bytes if there is one.
          *     Errors: `404 not_found`, `400 upload_missing` (no PUT yet), `400 evidence_rejected`,
          *     `422 upload_mismatch` (size differs), `422 invalid_file_type` (content doesn't match
          *     the mime).
@@ -1145,7 +1146,8 @@ export interface paths {
         /**
          * Zones proposed to hide on my screenshot
          * @description The uploader, an image. The zones the evidence pipeline already found (faces, lines with a
-         *     phone number) as shares of the image, and the zones you drew yourself (`boxes`). The reading
+         *     phone number) as shares of the image, the zones you drew yourself (`boxes`) and
+         *     `looks_like` (screenshot or photo, a hint only). The reading
          *     takes a few seconds after the upload: `processing_status` pending = ask again. Only you see
          *     this; nothing is public.
          *     Errors: `404 not_found` (unknown or not yours), `422 not_an_image`.
@@ -1217,7 +1219,8 @@ export interface paths {
          *     duplicate_claim` (you already
          *     have an open claim about this same incident: same day, same order), `422
          *     missing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting
-         *     claim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,
+         *     claim_min_photos), `evidence_invalid`, `not_a_product_photo` (a photo of the item
+         *     shows no product), `too_much_evidence`, `invalid_type`,
          *     `invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,
          *     `invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,
          *     `invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`.
@@ -1415,7 +1418,8 @@ export interface paths {
          *     Errors: `404 not_found`, `403 account_inactive`, `409 claim_not_open`, `409
          *     newer_claim_open`, `409 not_your_turn` (the other side writes now), `409 ajout_used`
          *     (you already added to this turn), `400 rounds_exhausted` (every turn used), `422
-         *     invalid_entry_type`, `missing_evidence`, `evidence_invalid`.
+         *     invalid_entry_type`, `missing_evidence`, `evidence_invalid`, `not_a_product_photo` (a
+         *     photo of the item shows no product).
          */
         post: operations["addClaimEntry"];
         delete?: never;
@@ -2104,6 +2108,51 @@ export interface paths {
         get: operations["getSnapshot"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/ownership/{challenge_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the check read on my store's page
+         * @description The user who started the verification. The page reading saved by the last automatic
+         *     check (shown after the code is found, so the owner sees what was read).
+         *     Errors: `404 not_found` (not yours, or no reading saved).
+         */
+        get: operations["getStoreReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stores/ownership/{challenge_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * This is not my account: undo the verification
+         * @description The user whose check verified the store. Ends that ownership at once (the account
+         *     keeps a buyer's rights) and marks the verification `withdrawn`.
+         *     Errors: `404 not_found`, `409 challenge_closed` (not the verification that made
+         *     you the owner, or already ended).
+         */
+        post: operations["withdrawStoreVerification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18200,6 +18249,11 @@ export interface components {
              * @description a PDF: its number of pages (only the first ones are rendered)
              */
             pages_total?: number | null;
+            /**
+             * Same As Id
+             * @description set only by `complete`: your own earlier upload with exactly the same bytes (null if none), so a claim window can refuse the same file twice
+             */
+            same_as_id?: string | null;
         };
         /**
          * EvidenceReadingOut
@@ -21858,6 +21912,11 @@ export interface components {
              * @description zones the system proposes (faces, lines with a phone number), not decided by anyone yet; `boxes` are yours
              */
             suggestions: components["schemas"]["SuggestedMaskOut"][];
+            /**
+             * Looks Like
+             * @description once read: no_product (a photo of the item in which the image model sees no product: it can't join a claim, `422 not_a_product_photo`), screenshot (a screen-shaped picture full of text, no camera data) or photo; null while pending
+             */
+            looks_like?: ("screenshot" | "photo" | "no_product") | null;
         };
         /** MatchOut */
         MatchOut: {
@@ -32008,6 +32067,44 @@ export interface components {
             name: string | null;
         };
         /**
+         * StoreReceiptOut
+         * @description What the automatic check read on the store's page when it found the code: the
+         *     page's title and description, a short-lived link to its screenshot and, when the
+         *     page has a profile header (logo, name, bio), a close-up of it (`bio_url`). `picture_url`:
+         *     the store's logo (taken from the page's own profile picture when the store had none), or
+         *     the page's picture while it is being copied; `null` until one is ready.
+         */
+        StoreReceiptOut: {
+            /**
+             * Challenge Id
+             * Format: uuid
+             */
+            challenge_id: string;
+            /** Status */
+            status: string;
+            store: components["schemas"]["StoreOut"];
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /** Title */
+            title: string | null;
+            /** Description */
+            description: string | null;
+            /** Screenshot Url */
+            screenshot_url: string | null;
+            /** Bio Url */
+            bio_url: string | null;
+            /** Picture Url */
+            picture_url: string | null;
+            /**
+             * Expires In
+             * @default 300
+             */
+            expires_in: number;
+        };
+        /**
          * StoreRefOut
          * @description A store (public entity): shown instead of the person who runs it.
          */
@@ -37846,6 +37943,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    getStoreReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challenge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreReceiptOut"];
+                };
+            };
+            /** @description Error: see `error.code` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description internal_error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    withdrawStoreVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challenge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChallengeOut"];
                 };
             };
             /** @description Error: see `error.code` */

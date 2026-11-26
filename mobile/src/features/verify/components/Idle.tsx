@@ -39,7 +39,7 @@ export function Idle({
               <Icon name={h.icon} size={16} tone="redText" strokeWidth={2.2} />
             </View>
             <View style={{ flex: 1, gap: 3 }}>
-              <Text caps tone="faint" weight={600}>
+              <Text caps tone="muted" weight={600}>
                 {`${String(i + 1).padStart(2, "0")} · ${t(`how.${h.key}.k`)}`}
               </Text>
               <Text weight={700} size={15}>

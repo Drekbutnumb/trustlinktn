@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scène à trois</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="stage.css">
+</head>
+<body class="stage-body">
+<header class="stage-bar" id="bar">
+  <span class="stage-title"><span class="dot" aria-hidden="true"></span><span data-i18n="title">Scène à trois</span></span>
+  <label class="cast"><span class="badge-mini buyer" data-i18n="buyer">Acheteur</span><select id="cast-buyer"></select></label>
+  <label class="cast"><span class="badge-mini store" data-i18n="store">Boutique</span><select id="cast-store"></select></label>
+  <label class="cast"><span class="badge-mini moderator" data-i18n="moderator">Modérateur</span><select id="cast-moderator"></select></label>
+  <button class="primary" id="play" type="button" data-i18n="play">Jouer</button>
+  <select id="casts" aria-label="Distributions"></select>
+  <button id="save-cast" type="button" data-i18n="saveCast">Enregistrer la distribution</button>
+  <span class="grow"></span>
+  <label class="switch"><input type="checkbox" id="auto-follow"><span data-i18n="autoFollow">Suivre l'action</span></label>
+  <select id="phone-source" aria-label="Téléphone">
+    <option value="auto" data-i18n="phoneAuto">Téléphone : automatique</option>
+    <option value="real" data-i18n="phoneReal">Mon téléphone (USB)</option>
+    <option value="emulator" data-i18n="phoneEmu">Émulateur</option>
+    <option value="web" data-i18n="phoneWeb">Aperçu web (pas le vrai téléphone)</option>
+  </select>
+  <button id="hide-bar" type="button" data-i18n="hideBar">Masquer la barre (H)</button>
+</header>
+<main class="stage" id="stage" data-focus="0">
+  <section class="actor phone" data-role="buyer" data-n="1">
+    <button class="badge buyer" type="button" data-focus="1"><span class="key">1</span><span data-i18n="buyer">Acheteur</span><span class="who" id="who-buyer"></span></button>
+    <div class="phone-slot" id="phone-slot">
+      <div class="phone-empty" id="phone-empty">
+        <p id="phone-msg" data-i18n="phoneHint">La fenêtre du téléphone se place ici.</p>
+        <div class="phone-actions">
+          <button id="phone-place" type="button" data-i18n="phonePlace">Placer le téléphone ici</button>
+          <button id="phone-open" type="button" data-i18n="phoneOpen">Ouvrir l'app (Expo Go)</button>
+          <button id="phone-hide" type="button" data-i18n="phoneHide">Fermer la fenêtre</button>
+        </div>
+        <p class="phone-tip" id="phone-tip"></p>
+      </div>
+      <div class="viewport mobile" id="vp-buyer" hidden><iframe id="frame-buyer" title="Acheteur" referrerpolicy="no-referrer"></iframe></div>
+    </div>
+  </section>
+  <section class="actor web" data-role="store" data-n="2">
+    <button class="badge store" type="button" data-focus="2"><span class="key">2</span><span data-i18n="store">Boutique</span><span class="who" id="who-store"></span></button>
+    <div class="viewport" id="vp-store"><iframe id="frame-store" title="Boutique" referrerpolicy="no-referrer"></iframe></div>
+  </section>
+  <section class="actor web" data-role="moderator" data-n="3">
+    <button class="badge moderator" type="button" data-focus="3"><span class="key">3</span><span data-i18n="moderator">Modérateur</span><span class="who" id="who-moderator"></span></button>
+    <div class="viewport" id="vp-moderator"><iframe id="frame-moderator" title="Modérateur" referrerpolicy="no-referrer"></iframe></div>
+  </section>
+</main>
+<footer class="ribbon" id="ribbon" aria-live="polite"><span class="ribbon-empty" data-i18n="ribbonEmpty">Ce qui passe entre les trois s'affiche ici.</span></footer>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="stage.js" type="module"></script>
+</body>
+</html>

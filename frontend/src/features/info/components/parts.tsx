@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { FactLinks } from "./FactLinks";
 
 export const KICKER =
-  "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+  "m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick";
 
 type InfoPageId = "rules" | "privacy" | "help" | "transparency";
 

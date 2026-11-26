@@ -1,0 +1,41 @@
+.db-block {
+  margin-bottom: 26px;
+}
+
+.db-block h4 {
+  font: 600 14px var(--font-head);
+  margin: 14px 0 6px;
+  color: var(--text-soft);
+}
+
+.table-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.table-scroll {
+  overflow: auto;
+  max-height: 60vh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.table-scroll td,
+.table-scroll th {
+  white-space: nowrap;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+
+#db-table input[type="search"],
+#db-actions input {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: inherit;
+}

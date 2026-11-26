@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   axesFor,
+  savedSizeAxis,
   gridOf,
   keepChosen,
   setCell,
@@ -43,6 +44,11 @@ describe("the stock grid", () => {
   it("chooses the axes from the form", () => {
     expect(axesFor("fashion", "dress")).toEqual(["colour", "size_clothes"]);
     expect(axesFor("fashion", "shoes")).toEqual(["colour", "size_shoes"]);
+    expect(axesFor("fashion", "top", "size_shoes")).toEqual(["colour", "size_shoes"]);
+    expect(axesFor("fashion", "shoes", "size_clothes")).toEqual(["colour", "size_clothes"]);
+    expect(axesFor("fashion", "shoes", "colour")).toEqual(["colour", "size_shoes"]);
+    expect(savedSizeAxis(["colour", "size_shoes"])).toBe("size_shoes");
+    expect(savedSizeAxis(["colour", "storage"])).toBeNull();
     expect(axesFor("electronics", null)).toEqual(["colour", "storage"]);
     expect(axesFor("furniture", "sofa")).toEqual(["finish", "format"]);
     expect(axesFor("general", null)).toEqual([]);

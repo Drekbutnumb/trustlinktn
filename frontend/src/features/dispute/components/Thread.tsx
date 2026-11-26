@@ -469,6 +469,15 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
             ))}
           </ul>
         ) : null}
+        {line.quote ? (
+          <blockquote
+            data-testid="system-quote"
+            className="m-0 mt-1.5 max-w-[760px] rounded-md border-s-[3px] px-3 py-2 text-[13.5px] leading-[1.5] whitespace-pre-line text-text"
+            style={{ borderInlineStartColor: tone.color, background: "var(--panel2)" }}
+          >
+            {line.quote}
+          </blockquote>
+        ) : null}
         {note ? (
           <p className="m-0 max-w-[760px] text-[13px] leading-[1.5] text-muted">{note}</p>
         ) : null}

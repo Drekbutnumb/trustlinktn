@@ -1,9 +1,9 @@
 .k {
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--faint);
+  color: var(--text);
 }
 
 .search {
@@ -286,10 +286,10 @@ a.row:hover {
   padding: 10px 14px 4px;
   border-top: 1px solid var(--line2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.12em;
-  color: var(--faint);
+  color: var(--text);
 }
 
 .palHead:first-child {
@@ -612,4 +612,15 @@ a.row:hover {
 .lookalikeIcon {
   border-color: var(--warn-text);
   background: var(--panel);
+}
+
+.k::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 0.95em;
+  margin-inline-end: 7px;
+  vertical-align: -0.12em;
+  border-radius: 1px;
+  background: var(--red);
 }

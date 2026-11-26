@@ -1,0 +1,32 @@
+.test-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(300px,1fr));
+  gap: 10px;
+}
+
+.test-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.test-card code {
+  word-break: break-all;
+}
+
+.test-card button {
+  align-self: flex-start;
+}
+
+.test-log .log {
+  height: 360px;
+}
+
+.err {
+  color: var(--red-text);
+  font-weight: 600;
+}

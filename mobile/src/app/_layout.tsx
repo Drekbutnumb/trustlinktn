@@ -1,3 +1,5 @@
+import "@/lib/plural-rules";
+import "@/lib/intl-fill";
 import { useFonts } from "expo-font";
 import {
   DarkTheme,
@@ -18,7 +20,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ScreenEnter, ToastProvider, useModalScreenMotion, useStackMotion } from "@/components/ui";
 import { PermissionNotice, RootErrorBoundary, ScreenFrame } from "@/features/frame";
 import { GuideHost } from "@/features/guide";
-import { PushBridge, ShareReceiver } from "@/features/shell";
+import { AuthGate, PushBridge, ShareReceiver } from "@/features/shell";
 import { AuthProvider } from "@/lib/auth";
 import { useErrorReports } from "@/lib/report-error";
 import { getItem, KEYS } from "@/lib/storage";
@@ -116,6 +118,7 @@ function Frame() {
               <Stack.Screen key={name} name={name} options={modal} />
             ))}
           </Stack>
+          <AuthGate />
           <GuideHost />
           <PushBridge />
           <ShareReceiver />

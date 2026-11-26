@@ -20,7 +20,7 @@ import {
 } from "../data";
 
 export const LABEL =
-  "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+  "m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick";
 export const CARD = "rounded-xl border border-line bg-bg px-4 py-3.5";
 
 export function useNow(stepMs = 60_000): number {

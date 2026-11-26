@@ -44,9 +44,9 @@ export function SigninScreen() {
   const [round, setRound] = useState(0);
 
   const leave = useCallback(() => {
-    const target = leaveTarget(next, router.canGoBack());
-    if (target.kind === "back") router.back();
-    else router.replace(target.href as Href);
+    const target = leaveTarget(next);
+    if (router.canDismiss()) router.dismissAll();
+    router.replace(target.href as Href);
   }, [next]);
 
   const arrived = useRef(false);

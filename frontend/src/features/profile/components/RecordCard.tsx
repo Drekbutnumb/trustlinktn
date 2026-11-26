@@ -239,7 +239,7 @@ const valueCls =
 
 function Key({ children }: { children: React.ReactNode }) {
   return (
-    <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+    <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
       {children}
     </p>
   );

@@ -1,0 +1,46 @@
+.commit-msg {
+  width: 100%;
+  margin: 12px 0 8px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: inherit;
+}
+
+.commit-diff,
+.commit-log {
+  max-height: 46vh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.commit-log:empty {
+  display: none;
+}
+
+.commit-diff .add {
+  color: var(--green);
+}
+
+.commit-diff .del {
+  color: var(--red-text);
+}
+
+.commit-steps li.failed {
+  color: var(--red-text);
+}
+
+.commit-steps li.done {
+  color: var(--green);
+}
+
+.table-scroll {
+  overflow: auto;
+  max-height: 46vh;
+}

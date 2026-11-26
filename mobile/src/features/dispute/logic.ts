@@ -4,7 +4,11 @@ import type { ThemeColors } from "@/theme";
 
 import { LOOKUP_KEY, MIN_TEXT, PROOF_TYPES, STATUS_TOKEN, type LookupList } from "./data";
 import type { EntryType } from "./web/api";
-import { originalsWaitForReview, type NextPlan } from "./web/rules";
+import {
+  entryTypeFor as sharedEntryTypeFor,
+  originalsWaitForReview,
+  type NextPlan,
+} from "./web/rules";
 import type { Side, ThreadView, Turn, Viewer } from "./web/types";
 
 export type ComposerKind = "reply" | "add" | "proof";
@@ -75,8 +79,7 @@ export function entryTypeFor(
   kind: ComposerKind,
   allowed: readonly string[] | null | undefined,
 ): EntryType {
-  if (kind === "add") return "correction";
-  return ((allowed ?? []).find((x) => x !== "correction") as EntryType | undefined) ?? "response";
+  return sharedEntryTypeFor(kind, allowed) as EntryType;
 }
 
 export function kickerKey(
@@ -160,12 +163,13 @@ export function waitWords(
 }
 
 export function bandNoteKey(
-  view: Pick<ThreadView, "viewer" | "state">,
+  view: Pick<ThreadView, "viewer" | "state"> & Partial<Pick<ThreadView, "ending">>,
   asPublic: boolean,
 ):
   | "guest"
   | "asPublic"
   | "reporterPrivate"
+  | "reporterDecided"
   | "reporter"
   | "reporterWaiting"
   | "store"
@@ -177,7 +181,13 @@ export function bandNoteKey(
   if (asPublic) return "asPublic";
   const waiting = originalsWaitForReview(view);
   if (view.viewer === "reporter")
-    return view.state === "private" ? "reporterPrivate" : waiting ? "reporterWaiting" : "reporter";
+    return view.state === "private"
+      ? view.ending
+        ? "reporterDecided"
+        : "reporterPrivate"
+      : waiting
+        ? "reporterWaiting"
+        : "reporter";
   return waiting ? "storeWaiting" : "store";
 }
 

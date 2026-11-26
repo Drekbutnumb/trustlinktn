@@ -196,6 +196,20 @@
         "EXPO_PUBLIC_API_ORIGIN": "http://127.0.0.1:8002",
         "EXPO_PUBLIC_WEB_ORIGIN": "http://127.0.0.1:3300"
       }
+    },
+    {
+      "name": "presentation",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "docs/presentation"
+      ],
+      "port": 8765
     }
   ]
 }

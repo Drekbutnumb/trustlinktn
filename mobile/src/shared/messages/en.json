@@ -633,6 +633,21 @@
             "kb": "{value} KB",
             "mb": "{value} MB"
           }
+        },
+        "receipt": {
+          "title": "What we read on your page",
+          "read": "Read on {date}",
+          "open": "Enlarge the screenshot",
+          "close": "Close",
+          "bio": "Bio",
+          "notMine": "This is not my account",
+          "confirm": "Cancel the verification of this store? Your account stays a buyer account.",
+          "confirmYes": "Yes, cancel",
+          "confirmNo": "No",
+          "withdrawn": "Verification cancelled: your account stays a buyer account.",
+          "failed": "Could not cancel right now. Try again.",
+          "unavailable": "Screenshot unavailable.",
+          "pictureAlt": "The top of your page: logo, name and bio"
         }
       },
       "native": {
@@ -750,7 +765,8 @@
           "checking": "Reading your public page…",
           "verified": "Code found: store verified",
           "failed": "Code not found yet: check your bio, then try again.",
-          "pending_review": "Screenshot received: a moderator is checking."
+          "pending_review": "Screenshot received: a moderator is checking.",
+          "withdrawn": "Verification cancelled: buyer account"
         },
         "note": "Public page only: no access to your account, never a password asked.",
         "native": {
@@ -760,7 +776,8 @@
             "idle": "Waiting: confirm your email",
             "checking": "Checking your email…",
             "verified": "Email confirmed: store verified",
-            "failed": "Email not confirmed yet: open the link, then try again."
+            "failed": "Email not confirmed yet: open the link, then try again.",
+            "withdrawn": "Verification cancelled: buyer account"
           },
           "note": "Your badge will say “Verified on TrustLinkTN”, for this platform only."
         }
@@ -2144,13 +2161,15 @@
         "verified": "Verified by a moderator",
         "final_review": "Final review",
         "unverified": "Not verified",
-        "private": "Private · under review"
+        "private": "Private · under review",
+        "private_decided": "Private · decided"
       },
       "stateTitle": {
         "verified": "A moderator checked the evidence and the masking.",
         "final_review": "Published after the automatic checks; a moderator does the final review.",
         "unverified": "Published after the automatic checks of the evidence; a moderator will verify it.",
-        "private": "Not public yet: a moderator is reviewing it."
+        "private": "Not public yet: a moderator is reviewing it.",
+        "private_decided": "Never public: a moderator decided. The decision and its reason are below."
       },
       "status": {
         "sent": "Sent",
@@ -2204,7 +2223,8 @@
         "reporter": "Your originals are visible to you, the store and the moderators. The public sees the masked version.",
         "store": "You see the originals because a moderator approved the claim. The public sees the masked version.",
         "reporterWaiting": "Your originals are visible to you and the moderators. The store will see them once a moderator approves the claim; the public sees the masked version.",
-        "storeWaiting": "The original proofs open once a moderator approves the claim. Until then, only their masked copies open. You can already answer."
+        "storeWaiting": "The original proofs open once a moderator approves the claim. Until then, only their masked copies open. You can already answer.",
+        "reporterDecided": "Your originals stayed private: only you and the moderators saw them."
       },
       "countdown": "{d} d {h} h",
       "community": "In a community",
@@ -4136,7 +4156,13 @@
       "dismissAria": "Close this message",
       "limits": "Images (JPG, PNG, WEBP, HEIC) {image} MB, videos (MP4, MOV) {video} MB, PDF {pdf} MB at most.",
       "toMaskSummary": "{n, plural, one {# screenshot to mask} other {# screenshots to mask}}",
-      "missingSummary": "a required one is missing"
+      "missingSummary": "a required one is missing",
+      "refusedDuplicate": "was not added: it is already proof P{n}.",
+      "looksScreenshot": "Looks like a screenshot",
+      "looksScreenshotHint": "A photo of the item should show the item you received. A moderator will see it.",
+      "moveToChat": "File it as a conversation",
+      "keepAsPhoto": "Keep it as a photo",
+      "refusedNoProduct": "was not added: it shows no product. Add a photo of the item you received (a conversation goes under “Conversation”)."
     },
     "preview": {
       "k": "PUBLIC PREVIEW · THE DISPUTE'S CARD",

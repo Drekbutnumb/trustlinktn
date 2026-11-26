@@ -39,6 +39,7 @@ class PageFetch:
     text: str = ""
     html: bytes | None = None
     screenshot: bytes | None = None
+    bio_shot: bytes | None = None
     profile: dict | None = None
 
     @property
@@ -127,12 +128,90 @@ async def fetch_page(url: str, timeout_ms: int = 20_000) -> PageFetch:
         return PageFetch("error", url)
 
 
+OVERLAYS_CSS = (
+    '[id*="captcha" i], [class*="captcha" i], [role="dialog"], [aria-modal="true"], '
+    '[class*="TUXModal"], [class*="modal-mask" i], [class*="LoginModal"] '
+    "{ display: none !important; }"
+)
+BIO_PARTS = (
+    '[data-e2e="user-avatar"]',
+    '[data-e2e="user-title"]',
+    '[data-e2e="user-subtitle"]',
+    '[data-e2e="user-page"] h1',
+    '[data-e2e="user-page"] h2',
+    '[data-e2e="following-count"]',
+    '[data-e2e="followers-count"]',
+    '[data-e2e="user-bio"]',
+    '[data-e2e="user-link"]',
+    "main header",
+)
+FACEBOOK_PARTS = ('[role="main"] svg image', '[role="main"] h1')
+BIO_PAD = 20
+BIO_MIN_AREA = 120 * 80
+
+
+async def _pictures(page) -> tuple[bytes, bytes | None]:
+    with contextlib.suppress(PlaywrightError):
+        await page.add_style_tag(content=OVERLAYS_CSS)
+        await page.evaluate(
+            """() => {
+              const area = innerWidth * innerHeight;
+              const keep = 'main, [role="main"], header, [data-e2e="user-page"]';
+              for (const el of document.querySelectorAll("body *")) {
+                const st = getComputedStyle(el);
+                if (st.position !== "fixed" && st.position !== "sticky") continue;
+                if (el.querySelector(keep) || el.closest(keep)) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width * r.height < area * 0.5) continue;
+                el.style.setProperty("display", "none", "important");
+              }
+            }"""
+        )
+    shot = await page.screenshot(full_page=False, type="png")
+    try:
+        box = await page.evaluate(
+            """([parts, facebook, pad]) => {
+              const host = location.hostname;
+              let found;
+              if (/(^|\\.)facebook\\.com$/.test(host)) {
+                found = facebook.map((sel) => document.querySelector(sel)).filter(Boolean);
+              } else if (/(^|\\.)instagram\\.com$/.test(host)) {
+                const blocks = [...document.querySelectorAll("main header section")]
+                  .filter((b) => b.querySelectorAll("img").length < 2);
+                found = [document.querySelector("main header img"), ...blocks].filter(Boolean);
+              } else {
+                found = parts.flatMap((sel) => [...document.querySelectorAll(sel)]);
+              }
+              let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+              for (const el of found) {
+                const r = el.getBoundingClientRect();
+                if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) continue;
+                x1 = Math.min(x1, r.left); y1 = Math.min(y1, r.top);
+                x2 = Math.max(x2, r.right); y2 = Math.max(y2, r.bottom);
+              }
+              if (!isFinite(x1)) return null;
+              const x = Math.max(0, x1 - pad), y = Math.max(0, y1 - pad);
+              return { x, y, width: Math.min(innerWidth, x2 + pad) - x,
+                       height: Math.min(innerHeight, y2 + pad) - y };
+            }""",
+            [list(BIO_PARTS), list(FACEBOOK_PARTS), BIO_PAD],
+        )
+        if not box or box["width"] * box["height"] < BIO_MIN_AREA:
+            return shot, None
+        return shot, await page.screenshot(clip=box, type="png")
+    except PlaywrightError:
+        return shot, None
+
+
 async def _fetch_page(url: str, timeout_ms: int) -> PageFetch:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         try:
             context = await browser.new_context(
-                user_agent=USER_AGENT, locale="fr-TN", viewport={"width": 1280, "height": 900}
+                user_agent=USER_AGENT,
+                locale="fr-TN",
+                viewport={"width": 1280, "height": 900},
+                device_scale_factor=2,
             )
             page = await context.new_page()
             try:
@@ -172,6 +251,7 @@ async def _fetch_page(url: str, timeout_ms: int) -> PageFetch:
             result = classify(status, page.url, title, text, meta["description"])
             if data_result and status != 404:
                 result = data_result
+            shot, bio_shot = await _pictures(page)
             fetch = PageFetch(
                 result=result,
                 url=url,
@@ -179,10 +259,11 @@ async def _fetch_page(url: str, timeout_ms: int) -> PageFetch:
                 status=status,
                 title=title,
                 description=meta["description"],
-                image_url=meta["image"],
+                image_url=meta["image"] or (profile or {}).get("avatar_url"),
                 text=text,
                 html=html.encode(),
-                screenshot=await page.screenshot(full_page=False, type="png"),
+                screenshot=shot,
+                bio_shot=bio_shot,
                 profile=profile,
                 image_urls=_photo_urls(meta, profile),
             )

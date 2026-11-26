@@ -49,7 +49,7 @@ export function StepList({
   const t = useTranslations("guide.steps");
   return (
     <div className={className}>
-      <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
+      <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.14em] text-text uppercase tl-kick">
         {label}
       </p>
       <ol className="m-0 mt-2.5 list-none border-t border-line2 p-0" data-testid="guide-step-list">

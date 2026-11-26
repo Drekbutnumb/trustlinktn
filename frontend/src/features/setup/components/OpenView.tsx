@@ -193,7 +193,7 @@ export function OpenView({ store, name }: { store: StoreSetup; name: string }) {
             >
               <Icon name={next.icon} size={17} strokeWidth={2.1} />
             </span>
-            <span className="mt-1.5 font-mono text-[11px] font-bold tracking-[0.14em] text-faint">
+            <span className="mt-1.5 font-mono text-[11.5px] font-bold tracking-[0.14em] text-text tl-kick">
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className="text-[15px] font-bold">{t(`nexts.${next.key}.k`)}</span>

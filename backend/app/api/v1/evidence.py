@@ -9,6 +9,7 @@ from app.api.deps import AppSettings, CurrentUserAllowSuspended, DbSession, Redi
 from app.models.claims import Evidence
 from app.services import pdf_pages, video_evidence
 from app.services.evidence import EvidenceService
+from app.services.evidence_kind import shape_of
 from app.services.redaction import VIEW_URL_TTL, EvidenceViewer, RedactionService
 from app.services.reporter_masks import Box, ReporterMaskService
 
@@ -83,6 +84,11 @@ class EvidenceOut(BaseModel):
     pages_total: int | None = Field(
         default=None, description="a PDF: its number of pages (only the first ones are rendered)"
     )
+    same_as_id: uuid.UUID | None = Field(
+        default=None,
+        description="set only by `complete`: your own earlier upload with exactly the same bytes "
+        "(null if none), so a claim window can refuse the same file twice",
+    )
 
     @classmethod
     def of(
@@ -147,13 +153,15 @@ async def complete_evidence_upload(
 ) -> EvidenceOut:
     """The uploader. Step 2: after the PUT, confirm. The server checks size and file
     type, fingerprints the file and queues its processing (OCR, blur suggestions...).
-    Returns the evidence (`processing_status` pending until the worker is done).
+    Returns the evidence (`processing_status` pending until the worker is done) and
+    `same_as_id`, your own earlier upload with the same bytes if there is one.
     Errors: `404 not_found`, `400 upload_missing` (no PUT yet), `400 evidence_rejected`,
     `422 upload_mismatch` (size differs), `422 invalid_file_type` (content doesn't match
     the mime)."""
     ev = await svc.complete(user.id, evidence_id)
+    same_as = await svc.own_copy_of(ev)
     await svc.s.commit()
-    return EvidenceOut.of(ev, user.id)
+    return EvidenceOut.of(ev, user.id).model_copy(update={"same_as_id": same_as})
 
 
 class ViewOut(BaseModel):
@@ -234,6 +242,12 @@ class MaskSuggestionsOut(ReporterMasksOut):
         description="zones the system proposes (faces, lines with a phone number), not decided by "
         "anyone yet; `boxes` are yours"
     )
+    looks_like: Literal["screenshot", "photo", "no_product"] | None = Field(
+        default=None,
+        description="once read: no_product (a photo of the item in which the image model sees "
+        "no product: it can't join a claim, `422 not_a_product_photo`), screenshot (a "
+        "screen-shaped picture full of text, no camera data) or photo; null while pending",
+    )
 
 
 @router.get(
@@ -245,7 +259,8 @@ async def get_mask_suggestions(
     evidence_id: uuid.UUID, session: DbSession, user: CurrentUserAllowSuspended
 ) -> MaskSuggestionsOut:
     """The uploader, an image. The zones the evidence pipeline already found (faces, lines with a
-    phone number) as shares of the image, and the zones you drew yourself (`boxes`). The reading
+    phone number) as shares of the image, the zones you drew yourself (`boxes`) and
+    `looks_like` (screenshot or photo, a hint only). The reading
     takes a few seconds after the upload: `processing_status` pending = ask again. Only you see
     this; nothing is public.
     Errors: `404 not_found` (unknown or not yours), `422 not_an_image`."""
@@ -253,6 +268,7 @@ async def get_mask_suggestions(
     return MaskSuggestionsOut(
         evidence_id=r.evidence.id,
         processing_status=r.evidence.processing_status or "pending",
+        looks_like=await shape_of(session, r.evidence),
         suggestions=[
             SuggestedMaskOut(
                 x=s.box.x,

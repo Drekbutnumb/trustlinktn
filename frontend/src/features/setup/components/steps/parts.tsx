@@ -4,11 +4,13 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
-export const kickerClass = "font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint";
+const kickerBase = "font-mono text-[11.5px] font-bold tracking-[0.12em] text-text";
 
-export const labClass = cn("mt-[14px] mb-[7px] block p-0", kickerClass);
+export const kickerClass = cn(kickerBase, "tl-kick");
 
-export const legendClass = cn("mb-[7px] p-0", kickerClass);
+export const labClass = cn("mt-[14px] mb-[7px] p-0 tl-kick-rule", kickerBase);
+
+export const legendClass = cn("mb-[7px] p-0 tl-kick-rule", kickerBase);
 
 export const ringWithin =
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-red";

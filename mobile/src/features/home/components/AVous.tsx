@@ -258,7 +258,7 @@ export function AVous({ refreshKey }: { refreshKey: number }) {
           ) : null}
           {todo.info.length > 0 ? (
             <View style={{ gap: 4 }}>
-              <Text caps tone="faint" size={10.5}>
+              <Text caps tone="text" size={11.5}>
                 {t("infoK")}
               </Text>
               {todo.info.map((inf, i) => (

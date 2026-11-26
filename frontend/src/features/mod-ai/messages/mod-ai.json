@@ -120,7 +120,9 @@
           "amount_in_evidence": "Montant visible dans les preuves",
           "no_edit_signs": "Aucune trace de retouche",
           "type_confident": "Type du litige reconnu",
-          "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
+          "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique",
+          "kind_matches": "Les photos de l'article sont des photos",
+          "dates_by_file": "Dates de chaque fichier"
         }
       },
       "models": {
@@ -980,7 +982,9 @@
           "amount_in_evidence": "المبلغ ظاهر في الأدلة",
           "no_edit_signs": "لا أثر لتعديل الصور",
           "type_confident": "نوع النزاع معروف",
-          "filed_after_being_reported": "شكاوى المشتري السابقة ضد المتجر"
+          "filed_after_being_reported": "شكاوى المشتري السابقة ضد المتجر",
+          "kind_matches": "صور المنتج صور حقيقية",
+          "dates_by_file": "تواريخ كل ملف"
         }
       },
       "models": {
@@ -1840,7 +1844,9 @@
           "amount_in_evidence": "Amount visible in the evidence",
           "no_edit_signs": "No sign of editing",
           "type_confident": "Dispute type recognised",
-          "filed_after_being_reported": "The buyer's earlier claims against the store"
+          "filed_after_being_reported": "The buyer's earlier claims against the store",
+          "kind_matches": "Item photos are photos",
+          "dates_by_file": "Each file's dates"
         }
       },
       "models": {

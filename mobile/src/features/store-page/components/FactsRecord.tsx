@@ -129,7 +129,7 @@ export function FactsRecord({
         <Rings />
         <Seal size={84} text={t("sealText")} />
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text caps tone="faint" weight={600}>
+          <Text caps tone="muted" weight={600}>
             {t("evidence")}
           </Text>
           <Text face="display" weight={700} size={19} lineHeight={23} testID="store-evidence-state">
@@ -341,7 +341,7 @@ function Cell({ k, children }: { k: string; children: ReactNode }) {
     <View
       style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingTop: 13, paddingBottom: 12 }}
     >
-      <Text caps tone="faint" weight={600} numberOfLines={1}>
+      <Text caps tone="muted" weight={600} numberOfLines={1}>
         {k}
       </Text>
       {children}

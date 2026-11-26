@@ -88,7 +88,7 @@ export function GuideButton({
 
 export function GuideKicker({ children, testID }: { children: ReactNode; testID?: string }) {
   return (
-    <Text caps size={10.5} weight={600} tone="faint" testID={testID}>
+    <Text caps size={11.5} weight={700} tone="text" testID={testID}>
       {children}
     </Text>
   );

@@ -270,3 +270,17 @@ async def test_crawl_order_flags_neither_store(session, s3, test_bucket, api):
     for url in (first, COPY_STORE):
         photos = (await api.post("/api/v1/lookup/store", json={"url": url})).json()["photos"]
         assert photos["also_on_other_stores"] == 0
+
+
+async def test_a_store_photo_seen_again_at_a_new_address_keeps_one_copy_with_that_address(
+    session, s3, test_bucket
+):
+    first = {"https://cdn.example/avatar.jpg?sig=1": circles()}
+    profile, results = await snapshot_and_index(session, s3, test_bucket, COPY_STORE, first)
+    assert results == ["indexed"]
+    again = {"https://cdn.example/avatar.jpg?sig=2": circles()}
+    _, results = await snapshot_and_index(session, s3, test_bucket, COPY_STORE, again)
+    assert results == ["duplicate"]
+    photos = list(await session.scalars(select(Image).where(Image.profile_id == profile.id)))
+    assert len(photos) == 1
+    assert photos[0].source_url == "https://cdn.example/avatar.jpg?sig=2"

@@ -64,7 +64,7 @@ export function QueueRow({
           <Mono className="shrink-0 text-[11px] leading-[16px] font-bold text-text">
             {c.case_number ?? shortId(c.id)}
           </Mono>
-          <span className="min-w-0 flex-1 font-mono text-[10px] leading-[16px] tracking-[0.08em] [overflow-wrap:anywhere] text-faint uppercase">
+          <span className="min-w-0 flex-1 font-mono text-[10px] leading-[16px] tracking-[0.08em] [overflow-wrap:anywhere] text-muted uppercase">
             {type ?? t("list.unclassified")}
           </span>
           <span className="inline-flex shrink-0 items-center gap-1.5 leading-[16px] text-muted">

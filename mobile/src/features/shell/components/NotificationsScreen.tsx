@@ -324,7 +324,7 @@ function DayHeader({ group, at }: { group: DayGroup; at: Date }) {
       : words(group);
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 8 }}>
-      <Text face="mono" caps size={10.5} weight={600} tone="faint" accessibilityRole="header">
+      <Text face="mono" caps size={11.5} weight={700} tone="text" accessibilityRole="header">
         {label}
       </Text>
     </View>

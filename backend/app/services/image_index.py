@@ -96,7 +96,7 @@ class ImageIndexService:
             sha = hashlib.sha256(data).digest()
             if image.source == "store_photo":
                 duplicate = await self.s.scalar(
-                    select(Image.id).where(
+                    select(Image).where(
                         Image.profile_id == image.profile_id,
                         Image.source == "store_photo",
                         Image.sha256 == sha,
@@ -104,6 +104,9 @@ class ImageIndexService:
                     )
                 )
                 if duplicate:
+                    if image.source_url and image.snapshot_id != duplicate.snapshot_id:
+                        duplicate.source_url = image.source_url
+                        duplicate.snapshot_id = image.snapshot_id
                     await self.s.delete(image)
                     await self.s.flush()
                     return "duplicate"

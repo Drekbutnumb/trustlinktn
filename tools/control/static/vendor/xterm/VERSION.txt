@@ -1,0 +1,2 @@
+xterm.js 6.0.0 (@xterm/xterm) and @xterm/addon-fit 0.11.0, MIT licence, from the npm registry on 2026-11-26.
+Files kept: lib/xterm.mjs, css/xterm.css, lib/addon-fit.mjs.

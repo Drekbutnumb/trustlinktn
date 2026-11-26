@@ -308,7 +308,7 @@ export function MenuSheet({
                   borderTopColor: t.colors.line2,
                 }}
               >
-                <Text caps size={10.5} weight={600} tone="faint">
+                <Text caps size={11.5} weight={700} tone="text">
                   {item.group}
                 </Text>
               </View>

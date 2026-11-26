@@ -84,10 +84,9 @@ describe("where to go after", () => {
     expect(nextPath(undefined)).toBeNull();
   });
 
-  it("goes to next, else back, else Accueil", () => {
-    expect(leaveTarget("/orders", true)).toEqual({ kind: "replace", href: "/orders" });
-    expect(leaveTarget(null, true)).toEqual({ kind: "back" });
-    expect(leaveTarget(null, false)).toEqual({ kind: "replace", href: "/(tabs)/home" });
+  it("goes to next, else straight to Accueil", () => {
+    expect(leaveTarget("/orders")).toEqual({ kind: "replace", href: "/orders" });
+    expect(leaveTarget(null)).toEqual({ kind: "replace", href: "/(tabs)/home" });
   });
 
   it("counts a reset as a password sign-in", () => {

@@ -27,7 +27,7 @@ export function ProofList({
   const expired = life > 0 && now >= until;
   return (
     <div className="mt-3 flex flex-col gap-2" data-testid="ticket-proofs">
-      <p className="m-0 font-mono text-[10px] font-semibold tracking-[0.12em] text-faint uppercase">
+      <p className="m-0 font-mono text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
         {t("k", { n: proofs.length })}
       </p>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2 p-0">

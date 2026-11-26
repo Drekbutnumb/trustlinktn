@@ -116,7 +116,7 @@ export function OwnershipPart({ queue }: { queue: Loaded<OwnershipItem[]> }) {
           placeholder={t("ownership.search")}
           label={t("ownership.searchAria")}
         />
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.08em] text-faint uppercase">
+        <p className="m-0 font-mono text-[11.5px] tracking-[0.08em] text-text uppercase tl-kick">
           {queue.data ? t("ownership.count", { n: items.length }) : " "}
         </p>
       </ListHead>
@@ -238,7 +238,7 @@ function Row({
           <span className="flex-1" />
           <AgeTag at={i.requested_at} now={now} thresholds={AGE.ownership} />
         </span>
-        <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+        <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-muted uppercase">
           {words.platform(i.store.platform)} · <Mono>{i.code}</Mono>
         </span>
         <span className="mt-1.5 flex flex-wrap gap-1">

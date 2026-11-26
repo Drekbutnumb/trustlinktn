@@ -39,7 +39,7 @@ import {
 } from "../rules";
 import styles from "./Directory.module.css";
 
-const KICKER = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+const KICKER = "m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick";
 const SELECT =
   "h-10 min-w-0 rounded-md border border-line bg-input px-2.5 text-[13.5px] text-text focus:border-text";
 

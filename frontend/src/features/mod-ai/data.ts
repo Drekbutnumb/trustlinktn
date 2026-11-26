@@ -370,6 +370,8 @@ export const CLAIM_CHECKS = [
   "screenshot_signs",
   "no_instruction_text",
   "filed_after_being_reported",
+  "kind_matches",
+  "dates_by_file",
 ] as const;
 
 export interface CheckRow {

@@ -1,0 +1,89 @@
+.facts-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.facts-tile {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 14px 16px;
+}
+
+.facts-tile .num {
+  font: 600 34px var(--font-head);
+  line-height: 1.1;
+}
+
+.facts-tile .what {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.facts-tile ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+.facts-line {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid var(--line-hi);
+}
+
+.facts-line li {
+  position: relative;
+  padding: 6px 0 8px 12px;
+}
+
+.facts-line li::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line-hi);
+}
+
+.facts-line li.claim::before,
+.facts-line li.entry::before {
+  background: var(--red);
+}
+
+.facts-line li.evidence::before {
+  background: var(--green);
+}
+
+.facts-line li.audit::before {
+  background: var(--warn-text);
+}
+
+.facts-line .when {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.facts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.facts-row input {
+  min-width: 260px;
+}
+
+.facts-pick {
+  cursor: pointer;
+}

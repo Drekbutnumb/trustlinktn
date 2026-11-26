@@ -22,7 +22,14 @@ import { useTheme } from "@/theme";
 
 import { limitOf, type Product, type ProductPatch, type Reference } from "../../catalogue/api";
 import { DELIVERY_TERMS, TIPS, WARRANTIES, type ProductStatus } from "../../catalogue/data";
-import { gridOf, keepChosen, setCell, totalStock, type Cell } from "../../catalogue/rules";
+import {
+  gridOf,
+  keepChosen,
+  setCell,
+  SIZE_AXES,
+  totalStock,
+  type Cell,
+} from "../../catalogue/rules";
 import type { Guide, Line } from "../../catalogue/tools";
 import {
   photoSlots,
@@ -236,6 +243,7 @@ export function VariantsStep({
   cols,
   setRows,
   setCols,
+  onSize,
   cells,
   editCells,
 }: {
@@ -246,6 +254,7 @@ export function VariantsStep({
   cols: string[];
   setRows: (v: string[]) => void;
   setCols: (v: string[]) => void;
+  onSize: (code: string) => void;
   cells: Cell[];
   editCells: (next: Cell[]) => void;
 }) {
@@ -279,6 +288,29 @@ export function VariantsStep({
     );
   return (
     <View style={{ gap: 16 }}>
+      {(SIZE_AXES as readonly string[]).includes(axes[1] ?? "") ? (
+        <PillRow>
+          {SIZE_AXES.map((code) => {
+            const ref = axisRef(code);
+            const first = ref?.values[0];
+            const last = ref?.values.at(-1);
+            return (
+              <Pill
+                size="sm"
+                key={code}
+                testID={`editor-size-${code}`}
+                label={`${name(ref?.name, code)}${
+                  first && last
+                    ? ` · ${name(first.name, first.code)}–${name(last.name, last.code)}`
+                    : ""
+                }`}
+                on={axes[1] === code}
+                onPress={() => onSize(code)}
+              />
+            );
+          })}
+        </PillRow>
+      ) : null}
       {axes.map((axis, ai) => {
         const ref = axisRef(axis);
         const chosen = ai === 0 ? rows : cols;

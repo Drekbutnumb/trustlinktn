@@ -75,7 +75,7 @@ export function Blocked({ group, off }: { group: BasketGroup; off: boolean }) {
         size="sm"
         label={t("firstOrder.link")}
         iconEnd="chevronRight"
-        onPress={() => router.push(ROUTES.orders as Href)}
+        onPress={() => router.replace(ROUTES.orders as Href)}
         style={{ paddingHorizontal: 0 }}
       />
     </View>

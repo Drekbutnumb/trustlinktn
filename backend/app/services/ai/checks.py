@@ -20,6 +20,7 @@ from app.services.ai.cites import found_in_lines
 from app.services.ai.same_picture import near_copy_elsewhere
 from app.services.claims import missing_groups
 from app.services.credibility import score_of as credibility_score
+from app.services.evidence_kind import PHOTO_KINDS, TAKEN_KINDS, looks_like, taken_on
 from app.services.forensics import SIGN_CODES as PICTURE_SIGN_CODES
 from app.services.forensics import facts_of as forensic_facts
 from app.services.forensics import signs_of
@@ -40,7 +41,7 @@ from app.services.pdf_pages import PDF_MIME
 from app.services.sanctions import active_kinds
 from app.services.settings import get_setting
 
-CHECKS_VERSION = "checks@v3"
+CHECKS_VERSION = "checks@v4"
 CODES = (
     "target_in_evidence",
     "required_evidence",
@@ -54,8 +55,10 @@ CODES = (
     "screenshot_signs",
     "no_instruction_text",
     "filed_after_being_reported",
+    "kind_matches",
+    "dates_by_file",
 )
-FACT_ONLY = ("filed_after_being_reported",)
+FACT_ONLY = ("filed_after_being_reported", "dates_by_file")
 DETAIL_CODES: dict[str, tuple[str, ...]] = {
     "target_in_evidence": (
         "no_text_read",
@@ -87,6 +90,8 @@ DETAIL_CODES: dict[str, tuple[str, ...]] = {
         "model_reads",
     ),
     "filed_after_being_reported": ("not_store_claim", "reported_before", "not_reported_before"),
+    "kind_matches": ("no_item_photo", "kind_mismatch", "kinds_ok"),
+    "dates_by_file": ("no_file_dates", "file_dates_far", "file_dates_near"),
 }
 REPORTER_PROBLEMS = ("young_account", "low_credibility", "strikes", "dismissed", "sanctions")
 REUSE_CODES = ("same_file", "same_picture")
@@ -209,6 +214,8 @@ async def run_checks(session: AsyncSession, claim: Claim, crypto: IdentifierCryp
         _screenshot_signs(m),
         tripwire,
         await _filed_after_being_reported(session, claim),
+        await _kind_matches(session, m),
+        await _dates_by_file(session, m),
     ]
     weights = dict(await get_setting(session, "ai_check_weights"))
     for c in checks:
@@ -583,6 +590,105 @@ async def _dates_consistent(session: AsyncSession, m: _Material) -> Check:
         f"dates in the evidence are {nearest} days or more from the incident",
         data=data,
         detail_code="dates_far",
+        detail_params=params,
+    )
+
+
+async def _kind_matches(session: AsyncSession, m: _Material) -> Check:
+    code = "kind_matches"
+    photos = [e for e in m.evidence if e.kind_code in PHOTO_KINDS]
+    if not photos:
+        return Check(
+            code, None, "no photo of the item among the files", detail_code="no_item_photo"
+        )
+    ratios = tuple(float(r) for r in await get_setting(session, "forensics_screen_ratios"))
+    tolerance = float(await get_setting(session, "forensics_ratio_tolerance"))
+    shapes = {str(e.id): looks_like(e, ratios, tolerance) for e in photos}
+    screenshots = [ev_id for ev_id, shape in shapes.items() if shape == "screenshot"]
+    seen: dict[str, Evidence] = {}
+    twice: list[str] = []
+    for e in m.evidence:
+        if not e.sha256:
+            continue
+        first = seen.setdefault(e.sha256, e)
+        if first is not e:
+            twice += [str(first.id), str(e.id)]
+    flagged = list(dict.fromkeys(screenshots + twice))
+    if all(s is None for s in shapes.values()) and not twice:
+        return Check(code, None, "the photos are still being read", detail_code="no_item_photo")
+    if flagged:
+        return Check(
+            code,
+            False,
+            f"{len(screenshots)} item photo(s) look like screenshots; "
+            f"{len(twice) // 2} file(s) added twice",
+            flagged,
+            data={"screenshots": screenshots, "same_file": twice},
+            detail_code="kind_mismatch",
+            detail_params={"screenshots": len(screenshots), "twice": len(twice) // 2},
+        )
+    return Check(
+        code,
+        True,
+        "every photo of the item looks like a photo",
+        detail_code="kinds_ok",
+        detail_params={"photos": len(photos)},
+    )
+
+
+async def _dates_by_file(session: AsyncSession, m: _Material) -> Check:
+    code = "dates_by_file"
+    incident: date = m.claim.incident_date
+    window = int(await get_setting(session, "ai_dates_window_days"))
+    texts = m.texts
+    files: list[dict] = []
+    for e in m.evidence:
+        read = sorted(dates_in_text(texts.get(e.id, ""), default_year=incident.year))
+        taken = taken_on(e) if e.kind_code in TAKEN_KINDS else None
+        if not read and taken is None:
+            continue
+        near = min(read, key=lambda d: abs((d - incident).days)) if read else None
+        files.append(
+            {
+                "evidence_id": str(e.id),
+                "kind": e.kind_code,
+                "read": near.isoformat() if near else None,
+                "read_gap_days": (near - incident).days if near else None,
+                "taken": taken.isoformat() if taken else None,
+                "taken_gap_days": (taken - incident).days if taken else None,
+            }
+        )
+    if not files:
+        return Check(
+            code, None, "no date read or recorded in the files", detail_code="no_file_dates"
+        )
+
+    def far(f: dict) -> bool:
+        gaps = [g for g in (f["read_gap_days"], f["taken_gap_days"]) if g is not None]
+        if f["taken_gap_days"] is not None and f["taken_gap_days"] < -window:
+            return True
+        return bool(gaps) and min(abs(g) for g in gaps) > window
+
+    odd = [f["evidence_id"] for f in files if far(f)]
+    params = {"incident_date": incident.isoformat(), "window_days": window, "files": len(files)}
+    data = {"files": files, "window_days": window, "incident_date": incident.isoformat()}
+    if odd:
+        return Check(
+            code,
+            False,
+            f"{len(odd)} file(s) carry a date far from the incident, or a photo taken before it",
+            odd,
+            data=data,
+            detail_code="file_dates_far",
+            detail_params={**params, "odd": len(odd)},
+        )
+    return Check(
+        code,
+        True,
+        "every date found in the files is close to the incident",
+        [f["evidence_id"] for f in files],
+        data=data,
+        detail_code="file_dates_near",
         detail_params=params,
     )
 

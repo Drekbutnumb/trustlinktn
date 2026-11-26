@@ -133,8 +133,34 @@ export function kindForFile(kinds: readonly string[], mime: string): string {
 }
 
 export interface Refusal {
-  reason: "format" | "size" | "other";
+  reason: "format" | "size" | "other" | "duplicate" | "noProduct";
   maxMb?: number;
+  of?: number;
+}
+
+export const PHOTO_KINDS: readonly string[] = ["item_photo"];
+export const SCREENSHOT_KIND = "chat_screenshot";
+
+export function screenshotInPhotoSlot(p: {
+  kind: string;
+  looksLike?: string | null;
+  kindKept?: boolean;
+}): boolean {
+  return PHOTO_KINDS.includes(p.kind) && p.looksLike === "screenshot" && !p.kindKept;
+}
+
+export function showsNoProduct(p: { kind: string; looksLike?: string | null }): boolean {
+  return PHOTO_KINDS.includes(p.kind) && p.looksLike === "no_product";
+}
+
+export function duplicateOf(
+  proofs: readonly { id: string; key: string }[],
+  sameAs: string | null | undefined,
+  self: string,
+): number | null {
+  if (!sameAs) return null;
+  const at = proofs.findIndex((p) => p.id === sameAs && p.key !== self);
+  return at < 0 ? null : at + 1;
 }
 
 export function refusalOf(code: string, details?: Record<string, unknown> | null): Refusal {

@@ -170,7 +170,7 @@ export function Bell({ unread, onChanged }: BellProps) {
           ) : (
             groupByDay(list.items, now).map(({ group, items }) => (
               <div key={group}>
-                <div className="border-t border-line2 px-4 pt-2 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint">
+                <div className="border-t border-line2 px-4 pt-2 pb-1 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text tl-kick">
                   {t(`groups.${group}`)}
                 </div>
                 {items.map((item) => (

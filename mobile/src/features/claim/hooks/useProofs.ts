@@ -21,7 +21,7 @@ import {
   type Proof,
 } from "../data";
 import { maskSuggestions, setMasks } from "../web/api";
-import { refusalOf, type Box, type Refusal } from "../web/rules";
+import { duplicateOf, refusalOf, showsNoProduct, type Box, type Refusal } from "../web/rules";
 
 type Evidence = components["schemas"]["EvidenceOut"];
 
@@ -31,7 +31,7 @@ export interface RefusedFile {
   refusal: Refusal;
 }
 
-const POLLS = 8;
+const POLLS = 30;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function useProofs(limits: ReferenceLimits | null | undefined) {
@@ -60,6 +60,15 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
       if (!alive.current) return;
       const s = await maskSuggestions(id).catch(() => null);
       if (!s || !alive.current) return;
+      const mine = current.current.find((p) => p.key === key);
+      if (mine && showsNoProduct({ kind: mine.kind, looksLike: s.looks_like })) {
+        setProofs((prev) => prev.filter((p) => p.key !== key));
+        setRefused((prev) => [
+          ...prev,
+          { key: newDraftId(), name: mine.name, refusal: { reason: "noProduct" } },
+        ]);
+        return;
+      }
       setProofs((prev) =>
         prev.map((p) => (p.key === key && p.id === id ? withSuggestions(p, s) : p)),
       );
@@ -127,6 +136,15 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
             },
           });
           if (!alive.current) return;
+          const of = duplicateOf(current.current, ev.same_as_id, key);
+          if (of !== null) {
+            setProofs((prev) => prev.filter((p) => p.key !== key));
+            setRefused((prev) => [
+              ...prev,
+              { key: newDraftId(), name, refusal: { reason: "duplicate", of } },
+            ]);
+            continue;
+          }
           patch(key, { id: ev.id, kind: ev.kind, status: "ready", ratio: 1 });
           if (image) void watch(key, ev.id);
         } catch (error) {
@@ -235,7 +253,20 @@ export function useProofs(limits: ReferenceLimits | null | undefined) {
     setRefused((prev) => prev.filter((r) => r.key !== key));
   }, []);
 
-  return { proofs, refused, add, addKept, remove, changeKind, saveMasks, restore, dismissRefused };
+  const keepKind = useCallback((key: string) => patch(key, { kindKept: true }), [patch]);
+
+  return {
+    proofs,
+    refused,
+    add,
+    addKept,
+    remove,
+    changeKind,
+    keepKind,
+    saveMasks,
+    restore,
+    dismissRefused,
+  };
 }
 
 export type ProofsApi = ReturnType<typeof useProofs>;

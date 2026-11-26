@@ -588,7 +588,7 @@ function Head({ children }: { children: ReactNode }) {
   return (
     <div className="mb-1 flex items-center gap-2.5">
       <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-(--tint)" />
-      <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+      <h2 className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
         {children}
       </h2>
       <span aria-hidden className="h-px flex-1 bg-linear-to-r from-line to-transparent" />

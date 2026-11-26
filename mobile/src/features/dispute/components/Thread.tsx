@@ -407,6 +407,24 @@ function SystemRow({ line, last }: { line: SystemLine; last: boolean }) {
             ))}
           </View>
         ) : null}
+        {line.quote ? (
+          <View
+            testID="system-quote"
+            style={{
+              marginTop: 2,
+              paddingVertical: 8,
+              paddingHorizontal: 12,
+              borderRadius: theme.radii.sm,
+              borderStartWidth: 3,
+              borderStartColor: theme.colors[look.tone as keyof ThemeColors] ?? theme.colors.line,
+              backgroundColor: theme.colors.panel2,
+            }}
+          >
+            <Text size={13.5} tone="text">
+              {line.quote}
+            </Text>
+          </View>
+        ) : null}
         {note ? (
           <Text size={13} tone="muted">
             {note}

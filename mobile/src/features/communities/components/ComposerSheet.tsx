@@ -797,7 +797,7 @@ export function ComposerSheet({
               paddingVertical: 4,
             }}
           >
-            <Text caps size={10.5} weight={600} tone="faint" style={{ flex: 1 }}>
+            <Text caps size={11.5} weight={700} tone="text" style={{ flex: 1 }}>
               {t("similar.title", { n: similar.length })}
             </Text>
             <Pressable

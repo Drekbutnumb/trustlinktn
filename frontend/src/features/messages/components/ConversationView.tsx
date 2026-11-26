@@ -279,7 +279,7 @@ function DayChip({ at }: { at: string }) {
   const format = useFormatter();
   return (
     <div className={styles.sys}>
-      <span className="rounded-full border border-line bg-bg px-2.5 py-[3px] font-mono text-[10px] font-semibold tracking-[0.14em] text-faint uppercase">
+      <span className="rounded-full border border-line bg-bg px-2.5 py-[3px] font-mono text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
         {format.dateTime(new Date(at), { weekday: "long", day: "numeric", month: "long" })}
       </span>
     </div>

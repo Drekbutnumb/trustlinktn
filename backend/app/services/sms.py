@@ -83,14 +83,17 @@ class WhatsAppSmsSender:
         if self.record:
             await record_dev_message("whatsapp", phone_e164, message)
         code = code_in(message)
-        if code is not None:
+        sent = None
+        if code is not None and self.code_template:
             sent = await self.whatsapp.send_template(
                 phone_e164, self.code_template, self.lang, [code], button_param=code
             )
-        else:
+        elif code is None and self.notice_template:
             sent = await self.whatsapp.send_template(
                 phone_e164, self.notice_template, self.lang, [message[:1000]]
             )
+        if sent is None or not sent.ok:
+            sent = await self.whatsapp.send_text(phone_e164, message)
         if not sent.ok:
             raise SmsUnavailableError(f"WhatsApp could not deliver: {sent.detail}")
 
@@ -124,6 +127,82 @@ class AndroidGatewaySmsSender:
             raise SmsUnavailableError(f"the SMS gateway refused the message ({r.status_code})")
 
 
+class TextbeltSmsSender:
+    def __init__(
+        self,
+        url: str,
+        key: str,
+        record: bool,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ):
+        self.url = url
+        self.key = key
+        self.record = record
+        self.transport = transport
+
+    async def send(self, phone_e164: str, message: str) -> None:
+        if self.record:
+            await record_dev_message("sms", phone_e164, message)
+        body = {"phone": phone_e164, "message": message, "key": self.key}
+        try:
+            async with httpx.AsyncClient(timeout=20, transport=self.transport) as client:
+                r = await client.post(self.url, data=body)
+            answer = r.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.warning("Textbelt unreachable for %s: %r", mask_phone(phone_e164), exc)
+            raise SmsUnavailableError("the SMS service does not answer") from exc
+        if not answer.get("success"):
+            reason = answer.get("error") or f"HTTP {r.status_code}"
+            logger.warning("Textbelt refused %s: %s", mask_phone(phone_e164), reason)
+            raise SmsUnavailableError(f"the SMS service refused the message: {reason}")
+        left = answer.get("quotaRemaining")
+        logger.info("Textbelt sent to %s, %s texts left", mask_phone(phone_e164), left)
+
+
+class GatewayApiSmsSender:
+    def __init__(
+        self,
+        url: str,
+        token: str,
+        sender: str,
+        record: bool,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ):
+        self.url = url
+        self.headers = {"Authorization": f"Token {token}", "Accept": "application/json"}
+        self.sender = sender
+        self.record = record
+        self.transport = transport
+
+    async def send(self, phone_e164: str, message: str) -> None:
+        if self.record:
+            await record_dev_message("sms", phone_e164, message)
+        body = {
+            "sender": self.sender,
+            "message": message,
+            "recipient": int(phone_e164.lstrip("+")),
+        }
+        try:
+            async with httpx.AsyncClient(timeout=20, transport=self.transport) as client:
+                r = await client.post(self.url, json=body, headers=self.headers)
+        except httpx.HTTPError as exc:
+            logger.warning("GatewayAPI unreachable for %s: %r", mask_phone(phone_e164), exc)
+            raise SmsUnavailableError("the SMS service does not answer") from exc
+        if r.status_code >= 300:
+            try:
+                error = r.json()
+                reason = error.get("message") or error.get("detail") or f"HTTP {r.status_code}"
+            except ValueError:
+                reason = f"HTTP {r.status_code}"
+            logger.warning("GatewayAPI refused %s: %s", mask_phone(phone_e164), reason)
+            raise SmsUnavailableError(f"the SMS service refused the message: {reason}")
+        try:
+            msg_id = r.json().get("msg_id")
+        except ValueError:
+            msg_id = None
+        logger.info("GatewayAPI accepted SMS to %s: msg_id %s", mask_phone(phone_e164), msg_id)
+
+
 @lru_cache
 def get_sms_sender() -> SmsSender:
     settings = get_settings()
@@ -155,5 +234,16 @@ def get_sms_sender() -> SmsSender:
             settings.sms_gateway_user,
             settings.sms_gateway_password.get_secret_value(),
             record,
+        )
+    if settings.sms_provider == "gatewayapi":
+        token = settings.gatewayapi_token.get_secret_value()
+        if not token:
+            raise RuntimeError("SMS_PROVIDER=gatewayapi needs GATEWAYAPI_TOKEN")
+        return GatewayApiSmsSender(
+            settings.gatewayapi_url, token, settings.gatewayapi_sender, record
+        )
+    if settings.sms_provider == "textbelt":
+        return TextbeltSmsSender(
+            settings.textbelt_url, settings.textbelt_key.get_secret_value(), record
         )
     raise RuntimeError(f"unknown SMS provider: {settings.sms_provider}")

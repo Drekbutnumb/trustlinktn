@@ -183,6 +183,8 @@ export interface Proof extends ProofState {
   suggestions: SuggestedMask[];
   boxes: Box[];
   processing: string;
+  looksLike?: string | null;
+  kindKept?: boolean;
 }
 
 const box = ({ x, y, w, h }: Box): Box => ({ x, y, w, h });
@@ -193,13 +195,19 @@ export function stillReading(status: string): boolean {
 
 export function withSuggestions(
   proof: Proof,
-  s: { suggestions: SuggestedMask[]; boxes: Box[]; processing_status: string },
+  s: {
+    suggestions: SuggestedMask[];
+    boxes: Box[];
+    processing_status: string;
+    looks_like?: string | null;
+  },
 ): Proof {
   return {
     ...proof,
     suggestions: s.suggestions,
     boxes: s.boxes.map(box),
     processing: s.processing_status,
+    looksLike: s.looks_like ?? null,
     toMask: s.suggestions.length > 0,
   };
 }

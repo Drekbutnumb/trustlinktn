@@ -21,6 +21,7 @@ from app.models.home import DisputeFeedMark
 from app.models.identity import Identifier, IdentifierEdge, Profile
 from app.models.ownership import OwnershipPeriod
 from app.models.stores import StoreDetails
+from app.models.system import OutboxJob
 from app.models.users import User
 from app.services import text_masking as tm
 from app.services import turns
@@ -159,12 +160,29 @@ async def label_names(session: AsyncSession, claim: Claim, texts: list[str] | No
 
 async def on_published(session: AsyncSession, claim: Claim) -> None:
     if await assign_case_number(session, claim):
-        await label_names(session, claim)
+        session.add(OutboxJob(job_type="claim.names", payload={"claim_id": str(claim.id)}))
 
 
 async def on_entry_added(session: AsyncSession, claim: Claim, entry: ClaimEntry) -> None:
     if claim.case_number is not None and claim.visibility == "public":
-        await label_names(session, claim, [entry.text])
+        payload = {"claim_id": str(claim.id), "entry_id": str(entry.id)}
+        session.add(OutboxJob(job_type="claim.names", payload=payload))
+
+
+async def label_names_later(
+    session: AsyncSession, claim_id: uuid.UUID, entry_id: uuid.UUID | None = None
+) -> bool:
+    claim = await session.get(Claim, claim_id, with_for_update=True)
+    if claim is None or claim.case_number is None:
+        return False
+    texts = None
+    if entry_id is not None:
+        entry = await session.get(ClaimEntry, entry_id)
+        if entry is None:
+            return False
+        texts = [entry.text]
+    await label_names(session, claim, texts)
+    return True
 
 
 async def withheld_parts(

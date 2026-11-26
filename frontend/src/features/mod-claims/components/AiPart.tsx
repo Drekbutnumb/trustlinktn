@@ -371,7 +371,64 @@ function CheckRow({
             />
           </p>
         ) : null}
+        {check.code === "dates_by_file" ? <FileDates check={check} files={files} /> : null}
       </div>
     </li>
+  );
+}
+
+interface FileDate {
+  evidence_id: string;
+  kind: string;
+  read: string | null;
+  read_gap_days: number | null;
+  taken: string | null;
+  taken_gap_days: number | null;
+}
+
+function fileDatesOf(check: AiCheck): FileDate[] {
+  const raw = (check.data as { files?: unknown } | undefined)?.files;
+  return Array.isArray(raw) ? (raw as FileDate[]) : [];
+}
+
+function FileDates({ check, files }: { check: AiCheck; files: string[] }) {
+  const t = useTranslations("modClaims.ai.fileDates");
+  const format = useFormatter();
+  const labels = useLabels();
+  const rows = fileDatesOf(check);
+  if (!rows.length) return null;
+  const day = (iso: string) =>
+    format.dateTime(new Date(`${iso}T12:00:00Z`), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  const gap = (days: number | null) =>
+    days === null ? "" : ` · ${t("gap", { days: Math.abs(days), before: String(days < 0) })}`;
+  return (
+    <ul className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0" data-testid="mod-claim-file-dates">
+      {rows.map((f) => {
+        const n = files.indexOf(f.evidence_id) + 1;
+        return (
+          <li key={f.evidence_id} className="flex flex-wrap items-baseline gap-x-2 text-[12.5px]">
+            <Mono className="text-[11px] font-semibold text-text">{n > 0 ? `P${n}` : "P?"}</Mono>
+            <span className="text-muted">{labels.kind(f.kind) ?? f.kind}</span>
+            {f.read ? (
+              <span className="text-text">
+                {t("read", { date: day(f.read) })}
+                <span className="text-faint">{gap(f.read_gap_days)}</span>
+              </span>
+            ) : null}
+            {f.taken ? (
+              <span className="text-text">
+                {t("taken", { date: day(f.taken) })}
+                <span className="text-faint">{gap(f.taken_gap_days)}</span>
+              </span>
+            ) : null}
+            {!f.read && !f.taken ? <span className="text-faint">{t("none")}</span> : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

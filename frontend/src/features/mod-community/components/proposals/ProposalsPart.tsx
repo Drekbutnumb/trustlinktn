@@ -190,7 +190,7 @@ export function ProposalsPart({
                         <span className="block truncate text-[12px] text-muted">
                           {p.description}
                         </span>
-                        <span className="mt-1 block font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+                        <span className="mt-1 block font-mono text-[10px] tracking-[0.08em] text-muted uppercase">
                           @{p.proposer.display_name} · {t(`status.${p.status}`)}
                         </span>
                       </span>

@@ -16,12 +16,13 @@ import {
   TILT_Y_DEG,
 } from "./data";
 import { DoneBuyerScene } from "./DoneBuyerScene";
-import { DoneStoreScene } from "./DoneStoreScene";
+import { DoneStoreScene, type DoneStoreSceneProps } from "./DoneStoreScene";
 import styles from "./monitor.module.css";
 import { PhoneScene } from "./PhoneScene";
 import { ProfileScene } from "./ProfileScene";
 import { SystemLog, useSystemLog } from "./SystemLog";
 import { useSignupFlow } from "../../hooks/useSignupFlow";
+import { useStoreReceipt } from "../../hooks/useStoreReceipt";
 import type { EmailCheck, StoreVerification } from "../../types";
 
 const TILT_VARS = ["--tilt-x", "--tilt-y", "--glare-x"] as const;
@@ -90,7 +91,8 @@ function Scene() {
       if (type === "store") {
         const challenge = result?.storeChallenge ?? null;
         return (
-          <DoneStoreScene
+          <PageStoreScene
+            challengeId={challenge?.challenge_id ?? null}
             handle={challenge?.handle || derived.store?.handle || ""}
             platform={derived.store?.platform ?? challenge?.platform ?? null}
             code={challenge?.code ?? null}
@@ -203,5 +205,18 @@ export function Monitor() {
         </span>
       </div>
     </div>
+  );
+}
+
+function PageStoreScene({
+  challengeId,
+  ...scene
+}: Omit<DoneStoreSceneProps, "picture" | "native"> & { challengeId: string | null }) {
+  const receipt = useStoreReceipt(challengeId, scene.verification === "verified");
+  return (
+    <DoneStoreScene
+      {...scene}
+      picture={scene.verification === "verified" ? (receipt?.picture_url ?? null) : null}
+    />
   );
 }

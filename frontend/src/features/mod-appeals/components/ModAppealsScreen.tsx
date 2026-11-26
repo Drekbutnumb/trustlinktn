@@ -149,7 +149,7 @@ function Appeals({ queue }: { queue: Loaded<Appeal[]> }) {
           label={t("filtersAria")}
         />
         <SearchField value={q} onChange={setQ} placeholder={t("search")} label={t("searchAria")} />
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.08em] text-faint uppercase">
+        <p className="m-0 font-mono text-[11.5px] tracking-[0.08em] text-text uppercase tl-kick">
           {queue.data ? t("count", { n: items.length }) : " "}
         </p>
       </ListHead>
@@ -279,7 +279,7 @@ function Row({
           <span className="flex-1" />
           <AgeTag at={a.created_at} now={now} thresholds={AGE} />
         </span>
-        <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+        <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-muted uppercase">
           {type ? t(`types.${type}`) : a.target_type}
         </span>
         <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-muted">{a.text}</span>

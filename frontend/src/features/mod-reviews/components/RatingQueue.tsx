@@ -127,7 +127,7 @@ function Row({
           <Age at={r.created_at} now={now} />
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+          <span className="font-mono text-[10px] tracking-[0.08em] text-muted uppercase">
             {knownPlatform(r.store.platform)
               ? t(`platforms.${r.store.platform}` as "platforms.web")
               : r.store.platform}

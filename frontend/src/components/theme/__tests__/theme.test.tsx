@@ -95,6 +95,11 @@ describe("ThemeScript", () => {
     expect(script?.innerHTML).toContain(THEME_STORAGE_KEY);
   });
 
+  it("marks the browser's own copy as data, so React never warns about it", () => {
+    const { container } = render(<ThemeScript />);
+    expect(container.querySelector("script")?.getAttribute("type")).toBe("text/plain");
+  });
+
   it("sets dark by default", () => {
     mockMatchMedia(false);
     runThemeScript();

@@ -145,7 +145,7 @@ describe("DoneStep: buyer", () => {
     show(doneFlow());
     expect(screen.getByRole("link", { name: "Retour au scan" })).toHaveAttribute(
       "href",
-      ROUTES.landing,
+      ROUTES.home,
     );
     expect(screen.getByRole("link", { name: "Mon espace" })).toHaveAttribute("href", ROUTES.home);
   });
@@ -171,7 +171,7 @@ describe("DoneStep: buyer", () => {
     show(doneFlow());
     expect(screen.getByRole("link", { name: "Retour au scan" })).toHaveAttribute(
       "href",
-      ROUTES.landing,
+      ROUTES.home,
     );
   });
 

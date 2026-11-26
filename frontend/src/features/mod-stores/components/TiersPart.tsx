@@ -101,7 +101,7 @@ export function TiersPart({ queue }: { queue: Loaded<Score[]> }) {
           onChange={setFilter}
           label={t("tiers.filtersAria")}
         />
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.08em] text-faint uppercase">
+        <p className="m-0 font-mono text-[11.5px] tracking-[0.08em] text-text uppercase tl-kick">
           {queue.data ? t("tiers.count", { n: items.length }) : " "}
         </p>
       </ListHead>
@@ -134,7 +134,7 @@ export function TiersPart({ queue }: { queue: Loaded<Score[]> }) {
                 <span className="flex-1" />
                 <AgeTag at={s.computed_at} now={now} thresholds={AGE.tiers} />
               </span>
-              <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+              <span className="mt-px block truncate font-mono text-[10px] tracking-[0.08em] text-muted uppercase">
                 {sideWord(s.side)} · {t("tiers.row.group")} <Mono>{shortId(s.cluster_id)}</Mono>
               </span>
               <span className="mt-1.5 flex flex-wrap items-center gap-1">

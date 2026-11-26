@@ -344,7 +344,7 @@ function IdentityCard({ s, isStore }: { s: Settings | null; isStore: boolean }) 
           {nick.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0">
-          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+          <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
             {t("k")}
           </p>
           <div className="mt-[3px] flex flex-wrap items-center gap-[9px]">

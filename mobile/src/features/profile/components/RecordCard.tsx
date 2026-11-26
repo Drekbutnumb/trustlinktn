@@ -109,7 +109,7 @@ export function RecordCard({
         <Guilloche rtl={rtl} />
         {f.ok ? <Seal size={SEAL} text={t("sealText")} /> : <SealOff size={52} />}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text caps size={10.5} weight={700} tone="faint">
+          <Text caps size={11.5} weight={700} tone="text">
             {t("state")}
           </Text>
           <Text face="display" weight={700} size={20} style={{ marginTop: 5 }}>
@@ -386,7 +386,7 @@ function Cell({ k, sub, children }: { k: string; sub: string; children: ReactNod
     <View
       style={{ flex: 1, minWidth: 0, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 13 }}
     >
-      <Text caps size={10.5} weight={700} tone="faint" numberOfLines={1}>
+      <Text caps size={11.5} weight={700} tone="text" numberOfLines={1}>
         {k}
       </Text>
       {children}

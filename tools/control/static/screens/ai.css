@@ -1,0 +1,25 @@
+.ai-steps {
+  display: grid;
+  gap: 18px;
+  padding-left: 20px;
+}
+
+.ai-steps li > strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.ai-steps .bad {
+  color: var(--red-text);
+}
+
+.copy-block {
+  cursor: copy;
+  white-space: pre-wrap;
+  padding: 10px 12px;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: 12.5px;
+}

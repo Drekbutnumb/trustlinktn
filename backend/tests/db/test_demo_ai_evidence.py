@@ -1,9 +1,13 @@
 import uuid
 
+import pytest
+
 from app.demo.ai_evidence import build_ai_evidence
 from app.demo.seed import Seeder
 from app.models.claims import Claim
 from app.storage import create_s3_client
+
+pytestmark = pytest.mark.ml
 
 
 def _scene(seeder: Seeder, prefix: str) -> uuid.UUID:

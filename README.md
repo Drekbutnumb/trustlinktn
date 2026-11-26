@@ -215,6 +215,10 @@ sign-in page's dev help shows them too). Two ways to send real ones, set in `.en
 - **WhatsApp** (`SMS_PROVIDER=whatsapp`): the keys of the section above, plus a template of category
   **Authentication** named `code` (`WHATSAPP_TEMPLATE_CODE`) in WhatsApp Manager, with the "Copy code"
   button. Only the up-to-5 test numbers receive messages in test mode.
+  **Without a template** (a test WhatsApp account may not create templates): leave `WHATSAPP_TEMPLATE_CODE=` and
+  `WHATSAPP_TEMPLATE_NOTICE=` empty, and the codes go as plain WhatsApp text. WhatsApp accepts plain text only
+  within 24 h after the person wrote to the business number: send "hi" from your phone to the test number
+  first (again each day of the demo). A refused template also falls back to plain text.
 - **An Android phone as SMS gateway** (`SMS_PROVIDER=android_gateway`): install an SMS gateway app (for
   example "SMS Gateway for Android"), turn on its **local server**, note its address, user and password,
   and put them in `SMS_GATEWAY_URL` (`http://<phone address>:8080/message`), `SMS_GATEWAY_USER`,

@@ -1,0 +1,118 @@
+.prep-svg {
+  width: 100%;
+  max-width: 860px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.prep-box rect {
+  fill: var(--panel2);
+  stroke: var(--line-hi);
+  stroke-width: 1.5;
+}
+
+.prep-box text {
+  fill: var(--text);
+  font: 600 13px var(--font-head);
+}
+
+.prep-box .sub {
+  fill: var(--muted);
+  font: 11px var(--font-mono);
+}
+
+.prep-box {
+  cursor: pointer;
+}
+
+.prep-box:focus-visible rect,
+.prep-box.sel rect {
+  stroke: var(--red);
+  stroke-width: 2.5;
+}
+
+.prep-box.running rect {
+  stroke: var(--green);
+  fill: var(--green-bg);
+}
+
+.prep-box.starting rect {
+  stroke: var(--warn-text);
+  fill: var(--warn-bg);
+}
+
+.prep-box.error rect {
+  stroke: var(--red-line);
+  fill: var(--red-bg);
+}
+
+.prep-box.stopped rect,
+.prep-box.none rect {
+  stroke-dasharray: 5 4;
+}
+
+.prep-arrow {
+  stroke: var(--line-hi);
+  stroke-width: 1.6;
+  fill: none;
+}
+
+.prep-head {
+  fill: var(--line-hi);
+}
+
+.prep-alabel {
+  fill: var(--muted);
+  font: 11px var(--font-text);
+}
+
+.prep-info {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.prep-q {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.prep-q textarea,
+.prep-card textarea {
+  width: 100%;
+  min-height: 90px;
+  margin-top: 6px;
+  padding: 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: 14px/1.5 var(--font-text);
+}
+
+.prep-card {
+  max-width: 720px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.prep-card .qtext {
+  font: 600 20px var(--font-head);
+  margin: 8px 0 14px;
+}
+
+.prep-boxes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}

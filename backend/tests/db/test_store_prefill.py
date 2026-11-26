@@ -351,3 +351,39 @@ async def test_the_demo_reading_of_jasmin_deco(api, store, session, test_bucket)
     assert body["categories"]["value"] == ["home"]
     assert body["hashtags"]["value"] == ["faitmain", "broderie", "sousse"]
     assert body["logo"] is not None
+
+
+def prefill_service(session, test_bucket):
+    from app.services.store_prefill import StorePrefillService
+
+    return StorePrefillService(
+        session, create_s3_client(), create_s3_client(public=True), test_bucket
+    )
+
+
+async def test_a_verified_store_gets_its_page_picture_as_logo(api, store, session, test_bucket):
+    headers, user_id, profile = await store()
+    svc = prefill_service(session, test_bucket)
+    assert await svc.adopt_page_picture(profile.id) == "no_picture"
+    await read_page(session, test_bucket, profile, picture=make_image(seed=9, size=(500, 500)))
+
+    assert await svc.adopt_page_picture(profile.id) == "adopted"
+    await session.commit()
+    logo = (await api.get(DETAILS, headers=headers)).json()["logo"]
+    assert logo is not None and logo["url"].startswith("http")
+    change = await session.scalar(
+        select(StoreDetailChange).where(
+            StoreDetailChange.profile_id == profile.id,
+            StoreDetailChange.field == "logo_media_id",
+        )
+    )
+    assert change is not None and str(change.changed_by) == user_id
+
+    assert await svc.adopt_page_picture(profile.id) == "has_logo"
+    r = await api.patch(DETAILS, json={"logo_media_id": None}, headers=headers)
+    assert r.status_code == 200 and r.json()["logo"] is None
+
+
+async def test_a_store_without_an_owner_keeps_no_logo(session, test_bucket):
+    svc = prefill_service(session, test_bucket)
+    assert await svc.adopt_page_picture(uuid.uuid4()) == "no_owner"

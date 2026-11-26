@@ -45,7 +45,12 @@
     "drawnAria": "Zone dessinée {n} : faites-la glisser pour la déplacer",
     "file": "Choisir un fichier",
     "fileHint": "Un PDF, une photo ou une vidéo gardés sur le téléphone",
-    "sharedAdded": "{n, plural, one {Le fichier partagé est ajouté à vos preuves.} other {Les # fichiers partagés sont ajoutés à vos preuves.}}"
+    "sharedAdded": "{n, plural, one {Le fichier partagé est ajouté à vos preuves.} other {Les # fichiers partagés sont ajoutés à vos preuves.}}",
+    "demoTag": "DÉMO",
+    "demoHint": "local seulement · le texte vient de demo-claim.json",
+    "demoFill": "Remplir toute la réclamation",
+    "demoDone": "Rempli. Ajoutez les preuves, puis continuez.",
+    "demoFailed": "Rempli, mais la boutique n’a pas été reconnue : vérifiez le lien."
   },
   "communities": {
     "composerTitle": "Nouvelle publication",

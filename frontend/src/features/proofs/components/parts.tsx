@@ -16,7 +16,7 @@ import { clockLabel, shortHash } from "../rules";
 export function Kicker({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <h2 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+      <h2 className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
         {children}
       </h2>
       <span

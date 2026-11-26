@@ -23,7 +23,12 @@ import {
 } from "@/lib/api";
 import { fileMime, uploadEvidence } from "@/lib/api/uploads";
 
-import { checkStoreChallenge, getStoreChallenge, submitStoreScreenshot } from "../api";
+import {
+  checkStoreChallenge,
+  getStoreChallenge,
+  submitStoreScreenshot,
+  withdrawStoreChallenge,
+} from "../api";
 import {
   CODE_LENGTH,
   checkPassword,
@@ -204,6 +209,7 @@ export interface SignupActions {
   setFocus: (focus: FocusTarget) => void;
   submit: () => Promise<void>;
   verifyStore: () => Promise<void>;
+  withdrawStore: () => Promise<void>;
   checkEmail: () => Promise<void>;
   chooseShot: (file: File) => void;
   removeShot: () => void;
@@ -479,6 +485,14 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
     }
   }, [derived.formValid, locale, patch]);
 
+  const withdrawStore = useCallback(async () => {
+    const challenge = stateRef.current.result?.storeChallenge;
+    if (!challenge) return;
+    await withdrawStoreChallenge(challenge.challenge_id);
+    await getMe().catch(() => undefined);
+    patch({ storeVerification: { status: "withdrawn", message: null } });
+  }, [patch]);
+
   const verifyStore = useCallback(async () => {
     const s = stateRef.current;
     const challenge = s.result?.storeChallenge;
@@ -501,7 +515,16 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       if (status === "verified") await getMe().catch(() => undefined);
       patch({ storeVerification: { status, message } });
     } catch (error) {
-      patch({ storeVerification: { status: "failed", message: toApiError(error).code } });
+      const code = toApiError(error).code;
+      if (code === "challenge_closed") {
+        const now = await getStoreChallenge(challenge.challenge_id).catch(() => null);
+        if (now?.status === "verified" || now?.status === "pending_review") {
+          if (now.status === "verified") await getMe().catch(() => undefined);
+          patch({ storeVerification: { status: now.status, message: null } });
+          return;
+        }
+      }
+      patch({ storeVerification: { status: "failed", message: code } });
     }
   }, [patch]);
 
@@ -630,6 +653,7 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       setFocus: (focus) => patch({ focus }),
       submit,
       verifyStore,
+      withdrawStore,
       checkEmail,
       chooseShot,
       removeShot,
@@ -655,6 +679,7 @@ export function SignupFlowProvider({ children }: { children: ReactNode }) {
       submit,
       submitShot,
       verifyStore,
+      withdrawStore,
     ],
   );
 

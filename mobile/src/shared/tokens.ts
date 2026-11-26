@@ -97,13 +97,15 @@ export const dark = {
     "tintPruneDeep": "#74487f",
     "tintArdoise": "#b4bdc9",
     "tintArdoiseDeep": "#5a6370",
-    "avatarText": "#f5f7fa"
+    "avatarText": "#f5f7fa",
+    "fieldFocus": "#e70013"
   },
   "shadows": {
     "lg": "0 30px 70px rgba(0, 0, 0, 0.45)",
     "md": "0 14px 34px rgba(0, 0, 0, 0.4)",
     "hover": "0 30px 60px rgba(0, 0, 0, 0.45)",
     "focus": "0 0 0 6px rgba(231, 0, 19, 0.16)",
+    "fieldFocus": "0 0 0 6px rgba(231, 0, 19, 0.16)",
     "ctaHover": "0 0 0 4px rgba(231, 0, 19, 0.18), 0 14px 34px rgba(231, 0, 19, 0.38)",
     "chip": "0 6px 18px rgba(231, 0, 19, 0.38)",
     "dot": "0 0 0 6px rgba(231, 0, 19, 0.22), 0 0 24px rgba(231, 0, 19, 0.9)",
@@ -175,6 +177,7 @@ export const light = {
     "tintOceanInk": "#3b5d97",
     "tintPruneInk": "#74487f",
     "tintArdoiseInk": "#5a6370",
+    "fieldFocus": "#e70013",
     "screen": "#07090c",
     "screenPanel": "#1b222c",
     "screenText": "#e8ecf2",
@@ -218,6 +221,7 @@ export const light = {
     "lg": "0 24px 60px rgba(18, 21, 26, 0.14)",
     "md": "0 12px 30px rgba(18, 21, 26, 0.12)",
     "hover": "0 26px 50px rgba(18, 21, 26, 0.16)",
+    "fieldFocus": "0 0 0 6px rgba(231, 0, 19, 0.16)",
     "focus": "0 0 0 6px rgba(231, 0, 19, 0.16)",
     "ctaHover": "0 0 0 4px rgba(231, 0, 19, 0.18), 0 14px 34px rgba(231, 0, 19, 0.38)",
     "chip": "0 6px 18px rgba(231, 0, 19, 0.38)",

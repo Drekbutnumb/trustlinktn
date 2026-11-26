@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { isProfileErrorCode, useErrorText } from "./errors";
 import styles from "./profile.module.css";
 import { ShotImport } from "./ShotImport";
+import { StoreReceipt } from "./StoreReceipt";
 import { useNow } from "../../hooks/useNow";
 import type { StoreShot, StoreVerification } from "../../types";
 
@@ -29,6 +30,7 @@ export interface StoreEndingProps {
   fallbackHandle?: string | null;
   verification: StoreVerification;
   onVerify: () => void;
+  onWithdraw: () => Promise<void>;
   shot: StoreShot;
   onChooseShot: (file: File) => void;
   onRemoveShot: () => void;
@@ -40,6 +42,7 @@ export function StoreEnding({
   fallbackHandle = null,
   verification,
   onVerify,
+  onWithdraw,
   shot,
   onChooseShot,
   onRemoveShot,
@@ -62,6 +65,7 @@ export function StoreEnding({
 
   const status = verification.status;
   const verified = status === "verified";
+  const withdrawn = status === "withdrawn";
   const checking = status === "checking";
   const handle = (challenge.handle ?? fallbackHandle ?? "").replace(/^@/, "");
   const platform = isDetectedPlatform(challenge.platform)
@@ -94,7 +98,23 @@ export function StoreEnding({
       : t("failed");
 
   let actions: ReactNode;
-  if (verified) {
+  if (withdrawn) {
+    actions = (
+      <div data-slot="store-withdrawn" className="flex tl-up flex-col gap-3.5">
+        <p
+          role="status"
+          className="m-0 flex items-center gap-2.5 rounded-md bg-panel2 px-3.5 py-3 text-[14.5px] font-bold"
+        >
+          <Icon name="info" size={16} strokeWidth={2.2} className="shrink-0" />
+          {t("receipt.withdrawn")}
+        </p>
+        <Link href={ROUTES.home} className={CTA_CLASS}>
+          <span aria-hidden="true" className="tl-shine" />
+          {t("continueHome")}
+        </Link>
+      </div>
+    );
+  } else if (verified) {
     actions = (
       <div data-slot="store-verified" className="flex tl-up flex-col gap-3.5">
         <p
@@ -104,6 +124,7 @@ export function StoreEnding({
           <Icon name="check" size={16} strokeWidth={3} className="shrink-0" />
           <span>{handle ? t.rich("verified", { handle, ltr }) : t("verifiedNoHandle")}</span>
         </p>
+        <StoreReceipt challengeId={challenge.challenge_id} onWithdraw={onWithdraw} />
         <Link href={ROUTES.setup} className={CTA_CLASS}>
           <span aria-hidden="true" className="tl-shine" />
           {t("continue")}
@@ -206,7 +227,7 @@ export function StoreEnding({
       <div aria-live="polite" className="flex flex-col gap-[18px]">
         {actions}
       </div>
-      {verified || status === "pending_review" ? null : (
+      {verified || withdrawn || status === "pending_review" ? null : (
         <ShotImport
           shot={shot}
           onChoose={onChooseShot}

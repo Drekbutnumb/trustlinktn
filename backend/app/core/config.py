@@ -66,6 +66,11 @@ class Settings(BaseSettings):
     sms_gateway_url: str = ""
     sms_gateway_user: str = ""
     sms_gateway_password: SecretStr = SecretStr("")
+    textbelt_url: str = "https://textbelt.com/text"
+    textbelt_key: SecretStr = SecretStr("textbelt")
+    gatewayapi_url: str = "https://messaging.gatewayapi.com/mobile/single"
+    gatewayapi_token: SecretStr = SecretStr("")
+    gatewayapi_sender: str = "TrustLinkTN"
     whatsapp_template_lang: str = "fr"
     expo_access_token: SecretStr = SecretStr("")
     otp_ttl_seconds: int = 300

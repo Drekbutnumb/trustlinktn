@@ -1,0 +1,17 @@
+.phone-drop {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.phone-drop.over {
+  border-color: var(--red);
+}
+
+.phone-shot {
+  max-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}

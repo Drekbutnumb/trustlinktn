@@ -242,7 +242,13 @@ export function fromClaim(
   const blocks: Block[] = assemble(entries, proposal, [
     { id: "filed", at: detail.created_at, key: "filed", tone: "neutral" },
     asked
-      ? { id: "asked", at: asked.requested_at, key: "evidenceRequested", tone: "moderator" }
+      ? {
+          id: "asked",
+          at: asked.requested_at,
+          key: "evidenceRequested",
+          tone: "moderator",
+          ...(asked.note?.trim() ? { quote: asked.note.trim() } : {}),
+        }
       : null,
     publishedLine(state, null),
     state === "verified" ? { id: "approved", at: null, key: "approved", tone: "ok" } : null,

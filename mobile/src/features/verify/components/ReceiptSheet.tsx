@@ -264,7 +264,7 @@ export function ReceiptSheet({
       ) : (
         <>
           <View style={{ gap: 10 }}>
-            <Text caps tone="faint" weight={600} accessibilityRole="header">
+            <Text caps tone="muted" weight={600} accessibilityRole="header">
               {t("proofK")}
             </Text>
             <View
@@ -427,7 +427,7 @@ export function ReceiptSheet({
           </View>
 
           <View style={{ gap: 10 }}>
-            <Text caps tone="faint" weight={600} accessibilityRole="header">
+            <Text caps tone="muted" weight={600} accessibilityRole="header">
               {t("marksK")}
             </Text>
             {RECEIPT_CRITERIA.map((c) => (
@@ -478,7 +478,7 @@ export function ReceiptSheet({
           </View>
 
           <View style={{ gap: 6 }}>
-            <Text caps tone="faint" weight={600}>
+            <Text caps tone="muted" weight={600}>
               {t("commentK")}
             </Text>
             <Input

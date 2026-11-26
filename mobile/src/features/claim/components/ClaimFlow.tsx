@@ -34,6 +34,7 @@ import { useTheme } from "@/theme";
 
 import { hoursLeft, START_PARAMS, STEPS, stepDone, type StepId } from "../data";
 import { useClaimForm, type ClaimForm } from "../hooks/useClaimForm";
+import { DemoFill } from "./DemoFill";
 import { MaskScreen } from "./MaskScreen";
 import { ProofsStep } from "./ProofsStep";
 import { ReviewStep } from "./ReviewStep";
@@ -453,6 +454,7 @@ function Flow({
                     {summary}
                   </Text>
                 ) : null}
+                {step !== "review" ? <DemoFill form={form} /> : null}
                 {step === "who" ? (
                   <WhoStep form={form} />
                 ) : step === "story" ? (

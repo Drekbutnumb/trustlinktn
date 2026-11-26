@@ -24,6 +24,7 @@ from app.models.identity import IdentifierLink, Platform, Profile
 from app.models.messaging import TicketAttachment
 from app.models.system import OutboxJob
 from app.models.users import User
+from app.services import product_photo
 from app.services.auth import ForbiddenError
 from app.services.identity.service import IdentityService, resolve
 from app.services.my_store import NATIVE_PLATFORM
@@ -429,6 +430,12 @@ class ClaimsService:
             raise ValidationFailedError(
                 "some evidence is missing, not uploaded, or already used",
                 code="evidence_invalid",
+            )
+        no_product = [str(e.id) for e in usable if await product_photo.shows_no_product(self.s, e)]
+        if no_product:
+            raise ValidationFailedError(
+                f"a photo of the item shows no product: {', '.join(no_product)}",
+                code="not_a_product_photo",
             )
         return usable
 

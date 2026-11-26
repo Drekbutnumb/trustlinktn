@@ -22,7 +22,16 @@ import {
   type Reference,
 } from "../../catalogue/api";
 import { MISSING, STATUSES, type ProductStatus } from "../../catalogue/data";
-import { axesFor, stepDone, STEPS, type Cell, type Step } from "../../catalogue/rules";
+import {
+  axesFor,
+  keepChosen,
+  savedSizeAxis,
+  sizeAxisFor,
+  stepDone,
+  STEPS,
+  type Cell,
+  type Step,
+} from "../../catalogue/rules";
 import { completeLines, isUsed, type Line } from "../../catalogue/tools";
 import { useErrorText } from "../../hooks";
 import { formOf, givenFields, releaseCheck, unique } from "../../logic";
@@ -84,6 +93,7 @@ export function ProductEditor({
   const [cells, setCells] = useState<Cell[]>([]);
   const [rows, setRows] = useState<string[]>([]);
   const [cols, setCols] = useState<string[]>([]);
+  const [sizeAxis, setSizeAxis] = useState<string | null>(null);
   const [when, setWhen] = useState<When>("now");
   const [releaseText, setReleaseText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -121,6 +131,7 @@ export function ProductEditor({
             })),
           );
           const axes = p.option_axes;
+          setSizeAxis(savedSizeAxis(axes));
           setRows(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[0]])));
           setCols(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[1]])));
           setMissing(p.missing);
@@ -158,7 +169,7 @@ export function ProductEditor({
 
   const category = reference.categories.find((c) => c.code === form.category_code);
   const formKind = category?.form ?? "general";
-  const axes = axesFor(formKind, form.type_code ?? null);
+  const axes = axesFor(formKind, form.type_code ?? null, sizeAxis);
   const savedAxes = product?.option_axes ?? [];
   const axesKey = axes.join(",");
 
@@ -240,6 +251,22 @@ export function ProductEditor({
     setCells(next);
     gridDirty.current = true;
     setError(null);
+  };
+  const resetSizes = () => {
+    setCols([]);
+    editCells(keepChosen(cells, axes, rows, []));
+  };
+  const pickSize = (code: string) => {
+    if (code === axes[1]) return;
+    resetSizes();
+    setSizeAxis(code);
+  };
+  const changeBase = (patch: ProductPatch) => {
+    if ("type_code" in patch || "category_code" in patch) {
+      if (formKind === "fashion" && sizeAxisFor(patch.type_code ?? null) !== axes[1]) resetSizes();
+      setSizeAxis(null);
+    }
+    change(patch);
   };
 
   const addAssets = async (assets: PickedAsset[]) => {
@@ -323,7 +350,7 @@ export function ProductEditor({
   const status: ProductStatus = (STATUSES as readonly string[]).includes(product?.status ?? "")
     ? (product?.status as ProductStatus)
     : "draft";
-  const ctx: StepCtx = { reference, form, change, name, category };
+  const ctx: StepCtx = { reference, form, change: changeBase, name, category };
   const completeness = product?.completeness ?? 0;
   const publishLabel = when === "draft" ? t("keepDraft") : t("publish");
   const showHistory = history && !!productId && !preview;
@@ -541,6 +568,7 @@ export function ProductEditor({
                     cols={cols}
                     setRows={setRows}
                     setCols={setCols}
+                    onSize={pickSize}
                     cells={cells}
                     editCells={editCells}
                   />

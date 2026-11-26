@@ -649,7 +649,7 @@ export function MarketScreen() {
             <div className="mb-2 flex items-baseline gap-2">
               <h2
                 id="recent-title"
-                className="m-0 font-mono text-[11.5px] tracking-[0.12em] text-muted uppercase"
+                className="m-0 font-mono text-[11.5px] tracking-[0.12em] text-text uppercase tl-kick"
               >
                 {t("recent")}
               </h2>

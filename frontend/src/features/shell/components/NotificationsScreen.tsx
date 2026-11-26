@@ -21,7 +21,7 @@ import { NotificationRow } from "./NotificationRow";
 
 const PAGE_SIZE = 30;
 
-const KICKER = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+const KICKER = "m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick";
 
 export function NotificationsScreen() {
   const t = useTranslations("shell.notificationsPage");

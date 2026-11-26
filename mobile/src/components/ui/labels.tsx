@@ -16,24 +16,32 @@ export interface KickerProps {
 
 export function Kicker({
   children,
-  tone = "faint",
+  tone = "text",
   color,
   style,
   header = false,
   numberOfLines,
 }: KickerProps) {
+  const t = useTheme();
   return (
-    <Text
-      caps
-      size={10.5}
-      weight={600}
-      tone={tone}
-      numberOfLines={numberOfLines}
-      accessibilityRole={header ? "header" : undefined}
-      style={[color ? { color } : null, style]}
-    >
-      {children}
-    </Text>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 7, flexShrink: 1 }}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={{ width: 3, height: 11, borderRadius: 1, backgroundColor: t.colors.red }}
+      />
+      <Text
+        caps
+        size={11.5}
+        weight={700}
+        tone={tone}
+        numberOfLines={numberOfLines}
+        accessibilityRole={header ? "header" : undefined}
+        style={[{ flexShrink: 1 }, color ? { color } : null, style]}
+      >
+        {children}
+      </Text>
+    </View>
   );
 }
 

@@ -1,7 +1,9 @@
+import asyncio
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
+from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -16,15 +18,18 @@ from app.api.deps import (
 )
 from app.core.crypto import get_crypto
 from app.core.errors import NotFoundError, ValidationFailedError
+from app.models.community import Media
 from app.models.identity import Identifier, Profile
+from app.models.images import Image
 from app.models.ownership import OwnershipChallenge
+from app.models.stores import StoreDetails
 from app.models.system import Snapshot
 from app.models.users import User
 from app.services.auth import AuthService
 from app.services.business_phone import BusinessPhoneService, format_phone
 from app.services.native_store import shown_valid_until
 from app.services.ownership import EMAIL_METHOD, OwnChallenge, OwnershipService, ReviewItem
-from app.services.store_check import StoreCheckService
+from app.services.store_check import StoreCheckService, bio_key
 
 router = APIRouter(prefix="/api/v1", tags=["stores"])
 
@@ -323,6 +328,114 @@ async def get_snapshot(
     profile = await session.get(Profile, snap.target_id) if snap.target_type == "profile" else None
     url = _screenshot_url(request, settings.s3_bucket_evidence, snap)
     return SnapshotOut.of(snap, profile, url)
+
+
+class StoreReceiptOut(BaseModel):
+    """What the automatic check read on the store's page when it found the code: the
+    page's title and description, a short-lived link to its screenshot and, when the
+    page has a profile header (logo, name, bio), a close-up of it (`bio_url`). `picture_url`:
+    the store's logo (taken from the page's own profile picture when the store had none), or
+    the page's picture while it is being copied; `null` until one is ready."""
+
+    challenge_id: uuid.UUID
+    status: str
+    store: StoreOut
+    taken_at: datetime
+    title: str | None
+    description: str | None
+    screenshot_url: str | None
+    bio_url: str | None
+    picture_url: str | None
+    expires_in: int = SNAPSHOT_URL_TTL
+
+
+async def _picture_key(session, profile_id: uuid.UUID, snap: Snapshot) -> str | None:
+    details = await session.get(StoreDetails, profile_id)
+    if details is not None and details.logo_media_id is not None:
+        media = await session.get(Media, details.logo_media_id)
+        if media is not None and media.storage_key:
+            return media.storage_key
+    if not snap.image_url:
+        return None
+    return await session.scalar(
+        select(Image.storage_key)
+        .where(
+            Image.profile_id == profile_id,
+            Image.source == "store_photo",
+            Image.source_url == snap.image_url,
+            Image.status == "indexed",
+            Image.storage_key.is_not(None),
+        )
+        .order_by(Image.created_at.desc())
+        .limit(1)
+    )
+
+
+def _bio_url(request: Request, bucket: str, snap: Snapshot) -> str | None:
+    key = bio_key(snap.id)
+    try:
+        request.app.state.s3.head_object(Bucket=bucket, Key=key)
+    except ClientError:
+        return None
+    return request.app.state.s3_public.generate_presigned_url(
+        "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=SNAPSHOT_URL_TTL
+    )
+
+
+@router.get(
+    "/stores/ownership/{challenge_id}/receipt",
+    response_model=StoreReceiptOut,
+    summary="What the check read on my store's page",
+)
+async def get_store_receipt(
+    challenge_id: uuid.UUID,
+    request: Request,
+    settings: AppSettings,
+    user: CurrentUser,
+    svc: Service,
+) -> StoreReceiptOut:
+    """The user who started the verification. The page reading saved by the last automatic
+    check (shown after the code is found, so the owner sees what was read).
+    Errors: `404 not_found` (not yours, or no reading saved)."""
+    challenge = await svc.get_own(user, challenge_id)
+    snap = await svc.s.get(Snapshot, challenge.snapshot_id) if challenge.snapshot_id else None
+    if snap is None:
+        raise NotFoundError("no page reading for this verification")
+    profile = await svc.s.get_one(Profile, challenge.profile_id)
+    picture_key = await _picture_key(svc.s, profile.id, snap)
+    bucket = settings.s3_bucket_evidence
+    return StoreReceiptOut(
+        challenge_id=challenge.id,
+        status=challenge.status,
+        store=StoreOut.of(profile),
+        taken_at=snap.created_at,
+        title=snap.title,
+        description=snap.description,
+        screenshot_url=_screenshot_url(request, settings.s3_bucket_evidence, snap),
+        bio_url=await asyncio.to_thread(_bio_url, request, bucket, snap),
+        picture_url=request.app.state.s3_public.generate_presigned_url(
+            "get_object", Params={"Bucket": bucket, "Key": picture_key}, ExpiresIn=SNAPSHOT_URL_TTL
+        )
+        if picture_key
+        else None,
+    )
+
+
+@router.post(
+    "/stores/ownership/{challenge_id}/withdraw",
+    response_model=ChallengeOut,
+    summary="This is not my account: undo the verification",
+)
+async def withdraw_store_verification(
+    challenge_id: uuid.UUID, user: CurrentUser, svc: Service
+) -> ChallengeOut:
+    """The user whose check verified the store. Ends that ownership at once (the account
+    keeps a buyer's rights) and marks the verification `withdrawn`.
+    Errors: `404 not_found`, `409 challenge_closed` (not the verification that made
+    you the owner, or already ended)."""
+    challenge = await svc.withdraw(user, challenge_id)
+    await svc.s.commit()
+    return ChallengeOut.of(challenge)
 
 
 @router.post(

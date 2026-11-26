@@ -84,8 +84,12 @@ start a chapter: used by the account menu, Paramètres › Aide and "Ma boutique
   hint (desktop only), buttons "Quitter" (text, start side), "Retour" (secondary; hidden on the first step),
   "Suivant" (primary; "Terminer" on the last step of a chapter). Keyboard: → / Enter next, ← back (flipped in
   Arabic), Esc quit; focus inside the popover; an `aria-live="polite"` line announces `guide.tour.aria`.
-  Moving between steps: if the step's page differs, `router.push` (the locale kept), show
-  `guide.tour.loading`, wait `GUIDE_SETTLE_MS`, then look for the anchor up to `GUIDE_ANCHOR_WAIT_MS`
+  Moving between steps: if the step's page differs, `router.push` (the locale kept); the popover keeps the
+  words of the step it shows, with `guide.tour.loading` under them, and takes the new step's words only
+  together with its cut-out (changed 2026-11-15: the new words never come before the page and its highlight;
+  at the start the popover stays hidden until the first step is found). While a step is shown, the next
+  step's page is preloaded (`router.prefetch`; in development also fetched once, so the dev server compiles
+  it before the click). Wait `GUIDE_SETTLE_MS`, then look for the anchor up to `GUIDE_ANCHOR_WAIT_MS`
   (MutationObserver); scroll it into view (smooth unless reduced motion), follow resize / scroll
   (ResizeObserver, rAF). Not found: the popover shows centered with no cut-out and `guide.tour.missing` under
   the text (never stuck). Each step change sends `PUT step` (fire and forget); a chapter's end sends

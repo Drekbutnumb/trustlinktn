@@ -244,7 +244,7 @@ export function SideTitle({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Text caps size={10.5} weight={600} tone="faint" accessibilityRole="header">
+      <Text caps size={11.5} weight={700} tone="text" accessibilityRole="header">
         {children}
       </Text>
       <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line }} />

@@ -19,6 +19,7 @@ from app.services import (
     imaging,
     ocr_masks,
     pdf_pages,
+    product_photo,
     video_evidence,
 )
 from app.services.ai import prompts, provider
@@ -106,6 +107,7 @@ async def process_evidence(session: AsyncSession, s3, bucket: str, evidence_id: 
                 session.add(_suggestion(ev.id, "face_detector", "face", box))
         await _read_text(session, ev, shown, reading)
         await _look_for_signs(session, s3, bucket, ev, shown)
+        await product_photo.check(session, ev, vector)
 
         ev.processing_status = "done"
     except Exception:

@@ -239,6 +239,22 @@ describe("the steps", () => {
     await flush();
     expect(io.putGuide).toHaveBeenCalledWith("step", "essentials", "feed");
     expect(navigate).toHaveBeenLastCalledWith("/home");
+    expect(screen.getByText("L'essentiel · 1 / 6")).toBeTruthy();
+    expect(screen.getByTestId("guide-title").props.children).toBe("Vérifier avant de payer");
+
+    mockPath.current = "/home";
+    await view.rerender(
+      app(
+        <>
+          <GuideHost />
+          <Part name="feed" />
+        </>,
+      ),
+    );
+    await sized("part-feed");
+    await flush(400);
+    await flush(400);
+    expect(screen.getByTestId("guide-tour").props["data-phase"]).toBe("shown");
     expect(screen.getByText("L'essentiel · 2 / 6")).toBeTruthy();
     expect(screen.getByTestId("guide-back")).toBeTruthy();
   });

@@ -633,6 +633,21 @@
             "kb": "{value} Ko",
             "mb": "{value} Mo"
           }
+        },
+        "receipt": {
+          "title": "Ce que nous avons lu sur votre page",
+          "read": "Lu le {date}",
+          "open": "Agrandir la capture",
+          "close": "Fermer",
+          "bio": "Bio",
+          "notMine": "Ce n'est pas mon compte",
+          "confirm": "Annuler la vérification de cette boutique ? Votre compte restera un compte acheteur.",
+          "confirmYes": "Oui, annuler",
+          "confirmNo": "Non",
+          "withdrawn": "Vérification annulée : votre compte reste un compte acheteur.",
+          "failed": "Impossible d'annuler pour le moment. Réessayez.",
+          "unavailable": "Capture indisponible.",
+          "pictureAlt": "Le haut de votre page : logo, nom et bio"
         }
       },
       "native": {
@@ -750,7 +765,8 @@
           "checking": "Lecture de votre page publique…",
           "verified": "Code trouvé : boutique vérifiée",
           "failed": "Code pas encore trouvé : vérifiez la bio, puis relancez.",
-          "pending_review": "Capture reçue : un modérateur vérifie."
+          "pending_review": "Capture reçue : un modérateur vérifie.",
+          "withdrawn": "Vérification annulée : compte acheteur"
         },
         "note": "Page publique seulement : pas de connexion à votre compte, jamais de mot de passe demandé.",
         "native": {
@@ -760,7 +776,8 @@
             "idle": "En attente : confirmez votre e-mail",
             "checking": "Vérification de votre e-mail…",
             "verified": "E-mail confirmé : boutique vérifiée",
-            "failed": "E-mail pas encore confirmé : ouvrez le lien, puis relancez."
+            "failed": "E-mail pas encore confirmé : ouvrez le lien, puis relancez.",
+            "withdrawn": "Vérification annulée : compte acheteur"
           },
           "note": "Votre badge dira « Vérifiée sur TrustLinkTN », pour cette plateforme seulement."
         }
@@ -2144,13 +2161,15 @@
         "verified": "Vérifié par un modérateur",
         "final_review": "Revue finale",
         "unverified": "Non vérifié",
-        "private": "Privée · en cours d'examen"
+        "private": "Privée · en cours d'examen",
+        "private_decided": "Privé · décision rendue"
       },
       "stateTitle": {
         "verified": "Un modérateur a vérifié les preuves et le masquage.",
         "final_review": "Publié après les vérifications automatiques ; un modérateur fait la revue finale.",
         "unverified": "Publié après les vérifications automatiques des preuves ; un modérateur le vérifiera.",
-        "private": "Pas encore publique : un modérateur l'examine."
+        "private": "Pas encore publique : un modérateur l'examine.",
+        "private_decided": "Jamais public : un modérateur a décidé. La décision et sa raison sont plus bas."
       },
       "status": {
         "sent": "Envoyée",
@@ -2204,7 +2223,8 @@
         "reporter": "Vos originaux sont visibles par vous, la boutique et les modérateurs. Le public voit la version masquée.",
         "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée.",
         "reporterWaiting": "Vos originaux sont visibles par vous et les modérateurs. La boutique les verra quand un modérateur aura validé la réclamation ; le public voit la version masquée.",
-        "storeWaiting": "Les originaux des preuves s'ouvrent quand un modérateur a validé la réclamation. D'ici là, seules leurs copies masquées s'ouvrent. Vous pouvez déjà répondre."
+        "storeWaiting": "Les originaux des preuves s'ouvrent quand un modérateur a validé la réclamation. D'ici là, seules leurs copies masquées s'ouvrent. Vous pouvez déjà répondre.",
+        "reporterDecided": "Vos originaux sont restés privés : seuls vous et les modérateurs les avez vus."
       },
       "countdown": "{d} j {h} h",
       "community": "Dans une communauté",
@@ -4136,7 +4156,13 @@
       "dismissAria": "Fermer ce message",
       "limits": "Images (JPG, PNG, WEBP, HEIC) {image} Mo, vidéos (MP4, MOV) {video} Mo, PDF {pdf} Mo au plus.",
       "toMaskSummary": "{n, plural, one {# capture à masquer} other {# captures à masquer}}",
-      "missingSummary": "il en manque une requise"
+      "missingSummary": "il en manque une requise",
+      "refusedDuplicate": "n'a pas été ajoutée : c'est déjà la preuve P{n}.",
+      "looksScreenshot": "Ressemble à une capture d'écran",
+      "looksScreenshotHint": "Une photo de l'article doit montrer l'article reçu. Un modérateur le verra.",
+      "moveToChat": "La classer en conversation",
+      "keepAsPhoto": "Garder comme photo",
+      "refusedNoProduct": "n'a pas été ajoutée : on n'y voit aucun produit. Ajoutez une photo de l'article reçu (une conversation va dans « Conversation »)."
     },
     "preview": {
       "k": "APERÇU PUBLIC · LA CARTE DU LITIGE",

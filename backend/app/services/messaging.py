@@ -10,7 +10,11 @@ from app.services.sms import SmsSender, get_sms_sender, record_dev_message
 
 logger = logging.getLogger(__name__)
 
-UNDELIVERABLE = {131026: "not_on_whatsapp", 131030: "not_in_test_recipients"}
+UNDELIVERABLE = {
+    131026: "not_on_whatsapp",
+    131030: "not_in_test_recipients",
+    131047: "outside_24h_window",
+}
 
 
 @dataclass
@@ -62,6 +66,18 @@ class WhatsAppSender:
             )
         if components:
             body["template"]["components"] = components
+        return await self._post(to_e164, body)
+
+    async def send_text(self, to_e164: str, text: str) -> Delivery:
+        body = {
+            "messaging_product": "whatsapp",
+            "to": to_e164.lstrip("+"),
+            "type": "text",
+            "text": {"body": text[:4096]},
+        }
+        return await self._post(to_e164, body)
+
+    async def _post(self, to_e164: str, body: dict) -> Delivery:
         try:
             async with httpx.AsyncClient(timeout=20, transport=self.transport) as client:
                 r = await client.post(self.url, json=body, headers=self.headers)

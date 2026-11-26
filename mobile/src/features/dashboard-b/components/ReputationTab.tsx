@@ -138,7 +138,7 @@ function PublicView({ rep }: { rep: Reputation }) {
           ) : null}
 
           <View style={{ gap: 8 }}>
-            <Text caps size={10.5} weight={600} tone="faint">
+            <Text caps size={11.5} weight={700} tone="text">
               {t("months")}
             </Text>
             <View style={{ flexDirection: "row", gap: 3 }}>

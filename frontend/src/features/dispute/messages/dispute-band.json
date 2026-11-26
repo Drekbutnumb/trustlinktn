@@ -8,13 +8,15 @@
           "verified": "Vérifié par un modérateur",
           "final_review": "Revue finale",
           "unverified": "Non vérifié",
-          "private": "Privée · en cours d'examen"
+          "private": "Privée · en cours d'examen",
+          "private_decided": "Privé · décision rendue"
         },
         "stateTitle": {
           "verified": "Un modérateur a vérifié les preuves et le masquage.",
           "final_review": "Publié après les vérifications automatiques ; un modérateur fait la revue finale.",
           "unverified": "Publié après les vérifications automatiques des preuves ; un modérateur le vérifiera.",
-          "private": "Pas encore publique : un modérateur l'examine."
+          "private": "Pas encore publique : un modérateur l'examine.",
+          "private_decided": "Jamais public : un modérateur a décidé. La décision et sa raison sont plus bas."
         },
         "status": {
           "sent": "Envoyée",
@@ -68,7 +70,8 @@
           "reporter": "Vos originaux sont visibles par vous, la boutique et les modérateurs. Le public voit la version masquée.",
           "store": "Vous voyez les originaux parce qu'un modérateur a approuvé la réclamation. Le public voit la version masquée.",
           "reporterWaiting": "Vos originaux sont visibles par vous et les modérateurs. La boutique les verra quand un modérateur aura validé la réclamation ; le public voit la version masquée.",
-          "storeWaiting": "Les originaux des preuves s'ouvrent quand un modérateur a validé la réclamation. D'ici là, seules leurs copies masquées s'ouvrent. Vous pouvez déjà répondre."
+          "storeWaiting": "Les originaux des preuves s'ouvrent quand un modérateur a validé la réclamation. D'ici là, seules leurs copies masquées s'ouvrent. Vous pouvez déjà répondre.",
+          "reporterDecided": "Vos originaux sont restés privés : seuls vous et les modérateurs les avez vus."
         }
       },
       "folded": {
@@ -119,13 +122,15 @@
           "verified": "تحقّق منه مشرف",
           "final_review": "مراجعة نهائية",
           "unverified": "غير متحقَّق منه",
-          "private": "خاصة · قيد الفحص"
+          "private": "خاصة · قيد الفحص",
+          "private_decided": "خاص · صدر القرار"
         },
         "stateTitle": {
           "verified": "تحقّق مشرف من الأدلة ومن الإخفاء.",
           "final_review": "نُشر بعد الفحوص الآلية؛ مشرف يُجري المراجعة النهائية.",
           "unverified": "نُشر بعد الفحوص الآلية للأدلة؛ سيتحقق منه مشرف.",
-          "private": "ليست عامة بعد: مشرف يفحصها."
+          "private": "ليست عامة بعد: مشرف يفحصها.",
+          "private_decided": "لن يُنشر: قرر مشرف. القرار وسببه في الأسفل."
         },
         "status": {
           "sent": "أُرسلت",
@@ -179,7 +184,8 @@
           "reporter": "أصولك ظاهرة لك وللمتجر وللمشرفين. الجمهور يرى النسخة المُخفاة.",
           "store": "ترى الأصول لأن مشرفًا وافق على الشكوى. الجمهور يرى النسخة المُخفاة.",
           "reporterWaiting": "أصولك ظاهرة لك وللمشرفين. سيراها المتجر عندما يوافق مشرف على الشكوى؛ الجمهور يرى النسخة المُخفاة.",
-          "storeWaiting": "تُفتح أصول الأدلة عندما يوافق مشرف على الشكوى. إلى ذلك الحين، لا تُفتح إلا نسخها المُخفاة. يمكنك الرد من الآن."
+          "storeWaiting": "تُفتح أصول الأدلة عندما يوافق مشرف على الشكوى. إلى ذلك الحين، لا تُفتح إلا نسخها المُخفاة. يمكنك الرد من الآن.",
+          "reporterDecided": "بقيت ملفاتك الأصلية خاصة: لم يرها إلا أنت والمشرفون."
         }
       },
       "folded": {
@@ -230,13 +236,15 @@
           "verified": "Verified by a moderator",
           "final_review": "Final review",
           "unverified": "Not verified",
-          "private": "Private · under review"
+          "private": "Private · under review",
+          "private_decided": "Private · decided"
         },
         "stateTitle": {
           "verified": "A moderator checked the evidence and the masking.",
           "final_review": "Published after the automatic checks; a moderator does the final review.",
           "unverified": "Published after the automatic checks of the evidence; a moderator will verify it.",
-          "private": "Not public yet: a moderator is reviewing it."
+          "private": "Not public yet: a moderator is reviewing it.",
+          "private_decided": "Never public: a moderator decided. The decision and its reason are below."
         },
         "status": {
           "sent": "Sent",
@@ -290,7 +298,8 @@
           "reporter": "Your originals are visible to you, the store and the moderators. The public sees the masked version.",
           "store": "You see the originals because a moderator approved the claim. The public sees the masked version.",
           "reporterWaiting": "Your originals are visible to you and the moderators. The store will see them once a moderator approves the claim; the public sees the masked version.",
-          "storeWaiting": "The original proofs open once a moderator approves the claim. Until then, only their masked copies open. You can already answer."
+          "storeWaiting": "The original proofs open once a moderator approves the claim. Until then, only their masked copies open. You can already answer.",
+          "reporterDecided": "Your originals stayed private: only you and the moderators saw them."
         }
       },
       "folded": {

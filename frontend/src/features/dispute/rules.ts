@@ -75,7 +75,7 @@ export type DeadlineLine = { key: DeadlineKey; values?: Record<string, string | 
 
 export function deadlineOf(view: ThreadView, now: number): DeadlineLine {
   const party = view.viewer === "reporter" || view.viewer === "store";
-  if (view.state === "private") {
+  if (view.state === "private" && !(view.viewer === "reporter" && view.ending)) {
     if (view.viewer === "reporter") return { key: "privateReporter" };
     return { key: view.viewer === "store" ? "privateStore" : "privatePublic" };
   }
@@ -157,6 +157,7 @@ export type FactKey =
 export function factOf(view: ThreadView): FactKey {
   if (view.state === "private") {
     if (view.viewer !== "reporter") return "hidden";
+    if (view.ending) return view.ending.kind;
     return view.status === "proof" ? "proofRequested" : "private";
   }
   if (view.ending) return view.ending.kind;
@@ -290,4 +291,23 @@ export function proofRequests(ev: {
     }));
   }
   return [{ id: ev.id, key: ev.id, variant: ev.viewable ? undefined : "redacted" }];
+}
+
+export function entryTypeFor(
+  kind: "reply" | "add" | "proof",
+  allowed: readonly string[] | null | undefined,
+): string {
+  const list = allowed ?? [];
+  if (kind === "add") return "correction";
+  const own = list.find((x) => x !== "correction");
+  if (own) return own;
+  return list.includes("correction") ? "correction" : "response";
+}
+
+export type StateKey = ThreadView["state"] | "private_decided";
+
+export function stateKeyOf(view: Pick<ThreadView, "state" | "ending" | "viewer">): StateKey {
+  return view.state === "private" && view.ending && view.viewer === "reporter"
+    ? "private_decided"
+    : view.state;
 }

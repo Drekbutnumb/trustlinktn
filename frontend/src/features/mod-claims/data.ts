@@ -760,6 +760,8 @@ export const CHECK_DETAIL_CODES = {
     "model_reads",
   ],
   filed_after_being_reported: ["not_store_claim", "reported_before", "not_reported_before"],
+  kind_matches: ["no_item_photo", "kind_mismatch", "kinds_ok"],
+  dates_by_file: ["no_file_dates", "file_dates_far", "file_dates_near"],
 } as const;
 
 export type CheckCode = keyof typeof CHECK_DETAIL_CODES;
@@ -1058,6 +1060,8 @@ export const KNOWN = {
     "screenshot_signs",
     "no_instruction_text",
     "filed_after_being_reported",
+    "kind_matches",
+    "dates_by_file",
   ],
   ftDecisions: [
     "fast_tracked",

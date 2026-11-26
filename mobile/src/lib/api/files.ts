@@ -22,9 +22,27 @@ export async function toUploadSource(asset: PickedAsset): Promise<UploadSource> 
   const name = asset.fileName ?? asset.uri.split("/").pop() ?? "file";
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
   const type = asset.mimeType ?? EXT_MIME[ext] ?? "application/octet-stream";
-  const raw = await (await fetch(asset.uri)).blob();
-  const blob = raw.type === type ? raw : new Blob([raw], { type });
-  return Object.assign(blob, { name }) as UploadSource;
+  const raw = await readBlob(asset.uri);
+  return Object.assign(retype(raw, type), { name }) as UploadSource;
+}
+
+export function readBlob(uri: string): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.onload = () => {
+      const local = xhr.status === 0;
+      if ((local || (xhr.status >= 200 && xhr.status < 300)) && xhr.response) resolve(xhr.response as Blob);
+      else reject(new TypeError(`file not readable (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new TypeError("file not readable"));
+    xhr.responseType = "blob";
+    xhr.open("GET", uri, true);
+    xhr.send(null);
+  });
+}
+
+export function retype(raw: Blob, type: string): Blob {
+  return raw.type === type ? raw : raw.slice(0, raw.size, type);
 }
 
 export interface PickOptions {

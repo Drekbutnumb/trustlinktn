@@ -26,6 +26,10 @@ Fetcher = Callable[[str], Awaitable[PageFetch]]
 MAX_CHECKS_PER_CHALLENGE = 10
 
 
+def bio_key(snapshot_id: uuid.UUID) -> str:
+    return f"snapshots/{snapshot_id}-bio.png"
+
+
 class StoreCheckService:
     def __init__(
         self,
@@ -63,6 +67,8 @@ class StoreCheckService:
         if page.screenshot:
             screenshot_key = f"snapshots/{snap_id}.png"
             await asyncio.to_thread(self._put, screenshot_key, page.screenshot, "image/png")
+        if page.bio_shot:
+            await asyncio.to_thread(self._put, bio_key(snap_id), page.bio_shot, "image/png")
         snapshot = Snapshot(
             id=snap_id,
             target_type="profile",

@@ -118,7 +118,7 @@ export function SuggestionsPart({ queue }: { queue: Loaded<Suggestions> }) {
           placeholder={t("suggestions.search")}
           label={t("suggestions.searchAria")}
         />
-        <p className="m-0 font-mono text-[10.5px] tracking-[0.08em] text-faint uppercase">
+        <p className="m-0 font-mono text-[11.5px] tracking-[0.08em] text-text uppercase tl-kick">
           {queue.data ? t("suggestions.count", { n: queue.data.total }) : " "}
         </p>
       </ListHead>

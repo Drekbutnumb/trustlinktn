@@ -829,7 +829,7 @@ export function CommunityComposer({
           data-testid="compose-similar"
         >
           <div className="flex items-center gap-2 py-2 ps-3 pe-2">
-            <span className="flex-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+            <span className="flex-1 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
               {t("similar.title", { n: similar.length })}
             </span>
             <button

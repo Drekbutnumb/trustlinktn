@@ -806,6 +806,7 @@ function Window() {
                         if (!ok) setError(t("proofs.kindFailed"));
                       });
                     }}
+                    onKeep={proofs.keepKind}
                     onMask={setMasking}
                     onDismiss={proofs.dismissRefused}
                     limitsText={t("proofs.limits", {

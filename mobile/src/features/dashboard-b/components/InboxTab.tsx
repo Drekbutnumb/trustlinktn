@@ -221,7 +221,7 @@ function InboxRow({ it, onPress }: { it: InboxItem; onPress: () => void }) {
             {format.relativeTime(new Date(it.at), now)}
           </Text>
         </View>
-        <Text caps size={10} tone="faint" numberOfLines={1}>
+        <Text caps size={10} tone="muted" numberOfLines={1}>
           {t(`kinds.${it.kind}`)}
           {it.refs.order_reference ? ` · ${it.refs.order_reference}` : ""}
           {it.refs.product_name ? ` · ${it.refs.product_name}` : ""}

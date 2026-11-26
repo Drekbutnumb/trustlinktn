@@ -387,7 +387,7 @@ function Results({
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text caps tone="faint" size={10.5}>
+          <Text caps tone="text" size={11.5}>
             {t("k")}
           </Text>
           <Text face="display" weight={700} size={16} numberOfLines={2}>

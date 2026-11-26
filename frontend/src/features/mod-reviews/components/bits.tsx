@@ -22,7 +22,7 @@ export function CardHead({ children, end }: { children: ReactNode; end?: ReactNo
   return (
     <div className="mb-2 flex items-center gap-2.5">
       <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-(--tint)" />
-      <h3 className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+      <h3 className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
         {children}
       </h3>
       <span

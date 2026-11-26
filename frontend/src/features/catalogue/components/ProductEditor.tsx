@@ -31,7 +31,10 @@ import {
   axesFor,
   gridOf,
   keepChosen,
+  savedSizeAxis,
   setCell,
+  SIZE_AXES,
+  sizeAxisFor,
   stepDone,
   STEPS,
   TAGS_MIN,
@@ -98,6 +101,7 @@ export function ProductEditor({
   const [cells, setCells] = useState<Cell[]>([]);
   const [rows, setRows] = useState<string[]>([]);
   const [cols, setCols] = useState<string[]>([]);
+  const [sizeAxis, setSizeAxis] = useState<string | null>(null);
   const [tag, setTag] = useState("");
   const [when, setWhen] = useState<When>("now");
   const [releaseAt, setReleaseAt] = useState("");
@@ -143,6 +147,7 @@ export function ProductEditor({
             })),
           );
           const axes = p.option_axes;
+          setSizeAxis(savedSizeAxis(axes));
           setRows(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[0]])));
           setCols(unique(p.variants.map((v) => (v.options as Record<string, string>)[axes[1]])));
           setMissing(p.missing);
@@ -177,7 +182,7 @@ export function ProductEditor({
 
   const category = reference.categories.find((c) => c.code === form.category_code);
   const formKind = category?.form ?? "general";
-  const axes = axesFor(formKind, form.type_code ?? null);
+  const axes = axesFor(formKind, form.type_code ?? null, sizeAxis);
   const axisRef = (code: string) => reference.option_axes.find((a) => a.code === code);
   const savedAxes = product?.option_axes ?? [];
   const axesKey = axes.join(",");
@@ -261,6 +266,15 @@ export function ProductEditor({
     setCells(next);
     gridDirty.current = true;
     setError(null);
+  };
+  const resetSizes = () => {
+    setCols([]);
+    editCells(keepChosen(cells, axes, rows, []));
+  };
+  const pickType = (code: string) => {
+    if (formKind === "fashion" && sizeAxisFor(code) !== axes[1]) resetSizes();
+    setSizeAxis(null);
+    change({ type_code: code });
   };
 
   const addFiles = async (files: FileList | null) => {
@@ -508,7 +522,10 @@ export function ProductEditor({
                         type="button"
                         aria-pressed={form.category_code === c.code}
                         className={CHIP(form.category_code === c.code)}
-                        onClick={() => change({ category_code: c.code, type_code: null })}
+                        onClick={() => {
+                          setSizeAxis(null);
+                          change({ category_code: c.code, type_code: null });
+                        }}
                       >
                         {name(c.name, c.code)}
                       </button>
@@ -534,7 +551,7 @@ export function ProductEditor({
                           type="button"
                           aria-pressed={form.type_code === ty.code}
                           className={CHIP(form.type_code === ty.code)}
-                          onClick={() => change({ type_code: ty.code })}
+                          onClick={() => pickType(ty.code)}
                         >
                           {name(ty.name, ty.code)}
                         </button>
@@ -608,6 +625,34 @@ export function ProductEditor({
                 </>
               ) : (
                 <div className="flex flex-col gap-4">
+                  {formKind === "fashion" ? (
+                    <div className="flex flex-wrap gap-1.5" data-testid="editor-size-kind">
+                      {SIZE_AXES.map((code) => {
+                        const ref = axisRef(code);
+                        const first = ref?.values[0];
+                        const last = ref?.values.at(-1);
+                        const on = axes[1] === code;
+                        return (
+                          <button
+                            key={code}
+                            type="button"
+                            aria-pressed={on}
+                            className={CHIP(on)}
+                            onClick={() => {
+                              if (on) return;
+                              resetSizes();
+                              setSizeAxis(code);
+                            }}
+                          >
+                            {name(ref?.name, code)}
+                            {first && last
+                              ? ` · ${name(first.name, first.code)}–${name(last.name, last.code)}`
+                              : ""}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                   {axes.map((axis, ai) => {
                     const ref = axisRef(axis);
                     const chosen = ai === 0 ? rows : cols;

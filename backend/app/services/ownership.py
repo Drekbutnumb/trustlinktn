@@ -154,6 +154,28 @@ class OwnershipService:
             raise NotFoundError("verification not found")
         return challenge
 
+    async def withdraw(self, user: User, challenge_id: uuid.UUID) -> OwnershipChallenge:
+        challenge = await self.get_own(user, challenge_id, lock=True)
+        period = await self.active_period(challenge.profile_id)
+        if (
+            challenge.status != "verified"
+            or period is None
+            or period.challenge_id != challenge.id
+            or period.user_id != user.id
+        ):
+            raise ConflictError(
+                "only the verification that made you the owner can be withdrawn",
+                code="challenge_closed",
+            )
+        period.ended_at = datetime.now(UTC)
+        period.ended_reason = "owner_withdrew"
+        challenge.status = "withdrawn"
+        await self.s.flush()
+        profile = await self.s.get_one(Profile, challenge.profile_id)
+        await self._unlink_owner(user.id, profile, user.id)
+        await self.s.flush()
+        return challenge
+
     def _ensure_open(self, challenge: OwnershipChallenge) -> None:
         if challenge.method == EMAIL_METHOD:
             raise AppError(

@@ -480,7 +480,8 @@ async def file_claim(
     duplicate_claim` (you already
     have an open claim about this same incident: same day, same order), `422
     missing_evidence`, `422 photo_required` (no photo or screenshot among the files: setting
-    claim_min_photos), `evidence_invalid`, `too_much_evidence`, `invalid_type`,
+    claim_min_photos), `evidence_invalid`, `not_a_product_photo` (a photo of the item
+    shows no product), `too_much_evidence`, `invalid_type`,
     `invalid_direction`, `invalid_platform`, `invalid_target`, `invalid_identifier`,
     `invalid_carrier`, `invalid_reporter`, `invalid_date`, `invalid_timeline`,
     `invalid_order`, `invalid_related`, `self_claim`; `429 rate_limited`."""
@@ -758,7 +759,8 @@ async def add_claim_entry(
     Errors: `404 not_found`, `403 account_inactive`, `409 claim_not_open`, `409
     newer_claim_open`, `409 not_your_turn` (the other side writes now), `409 ajout_used`
     (you already added to this turn), `400 rounds_exhausted` (every turn used), `422
-    invalid_entry_type`, `missing_evidence`, `evidence_invalid`."""
+    invalid_entry_type`, `missing_evidence`, `evidence_invalid`, `not_a_product_photo` (a
+    photo of the item shows no product)."""
     if user.status != "active":
         _suspended_check(user, (await svc.detail(user, claim_id)).viewer_role, ("respondent",))
     threads = ThreadService(svc.s, redis, get_crypto())

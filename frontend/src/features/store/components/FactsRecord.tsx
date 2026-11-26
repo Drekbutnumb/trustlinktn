@@ -204,7 +204,7 @@ export function FactsRecord({ facts }: { facts: Any }) {
   );
 }
 
-const K = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+const K = "m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick";
 const VIZ = "mt-[11px] flex h-[34px] items-end gap-[3px]";
 const SUB = "m-0 mt-[9px] text-[12px] leading-[1.4] text-muted";
 

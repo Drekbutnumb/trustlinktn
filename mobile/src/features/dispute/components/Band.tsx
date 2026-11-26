@@ -7,7 +7,7 @@ import { useTheme, type ThemeColors } from "@/theme";
 import { STATE_LOOK } from "../data";
 import { bandNoteKey, countdownParts, ISO_DATE_TIME, partyOf, viewTagKey } from "../logic";
 import { currentStep, STEPS } from "../web/data";
-import { segmentsText, sideStats, type DeadlineLine } from "../web/rules";
+import { segmentsText, sideStats, stateKeyOf, type DeadlineLine } from "../web/rules";
 import type { ThreadView } from "../web/types";
 import { Facts, Ghost, K, StatusChip, Vr } from "./bits";
 
@@ -193,7 +193,7 @@ export function Band(props: BandProps) {
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <View
               testID="dispute-state"
-              accessibilityHint={t(`band.stateTitle.${view.state}`)}
+              accessibilityHint={t(`band.stateTitle.${stateKeyOf(view)}`)}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
@@ -208,7 +208,7 @@ export function Band(props: BandProps) {
             >
               <Icon name={look.icon} size={14} tone={look.iconTone} strokeWidth={2.4} />
               <Text size={12.5} weight={700} tone={look.textTone}>
-                {t(`band.state.${view.state}`)}
+                {t(`band.state.${stateKeyOf(view)}`)}
               </Text>
             </View>
             {clock ? (
@@ -232,7 +232,7 @@ export function Band(props: BandProps) {
             ) : null}
           </View>
           <Text size={12.5} tone="muted">
-            {t(`band.stateTitle.${view.state}`)}
+            {t(`band.stateTitle.${stateKeyOf(view)}`)}
           </Text>
           {deadline ? (
             <Text size={13} tone="textSoft" testID="dispute-deadline">

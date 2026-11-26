@@ -1,5 +1,5 @@
 import { mediaUrl } from "@/components/brand";
-import { api, unwrap, type UploadSource } from "@/lib/api";
+import { api, readBlob, retype, unwrap, type UploadSource } from "@/lib/api";
 
 export async function evidenceViewUrl(
   evidenceId: string,
@@ -15,9 +15,6 @@ export async function evidenceViewUrl(
 }
 
 export async function fileFrom(uri: string, name: string, mime: string): Promise<UploadSource> {
-  const response = await fetch(uri);
-  if (!response.ok) throw new Error(`file not readable (${response.status})`);
-  const raw = await response.blob();
-  const blob = raw.type === mime ? raw : new Blob([raw], { type: mime });
-  return Object.assign(blob, { name }) as UploadSource;
+  const raw = await readBlob(uri);
+  return Object.assign(retype(raw, mime), { name }) as UploadSource;
 }

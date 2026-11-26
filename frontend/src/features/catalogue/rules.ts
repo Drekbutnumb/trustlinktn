@@ -49,8 +49,19 @@ export function stepDone(step: Step, s: EditorState): boolean {
   }
 }
 
-export function axesFor(form: string, typeCode: string | null): string[] {
-  if (form === "fashion") return ["colour", typeCode === "shoes" ? "size_shoes" : "size_clothes"];
+export const SIZE_AXES = ["size_clothes", "size_shoes"] as const;
+
+export function sizeAxisFor(typeCode: string | null, chosen?: string | null): string {
+  if (chosen && (SIZE_AXES as readonly string[]).includes(chosen)) return chosen;
+  return typeCode === "shoes" ? "size_shoes" : "size_clothes";
+}
+
+export function savedSizeAxis(axes: readonly string[]): string | null {
+  return axes.find((a) => (SIZE_AXES as readonly string[]).includes(a)) ?? null;
+}
+
+export function axesFor(form: string, typeCode: string | null, size?: string | null): string[] {
+  if (form === "fashion") return ["colour", sizeAxisFor(typeCode, size)];
   if (form === "electronics") return ["colour", "storage"];
   if (form === "furniture") return ["finish", "format"];
   return [];

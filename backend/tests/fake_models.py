@@ -29,8 +29,14 @@ def no_faces(*args, **kwargs):
 FAKE_CLIP = FakeClip()
 
 
+def no_product_check(*args, **kwargs):
+    return None
+
+
 def install(monkeypatch) -> None:
-    from app.services import embeddings, faces, ocr
+    from app.services import embeddings, faces, ocr, product_photo
+
+    monkeypatch.setattr(product_photo, "product_share", no_product_check)
 
     monkeypatch.setattr(embeddings, "_model", fake_clip_model)
     monkeypatch.setattr(ocr.RapidOcr, "read", no_words)

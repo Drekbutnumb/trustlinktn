@@ -81,7 +81,7 @@ export function StaffUserCard({
             ] as const
           ).map(([k, v]) => (
             <div key={k} className="bg-panel px-2 py-1.5">
-              <dt className="font-mono text-[9.5px] leading-tight tracking-[0.04em] hyphens-auto text-faint uppercase">
+              <dt className="font-mono text-[9.5px] leading-tight tracking-[0.04em] hyphens-auto text-muted uppercase">
                 {words(k)}
               </dt>
               <dd className="m-0 font-display text-[16px] font-bold">{v}</dd>

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrustLinkTN · Panneau</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot" aria-hidden="true"></span><span class="brand-name">TrustLinkTN</span><span class="brand-sub" data-i18n="panel">Panneau</span></div>
+  <div class="top-info">
+    <span class="chip mono" id="branch" title=""></span>
+    <span class="chip" id="dirty" hidden></span>
+  </div>
+  <div class="top-actions">
+    <button class="ghost" id="lang" type="button" aria-label="Language">EN</button>
+    <button class="ghost" id="theme" type="button" data-i18n-aria="theme" aria-label="Thème">◐</button>
+  </div>
+</header>
+<section class="warnings" id="warnings" aria-live="polite"></section>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-view="dashboard" aria-selected="true" data-i18n="dashboard">Tableau de bord</button>
+  <button role="tab" data-view="why" aria-selected="false" data-i18n="why">Pourquoi ça ne marche pas ?</button>
+  <button role="tab" data-view="changes" aria-selected="false" data-i18n="changes">Qu'est-ce qui a changé ?</button>
+  <button role="tab" data-view="stage" aria-selected="false" data-i18n="stage">Scène à trois</button>
+  <button role="tab" data-view="demo" aria-selected="false" data-i18n="demo">Démo</button>
+  <button role="tab" data-view="logs" aria-selected="false" data-i18n="logs">Journaux</button>
+  <button role="tab" data-view="help" aria-selected="false" data-i18n="help">Aide</button>
+  <button role="tab" data-view="journal" aria-selected="false" data-i18n="journal">Actions du panneau</button>
+</nav>
+<main>
+  <section id="view-dashboard" class="view">
+    <div class="bar">
+      <button class="primary" id="start-all" type="button" data-i18n="startAll">Tout démarrer</button>
+      <button class="secondary" id="stop-all" type="button" data-i18n="stopAll">Tout arrêter</button>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="label" data-i18n="presets">Préréglages</span>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="options">
+      <label class="switch"><input type="checkbox" id="opt-dev"><span data-i18n="devMode">Site en mode développement (rechargement auto)</span></label>
+      <label class="switch"><input type="checkbox" id="opt-offline"><span data-i18n="expoOffline">Expo sans internet (--offline)</span></label>
+    </div>
+    <div class="progress" id="progress" hidden></div>
+    <div class="cards" id="cards"></div>
+    <div class="sysline" id="sysline"></div>
+  </section>
+  <section id="view-why" class="view" hidden>
+    <div class="bar">
+      <button class="primary big" id="why-run" type="button" data-i18n="whyRun">Tout vérifier</button>
+      <button id="why-report" type="button" data-i18n="whyReport">Écrire le rapport de santé</button>
+      <span class="label" id="why-when"></span>
+    </div>
+    <p class="verdict" id="why-verdict"></p>
+    <ul class="checks" id="why-list"></ul>
+    <pre class="report mono" id="why-report-text" hidden></pre>
+  </section>
+  <section id="view-changes" class="view" hidden>
+    <div class="bar">
+      <label class="switch"><input type="radio" name="since" value="last" checked><span data-i18n="sinceLast">Depuis la dernière fois où tout marchait</span></label>
+      <label class="switch"><input type="radio" name="since" value="yesterday"><span data-i18n="sinceYesterday">Depuis hier</span></label>
+      <button id="changes-mark" type="button" data-i18n="markGood">Marquer l'état actuel comme bon</button>
+    </div>
+    <p class="hint" id="changes-since"></p>
+    <ul class="changes" id="changes-list"></ul>
+  </section>
+  <section id="view-help" class="view" hidden>
+    <nav class="subtabs">
+      <button type="button" data-sub="errors" aria-pressed="true" data-i18n="helpErrors">Erreurs connues</button>
+      <button type="button" data-sub="recipes" aria-pressed="false" data-i18n="helpRecipes">Recettes</button>
+      <button type="button" data-sub="search" aria-pressed="false" data-i18n="helpSearch">Chercher dans la doc</button>
+      <button type="button" data-sub="commands" aria-pressed="false" data-i18n="helpCommands">Commandes</button>
+    </nav>
+    <div class="sub" id="sub-errors">
+      <input id="err-filter" type="search" data-i18n-placeholder="filterErrors" placeholder="Filtrer…">
+      <h3 class="sub-title" data-i18n="seenNow">Vues dans les journaux maintenant</h3>
+      <ul class="checks" id="err-seen"></ul>
+      <h3 class="sub-title" data-i18n="allErrors">Toutes les erreurs connues</h3>
+      <p class="hint" data-i18n="errorsFile">Ajoutez les vôtres dans tools/control/data/errors.local.json (même format que errors.json).</p>
+      <ul class="checks" id="err-all"></ul>
+    </div>
+    <div class="sub" id="sub-recipes" hidden><div id="recipes"></div></div>
+    <div class="sub" id="sub-search" hidden>
+      <input id="doc-q" type="search" data-i18n-placeholder="searchDocs" placeholder="Chercher dans README, docs, atlas…">
+      <ul class="hits" id="doc-hits"></ul>
+      <div class="doc" id="doc-view" hidden><div class="bar"><span class="mono" id="doc-path"></span><button id="doc-close" type="button" data-i18n="close">Fermer</button></div><pre class="mono" id="doc-text"></pre></div>
+    </div>
+    <div class="sub" id="sub-commands" hidden>
+      <p class="hint" data-i18n="commandsHint">Chaque commande que le panneau lance. Cliquez pour la copier.</p>
+      <table class="journal"><thead><tr><th data-i18n="piece">Pièce</th><th data-i18n="what">Quoi</th><th data-i18n="folder">Dossier</th><th data-i18n="command">Commande</th></tr></thead><tbody id="commands"></tbody></table>
+    </div>
+  </section>
+  <section id="view-demo" class="view" hidden>
+    <div class="bar demo-top">
+      <span class="timer mono" id="timer">00:00</span>
+      <button id="timer-go" type="button" data-i18n="timerStart">Démarrer</button>
+      <button id="timer-reset" type="button" data-i18n="timerReset">Remettre à zéro</button>
+      <span class="sep" aria-hidden="true"></span>
+      <a class="btn" id="pres-link" href="/presentation/TrustLinkTN-presentation.html" target="_blank" rel="noopener" data-i18n="presentation">Présentation</a>
+      <button id="qr-open" type="button" data-i18n="qr">QR pour un vrai téléphone</button>
+    </div>
+    <nav class="subtabs" id="demo-subs">
+      <button type="button" data-dsub="script" aria-pressed="true" data-i18n="dScript">Script</button>
+      <button type="button" data-dsub="scenes" aria-pressed="false" data-i18n="dScenes">Scènes</button>
+      <button type="button" data-dsub="shortcuts" aria-pressed="false" data-i18n="dShortcuts">Raccourcis</button>
+      <button type="button" data-dsub="wall" aria-pressed="false" data-i18n="dWall">Mur des messages</button>
+      <button type="button" data-dsub="rehearsal" aria-pressed="false" data-i18n="dRehearsal">Répétition générale</button>
+      <button type="button" data-dsub="planb" aria-pressed="false" data-i18n="dPlanB">Plan B</button>
+    </nav>
+    <div class="dsub" id="dsub-script">
+      <div class="script-grid">
+        <div id="script"></div>
+        <aside class="notes"><h3 class="sub-title" data-i18n="notes">Mes notes</h3><textarea id="notes" rows="18"></textarea><p class="hint" id="notes-state"></p></aside>
+      </div>
+    </div>
+    <div class="dsub" id="dsub-scenes" hidden>
+      <p class="hint" data-i18n="scenesHint">Une scène est une copie de la base à un moment précis de la démo. Revenir à une scène remplace les données (le panneau garde d'abord une copie).</p>
+      <div class="bar">
+        <input id="scene-name" data-i18n-placeholder="sceneName" placeholder="Nom de la scène">
+        <input id="scene-note" data-i18n-placeholder="sceneNote" placeholder="Note (facultatif)">
+        <button class="primary" id="scene-save" type="button" data-i18n="sceneSave">Enregistrer cette scène</button>
+        <button id="scene-prev" type="button" data-i18n="scenePrev">◀ Précédente</button>
+        <button id="scene-next" type="button" data-i18n="sceneNext">Suivante ▶</button>
+      </div>
+      <ul class="checks" id="scenes"></ul>
+    </div>
+    <div class="dsub" id="dsub-shortcuts" hidden>
+      <h3 class="sub-title" data-i18n="skipTitle">Passer l'attente (litiges en attente de réponse)</h3>
+      <p class="hint" data-i18n="skipHint">« Délai dépassé » : le litige passe tout de suite en « sans réponse ». « Délai bientôt » : le rappel part. Les commandes n'ont pas encore cet outil dans le backend.</p>
+      <ul class="checks" id="claims-wait"></ul>
+      <h3 class="sub-title" data-i18n="storyTitle">Nouvelle histoire : un litige frais avec une photo</h3>
+      <form class="story" id="story">
+        <label><span data-i18n="storyBuyer">Acheteur</span><select id="story-buyer"></select></label>
+        <label><span data-i18n="storyTarget">Boutique ou numéro</span><input id="story-target" list="story-stores" required></label>
+        <datalist id="story-stores"></datalist>
+        <label><span data-i18n="storyTitleF">Titre</span><input id="story-title" maxlength="120" required></label>
+        <label class="wide"><span data-i18n="storyText">Ce qui s'est passé (des faits)</span><textarea id="story-text" rows="3" required></textarea></label>
+        <label><span data-i18n="storyPhoto">Photo</span><select id="story-photo"></select></label>
+        <button class="primary" type="submit" data-i18n="storySend">Déposer le litige</button>
+      </form>
+    </div>
+    <div class="dsub" id="dsub-wall" hidden>
+      <p class="hint" data-i18n="wallHint">Tout ce que l'application envoie : SMS, WhatsApp, e-mails (boîte de démo) et notifications dans l'app, en direct.</p>
+      <ul class="wall" id="wall"></ul>
+    </div>
+    <div class="dsub" id="dsub-rehearsal" hidden>
+      <p class="hint" data-i18n="rehearsalHint">Ouvre chaque page du script avec le bon compte dans un navigateur invisible, et dit quelle étape casse. À lancer la veille, quand tout tourne.</p>
+      <div class="bar"><button class="primary" id="rehearsal-run" type="button" data-i18n="rehearsalRun">Lancer la répétition</button><span class="label" id="rehearsal-state"></span></div>
+      <table class="journal"><thead><tr><th></th><th data-i18n="step">Étape</th><th data-i18n="reason">Problème</th><th data-i18n="shot">Capture</th></tr></thead><tbody id="rehearsal"></tbody></table>
+    </div>
+    <div class="dsub" id="dsub-planb" hidden>
+      <div class="bar"><button class="primary" id="rec-start" type="button" data-i18n="recStart">Enregistrer l'écran</button><button id="rec-stop" type="button" data-i18n="recStop" disabled>Arrêter et garder</button><span class="label" id="rec-state"></span></div>
+      <h3 class="sub-title" data-i18n="videos">Vidéos de secours</h3>
+      <ul class="videos" id="videos"></ul>
+      <h3 class="sub-title" data-i18n="shots">Captures d'écran</h3>
+      <div class="shots" id="shots"></div>
+    </div>
+  </section>
+  <section id="view-stage" class="view" hidden>
+    <p class="hint" data-i18n="stageHint">La scène montre les trois acteurs : l'acheteur sur le téléphone, la boutique et le modérateur sur le site. Ouvrez-la ici ou sur le projecteur, puis pilotez-la depuis cette page.</p>
+    <div class="bar">
+      <button class="primary" id="stage-open" type="button" data-i18n="stageOpen">Ouvrir la scène sur cet écran</button>
+      <button id="stage-projector" type="button" data-i18n="stageProjector">Ouvrir sur le projecteur</button>
+      <button id="stage-play" type="button" data-i18n="stagePlay">Jouer (connecter les trois)</button>
+      <button id="stage-place" type="button" data-i18n="stagePlace">Replacer le téléphone</button>
+      <button id="stage-close" type="button" data-i18n="stageClose">Fermer la scène</button>
+      <label class="switch"><input type="checkbox" id="stage-bar"><span data-i18n="stageBar">Cacher la barre de la scène</span></label>
+    </div>
+    <div class="focus-remote" id="focus-remote">
+      <button type="button" data-n="1" class="f-buyer"><span class="mono">1</span> <span data-i18n="buyer">Acheteur</span></button>
+      <button type="button" data-n="2" class="f-store"><span class="mono">2</span> <span data-i18n="store">Boutique</span></button>
+      <button type="button" data-n="3" class="f-moderator"><span class="mono">3</span> <span data-i18n="moderator">Modérateur</span></button>
+      <button type="button" data-n="0"><span class="mono">0</span> <span data-i18n="equal">Tous égaux</span></button>
+    </div>
+    <p class="hint" data-i18n="stageKeys">Sur cette page, les touches 1, 2, 3 et 0 déplacent le focus de la scène.</p>
+    <div class="monitors" id="monitors"></div>
+    <h3 class="sub" data-i18n="ribbonTitle">Ce qui passe entre les trois</h3>
+    <ol class="ribbon-list" id="ribbon-list"></ol>
+  </section>
+  <section id="view-logs" class="view" hidden>
+    <div class="bar">
+      <select id="log-piece" aria-label="Pièce"></select>
+      <input id="log-search" type="search" data-i18n-placeholder="search" placeholder="Chercher…">
+      <label class="switch"><input type="checkbox" id="log-errors"><span data-i18n="errorsOnly">Erreurs seulement</span></label>
+      <label class="switch"><input type="checkbox" id="log-health" checked><span data-i18n="hideHealth">Masquer les contrôles de santé</span></label>
+      <label class="switch"><input type="checkbox" id="log-follow" checked><span data-i18n="follow">Suivre</span></label>
+      <button class="secondary" id="log-copy" type="button" data-i18n="copy">Copier</button>
+    </div>
+    <p class="hint" data-i18n="logHint">Depuis le dernier démarrage de la pièce. Les lignes d'erreur sont en rouge.</p>
+    <pre class="log mono" id="log" tabindex="0"></pre>
+  </section>
+  <section id="view-journal" class="view" hidden>
+    <p class="hint" data-i18n="journalHint">Chaque action lancée par le panneau, la plus récente en haut (fichier tools/control/var/journal.jsonl).</p>
+    <table class="journal"><thead><tr><th data-i18n="when">Quand</th><th data-i18n="action">Action</th><th data-i18n="result">Résultat</th></tr></thead><tbody id="journal"></tbody></table>
+  </section>
+</main>
+<dialog id="confirm">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <button value="no" class="secondary" data-i18n="cancel">Annuler</button>
+      <button value="yes" class="primary" data-i18n="confirm">Confirmer</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="typed">
+  <form method="dialog">
+    <p id="typed-text"></p>
+    <p class="hint" id="typed-hint"></p>
+    <input id="typed-input" class="mono" autocomplete="off">
+    <div class="dialog-actions">
+      <button value="no" class="secondary" data-i18n="cancel">Annuler</button>
+      <button value="yes" class="primary" id="typed-ok" data-i18n="confirm" disabled>Confirmer</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="qr-dialog">
+  <form method="dialog">
+    <p data-i18n="qrHint">Scannez avec le téléphone (même Wi-Fi que le portable) :</p>
+    <img id="qr-img" alt="QR" width="260" height="260">
+    <p class="mono" id="qr-url"></p>
+    <div class="dialog-actions"><button value="ok" class="secondary" data-i18n="close">Fermer</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>

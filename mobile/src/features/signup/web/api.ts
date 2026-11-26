@@ -48,3 +48,21 @@ export async function getNativeStoreLimits(
     ? { openOrdersMax: open, finishedOrdersToUnlock: finished }
     : null;
 }
+
+export type StoreReceipt = components["schemas"]["StoreReceiptOut"];
+
+export function getStoreReceipt(id: string, client: ApiClient = api): Promise<StoreReceipt> {
+  return unwrap(
+    client.GET("/api/v1/stores/ownership/{challenge_id}/receipt", {
+      params: { path: { challenge_id: id } },
+    }),
+  );
+}
+
+export function withdrawStoreChallenge(id: string, client: ApiClient = api): Promise<Challenge> {
+  return unwrap(
+    client.POST("/api/v1/stores/ownership/{challenge_id}/withdraw", {
+      params: { path: { challenge_id: id } },
+    }),
+  );
+}

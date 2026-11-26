@@ -20,7 +20,7 @@ export function GuideSettingsRow() {
         <Icon name="flag" size={17} strokeWidth={2} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-mono text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
+        <span className="block font-mono text-[11.5px] font-bold tracking-[0.14em] text-text uppercase tl-kick">
           {tg("name")}
         </span>
         <strong className="mt-0.5 block text-[14px]">{t("title")}</strong>

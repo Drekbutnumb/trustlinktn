@@ -22,11 +22,12 @@ from app.api.v1.store_prefill_schemas import (
     PrefillTaglineOut,
     StorePrefillOut,
 )
-from app.core.errors import NotFoundError
+from app.core.errors import AppError, NotFoundError
 from app.models.community import Media
 from app.models.identity import Profile
 from app.models.images import Image
-from app.models.stores import Category, StoreDetails
+from app.models.ownership import OwnershipPeriod
+from app.models.stores import Category, StoreDetailChange, StoreDetails
 from app.models.system import OutboxJob, Snapshot
 from app.models.users import User
 from app.services.browser import extract_profile_data
@@ -343,6 +344,40 @@ class StorePrefillService:
             return out
         await self._fill(out, ref, usable)
         return out
+
+    async def adopt_page_picture(self, profile_id: uuid.UUID) -> str:
+        period = await self.s.scalar(
+            select(OwnershipPeriod).where(
+                OwnershipPeriod.profile_id == profile_id,
+                OwnershipPeriod.ended_at.is_(None),
+                OwnershipPeriod.valid_until > datetime.now(UTC),
+            )
+        )
+        if period is None:
+            return "no_owner"
+        row = await self.s.get(StoreDetails, profile_id, with_for_update=True)
+        if row is not None and row.logo_media_id is not None:
+            return "has_logo"
+        owner = await self.s.get_one(User, period.user_id)
+        try:
+            media = await self.take_logo(owner)
+        except AppError:
+            return "no_picture"
+        if row is None:
+            row = StoreDetails(profile_id=profile_id, owner_user_id=owner.id)
+            self.s.add(row)
+        row.logo_media_id = media.id
+        self.s.add(
+            StoreDetailChange(
+                profile_id=profile_id,
+                changed_by=owner.id,
+                field="logo_media_id",
+                old_value=None,
+                new_value=str(media.id),
+            )
+        )
+        await self.s.flush()
+        return "adopted"
 
     async def take_logo(self, user: User) -> Media:
         ref = await self._page_store(user)

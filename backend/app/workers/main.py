@@ -9,6 +9,8 @@ from arq.connections import RedisSettings
 from app.core.config import get_settings
 from app.core.crypto import get_crypto
 from app.db import SessionLocal, engine
+from app.models.images import Image
+from app.models.ownership import OwnershipChallenge
 from app.services import email_verification, embeddings, maintenance, order_jobs, outbox
 from app.services.account_data import jobs as account_data_jobs
 from app.services.ai import jobs as ai_jobs
@@ -25,12 +27,14 @@ from app.services.notifications import notify_claim_approved
 from app.services.ops import jobs as ops_jobs
 from app.services.ops import metrics as ops_metrics
 from app.services.preferences import jobs as preferences_jobs
+from app.services.public_disputes import label_names_later
 from app.services.sanctions import end_expired_account_suspensions
 from app.services.saved_alerts import jobs as saved_alerts_jobs
 from app.services.store_analysis import jobs as store_analysis_jobs
 from app.services.store_check import StoreCheckService
 from app.services.store_market import jobs as store_market_jobs
 from app.services.store_notices import jobs as store_notices_jobs
+from app.services.store_prefill import StorePrefillService
 from app.services.store_settings import jobs as store_settings_jobs
 from app.services.store_today import jobs as store_today_jobs
 from app.services.trust_score import TrustScoreService
@@ -79,6 +83,11 @@ async def check_ownership_job(ctx: dict, challenge_id: str) -> str:
         svc = StoreCheckService(session, ctx["s3"], ctx["bucket"], get_crypto())
         result = await svc.run_check(uuid.UUID(challenge_id))
         await session.commit()
+        if result == "verified":
+            challenge = await session.get(OwnershipChallenge, uuid.UUID(challenge_id))
+            if challenge is not None:
+                await _prefill(ctx, session).adopt_page_picture(challenge.profile_id)
+                await session.commit()
         return result
 
 
@@ -90,6 +99,16 @@ async def notify_claim_approved_job(ctx: dict, claim_id: str) -> str:
         return await notify_claim_approved(
             session, get_notifier(), get_crypto(), uuid.UUID(claim_id)
         )
+
+
+@outbox.track_failures
+async def label_names_job(ctx: dict, claim_id: str, entry_id: str | None = None) -> str:
+    async with ctx["session_factory"]() as session:
+        done = await label_names_later(
+            session, uuid.UUID(claim_id), uuid.UUID(entry_id) if entry_id else None
+        )
+        await session.commit()
+        return "labelled" if done else "ignored"
 
 
 @outbox.track_failures
@@ -130,9 +149,20 @@ async def apply_claim_closed_job(ctx: dict, claim_id: str) -> str:
 async def index_image_job(ctx: dict, image_id: str) -> str:
     async with ctx["session_factory"]() as session:
         svc = ImageIndexService(session, ctx["s3"], ctx["bucket"], get_crypto())
+        image = await session.get(Image, uuid.UUID(image_id))
+        profile_id = image.profile_id if image and image.source == "store_photo" else None
         result = await svc.index(uuid.UUID(image_id))
         await session.commit()
+        if result in ("indexed", "duplicate") and profile_id:
+            await _prefill(ctx, session).adopt_page_picture(profile_id)
+            await session.commit()
         return result
+
+
+def _prefill(ctx: dict, session) -> StorePrefillService:
+    if "s3_public" not in ctx:
+        ctx["s3_public"] = create_s3_client(public=True)
+    return StorePrefillService(session, ctx["s3"], ctx["s3_public"], ctx["bucket"])
 
 
 @outbox.track_failures
@@ -230,6 +260,7 @@ class WorkerSettings:
         process_evidence_job,
         check_ownership_job,
         notify_claim_approved_job,
+        label_names_job,
         apply_claim_closed_job,
         recompute_score_job,
         recompute_clusters_job,

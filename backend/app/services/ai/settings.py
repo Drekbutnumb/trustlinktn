@@ -136,7 +136,7 @@ DEFAULTS.update(
         "ai_amount_tolerance_pct": 5,
         "ai_reuse_min_number_overlap": 0.6,
         "ai_reuse_min_numbers": 2,
-        "ai_fast_track_blocking_checks": ["amount_in_evidence", "no_edit_signs"],
+        "ai_fast_track_blocking_checks": ["amount_in_evidence", "no_edit_signs", "kind_matches"],
     }
 )
 DEFAULTS["ai_check_weights"] = {**DEFAULTS["ai_check_weights"], "amount_in_evidence": 1.0}
@@ -329,5 +329,38 @@ DEFAULTS.update(
             "je recommande",
             "nous recommandons",
         ],
+    }
+)
+
+DEFAULTS.update(
+    {
+        "product_photo_check_enabled": True,
+        "product_photo_kinds": ["item_photo"],
+        "product_photo_min": 0.5,
+        "product_photo_prompts": {
+            "product": [
+                "a photo of a product",
+                "a photo of clothes",
+                "a photo of a dress",
+                "a photo of shoes or boots",
+                "a photo of a bag",
+                "a photo of a parcel or a cardboard box",
+                "a photo of a phone or electronics",
+                "a photo of cosmetics or perfume",
+                "a photo of furniture",
+                "a photo of jewelry or a watch",
+                "a photo of an object",
+            ],
+            "other": [
+                "a screenshot of a chat conversation",
+                "a screenshot of a website",
+                "a screenshot of a phone screen with text",
+                "a document with text",
+                "a payment receipt",
+                "a selfie of a person",
+                "a landscape",
+                "a blank image",
+            ],
+        },
     }
 )

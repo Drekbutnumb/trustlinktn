@@ -47,6 +47,10 @@ const words: CheckWords = {
 };
 
 const SAMPLES: Record<string, Record<string, unknown>> = {
+  kind_mismatch: { screenshots: 1, twice: 1 },
+  kinds_ok: { photos: 2 },
+  file_dates_far: { odd: 1, files: 2, incident_date: "2026-11-19", window_days: 30 },
+  file_dates_near: { files: 2, incident_date: "2026-11-19", window_days: 30 },
   target_found: { target: "profile", files: 2 },
   target_not_found: { target: "phone" },
   no_handle: { target: "carrier" },

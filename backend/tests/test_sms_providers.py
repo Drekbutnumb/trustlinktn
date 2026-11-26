@@ -7,7 +7,9 @@ import pytest
 from app.services.messaging import WhatsAppSender
 from app.services.sms import (
     AndroidGatewaySmsSender,
+    GatewayApiSmsSender,
     SmsUnavailableError,
+    TextbeltSmsSender,
     WhatsAppSmsSender,
     code_in,
 )
@@ -61,6 +63,39 @@ async def test_whatsapp_that_cannot_deliver_says_so():
     assert raised.value.status_code == 503 and raised.value.code == "sms_unavailable"
 
 
+async def test_without_a_code_template_the_code_goes_as_plain_text():
+    seen, transport = recorder(payload={"messages": [{"id": "wamid.3"}]})
+    sender = WhatsAppSender("token", "12345", "v23.0", transport=transport)
+    await WhatsAppSmsSender(sender, "", "", "fr", record=False).send(PHONE, "TrustLinkTN: 482913")
+    body = json.loads(seen[0].content)
+    assert len(seen) == 1
+    assert body["type"] == "text" and body["text"] == {"body": "TrustLinkTN: 482913"}
+
+
+async def test_a_refused_template_falls_back_to_plain_text():
+    answers = iter(
+        [
+            httpx.Response(400, json={"error": {"code": 132001, "message": "no template"}}),
+            httpx.Response(200, json={"messages": [{"id": "wamid.4"}]}),
+        ]
+    )
+    seen: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return next(answers)
+
+    await whatsapp_sms(httpx.MockTransport(handle)).send(PHONE, "TrustLinkTN: 482913")
+    assert [json.loads(r.content)["type"] for r in seen] == ["template", "text"]
+
+
+async def test_outside_the_24h_window_says_so():
+    _, transport = recorder(400, {"error": {"code": 131047, "message": "re-engagement"}})
+    sender = WhatsAppSender("token", "12345", "v23.0", transport=transport)
+    with pytest.raises(SmsUnavailableError, match="outside_24h_window"):
+        await WhatsAppSmsSender(sender, "", "", "fr", record=False).send(PHONE, "TrustLinkTN: 1234")
+
+
 async def test_the_android_gateway_sends_a_real_sms():
     seen, transport = recorder(202, {"id": "m1"})
     gateway = AndroidGatewaySmsSender(
@@ -90,3 +125,53 @@ async def test_a_gateway_that_refuses_or_does_not_answer_says_so():
         await AndroidGatewaySmsSender(
             "http://gw/message", "u", "p", False, httpx.MockTransport(down)
         ).send(PHONE, "TrustLinkTN: 1")
+
+
+async def test_textbelt_sends_a_real_sms():
+    seen, transport = recorder(payload={"success": True, "textId": "1", "quotaRemaining": 0})
+    sender = TextbeltSmsSender("https://tb/text", "secret-key", False, transport)
+    await sender.send(PHONE, "TrustLinkTN: 482913")
+    body = dict(x.split("=", 1) for x in seen[0].content.decode().split("&"))
+    assert seen[0].url == "https://tb/text"
+    assert body["phone"] == "%2B21622111111" and body["key"] == "secret-key"
+    assert body["message"] == "TrustLinkTN%3A+482913"
+
+
+async def test_textbelt_that_refuses_or_does_not_answer_says_so():
+    _, refusing = recorder(payload={"success": False, "error": "Out of quota"})
+    with pytest.raises(SmsUnavailableError, match="Out of quota"):
+        await TextbeltSmsSender("https://tb/text", "k", False, refusing).send(PHONE, "x 123456")
+
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no route")
+
+    with pytest.raises(SmsUnavailableError):
+        await TextbeltSmsSender("https://tb/text", "k", False, httpx.MockTransport(down)).send(
+            PHONE, "x 123456"
+        )
+
+
+async def test_gatewayapi_sends_a_real_sms():
+    seen, transport = recorder(payload={"msg_id": "01JNN", "recipient": 21622111111})
+    sender = GatewayApiSmsSender("https://gw/mobile/single", "tok", "TrustLinkTN", False, transport)
+    await sender.send(PHONE, "TrustLinkTN: 482913")
+    assert seen[0].headers["authorization"] == "Token tok"
+    assert json.loads(seen[0].content) == {
+        "sender": "TrustLinkTN",
+        "message": "TrustLinkTN: 482913",
+        "recipient": 21622111111,
+    }
+
+
+async def test_gatewayapi_that_refuses_or_does_not_answer_says_so():
+    _, refusing = recorder(401, {"message": "Invalid token"})
+    with pytest.raises(SmsUnavailableError, match="Invalid token"):
+        await GatewayApiSmsSender("https://gw", "t", "T", False, refusing).send(PHONE, "x 123456")
+
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no route")
+
+    with pytest.raises(SmsUnavailableError):
+        await GatewayApiSmsSender("https://gw", "t", "T", False, httpx.MockTransport(down)).send(
+            PHONE, "x 123456"
+        )

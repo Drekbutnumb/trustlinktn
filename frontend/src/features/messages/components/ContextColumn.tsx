@@ -28,7 +28,7 @@ import styles from "./Messages.module.css";
 
 type Conv = ConversationStream["conversation"];
 
-const LABEL = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+const LABEL = "m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick";
 const CARD = "relative rounded-xl border border-line bg-bg px-[17px] py-[15px]";
 
 const STEP_STATUS: Record<(typeof RAIL)[number], string> = {

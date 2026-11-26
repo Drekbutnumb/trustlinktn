@@ -25,7 +25,7 @@ class OwnershipChallenge(UUIDPk, CreatedAt, Base):
     __table_args__ = (
         CheckConstraint(
             "status IN ('pending', 'checking', 'pending_review', 'verified', 'failed', "
-            "'expired', 'rejected')",
+            "'expired', 'rejected', 'withdrawn')",
             name="status",
         ),
         Index(

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { FREE_KIND } from "../data";
 import type { Proof, RefusedFile } from "../hooks/useProofs";
-import { kindForFile, type WantedRow } from "../rules";
+import { kindForFile, SCREENSHOT_KIND, screenshotInPhotoSlot, type WantedRow } from "../rules";
 import { Rule, Step } from "./parts";
 
 export interface ProofsProps {
@@ -26,6 +26,7 @@ export interface ProofsProps {
   onAdd: (files: File[], kindFor: (mime: string) => string) => void;
   onRemove: (key: string) => void;
   onKind: (key: string, kind: string) => void;
+  onKeep: (key: string) => void;
   onMask: (key: string) => void;
   onDismiss: (key: string) => void;
   limitsText: string;
@@ -122,6 +123,7 @@ export function ProofsStep(p: ProofsProps) {
                 kindName={p.kindName}
                 onRemove={() => p.onRemove(proof.key)}
                 onKind={(kind) => p.onKind(proof.key, kind)}
+                onKeep={() => p.onKeep(proof.key)}
                 onMask={() => p.onMask(proof.key)}
               />
             ))}
@@ -140,13 +142,17 @@ export function ProofsStep(p: ProofsProps) {
           <Icon name="alert" size={15} strokeWidth={2.4} className="shrink-0 text-red-text" />
           <span className="min-w-0 flex-1">
             <span className="font-mono font-semibold">{r.name}</span>{" "}
-            {r.refusal.reason === "format"
-              ? t("refusedFormat", { limits: p.limitsText })
-              : r.refusal.reason === "size"
-                ? r.refusal.maxMb
-                  ? t("refusedSize", { mb: r.refusal.maxMb })
-                  : t("refusedSizeAny", { limits: p.limitsText })
-                : t("refusedOther")}
+            {r.refusal.reason === "noProduct"
+              ? t("refusedNoProduct")
+              : r.refusal.reason === "duplicate"
+                ? t("refusedDuplicate", { n: r.refusal.of ?? 1 })
+                : r.refusal.reason === "format"
+                  ? t("refusedFormat", { limits: p.limitsText })
+                  : r.refusal.reason === "size"
+                    ? r.refusal.maxMb
+                      ? t("refusedSize", { mb: r.refusal.maxMb })
+                      : t("refusedSizeAny", { limits: p.limitsText })
+                    : t("refusedOther")}
           </span>
           <button
             type="button"
@@ -215,6 +221,7 @@ function ProofCard({
   kindName,
   onRemove,
   onKind,
+  onKeep,
   onMask,
 }: {
   proof: Proof;
@@ -223,6 +230,7 @@ function ProofCard({
   kindName: (code: string) => string;
   onRemove: () => void;
   onKind: (kind: string) => void;
+  onKeep: () => void;
   onMask: () => void;
 }) {
   const t = useTranslations("claim.proofs");
@@ -307,6 +315,34 @@ function ProofCard({
           >
             {proof.masked ? t("maskAgain") : t("mask")}
           </button>
+        ) : null}
+        {!loading && screenshotInPhotoSlot(proof) ? (
+          <div
+            role="status"
+            className="mt-1.5 rounded-sm border border-warn-text/60 bg-panel2 p-2 text-[11.5px] leading-[1.35]"
+            data-testid="proof-looks-screenshot"
+          >
+            <p className="m-0 font-bold text-warn-text">{t("looksScreenshot")}</p>
+            <p className="m-0 mt-0.5 text-muted">{t("looksScreenshotHint")}</p>
+            <div className="mt-1.5 flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => onKind(SCREENSHOT_KIND)}
+                className="h-7 rounded-xs border border-line-hi px-1.5 text-[12px] font-bold text-text hover:bg-panel"
+                data-testid="proof-move-to-chat"
+              >
+                {t("moveToChat")}
+              </button>
+              <button
+                type="button"
+                onClick={onKeep}
+                className="h-7 rounded-xs px-1.5 text-[12px] text-muted hover:bg-panel hover:text-text"
+                data-testid="proof-keep-kind"
+              >
+                {t("keepAsPhoto")}
+              </button>
+            </div>
+          </div>
         ) : null}
       </div>
     </li>

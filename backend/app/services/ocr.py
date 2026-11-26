@@ -247,6 +247,9 @@ _MONTHS = {
     "december": 12,
 }
 _WORD_DATE = re.compile(r"(?<!\d)(\d{1,2})(?:er)?\s+([a-z]{3,9})\.?(?:\s+(\d{4}))?(?!\d)")
+_MONTH_FIRST_DATE = re.compile(
+    r"(?<![a-z])([a-z]{3,9})\.?\s*(\d{1,2})(?:st|nd|rd|th)?\s*,?\s*(\d{4})(?!\d)"
+)
 
 
 def _ascii(text: str) -> str:
@@ -341,6 +344,10 @@ def dates_in_text(text: str | None, default_year: int | None = None) -> list[dat
         month = _MONTHS.get(word) or _MONTHS.get(word[:4]) or _MONTHS.get(word[:3])
         year = int(y) if y else default_year
         if month and year and (v := _valid_date(year, month, int(d))) is not None:
+            found[v] = None
+    for word, d, y in _MONTH_FIRST_DATE.findall(clean):
+        month = _MONTHS.get(word) or _MONTHS.get(word[:4]) or _MONTHS.get(word[:3])
+        if month and (v := _valid_date(int(y), month, int(d))) is not None:
             found[v] = None
     return list(found)
 

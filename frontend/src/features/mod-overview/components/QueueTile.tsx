@@ -94,7 +94,7 @@ export function QueueTile({
       {oldest ? (
         <div className="border-t border-line2 pt-3">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] tracking-[0.12em] text-faint uppercase">
+            <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
               {member ? t("tile.oldestMember") : t("tile.oldest")}
             </span>
             <span className="flex-1" />

@@ -16,6 +16,7 @@ export interface DoneStoreSceneProps {
   platform: string | null;
   code: string | null;
   verification: StoreVerification["status"];
+  picture?: string | null;
 }
 
 function statusColor(status: StoreVerification["status"]): string {
@@ -30,6 +31,7 @@ export function DoneStoreScene({
   platform,
   code,
   verification,
+  picture = null,
 }: DoneStoreSceneProps) {
   const t = useTranslations("signup.monitor");
   const checking = verification === "checking";
@@ -60,10 +62,22 @@ export function DoneStoreScene({
           />
         ) : null}
         <span className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className={cn(styles.storeAvatar, "size-11 shrink-0 rounded-full")}
-          />
+          {picture ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- presigned storage URL, not an optimisable asset */}
+              <img
+                src={picture}
+                alt=""
+                data-slot="store-picture"
+                className={cn(styles.pop, "size-11 shrink-0 rounded-full object-cover")}
+              />
+            </>
+          ) : (
+            <span
+              aria-hidden="true"
+              className={cn(styles.storeAvatar, "size-11 shrink-0 rounded-full")}
+            />
+          )}
           <span className="flex min-w-0 flex-col gap-[3px]">
             <span className="flex min-w-0 items-center gap-2 text-[14.5px] font-bold">
               <Mono data-slot="handle" className="truncate font-sans">

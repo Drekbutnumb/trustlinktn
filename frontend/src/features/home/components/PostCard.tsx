@@ -228,7 +228,7 @@ export function PostCard({
                   )}
                   {animateur && !mine ? (
                     <>
-                      <span className="mt-1 block border-t border-line2 px-2.5 pt-2 pb-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+                      <span className="mt-1 block border-t border-line2 px-2.5 pt-2 pb-1 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
                         {t("animateur.menu")}
                       </span>
                       {item("pin", pinned ? t("animateur.unpin") : t("animateur.pin"), async () => {

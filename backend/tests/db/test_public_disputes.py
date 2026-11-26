@@ -11,11 +11,12 @@ from sqlalchemy import select, update
 from app.core.crypto import get_crypto
 from app.models.claims import Claim, ClaimEntry, Evidence
 from app.models.credibility import TrustScore
+from app.models.system import OutboxJob
 from app.services import text_masking
 from app.services.ai import checks as ai_checks
 from app.services.ai import fasttrack
 from app.services.moderation import ModerationService
-from app.services.public_disputes import public_state
+from app.services.public_disputes import label_names_later, public_state
 from app.services.trust_score import TrustScoreService
 from app.storage import create_s3_client
 from tests.db.test_claims import DIFFERENT_PRODUCT, claim_body, evidence_ids, upload
@@ -561,6 +562,16 @@ async def test_ai_labelled_names_are_masked_too(api, signup, session, verified_s
         ),
     )
     case = (await approve(api, mod, claim_id))["case_number"]
+    job = await session.scalar(
+        select(OutboxJob).where(
+            OutboxJob.job_type == "claim.names", OutboxJob.payload["claim_id"].astext == claim_id
+        )
+    )
+    assert job is not None
+    claim = await session.get(Claim, uuid.UUID(claim_id), populate_existing=True)
+    assert not claim.public_names
+    assert await label_names_later(session, uuid.UUID(claim_id))
+    await session.commit()
     claim = await session.get(Claim, uuid.UUID(claim_id), populate_existing=True)
     assert claim.public_names == ["Sami"]
     story = (await get(api, f"{API}/public/disputes/{case}")).json()["story"]

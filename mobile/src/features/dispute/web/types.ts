@@ -44,6 +44,7 @@ export interface SystemLine {
   values?: Record<string, string | number>;
   tone: "neutral" | "ok" | "warn" | "moderator";
   checks?: { code: string; proofs: number[] }[];
+  quote?: string;
 }
 
 export interface Proposal {

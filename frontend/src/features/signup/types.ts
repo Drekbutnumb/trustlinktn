@@ -25,7 +25,7 @@ export interface NicknameCheck {
 }
 
 export interface StoreVerification {
-  status: "idle" | "checking" | "verified" | "failed" | "pending_review";
+  status: "idle" | "checking" | "verified" | "failed" | "pending_review" | "withdrawn";
   message: string | null;
 }
 

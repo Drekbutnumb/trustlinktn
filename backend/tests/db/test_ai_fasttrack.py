@@ -23,6 +23,8 @@ from app.storage import create_s3_client
 from tests.db.test_claims import claim_body, upload
 from tests.db.test_moderation import staff
 
+pytestmark = pytest.mark.ml
+
 BUYER, SELLER, MOD, OTHER = "22111111", "98765432", "22000002", "22333333"
 SELLER_WRITTEN = "+216 98 765 432"
 TODAY = date.today()

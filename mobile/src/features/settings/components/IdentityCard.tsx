@@ -50,7 +50,7 @@ export function IdentityCard({ s, isStore }: { s: Settings | null; isStore: bool
             </Text>
           </View>
           <View style={{ flex: 1, gap: 3 }}>
-            <Text caps size={10.5} weight={600} tone="faint">
+            <Text caps size={11.5} weight={700} tone="text">
               {t("k")}
             </Text>
             <Text face="display" weight={700} size={22} numberOfLines={1}>

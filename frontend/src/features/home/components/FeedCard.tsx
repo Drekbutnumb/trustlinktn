@@ -110,7 +110,7 @@ export function FeedCard({
       }
     >
       <div className={styles.strip}>
-        <span className="font-mono text-[11.5px] font-semibold tracking-[0.12em] text-muted">
+        <span className="font-mono text-[11.5px] font-bold tracking-[0.12em] text-text tl-kick">
           {t("case", { case: card.caseNumber })}
         </span>
         <span className="font-mono text-[11.5px] text-faint">· {agoText}</span>

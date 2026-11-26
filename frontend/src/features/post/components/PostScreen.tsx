@@ -900,7 +900,7 @@ function Aside({
     if (out) setFollowing(out.following);
     else setFollowing(!next);
   };
-  const kicker = "m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase";
+  const kicker = "m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick";
   const rule = (
     <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,var(--line),transparent)]" />
   );

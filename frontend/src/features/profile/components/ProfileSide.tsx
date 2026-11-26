@@ -54,7 +54,7 @@ export function ProfileSide({
     return (
       <aside className="flex flex-col gap-3.5" data-testid="profile-side">
         <section className="rounded-xl border border-line bg-panel px-[17px] py-[15px]">
-          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+          <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
             {t("yourOrder")}
           </p>
           <strong className="mt-1.5 block font-mono text-[15px]">{storeOrder.reference}</strong>
@@ -66,7 +66,7 @@ export function ProfileSide({
           </Link>
         </section>
         <section className="rounded-xl border border-line bg-panel px-[17px] py-[15px]">
-          <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+          <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
             {t("problemK")}
           </p>
           <p className="m-0 mt-1.5 text-[13px] text-muted">{t("problemText")}</p>
@@ -96,7 +96,7 @@ export function ProfileSide({
           {(["public", "store", "you"] as const).map((h) => (
             <span
               key={h}
-              className="pb-1.5 text-center font-mono text-[9px] tracking-[0.08em] text-faint uppercase"
+              className="pb-1.5 text-center font-mono text-[9px] tracking-[0.08em] text-muted uppercase"
             >
               {t(`cols.${h}`)}
             </span>
@@ -168,7 +168,7 @@ export function ProfileSide({
           data-testid="who-looked"
         >
           <div className="flex items-center gap-2">
-            <p className="m-0 flex-1 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+            <p className="m-0 flex-1 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
               {t("lookedK")}
             </p>
             <span className="inline-flex h-5 items-center gap-[5px] rounded-xs border border-line px-[7px] font-mono text-[9.5px] font-semibold tracking-[0.06em] whitespace-nowrap text-faint">
@@ -241,7 +241,7 @@ export function ProfileSide({
       ) : null}
 
       <section className="rounded-xl border border-line bg-panel px-[17px] py-[15px]">
-        <p className="m-0 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+        <p className="m-0 font-mono text-[11.5px] font-bold tracking-[0.12em] text-text uppercase tl-kick">
           {t("shortsK")}
         </p>
         {SHORTCUTS.map((s) => (

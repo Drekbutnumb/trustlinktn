@@ -1,0 +1,851 @@
+[
+  {
+    "id": "port-in-use-api",
+    "pieces": [
+      "api"
+    ],
+    "match": "(address already in use|EADDRINUSE|errno 98).{0,40}8000|8000.{0,40}(address already in use|EADDRINUSE)",
+    "title": {
+      "fr": "Port 8000 déjà utilisé",
+      "en": "Port 8000 already in use"
+    },
+    "means": {
+      "fr": "Un autre programme occupe le port 8000. L'API ne peut pas démarrer.",
+      "en": "Another program uses port 8000. The API cannot start."
+    },
+    "fix": {
+      "action": "free_port",
+      "arg": "8000"
+    },
+    "manual": {
+      "fr": "Fermez l'ancienne fenêtre de l'API, puis relancez avec `scripts/demo.sh start`.",
+      "en": "Close the old API window, then start again with `scripts/demo.sh start`."
+    },
+    "source": "scripts/demo.sh"
+  },
+  {
+    "id": "port-in-use-website",
+    "pieces": [
+      "website"
+    ],
+    "match": "(address already in use|EADDRINUSE).{0,40}3000|3000.{0,40}(address already in use|EADDRINUSE)",
+    "title": {
+      "fr": "Port 3000 déjà utilisé",
+      "en": "Port 3000 already in use"
+    },
+    "means": {
+      "fr": "Un autre programme occupe le port 3000. Le site ne peut pas démarrer.",
+      "en": "Another program uses port 3000. The website cannot start."
+    },
+    "fix": {
+      "action": "free_port",
+      "arg": "3000"
+    },
+    "manual": {
+      "fr": "Fermez l'ancienne fenêtre du site, puis relancez avec `scripts/demo.sh start`.",
+      "en": "Close the old website window, then start again with `scripts/demo.sh start`."
+    },
+    "source": "scripts/demo.sh"
+  },
+  {
+    "id": "port-in-use-expo",
+    "pieces": [
+      "expo"
+    ],
+    "match": "(address already in use|EADDRINUSE).{0,40}8081|port 8081 is (being used|already in use)|8081.{0,40}(address already in use|EADDRINUSE)",
+    "title": {
+      "fr": "Port 8081 déjà utilisé",
+      "en": "Port 8081 already in use"
+    },
+    "means": {
+      "fr": "Un ancien serveur Expo (Metro) occupe encore le port 8081.",
+      "en": "An old Expo (Metro) server still uses port 8081."
+    },
+    "fix": {
+      "action": "free_port",
+      "arg": "8081"
+    },
+    "manual": {
+      "fr": "Fermez l'ancienne fenêtre Expo, puis lancez `pnpm start` dans `mobile/`.",
+      "en": "Close the old Expo window, then run `pnpm start` in `mobile/`."
+    },
+    "source": "mobile/README.md"
+  },
+  {
+    "id": "port-in-use-generic",
+    "pieces": [
+      "worker",
+      "postgres",
+      "redis",
+      "storage",
+      "emulator"
+    ],
+    "match": "(address already in use|EADDRINUSE|only one usage of each socket address)",
+    "title": {
+      "fr": "Un port est déjà utilisé",
+      "en": "A port is already in use"
+    },
+    "means": {
+      "fr": "Un programme occupe déjà le port demandé. Le nouveau programme s'arrête.",
+      "en": "A program already uses the requested port. The new program stops."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Trouvez le port dans la ligne du log, fermez l'ancien programme, puis redémarrez la pièce.",
+      "en": "Find the port in the log line, close the old program, then restart the piece."
+    },
+    "source": "brief"
+  },
+  {
+    "id": "postgres-unreachable",
+    "pieces": [
+      "api",
+      "worker",
+      "postgres"
+    ],
+    "match": "(connection refused|could not connect|connect call failed|OSError).{0,80}5432|asyncpg.{0,60}(ConnectionRefused|CannotConnectNow)|could not connect to server",
+    "title": {
+      "fr": "Postgres ne répond pas",
+      "en": "Postgres is not reachable"
+    },
+    "means": {
+      "fr": "La base de données n'est pas démarrée ou n'écoute pas sur le port 5432.",
+      "en": "The database is not running or does not listen on port 5432."
+    },
+    "fix": {
+      "action": "start_services",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Lancez `scripts/services.sh start`, puis redémarrez l'API et le worker.",
+      "en": "Run `scripts/services.sh start`, then restart the API and the worker."
+    },
+    "source": "scripts/services.sh"
+  },
+  {
+    "id": "postgres-port-taken",
+    "pieces": [
+      "postgres"
+    ],
+    "match": "bind.{0,60}5432.{0,40}(already allocated|in use)|port is already allocated.{0,20}5432",
+    "title": {
+      "fr": "Port 5432 déjà pris",
+      "en": "Port 5432 is taken"
+    },
+    "means": {
+      "fr": "Un autre Postgres occupe le port 5432. Le Postgres du projet ne peut pas démarrer.",
+      "en": "Another Postgres uses port 5432. The project's Postgres cannot start."
+    },
+    "fix": {
+      "action": "free_port",
+      "arg": "5432"
+    },
+    "manual": {
+      "fr": "Arrêtez l'autre Postgres ou changez `POSTGRES_PORT`, puis `scripts/services.sh start`.",
+      "en": "Stop the other Postgres or change `POSTGRES_PORT`, then `scripts/services.sh start`."
+    },
+    "source": "docs/dev-setup.md"
+  },
+  {
+    "id": "redis-unreachable",
+    "pieces": [
+      "api",
+      "worker",
+      "redis"
+    ],
+    "match": "(connection refused|error 111|could not connect|connect call failed).{0,80}6379|redis.{0,40}(ConnectionError|connection refused)|Error \\d+ connecting to .{0,40}6379",
+    "title": {
+      "fr": "Redis ne répond pas",
+      "en": "Redis is not reachable"
+    },
+    "means": {
+      "fr": "Redis n'est pas démarré. Les tâches de fond et les limites ne marchent pas.",
+      "en": "Redis is not running. Background jobs and rate limits do not work."
+    },
+    "fix": {
+      "action": "start_services",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Lancez `scripts/services.sh start`, puis redémarrez l'API et le worker.",
+      "en": "Run `scripts/services.sh start`, then restart the API and the worker."
+    },
+    "source": "scripts/services.sh"
+  },
+  {
+    "id": "storage-unreachable",
+    "pieces": [
+      "api",
+      "worker",
+      "storage"
+    ],
+    "match": "(connection refused|could not connect|connect call failed|EndpointConnectionError|Could not connect to the endpoint URL).{0,80}8333|8333.{0,60}(connection refused|unreachable|timed out)",
+    "title": {
+      "fr": "Le stockage ne répond pas",
+      "en": "Storage is not reachable"
+    },
+    "means": {
+      "fr": "SeaweedFS (stockage des preuves et photos) ne répond pas sur le port 8333.",
+      "en": "SeaweedFS (storage for proofs and photos) does not answer on port 8333."
+    },
+    "fix": {
+      "action": "start_services",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Lancez `scripts/services.sh start`, puis testez un envoi de fichier.",
+      "en": "Run `scripts/services.sh start`, then test a file upload."
+    },
+    "source": "scripts/services.sh"
+  },
+  {
+    "id": "migration-revision",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "Can't locate revision|Can't locate revision identified by|Multiple head revisions",
+    "title": {
+      "fr": "Migrations en retard ou inconnues",
+      "en": "Migrations behind or unknown"
+    },
+    "means": {
+      "fr": "La base n'est pas à la version du code (migration manquante).",
+      "en": "The database is not at the code's version (missing migration)."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Dans `backend/` lancez `uv run alembic upgrade head`. Si la révision est inconnue, vous venez peut-être de changer de branche : revenez à la bonne.",
+      "en": "In `backend/` run `uv run alembic upgrade head`. If the revision is unknown, you may have changed branch: go back to the right one."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "migration-missing-column",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "UndefinedColumnError|UndefinedTableError|column .{1,80} does not exist|relation \\\"?[a-z_0-9]+\\\"? does not exist",
+    "title": {
+      "fr": "Colonne ou table manquante",
+      "en": "Missing column or table"
+    },
+    "means": {
+      "fr": "Le code utilise une colonne ou une table que la base n'a pas encore. La base est en retard.",
+      "en": "The code uses a column or table the database does not have yet. The database is behind."
+    },
+    "fix": {
+      "action": "migrate",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Dans `backend/` lancez `uv run alembic upgrade head`, puis redémarrez l'API et le worker.",
+      "en": "In `backend/` run `uv run alembic upgrade head`, then restart the API and the worker."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "worker-not-running",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "worker.{0,30}(not running|is down|stopped)|jobs? (are )?(waiting|pending|stuck).{0,40}worker|no worker (is )?(running|available)",
+    "title": {
+      "fr": "Le worker ne tourne pas",
+      "en": "The worker is not running"
+    },
+    "means": {
+      "fr": "Les tâches de fond (analyse des preuves, IA) restent en attente.",
+      "en": "Background jobs (evidence checks, AI) stay waiting."
+    },
+    "fix": {
+      "action": "start",
+      "arg": "worker"
+    },
+    "manual": {
+      "fr": "Dans `backend/` lancez `uv run arq app.workers.main.WorkerSettings`.",
+      "en": "In `backend/` run `uv run arq app.workers.main.WorkerSettings`."
+    },
+    "source": "docs/demo-script.md"
+  },
+  {
+    "id": "redis-arq-lost",
+    "pieces": [
+      "worker"
+    ],
+    "match": "arq.{0,60}(redis|connection).{0,40}(error|refused|lost)|Redis connection error|redis\\.exceptions\\.ConnectionError",
+    "title": {
+      "fr": "Le worker a perdu Redis",
+      "en": "The worker lost Redis"
+    },
+    "means": {
+      "fr": "Le worker n'arrive plus à lire la file de tâches.",
+      "en": "The worker can no longer read the job queue."
+    },
+    "fix": {
+      "action": "restart",
+      "arg": "worker"
+    },
+    "manual": {
+      "fr": "Vérifiez Redis avec `scripts/services.sh status`, puis relancez le worker.",
+      "en": "Check Redis with `scripts/services.sh status`, then restart the worker."
+    },
+    "source": "scripts/services.sh"
+  },
+  {
+    "id": "gemini-503",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "gemini.{0,120}(503|UNAVAILABLE|overloaded)|(503|UNAVAILABLE).{0,80}gemini|The model is overloaded",
+    "title": {
+      "fr": "Gemini indisponible (503)",
+      "en": "Gemini unavailable (503)"
+    },
+    "means": {
+      "fr": "Le service d'IA externe est surchargé. La démo continue avec les modèles internes et les règles.",
+      "en": "The external AI service is overloaded. The demo continues with internal models and rules."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Attendez quelques minutes. Sans clé ou sans quota, tout marche quand même (`GET /ai/status` en tant que staff).",
+      "en": "Wait a few minutes. Without a key or quota everything still works (`GET /ai/status` as staff)."
+    },
+    "source": "docs/demo-script.md"
+  },
+  {
+    "id": "ai-rate-limit-429",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "(groq|openrouter|gemini|generativelanguage).{0,120}(429|rate.?limit|RESOURCE_EXHAUSTED|quota)|(429|RESOURCE_EXHAUSTED).{0,80}(groq|openrouter|gemini)",
+    "title": {
+      "fr": "Limite de l'IA atteinte (429)",
+      "en": "AI rate limit reached (429)"
+    },
+    "means": {
+      "fr": "Le quota gratuit du fournisseur d'IA est utilisé. Le routeur essaie un autre fournisseur ou les modèles internes.",
+      "en": "The free quota of the AI provider is used up. The router tries another provider or the internal models."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Attendez la fin de la limite. La démo marche sans IA externe (modèles internes + règles).",
+      "en": "Wait for the limit to end. The demo works without the external AI (internal models + rules)."
+    },
+    "source": "docs/demo-script.md"
+  },
+  {
+    "id": "metro-bundling-error",
+    "pieces": [
+      "expo"
+    ],
+    "match": "Metro (has encountered an error|error)|Unable to resolve module|Bundling failed|error: Error: ENOENT.{0,80}(metro|\\.expo)|Metro.{0,30}(frozen|stuck)",
+    "title": {
+      "fr": "Metro bloqué ou erreur de bundle",
+      "en": "Metro frozen or bundling error"
+    },
+    "means": {
+      "fr": "Le serveur Expo (Metro) a un cache cassé ou ne répond plus.",
+      "en": "The Expo (Metro) server has a broken cache or does not answer."
+    },
+    "fix": {
+      "action": "expo_clear",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Dans `mobile/` arrêtez Expo puis lancez `pnpm start --clear`.",
+      "en": "In `mobile/` stop Expo then run `pnpm start --clear`."
+    },
+    "source": "brief"
+  },
+  {
+    "id": "expo-etimedout",
+    "pieces": [
+      "expo"
+    ],
+    "match": "ETIMEDOUT|ECONNRESET.{0,60}expo|expo.{0,60}(network request failed|fetch failed|timed out)|Failed to (fetch|download).{0,40}expo",
+    "title": {
+      "fr": "Expo : délai dépassé (ETIMEDOUT)",
+      "en": "Expo timed out (ETIMEDOUT)"
+    },
+    "means": {
+      "fr": "Expo n'arrive pas à joindre Internet pour une vérification de version.",
+      "en": "Expo cannot reach the internet for a version check."
+    },
+    "fix": {
+      "action": "restart",
+      "arg": "expo"
+    },
+    "manual": {
+      "fr": "Sans Internet, lancez `pnpm start --offline` dans `mobile/`.",
+      "en": "Without internet, run `pnpm start --offline` in `mobile/`."
+    },
+    "source": "docs/demo-script.md"
+  },
+  {
+    "id": "emulator-offline",
+    "pieces": [
+      "emulator",
+      "expo"
+    ],
+    "match": "device offline|error: device .{0,40}offline|no devices/emulators found|device '.{0,40}' not found|adb: no devices",
+    "title": {
+      "fr": "Émulateur hors ligne",
+      "en": "Emulator offline"
+    },
+    "means": {
+      "fr": "adb ne voit pas l'émulateur ou le téléphone. L'application ne peut pas s'installer.",
+      "en": "adb cannot see the emulator or the phone. The app cannot be installed."
+    },
+    "fix": {
+      "action": "restart",
+      "arg": "emulator"
+    },
+    "manual": {
+      "fr": "Redémarrez l'émulateur. Pour un téléphone USB, vérifiez le câble et le débogage USB.",
+      "en": "Restart the emulator. For a USB phone, check the cable and USB debugging."
+    },
+    "source": "brief"
+  },
+  {
+    "id": "emulator-no-route",
+    "pieces": [
+      "emulator",
+      "expo",
+      "api"
+    ],
+    "match": "Network request failed|java\\.net\\.(ConnectException|SocketTimeoutException)|failed to connect to /?127\\.0\\.0\\.1|ERR_CONNECTION_REFUSED.{0,60}(8000|8333|3000|8081)",
+    "title": {
+      "fr": "Le téléphone ne joint pas l'API",
+      "en": "The phone cannot reach the API"
+    },
+    "means": {
+      "fr": "Sur l'émulateur, 127.0.0.1 est le téléphone lui-même. Les ports 8000, 3000, 8333 et 8081 doivent être redirigés.",
+      "en": "On the emulator, 127.0.0.1 is the phone itself. Ports 8000, 3000, 8333 and 8081 must be forwarded."
+    },
+    "fix": {
+      "action": "reverse",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Pour un vrai téléphone, vérifiez avec `scripts/demo.sh phone-check`.",
+      "en": "For a real phone, check with `scripts/demo.sh phone-check`."
+    },
+    "source": "scripts/demo.sh"
+  },
+  {
+    "id": "upload-refused",
+    "pieces": [
+      "storage",
+      "website",
+      "expo"
+    ],
+    "match": "SignatureDoesNotMatch|presigned.{0,60}(403|forbidden)|blocked by CORS policy.{0,100}8333|Access to fetch.{0,200}8333.{0,100}CORS",
+    "title": {
+      "fr": "Envoi de fichier refusé",
+      "en": "Upload refused"
+    },
+    "means": {
+      "fr": "Le stockage refuse l'envoi : lien signé invalide, adresse publique fausse ou CORS.",
+      "en": "Storage refuses the upload: invalid signed link, wrong public address or CORS."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Vérifiez `S3_PUBLIC_ENDPOINT_URL` dans `.env` (voir `scripts/demo.sh phone-check`), puis redémarrez l'API et le worker.",
+      "en": "Check `S3_PUBLIC_ENDPOINT_URL` in `.env` (see `scripts/demo.sh phone-check`), then restart the API and the worker."
+    },
+    "source": "scripts/demo.sh"
+  },
+  {
+    "id": "disk-full",
+    "pieces": [
+      "any"
+    ],
+    "match": "ENOSPC|No space left on device|disk (is )?full|could not write to file.{0,60}No space",
+    "title": {
+      "fr": "Disque plein",
+      "en": "Disk full"
+    },
+    "means": {
+      "fr": "Le disque est plein. Postgres, le stockage et les builds peuvent échouer.",
+      "en": "The disk is full. Postgres, storage and builds can fail."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Libérez de la place (anciens builds, images Docker, logs), puis redémarrez les pièces en erreur.",
+      "en": "Free some space (old builds, Docker images, logs), then restart the failing pieces."
+    },
+    "source": "brief"
+  },
+  {
+    "id": "out-of-memory",
+    "pieces": [
+      "any"
+    ],
+    "match": "JavaScript heap out of memory|FATAL ERROR: .{0,60}(heap|allocation failed)|Out of memory: Killed process|exited with code 137|exit code 137|\\bOOMKilled\\b|MemoryError",
+    "title": {
+      "fr": "Mémoire insuffisante",
+      "en": "Out of memory"
+    },
+    "means": {
+      "fr": "Un programme a été arrêté car la mémoire est pleine (16 Go au total).",
+      "en": "A program was stopped because memory is full (16 GB in total)."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Fermez ce qui n'est pas utile (un seul émulateur) puis redémarrez la pièce arrêtée.",
+      "en": "Close what you do not need (one emulator only), then restart the stopped piece."
+    },
+    "source": "brief"
+  },
+  {
+    "id": "website-built-for-e2e",
+    "pieces": [
+      "website"
+    ],
+    "match": "127\\.0\\.0\\.1:8001|talks to the e2e API|e2e API \\(:8001\\)",
+    "title": {
+      "fr": "Site construit pour l'API de test",
+      "en": "Website built for the e2e API"
+    },
+    "means": {
+      "fr": "Le site parle à l'API des tests (port 8001) et non à l'API de démo (port 8000).",
+      "en": "The website talks to the test API (port 8001), not the demo API (port 8000)."
+    },
+    "fix": {
+      "action": "restart",
+      "arg": "website"
+    },
+    "manual": {
+      "fr": "Corrigez l'erreur de build puis lancez `scripts/demo.sh start` pour reconstruire le site.",
+      "en": "Fix the build error, then run `scripts/demo.sh start` to build the website again."
+    },
+    "source": "scripts/demo.sh"
+  },
+  {
+    "id": "website-build-failed",
+    "pieces": [
+      "website"
+    ],
+    "match": "PANEL: the build failed, starting the last build|The build failed\\. Starting the last build",
+    "title": {
+      "fr": "Le build du site a échoué",
+      "en": "The website build failed"
+    },
+    "means": {
+      "fr": "La construction du site a échoué. Le panneau lance l'ancienne version.",
+      "en": "The website build failed. The panel starts the last build."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Lisez l'erreur de build dans le log, corrigez-la, puis relancez le site. Contrôle : `pnpm check` dans `frontend/`.",
+      "en": "Read the build error in the log, fix it, then restart the website. Check: `pnpm check` in `frontend/`."
+    },
+    "source": "scripts/demo.sh"
+  },
+  {
+    "id": "python-module-missing",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "ModuleNotFoundError: No module named",
+    "title": {
+      "fr": "Paquet Python manquant",
+      "en": "Missing Python package"
+    },
+    "means": {
+      "fr": "Il manque un paquet Python. Cela arrive après un changement de branche ou un pull.",
+      "en": "A Python package is missing. This happens after a branch change or a pull."
+    },
+    "fix": {
+      "action": "install_backend",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Dans `backend/` lancez `uv sync`, puis redémarrez l'API et le worker.",
+      "en": "In `backend/` run `uv sync`, then restart the API and the worker."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "node-module-missing-web",
+    "pieces": [
+      "website"
+    ],
+    "match": "Cannot find module|ERR_MODULE_NOT_FOUND|Module not found: Can't resolve",
+    "title": {
+      "fr": "Module Node manquant (site)",
+      "en": "Missing Node module (website)"
+    },
+    "means": {
+      "fr": "Il manque un paquet du site. Cela arrive après un pull.",
+      "en": "A website package is missing. This happens after a pull."
+    },
+    "fix": {
+      "action": "install_frontend",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Dans `frontend/` lancez `pnpm install`, puis redémarrez le site.",
+      "en": "In `frontend/` run `pnpm install`, then restart the website."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "node-module-missing-mobile",
+    "pieces": [
+      "expo",
+      "emulator"
+    ],
+    "match": "Cannot find module|ERR_MODULE_NOT_FOUND|Unable to resolve module|Cannot find package",
+    "title": {
+      "fr": "Module Node manquant (mobile)",
+      "en": "Missing Node module (mobile)"
+    },
+    "means": {
+      "fr": "Il manque un paquet de l'application mobile.",
+      "en": "A package of the mobile app is missing."
+    },
+    "fix": {
+      "action": "install_mobile",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Dans `mobile/` lancez `pnpm install`, puis `pnpm start --clear`.",
+      "en": "In `mobile/` run `pnpm install`, then `pnpm start --clear`."
+    },
+    "source": "mobile/README.md"
+  },
+  {
+    "id": "docker-daemon-down",
+    "pieces": [
+      "postgres",
+      "redis",
+      "storage",
+      "any"
+    ],
+    "match": "Cannot connect to the Docker daemon|docker daemon.{0,30}(not running|is not running)|permission denied.{0,60}docker\\.sock|Is the docker daemon running",
+    "title": {
+      "fr": "Docker ne tourne pas",
+      "en": "Docker is not running"
+    },
+    "means": {
+      "fr": "Docker est arrêté, donc Postgres, Redis et le stockage ne démarrent pas.",
+      "en": "Docker is stopped, so Postgres, Redis and storage cannot start."
+    },
+    "fix": {
+      "action": "start_services",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Lancez `scripts/services.sh start`. Si `docker.sock` refuse l'accès, ajoutez votre utilisateur au groupe `docker` (voir `docs/dev-setup.md`).",
+      "en": "Run `scripts/services.sh start`. If `docker.sock` is denied, add your user to the `docker` group (see `docs/dev-setup.md`)."
+    },
+    "source": "docs/dev-setup.md"
+  },
+  {
+    "id": "sms-unavailable",
+    "pieces": [
+      "api"
+    ],
+    "match": "SMS unavailable|sms_unavailable|SMS provider.{0,60}(unavailable|failed|error)|android_gateway.{0,60}(fail|error|refused|timeout)",
+    "title": {
+      "fr": "Envoi de code indisponible (503)",
+      "en": "Sign-in code sending unavailable (503)"
+    },
+    "means": {
+      "fr": "Le fournisseur d'envoi (WhatsApp ou téléphone passerelle) n'a pas pu envoyer le code.",
+      "en": "The sending provider (WhatsApp or gateway phone) could not send the code."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Avec `DEMO_TOOLS=true`, lisez le code dans `GET /api/v1/dev/inbox`. Voir README, section \"Real sign-in codes\".",
+      "en": "With `DEMO_TOOLS=true`, read the code in `GET /api/v1/dev/inbox`. See README, section \"Real sign-in codes\"."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "whatsapp-token-expired",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "Error validating access token|OAuthException|Session has expired|access token.{0,40}(expired|invalid)|graph\\.facebook\\.com.{0,200}(401|190)",
+    "title": {
+      "fr": "Jeton WhatsApp expiré",
+      "en": "WhatsApp token expired"
+    },
+    "means": {
+      "fr": "Le jeton WhatsApp de test a expiré. Les messages ne partent plus.",
+      "en": "The WhatsApp test token has expired. Messages are no longer sent."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Créez un nouveau jeton dans le tableau Meta, mettez-le dans `WHATSAPP_TOKEN` du `.env`, puis redémarrez l'API et le worker (README, \"WhatsApp notifications\").",
+      "en": "Create a new token in the Meta dashboard, put it in `WHATSAPP_TOKEN` in `.env`, then restart the API and the worker (README, \"WhatsApp notifications\")."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "prod-demo-tools",
+    "pieces": [
+      "api"
+    ],
+    "match": "DEMO_TOOLS.{0,120}(prod|refus|must be)|refuses to start.{0,80}(prod|DEMO_TOOLS)|APP_ENV=prod.{0,120}(DEMO_TOOLS|console|CORS)",
+    "title": {
+      "fr": "L'API refuse de démarrer en prod",
+      "en": "The API refuses to start in prod"
+    },
+    "means": {
+      "fr": "Avec `APP_ENV=prod`, l'API refuse de démarrer si `DEMO_TOOLS` est actif ou si la configuration est locale.",
+      "en": "With `APP_ENV=prod`, the API refuses to start if `DEMO_TOOLS` is on or the configuration is local."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Pour la démo locale, mettez `APP_ENV=dev` dans `.env`. Le log nomme chaque problème.",
+      "en": "For the local demo, set `APP_ENV=dev` in `.env`. The log names every problem."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "playwright-chromium-missing",
+    "pieces": [
+      "worker",
+      "api"
+    ],
+    "match": "Executable doesn't exist.{0,80}(chrom|playwright)|playwright install|BrowserType\\.launch.{0,120}(Executable|install)|chrom\\w* (is )?not (found|installed)",
+    "title": {
+      "fr": "Chromium manquant pour Playwright",
+      "en": "Playwright Chromium missing"
+    },
+    "means": {
+      "fr": "Les vérifications de boutique ont besoin de Chromium. Il n'est pas installé.",
+      "en": "Store checks need Chromium. It is not installed."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Dans `backend/` lancez `uv run playwright install chromium`. Sur Linux, des bibliothèques système peuvent manquer : `sudo .venv/bin/playwright install-deps chromium`.",
+      "en": "In `backend/` run `uv run playwright install chromium`. On Linux, system libraries may be missing: `sudo .venv/bin/playwright install-deps chromium`."
+    },
+    "source": "README.md"
+  },
+  {
+    "id": "env-change-ignored",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "Settings? (validation )?error|ValidationError.{0,80}(settings|\\.env)|Field required.{0,60}(secret|key|url)|1 validation error for Settings",
+    "title": {
+      "fr": "Réglage du .env invalide",
+      "en": "Invalid .env setting"
+    },
+    "means": {
+      "fr": "Une valeur du `.env` manque ou est fausse. L'API ne démarre pas.",
+      "en": "A value in `.env` is missing or wrong. The API does not start."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Comparez avec `.env.example`, corrigez, puis redémarrez l'API et le worker (le `.env` est lu une seule fois au démarrage).",
+      "en": "Compare with `.env.example`, fix it, then restart the API and the worker (`.env` is read once at start)."
+    },
+    "source": "docs/demo-script.md"
+  },
+  {
+    "id": "phone-ip-localhost",
+    "pieces": [
+      "api",
+      "expo"
+    ],
+    "match": "(S3_PUBLIC_ENDPOINT_URL|PUBLIC_BASE_URL).{0,60}127\\.0\\.0\\.1|ERR_CONNECTION_(REFUSED|TIMED_OUT).{0,80}(192\\.168|10\\.\\d+\\.\\d+\\.\\d+)",
+    "title": {
+      "fr": "Adresse du PC fausse pour le téléphone",
+      "en": "Wrong PC address for the phone"
+    },
+    "means": {
+      "fr": "Le téléphone doit utiliser l'adresse du PC sur le réseau, jamais 127.0.0.1.",
+      "en": "The phone must use the PC's network address, never 127.0.0.1."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Lancez `scripts/demo.sh phone-check` et suivez les lignes `[fix]`. Vérifiez aussi le pare-feu.",
+      "en": "Run `scripts/demo.sh phone-check` and follow the `[fix]` lines. Check the firewall too."
+    },
+    "source": "mobile/README.md"
+  },
+  {
+    "id": "snapshot-empty",
+    "pieces": [
+      "postgres"
+    ],
+    "match": "snapshot looks empty|No snapshot yet|pg_restore: error|pg_dump: error",
+    "title": {
+      "fr": "Sauvegarde de démo vide ou absente",
+      "en": "Demo snapshot empty or missing"
+    },
+    "means": {
+      "fr": "La sauvegarde de la base de démo est absente, vide ou n'a pas pu être lue.",
+      "en": "The demo database snapshot is missing, empty or could not be read."
+    },
+    "fix": {
+      "action": "snapshot",
+      "arg": null
+    },
+    "manual": {
+      "fr": "Démarrez les services (`scripts/services.sh start`), puis `scripts/demo.sh snapshot`. Restauration : `scripts/demo.sh restore`.",
+      "en": "Start the services (`scripts/services.sh start`), then `scripts/demo.sh snapshot`. To restore: `scripts/demo.sh restore`."
+    },
+    "source": "scripts/demo.sh"
+  },
+  {
+    "id": "no-fast-track",
+    "pieces": [
+      "worker"
+    ],
+    "match": "fast.?track.{0,60}(skipped|disabled|not run)|stage=submitted.{0,40}waiting",
+    "title": {
+      "fr": "Pas de fast-track IA",
+      "en": "No AI fast-track"
+    },
+    "means": {
+      "fr": "La réclamation attend : le worker ne tourne pas, ou `ai_fast_track_enabled` est faux.",
+      "en": "The claim waits: the worker is not running, or `ai_fast_track_enabled` is false."
+    },
+    "fix": {
+      "action": "start",
+      "arg": "worker"
+    },
+    "manual": {
+      "fr": "Vérifiez que le worker tourne et que la capture montre clairement le numéro ou le nom signalé.",
+      "en": "Check that the worker runs and that the screenshot clearly shows the reported number or handle."
+    },
+    "source": "docs/demo-script.md"
+  },
+  {
+    "id": "opencv-cv2",
+    "pieces": [
+      "api",
+      "worker"
+    ],
+    "match": "cv2\\.data|ImportError: .{0,60}cv2|DLL load failed.{0,60}cv2|libGL\\.so",
+    "title": {
+      "fr": "OpenCV (cv2) cassé",
+      "en": "OpenCV (cv2) broken"
+    },
+    "means": {
+      "fr": "Le paquet OpenCV n'est pas la bonne version (il faut la version headless).",
+      "en": "The OpenCV package is the wrong build (the headless build is needed)."
+    },
+    "fix": null,
+    "manual": {
+      "fr": "Dans `backend/` lancez `uv sync --reinstall-package opencv-python-headless`. N'installez jamais `opencv-python`.",
+      "en": "In `backend/` run `uv sync --reinstall-package opencv-python-headless`. Never install `opencv-python`."
+    },
+    "source": "docs/dev-setup.md"
+  }
+]

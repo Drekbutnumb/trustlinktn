@@ -134,7 +134,7 @@ export function OwnerSide({
       {eye === "me" ? (
         <Card style={{ paddingHorizontal: 16, paddingVertical: 14 }} testID="who-looked">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text caps size={10.5} weight={700} tone="faint" style={{ flex: 1 }}>
+            <Text caps size={11.5} weight={700} tone="text" style={{ flex: 1 }}>
               {t("lookedK")}
             </Text>
             <Lock label={t("lookedAll")} />
@@ -235,7 +235,7 @@ export function OwnerSide({
       ) : null}
 
       <View style={{ gap: 8 }}>
-        <Text caps size={10.5} weight={700} tone="faint">
+        <Text caps size={11.5} weight={700} tone="text">
           {t("shortsK")}
         </Text>
         <Card padded={false}>
@@ -269,7 +269,7 @@ export function StoreOrderSide({ reference }: { reference: string }) {
   return (
     <View style={{ gap: 12 }} testID="profile-side">
       <Card style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
-        <Text caps size={10.5} weight={700} tone="faint">
+        <Text caps size={11.5} weight={700} tone="text">
           {t("yourOrder")}
         </Text>
         <Text face="mono" weight={700} size={15} style={{ marginTop: 6 }}>
@@ -277,7 +277,7 @@ export function StoreOrderSide({ reference }: { reference: string }) {
         </Text>
       </Card>
       <Card style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
-        <Text caps size={10.5} weight={700} tone="faint">
+        <Text caps size={11.5} weight={700} tone="text">
           {t("problemK")}
         </Text>
         <Text size={13} tone="muted" style={{ marginTop: 6 }}>

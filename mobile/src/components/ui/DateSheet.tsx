@@ -161,7 +161,7 @@ export function DateSheet({
               testID={`${dayTestIDPrefix}-change`}
             />
           </View>
-          <Text size={12} tone="faint" weight={600} caps>
+          <Text size={12} tone="muted" weight={600} caps>
             {time.labels.hour}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
@@ -177,7 +177,7 @@ export function DateSheet({
               />
             ))}
           </View>
-          <Text size={12} tone="faint" weight={600} caps>
+          <Text size={12} tone="muted" weight={600} caps>
             {time.labels.minute}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>

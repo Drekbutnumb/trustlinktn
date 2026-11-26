@@ -290,6 +290,16 @@
             "not_store_claim": "Ne concerne qu'une réclamation d'une boutique sur un acheteur",
             "reported_before": "Cet acheteur a déposé {count, plural, one {# réclamation} other {# réclamations}} contre cette boutique avant celle-ci ; la dernière ({case}) {days, plural, =0 {le même jour} one {# jour avant} other {# jours avant}}. Un fait, pas un blocage.",
             "not_reported_before": "Cet acheteur n'a déposé aucune réclamation contre cette boutique avant celle-ci"
+          },
+          "kind_matches": {
+            "no_item_photo": "Aucune photo de l'article lue",
+            "kind_mismatch": "{screenshots, plural, =0 {} one {# photo de l'article ressemble à une capture d'écran} other {# photos de l'article ressemblent à des captures d'écran}}{twice, plural, =0 {} one { · # fichier ajouté deux fois} other { · # fichiers ajoutés deux fois}}",
+            "kinds_ok": "{photos, plural, one {La photo de l'article ressemble à une photo} other {Les # photos de l'article ressemblent à des photos}}"
+          },
+          "dates_by_file": {
+            "no_file_dates": "Aucune date lue ni enregistrée dans les fichiers",
+            "file_dates_far": "{odd, plural, one {# fichier porte une date loin de l'incident, ou une photo prise avant} other {# fichiers portent une date loin de l'incident, ou une photo prise avant}} ({incident_date})",
+            "file_dates_near": "Les dates des fichiers sont proches de l'incident ({incident_date})"
           }
         },
         "problems": {
@@ -329,6 +339,12 @@
           "teacher_unavailable": "l'IA externe n'a pas lu ces preuves (ou ne répond pas) : les vérifications décident, puis votre revue finale.",
           "high_risk": "tâche à haut risque, l'IA externe a répondu.",
           "no_answer": "aucune réponse, les règles décident."
+        },
+        "fileDates": {
+          "read": "lue : {date}",
+          "taken": "prise le : {date}",
+          "gap": "{days, plural, =0 {le jour même} one {# jour} other {# jours}} {before, select, true {avant} other {après}}",
+          "none": "aucune date"
         }
       },
       "score": {
@@ -704,7 +720,9 @@
           "amount_in_evidence": "Montant lu dans les preuves",
           "no_edit_signs": "Aucune trace de retouche",
           "type_confident": "Type reconnu par le modèle",
-          "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique"
+          "filed_after_being_reported": "Réclamations antérieures de l'acheteur contre la boutique",
+          "kind_matches": "Les photos de l'article sont des photos",
+          "dates_by_file": "Dates de chaque fichier"
         },
         "ftDecisions": {
           "fast_tracked": "Publiée par la voie rapide (Revue finale)",
@@ -1220,6 +1238,16 @@
             "not_store_claim": "Only for a store's claim about a buyer",
             "reported_before": "This buyer filed {count, plural, one {# claim} other {# claims}} against this store before this one; the latest ({case}) {days, plural, =0 {the same day} one {# day before} other {# days before}}. A fact, not a block.",
             "not_reported_before": "This buyer filed no claim against this store before this one"
+          },
+          "kind_matches": {
+            "no_item_photo": "No item photo read yet",
+            "kind_mismatch": "{screenshots, plural, =0 {} one {# item photo looks like a screenshot} other {# item photos look like screenshots}}{twice, plural, =0 {} one { · # file added twice} other { · # files added twice}}",
+            "kinds_ok": "{photos, plural, one {The item photo looks like a photo} other {The # item photos look like photos}}"
+          },
+          "dates_by_file": {
+            "no_file_dates": "No date read or recorded in the files",
+            "file_dates_far": "{odd, plural, one {# file carries a date far from the incident, or a photo taken before it} other {# files carry a date far from the incident, or a photo taken before it}} ({incident_date})",
+            "file_dates_near": "The files' dates are close to the incident ({incident_date})"
           }
         },
         "problems": {
@@ -1259,6 +1287,12 @@
           "teacher_unavailable": "the external AI did not read this evidence (or does not answer): the checks decide, then your final review.",
           "high_risk": "high-risk task, the external AI answered.",
           "no_answer": "no answer, the rules decide."
+        },
+        "fileDates": {
+          "read": "read: {date}",
+          "taken": "taken: {date}",
+          "gap": "{days, plural, =0 {same day} one {# day} other {# days}} {before, select, true {before} other {after}}",
+          "none": "no date"
         }
       },
       "score": {
@@ -1634,7 +1668,9 @@
           "amount_in_evidence": "Amount read in the evidence",
           "no_edit_signs": "No signs of editing",
           "type_confident": "Type recognised by the model",
-          "filed_after_being_reported": "The buyer's earlier claims against the store"
+          "filed_after_being_reported": "The buyer's earlier claims against the store",
+          "kind_matches": "Item photos are photos",
+          "dates_by_file": "Each file's dates"
         },
         "ftDecisions": {
           "fast_tracked": "Published by the fast-track (Final review)",
@@ -2150,6 +2186,16 @@
             "not_store_claim": "يخصّ فقط شكوى متجر بشأن مشترٍ",
             "reported_before": "أودع هذا المشتري {count, plural, one {شكوى واحدة} two {شكويين} few {# شكاوى} many {# شكوى} other {# شكوى}} ضد هذا المتجر قبل هذه؛ آخرها ({case}) {days, plural, =0 {في اليوم نفسه} one {قبلها بيوم واحد} two {قبلها بيومين} few {قبلها بـ# أيام} many {قبلها بـ# يومًا} other {قبلها بـ# يوم}}. واقعة، لا منع.",
             "not_reported_before": "لم يودع هذا المشتري أي شكوى ضد هذا المتجر قبل هذه"
+          },
+          "kind_matches": {
+            "no_item_photo": "لم تُقرأ أي صورة للمنتج بعد",
+            "kind_mismatch": "{screenshots, plural, =0 {} one {صورة منتج واحدة تبدو لقطة شاشة} other {# صور منتج تبدو لقطات شاشة}}{twice, plural, =0 {} one { · ملف واحد أضيف مرتين} other { · # ملفات أضيفت مرتين}}",
+            "kinds_ok": "{photos, plural, one {صورة المنتج تبدو صورة حقيقية} other {صور المنتج الـ# تبدو صورًا حقيقية}}"
+          },
+          "dates_by_file": {
+            "no_file_dates": "لا تاريخ مقروء أو مسجل في الملفات",
+            "file_dates_far": "{odd, plural, one {ملف واحد يحمل تاريخًا بعيدًا عن الحادثة أو صورة التُقطت قبلها} other {# ملفات تحمل تاريخًا بعيدًا عن الحادثة أو صورًا التُقطت قبلها}} ({incident_date})",
+            "file_dates_near": "تواريخ الملفات قريبة من الحادثة ({incident_date})"
           }
         },
         "problems": {
@@ -2189,6 +2235,12 @@
           "teacher_unavailable": "لم يقرأ الذكاء الاصطناعي الخارجي هذه الأدلة (أو لا يجيب): تقرّر الفحوص، ثم مراجعتك النهائية.",
           "high_risk": "مهمة عالية المخاطر، أجاب الذكاء الاصطناعي الخارجي.",
           "no_answer": "لا جواب، تقرّر القواعد."
+        },
+        "fileDates": {
+          "read": "مقروء: {date}",
+          "taken": "التُقطت: {date}",
+          "gap": "{days, plural, =0 {نفس اليوم} one {يوم واحد} two {يومان} other {# أيام}} {before, select, true {قبل} other {بعد}}",
+          "none": "لا تاريخ"
         }
       },
       "score": {
@@ -2564,7 +2616,9 @@
           "amount_in_evidence": "المبلغ مقروء في الأدلة",
           "no_edit_signs": "لا آثار تعديل",
           "type_confident": "النوع تعرّف عليه النموذج",
-          "filed_after_being_reported": "شكاوى المشتري السابقة ضد المتجر"
+          "filed_after_being_reported": "شكاوى المشتري السابقة ضد المتجر",
+          "kind_matches": "صور المنتج صور حقيقية",
+          "dates_by_file": "تواريخ كل ملف"
         },
         "ftDecisions": {
           "fast_tracked": "نُشرت عبر المسار السريع (مراجعة نهائية)",

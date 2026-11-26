@@ -354,7 +354,7 @@ function PurchaseCard({
   return (
     <Card style={{ gap: 10 }} testID="proof-purchase">
       <View style={{ gap: 3 }}>
-        <Text caps size={10.5} weight={600} tone="faint">
+        <Text caps size={11.5} weight={700} tone="text">
           {t(`source.${sourceOf(p)}`)}
           {p.order ? ` · ${p.order.reference}` : ""}
         </Text>

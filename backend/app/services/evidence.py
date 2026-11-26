@@ -45,6 +45,13 @@ def sniff_matches(mime: str, head: bytes) -> bool:
     return False
 
 
+IMAGE_SIGNATURES = ("image/jpeg", "image/png", "image/webp", "image/heic")
+
+
+def sniff_image(head: bytes) -> str | None:
+    return next((m for m in IMAGE_SIGNATURES if sniff_matches(m, head)), None)
+
+
 @dataclass
 class UploadTicket:
     evidence: Evidence
@@ -129,6 +136,9 @@ class EvidenceService:
             raise ValidationFailedError("uploaded size doesn't match", code="upload_mismatch")
 
         digest, first_bytes = await asyncio.to_thread(self._hash_object, frozen_key)
+        actual = sniff_image(first_bytes) if ev.mime.startswith("image/") else None
+        if not sniff_matches(ev.mime, first_bytes) and actual is not None:
+            ev.mime = actual
         if not sniff_matches(ev.mime, first_bytes):
             await self._reject(ev, raw_key, frozen_key)
             raise ValidationFailedError(
@@ -153,6 +163,21 @@ class EvidenceService:
         await self.s.flush()
         await asyncio.to_thread(self._discard, raw_key)
         return ev
+
+    async def own_copy_of(self, ev: Evidence) -> uuid.UUID | None:
+        if ev.sha256 is None:
+            return None
+        return await self.s.scalar(
+            select(Evidence.id)
+            .where(
+                Evidence.sha256 == ev.sha256,
+                Evidence.status == "uploaded",
+                Evidence.uploader_user_id == ev.uploader_user_id,
+                Evidence.id != ev.id,
+            )
+            .order_by(Evidence.created_at.desc())
+            .limit(1)
+        )
 
     def _discard(self, *keys: str) -> None:
         for key in keys:

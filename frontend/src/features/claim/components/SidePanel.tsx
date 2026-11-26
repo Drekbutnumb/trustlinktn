@@ -60,7 +60,7 @@ export function SidePanel({
                 <Icon name="lock" size={18} strokeWidth={2.2} />
               </span>
               <div>
-                <div className="font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint">
+                <div className="tl-kick font-mono text-[11.5px] font-bold tracking-[0.12em] text-text">
                   {t("private.k")}
                 </div>
                 <div className="font-display text-[18px] font-bold">{t("private.title")}</div>
@@ -104,7 +104,7 @@ export function SidePanel({
                     key={f.k}
                     className={cn("min-w-0 px-2.5 py-2", i > 0 && "border-s border-line2")}
                   >
-                    <div className="font-mono text-[10.5px] font-semibold tracking-[0.12em] text-faint">
+                    <div className="tl-kick font-mono text-[11.5px] font-bold tracking-[0.12em] text-text">
                       {f.k}
                     </div>
                     <div className="mt-0.5 truncate font-mono text-[12px] font-semibold">{f.v}</div>
@@ -144,7 +144,7 @@ export function SidePanel({
         )}
 
         <div className="rounded-xl border border-line bg-panel p-4" data-testid="claim-checklist">
-          <div className="font-mono text-[11px] font-semibold tracking-[0.14em] text-faint">
+          <div className="tl-kick font-mono text-[11.5px] font-bold tracking-[0.14em] text-text">
             {t("checks.k", { n: ok, of: checks.length })}
           </div>
           <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">

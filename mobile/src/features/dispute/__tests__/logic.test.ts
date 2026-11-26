@@ -301,3 +301,23 @@ describe("lookupName", () => {
     expect(lookupName(null, "outcomes", "refunded", "fr")).toBeNull();
   });
 });
+
+describe("the band note of a decided private claim", () => {
+  it("says the originals stayed private instead of waiting for a review", () => {
+    const decided = {
+      viewer: "reporter" as const,
+      state: "private" as const,
+      ending: {
+        kind: "decided" as const,
+        outcome: "dismissed_out_of_scope",
+        reason: null,
+        at: null,
+        appealUntil: null,
+        canAppeal: false,
+        appealed: false,
+      },
+    };
+    expect(bandNoteKey(decided, false)).toBe("reporterDecided");
+    expect(bandNoteKey({ viewer: "reporter", state: "private" }, false)).toBe("reporterPrivate");
+  });
+});

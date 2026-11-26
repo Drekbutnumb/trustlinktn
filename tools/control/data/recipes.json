@@ -1,0 +1,675 @@
+[
+  {
+    "id": "prepare-jury-demo",
+    "title": {
+      "fr": "Préparer la démo du jury",
+      "en": "Prepare the jury demo"
+    },
+    "when": {
+      "fr": "Le matin de la démo, environ 10 minutes avant de passer devant le jury.",
+      "en": "On the morning of the demo, about 10 minutes before the jury."
+    },
+    "steps": [
+      {
+        "text": {
+          "fr": "Dans le fichier .env, mettez ACCESS_TOKEN_TTL_MINUTES=120 et PUBLIC_BASE_URL avec l'adresse IP du portable (pour le téléphone), puis enregistrez.",
+          "en": "In the .env file, set ACCESS_TOKEN_TTL_MINUTES=120 and PUBLIC_BASE_URL with the laptop's IP address (for the phone), then save."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Démarrez les services (Postgres, Redis, stockage).",
+          "en": "Start the services (Postgres, Redis, storage)."
+        },
+        "action": {
+          "type": "start_services",
+          "arg": null
+        },
+        "command": "scripts/services.sh start",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Remplissez la base avec les données de démo le jour même (cela efface tout).",
+          "en": "Fill the database with the demo data on the day itself (this wipes everything)."
+        },
+        "action": {
+          "type": "seed",
+          "arg": null
+        },
+        "command": "cd backend && uv run python -m app.demo.seed --yes-wipe",
+        "danger": true
+      },
+      {
+        "text": {
+          "fr": "Copiez la fiche aide-mémoire affichée à la fin du seed dans une note.",
+          "en": "Copy the cheat sheet printed at the end of the seed into a note."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Sauvegardez cet état : c'est votre point de retour entre les répétitions.",
+          "en": "Save this state: it is your way back between rehearsals."
+        },
+        "action": {
+          "type": "snapshot",
+          "arg": null
+        },
+        "command": "scripts/demo.sh snapshot",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Lancez tout avec le preset « jury ».",
+          "en": "Start everything with the \"jury\" preset."
+        },
+        "action": {
+          "type": "preset",
+          "arg": "jury"
+        },
+        "command": "scripts/demo.sh start",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Ouvrez la scène à trois.",
+          "en": "Open the three-actor stage."
+        },
+        "action": {
+          "type": "open_stage",
+          "arg": null
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Vérifiez ce dont le téléphone a besoin.",
+          "en": "Check what the phone needs."
+        },
+        "action": null,
+        "command": "scripts/demo.sh phone-check",
+        "danger": false
+      }
+    ]
+  },
+  {
+    "id": "demo-broke-midway",
+    "title": {
+      "fr": "La démo a cassé en route",
+      "en": "The demo broke midway"
+    },
+    "when": {
+      "fr": "Quelque chose ne marche plus pendant ou juste avant la démo.",
+      "en": "Something stopped working during or just before the demo."
+    },
+    "steps": [
+      {
+        "text": {
+          "fr": "Lancez le diagnostic pour voir quelle pièce pose problème.",
+          "en": "Run the diagnosis to see which piece has a problem."
+        },
+        "action": {
+          "type": "diagnose",
+          "arg": null
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Si une pièce est arrêtée, démarrez-la depuis son bouton, ou relancez tout avec le preset « jury ».",
+          "en": "If a piece is stopped, start it from its button, or restart everything with the \"jury\" preset."
+        },
+        "action": {
+          "type": "preset",
+          "arg": "jury"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Si les tâches de fond ne passent pas (pas de vérification rapide), redémarrez le worker.",
+          "en": "If background jobs do not run (no fast-track), restart the worker."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "worker"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Si un changement du fichier .env n'a rien changé, redémarrez l'API.",
+          "en": "If a .env change did nothing, restart the API."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "api"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Si le site est vide ou en erreur, redémarrez-le.",
+          "en": "If the website is blank or in error, restart it."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "website"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Seulement si les données sont fausses : remettez l'état sauvegardé (cela remplace la base).",
+          "en": "Only if the data is wrong: put the saved state back (this replaces the database)."
+        },
+        "action": {
+          "type": "restore",
+          "arg": null
+        },
+        "command": "scripts/demo.sh restore",
+        "danger": true
+      },
+      {
+        "text": {
+          "fr": "Après la restauration, redémarrez l'API.",
+          "en": "After the restore, restart the API."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "api"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Si rien ne marche devant le jury, passez au plan B : la vidéo de secours et les captures d'écran.",
+          "en": "If nothing works in front of the jury, go to Plan B: the backup video and screenshots."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      }
+    ]
+  },
+  {
+    "id": "reset-demo-state",
+    "title": {
+      "fr": "Remettre la démo à zéro",
+      "en": "Reset the demo to its saved state"
+    },
+    "when": {
+      "fr": "Entre deux répétitions, pour retrouver les données de démo propres.",
+      "en": "Between two rehearsals, to get the clean demo data back."
+    },
+    "steps": [
+      {
+        "text": {
+          "fr": "Le panneau garde d'abord une copie de l'état actuel (dans tools/control/var/snapshots) : rien n'est perdu.",
+          "en": "The panel first keeps a copy of the current state (in tools/control/var/snapshots): nothing is lost."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Si la sauvegarde de démo a moins de 12 heures, remettez-la en place (cela remplace la base).",
+          "en": "If the demo snapshot is less than 12 hours old, put it back (this replaces the database)."
+        },
+        "action": {
+          "type": "restore",
+          "arg": null
+        },
+        "command": "scripts/demo.sh restore",
+        "danger": true
+      },
+      {
+        "text": {
+          "fr": "Si elle a 12 heures ou plus, refaites plutôt le seed (cela efface tout) : les dates repartent de maintenant.",
+          "en": "If it is 12 hours old or more, run the seed instead (this wipes everything): the dates restart from now."
+        },
+        "action": {
+          "type": "seed",
+          "arg": null
+        },
+        "command": "cd backend && uv run python -m app.demo.seed --yes-wipe",
+        "danger": true
+      },
+      {
+        "text": {
+          "fr": "Après un seed, sauvegardez le nouvel état.",
+          "en": "After a seed, save the new state."
+        },
+        "action": {
+          "type": "snapshot",
+          "arg": null
+        },
+        "command": "scripts/demo.sh snapshot",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Redémarrez l'API pour vider ses caches.",
+          "en": "Restart the API to clear its caches."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "api"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Reconnectez-vous : les anciennes sessions ne sont plus valables.",
+          "en": "Sign in again: the old sessions are no longer valid."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      }
+    ]
+  },
+  {
+    "id": "move-to-branch",
+    "title": {
+      "fr": "Changer de branche",
+      "en": "Move to another branch"
+    },
+    "when": {
+      "fr": "Vous voulez travailler sur une autre branche sans perdre votre travail en cours.",
+      "en": "You want to work on another branch without losing your current work."
+    },
+    "steps": [
+      {
+        "text": {
+          "fr": "Regardez ce qui a changé dans votre dossier.",
+          "en": "Look at what changed in your folder."
+        },
+        "action": null,
+        "command": "git status",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Rangez votre travail en cours de côté, avec un nom (cela retire vos fichiers modifiés du dossier).",
+          "en": "Put your current work aside, with a name (this removes your changed files from the folder)."
+        },
+        "action": null,
+        "command": "git stash push -u -m \"<a name>\"",
+        "danger": true
+      },
+      {
+        "text": {
+          "fr": "Passez sur l'autre branche (remplacez <branch> par son nom).",
+          "en": "Switch to the other branch (replace <branch> with its name)."
+        },
+        "action": null,
+        "command": "git switch <branch>",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Installez les paquets du backend.",
+          "en": "Install the backend packages."
+        },
+        "action": {
+          "type": "install_backend",
+          "arg": null
+        },
+        "command": "cd backend && uv sync",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Installez les paquets du site.",
+          "en": "Install the website packages."
+        },
+        "action": {
+          "type": "install_frontend",
+          "arg": null
+        },
+        "command": "cd frontend && pnpm install",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Installez les paquets de l'app téléphone.",
+          "en": "Install the phone app packages."
+        },
+        "action": {
+          "type": "install_mobile",
+          "arg": null
+        },
+        "command": "cd mobile && pnpm install",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Mettez la base à jour avec les migrations.",
+          "en": "Bring the database up to date with the migrations."
+        },
+        "action": {
+          "type": "migrate",
+          "arg": null
+        },
+        "command": "cd backend && uv run alembic upgrade head",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Redémarrez l'API.",
+          "en": "Restart the API."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "api"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Redémarrez le worker, puis le site avec la recette « Après avoir récupéré du nouveau code ».",
+          "en": "Restart the worker, then the website with the recipe \"After pulling new code\"."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "worker"
+        },
+        "command": null,
+        "danger": false
+      }
+    ]
+  },
+  {
+    "id": "after-pull",
+    "title": {
+      "fr": "Après avoir récupéré du nouveau code",
+      "en": "After pulling new code"
+    },
+    "when": {
+      "fr": "Après un pull ou un changement de branche, pour remettre l'environnement d'équerre.",
+      "en": "After a pull or a branch change, to bring the environment back in line."
+    },
+    "steps": [
+      {
+        "text": {
+          "fr": "Installez les paquets du backend.",
+          "en": "Install the backend packages."
+        },
+        "action": {
+          "type": "install_backend",
+          "arg": null
+        },
+        "command": "cd backend && uv sync",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Installez les paquets du site.",
+          "en": "Install the website packages."
+        },
+        "action": {
+          "type": "install_frontend",
+          "arg": null
+        },
+        "command": "cd frontend && pnpm install",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Installez les paquets de l'app téléphone.",
+          "en": "Install the phone app packages."
+        },
+        "action": {
+          "type": "install_mobile",
+          "arg": null
+        },
+        "command": "cd mobile && pnpm install",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Mettez la base à jour avec les migrations.",
+          "en": "Bring the database up to date with the migrations."
+        },
+        "action": {
+          "type": "migrate",
+          "arg": null
+        },
+        "command": "cd backend && uv run alembic upgrade head",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Redémarrez l'API.",
+          "en": "Restart the API."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "api"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Redémarrez le worker.",
+          "en": "Restart the worker."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "worker"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Redémarrez le site (il se reconstruit seul si son code a changé).",
+          "en": "Restart the website (it rebuilds itself if its code changed)."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "website"
+        },
+        "command": null,
+        "danger": false
+      }
+    ]
+  },
+  {
+    "id": "phone-does-not-connect",
+    "title": {
+      "fr": "Le téléphone ne se connecte pas",
+      "en": "The phone does not connect"
+    },
+    "when": {
+      "fr": "L'app téléphone n'atteint pas l'API, le site ou le stockage.",
+      "en": "The phone app cannot reach the API, the website or the storage."
+    },
+    "steps": [
+      {
+        "text": {
+          "fr": "Téléphone en USB ou émulateur : redirigez les ports avec adb reverse.",
+          "en": "Phone on USB or emulator: forward the ports with adb reverse."
+        },
+        "action": {
+          "type": "reverse",
+          "arg": null
+        },
+        "command": "adb reverse tcp:8000 tcp:8000 && adb reverse tcp:3000 tcp:3000 && adb reverse tcp:8333 tcp:8333 && adb reverse tcp:8081 tcp:8081",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Videz le cache d'Expo et relancez-le.",
+          "en": "Clear the Expo cache and start it again."
+        },
+        "action": {
+          "type": "expo_clear",
+          "arg": null
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Téléphone en Wi-Fi : vérifiez que le portable et le téléphone sont sur le même réseau.",
+          "en": "Phone on Wi-Fi: check that the laptop and the phone are on the same network."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Lancez la vérification du téléphone et suivez les lignes [fix].",
+          "en": "Run the phone check and follow the [fix] lines."
+        },
+        "action": null,
+        "command": "scripts/demo.sh phone-check",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Le stockage (port 8333) n'écoute que sur 127.0.0.1 : un téléphone en Wi-Fi a besoin de ce port sur l'adresse du portable.",
+          "en": "The storage (port 8333) only listens on 127.0.0.1: a phone on Wi-Fi needs this port on the laptop's address."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Après un changement du fichier .env, redémarrez l'API et le worker.",
+          "en": "After a .env change, restart the API and the worker."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "api"
+        },
+        "command": null,
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Redémarrez aussi le worker.",
+          "en": "Restart the worker too."
+        },
+        "action": {
+          "type": "restart",
+          "arg": "worker"
+        },
+        "command": null,
+        "danger": false
+      }
+    ]
+  },
+  {
+    "id": "start-from-zero",
+    "title": {
+      "fr": "Tout démarrer depuis zéro",
+      "en": "Start everything from zero"
+    },
+    "when": {
+      "fr": "Le portable vient de démarrer, ou tout est arrêté et vous voulez un état propre.",
+      "en": "The laptop has just booted, or everything is stopped and you want a clean state."
+    },
+    "steps": [
+      {
+        "text": {
+          "fr": "Si c'est une première installation, lancez l'installation des outils une fois.",
+          "en": "If this is a first install, run the tools setup once."
+        },
+        "action": null,
+        "command": "scripts/setup-linux.sh",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Démarrez les services (Postgres, Redis, stockage).",
+          "en": "Start the services (Postgres, Redis, storage)."
+        },
+        "action": {
+          "type": "start_services",
+          "arg": null
+        },
+        "command": "scripts/services.sh start",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Mettez la base à jour avec les migrations.",
+          "en": "Bring the database up to date with the migrations."
+        },
+        "action": {
+          "type": "migrate",
+          "arg": null
+        },
+        "command": "cd backend && uv run alembic upgrade head",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Si la base est vide, remplissez-la avec les données de démo (cela efface tout).",
+          "en": "If the database is empty, fill it with the demo data (this wipes everything)."
+        },
+        "action": {
+          "type": "seed",
+          "arg": null
+        },
+        "command": "cd backend && uv run python -m app.demo.seed --yes-wipe",
+        "danger": true
+      },
+      {
+        "text": {
+          "fr": "Sauvegardez cet état.",
+          "en": "Save this state."
+        },
+        "action": {
+          "type": "snapshot",
+          "arg": null
+        },
+        "command": "scripts/demo.sh snapshot",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Démarrez l'API, le worker et le site avec le preset « backend » puis « site », ou « jury » pour tout.",
+          "en": "Start the API, the worker and the website with the \"backend\" then \"site\" preset, or \"jury\" for everything."
+        },
+        "action": {
+          "type": "preset",
+          "arg": "jury"
+        },
+        "command": "scripts/demo.sh start",
+        "danger": false
+      },
+      {
+        "text": {
+          "fr": "Ouvrez le tableau de bord et vérifiez que les voyants sont verts.",
+          "en": "Open the dashboard and check that the lights are green."
+        },
+        "action": null,
+        "command": null,
+        "danger": false
+      }
+    ]
+  }
+]
