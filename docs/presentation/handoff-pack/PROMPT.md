@@ -1,0 +1,62 @@
+# Prompt: build round 2 of the TrustLinkTN alternative slides
+
+Paste everything below the line into a new Claude chat, and attach the files of this package (or the zip). Ask for one part per reply if the answers get long.
+
+---
+
+You are a senior front-end and motion designer. You will write new slides for an existing HTML presentation (a university final-year project defence, in English, 20 minutes, in front of a jury). The slides must plug into the existing engine unchanged and match the existing theme exactly. The attached files are the real project: read them before writing anything.
+
+## Attached files (read them)
+- `PROMPT.md`: this text.
+- `BRIEF.md`: the exact rules every slide follows (engine contract, files, theme, checks). Follow it strictly.
+- `index.html`, `deck.js`, `deck.css`, `scenes.css`, `dfd.css`, `v5.css`, `v6.css`, `v7.css`: the real deck (37 slides), its engine and its theme. Reuse its classes and look.
+- `gallery.html`: the page that loads alternative slides from `alt/part<N>.html` / `.css` / `.js`.
+- `alt/part2.*` and `alt/part4.*`: two finished parts from round 1, as reference for structure, quality and how JS follows the engine (MutationObserver on `class` and `data-cur`).
+- `creative-direction.md`: the concepts you build (section 2 and 3), with the critique.
+- `project-context.md` and `hard-rules.md`: the only source of facts. Never invent a number, name or feature. If you need a number you cannot find in the attached files, show no number.
+- `assets/story/*.jpg`, `assets/shots/*.jpg`: real images you may use by path (`assets/story/robe.jpg` is the dress Amira ordered, `assets/story/robe_rayee.jpg` the striped one she received, `assets/story/colis.jpg` the parcel, `assets/story/ocr-chat.jpg` a real chat screenshot; shots have a `-dark` twin used with `img.lt` / `img.dk`).
+
+## Hard constraints
+- Pure HTML, CSS, SVG, canvas and vanilla JavaScript. No libraries, no network, no new fonts. Must run offline.
+- No comments of any kind in the code (HTML, CSS, JS): this is a project rule.
+- Only the deck's CSS variables for colours (see `deck.css` lines 5-6 and 211-212); in canvas code read them with `getComputedStyle(document.documentElement)` and redraw when the `light` class of `<html>` changes (the L key switches light/dark; light is the default).
+- Stage 1920×1080, slide padding 92px 112px; keep content above y = 920 (the bottom is the speaker bar).
+- `prefers-reduced-motion`: show the final state of each press without movement.
+- Facts only, never labels like "scammer"; invented names only in examples: Amira (buyer), Best Deals (store), ColisExpress (delivery company).
+- Every press reveals real information. Speaker notes in `<aside>Say: ...</aside>`, plain simple English (the speaker is not a native English speaker), with "(press)" marks.
+
+## Output format
+For each part, give exactly three code blocks, each starting with its file path as a first line outside the block:
+- `alt/part<N>.html`: only `<section>` elements.
+- `alt/part<N>.css`: every selector under `.alt-p<N>`, keyframes prefixed `p<N>-`.
+- `alt/part<N>.js`: one IIFE, no globals.
+Then 3 lines per slide: title, what it replaces or where it goes, number of presses. Write complete files, never "..." or "rest unchanged".
+
+## What to build
+
+### Part 7: `alt/part7.*`, section class `alt-p7`, data-part "2 · Solution", 3 NEW slides (kicker `ALT 7.k <b>· new, after “<slide>”</b>`)
+1. "The other side of the card" (concept 2D): the store's side. Buyer → store claims are public threads (buyer shown as the anonymous "Acheteur"). Store → buyer claims are private and only verified stores can file them. A verified store checking a buyer enters the full phone number and gets a buyer report: moderator-reviewed claims only; number of claims, number of different stores, per claim the month (not the day), type, status, outcome, whether the buyer replied; never which stores reported, name, address, face, evidence; dismissed claims never shown to stores. Every result watermarked with a code tied to the checking store and logged; the buyer sees who looked. Visual: a 3D card flip public → private, the report building field by field, the forbidden fields staying empty, a watermark tiling over it.
+2. "Three states, one needle" (concept 2C): public states Non vérifié (automatic proof checks passed, weight 0) → Revue finale (AI fast-track: confidence ≥ 0.9 and every required check passed; shown as "under final review", weight 0) → Vérifié par un modérateur (counts in the score). A moderator confirms or pulls back (private again, written reason, not a dismissal). The AI never blocks, hides, dismisses or judges. A needle that only moves on the moderator's stamp.
+3. "One proof, four viewers" (concept 2E): the reporter sees the original; the reported side only once a moderator approved the claim (the moderator confirms the reported number or store appears in the proof); staff see it (every look logged); everyone else only a masked copy (names, phone numbers, addresses, faces hidden), and a masked file goes public only after a moderator confirmed its masking. Use a real screenshot (`assets/shots/dispute.jpg` or `claim.jpg`) with animated masks and gates.
+
+### Part 8: `alt/part8.*`, class `alt-p8`, data-part "4 · Realisation", 3 slides
+1. "A photo's fingerprint, computed here" (concept 4C, strengthens "One store, many names"): `assets/story/robe.jpg` → 32×32 grey → a real DCT-II computed in the slide → the 8×8 low frequencies → 64 bits (pHash); a resized/recompressed copy made in the slide (canvas `toDataURL('image/jpeg', 0.5)`) gives a small Hamming distance, `assets/story/robe_rayee.jpg` a large one; every number computed live and labelled "computed in this slide"; last press: "a match only suggests a link; a moderator confirms". The platform stores a 64-bit pHash and a CLIP vector searched with pgvector.
+2. "The curve you cannot climb alone" (concept 4A, strengthens "Ten friends count as one voice"): the curve S = 100 × (1 − e^(−ΣW/2)) drawn large with a live marker, where W = the strongest claim of each independent group. Friends from the same circle grow a blob (metaballs or an SVG goo filter) but the marker does not move; each new independent group climbs, less each time (one group at weight 1 gives 39.3; two give 63.2). Rule on screen: "Corroborés needs 2 independent groups, a score of 40, and a moderator who confirms"; the public never sees the number, only the level; the level only drops back below 30 (hysteresis). The six signs that link reporters: same identity group, same device, same proof file, near-identical photo, same network address (30 days), accounts created together (24 h).
+3. "Masked before your eyes" (concept 4D): `assets/story/ocr-chat.jpg` with its 13 real OCR boxes (left, top, width, height in % of the image): 1.99,0.98,10.64,5.26 · 82.36,1.35,14.90,4.70 · 13.84,10.24,24.53,6.00 · 13.66,15.43,12.68,4.89 · 23.29,25.06,47.87,6.00 · 23.47,30.24,23.98,5.07 · 4.96,41.17,58.24,5.07 · 4.59,45.61,25.83,5.26 · 21.07,56.35,53.79,5.63 · 4.77,67.09,41.39,5.44 · 4.77,71.91,24.53,5.63 · 25.70,82.65,45.83,5.81 · 25.70,87.65,20.64,5.26. Box 8 holds a phone number and box 3 the store's name (check against the slide "The AI at work, for real" in `index.html`, which also masks 10.11,45.71,20.69,5.06). Read in 130 ms on the laptop, nothing sent outside. Visual: the boxes appear, the sensitive ones turn red, pixelate in steps (canvas mosaic on the real coordinates), the masked copy waits at a gate until a moderator stamps "masking confirmed", then slides to a "public" column; the original stays "private".
+
+### Part 9a: `alt/part9a.*`, class `alt-p9a`, data-part "Opening", 1 slide shown before the title (kicker `ALT 9a <b>· new, before the title</b>`)
+The cold open: an almost empty stage, one grey chat bubble "You can no longer message this account." and "65 DT" (Amira paid 65 DT cash at the door for the dress; slides 3-4 of `index.html`). One press: "65 dinars paid. This is the last message Amira got. Who can she tell?". Serious, striking, minimal.
+
+### Part 9: `alt/part9.*`, class `alt-p9`, 3 slides
+1. "Eight attacks, eight answers" (concept 5E, data-part "5 · Validation", new): the platform in the centre; the eight attacks arrive from outside as arrows and each is stopped by its counter, one press per pair (4 presses), in plain words, exactly from this table: Grudge reports → a corroboration threshold, the reporter's credibility, one active claim per reporter and target · Fake accounts (Sybil reporters) → an SMS-verified phone per account, device fingerprints, reporters who cluster flagged, the same image reused across claims detected · Fake good reputation → positive signals need proof of a transaction · The cheater reports the victim first → both sides shown, timestamps, counter-claims in the same thread · Extortion ("pay me or I report you") → claims cannot be deleted, only resolved by both sides · Testing the limits → rate-limited lookups, score internals never shown · Recycled phone numbers → time decay, identifier periods, an "ownership changed" code flow · Edited screenshots → manipulation hints and corroboration, never trust a single piece of evidence.
+2. "What 93 ms feels like" (concept 5C, data-part "5 · Validation", strengthens "It is fast"): press 1: a pad lights exactly 93 ms after the key (schedule with `performance.now()`), "95% of answers, at 10,140 people at the same time"; press 2: "a normal day, 100 users: 1 ms median" (light it after 1 ms); press 3: counters 4,997 requests every second and 0 errors in 1,868,214 requests. Also true: Locust from 0 to 20,000 users in 7 minutes on one laptop (Intel i7-12700H, 20 threads, 14 GB); 78% answered by the edge cache; 11,760 users under 1 s. The delay is not movement: keep it under reduced motion.
+3. "Amira, again" (concept 6A, data-part "6 · Conclusion", replaces "Before and after"): two synced film strips. Top, in grey, her old story: she finds Best Deals on Instagram, orders in a private chat, ColisExpress delivers, she pays 65 DT at the door, she receives the striped dress instead of the one ordered, she is blocked, she posts in a Facebook group where nobody can prove anything, and the page renames itself (@bestdeals.demo → @bestdeals.tn.demo). Bottom, the same days with TrustLinkTN: she checks the store's link first and reads the facts, files a claim with her two photos, Best Deals answers in the same thread with its proof, a moderator records the fact "different product", and the record still shows under the new name. One press per step pair.
+
+### The proof token (cross-deck, concept in `creative-direction.md` section 3)
+Write `alt/token.css` (prefix `.tk-` / `#tk-token`) and `alt/token.js` (one IIFE). The token is one fixed element created by the script: a small framed thumbnail of `assets/story/robe_rayee.jpg` (the wrong item) with a red-cornered frame. It must work in `index.html` by adding only two lines (a `<link>` in the head and a `<script>` after `deck.js`), so put the plan in the script: a map from each slide's `data-title` (read them in `index.html`) to a state and a position on the 1920×1080 stage (x, y, size) in free space that you choose by reading that slide's layout; with no entry the token rests small in the top-right corner, or hides on part dividers. It observes which `section` has class `active` (MutationObserver on `class` and `data-cur`) and moves there with a smooth spring or FLIP move. States in order (adapt to the slides): taken (story slides), missing (dashed empty frame, "no proof", on "Nobody can prove anything"), attached (the four-steps slide), travelling (data flow and architecture slides), fingerprinted (identity graph: scan line and bits), weighed (claim weight slide: a weight tag), read (OCR slide: boxes), masked (privacy slide: a mask bar), surrounded by tests (tests slide: a ring of dots), stamped "Vérifié par un modérateur" on the closing slide (ink-edged stamp). Never cover slide content; readable in light and dark; reduced motion = jump without movement. Also give the two lines to add to `index.html`.
+
+## Before you answer, check yourself
+- The JS of each part parses (mentally run `node --check`), selectors are scoped, no comments anywhere.
+- Every press leads to a correct state when going forward AND backward (the engine lowers `data-cur` when going back).
+- Nothing exceeds the stage or goes under y = 920; text at least 20px; both themes readable.
+- Every number on screen comes from this prompt or the attached files.
