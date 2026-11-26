@@ -1,0 +1,65 @@
+.dfd svg{display:block;width:100%;height:100%;font-family:var(--fd)}
+.dfd text{text-anchor:middle;fill:var(--text)}
+.dfd .lane .lr{fill:color-mix(in srgb,var(--lc) 5%,transparent);stroke:var(--line);stroke-width:1.5}
+.dfd .lane .lg{fill:color-mix(in srgb,var(--lc) 13%,var(--panel));stroke:var(--line);stroke-width:1.5}
+.dfd .lane .lbar{fill:var(--lc)}
+.dfd .lane text{text-anchor:start}
+.dfd .ln1{font-family:var(--fm);font-size:19px;font-weight:800;letter-spacing:.06em}
+.dfd .ln2{font-family:var(--fm);font-size:13.5px;fill:var(--muted)}
+.dfd [data-step]{opacity:.2;transition:opacity .7s var(--ease)}
+.dfd [data-step].on{opacity:1}
+.dfd .bx{fill:var(--panel);stroke:var(--line2);stroke-width:2.5;transition:stroke-width .4s}
+.dfd .t{font-size:22px;font-weight:700}
+.dfd .t.d{font-size:19.5px}
+.dfd .s{font-family:var(--fs);font-size:16px;fill:var(--muted)}
+.dfd .p .bx{stroke:var(--text)}
+.dfd .nb{fill:var(--red)}
+.dfd .nt{font-family:var(--fm);font-size:17px;font-weight:800;fill:#fff}
+.dfd .x .bx{fill:color-mix(in srgb,var(--amber) 16%,var(--panel));stroke:var(--amber)}
+.dfd .d .bg{fill:color-mix(in srgb,var(--blue) 12%,var(--panel))}
+.dfd .d .bx{fill:none;stroke:var(--blue);stroke-width:3}
+.dfd .d .tag{font-family:var(--fm);font-size:18px;font-weight:800;fill:var(--blue)}
+.dfd .s.ok .bx{fill:color-mix(in srgb,var(--mint) 14%,var(--panel));stroke:var(--mint)}
+.dfd .s.bad .bx{fill:color-mix(in srgb,var(--red) 10%,var(--panel));stroke:var(--redt)}
+.dfd .s.info .bx{fill:color-mix(in srgb,var(--blue) 12%,var(--panel));stroke:var(--blue)}
+.dfd .s.lock .bx{stroke-dasharray:9 7}
+.dfd .e .bx{stroke:var(--text);stroke-width:3}
+.dfd .e .sd{fill:var(--line2)}
+.dfd .cc{fill:var(--red)}
+.dfd .ct{font-family:var(--fm);font-size:30px;font-weight:800;fill:#fff}
+.dfd .r .bx{fill:color-mix(in srgb,var(--red) 6%,var(--panel));stroke:var(--redt);stroke-dasharray:8 7;stroke-width:2}
+.dfd .rk{font-family:var(--fm);font-size:13px;font-weight:800;letter-spacing:.18em;fill:var(--redt);text-anchor:start}
+.dfd .rt{font-family:var(--fs);font-size:18px;font-weight:600}
+.dfd .ln{fill:none;stroke:var(--faint);stroke-width:2.6}
+.dfd .ah,.dfd .jn{fill:var(--faint)}
+.dfd .fl{fill:none;stroke:var(--red);stroke-width:7;stroke-linecap:round;stroke-dasharray:.1 20;opacity:0;transition:opacity .5s}
+.dfd .lb{fill:var(--panel);stroke:var(--line2);stroke-width:1.5}
+.dfd .lt{font-family:var(--fm);font-size:15.5px;font-weight:700;fill:var(--muted)}
+.dfd .lb.y{stroke:var(--mint)}
+.dfd .lt.y{fill:var(--mint)}
+.dfd .lb.n{stroke:var(--redt)}
+.dfd .lt.n{fill:var(--redt)}
+.dfd g.cur .bx{stroke-width:4}
+.dfd g.n.cur{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--red) 45%,transparent))}
+.dfd g.e.cur .ln{stroke:var(--text)}
+.dfd g.e.cur .ah{fill:var(--text)}
+.dfd g.e.cur .fl,.lit .dfd g.e .fl{opacity:1;animation:dflow .7s linear infinite}
+@keyframes dflow{to{stroke-dashoffset:-20.1}}
+.dfd .lgd .bx{stroke-width:2.5}
+.dfd .lgt{font-family:var(--fm);font-size:18px;font-weight:600;fill:var(--muted);text-anchor:start}
+.dfd .tb .bx{fill:none;stroke:var(--line2);stroke-width:2}
+.dfd .tb text{text-anchor:start}
+.dfd .tb .k{font-family:var(--fm);font-size:13.5px;font-weight:700;letter-spacing:.18em;fill:var(--faint)}
+.dfd .tb .v{font-size:38px;font-weight:700}
+.ucs.c{gap:8px}
+.ucs.c .it{padding:9px 16px}
+.ucs.c .it h3{font-size:21px}
+.slide.active .ucm.dfd{animation:none}
+:root.light .dfd svg{filter:none}
+.nm .big{font-size:128px}
+.nm{padding:40px 20px}
+#ctl{position:fixed;left:50%;bottom:18px;transform:translate(-50%,14px);display:flex;gap:6px;padding:6px;border-radius:999px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line2);box-shadow:0 14px 40px rgba(0,0,0,.25);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s var(--ease);z-index:40}
+#ctl.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#ctl button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--text);transition:background .2s,color .2s}
+#ctl button:hover{background:var(--red);color:#fff}
+@media print{#ctl{display:none}}

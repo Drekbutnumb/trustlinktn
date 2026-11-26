@@ -1,0 +1,139 @@
+<section class="slide alt-p4 p4-g" data-part="4 · Realisation" data-title="One store, many names · live graph">
+  <div class="kick a">ALT 4.1 <b>· replaces “One store, many names”</b></div>
+  <h2 class="a">One store behind <em>many names</em>.</h2>
+  <div class="p4-gw">
+    <div class="p4-gp p4-panel a">
+      <svg class="p4-gs" viewBox="0 0 1080 640" aria-label="The identity graph of one store"><path class="p4-hull"/><g class="p4-ge"></g><g class="p4-gn"></g></svg>
+      <div class="p4-gq"><svg class="ic"><use href="#i-search"/></svg><span class="p4-gqt"></span><i class="p4-caret"></i><b class="p4-gqr"></b></div>
+      <div class="p4-gl"><span><i class="s"></i>joined</span><span><i class="d"></i>only suggested</span></div>
+    </div>
+    <div class="p4-gc a r">
+      <div class="p4-vc" data-step="1"><svg class="ic"><use href="#i-link"/></svg><div><b>The name changed, the record did not</b><span>The same account under a new name: the two names join at once.</span></div></div>
+      <div class="p4-vc" data-step="2"><svg class="ic"><use href="#i-lock"/></svg><div><b>Proofs join the pieces</b><span>A phone, a wallet, a parcel label read on a proof. Each one is kept as an <code>HMAC</code> plus an encrypted value.</span></div></div>
+      <div class="p4-vc" data-step="3"><svg class="ic"><use href="#i-photo"/></svg><div><b>A fingerprint for every photo</b><span>A 64-bit <code>pHash</code> and a <code>CLIP</code> vector, searched by <code>pgvector</code>. A match only suggests a link.</span><div class="p4-ph"><div class="p4-phg" data-k="0"></div><div class="p4-phg" data-k="1"></div><div class="p4-pht"><span><b class="p4-phn">≤ 6</b> <i class="p4-phl">bits of 64 differ</i></span><span class="p4-phm">for the same photo</span></div></div></div></div>
+      <div class="p4-vc" data-step="4"><svg class="ic"><use href="#i-search"/></svg><div><b>One search, one answer</b><span>Any old name or number gives the whole record. A name close to a verified store is flagged.</span></div></div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The identity graph, live. Each box is one piece of a store's identity, and the boxes move by themselves. Remember Best Deals, which changed its name. (press) For the platform, the old name and the new name are the same account, so they snap together at once. (press) Then the proofs bring more pieces: the same phone, the same D17 wallet, the same sender on a parcel label. Each of them is stored as a keyed digest plus an encrypted value, never in clear: you see the small lock. (press) Every photo gets a fingerprint: a 64-bit perceptual hash and a CLIP vector, searched with pgvector. The page computes the hash live: the copy on another page differs by only a few bits. But the line stays orange and dashed: it is only a suggestion, a moderator must confirm, because honest stores share stock photos. (press) The result: I search the old name, and the whole record lights up. One search, one answer. The other page is not included, because nobody confirmed it.</aside>
+</section>
+
+<section class="slide alt-p4 p4-s" data-part="4 · Realisation" data-title="Ten friends count as one voice · physics">
+  <div class="kick a">ALT 4.2 <b>· replaces “Ten friends count as one voice” (and “What one claim weighs”)</b></div>
+  <h2 class="a">Ten friends = <em>one voice</em>.</h2>
+  <div class="p4-sw">
+    <div class="p4-sp a">
+      <div class="p4-panel p4-scw"><canvas class="p4-sc"></canvas></div>
+      <div class="p4-signs"><span class="p4-lab">Six signs link two reporters</span><div><i>same identity group</i><i>same device</i><i>same proof file</i><i>near-identical photo</i><i>same network address · 30 days</i><i>accounts created together · 24 h</i></div></div>
+    </div>
+    <div class="p4-sr a r">
+      <div class="p4-panel p4-wf">
+        <span class="p4-lab">weight of one claim · reviewed claims only</span>
+        <div class="p4-wrow"><div><small>type</small><b>1.0</b></div><u>×</u><div><small>proof</small><b>1.0</b></div><u>×</u><div><small>0.5 + cred.</small><b>1.0</b></div><u>×</u><div><small>outcome</small><b>1.0</b></div><u>×</u><div class="p4-age"><small>2<sup>−age/365</sup></small><b class="p4-dv">1.0</b></div><u>=</u><div class="p4-res"><small>weight</small><b class="p4-wv">1.00</b></div></div>
+      </div>
+      <div class="p4-panel p4-chart">
+        <svg viewBox="0 0 640 250"><g class="p4-ax"></g><path class="p4-cv"/><line class="p4-h40" x1="70" x2="620"/><line class="p4-h30" x1="70" x2="620"/><text class="p4-t40" x="616" text-anchor="end">Corroborés from 40</text><text class="p4-t30" x="616" text-anchor="end">stays until below 30</text><circle class="p4-pt" r="11"/><text class="p4-ptl"></text></svg>
+        <div class="p4-fs">S = 100 × (1 − e<sup>−ΣW / 2</sup>) · W: best claim of each group</div>
+      </div>
+      <div class="p4-nums"><div><small>claims</small><b class="p4-nc">0</b></div><div><small>independent groups</small><b class="p4-ngr">0</b></div><div><small>ΣW</small><b class="p4-nw">0.00</b></div><div class="p4-big"><small>score S · internal</small><b class="p4-ns">0.0</b></div></div>
+      <div class="p4-tier"><svg class="ic"><use href="#i-shield"/></svg><div><small>What the public sees</small><b class="p4-tt">nothing yet</b><span class="p4-ts">only reviewed claims count</span></div></div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The trust score, as a small physics scene. On the right, the real formulas. (press) One claim, reviewed by a moderator, falls in. Strong proof, a reporter with a normal record, no answer yet, and it is new: weight one. The score is 39.3. (press) Now nine friends of this person file the same claim. The platform sees six possible signs that reporters are linked: same identity, same device, same file, a nearly identical photo, same network address, or accounts created together. Linked reporters become one group, and a group gives only its strongest claim. Ten claims, one voice: the score does not move. (press) Now a new, independent person. A second group: the sum is two, the score jumps to 63.2. Two groups and more than forty: the level “Corroborés” is proposed, and a moderator confirms it. (press) And time. The half-life is 365 days: after one year each claim weighs half. The sum falls to one and the score to 39.3. But the level stays, because it only drops below thirty. The public never sees the number, only the level.</aside>
+</section>
+
+<section class="slide alt-p4 p4-o" data-part="4 · Realisation" data-title="The AI at work, for real · scan">
+  <div class="kick a">ALT 4.3 <b>· replaces “The AI at work, for real”</b></div>
+  <h2 class="a">The machine <em>reads the proof</em>.</h2>
+  <div class="p4-ow">
+    <div class="p4-oi a">
+      <img src="assets/story/ocr-chat.jpg" alt="A chat screenshot from the demo data">
+      <div class="p4-grid"></div>
+      <div class="p4-boxes"></div>
+      <i class="p4-hit"></i>
+      <i class="p4-mask"></i>
+      <div class="p4-tag">phone number → <b>+216 22 123 456</b></div>
+      <div class="p4-beam"></div>
+    </div>
+    <div class="p4-or a r">
+      <div class="p4-stats">
+        <div><b class="p4-sl">0</b><small>lines found</small></div>
+        <div><b><span class="p4-sm">0</span><em class="p4-u">ms</em></b><small>on this laptop</small></div>
+        <div><b>0</b><small>data sent outside</small></div>
+        <div class="p4-eng"><span>RapidOCR + OpenVINO</span><span>2.3× faster · 686 → 304 ms per image</span></div>
+      </div>
+      <div class="p4-stack">
+        <div class="p4-term p4-panel"><div class="p4-th"><i></i><i></i><i></i><span>raw text read · drawn slowly, the real run took 130 ms</span></div><div class="p4-lines"></div></div>
+        <div class="p4-checks p4-panel"><div class="p4-th"><i></i><i></i><i></i><span>12 checks in Python · each: consistent, inconsistent or unverifiable</span></div><div class="p4-cg"></div>
+          <div class="p4-flow"><div class="p4-st"><small>automatic checks</small><b>Non vérifié</b><span>weight 0</span></div><u></u><div class="p4-st"><small>AI fast-track</small><b>Revue finale</b><span>weight 0</span></div><u></u><div class="p4-st h"><small>a human</small><b>Vérifié par un modérateur</b><span>counts in the score</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: This is a real run of the platform's reader on a chat screenshot from my demo data. (press) The beam shows the reading, slowed down for your eyes: the real run took 130 milliseconds on this laptop, with nothing sent to the internet. Thirteen lines found; on the right, the raw text it read. The reader is RapidOCR, made 2.3 times faster with OpenVINO. (press) Look at line 8: a phone number. The platform recognises it and hides it before anything becomes public. (press) Then twelve checks written in Python: is the store in the proof, do the dates agree, is the amount there, are there signs of editing, are there hidden instructions in the image. Each check only says consistent, inconsistent or unverifiable. (press) And the AI never blocks, never hides and never punishes. It can only fast-track a claim to “Revue finale”, which still weighs zero. Only a moderator makes it count.</aside>
+</section>
+
+<section class="slide alt-p4 p4-a" data-part="4 · Realisation" data-title="Our own AI model · typewriter">
+  <div class="kick a">ALT 4.4 <b>· replaces “Our own AI model”</b></div>
+  <h2 class="a">Our own AI: <em>a student that learns</em>.</h2>
+  <div class="p4-tape p4-panel a"><span class="p4-lab">a claim arrives, in Tunisian Arabizi</span><div class="p4-tx"></div><div class="p4-gloss">« I sent 150 DT of money, I received nothing »</div></div>
+  <div class="p4-rail a">
+    <div class="p4-sta" data-step="1"><h4><b>1</b>Clean the words</h4>
+      <div class="p4-map"><span><i>3</i>a</span><span><i>7</i>h</span><span><i>9</i>q</span><span><i>5</i>kh</span></div>
+      <p>A digit next to letters is a letter. <code>150dt</code> stays a number.</p>
+      <p><b class="p4-k">81</b> words fix the spellings: <code>flouss</code> → <code>flous</code></p>
+    </div>
+    <div class="p4-sta" data-step="2"><h4><b>2</b>Cut into pieces</h4>
+      <div class="p4-ng"></div>
+      <p class="p4-ngs"></p>
+    </div>
+    <div class="p4-sta" data-step="3"><h4><b>3</b>Give each type a chance</h4>
+      <div class="p4-pb"><div><span>Paid, nothing received</span><b>0.93</b><i style="--w:93%"></i></div><div><span>Different product</span><b>0.04</b><i style="--w:4%"></i></div><div><span>Pre-order never delivered</span><b>0.02</b><i style="--w:2%"></i></div><div><span>14 other types</span><b>0.01</b><i style="--w:1%"></i></div></div>
+      <p>Logistic regression, calibrated confidence. Example figures.</p>
+    </div>
+    <div class="p4-sta" data-step="4"><h4><b>4</b>Can it answer alone?</h4>
+      <div class="p4-gate"><svg class="ic"><use href="#i-check"/></svg>its confidence ≥ 0.90</div>
+      <div class="p4-gate"><svg class="ic"><use href="#i-check"/></svg>agrees with the teacher ≥ 0.90</div>
+      <div class="p4-gate"><svg class="ic"><use href="#i-check"/></svg>on 20 cases of the last 14 days</div>
+      <div class="p4-ver">yes → our model answers</div>
+      <p>If not: the teacher (an external model), or a person.</p>
+    </div>
+  </div>
+  <div class="p4-strip a"><div><b>3</b><small>models</small></div><div><b>17 · 3 · 27</b><small>classes</small></div><div><b>1,209</b><small>starter examples</small></div><div><b>20%</b><small>easy calls re-checked</small></div><div><b>nightly</b><small>retrained from moderators</small></div><div><b>0.02</b><small>max F1 a new version may lose</small></div></div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The platform does not depend on a big external AI: I built our own small model, the student. Watch a claim arrive, in Tunisian Arabizi: I sent 150 dinars, I received nothing. (press) First it cleans the words, with the real rules of the project: a digit next to letters is a letter, so 3 becomes a and 9 becomes q; but 150dt stays a number. Then a list of 81 words fixes the spellings: flouss becomes flous. (press) Then it cuts each word into small pieces of two to five letters, each with a TF-IDF weight. The page computes them live: even with the spelling mistake, most pieces are the same. (press) A small model, a logistic regression, gives each type of claim a probability; these figures are an example. (press) Can it answer alone? Only if it is at least 90 percent sure, and if it agreed with the teacher at least 90 percent of the time, on twenty recent cases. Otherwise the teacher answers, or a person. It retrains every night from the moderators' decisions, and a new version may not be worse. For outcomes and sanctions, no AI ever decides.</aside>
+</section>
+
+<section class="slide alt-p4 p4-c" data-part="4 · Realisation" data-title="Private data stays private · crypto">
+  <div class="kick a">ALT 4.5 <b>· replaces “Private data stays private”</b></div>
+  <h2 class="a">Private data <em>stays private</em>.</h2>
+  <div class="p4-cw">
+    <div class="p4-cl a">
+      <div class="p4-row"><span class="p4-lab">typed</span><div class="p4-box p4-typed"><b class="p4-ty"></b><i class="p4-caret"></i></div></div>
+      <div class="p4-row p4-e" data-step="1"><span class="p4-lab">E.164</span><div class="p4-box p4-e164"><b><span class="p4-cc">+216</span><span class="p4-nn">22123456</span></b><small>Tunisian default · never saved like this</small></div></div>
+      <svg class="p4-split" data-step="2" viewBox="0 0 1060 60"><path class="p4-pl" d="M590 0 C590 34 260 26 260 60"/><path class="p4-pr" d="M590 0 C590 34 800 26 800 60"/><g class="p4-bits"></g></svg>
+      <div class="p4-halves" data-step="2">
+        <div class="p4-half p4-panel"><div class="p4-hh"><svg class="ic"><use href="#i-search"/></svg><b>HMAC-SHA256</b><small>to search</small></div><div class="p4-hex"></div><div class="p4-again" data-step="3"><span class="p4-ag1"></span><b class="ok">same digest → found</b></div></div>
+        <div class="p4-half p4-panel"><div class="p4-hh"><svg class="ic"><use href="#i-lock"/></svg><b>AES-256-GCM</b><small>to read · key “k2”</small></div><div class="p4-enc"></div><div class="p4-again" data-step="3"><span class="p4-ag2"></span><b class="no">new nonce → different</b></div></div>
+      </div>
+      <div class="p4-thief" data-step="3"><span class="p4-lab">what a thief reads in the table of accounts</span><div class="p4-tr p4-th2"><span>phone_hmac</span><span>phone_encrypted</span><span>email_encrypted</span></div><div class="p4-rows"></div></div>
+    </div>
+    <div class="p4-cr a r">
+      <div class="p4-who p4-panel" data-step="4"><h4>Who sees the original proof</h4>
+        <div><svg class="ic"><use href="#i-user"/></svg><b>The person who sent it</b><span class="y"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        <div><svg class="ic"><use href="#i-shop"/></svg><b>The reported side<small>after a moderator approved</small></b><span class="y"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        <div><svg class="ic"><use href="#i-shield"/></svg><b>The staff<small>every look is in a journal</small></b><span class="y"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        <div><svg class="ic"><use href="#i-users"/></svg><b>Everyone else<small>a masked copy only</small></b><span class="n"><svg class="ic"><use href="#i-x"/></svg></span></div>
+      </div>
+      <div class="p4-pub p4-panel" data-step="5"><h4>What the public sees</h4>
+        <div class="p4-who2"><span class="p4-face"></span>Acheteur</div>
+        <p>I ordered from <s>Lina Robes</s> and paid by D17 to <s>22 123 456</s>. The driver left the parcel at <s>rue des Oliviers</s>.</p>
+        <div class="p4-chips"><span>passwords: argon2id</span><span>a user’s number: never shown</span><span>files: masked copy a moderator confirmed</span></div>
+      </div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: Privacy is not a promise here: it is in the data. The crypto on this slide is real: this page computes it now, with a secret key it made itself. A user types a phone number. (press) The platform puts it in the international format, E.164. And then it is never saved like that. (press) It is split in two. On the left, an HMAC-SHA256: a keyed digest, used only to search; it cannot be read back. On the right, AES-256-GCM: an encrypted value, used only to send a code; k2 is the name of the key. (press) Now the same number is typed again. The digest is exactly the same, so the search finds the account. The encrypted value is completely different, because every encryption uses a new random nonce. A thief who steals the table reads no number. And the old rows still say k1: keys can change without touching old rows. (press) The original proof is seen only by the person who sent it, by the reported side after a moderator approved, and by the staff, and every look is in a journal. Everyone else gets a masked copy. (press) And this is what the public sees: the buyer is just “Acheteur”, and names, numbers and addresses are hidden.</aside>
+</section>

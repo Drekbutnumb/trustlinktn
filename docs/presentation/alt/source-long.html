@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en" class="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrustLinkTN · Final-year project defence</title>
+<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="scenes.css">
+<link rel="stylesheet" href="dfd.css">
+<link rel="stylesheet" href="v5.css">
+<link rel="stylesheet" href="v6.css">
+<link rel="stylesheet" href="v7.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+<symbol id="i-shop" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M4.5 12v8h15v-8M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M9.5 20v-5h5v5"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4zM8 9h8M8 12h5"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h5l4 4v3h-9"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 10v4M18 10v4"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+<symbol id="i-half" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-robot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4.5M9 17h6M2.5 12v4M21.5 12v4"/><circle cx="12" cy="3.5" r="1"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6M10.5 6.5l1.5-1.5a4.2 4.2 0 0 1 6 6l-1.5 1.5M13.5 17.5l-1.5 1.5a4.2 4.2 0 0 1-6-6l1.5-1.5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="i-web" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M2 8h20M8 22h8M12 18v4"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14c2.7.3 4.5 2 4.5 5"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.500z"/></symbol>
+<symbol id="i-fig" viewBox="0 0 40 56"><circle cx="20" cy="10" r="8"/><path d="M20 18V38M6 26H34M20 38L8 54M20 38L32 54"/></symbol>
+</defs></svg>
+<div id="aura"><i></i><i></i></div>
+<canvas id="fx"></canvas>
+<div id="stage">
+
+<section class="slide s-title" data-part="Opening" data-title="TrustLinkTN">
+  <div class="radar a z" data-i="0"><i></i><i></i><i></i><i></i><div class="sweep"></div><div class="ping" style="left:24%;top:30%"></div><div class="ping r" style="left:70%;top:62%"></div><div class="ping" style="left:58%;top:18%"></div><div class="logo"><span></span><span></span></div></div>
+  <div class="mock a z" data-i="3">
+    <div class="mk-web"><div class="fbar"><i></i><i></i><i></i><span>TrustLinkTN · the website</span></div><img class="lt" src="assets/shots/landing.jpg" alt=""><img class="dk" src="assets/shots/landing-dark.jpg" alt=""></div>
+    <div class="mk-phone"><img class="lt" src="assets/shots/app.jpg" alt=""><img class="dk" src="assets/shots/app-dark.jpg" alt=""></div>
+    <span class="fchip" style="right:520px;top:6px;--d:1.5s"><svg class="ic"><use href="#i-check"/></svg>Verified store</span>
+    <span class="fchip" style="right:-6px;top:600px;--d:2s"><svg class="ic"><use href="#i-photo"/></svg>Proof checked by a human</span>
+    <span class="fchip r" style="left:270px;bottom:6px;--d:2.5s"><svg class="ic"><use href="#i-lock"/></svg>Private data hidden</span>
+  </div>
+  <div class="kick a" data-i="1">Final-year project defence <b>· 2025 / 2026</b></div>
+  <h1 style="margin-top:26px"><span class="a b" data-i="2">TrustLink</span><span class="a b" data-i="4" style="color:var(--red)">TN</span></h1>
+  <p class="sub a" data-i="6">Buy and sell online in Tunisia,<br>with trust.</p>
+  <p class="ar a" data-i="8">ثبّت قبل ما تحصل</p>
+  <div class="who a" data-i="10"><span class="chip">Ghazi Slema</span><span class="chip">Esprit School of Business</span></div>
+  <div class="foot"><span>Space → next · O overview · N what to say · F full screen · ? keys</span><span></span></div>
+  <aside>Say: Good morning. My project is TrustLinkTN. Its goal is simple: help people buy and sell online in Tunisia without being afraid. The Arabic line means: check before it happens to you.</aside>
+</section>
+
+<section class="slide s-div" data-part="Opening" data-title="Plan">
+  <div class="dv">
+    <div>
+    <h2 class="a">Plan</h2>
+    <p class="a">Six parts, in the order of the report.</p>
+    <div class="bar"></div></div>
+    <div class="steps4 a r" style="width:760px;gap:16px"><div class="s4 on" style="--i:4;padding:14px 26px"><svg class="ic"><use href="#i-warn"/></svg><div><b>1 · Context</b><small>the problem, what exists today</small></div><span class="no">03</span></div><div class="s4 on" style="--i:5;padding:14px 26px"><svg class="ic"><use href="#i-shield"/></svg><div><b>2 · The solution</b><small>the idea, the actors, the rules</small></div><span class="no">08</span></div><div class="s4 on" style="--i:6;padding:14px 26px"><svg class="ic"><use href="#i-fig"/></svg><div><b>3 · Design</b><small>method, sprints, architecture, tools</small></div><span class="no">13</span></div><div class="s4 on" style="--i:7;padding:14px 26px"><svg class="ic"><use href="#i-web"/></svg><div><b>4 · What was built</b><small>website, score, AI, privacy, market</small></div><span class="no">20</span></div><div class="s4 on" style="--i:8;padding:14px 26px"><svg class="ic"><use href="#i-check"/></svg><div><b>5 · Validation</b><small>tests and speed</small></div><span class="no">34</span></div><div class="s4 on" style="--i:9;padding:14px 26px"><svg class="ic"><use href="#i-flag"/></svg><div><b>6 · Conclusion</b><small>results, limits, next steps</small></div><span class="no">38</span></div></div>
+  </div>
+  <aside>Say: Here is my plan, in six parts, in the order of my report. First the context and the problem. Then my solution. Then how it is designed. Then what I built. Then how I checked that it works. And to finish, the conclusion.</aside>
+</section>
+
+<section data-n="1" class="slide" data-part="1 · Context" data-title="Buying online in Tunisia">
+  <div class="kick a">03 <b>· The context · meet Amira</b></div>
+  <h2 class="a">This is how Tunisia <em>buys online</em>.</h2>
+  <div class="story">
+    <div class="ph a z"><div class="scrn">
+      <div class="ps" data-step="0"><div class="top"><span class="av">BD</span><div>Best Deals<small>@bestdeals.demo · Instagram</small></div></div><div class="pic"><img src="assets/story/robe.jpg" alt=""></div><div class="cap"><b>Linen suit · 65 DT</b><br>Delivery everywhere in Tunisia</div></div>
+      <div class="ps" data-step="1"><div class="top"><span class="av">BD</span><div>Best Deals<small>private chat</small></div></div><div class="msgs"><div class="bub me" style="--k:0">Salam! Do you have it in size L?</div><div class="bub" style="--k:1">Yes. 65 DT, you pay at delivery.</div><div class="bub me" style="--k:2">Perfect. Amira, Sfax.</div><div class="bub" style="--k:3">Order confirmed ✓</div></div></div>
+      <div class="ps" data-step="2"><div class="top"><span class="av" style="background:#1c62c4">CE</span><div>ColisExpress<small>your parcel is on the way</small></div></div><div class="road"><div class="pin a"><svg class="ic"><use href="#i-shop"/></svg>the store</div><div class="pin b"><svg class="ic"><use href="#i-user"/></svg>Amira</div><div class="van"><svg class="ic"><use href="#i-truck"/></svg></div></div></div>
+      <div class="ps" data-step="3"><div class="top"><span class="av" style="background:#12a868">✓</span><div>Delivered<small>at the door</small></div></div><div class="pic"><img src="assets/story/colis.jpg" alt=""></div><div class="paid">65 DT paid in cash</div></div>
+    </div></div>
+    <div class="steps4 a r">
+      <div class="s4" data-step="0"><svg class="ic"><use href="#i-shop"/></svg><div><b>She finds a page</b><small>Facebook · Instagram · TikTok · Tayara</small></div><span class="no">1</span></div>
+      <div class="s4" data-step="1"><svg class="ic"><use href="#i-chat"/></svg><div><b>She orders in a chat</b><small>no website, no contract</small></div><span class="no">2</span></div>
+      <div class="s4" data-step="2"><svg class="ic"><use href="#i-truck"/></svg><div><b>A company delivers</b><small>a few days later</small></div><span class="no">3</span></div>
+      <div class="s4" data-step="3"><svg class="ic"><use href="#i-cash"/></svg><div><b>She pays cash at the door</b><small>before she opens the parcel</small></div><span class="no">4</span></div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: Let me tell you the story of Amira. She is an invented buyer, but her story happens every day. In Tunisia most online shopping does not happen on big websites. One: Amira finds a page on Instagram, a store called Best Deals. (press) Two: she orders in a private chat. No website, no contract. (press) Three: a delivery company brings the parcel. (press) Four: she pays cash at the door, before she opens it.</aside>
+</section>
+
+<section data-n="1" class="slide" data-part="1 · Context" data-title="Two things go wrong">
+  <div class="kick a">04 <b>· The problem</b></div>
+  <h2 class="a">Then it <em>goes wrong</em>. For both sides.</h2>
+  <div class="two" style="margin-top:36px">
+    <div class="side a l"><span class="tagk">THE BUYER</span>
+      <div class="pair" style="gap:30px"><div class="pol" style="--r:-4deg"><img src="assets/story/robe.jpg" alt="">ORDERED</div><div class="vs">≠</div><div class="pol f" style="--r:3deg"><img src="assets/story/robe_rayee.jpg" alt="">RECEIVED</div></div>
+      <div class="blocked f"><svg class="ic"><use href="#i-x"/></svg>“You can no longer message this account.”</div>
+      <h3>The buyer is cheated</h3></div>
+    <div class="side f"><span class="tagk">THE STORE</span>
+      <div class="pair" style="justify-content:center;gap:34px">
+        <div class="ico sm" style="--k:2"><div class="o"><svg class="ic"><use href="#i-shop"/></svg></div><small>an honest store</small></div>
+        <div class="ico sm r trip" style="--k:3"><div class="o"><svg class="ic"><use href="#i-truck"/></svg></div><small>goes… and comes back</small></div>
+        <div class="ico sm" style="--k:4"><div class="o"><svg class="ic"><use href="#i-user"/></svg><span class="badge"><svg class="ic"><use href="#i-x"/></svg></span></div><small>refuses at the door</small></div></div>
+      <div class="x2">delivery paid × 2</div>
+      <h3>The store loses money</h3></div>
+  </div>
+  <aside>Say: Then it goes wrong. Amira opens the parcel. (press) It is not what she ordered. (press) She writes to the store: she is blocked. But stores suffer too. (press) An honest store sends a parcel, the customer refuses it at the door, and the store pays the delivery twice: going and coming back.</aside>
+</section>
+
+<section data-n="1" class="slide center" data-part="1 · Context" data-title="Nobody can prove anything">
+  <div class="cm" style="left:5%;top:19%;--d:.9s">“Me too!!”</div>
+  <div class="cm bad" style="right:4%;top:16%;--d:1.5s">“Lies. She works for a competitor.”</div>
+  <div class="cm" style="left:3%;top:33%;--d:2.1s">“Which page? Any proof?”</div>
+  <div class="cm" style="right:4%;top:36%;--d:2.7s">“They blocked me too”</div>
+  <div class="cm bad" style="left:7%;top:80%;--d:3.3s">The store: “Nobody asked me.”</div>
+  <div class="cm" style="right:7%;top:82%;--d:3.9s">“Is it true?”</div>
+  <div class="post a z"><div class="hd"><span class="av" style="background:linear-gradient(135deg,#5aa9ff,#7a5cff)">A</span><div>Amira<small>posted in a buy-and-sell group</small></div></div><p>Be careful with this page!! They are <s></s> !!!</p><div class="ft"><span>comments ···</span><span>shares ···</span></div></div>
+  <h2 class="a" style="margin-top:34px">She posts in a group. <em>Nobody can prove anything.</em></h2>
+  <div class="row f" style="justify-content:center;margin-top:30px"><span class="chip r" style="font-size:28px;padding:10px 24px">No proof</span><span class="chip r" style="font-size:28px;padding:10px 24px">No right to answer</span><span class="chip r" style="font-size:28px;padding:10px 24px">No memory</span></div>
+  <div class="rename f"><s>@bestdeals.demo</s> → <b>@bestdeals.tn.demo</b><span class="chip r">new name, clean page</span></div>
+  <aside>Say: So Amira does what everybody does: she posts in a Facebook group. Look at the comments. Some agree, some say she lies, and the store is never asked. Anyone can write anything, true or false. (press) Three things are missing: no proof, no right to answer, no memory. (press) No memory, because the store simply changes its name and starts again with a clean page.</aside>
+</section>
+
+<section data-n="1" class="slide" data-part="1 · Context" data-title="What exists today is not enough">
+  <div class="kick a">06 <b>· Study of the existing</b></div>
+  <h2 class="a">What exists today <em>is not enough</em>.</h2>
+  <div class="body center"><div class="mx a" data-i="2">
+    <span></span><span class="h">Facebook<br>groups</span><span class="h">Platform<br>reports</span><span class="h">Review<br>sites</span><span class="h">Sellers’<br>lists</span><span class="h us">TrustLinkTN</span>
+    <span class="l"><svg class="ic"><use href="#i-photo"/></svg>Proof required</span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot y us"><svg class="ic"><use href="#i-check"/></svg></span>
+    <span class="l"><svg class="ic"><use href="#i-chat"/></svg>Right to answer</span><span class="dot p"><svg class="ic"><use href="#i-half"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot p"><svg class="ic"><use href="#i-half"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot y us"><svg class="ic"><use href="#i-check"/></svg></span>
+    <span class="l"><svg class="ic"><use href="#i-lock"/></svg>Privacy</span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot y"><svg class="ic"><use href="#i-check"/></svg></span><span class="dot y"><svg class="ic"><use href="#i-check"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot y us"><svg class="ic"><use href="#i-check"/></svg></span>
+    <span class="l"><svg class="ic"><use href="#i-link"/></svg>All 4 platforms</span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot n"><svg class="ic"><use href="#i-x"/></svg></span><span class="dot y us"><svg class="ic"><use href="#i-check"/></svg></span>
+    <span class="l sc"><svg class="ic"><use href="#i-flag"/></svg>Score</span><span class="scn">½</span><span class="scn">1</span><span class="scn">1½</span><span class="scn">0</span><span class="scn us">4 / 4</span>
+  </div></div>
+  <i class="f fx lite"></i>
+  <aside>Say: I studied what exists. Red means no, orange means partly, green means yes. No existing solution asks for proof. Almost none lets the other side answer. None follows a seller across the four platforms. At the bottom, the score out of four. Press once more: this is what TrustLinkTN brings. Four out of four.</aside>
+</section>
+
+<section data-n="1" class="slide center" data-part="1 · Context" data-title="The question">
+  <div class="kick a" style="justify-content:center">07 <b>· Problem statement</b></div>
+  <div class="think lf" style="left:6%;top:22%;--d:1.3s">“Will I get what I paid for?”</div><div class="think rt" style="right:6%;top:22%;--d:2s">“Will they accept the parcel?”</div>
+  <div class="pair a" data-i="1" style="margin:40px 0 30px;justify-content:center">
+    <div class="ico b come-l"><div class="o"><svg class="ic"><use href="#i-user"/></svg></div><b>Buyer</b></div>
+    <svg class="ic linkic f"><use href="#i-link"/></svg>
+    <div class="ico y come-r"><div class="o"><svg class="ic"><use href="#i-shop"/></svg></div><b>Store</b></div>
+  </div>
+  <p class="hero a b" data-i="3" style="font-size:84px">How can they <em>trust each other</em>?</p>
+  <aside>Say: So my question is simple. Each side has a fear: the buyer is afraid of not getting what was paid for, the store is afraid of a refused parcel. A buyer and a store do not know each other. How can each of them trust the other, using proof, letting both sides speak, and without insulting anyone?</aside>
+</section>
+
+<section class="slide s-div" data-part="2 · Solution" data-title="Part 2 · The solution">
+  <div class="dv">
+    <div><div class="num">02</div>
+    <h2 class="a">The solution</h2>
+    <p class="a">Proof. Both sides. A human. A fact.</p>
+    <div class="bar"></div></div>
+    <div class="steps4 a r" style="width:560px"><div class="s4 on" style="--i:4"><svg class="ic"><use href="#i-photo"/></svg><div><b>The idea in four steps</b></div></div><div class="s4 on" style="--i:5"><svg class="ic"><use href="#i-users"/></svg><div><b>Who uses it</b></div></div><div class="s4 on" style="--i:6"><svg class="ic"><use href="#i-shield"/></svg><div><b>Four promises</b></div></div></div>
+  </div>
+  <aside>Say: Part two: my solution.</aside>
+</section>
+
+<section data-n="2" class="slide" data-part="2 · Solution" data-title="The idea in four steps">
+  <div class="kick a">09 <b>· The proposed solution</b></div>
+  <h2 class="a">TrustLinkTN, in <em>four steps</em>.</h2>
+  <div class="body center"><div class="lane">
+    <div class="ico f" style="--k:0"><div class="o"><svg class="ic"><use href="#i-photo"/></svg></div><b>1 · Proof</b><small>Amira adds her two photos</small></div>
+    <div class="arr" data-step="2"></div>
+    <div class="ico f" style="--k:1"><div class="o"><svg class="ic"><use href="#i-chat"/></svg></div><b>2 · Both sides speak</b><small>Best Deals can answer</small></div>
+    <div class="arr" data-step="3"></div>
+    <div class="ico f" style="--k:2"><div class="o"><svg class="ic"><use href="#i-user"/></svg><span class="badge ok"><svg class="ic"><use href="#i-check"/></svg></span></div><b>3 · A human checks</b><small>a moderator reads both</small></div>
+    <div class="arr" data-step="4"></div>
+    <div class="ico g f" style="--k:3"><div class="o"><svg class="ic"><use href="#i-shield"/></svg></div><b>4 · A fact</b><small>“different product”, verified</small></div>
+  </div></div>
+  <div class="grid3 f" style="margin:6px 0 120px">
+    <div class="tile"><div class="num">BOTH SIDES AGREE</div><h3>Resolved</h3><p>refunded, replaced, partly paid back, or a misunderstanding. One side proposes, the other accepts.</p></div>
+    <div class="tile"><div class="num">A MODERATOR DECIDES</div><h3>Answered or dismissed</h3><p>always with a written reason. Fake proof gives the reporter a strike.</p></div>
+    <div class="tile"><div class="num">NO ANSWER</div><h3>Not answered</h3><p>the store stayed silent. A late answer with proof opens it again.</p></div>
+  </div>
+  <div class="take a" style="--i:9"><span>No proof, no claim. No insult, only facts.</span></div>
+  <aside>Say: My solution has four steps, one press each. One: a complaint is accepted only with proof, a photo or a screenshot. Two: the store has the right to answer with its own proof. Three: a human moderator checks. Four: the result is published as a fact, never as an insult. (press) And how does a claim end? In one of three ways, always written as a fact, never as won or lost. Both sides agree: refunded, replaced, partly paid back, or a misunderstanding; one side proposes and the other must accept. Or a moderator decides, always with a written reason: the store answered, or the claim is dismissed, and fake proof gives the reporter a strike. Or the store never answered; a late answer with proof opens the claim again. A claim is never deleted.</aside>
+</section>
+
+<section data-n="2" class="slide" data-part="2 · Solution" data-title="Who uses the system">
+  <div class="kick a">10 <b>· The actors</b></div>
+  <h2 class="a">Six kinds of people, <em>one platform</em>.</h2>
+  <div class="hubw"><svg viewBox="0 0 1500 560" preserveAspectRatio="none"><path d="M424,93 C570,93 610,280 750,280"/><path class="fl" style="--c:var(--c-visitor)" d="M424,93 C570,93 610,280 750,280"/><path d="M424,280 C570,280 610,280 750,280"/><path class="fl" style="--c:var(--c-buyer)" d="M424,280 C570,280 610,280 750,280"/><path d="M424,467 C570,467 610,280 750,280"/><path class="fl" style="--c:var(--c-store)" d="M424,467 C570,467 610,280 750,280"/><path d="M1076,93 C930,93 890,280 750,280"/><path class="fl" style="--c:var(--c-delivery)" d="M1076,93 C930,93 890,280 750,280"/><path d="M1076,280 C930,280 890,280 750,280"/><path class="fl" style="--c:var(--c-moderator)" d="M1076,280 C930,280 890,280 750,280"/><path d="M1076,467 C930,467 890,280 750,280"/><path class="fl" style="--c:var(--c-admin)" d="M1076,467 C930,467 890,280 750,280"/></svg><div class="actr" style="--c:var(--c-visitor);--k:0;grid-column:1;grid-row:1"><div class="o"><svg class="ic"><use href="#i-fig"/></svg></div><div><b>Visitor</b><small>checks a store, no account</small></div></div><div class="actr" style="--c:var(--c-buyer);--k:1;grid-column:1;grid-row:2"><div class="o"><svg class="ic"><use href="#i-fig"/></svg></div><div><b>Buyer</b><small>buys, reports with proof</small></div></div><div class="actr" style="--c:var(--c-store);--k:2;grid-column:1;grid-row:3"><div class="o"><svg class="ic"><use href="#i-fig"/></svg></div><div><b>Store owner</b><small>sells, answers, proves its page</small></div></div><div class="actr rv" style="--c:var(--c-delivery);--k:3;grid-column:3;grid-row:1"><div class="o"><svg class="ic"><use href="#i-fig"/></svg></div><div><b>Delivery company</b><small>its own access · answers its claims only</small></div></div><div class="actr rv" style="--c:var(--c-moderator);--k:4;grid-column:3;grid-row:2"><div class="o"><svg class="ic"><use href="#i-fig"/></svg></div><div><b>Moderator</b><small>checks the proof, decides</small></div></div><div class="actr rv" style="--c:var(--c-admin);--k:5;grid-column:3;grid-row:3"><div class="o"><svg class="ic"><use href="#i-fig"/></svg></div><div><b>Administrator</b><small>runs and watches the platform</small></div></div><div class="lnk" data-step="1" style="grid-column:1;grid-row:1/3;--k:0"><i></i><span><b>creates an account</b>keeps all a visitor can do</span></div><div class="lnk" data-step="1" style="grid-column:1;grid-row:2/4;--k:1"><i></i><span><b>proves it owns a store</b>keeps all a buyer can do</span></div><div class="lnk rv" data-step="1" style="grid-column:3;grid-row:2/4;--k:2"><i></i><span><b>+ the settings of the platform</b>keeps all a moderator can do</span></div><div class="hub a z"><div class="lg2"><span></span><span></span></div><b>TrustLink<i>TN</i></b><small>ONE PLATFORM</small></div></div>
+  <i class="f fx"></i>
+  <aside>Say: Six kinds of people use one platform. On the left, the people who buy and sell. On the right, the delivery company and the staff. (press) Now the links between them. A visitor who creates an account becomes a buyer, and keeps everything a visitor can do. A buyer who proves that a store is theirs becomes a store owner, and keeps everything a buyer can do. In the same way, an administrator is a moderator with the settings of the platform on top. The delivery company is apart: its access only follows and answers the claims against it; it cannot buy or sell.</aside>
+</section>
+
+<section data-n="2" class="slide" data-part="2 · Solution" data-title="Global use case diagrams">
+  <div class="kick a">11 <b>· Global use case diagrams · Figures 2.1 and 2.2 of the report</b></div>
+  <div class="uc">
+    <div class="ucv th spot a z" data-ratio="1.4929"><div class="ucg"><div class="ucm" data-ratio="1.4929" style="--tint:radial-gradient(circle at 2% 15%,var(--c-visitor) 0,var(--c-visitor) 4%,transparent 7%),radial-gradient(circle at 2% 73%,var(--c-buyer) 0,var(--c-buyer) 4%,transparent 7%),radial-gradient(circle at 11% 56%,var(--c-store) 0,var(--c-store) 3.5%,transparent 6%),radial-gradient(circle at 11% 67%,var(--c-delivery) 0,var(--c-delivery) 3.5%,transparent 6%),radial-gradient(circle at 60% 72%,var(--redt) 0,var(--redt) 4%,transparent 8%)"><i></i><img src="assets/img/uc-trust.png" alt="Global use case diagram, trust and reporting"></div></div><div class="ucg"><div class="ucm off" data-ratio="0.7240" style="--tint:radial-gradient(circle at 8% 5%,var(--c-visitor) 0,var(--c-visitor) 3%,transparent 5%),radial-gradient(circle at 8% 12%,var(--c-buyer) 0,var(--c-buyer) 3%,transparent 5%),radial-gradient(circle at 8% 29%,var(--c-store) 0,var(--c-store) 3%,transparent 5%),radial-gradient(circle at 8% 53%,var(--c-admin) 0,var(--c-admin) 3%,transparent 5%),radial-gradient(circle at 8% 85%,var(--c-moderator) 0,var(--c-moderator) 3%,transparent 5%),radial-gradient(circle at 62% 51%,var(--redt) 0,var(--redt) 3%,transparent 6%)"><i></i><img src="assets/img/uc-commerce.png" alt="Global use case diagram, commerce, community and moderation"></div></div></div>
+    <div class="ucs c a r"><div class="it" data-step="0" style="--c:var(--text)"><h3><i></i>Figure 2.1 · trust and reporting</h3></div><div class="it" data-step="1" style="--c:var(--c-buyer)"><h3><i></i>The people</h3></div><div class="it" data-step="2" style="--c:var(--c-ext)"><h3><i></i>Outside systems</h3></div><div class="it" data-step="3" style="--c:var(--redt)"><h3><i></i>Authenticate</h3></div><div class="it" data-step="4" style="--c:var(--text)"><h3><i></i>Figure 2.2 · commerce and moderation</h3></div><div class="it" data-step="5" style="--c:var(--c-store)"><h3><i></i>Store owner</h3></div><div class="it" data-step="6" style="--c:var(--c-moderator)"><h3><i></i>Moderator</h3></div><div class="relp"><div data-step="0"><h4>What this figure says</h4><p>42 use cases in two figures. This one is the heart: trust and reporting.</p><p><b>Buyer</b> can do everything a <b>Visitor</b> can.</p><p><b>Store owner</b> can do everything a <b>Buyer</b> can.</p><p>The <b>delivery company</b> stands alone: it only follows and answers the claims against it.</p></div><div data-step="1"><h4>Who inherits from whom</h4><p><b>Buyer → Visitor</b>: a visitor who created an account.</p><p><b>Store owner → Buyer</b>: a buyer whose store is verified.</p><p><b>Report a buyer</b> is a special <b>File a claim</b>: only for a store verified for 7 days, or with an order from that buyer.</p><p><b>Verify store ownership</b> is a buyer’s action: until it succeeds, a store has a buyer’s rights.</p></div><div data-step="2"><h4>Three systems outside</h4><p><b>Messaging Gateway</b>: carries the codes and notices by SMS, WhatsApp or e-mail.</p><p><b>Social Platform</b>: the public store pages, read to find the ownership code.</p><p><b>AI Provider</b>: reads screenshots when a key is set. It never decides a claim, and the platform works without it.</p></div><div data-step="3"><h4>What every action needs</h4><p>Every action that needs an account <b>includes Authenticate</b>.</p><p><b>File a claim</b> and both kinds of answer <b>include Analyze the evidence</b>.</p><p>At the first sign-in of a delivery company, <b>Change the handed password</b> and <b>Add a phone number</b> are added.</p></div><div data-step="4"><h4>The second figure</h4><p>The second half: commerce, communities and the work of the staff.</p><p>Everything here needs an account, except <b>Browse the Marché</b>.</p></div><div data-step="5"><h4>The store owner</h4><p>Its <b>five actions need a verified store</b>.</p><p>It is still a buyer: it can also order, write and report.</p></div><div data-step="6"><h4>The staff</h4><p><b>Administrator</b> can do everything a <b>Moderator</b> can.</p><p>Only the administrator creates or disables a delivery company access.</p><p>A moderator never handles a case they are part of.</p></div></div></div>
+  </div>
+  <i class="f fx" data-focus="0,8,40,77" data-img="0"></i><i class="f fx" data-focus="68,18,99,62" data-img="0"></i><i class="f fx" data-focus="28,52,66,97" data-img="0"></i><i class="f fx" data-focus="50,50,1" data-img="1"></i><i class="f fx" data-focus="0,19,47,40" data-img="1"></i><i class="f fx" data-focus="0,47,50,98" data-img="1"></i>
+  <aside>Say: These are the two global use case diagrams of my report, exactly as they are: 42 use cases in all. The box on the right gives the links for each view. First, Figure 2.1: trust and reporting. (press) The people: a buyer is a visitor with an account, a store owner is a buyer with a verified store. Report a buyer is a special kind of File a claim, allowed only to a store verified for seven days or with an order from that buyer. (press) Three outside systems: the messaging gateway for codes, the social platform for store pages, and the AI provider, which never decides. (press) Authenticate: every action that needs an account includes it, and filing or answering a claim includes Analyze the evidence. (press) Second, Figure 2.2: commerce, communities and the staff. (press) The store owner: five actions, all need a verified store. (press) And the staff: the administrator can do everything a moderator can.</aside>
+</section>
+
+<section data-n="2" class="slide" data-part="2 · Solution" data-title="Four promises">
+  <div class="kick a">12 <b>· The rules of the platform</b></div>
+  <h2 class="a">Four promises, <em>built into the code</em>.</h2>
+  <div class="body center"><div class="lane" style="gap:60px">
+    <div class="ico a z" style="--k:0"><div class="o"><svg class="ic"><use href="#i-photo"/></svg></div><b>No proof,<br>no claim</b><span class="how" data-step="1" style="--k:0"><svg class="ic"><use href="#i-lock"/></svg>the form refuses</span></div>
+    <div class="ico a z" style="--k:1"><div class="o"><svg class="ic"><use href="#i-chat"/></svg><span class="badge"><svg class="ic"><use href="#i-x"/></svg></span></div><b>Facts,<br>never insults</b><span class="how" data-step="1" style="--k:1"><svg class="ic"><use href="#i-lock"/></svg>label words are blocked</span></div>
+    <div class="ico a z" style="--k:2"><div class="o"><svg class="ic"><use href="#i-lock"/></svg></div><b>People<br>stay private</b><span class="how" data-step="1" style="--k:2"><svg class="ic"><use href="#i-lock"/></svg>never listed or ranked</span></div>
+    <div class="ico g a z" style="--k:3"><div class="o"><svg class="ic"><use href="#i-user"/></svg><span class="badge ok"><svg class="ic"><use href="#i-check"/></svg></span></div><b>A human decides,<br>not the AI</b><span class="how" data-step="1" style="--k:3"><svg class="ic"><use href="#i-lock"/></svg>the AI cannot decide</span></div>
+  </div></div>
+  <i class="f fx"></i>
+  <div class="row f" style="justify-content:center;margin-bottom:26px"><span class="chip">8 rules in total · each one enforced by the code and by a test</span></div>
+  <aside>Say: (After the four promises, press once: under each one you see how the code enforces it. Press again for the total.)  The platform makes four promises, and they are not just words: the program itself refuses to break them. No proof, no claim. Facts, never insults: words like “scammer” are refused. People stay private: only stores are public. And a human decides, never the artificial intelligence.</aside>
+</section>
+
+<section class="slide s-div" data-part="3 · Design" data-title="Part 3 · How it is designed">
+  <div class="dv">
+    <div><div class="num">03</div>
+    <h2 class="a">How it is designed</h2>
+    <p class="a">The whole system on one page, then the tools.</p>
+    <div class="bar"></div></div>
+    <div class="steps4 a r" style="width:560px"><div class="s4 on" style="--i:4"><svg class="ic"><use href="#i-flag"/></svg><div><b>Six sprints</b></div></div><div class="s4 on" style="--i:5"><svg class="ic"><use href="#i-link"/></svg><div><b>The system on one page</b></div></div><div class="s4 on" style="--i:6"><svg class="ic"><use href="#i-server"/></svg><div><b>The tools</b></div></div></div>
+  </div>
+  <aside>Say: Part three: how I designed and built it.</aside>
+</section>
+
+<section data-n="3" class="slide" data-part="3 · Design" data-title="Scrum in this project">
+  <div class="kick a">14 <b>· Method · Scrum, as in the report</b></div>
+  <h2 class="a">Scrum, <em>adapted to one developer</em>.</h2>
+  <div class="scrum">
+    <div class="roles a l"><span class="lab">Three roles</span>
+      <div class="role" style="--c:var(--redt)"><svg class="ic"><use href="#i-flag"/></svg><div><small>PRODUCT OWNER</small><b>Mrs. Asma Baghdedi</b><span>internship supervisor · decides what is built</span></div></div>
+      <div class="role" style="--c:var(--amber)"><svg class="ic"><use href="#i-shield"/></svg><div><small>SCRUM MASTER</small><b>Mr. Aymen Ben Brik</b><span>academic supervisor · keeps the method</span></div></div>
+      <div class="role" style="--c:var(--blue)"><svg class="ic"><use href="#i-user"/></svg><div><small>DEVELOPER</small><b>Ghazi Slema</b><span>builds, with an AI coding assistant</span></div></div>
+      <div class="note"><b>Daily Scrum</b>, with one developer: a written note after each work session (done, blocked, next).</div>
+    </div>
+    <div class="loop a z"><svg viewBox="0 0 700 600"><circle class="ring" cx="350" cy="300" r="165"/><g class="stn" style="--k:0"><circle cx="350.0" cy="135.0" r="40"/><text class="n" x="350.0" y="144.0">1</text></g><text class="lbl" style="--k:0" x="350" y="75.0" text-anchor="middle">Settle the open questions</text><g class="stn" style="--k:1"><circle cx="492.9" cy="217.5" r="40"/><text class="n" x="492.9" y="226.5">2</text></g><text class="lbl" style="--k:1" x="548.8941916244323" y="213.5">Write the</text><text class="lbl" style="--k:1" x="548.8941916244323" y="243.5">contract</text><g class="stn" style="--k:2"><circle cx="492.9" cy="382.5" r="40"/><text class="n" x="492.9" y="391.5">3</text></g><text class="lbl" style="--k:2" x="548.8941916244323" y="378.5">Extend the</text><text class="lbl" style="--k:2" x="548.8941916244323" y="408.5">demo data</text><g class="stn" style="--k:3"><circle cx="350.0" cy="465.0" r="40"/><text class="n" x="350.0" y="474.0">4</text></g><text class="lbl" style="--k:3" x="350" y="543.0" text-anchor="middle">Services + their tests</text><g class="stn" style="--k:4"><circle cx="207.1" cy="382.5" r="40"/><text class="n" x="207.1" y="391.5">5</text></g><text class="lbl" style="--k:4" x="151.10580837556762" y="378.5" text-anchor="end">Screens vs</text><text class="lbl" style="--k:4" x="151.10580837556762" y="408.5" text-anchor="end">mockups</text><g class="stn" style="--k:5"><circle cx="207.1" cy="217.5" r="40"/><text class="n" x="207.1" y="226.5">6</text></g><text class="lbl" style="--k:5" x="151.10580837556762" y="213.5" text-anchor="end">Review and</text><text class="lbl" style="--k:5" x="151.10580837556762" y="243.5" text-anchor="end">look back</text><circle class="comet" r="11"><animateMotion dur="9s" repeatCount="indefinite" path="M350,135 A165,165 0 1 1 349.9,135"/></circle><text class="mid1" x="350" y="306">1 sprint</text><text class="mid2" x="350" y="338">3 OR 4 WEEKS</text></svg></div>
+    <div class="dod a r"><span class="lab">Definition of Done · 5 parts</span><div class="di" style="--k:0"><svg class="ic"><use href="#i-check"/></svg>The migration goes up and down</div><div class="di" style="--k:1"><svg class="ic"><use href="#i-check"/></svg>Tests for each case and each hard rule</div><div class="di" style="--k:2"><svg class="ic"><use href="#i-check"/></svg>Linter and tests: exit code 0</div><div class="di" style="--k:3"><svg class="ic"><use href="#i-check"/></svg>Screen = mockup, both themes, Arabic</div><div class="di" style="--k:4"><svg class="ic"><use href="#i-check"/></svg>The demo data shows it</div>
+      <div class="note"><b>Why Scrum:</b> something to show after each sprint, a backlog that can change, one shared Definition of Done.</div>
+    </div>
+  </div>
+  <aside>Say: My method is Scrum, as my report describes it. Three roles: the Product Owner is my internship supervisor, Mrs. Asma Baghdedi, who decides what is built. The Scrum Master is my academic supervisor, Mr. Aymen Ben Brik, who keeps the method. I am the developer, helped by an AI coding assistant, and I review every increment myself. In the middle, the life of one sprint, always in the same order: settle the open questions, write the contract of the server, extend the demo data, write the services with their tests, build the screens and compare them with the mockups, then review. On the right, my Definition of Done: five conditions that every piece of work must meet. I chose Scrum for three reasons: there is something to show after each sprint, the backlog could change, and one Definition of Done protects the strict rules of the product.</aside>
+</section>
+
+<section data-n="3" class="slide" data-part="3 · Design" data-title="Six sprints" data-hook="donut">
+  <div class="kick a">15 <b>· Planning · 22 weeks, 1 June to 31 October 2026</b></div>
+  <h2 class="a">Six sprints, <em>71 user stories</em>.</h2>
+  <div class="plan">
+    <div class="gcal a"><div class="mo" style="grid-column:2/7">June</div><div class="mo" style="grid-column:7/11">July</div><div class="mo" style="grid-column:11/16">August</div><div class="mo" style="grid-column:16/20">Sept.</div><div class="mo" style="grid-column:20/24">October</div><div class="wk" style="grid-column:2">1</div><div class="wk" style="grid-column:3">2</div><div class="wk" style="grid-column:4">3</div><div class="wk" style="grid-column:5">4</div><div class="wk" style="grid-column:6">5</div><div class="wk" style="grid-column:7">6</div><div class="wk" style="grid-column:8">7</div><div class="wk" style="grid-column:9">8</div><div class="wk" style="grid-column:10">9</div><div class="wk" style="grid-column:11">10</div><div class="wk" style="grid-column:12">11</div><div class="wk" style="grid-column:13">12</div><div class="wk" style="grid-column:14">13</div><div class="wk" style="grid-column:15">14</div><div class="wk" style="grid-column:16">15</div><div class="wk" style="grid-column:17">16</div><div class="wk" style="grid-column:18">17</div><div class="wk" style="grid-column:19">18</div><div class="wk" style="grid-column:20">19</div><div class="wk" style="grid-column:21">20</div><div class="wk" style="grid-column:22">21</div><div class="wk" style="grid-column:23">22</div><div class="sl" data-step="1" style="grid-row:3"><b>1</b>Accounts · identity · stores</div><div class="sb" data-step="1" style="grid-row:3;grid-column:2/6;--i:1"><i class="m" style="flex:7">7</i><i class="s" style="flex:3">3</i></div><div class="sl" data-step="2" style="grid-row:4"><b>2</b>Claims · evidence · moderation</div><div class="sb" data-step="2" style="grid-row:4;grid-column:6/10;--i:2"><i class="m" style="flex:10">10</i><i class="s" style="flex:4">4</i></div><div class="sl" data-step="3" style="grid-row:5"><b>3</b>Public disputes · trust levels</div><div class="sb" data-step="3" style="grid-row:5;grid-column:10/14;--i:3"><i class="m" style="flex:7">7</i><i class="s" style="flex:5">5</i><i class="c" style="flex:2">2</i></div><div class="sl" data-step="4" style="grid-row:6"><b>4</b>AI assistance</div><div class="sb" data-step="4" style="grid-row:6;grid-column:14/18;--i:4"><i class="m" style="flex:5">5</i><i class="s" style="flex:5">5</i><i class="c" style="flex:1">1</i></div><div class="sl" data-step="5" style="grid-row:7"><b>5</b>Marché · orders · messages</div><div class="sb" data-step="5" style="grid-row:7;grid-column:18/21;--i:5"><i class="s" style="flex:9">9</i><i class="c" style="flex:3">3</i></div><div class="sl" data-step="6" style="grid-row:8"><b>6</b>Communities · mobile app</div><div class="sb" data-step="6" style="grid-row:8;grid-column:21/24;--i:6"><i class="m" style="flex:3">3</i><i class="s" style="flex:4">4</i><i class="c" style="flex:3">3</i></div><div class="nowl"></div></div>
+    <div class="pside a r">
+      <svg class="donut" viewBox="0 0 300 300" width="250" height="250">
+        <circle cx="150" cy="150" r="110" stroke="var(--panel2)"/>
+        <circle cx="150" cy="150" r="110" stroke="#e70013" stroke-dasharray="691" data-len="691" data-v="311" style="stroke-dashoffset:691"/>
+        <circle cx="150" cy="150" r="110" stroke="#d98a00" stroke-dasharray="691" data-len="691" data-v="292" style="stroke-dashoffset:691;transform:rotate(72deg)"/>
+        <circle cx="150" cy="150" r="110" stroke="#2a78d6" stroke-dasharray="691" data-len="691" data-v="88" style="stroke-dashoffset:691;transform:rotate(224deg)"/>
+      </svg>
+      <div class="big" style="margin-top:-178px;font-size:64px" data-count="71">71</div><p style="margin:2px 0 74px;font-size:19px">user stories</p>
+      <div class="lgd"><div><i style="background:#e70013"></i><b>32 Must</b>the proposal or a hard rule</div><div><i style="background:#d98a00"></i><b>30 Should</b>daily use and the demo</div><div><i style="background:#2a78d6"></i><b>9 Could</b>comfort</div></div>
+    </div>
+  </div>
+  <div class="sdet"><div data-step="0"><div class="hl">22 weeks · Monday 1 June → Saturday 31 October 2026</div><div class="ch"><span style="--k:0">4 sprints of 4 weeks</span><span style="--k:1">2 sprints of 3 weeks</span><span style="--k:2">71 stories with a MoSCoW priority</span><span style="--k:3">one module of the product per sprint</span></div></div><div data-step="1"><div class="hl"><b>1</b>Accounts, identity and store verification<span>weeks 1–4 · 1 → 27 June · 10 stories (7 Must · 3 Should)</span></div><div class="ch"><span style="--k:0">Sign-up and sign-in</span><span style="--k:1">Identity core</span><span style="--k:2">Ownership by a code</span><span style="--k:3">Stores created on TrustLinkTN</span></div></div><div data-step="2"><div class="hl"><b>2</b>Claims, evidence and moderation<span>weeks 5–8 · 29 June → 25 July · 14 stories (10 Must · 4 Should)</span></div><div class="ch"><span style="--k:0">Claims and uploads</span><span style="--k:1">Evidence worker and masking</span><span style="--k:2">Moderation queue</span><span style="--k:3">Replies, outcomes, appeals</span><span style="--k:4">Identity graph</span></div></div><div data-step="3"><div class="hl"><b>3</b>Public disputes, verification and trust levels<span>weeks 9–12 · 27 July → 22 August · 14 stories (7 Must · 5 Should · 2 Could)</span></div><div class="ch"><span style="--k:0">Public pages</span><span style="--k:1">Vérifier</span><span style="--k:2">Trust score and tiers</span><span style="--k:3">Image index</span><span style="--k:4">Store page and facts</span></div></div><div data-step="4"><div class="hl"><b>4</b>AI assistance and moderation support<span>weeks 13–16 · 24 August → 19 September · 11 stories (5 Must · 5 Should · 1 Could)</span></div><div class="ch"><span style="--k:0">Evidence reading</span><span style="--k:1">Derja normalization</span><span style="--k:2">Checks and fast-track</span><span style="--k:3">Internal models</span><span style="--k:4">Assistant</span></div></div><div data-step="5"><div class="hl"><b>5</b>Marché, orders and messages<span>weeks 17–19 · 21 September → 10 October · 12 stories (9 Should · 3 Could)</span></div><div class="ch"><span style="--k:0">Catalog and search</span><span style="--k:1">Basket and ordering</span><span style="--k:2">Orders and receipts</span><span style="--k:3">Conversations</span><span style="--k:4">Ma boutique</span></div></div><div data-step="6"><div class="hl"><b>6</b>Communities, mobile application and onboarding<span>weeks 20–22 · 12 → 31 October · 10 stories (3 Must · 4 Should · 3 Could)</span></div><div class="ch"><span style="--k:0">Communities</span><span style="--k:1">Android application</span><span style="--k:2">The guide</span><span style="--k:3">CI, scale and failure tests</span></div></div><div data-step="7"><div class="hl">Six sprints, six tested increments.</div><div class="ch"><span style="--k:0">32 Must</span><span style="--k:1">30 Should</span><span style="--k:2">9 Could</span><span style="--k:3">17 stories came from reviews of the running system</span></div></div></div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The plan, exactly as in my report. Twenty-two weeks, from Monday the first of June to Saturday the thirty-first of October 2026. Six sprints: four of four weeks, then two of three weeks. Each sprint is one module of the product. The colours in each bar are the priorities of its stories, with the MoSCoW method: red is Must, what the validated proposal or a hard rule requires; orange is Should; blue is Could. Seventy-one stories in total: 32 Must, 30 Should, 9 Could. One press per sprint. (1) Accounts, identity and store verification. (2) Claims, evidence and moderation: the core of the proposal. (3) Public disputes and trust levels. (4) AI assistance. (5) The Marché, orders and messages. (6) Communities, the Android application and the final tests. (last press) Six sprints, six tested increments.</aside>
+</section>
+
+<section data-n="3" class="slide" data-part="3 · Design" data-title="The whole system on one page">
+  <div class="kick a">16 <b>· Conception · global data flow diagram</b></div>
+  <h2 class="a" style="font-size:58px">The whole system, <em>on one page</em>.</h2>
+  <div class="gtrack a"><span data-step="1"><b>1</b>Check</span><span data-step="2"><b>2</b>Report</span><span data-step="3"><b>3</b>Decide</span><span data-step="4"><b>4</b>Trust level</span><span data-step="5"><b>5</b>Verify a store</span><span data-step="6"><b>6</b>Buy and sell</span><span data-step="7"><b>7</b>Talk · run</span><span data-step="8"><b>★</b>All together</span></div>
+  <div class="gwrap"><div class="dfd gdf a z"><svg viewBox="0 0 1800 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Global data flow diagram of TrustLinkTN"><rect class="bound" x="350" y="22" width="970" height="598" rx="30"/><text class="bt" x="376" y="612">TRUSTLINKTN · THE PLATFORM</text><g class="gkey"><circle class="nb" cx="840" cy="606" r="10"/><text x="858" y="612">an action</text><rect class="kd" x="972" y="596" width="30" height="20"/><text x="1010" y="612">data we keep</text><rect class="ke" x="1150" y="596" width="30" height="20" rx="3"/><text x="1188" y="612">a person</text></g><g class="e" data-step="1"><path class="ln" d="M224.0,79.0 L362.0,79.0"/><path class="fl" d="M224.0,79.0 L362.0,79.0"/><polygon class="ah" points="374.0,79.0 356.7,86.7 356.7,71.3"/><rect class="lb" x="224.4" y="39" width="159.2" height="30" rx="15"/><text class="lt" x="304" y="60">link / number</text></g><g class="e" data-step="1"><path class="ln" d="M374.0,111.0 L236.0,111.0"/><path class="fl" d="M374.0,111.0 L236.0,111.0"/><polygon class="ah" points="224.0,111.0 241.3,103.3 241.3,118.7"/><rect class="lb" x="224.4" y="121" width="159.2" height="30" rx="15"/><text class="lt" x="304" y="142">facts + level</text></g><g class="e" data-step="1"><path class="ln" d="M730.0,95.0 L638.0,95.0"/><path class="fl" d="M730.0,95.0 L638.0,95.0"/><polygon class="ah" points="626.0,95.0 643.3,87.3 643.3,102.7"/><rect class="lb" x="632.0" y="56" width="76.0" height="30" rx="15"/><text class="lt" x="670" y="77">reads</text></g><g class="e" data-step="2"><path class="ln" d="M224.0,245.0 L362.0,245.0"/><path class="fl" d="M224.0,245.0 L362.0,245.0"/><polygon class="ah" points="374.0,245.0 356.7,252.7 356.7,237.3"/><rect class="lb" x="224.4" y="206" width="159.2" height="30" rx="15"/><text class="lt" x="304" y="227">claim + photo</text></g><g class="e" data-step="2"><path class="ln" d="M626.0,245.0 L718.0,245.0"/><path class="fl" d="M626.0,245.0 L718.0,245.0"/><polygon class="ah" points="730.0,245.0 712.7,252.7 712.7,237.3"/><rect class="lb" x="632.0" y="206" width="76.0" height="30" rx="15"/><text class="lt" x="670" y="227">saved</text></g><g class="e" data-step="2"><path class="ln" d="M224.0,380.0 L374.1,276.8"/><path class="fl" d="M224.0,380.0 L374.1,276.8"/><polygon class="ah" points="384.0,270.0 374.1,286.2 365.3,273.4"/><rect class="lb" x="219.2" y="311" width="169.6" height="30" rx="15"/><text class="lt" x="304" y="332">answer + proof</text></g><g class="e" data-step="2"><path class="ln" d="M224.0,528.0 L402.6,298.5"/><path class="fl" d="M224.0,528.0 L402.6,298.5"/><polygon class="ah" points="410.0,289.0 405.5,307.4 393.2,297.9"/></g><g class="e" data-step="3"><path class="ln" d="M940.0,245.0 L1032.0,245.0"/><path class="fl" d="M940.0,245.0 L1032.0,245.0"/><polygon class="ah" points="1044.0,245.0 1026.7,252.7 1026.7,237.3"/><rect class="lb" x="958.8" y="206" width="86.4" height="30" rx="15"/><text class="lt" x="1002" y="227">claims</text></g><g class="e" data-step="3"><path class="ln" d="M1296.0,229.0 L1564.0,229.0"/><path class="fl" d="M1296.0,229.0 L1564.0,229.0"/><polygon class="ah" points="1576.0,229.0 1558.7,236.7 1558.7,221.3"/><rect class="lb" x="1346.2" y="190" width="169.6" height="30" rx="15"/><text class="lt" x="1431" y="211">proof to check</text></g><g class="e" data-step="3"><path class="ln" d="M1576.0,261.0 L1308.0,261.0"/><path class="fl" d="M1576.0,261.0 L1308.0,261.0"/><polygon class="ah" points="1296.0,261.0 1313.3,253.3 1313.3,268.7"/><rect class="lb" x="1330.6" y="270" width="200.8" height="30" rx="15"/><text class="lt" x="1431" y="291">decision + reason</text></g><g class="e" data-step="3"><path class="ln" d="M1576.0,114.0 L1301.3,213.9"/><path class="fl" d="M1576.0,114.0 L1301.3,213.9"/><polygon class="ah" points="1290.0,218.0 1303.7,204.8 1309.0,219.4"/><rect class="lb" x="1339.6" y="133" width="200.8" height="30" rx="15"/><text class="lt" x="1440" y="154">brief, no verdict</text></g><g class="e" data-step="4"><path class="ln" d="M1170.0,201.0 L1170.0,151.0"/><path class="fl" d="M1170.0,201.0 L1170.0,151.0"/><polygon class="ah" points="1170.0,139.0 1177.7,156.3 1162.3,156.3"/><rect class="lb" x="1222.0" y="155" width="180.0" height="30" rx="15"/><text class="lt" x="1312" y="176">verified claims</text></g><g class="e" data-step="4"><path class="ln" d="M1044.0,95.0 L952.0,95.0"/><path class="fl" d="M1044.0,95.0 L952.0,95.0"/><polygon class="ah" points="940.0,95.0 957.3,87.3 957.3,102.7"/><rect class="lb" x="964.0" y="56" width="76.0" height="30" rx="15"/><text class="lt" x="1002" y="77">level</text></g><g class="e" data-step="4"><path class="ln" d="M730.0,95.0 L638.0,95.0"/><path class="fl" d="M730.0,95.0 L638.0,95.0"/><polygon class="ah" points="626.0,95.0 643.3,87.3 643.3,102.7"/><rect class="lb" x="632.0" y="56" width="76.0" height="30" rx="15"/><text class="lt" x="670" y="77">reads</text></g><g class="e" data-step="5"><path class="ln" d="M117.0,355.0 L117.0,337.5 Q117.0,320.0 135.0,320.0 L1152.0,320.0 Q1170.0,320.0 1170.0,329.5 L1170.0,339.0"/><path class="fl" d="M117.0,355.0 L117.0,337.5 Q117.0,320.0 135.0,320.0 L1152.0,320.0 Q1170.0,320.0 1170.0,329.5 L1170.0,339.0"/><polygon class="ah" points="1170.0,351.0 1162.3,333.7 1177.7,333.7"/><rect class="lb" x="498.0" y="305" width="284.0" height="30" rx="15"/><text class="lt" x="640" y="326">a code placed on its page</text></g><g class="e" data-step="5"><path class="ln" d="M1296.0,379.0 L1564.0,379.0"/><path class="fl" d="M1296.0,379.0 L1564.0,379.0"/><polygon class="ah" points="1576.0,379.0 1558.7,386.7 1558.7,371.3"/><rect class="lb" x="1346.2" y="340" width="169.6" height="30" rx="15"/><text class="lt" x="1431" y="361">reads the page</text></g><g class="e" data-step="5"><path class="ln" d="M1576.0,411.0 L1308.0,411.0"/><path class="fl" d="M1576.0,411.0 L1308.0,411.0"/><polygon class="ah" points="1296.0,411.0 1313.3,403.3 1313.3,418.7"/><rect class="lb" x="1367.0" y="420" width="128.0" height="30" rx="15"/><text class="lt" x="1431" y="441">code found</text></g><g class="e" data-step="5"><path class="ln" d="M1044.0,395.0 L952.0,395.0"/><path class="fl" d="M1044.0,395.0 L952.0,395.0"/><polygon class="ah" points="940.0,395.0 957.3,387.3 957.3,402.7"/><rect class="lb" x="948.4" y="356" width="107.2" height="30" rx="15"/><text class="lt" x="1002" y="377">Vérifiée</text></g><g class="e" data-step="6"><path class="ln" d="M224.0,262.0 L381.6,509.9"/><path class="fl" d="M224.0,262.0 L381.6,509.9"/><polygon class="ah" points="388.0,520.0 372.2,509.5 385.2,501.2"/><rect class="lb" x="254.0" y="357" width="76.0" height="30" rx="15"/><text class="lt" x="292" y="378">order</text></g><g class="e" data-step="6"><path class="ln" d="M224.0,415.0 L374.3,524.9"/><path class="fl" d="M224.0,415.0 L374.3,524.9"/><polygon class="ah" points="384.0,532.0 365.4,528.0 374.6,515.5"/><rect class="lb" x="268.4" y="447" width="107.2" height="30" rx="15"/><text class="lt" x="322" y="468">products</text></g><g class="e" data-step="6"><path class="ln" d="M374.0,567.0 L236.0,567.0"/><path class="fl" d="M374.0,567.0 L236.0,567.0"/><polygon class="ah" points="224.0,567.0 241.3,559.3 241.3,574.7"/><rect class="lb" x="260.8" y="583" width="86.4" height="30" rx="15"/><text class="lt" x="304" y="604">parcel</text></g><g class="e" data-step="6"><path class="ln" d="M626.0,545.0 L718.0,545.0"/><path class="fl" d="M626.0,545.0 L718.0,545.0"/><polygon class="ah" points="730.0,545.0 712.7,552.7 712.7,537.3"/><rect class="lb" x="632.0" y="506" width="76.0" height="30" rx="15"/><text class="lt" x="670" y="527">saved</text></g><g class="e" data-step="7"><path class="ln" d="M224.0,258.0 L374.5,374.6"/><path class="fl" d="M224.0,258.0 L374.5,374.6"/><polygon class="ah" points="384.0,382.0 365.5,377.5 375.0,365.2"/><rect class="lb" x="266.0" y="305" width="76.0" height="30" rx="15"/><text class="lt" x="304" y="326">posts</text></g><g class="e" data-step="7"><path class="ln" d="M500.0,351.0 L500.0,301.0"/><path class="fl" d="M500.0,351.0 L500.0,301.0"/><polygon class="ah" points="500.0,289.0 507.7,306.3 492.3,306.3"/><rect class="lb" x="532.0" y="305" width="232.0" height="30" rx="15"/><text class="lt" x="648" y="326">insult? file a claim</text></g><g class="e" data-step="7"><path class="ln" d="M1576.0,545.0 L1308.0,545.0"/><path class="fl" d="M1576.0,545.0 L1308.0,545.0"/><polygon class="ah" points="1296.0,545.0 1313.3,537.3 1313.3,552.7"/><rect class="lb" x="1330.6" y="506" width="200.8" height="30" rx="15"/><text class="lt" x="1431" y="527">settings · health</text></g><g class="e" data-step="7"><path class="ln" d="M1044.0,545.0 L952.0,545.0"/><path class="fl" d="M1044.0,545.0 L952.0,545.0"/><polygon class="ah" points="940.0,545.0 957.3,537.3 957.3,552.7"/><rect class="lb" x="953.6" y="506" width="96.8" height="30" rx="15"/><text class="lt" x="1002" y="527">watches</text></g><g class="n ent s1" style="--c:var(--c-visitor)"><rect class="bx" x="10.0" y="55.0" width="214" height="80" rx="8"/><use href="#i-fig" class="gi" x="24.0" y="71" width="34" height="48"/><text class="t" style="font-size:22px" x="141" y="102">Visitor</text></g><g class="n ent s2 s6 s7" style="--c:var(--c-buyer)"><rect class="bx" x="10.0" y="205.0" width="214" height="80" rx="8"/><use href="#i-fig" class="gi" x="24.0" y="221" width="34" height="48"/><text class="t" style="font-size:22px" x="141" y="252">Buyer</text></g><g class="n ent s2 s5 s6" style="--c:var(--c-store)"><rect class="bx" x="10.0" y="355.0" width="214" height="80" rx="8"/><use href="#i-fig" class="gi" x="24.0" y="371" width="34" height="48"/><text class="t" style="font-size:22px" x="141" y="402">Store owner</text></g><g class="n ent s2 s6" style="--c:var(--c-delivery)"><rect class="bx" x="10.0" y="505.0" width="214" height="80" rx="8"/><use href="#i-fig" class="gi" x="24.0" y="521" width="34" height="48"/><text class="t" style="font-size:22px" x="141" y="540">Delivery</text><text class="t" style="font-size:22px" x="141" y="564">company</text></g><g class="n ent s3" style="--c:var(--c-ext)"><rect class="bx" x="1576.0" y="55.0" width="214" height="80" rx="8"/><use href="#i-robot" class="gi" x="1588.0" y="76" width="38" height="38"/><text class="t" style="font-size:22px" x="1707" y="102">AI services</text></g><g class="n ent s3" style="--c:var(--c-moderator)"><rect class="bx" x="1576.0" y="205.0" width="214" height="80" rx="8"/><use href="#i-fig" class="gi" x="1590.0" y="221" width="34" height="48"/><text class="t" style="font-size:22px" x="1707" y="252">Moderator</text></g><g class="n ent s5" style="--c:var(--c-ext)"><rect class="bx" x="1576.0" y="355.0" width="214" height="80" rx="8"/><use href="#i-web" class="gi" x="1588.0" y="376" width="38" height="38"/><text class="t" style="font-size:22px" x="1707" y="402">Store pages</text></g><g class="n ent s7" style="--c:var(--c-admin)"><rect class="bx" x="1576.0" y="505.0" width="214" height="80" rx="8"/><use href="#i-fig" class="gi" x="1590.0" y="521" width="34" height="48"/><text class="t" style="font-size:22px" x="1707" y="552">Administrator</text></g><g class="n p s1 s4"><rect class="bx" x="374.0" y="51.0" width="252" height="88" rx="22"/><use href="#i-search" class="gi" x="390.0" y="78" width="34" height="34"/><text class="t" style="font-size:22px" x="522" y="103">Check a store</text><circle class="nb" cx="380.0" cy="57.0" r="18"/><text class="nt" x="380.0" y="63.0">1</text></g><g class="n p s2 s7"><rect class="bx" x="374.0" y="201.0" width="252" height="88" rx="22"/><use href="#i-photo" class="gi" x="390.0" y="228" width="34" height="34"/><text class="t" style="font-size:22px" x="522" y="253">Report with proof</text><circle class="nb" cx="380.0" cy="207.0" r="18"/><text class="nt" x="380.0" y="213.0">2</text></g><g class="n p s3 s4"><rect class="bx" x="1044.0" y="201.0" width="252" height="88" rx="22"/><use href="#i-users" class="gi" x="1060.0" y="228" width="34" height="34"/><text class="t" style="font-size:22px" x="1192" y="253">Review and decide</text><circle class="nb" cx="1050.0" cy="207.0" r="18"/><text class="nt" x="1050.0" y="213.0">3</text></g><g class="n p s4"><rect class="bx" x="1044.0" y="51.0" width="252" height="88" rx="22"/><use href="#i-shield" class="gi" x="1060.0" y="78" width="34" height="34"/><text class="t" style="font-size:22px" x="1192" y="90">Compute the</text><text class="t" style="font-size:22px" x="1192" y="116">trust level</text><circle class="nb" cx="1050.0" cy="57.0" r="18"/><text class="nt" x="1050.0" y="63.0">4</text></g><g class="n p s5"><rect class="bx" x="1044.0" y="351.0" width="252" height="88" rx="22"/><use href="#i-link" class="gi" x="1060.0" y="378" width="34" height="34"/><text class="t" style="font-size:22px" x="1192" y="403">Verify a store</text><circle class="nb" cx="1050.0" cy="357.0" r="18"/><text class="nt" x="1050.0" y="363.0">5</text></g><g class="n p s6"><rect class="bx" x="374.0" y="501.0" width="252" height="88" rx="22"/><use href="#i-box" class="gi" x="390.0" y="528" width="34" height="34"/><text class="t" style="font-size:22px" x="522" y="553">Buy and sell</text><circle class="nb" cx="380.0" cy="507.0" r="18"/><text class="nt" x="380.0" y="513.0">6</text></g><g class="n p s7"><rect class="bx" x="374.0" y="351.0" width="252" height="88" rx="22"/><use href="#i-chat" class="gi" x="390.0" y="378" width="34" height="34"/><text class="t" style="font-size:22px" x="522" y="403">Communities</text><circle class="nb" cx="380.0" cy="357.0" r="18"/><text class="nt" x="380.0" y="363.0">7</text></g><g class="n p s7"><rect class="bx" x="1044.0" y="501.0" width="252" height="88" rx="22"/><use href="#i-server" class="gi" x="1060.0" y="528" width="34" height="34"/><text class="t" style="font-size:22px" x="1192" y="553">Run the platform</text><circle class="nb" cx="1050.0" cy="507.0" r="18"/><text class="nt" x="1050.0" y="513.0">8</text></g><g class="n d s1 s4"><rect class="bg" x="730.0" y="58.0" width="210" height="74"/><path class="bx" d="M940.0,58.0 H730.0 V132.0 H940.0 M778.0,58.0 V132.0"/><text class="tag" x="754.0" y="102">D1</text><text class="t" style="font-size:21px" x="859" y="102">Trust facts</text></g><g class="n d s2 s3"><rect class="bg" x="730.0" y="208.0" width="210" height="74"/><path class="bx" d="M940.0,208.0 H730.0 V282.0 H940.0 M778.0,208.0 V282.0"/><text class="tag" x="754.0" y="252">D2</text><text class="t" style="font-size:21px" x="859" y="252">Claims + proof</text></g><g class="n d s5"><rect class="bg" x="730.0" y="358.0" width="210" height="74"/><path class="bx" d="M940.0,358.0 H730.0 V432.0 H940.0 M778.0,358.0 V432.0"/><text class="tag" x="754.0" y="402">D3</text><text class="t" style="font-size:21px" x="859" y="402">Identities</text></g><g class="n d s6 s7"><rect class="bg" x="730.0" y="508.0" width="210" height="74"/><path class="bx" d="M940.0,508.0 H730.0 V582.0 H940.0 M778.0,508.0 V582.0"/><text class="tag" x="754.0" y="552">D4</text><text class="t" style="font-size:21px" x="859" y="552">Orders + chat</text></g><g class="hl" data-step="1"><rect class="hlr" x="5.0" y="50.0" width="224" height="90" rx="12"/><rect class="hlr" x="369.0" y="46.0" width="262" height="98" rx="26"/><rect class="hlr" x="725.0" y="53.0" width="220" height="84" rx="6"/></g><g class="hl" data-step="2"><rect class="hlr" x="5.0" y="200.0" width="224" height="90" rx="12"/><rect class="hlr" x="5.0" y="350.0" width="224" height="90" rx="12"/><rect class="hlr" x="5.0" y="500.0" width="224" height="90" rx="12"/><rect class="hlr" x="369.0" y="196.0" width="262" height="98" rx="26"/><rect class="hlr" x="725.0" y="203.0" width="220" height="84" rx="6"/></g><g class="hl" data-step="3"><rect class="hlr" x="725.0" y="203.0" width="220" height="84" rx="6"/><rect class="hlr" x="1039.0" y="196.0" width="262" height="98" rx="26"/><rect class="hlr" x="1571.0" y="200.0" width="224" height="90" rx="12"/><rect class="hlr" x="1571.0" y="50.0" width="224" height="90" rx="12"/></g><g class="hl" data-step="4"><rect class="hlr" x="1039.0" y="196.0" width="262" height="98" rx="26"/><rect class="hlr" x="1039.0" y="46.0" width="262" height="98" rx="26"/><rect class="hlr" x="725.0" y="53.0" width="220" height="84" rx="6"/><rect class="hlr" x="369.0" y="46.0" width="262" height="98" rx="26"/></g><g class="hl" data-step="5"><rect class="hlr" x="5.0" y="350.0" width="224" height="90" rx="12"/><rect class="hlr" x="1039.0" y="346.0" width="262" height="98" rx="26"/><rect class="hlr" x="1571.0" y="350.0" width="224" height="90" rx="12"/><rect class="hlr" x="725.0" y="353.0" width="220" height="84" rx="6"/></g><g class="hl" data-step="6"><rect class="hlr" x="5.0" y="200.0" width="224" height="90" rx="12"/><rect class="hlr" x="5.0" y="350.0" width="224" height="90" rx="12"/><rect class="hlr" x="5.0" y="500.0" width="224" height="90" rx="12"/><rect class="hlr" x="369.0" y="496.0" width="262" height="98" rx="26"/><rect class="hlr" x="725.0" y="503.0" width="220" height="84" rx="6"/></g><g class="hl" data-step="7"><rect class="hlr" x="5.0" y="200.0" width="224" height="90" rx="12"/><rect class="hlr" x="369.0" y="346.0" width="262" height="98" rx="26"/><rect class="hlr" x="369.0" y="196.0" width="262" height="98" rx="26"/><rect class="hlr" x="1571.0" y="500.0" width="224" height="90" rx="12"/><rect class="hlr" x="1039.0" y="496.0" width="262" height="98" rx="26"/><rect class="hlr" x="725.0" y="503.0" width="220" height="84" rx="6"/></g></svg></div><div class="gcap"><div data-step="0">The whole system on one page: who gives what, and who gets what.</div><div data-step="1"><b>1</b>A visitor gives a link or a number. The platform answers with facts and a level.</div><div data-step="2"><b>2</b>A buyer reports with a photo. The store or the delivery company answers with its proof.</div><div data-step="3"><b>3</b>The AI reads the proof and writes a brief. A human moderator decides, with a written reason.</div><div data-step="4"><b>4</b>Only verified claims change the level of a store. The number itself is never shown.</div><div data-step="5"><b>5</b>A store proves that a page is its own: it places a code on the page, the platform reads it.</div><div data-step="6"><b>6</b>Verified stores sell. Orders are paid at delivery: no money passes through the site.</div><div data-step="7"><b>7</b>People talk in communities. An insult or a phone number is blocked: “file a claim instead”.</div><div data-step="8">Eight actions, four data stores, six kinds of people and the outside systems.</div></div></div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx lite"></i>
+  <aside>Say: This is my conception diagram: a data flow diagram of the whole system. It joins the two use case diagrams on one page. On the left and on the right, the people and the outside systems. In the middle, inside the dashed box, the platform: red numbers are actions, blue boxes are data we keep. One press, one story. (1) A visitor gives a link or a number and gets facts back. (2) A buyer reports with a photo; the store or the delivery company answers with proof. (3) The AI writes a brief, but a human moderator decides, with a written reason. (4) Only verified claims change the trust level. (5) A store proves that a page belongs to it with a code placed on the page. (6) Verified stores sell, and orders are paid at delivery. (7) People talk in communities, and the administrator runs the platform. (8) And all of it together.</aside>
+</section>
+
+<section data-n="3" class="slide" data-part="3 · Design" data-title="How it is built">
+  <div class="kick a">17 <b>· Architecture · one request, step by step</b></div>
+  <h2 class="a">Two apps, <em>one brain</em>.</h2>
+  <div class="stack">
+    <div class="stations a z">
+      <div class="st" data-step="0"><svg class="ic"><use href="#i-phone"/></svg><b>The apps</b><small>what people touch</small><div class="lgs"><span class="lg"><img src="assets/logos/nextjs.png" alt="nextjs"></span><span class="lg"><img src="assets/logos/react.png" alt="react"></span><span class="lg"><img src="assets/logos/typescript.png" alt="typescript"></span><span class="lg"><img src="assets/logos/tailwindcss.png" alt="tailwindcss"></span><span class="lg"><img src="assets/logos/expo.png" alt="expo"></span></div></div>
+      <div class="arr" data-step="1"></div>
+      <div class="st" data-step="1"><svg class="ic"><use href="#i-server"/></svg><b>The server</b><small>every rule lives here</small><div class="lgs"><span class="lg"><img src="assets/logos/python.png" alt="python"></span><span class="lg"><img src="assets/logos/fastapi.png" alt="fastapi"></span><span class="lg"><img src="assets/logos/sqlalchemy.png" alt="sqlalchemy"></span></div></div>
+      <div class="arr" data-step="2"></div>
+      <div class="st" data-step="2"><svg class="ic"><use href="#i-db"/></svg><b>The memory</b><small>nothing is lost</small><div class="lgs"><span class="lg"><img src="assets/logos/postgresql.png" alt="postgresql"></span><span class="lg"><img src="assets/logos/redis.png" alt="redis"></span><span class="lg"><img src="assets/logos/seaweedfs.png" alt="seaweedfs"></span></div></div>
+      <div class="arr" data-step="3"></div>
+      <div class="st" data-step="3"><svg class="ic"><use href="#i-robot"/></svg><b>The helpers</b><small>work in the background</small><div class="lgs"><span class="lg tx">OCR</span><span class="lg"><img src="assets/logos/opencv.png" alt="opencv"></span><span class="lg"><img src="assets/logos/scikit-learn.png" alt="scikit-learn"></span><span class="lg"><img src="assets/logos/gemini.png" alt="gemini"></span><span class="lg"><img src="assets/logos/playwright.png" alt="playwright"></span></div></div>
+    </div>
+    <div class="tsteps">
+      <div data-step="0"><p><b>1</b>Amira taps “Send” on the website or in the phone app.</p><div class="tnr"><span class="tn" style="--k:0"><span class="lg"><img src="assets/logos/nextjs.png" alt=""></span>Next.js</span><span class="tn" style="--k:1"><span class="lg"><img src="assets/logos/react.png" alt=""></span>React</span><span class="tn" style="--k:2"><span class="lg"><img src="assets/logos/typescript.png" alt=""></span>TypeScript</span><span class="tn" style="--k:3"><span class="lg"><img src="assets/logos/tailwindcss.png" alt=""></span>Tailwind CSS</span><span class="tn" style="--k:4"><span class="lg"><img src="assets/logos/expo.png" alt=""></span>Expo · React Native</span></div></div>
+      <div data-step="1"><p><b>2</b>The server checks every rule. Both apps use the same server.</p><div class="tnr"><span class="tn" style="--k:0"><span class="lg"><img src="assets/logos/python.png" alt=""></span>Python 3.12</span><span class="tn" style="--k:1"><span class="lg"><img src="assets/logos/fastapi.png" alt=""></span>FastAPI</span><span class="tn" style="--k:2"><span class="lg"><img src="assets/logos/sqlalchemy.png" alt=""></span>SQLAlchemy</span></div></div>
+      <div data-step="2"><p><b>3</b>The claim is saved, and a job is written in the same step: nothing can be lost.</p><div class="tnr"><span class="tn" style="--k:0"><span class="lg"><img src="assets/logos/postgresql.png" alt=""></span>PostgreSQL</span><span class="tn" style="--k:1"><span class="lg"><img src="assets/logos/redis.png" alt=""></span>Redis</span><span class="tn" style="--k:2"><span class="lg"><img src="assets/logos/seaweedfs.png" alt=""></span>SeaweedFS</span></div></div>
+      <div data-step="3"><p><b>4</b>In the background, a worker reads the proof and tells the moderator.</p><div class="tnr"><span class="tn" style="--k:0"><span class="lg tx">OCR</span>RapidOCR + OpenVINO</span><span class="tn" style="--k:1"><span class="lg"><img src="assets/logos/opencv.png" alt=""></span>OpenCV</span><span class="tn" style="--k:2"><span class="lg"><img src="assets/logos/scikit-learn.png" alt=""></span>scikit-learn</span><span class="tn" style="--k:3"><span class="lg"><img src="assets/logos/gemini.png" alt=""></span>Gemini</span><span class="tn" style="--k:4"><span class="lg"><img src="assets/logos/playwright.png" alt=""></span>Playwright</span></div></div>
+      <div data-step="4"><p>One server, 542 operations. Everything is checked and packed with:</p><div class="tnr"><span class="tn" style="--k:0"><span class="lg"><img src="assets/logos/pytest.png" alt=""></span>pytest</span><span class="tn" style="--k:1"><span class="lg"><img src="assets/logos/vitest.png" alt=""></span>Vitest</span><span class="tn" style="--k:2"><span class="lg"><img src="assets/logos/jest.png" alt=""></span>Jest</span><span class="tn" style="--k:3"><span class="lg"><img src="assets/logos/playwright.png" alt=""></span>Playwright</span><span class="tn" style="--k:4"><span class="lg"><img src="assets/logos/docker.png" alt=""></span>Docker</span><span class="tn" style="--k:5"><span class="lg"><img src="assets/logos/git.png" alt=""></span>Git</span></div></div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The architecture, following one request. (1) Amira taps Send, on the website made with Next.js or in the phone app made with Expo. (press 2) The request goes to one server, written in Python with FastAPI. Every rule lives there, so both apps always behave the same. (press 3) The server saves the claim in PostgreSQL, and in the same step it writes a job to do later: this is why nothing can be lost. The proof files go to SeaweedFS. (press 4) A worker takes the job from Redis and, in the background, reads the proof with the AI tools. (press) And everything is checked by automatic tests and packed with Docker.</aside>
+</section>
+
+<section data-n="3" class="slide" data-part="3 · Design" data-title="Built with free, open tools">
+  <div class="kick a">18 <b>· Technologies · each tool has one job</b></div>
+  <h2 class="a">15 tools, <em>all free and open</em>.</h2>
+  <div class="body center"><div class="tools"><div class="tl2" style="--c:var(--blue);--k:0"><span class="lg"><img src="assets/logos/nextjs.png" alt=""></span><div><b>Next.js</b><small>one site in 3 languages, Arabic right to left, dark and light</small></div><span class="no">APPS</span></div><div class="tl2" style="--c:var(--blue);--k:1"><span class="lg"><img src="assets/logos/expo.png" alt=""></span><div><b>Expo</b><small>one code base becomes a real Android app, with an offline copy</small></div><span class="no">APPS</span></div><div class="tl2" style="--c:var(--blue);--k:2"><span class="lg"><img src="assets/logos/typescript.png" alt=""></span><div><b>TypeScript</b><small>the client is generated from the API: a wrong call cannot compile</small></div><span class="no">APPS</span></div><div class="tl2" style="--c:var(--redt);--k:3"><span class="lg"><img src="assets/logos/fastapi.png" alt=""></span><div><b>FastAPI</b><small>542 operations on 473 paths, documented by themselves</small></div><span class="no">SERVER</span></div><div class="tl2" style="--c:var(--redt);--k:4"><span class="lg"><img src="assets/logos/python.png" alt=""></span><div><b>Python 3.12</b><small>every rule lives here, each one with its test</small></div><span class="no">SERVER</span></div><div class="tl2" style="--c:var(--amber);--k:5"><span class="lg"><img src="assets/logos/postgresql.png" alt=""></span><div><b>PostgreSQL</b><small>140 tables, 65 versions, and it finds a reused photo by similarity</small></div><span class="no">DATA</span></div><div class="tl2" style="--c:var(--amber);--k:6"><span class="lg"><img src="assets/logos/redis.png" alt=""></span><div><b>Redis</b><small>the jobs wait here: none is lost, even if a worker stops</small></div><span class="no">DATA</span></div><div class="tl2" style="--c:var(--amber);--k:7"><span class="lg"><img src="assets/logos/seaweedfs.png" alt=""></span><div><b>SeaweedFS</b><small>the proof files: private by default, uploaded directly</small></div><span class="no">DATA</span></div><div class="tl2" style="--c:var(--mint);--k:8"><span class="lg tx">OCR</span><div><b>RapidOCR + OpenVINO</b><small>reads Arabic, French and Derja: 130 ms for a screenshot</small></div><span class="no">AI</span></div><div class="tl2" style="--c:var(--mint);--k:9"><span class="lg"><img src="assets/logos/opencv.png" alt=""></span><div><b>OpenCV</b><small>finds every face, so that it can be hidden</small></div><span class="no">AI</span></div><div class="tl2" style="--c:var(--mint);--k:10"><span class="lg"><img src="assets/logos/scikit-learn.png" alt=""></span><div><b>scikit-learn</b><small>our own 3 models: they retrain every night</small></div><span class="no">AI</span></div><div class="tl2" style="--c:var(--mint);--k:11"><span class="lg"><img src="assets/logos/gemini.png" alt=""></span><div><b>Gemini</b><small>an optional teacher: the platform works without it</small></div><span class="no">AI</span></div><div class="tl2" style="--c:var(--c-admin);--k:12"><span class="lg"><img src="assets/logos/playwright.png" alt=""></span><div><b>Playwright</b><small>reads a store’s page for its code, and plays 448 full journeys</small></div><span class="no">QUALITY</span></div><div class="tl2" style="--c:var(--c-admin);--k:13"><span class="lg"><img src="assets/logos/pytest.png" alt=""></span><div><b>pytest · Vitest · Jest</b><small>7,822 automatic tests, all passing</small></div><span class="no">QUALITY</span></div><div class="tl2" style="--c:var(--c-admin);--k:14"><span class="lg"><img src="assets/logos/docker.png" alt=""></span><div><b>Docker</b><small>the whole system starts with one command</small></div><span class="no">QUALITY</span></div></div></div>
+  <aside>Say: Fifteen tools, all free and open, and each one was chosen for a reason. In blue, the apps: Next.js gives one website in three languages, with Arabic from right to left; Expo turns one code base into a real Android application; with TypeScript the client is generated from the server’s description, so a wrong call does not even compile. In red, the server: FastAPI, 542 operations, documented by themselves. In orange, the data: PostgreSQL, 140 tables, which also finds a reused photo by similarity; Redis keeps the waiting jobs; SeaweedFS keeps the proof files, private by default. In green, the AI: RapidOCR with OpenVINO reads a screenshot in about 130 milliseconds on this laptop; OpenCV finds faces to hide; scikit-learn runs our own three models; Gemini is an optional teacher. And for quality: Playwright, 7,822 tests, and Docker.</aside>
+</section>
+
+<section data-n="3" class="slide" data-part="3 · Design" data-title="How the tools work together">
+  <div class="kick a">19 <b>· Technologies · who talks to whom</b></div>
+  <h2 class="a" style="font-size:58px">The same tools, <em>as one machine</em>.</h2>
+  <div class="tmap a z"><div class="dock"><span>DOCKER · ONE COMMAND STARTS ALL OF THIS</span></div><div class="dfd gdf tedges"><svg viewBox="0 0 1696 600"><g class="e" data-step="1"><path class="ln" d="M208.0,180.0 L414.2,279.8"/><path class="fl" d="M208.0,180.0 L414.2,279.8"/><polygon class="ah" points="425.0,285.0 406.0,284.4 412.8,270.5"/><rect class="lb" x="231.2" y="199" width="169.6" height="30" rx="15"/><text class="lt" x="316" y="220">typed requests</text></g><g class="e" data-step="1"><path class="ln" d="M208.0,420.0 L414.1,323.1"/><path class="fl" d="M208.0,420.0 L414.1,323.1"/><polygon class="ah" points="425.0,318.0 412.6,332.4 406.0,318.4"/><rect class="lb" x="241.6" y="373" width="148.8" height="30" rx="15"/><text class="lt" x="316" y="394">the same API</text></g><g class="e" data-step="2"><path class="ln" d="M615.0,280.0 L812.0,148.7"/><path class="fl" d="M615.0,280.0 L812.0,148.7"/><polygon class="ah" points="822.0,142.0 811.9,158.1 803.3,145.2"/><rect class="lb" x="654.0" y="181" width="128.0" height="30" rx="15"/><text class="lt" x="718" y="202">data + job</text></g><g class="e" data-step="2"><path class="ln" d="M615.0,322.0 L812.0,453.3"/><path class="fl" d="M615.0,322.0 L812.0,453.3"/><polygon class="ah" points="822.0,460.0 803.3,456.8 811.9,443.9"/><rect class="lb" x="643.6" y="391" width="148.8" height="30" rx="15"/><text class="lt" x="718" y="412">upload links</text></g><g class="e" data-step="3"><path class="ln" d="M900.0,178.0 L900.0,240.0"/><path class="fl" d="M900.0,178.0 L900.0,240.0"/><polygon class="ah" points="900.0,252.0 892.3,234.7 907.7,234.7"/><rect class="lb" x="924.8" y="200" width="86.4" height="30" rx="15"/><text class="lt" x="968" y="221">outbox</text></g><g class="e" data-step="3"><path class="ln" d="M978.0,300.0 L1160.0,300.0"/><path class="fl" d="M978.0,300.0 L1160.0,300.0"/><polygon class="ah" points="1172.0,300.0 1154.7,307.7 1154.7,292.3"/><rect class="lb" x="1042.2" y="263" width="65.6" height="30" rx="15"/><text class="lt" x="1075" y="284">jobs</text></g><g class="e" data-step="4"><path class="ln" d="M1328.0,300.0 L1485.0,79.8"/><path class="fl" d="M1328.0,300.0 L1485.0,79.8"/><polygon class="ah" points="1492.0,70.0 1488.2,88.6 1475.6,79.6"/></g><g class="e" data-step="4"><path class="ln" d="M1328.0,300.0 L1482.1,194.8"/><path class="fl" d="M1328.0,300.0 L1482.1,194.8"/><polygon class="ah" points="1492.0,188.0 1482.0,204.2 1473.3,191.4"/></g><g class="e" data-step="4"><path class="ln" d="M1328.0,300.0 L1480.0,305.6"/><path class="fl" d="M1328.0,300.0 L1480.0,305.6"/><polygon class="ah" points="1492.0,306.0 1474.4,313.1 1474.9,297.6"/></g><g class="e" data-step="4"><path class="ln" d="M1328.0,300.0 L1482.4,416.8"/><path class="fl" d="M1328.0,300.0 L1482.4,416.8"/><polygon class="ah" points="1492.0,424.0 1473.5,419.7 1482.8,407.4"/></g><g class="e" data-step="4"><path class="ln" d="M1328.0,300.0 L1485.3,532.1"/><path class="fl" d="M1328.0,300.0 L1485.3,532.1"/><polygon class="ah" points="1492.0,542.0 1475.9,532.0 1488.7,523.3"/></g><g class="e" data-step="4"><path class="ln" d="M1250.0,348.0 L1250.0,452.0 Q1250.0,470.0 1232.0,470.0 L990.0,470.0"/><path class="fl" d="M1250.0,348.0 L1250.0,452.0 Q1250.0,470.0 1232.0,470.0 L990.0,470.0"/><polygon class="ah" points="978.0,470.0 995.3,462.3 995.3,477.7"/><rect class="lb" x="1038.0" y="455" width="180.0" height="30" rx="15"/><text class="lt" x="1128" y="476">reads the files</text></g></svg></div><div class="tnode m1 " style="left:130px;top:170px"><span class="lg"><img src="assets/logos/nextjs.png" alt=""></span>Next.js<small>Vitest · 2,703</small></div><div class="tnode m1 " style="left:130px;top:430px"><span class="lg"><img src="assets/logos/expo.png" alt=""></span>Expo<small>Jest · 961 + 32 flows</small></div><div class="tnode m1 m2 big" style="left:520px;top:300px"><span class="lg"><img src="assets/logos/fastapi.png" alt=""></span>FastAPI<small>pytest · 3,678</small></div><div class="tnode m2 m3 " style="left:900px;top:130px"><span class="lg"><img src="assets/logos/postgresql.png" alt=""></span>PostgreSQL</div><div class="tnode m3 " style="left:900px;top:300px"><span class="lg"><img src="assets/logos/redis.png" alt=""></span>Redis</div><div class="tnode m2 m4 " style="left:900px;top:470px"><span class="lg"><img src="assets/logos/seaweedfs.png" alt=""></span>SeaweedFS</div><div class="tnode m3 m4 " style="left:1250px;top:300px"><span class="lg"><img src="assets/logos/python.png" alt=""></span>The worker</div><div class="tnode m4 " style="left:1570px;top:70px"><span class="lg tx">OCR</span>RapidOCR</div><div class="tnode m4 " style="left:1570px;top:188px"><span class="lg"><img src="assets/logos/opencv.png" alt=""></span>OpenCV</div><div class="tnode m4 " style="left:1570px;top:306px"><span class="lg"><img src="assets/logos/scikit-learn.png" alt=""></span>scikit-learn</div><div class="tnode m4 " style="left:1570px;top:424px"><span class="lg"><img src="assets/logos/gemini.png" alt=""></span>Gemini</div><div class="tnode m4 " style="left:1570px;top:542px"><span class="lg"><img src="assets/logos/playwright.png" alt=""></span>Playwright</div><span class="colh" style="left:130px">APPS</span><span class="colh" style="left:520px">SERVER</span><span class="colh" style="left:900px">DATA</span><span class="colh" style="left:1250px">BACKGROUND</span><span class="colh" style="left:1570px">AI AND PAGES</span></div>
+  <div class="gcap"><div data-step="0">The same tools, now as a map: who talks to whom.</div><div data-step="1"><b>1</b>The website and the phone app call the same server, through a client generated from its description.</div><div data-step="2"><b>2</b>In one step, the server saves the data and writes the job to do. Files go straight to the storage.</div><div data-step="3"><b>3</b>The job waits in Redis until a worker takes it. If the worker stops, the job is still there.</div><div data-step="4"><b>4</b>The worker calls the AI tools: read, find faces, classify, and read a store’s public page.</div><div data-step="5">Tests guard each part, and Docker starts everything with one command.</div></div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The same tools, but now as one machine, to show how they work together. (1) The website and the phone app call the same server. The client they use is generated from the description of the server, so the two can never disagree. (2) In one single step, the server saves the data and writes down the job to do later; the files go straight to the storage. (3) The job waits in Redis until a worker takes it. This is called the outbox pattern: if the worker stops, the job is not lost. (4) The worker calls the AI tools: RapidOCR to read, OpenCV to find faces, scikit-learn to classify, Gemini if a key is set, and Playwright to read a store’s public page. (5) Finally, each part has its own tests, and Docker starts everything with one command.</aside>
+</section>
+
+<section class="slide s-div" data-part="4 · Realisation" data-title="Part 4 · What was built">
+  <div class="dv">
+    <div><div class="num">04</div>
+    <h2 class="a">What was built</h2>
+    <p class="a">Real screens, real rules, real results.</p>
+    <div class="bar"></div></div>
+    <div class="steps4 a r" style="width:560px"><div class="s4 on" style="--i:4"><svg class="ic"><use href="#i-web"/></svg><div><b>The real screens</b></div></div><div class="s4 on" style="--i:5"><svg class="ic"><use href="#i-robot"/></svg><div><b>The AI at work</b></div></div><div class="s4 on" style="--i:6"><svg class="ic"><use href="#i-lock"/></svg><div><b>Privacy, market, phone app</b></div></div></div>
+  </div>
+  <aside>Say: Part four: what I really built. Everything you will see now exists and runs.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="A buyer's journey on the real website">
+  <div class="kick a">21 <b>· The real website · a buyer’s journey</b></div>
+  <h2 class="a">A buyer’s journey, <em>on the real website</em>.</h2>
+  <div class="uc" style="margin-top:30px">
+    <div class="frame a z"><div class="fbar"><i></i><i></i><i></i><span>127.0.0.1:3000 · the real website</span></div><div class="scr"><div class="sh" data-step="0"><div class="pg"><img class="lt" src="assets/shots/landing.jpg" alt="The home page"><img class="dk" src="assets/shots/landing-dark.jpg" alt=""></div></div><div class="sh" data-step="1"><div class="pg"><img class="lt" src="assets/shots/check.jpg" alt="Check a store"><img class="dk" src="assets/shots/check-dark.jpg" alt=""><span class="hs" style="left:22.8%;top:4%;--k:0"><i></i><span>The level describes the proof</span></span><span class="hs" style="left:57%;top:42.6%;--k:1"><i></i><span>A new name does not erase the past</span></span><span class="hs" style="left:26.5%;top:52.2%;--k:2"><i></i><span>Facts, never insults</span></span></div></div><div class="sh" data-step="2"><div class="pg"><img class="lt" src="assets/shots/claim.jpg" alt="File a claim"><img class="dk" src="assets/shots/claim-dark.jpg" alt=""><span class="hs" style="left:35%;top:19.5%;--k:0"><i></i><span>1 · The link of the store</span></span><span class="hs" style="left:18%;top:33.4%;--k:1"><i></i><span>2 · What happened</span></span><span class="hs" style="left:21.5%;top:58.5%;--k:2"><i></i><span>A phone number is found, then hidden</span></span><span class="hs" style="left:80.5%;top:58%;--k:3"><i></i><span>Photo required</span></span></div></div><div class="sh" data-step="3"><div class="pg"><img class="lt" src="assets/shots/dispute.jpg" alt="The public dispute"><img class="dk" src="assets/shots/dispute-dark.jpg" alt=""><span class="hs" style="left:21.5%;top:9.7%;--k:0"><i></i><span>The state of the proof</span></span><span class="hs" style="left:49.5%;top:51%;--k:1"><i></i><span>Names and numbers are hidden</span></span><span class="hs" style="left:41.5%;top:66.8%;--k:2"><i></i><span>Only masked copies</span></span><span class="hs" style="left:32%;top:92.6%;--k:3"><i></i><span>The store answers</span></span></div></div></div></div>
+    <div class="ucs a r"><div class="it" data-step="0" style="--c:var(--redt)"><h3><i></i>The home page</h3><p>check before you pay</p></div><div class="it" data-step="1" style="--c:var(--redt)"><h3><i></i>Check a store</h3><p>paste its link, read the facts</p></div><div class="it" data-step="2" style="--c:var(--redt)"><h3><i></i>File a claim</h3><p>a photo is required</p></div><div class="it" data-step="3" style="--c:var(--redt)"><h3><i></i>The public dispute</h3><p>facts shown, names hidden</p></div></div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: These are real screens of the website, not drawings. One press per screen. First the home page: check before you pay. Then the buyer pastes the link of a store and reads the facts about it. If something goes wrong, the buyer files a claim, and a photo is required. Finally the public dispute page: everyone sees the facts, the private details are hidden, and the store’s answer is in the same place.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="One store, many names">
+  <div class="kick a">22 <b>· The identity graph</b></div>
+  <h2 class="a">One store behind <em>many names</em>.</h2>
+  <div class="idw">
+    <div class="idg a z"><svg viewBox="0 0 1000 620"><path class="ed " data-step="1" d="M190,120 L500,310"/><path class="fl" data-step="1" d="M190,120 L500,310"/><path class="ed " data-step="1" d="M810,120 L500,310"/><path class="fl" data-step="1" d="M810,120 L500,310"/><path class="ed " data-step="2" d="M170,310 L500,310"/><path class="fl" data-step="2" d="M170,310 L500,310"/><path class="ed " data-step="2" d="M830,310 L500,310"/><path class="fl" data-step="2" d="M830,310 L500,310"/><path class="ed " data-step="2" d="M230,520 L500,310"/><path class="fl" data-step="2" d="M230,520 L500,310"/><path class="ed sg" data-step="3" d="M770,520 L500,310"/><path class="fl" data-step="3" d="M770,520 L500,310"/><rect class="hull" data-step="4" x="18" y="16" width="964" height="588" rx="34"/><g class="core"><circle class="r2" cx="500" cy="310" r="66"/><circle cx="500" cy="310" r="66"/><text x="500" y="304" font-size="21">ONE</text><text x="500" y="330" font-size="21">STORE</text></g><g class="nd " data-step="1"><rect x="45.0" y="81" width="290" height="78" rx="18"/><use href="#i-web" class="gi" x="61.0" y="101" width="38" height="38"/><text class="t" x="111.0" y="117">@bestdeals.demo</text><text class="s" x="111.0" y="142">the old name</text></g><g class="nd " data-step="1"><rect x="652.0" y="81" width="316" height="78" rx="18"/><use href="#i-web" class="gi" x="668.0" y="101" width="38" height="38"/><text class="t" x="718.0" y="117">@bestdeals.tn.demo</text><text class="s" x="718.0" y="142">the new name</text></g><g class="nd " data-step="2"><rect x="25.0" y="271" width="290" height="78" rx="18"/><use href="#i-phone" class="gi" x="41.0" y="291" width="38" height="38"/><text class="t" x="91.0" y="307">+216 •• ••• •31</text><text class="s" x="91.0" y="332">the same phone</text></g><g class="nd " data-step="2"><rect x="685.0" y="271" width="290" height="78" rx="18"/><use href="#i-cash" class="gi" x="701.0" y="291" width="38" height="38"/><text class="t" x="751.0" y="307">D17 wallet</text><text class="s" x="751.0" y="332">the same payment account</text></g><g class="nd " data-step="2"><rect x="85.0" y="481" width="290" height="78" rx="18"/><use href="#i-box" class="gi" x="101.0" y="501" width="38" height="38"/><text class="t" x="151.0" y="517">parcel label</text><text class="s" x="151.0" y="542">the same sender</text></g><g class="nd sg" data-step="3"><rect x="625.0" y="481" width="290" height="78" rx="18"/><use href="#i-photo" class="gi" x="641.0" y="501" width="38" height="38"/><text class="t" x="691.0" y="517">same photo</text><text class="s" x="691.0" y="542">on another page</text></g><text class="lbt" data-step="1" x="500" y="126">same account, new name</text><text class="lbt" data-step="2" x="500" y="424">read on proofs</text><text class="lbt" data-step="3" x="770" y="586">only suggested: a moderator confirms</text><g class="ans" data-step="4"><rect x="296" y="26" width="408" height="48" rx="24"/><text x="500" y="58">search any of them → one answer</text></g></svg></div>
+    <div class="idc a r"><div class="vcard" data-step="1"><svg class="ic"><use href="#i-link"/></svg><div><b>The name changed, the record did not</b><span>The same account under a new name: the two names join at once.</span></div></div><div class="vcard" data-step="2"><svg class="ic"><use href="#i-box"/></svg><div><b>Proofs join the pieces</b><span>A phone, a wallet or a parcel label read on a proof links them. Each one is kept as an <code>HMAC</code> plus an encrypted value.</span></div></div><div class="vcard" data-step="3"><svg class="ic"><use href="#i-photo"/></svg><div><b>A fingerprint for every photo</b><span>A 64-bit <code>pHash</code> and a <code>CLIP</code> vector, searched by <code>pgvector</code>. A match only suggests a link: stores share stock photos.</span></div></div><div class="vcard" data-step="4"><svg class="ic"><use href="#i-search"/></svg><div><b>One search, one answer</b><span>Any old name or number gives the whole record. A page with a name close to a verified store is flagged as a look-alike.</span></div></div></div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The third objective of the proposal: one identity across the four platforms. Remember Best Deals, which changed its name. (1) For the platform, the old name and the new name are the same account, so they join at once. (2) Then the proofs join more pieces: the same phone, the same payment wallet, the same sender on a parcel label. Each of these is stored as a keyed digest plus an encrypted value, never in clear. (3) Every photo gets a fingerprint: a perceptual hash and a CLIP vector, searched with pgvector. If the same photo appears on another page, the link is only suggested, in orange: a moderator must confirm it, because honest stores share stock photos. (4) The result: search any old name or number, and you get one answer, the whole record. And a page whose name looks like a verified store is flagged.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="What one claim weighs">
+  <div class="kick a">23 <b>· The trust score · version 2 · part 1</b></div>
+  <h2 class="a">Not every claim <em>weighs the same</em>.</h2>
+  <div class="wrow">
+    <div class="wp a z"><svg class="ic"><use href="#i-flag"/></svg><h4>Type of claim</h4><div class="vv" data-step="0"><b>1.0</b><u style="--w:100%"></u><small>each type has its own weight</small></div></div><div class="wx">×</div>
+    <div class="wp a z"><svg class="ic"><use href="#i-photo"/></svg><h4>Strength of the proof</h4><div class="vv" data-step="0"><b>1.0</b><u style="--w:100%"></u><small>level 3 of 3</small></div><div class="vv dn" data-step="1"><b>0.6</b><u style="--w:60%"></u><small>level 1 of 3: a weak proof</small></div></div><div class="wx">×</div>
+    <div class="wp a z"><svg class="ic"><use href="#i-user"/></svg><h4>The reporter’s record</h4><div class="vv" data-step="0"><b>1.0</b><u style="--w:67%"></u><small>credibility 0.5, the start</small></div><div class="vv dn" data-step="2"><b>0.7</b><u style="--w:47%"></u><small>credibility 0.2: past claims dismissed</small></div></div><div class="wx">×</div>
+    <div class="wp a z"><svg class="ic"><use href="#i-chat"/></svg><h4>What happened next</h4><div class="vv" data-step="0"><b>1.0</b><u style="--w:100%"></u><small>waiting for an answer</small></div><div class="vv dn" data-step="3"><b>0.6</b><u style="--w:60%"></u><small>the store answered</small></div></div><div class="wx">×</div>
+    <div class="wp a z"><svg class="ic"><use href="#i-half"/></svg><h4>Age of the incident</h4><div class="vv" data-step="0"><b>1.0</b><u style="--w:100%"></u><small>today</small></div><div class="vv dn" data-step="4"><b>0.5</b><u style="--w:50%"></u><small>one year later</small></div></div>
+    <div class="wx">=</div>
+    <div class="wp res a z"><h4>Weight</h4><div class="vv" data-step="0"><b>1.00</b></div><div class="vv dn" data-step="1"><b>0.60</b></div><div class="vv dn" data-step="2"><b>0.42</b></div><div class="vv dn" data-step="3"><b>0.25</b></div><div class="vv dn" data-step="4"><b>0.13</b></div></div>
+  </div>
+  <p class="wform a">weight = <b>type</b> × <b>proof</b> × (0.5 + <b>credibility</b>) × <b>outcome</b> × 2<sup>− <b>age</b> / half-life</sup> · half-life 365 days · only claims reviewed by a moderator</p>
+  <div class="gcap sm"><div data-step="0">A fresh claim with a strong proof, from a reporter with a normal record: weight 1.</div><div data-step="1"><b>1</b>A weak proof counts less: level 1 of 3 gives × 0.6.</div><div data-step="2"><b>2</b>Three claims of this reporter were dismissed: credibility 0.2, so × 0.7.</div><div data-step="3"><b>3</b>The store answered with its own proof: × 0.6.</div><div data-step="4"><b>4</b>One year later, the claim has lost half of what was left.</div></div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: Now my own algorithm, the trust score, in two pages. First: not every claim weighs the same. The weight of a claim is five numbers multiplied together: the type of claim, the strength of the proof, the record of the person who reports, what happened next, and the age. A fresh claim with a strong proof weighs one. (1) If the proof is weak, level one of three, it counts sixty percent. (2) If the reporter’s earlier claims were dismissed, the credibility falls from 0.5 to 0.2, and the claim counts less. A reporter starts at 0.5; a claim that held up adds 0.05, a dismissal costs 0.1, and manipulated evidence costs 0.5 and a strike. (3) If the store answered with its own proof, it counts less again. (4) And with time it fades: after one year, half. And only claims that a moderator reviewed are counted at all.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="Ten friends count as one voice" data-hook="score">
+  <div class="kick a">24 <b>· The trust score · part 2 · live</b></div>
+  <h2 class="a">Ten friends = <em>one voice</em>.</h2>
+  <div class="body">
+    <div class="col" style="flex:1.15;justify-content:center">
+      <div class="sim a" style="height:210px"></div>
+      <div class="row a"><button class="btn" data-k="a"><kbd>A</kbd>same circle of friends</button><button class="btn" data-k="g"><kbd>G</kbd>a new independent person</button><button class="btn" data-k="r"><kbd>R</kbd>reset</button></div>
+      <div class="a"><span class="lab">Six signs that two reporters are linked: they become one group</span><div class="reasons" style="margin-top:10px"><span>same identity group</span><span>same device</span><span>same proof file</span><span>near-identical photo</span><span>same network address, 30 days</span><span>accounts created together, 24 h</span></div></div><p class="a mono" style="font-size:19px;color:var(--faint)">S = 100 × (1 − e<sup>−ΣW / 2</sup>) · W = the strongest claim of each group</p>
+    </div>
+    <div class="col" style="justify-content:center">
+      <div class="card a r"><span class="lab">Score</span><div class="big" id="sS">39.3</div><div class="meter" style="margin-top:14px"><i></i></div></div>
+      <div class="row a r"><div class="card" style="flex:1"><span class="lab">Complaints</span><div class="big" style="font-size:72px" id="sC">1</div></div><div class="card" style="flex:1"><span class="lab">Independent groups</span><div class="big" style="font-size:72px" id="sG">1</div></div></div>
+<div class="tierc a r"><svg class="ic"><use href="#i-shield"/></svg><div><small>What the public sees</small><b id="sT">Un signalement</b><span>“Corroborés” needs 2 independent groups, a score of 40, and a moderator who confirms</span></div></div>
+    </div>
+  </div>
+  <aside>Say: Second page of the score. What if ten friends attack one store with ten claims? Watch, this is live. I press A: more claims from the same circle. The score does not move, because reporters who are linked form one group, and a group gives only its strongest claim. Six signs link two reporters: the same identity, the same device, the same proof file, a nearly identical photo, the same network address, or accounts created together. Now I press G: a new, independent person. The score goes up, and the public level changes. To reach the level called Corroborés, a store needs two independent groups, a score of forty, and a moderator who confirms. The public never sees the number: only the level.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="The AI at work, for real">
+  <div class="kick a">25 <b>· Artificial intelligence · a real run on this laptop</b></div>
+  <h2 class="a">The machine <em>reads the proof</em>.</h2>
+  <i class="f fx"></i>
+  <div class="ocr">
+    <div class="ocrv a z" data-step="1"><img src="assets/story/ocr-chat.jpg" alt="A chat screenshot from the demo data"><div class="beam"></div><i class="wb" style="left:1.99%;top:0.98%;width:10.64%;height:5.26%;--k:0"></i><i class="wb" style="left:82.36%;top:1.35%;width:14.90%;height:4.70%;--k:1"></i><i class="wb" style="left:13.84%;top:10.24%;width:24.53%;height:6.00%;--k:2"></i><i class="wb" style="left:13.66%;top:15.43%;width:12.68%;height:4.89%;--k:3"></i><i class="wb" style="left:23.29%;top:25.06%;width:47.87%;height:6.00%;--k:4"></i><i class="wb" style="left:23.47%;top:30.24%;width:23.98%;height:5.07%;--k:5"></i><i class="wb" style="left:4.96%;top:41.17%;width:58.24%;height:5.07%;--k:6"></i><i class="wb" style="left:4.59%;top:45.61%;width:25.83%;height:5.26%;--k:7"></i><i class="wb" style="left:21.07%;top:56.35%;width:53.79%;height:5.63%;--k:8"></i><i class="wb" style="left:4.77%;top:67.09%;width:41.39%;height:5.44%;--k:9"></i><i class="wb" style="left:4.77%;top:71.91%;width:24.53%;height:5.63%;--k:10"></i><i class="wb" style="left:25.70%;top:82.65%;width:45.83%;height:5.81%;--k:11"></i><i class="wb" style="left:25.70%;top:87.65%;width:20.64%;height:5.26%;--k:12"></i><i class="mask f" style="left:10.11%;top:45.71%;width:20.69%;height:5.06%"></i></div>
+    <div class="read a r">
+      <div class="scrn2" data-step="1"><div style="--k:0"><i>01</i>10:12</div><div style="--k:1"><i>02</i>4G87%</div><div style="--k:2"><i>03</i>LinaRobes</div><div style="--k:3"><i>04</i>enligne</div><div style="--k:4"><i>05</i>Bonjour,la robe en lin beige</div><div style="--k:5"><i>06</i>existeenM?</div><div style="--k:6"><i>07</i>OuienM.69DT,envoyezparD17</div><div style="--k:7"><i>08</i>au<u>•• ••• •••</u></div><div style="--k:8"><i>09</i>C'est paye,69 DT.Voici le recu.</div><div style="--k:9"><i>10</i>Recu.Envoi demainpar</div><div style="--k:10"><i>11</i>ColisExpress.</div><div style="--k:11"><i>12</i>3 jours, toujours rien. Vous</div><div style="--k:12"><i>13</i>repondez?</div></div>
+      <div class="facts">
+        <div class="fact"><div class="big">13</div><small>lines found</small></div>
+        <div class="fact"><div class="big">130<small>ms</small></div><small>on this laptop</small></div>
+        <div class="fact"><div class="big">0</div><small>data sent outside</small></div>
+      </div>
+      <div class="chip k" style="align-self:flex-start;font-size:20px;padding:9px 18px">RapidOCR + OpenVINO · 2.3× faster · 686 → 304 ms per image</div>
+    </div>
+  </div>
+  <aside>Say: This is not a drawing. I ran the real reader of the platform on a chat screenshot from my demo data. (press) The red boxes are what it found: 13 lines of text, in 130 milliseconds, on this laptop, with nothing sent to the internet. On the right, the raw text it read. Look at line 8: it found a phone number. (press) So the platform hides it before anything becomes public. The reader is RapidOCR, made faster with OpenVINO.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="Our own AI model">
+  <div class="kick a">26 <b>· Artificial intelligence · built in the project</b></div>
+  <h2 class="a">Our own AI: <em>a student that learns</em>.</h2>
+  <div class="aipw">
+    <div class="aip" data-step="0"><h4><b>1</b>Clean the words</h4>
+      <div class="tx">b<u>3</u>atht 150dt flou<u>ss</u>, ma <u>9</u>balt chay</div><div class="dn">↓</div>
+      <div class="tx ok">b<u>a</u>atht 150dt flou<u>s</u>, ma <u>q</u>balt chay</div>
+      <p>Tunisian written with Latin letters and digits: 3 → a, 7 → h, 9 → q. A list of 81 words fixes the spellings.</p></div>
+    <div class="aip" data-step="1"><h4><b>2</b>Cut into pieces</h4>
+      <div class="tx">flous</div><div class="dn">↓</div>
+      <div class="gr"><span style="--k:0">fl</span><span style="--k:1">lo</span><span style="--k:2">ou</span><span style="--k:3">us</span><span style="--k:4">flo</span><span style="--k:5">lou</span><span style="--k:6">ous</span><span style="--k:7">flou</span><span style="--k:8">lous</span></div>
+      <p>Pieces of 2 to 5 letters, each with a weight (TF-IDF). A spelling mistake still shares most pieces.</p></div>
+    <div class="aip" data-step="2"><h4><b>3</b>Give each type a chance</h4>
+      <div class="pb"><span>Paid, nothing received</span><b>0.93</b><i style="--w:93%;--c:var(--mint)"></i><span>Different product</span><b>0.04</b><i style="--w:4%"></i><span>Pre-order never delivered</span><b>0.02</b><i style="--w:2%"></i><span>14 other types</span><b>0.01</b><i style="--w:1%"></i></div>
+      <p>A logistic regression with a calibrated confidence. The figures here are an example.</p></div>
+    <div class="aip" data-step="3"><h4><b>4</b>Can it answer alone?</h4>
+      <div class="gate"><svg class="ic"><use href="#i-check"/></svg>confidence of 0.90 or more</div>
+      <div class="gate"><svg class="ic"><use href="#i-check"/></svg>agrees with the teacher: 0.90 or more</div>
+      <div class="gate"><svg class="ic"><use href="#i-check"/></svg>on 20 cases of the last 14 days</div>
+      <div class="verdict">yes → our model answers</div>
+      <p>If not: the teacher (an external model), or a person.</p></div>
+  </div>
+  <div class="pstrip a">
+    <div><b>3</b><small>models: claim type, insult, help</small></div>
+    <div><b>17 · 3 · 27</b><small>classes of each model</small></div>
+    <div><b>1,209</b><small>starter examples: Derja, Arabizi, French, English</small></div>
+    <div><b>20%</b><small>of easy calls re-checked by the teacher</small></div>
+    <div><b>every night</b><small>it retrains from the moderators’ decisions</small></div>
+    <div><b>0.02</b><small>a new version may not lose more F1 than this</small></div>
+  </div>
+  <div class="gcap sm"><div data-step="0"><b>1</b>A sentence in Tunisian Arabizi arrives. First we clean the words.</div><div data-step="1"><b>2</b>Then we cut each word into small pieces of letters.</div><div data-step="2"><b>3</b>A small model, trained in this project, gives each type of claim a probability.</div><div data-step="3"><b>4</b>It answers alone only when it is sure and usually agrees with the big model.</div><div data-step="4">Order of trust: a moderator, then the external model, then ours, then the rules. For outcomes and sanctions, our model never decides.</div></div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The platform does not depend on a big external AI. I built our own small models, and I call them the student. Here is how the student reads a claim written in Tunisian Arabizi. (1) First it cleans the words: in Arabizi, the digit 3 is a letter, 9 is another; and the same word is written in many ways, so a list of 81 words fixes the spellings. (2) Then it cuts each word into small pieces of two to five letters. This is why a spelling mistake is not a problem: most pieces are still the same. (3) A small model, a logistic regression, gives each of the 17 types of claim a probability. (4) And now the important part: can it answer alone? Only if its confidence is at least 0.9, and if, on at least twenty recent cases, it agreed with the teacher, the external model, at least nine times out of ten. Otherwise the teacher answers, or a person. Below, its parameters: three models, about twelve hundred starter examples, one easy call out of five re-checked by the teacher, a new training every night from the moderators’ decisions, and a new version is accepted only if it is not worse. And for outcomes and sanctions, no AI ever decides.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="The AI helps. A human decides." data-hook="ai">
+  <div class="kick a">27 <b>· Artificial intelligence</b></div>
+  <h2 class="a">The AI helps. <em>A human decides.</em></h2>
+  <div class="body center"><div class="lane">
+    <div class="ico scan a z" style="--k:0"><div class="o"><svg class="ic"><use href="#i-photo"/></svg></div><b>Reads the screenshot</b><small>Arabic, French, Derja</small><code class="tg">RapidOCR · OpenVINO</code></div>
+    <div class="arr a"></div>
+    <div class="ico a z" style="--k:1"><div class="o" style="flex-direction:column"><div class="tick"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><b>Runs 12 checks</b><code class="tg">rules written in Python</code></div>
+    <div class="arr a"></div>
+    <div class="ico g a z" style="--k:2"><div class="o"><svg class="ic"><use href="#i-user"/></svg><span class="badge ok"><svg class="ic"><use href="#i-check"/></svg></span></div><b>A human decides</b><small>always</small></div>
+  </div></div>
+  <div class="row f" style="justify-content:center;margin-bottom:26px"><span class="chip r" style="font-size:24px">The AI never blocks, never hides, never punishes</span></div>
+  <aside>Say: I use artificial intelligence, but carefully. It reads the screenshots, even when people mix Arabic, French and Tunisian dialect written with numbers. It runs twelve checks: is the store really in the photo, is the date right, was the image edited. But it never punishes anyone. A human always takes the decision.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="The staff and the store, for real">
+  <div class="kick a">28 <b>· The real website · the moderator and the store</b></div>
+  <h2 class="a">Behind the scenes: <em>the human</em> and <em>the store</em>.</h2>
+  <div class="uc" style="margin-top:30px">
+    <div class="frame a z"><div class="fbar"><i></i><i></i><i></i><span>127.0.0.1:3000 · the real website</span></div><div class="scr"><div class="sh" data-step="0"><div class="pg"><img class="lt" src="assets/shots/moderate.jpg" alt="The moderator’s desk"><img class="dk" src="assets/shots/moderate-dark.jpg" alt=""><span class="hs" style="left:37.5%;top:21.6%;--k:0"><i></i><span>The human must find the store in the proof</span></span><span class="hs" style="left:53.5%;top:90.6%;--k:1"><i></i><span>A human decides</span></span></div></div><div class="sh" data-step="1"><div class="pg"><img class="lt" src="assets/shots/board.jpg" alt="The store’s dashboard"><img class="dk" src="assets/shots/board-dark.jpg" alt=""></div></div></div></div>
+    <div class="ucs a r"><div class="it" data-step="0" style="--c:var(--redt)"><h3><i></i>The moderator’s desk</h3><p>a human checks the proof</p></div><div class="it" data-step="1" style="--c:var(--redt)"><h3><i></i>The store’s dashboard</h3><p>orders, products, reputation</p></div></div>
+  </div>
+  <i class="f fx"></i>
+  <aside>Say: Two more real screens. First the moderator’s desk: this is where a human looks at the proof and decides, with a written reason. Then the store’s own dashboard: its orders, its products and its reputation, all in one place.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="Private data stays private">
+  <div class="kick a">29 <b>· Privacy · built into the data</b></div>
+  <h2 class="a">Private data <em>stays private</em>.</h2>
+  <div class="prv">
+    <div class="pc" data-step="0"><h4>A phone number, inside the database</h4>
+      <div class="pv"><span>22 123 456</span><small>typed</small></div>
+      <div class="pdn">MADE STANDARD · E.164</div>
+      <div class="pv"><span>+216 22 123 456</span><small>never saved like this</small></div>
+      <div class="pdn">SPLIT IN TWO</div>
+      <div class="psplit"><div class="pv lk"><small>HMAC-SHA256 · to search</small><span data-scr="9f3a c1e0 7b52 d4a8"></span></div><div class="pv lk"><small>AES-256-GCM · to read</small><span data-scr="k2:Qx81vTn0Zr4m"></span></div></div>
+      <p style="font-size:19px;color:var(--muted);line-height:1.35">A stolen database shows no number. “k2” is the name of the key: keys can be changed without touching old rows.</p>
+      <div class="thief"><small>What a thief would read in the table of accounts</small><div><span data-scr="a71f 0c3e 99d2"></span><span data-scr="k2:mP4x9QeT1v"></span><span data-scr="k2:Zr8nB2wLs0"></span></div><div><span data-scr="5be0 7d14 c2a9"></span><span data-scr="k2:Hq3yV7uJd5"></span><span data-scr="k2:Tc6fN1oXa8"></span></div><div><span data-scr="e39c 41f7 08ab"></span><span data-scr="k1:Wd2gK5rYp4"></span><span data-scr="k1:Lb9sM3zQe7"></span></div></div>
+    </div>
+    <div class="pc" data-step="1"><h4>Who sees the original proof</h4>
+      <div class="eyes">
+        <div><svg class="ic"><use href="#i-user"/></svg><b class="et">The person who sent it</b><span class="g"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        <div><svg class="ic"><use href="#i-shop"/></svg><b class="et">The reported side<small>only after a moderator approved the claim</small></b><span class="g"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        <div><svg class="ic"><use href="#i-shield"/></svg><b class="et">The staff<small>every look is written in a journal</small></b><span class="g"><svg class="ic"><use href="#i-check"/></svg></span></div>
+        <div><svg class="ic"><use href="#i-users"/></svg><b class="et">Everyone else<small>a masked copy only</small></b><span style="color:var(--redt)"><svg class="ic"><use href="#i-x"/></svg></span></div>
+      </div>
+    </div>
+    <div class="pc" data-step="2"><h4>What the public sees</h4>
+      <div class="pub"><div class="who"><span class="face"></span>Acheteur</div>
+        <p>I ordered from <s style="--w:118px"></s> and paid by D17. The driver called me from <s style="--w:140px"></s> and left the parcel at <s style="--w:96px"></s>.</p></div>
+      <p style="font-size:19px;color:var(--muted);line-height:1.35">Names, numbers, addresses and faces are hidden. A file goes public only as a masked copy that a moderator confirmed.</p>
+      <div class="mfiles"><div class="mf"><i class="ph"></i><b>masqué</b><span>photo of the parcel</span></div><div class="mf"><i class="ch"></i><b>masqué</b><span>the conversation</span></div></div>
+      <div class="pchips"><span>passwords: argon2id</span><span>a user’s number: never shown</span><span>buyer report: watermarked</span><span>people: never listed</span></div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: Privacy is not a promise here, it is in the data itself. On the left, a phone number. The user types it, the platform puts it in the international format, and then it is never saved like that. It is split in two: a digest, used only to search, which cannot be read back; and an encrypted value, used only to send a code. If someone stole the database, they would not read a single number. And the keys can be changed. (press) In the middle, the original proof. Four cases: the person who sent it; the reported side, but only after a moderator approved the claim; the staff, and every look is written in a journal; and everyone else, who never sees it. (press) On the right, what the public really sees: the buyer is called Acheteur, and names, numbers, addresses and faces are hidden. Passwords are hashed with argon2id, a user’s number is never shown, and a report about a buyer carries a watermark that names who looked.</aside>
+</section>
+
+<section class="slide s-div" data-part="4 · Realisation" data-title="The Marché">
+  <div class="dv">
+    <div><div class="num sm2">4·2</div>
+    <h2 class="a">The Marché</h2>
+    <p class="a">A market inside the platform, where trust comes first.</p>
+    <div class="bar"></div></div>
+    <div class="steps4 a r" style="width:600px"><div class="s4 on" style="--i:4"><svg class="ic"><use href="#i-shop"/></svg><div><b>Only verified stores sell</b></div></div><div class="s4 on" style="--i:5"><svg class="ic"><use href="#i-cash"/></svg><div><b>Paid at delivery, no money through the site</b></div></div><div class="s4 on" style="--i:6"><svg class="ic"><use href="#i-chat"/></svg><div><b>Messages only about a product or an order</b></div></div></div>
+  </div>
+  <aside>Say: The second half of what I built: the Marché. It is a market inside the platform, added on top of the proposal, with three rules: only verified stores sell, orders are paid at delivery so no money passes through the site, and messages exist only around a product or an order.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="A market where you pay at the door">
+  <div class="kick a">31 <b>· The market</b></div>
+  <h2 class="a">A market where you pay <em>at the door</em>.</h2>
+  <div class="body center" style="flex-direction:column;gap:56px"><div class="lane">
+    <div class="ico a z" style="--k:0"><div class="o"><svg class="ic"><use href="#i-shop"/></svg><span class="badge ok"><svg class="ic"><use href="#i-check"/></svg></span></div><b>Verified stores</b></div>
+    <div class="arr a"></div>
+    <div class="ico a z" style="--k:1"><div class="o"><svg class="ic"><use href="#i-truck"/></svg></div><b>Delivery</b></div>
+    <div class="arr a"></div>
+    <div class="ico g a z" style="--k:2"><div class="o"><svg class="ic"><use href="#i-cash"/></svg></div><b>Pay when you receive</b><small>no money through the site</small></div>
+  </div><div class="otrack"><div class="o0"><i>1</i>Ordered</div><div class="o1"><i>2</i>Confirmed</div><div class="o2"><i>3</i>With the carrier</div><div class="o3"><i>4</i>Delivered</div><div class="o4"><i>5</i>Paid at the door</div></div></div>
+  <div class="row f" style="justify-content:center;margin-bottom:26px"><span class="chip y" style="font-size:24px"><svg class="ic"><use href="#i-warn"/></svg>A store asks to be paid first? The buyer gets a warning.</span></div>
+  <aside>Say: I also built a small market. Only verified stores can sell. And the rule is: you pay only when you receive your parcel. No money passes through the site. If a store writes “pay me first”, the buyer sees a warning.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="The market, for real">
+  <div class="kick a">32 <b>· The real website · the market</b></div>
+  <h2 class="a">The market, <em>for real</em>.</h2>
+  <div class="uc" style="margin-top:30px">
+    <div class="frame a z"><div class="fbar"><i></i><i></i><i></i><span>127.0.0.1:3000 · the real website</span></div><div class="scr"><div class="sh" data-step="0"><div class="pg"><img class="lt" src="assets/shots/market.jpg" alt="The market"><img class="dk" src="assets/shots/market-dark.jpg" alt=""></div></div><div class="sh" data-step="1"><div class="pg"><img class="lt" src="assets/shots/order.jpg" alt="One order"><img class="dk" src="assets/shots/order-dark.jpg" alt=""></div></div><div class="sh" data-step="2"><div class="pg"><img class="lt" src="assets/shots/messages.jpg" alt="Messages"><img class="dk" src="assets/shots/messages-dark.jpg" alt=""></div></div></div></div>
+    <div class="ucs a r"><div class="it" data-step="0" style="--c:var(--redt)"><h3><i></i>The market</h3><p>only verified stores</p></div><div class="it" data-step="1" style="--c:var(--redt)"><h3><i></i>One order</h3><p>step by step, paid at delivery</p></div><div class="it" data-step="2" style="--c:var(--redt)"><h3><i></i>Messages</h3><p>only about a product or an order</p></div></div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: And the market, on the real website. Only verified stores appear. An order is followed step by step and is paid at delivery. And messages exist only around a product or an order: no free chat between strangers.</aside>
+</section>
+
+<section data-n="4" class="slide" data-part="4 · Realisation" data-title="Communities and the phone app" data-hook="type">
+  <div class="kick a">33 <b>· Communities and the phone app</b></div>
+  <h2 class="a">People can talk. <em>Insults are blocked.</em></h2>
+  <div class="body">
+    <div class="col" style="justify-content:center">
+      <div class="card a"><span class="lab">Someone types…</span><p class="mono t" style="font-size:32px;min-height:50px;margin-top:12px"><span data-type="cette boutique na9ab !!"></span><span style="color:var(--red)">▍</span></p>
+        <p class="typed-warn li" style="opacity:0;transition:.4s;--c:var(--redt);color:var(--redt);font-size:27px"><svg class="ic"><use href="#i-x"/></svg>Refused. “File a claim with proof instead.”</p></div>
+    </div>
+    <div class="shot a r" style="flex:1"><img src="assets/img/c5-app-trio.jpg" alt="The phone app" style="object-position:center"></div>
+  </div>
+  <aside>Say: There are also communities where people discuss. Watch: someone types an insult in Tunisian dialect. The system refuses it and says: if you have a real problem, file a claim with proof. On the right, the phone app: same rules, in your pocket.</aside>
+</section>
+
+<section class="slide s-div" data-part="5 · Validation" data-title="Part 5 · Does it work?">
+  <div class="dv">
+    <div><div class="num">05</div>
+    <h2 class="a">Does it work?</h2>
+    <p class="a">Tests, speed, and a live demo.</p>
+    <div class="bar"></div></div>
+    <div class="steps4 a r" style="width:560px"><div class="s4 on" style="--i:4"><svg class="ic"><use href="#i-check"/></svg><div><b>7,822 automatic tests</b></div></div><div class="s4 on" style="--i:5"><svg class="ic"><use href="#i-server"/></svg><div><b>10,140 people at once</b></div></div><div class="s4 on" style="--i:6"><svg class="ic"><use href="#i-web"/></svg><div><b>A live demo</b></div></div></div>
+  </div>
+  <aside>Say: Part five: how I know that it works.</aside>
+</section>
+
+<section data-n="5" class="slide" data-part="5 · Validation" data-title="Every rule is tested" data-hook="tests">
+  <div class="kick a">35 <b>· Quality</b></div>
+  <h2 class="a">Every rule is <em>tested automatically</em>.</h2>
+  <div class="body">
+    <div class="col" style="justify-content:center">
+      <div class="kpi a"><span class="lab">Automatic tests · all passing (full run of 20 Oct 2026)</span><div class="big" style="font-size:150px" data-count="7822">7,822</div></div>
+      <div class="bars a">
+        <div class="bar"><span>Server · pytest</span><div class="tr"><i style="--w:100%"></i></div><b>3,678</b></div>
+        <div class="bar"><span>Website · Vitest</span><div class="tr"><i style="--w:73%;background:#5aa9ff"></i></div><b>2,703</b></div>
+        <div class="bar"><span>Full journeys · Playwright</span><div class="tr"><i style="--w:12%;background:#f5b83d"></i></div><b>448</b></div>
+        <div class="bar"><span>Phone app · Jest</span><div class="tr"><i style="--w:27%;background:#3ddc97"></i></div><b>993</b></div>
+      </div>
+    </div>
+    <div class="card a r" style="flex:.9;padding:22px"><span class="lab">Each dot is one test</span><div style="height:450px;margin-top:12px"><canvas id="dots"></canvas></div></div>
+  </div>
+  <div class="specline a" style="position:static;margin-top:18px"><span><b>run of 20 October 2026</b></span><span>server: 784 unit + 2,894 integration</span><span>website: 2,703 unit + 448 full journeys</span><span>phone app: 961 unit + 32 flows</span><span>on every push: linter + tests + build</span><span>ASUS Zenbook 14 · i7-12700H · 20 threads · 14 GB · Ubuntu 26.04</span></div>
+  <aside>Say: How do I know it works? Each dot on the right is one automatic test: 7,822 on the twentieth of October, all passing. The server has 3,678: 784 unit tests and 2,894 that use a real database. The website has 2,703, plus 448 complete journeys played in a real browser. The phone app has 961, plus 32 flows. They run on every push, on this laptop: an ASUS Zenbook with an Intel i7 and 14 gigabytes of memory. If tomorrow someone changes the code and breaks a rule, a test turns red.</aside>
+</section>
+
+<section data-n="5" class="slide" data-part="5 · Validation" data-title="It is fast">
+  <div class="kick a">36 <b>· Performance · measured on this laptop with Locust</b></div>
+  <h2 class="a">And it is <em>fast</em>.</h2>
+  <div class="body center" style="flex-direction:column;gap:26px"><div class="grid4" style="width:100%">
+    <div class="card a z center"><div class="ico sm"><div class="o"><svg class="ic"><use href="#i-users"/></svg></div></div><div class="big" data-count="10140" style="margin-top:14px">10,140</div><p>people at the same time</p></div>
+    <div class="card a z center"><div class="ico sm"><div class="o"><svg class="ic"><use href="#i-server"/></svg></div></div><div class="big" data-count="4997" style="margin-top:14px">4,997</div><p>requests every second</p></div>
+    <div class="card a z center"><div class="ico sm"><div class="o"><svg class="ic"><use href="#i-flag"/></svg></div></div><div class="big" style="margin-top:14px"><span data-count="93">93</span><small> ms</small></div><p>to answer (95% of the time)</p></div>
+    <div class="card ok a z center"><div class="ico sm g"><div class="o"><svg class="ic"><use href="#i-check"/></svg></div></div><div class="big g" style="margin-top:14px">0</div><p>errors in 1,868,214 requests</p></div>
+  </div><div class="crowd a"><div class="dts"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i><i style="--k:8"></i><i style="--k:9"></i><i style="--k:10"></i><i style="--k:11"></i><i style="--k:12"></i><i style="--k:13"></i><i style="--k:14"></i><i style="--k:15"></i><i style="--k:16"></i><i style="--k:17"></i><i style="--k:18"></i><i style="--k:19"></i><i style="--k:20"></i><i style="--k:21"></i><i style="--k:22"></i><i style="--k:23"></i><i style="--k:24"></i><i style="--k:25"></i><i style="--k:26"></i><i style="--k:27"></i><i style="--k:28"></i><i style="--k:29"></i><i style="--k:30"></i><i style="--k:31"></i><i style="--k:32"></i><i style="--k:33"></i><i style="--k:34"></i><i style="--k:35"></i><i style="--k:36"></i><i style="--k:37"></i><i style="--k:38"></i><i style="--k:39"></i><i style="--k:40"></i><i style="--k:41"></i><i style="--k:42"></i><i style="--k:43"></i><i style="--k:44"></i><i style="--k:45"></i><i style="--k:46"></i><i style="--k:47"></i><i style="--k:48"></i><i style="--k:49"></i><i style="--k:50"></i><i style="--k:51"></i><i style="--k:52"></i><i style="--k:53"></i><i style="--k:54"></i><i style="--k:55"></i><i style="--k:56"></i><i style="--k:57"></i><i style="--k:58"></i><i style="--k:59"></i><i style="--k:60"></i><i style="--k:61"></i><i style="--k:62"></i><i style="--k:63"></i><i style="--k:64"></i><i style="--k:65"></i><i style="--k:66"></i><i style="--k:67"></i><i style="--k:68"></i><i style="--k:69"></i><i style="--k:70"></i><i style="--k:71"></i><i style="--k:72"></i><i style="--k:73"></i><i style="--k:74"></i><i style="--k:75"></i><i style="--k:76"></i><i style="--k:77"></i><i style="--k:78"></i><i style="--k:79"></i><i style="--k:80"></i><i style="--k:81"></i><i style="--k:82"></i><i style="--k:83"></i><i style="--k:84"></i><i style="--k:85"></i><i style="--k:86"></i><i style="--k:87"></i><i style="--k:88"></i><i style="--k:89"></i><i style="--k:90"></i><i style="--k:91"></i><i style="--k:92"></i><i style="--k:93"></i><i style="--k:94"></i><i style="--k:95"></i><i style="--k:96"></i><i style="--k:97"></i><i style="--k:98"></i><i style="--k:99"></i><i style="--k:100"></i><i style="--k:101"></i></div><small>each dot = 100 people using the platform at the same moment</small></div><div class="specs a"><div class="spec"><h4><svg class="ic"><use href="#i-server"/></svg>The machine</h4><div><span>ASUS Zenbook 14</span><span>Intel i7-12700H · 20 threads</span><span>14 GB of memory</span><span>Ubuntu 26.04</span><span>at the peak: <b>18.4 of 20</b> threads · <b>10.55 of 14</b> GB</span></div></div><div class="spec"><h4><svg class="ic"><use href="#i-flag"/></svg>The test</h4><div><span>Locust</span><span>0 → 20,000 users in 7 minutes</span><span>visitors + signed-in buyers</span><span><b>78%</b> answered by the edge cache</span><span>a normal day, 100 users: <b>1 ms</b> median</span><span><b>11,760</b> users under 1 s</span><span>also measured at 50× the demo data</span></div></div></div></div>
+  <aside>Say: And it is fast. I measured it with a tool called Locust, which plays visitors and signed-in buyers, from zero to twenty thousand users in seven minutes. Everything ran on one laptop: an Intel i7 with 20 threads and 14 gigabytes of memory. Result: 10,140 people at the same time, each answer in under a tenth of a second for 95 percent of the requests; about five thousand requests every second; and not one error in 1.8 million requests. Each red dot is one hundred people. At the peak the laptop was almost full: 18 of its 20 threads. On a normal day with a hundred users, the median answer takes one millisecond. I also measured it with fifty times more data.</aside>
+</section>
+
+<section data-n="5" class="slide" id="demo" data-part="5 · Validation" data-title="Live demo">
+  <div class="kick a">37 <b>· Live demo</b></div>
+  <h2 class="a">Now, <em>the real system</em>.</h2>
+  <div class="body">
+    <div class="col" style="justify-content:center;gap:14px">
+      <a class="go a l" target="_blank" href="http://127.0.0.1:3000/check"><span class="n">1</span>Check a store<small>/check</small></a>
+      <a class="go a l" target="_blank" href="http://127.0.0.1:3000/disputes/new"><span class="n">2</span>File a claim with a photo<small>/disputes/new</small></a>
+      <a class="go a l" target="_blank" href="http://127.0.0.1:3000/moderation"><span class="n">3</span>The moderator decides<small>/moderation</small></a>
+      <a class="go a l" target="_blank" href="http://127.0.0.1:3000/market"><span class="n">4</span>Buy on the market<small>/market</small></a>
+      <a class="go a l" target="_blank" href="http://127.0.0.1:3000/sign-up"><span class="n">5</span>A store proves it owns its page<small>/sign-up</small></a>
+    </div>
+    <div class="col center" style="justify-content:center"><div class="ico r a z"><div class="o" style="width:260px;height:260px;font-size:130px"><svg class="ic"><use href="#i-web"/></svg></div><b>Running on this laptop</b><small>D comes back to this slide</small></div></div>
+  </div>
+  <aside>Say: Now I will show you the real system, running on this laptop. Five short steps. (Each line opens the real page. If something fails, play the backup film.)</aside>
+</section>
+
+<section class="slide s-div" data-part="6 · Conclusion" data-title="Part 6 · Conclusion">
+  <div class="dv">
+    <div><div class="num">06</div>
+    <h2 class="a">Conclusion</h2>
+    <p class="a">What changes, and what comes next.</p>
+    <div class="bar"></div></div>
+    <div class="steps4 a r" style="width:560px"><div class="s4 on" style="--i:4"><svg class="ic"><use href="#i-flag"/></svg><div><b>The project in numbers</b></div></div><div class="s4 on" style="--i:5"><svg class="ic"><use href="#i-check"/></svg><div><b>Objectives reached</b></div></div><div class="s4 on" style="--i:6"><svg class="ic"><use href="#i-cloud"/></svg><div><b>What comes next</b></div></div></div>
+  </div>
+  <aside>Say: And to conclude.</aside>
+</section>
+
+<section data-n="6" class="slide" data-part="6 · Conclusion" data-title="The project in numbers">
+  <div class="kick a">39 <b>· What was built</b></div>
+  <h2 class="a">The project, <em>in numbers</em>.</h2>
+  <div class="body center"><div class="nums">
+    <div class="nm a z"><div class="big" data-count="6">6</div><p>sprints</p></div>
+    <div class="nm a z"><div class="big" data-count="71">71</div><p>user stories</p></div>
+    <div class="nm a z"><div class="big" data-count="542">542</div><p>server operations</p></div>
+    <div class="nm a z"><div class="big" data-count="65">65</div><p>database versions</p></div>
+    <div class="nm a z"><div class="big" data-count="7822">7,822</div><p>automatic tests</p></div>
+    <div class="nm a z"><div class="big" data-count="3">3</div><p>languages · FR, AR, EN</p></div>
+    <div class="nm a z"><div class="big" data-count="2">2</div><p>apps · web and phone</p></div>
+    <div class="nm a z"><div class="big" data-count="4">4</div><p>platforms covered</p></div>
+  </div></div>
+  <aside>Say: To conclude, the project in numbers. Six sprints and seventy-one user stories. Five hundred and forty-two operations on the server, sixty-five versions of the database, almost eight thousand automatic tests. Three languages, French, Arabic and English. Two apps, the website and the phone app. And four platforms covered: Facebook, Instagram, TikTok and Tayara.</aside>
+</section>
+
+<section data-n="6" class="slide" data-part="6 · Conclusion" data-title="Before and after">
+  <div class="kick a">40 <b>· What changes</b></div>
+  <h2 class="a">Before, <em>after</em>.</h2>
+  <div class="body center"><div class="ba">
+    <div class="bh">Before</div><span></span><div class="bh g">With TrustLinkTN</div>
+    <div class="bc a l"><svg class="ic"><use href="#i-chat"/></svg>A post in a group</div><div class="arr a"></div><div class="bc ok f"><svg class="ic"><use href="#i-photo"/></svg>A claim with proof</div>
+    <div class="bc a l"><svg class="ic"><use href="#i-x"/></svg>The store cannot answer</div><div class="arr a"></div><div class="bc ok f"><svg class="ic"><use href="#i-chat"/></svg>The store answers, with proof</div>
+    <div class="bc a l"><svg class="ic"><use href="#i-link"/></svg>New name, history erased</div><div class="arr a"></div><div class="bc ok f"><svg class="ic"><use href="#i-link"/></svg>The history follows the store</div>
+    <div class="bc a l"><svg class="ic"><use href="#i-users"/></svg>Friends can attack together</div><div class="arr a"></div><div class="bc ok f"><svg class="ic"><use href="#i-shield"/></svg>Only independent people count</div>
+  </div></div>
+  <aside>Say: What really changes? On the left, today. On the right, with TrustLinkTN, one press per line. A post in a group becomes a claim with proof. The store, which could not answer, now answers with its own proof. A seller who changed the page’s name used to erase the past: now the history follows the store. And a group of friends cannot attack a store together any more: only independent people count.</aside>
+</section>
+
+<section data-n="6" class="slide" data-part="6 · Conclusion" data-title="The three objectives are reached">
+  <div class="kick a">41 <b>· Results</b></div>
+  <h2 class="a">Three objectives. <em>Three delivered.</em></h2>
+  <div class="body center"><div class="lane" style="gap:70px">
+    <div class="ico g a z" style="--k:0"><div class="o"><svg class="ic"><use href="#i-photo"/></svg><span class="badge ok"><svg class="ic"><use href="#i-check"/></svg></span></div><b>Reporting<br>with proof</b></div>
+    <div class="ico g a z" style="--k:1"><div class="o"><svg class="ic"><use href="#i-robot"/></svg><span class="badge ok"><svg class="ic"><use href="#i-check"/></svg></span></div><b>AI that reads<br>and checks</b></div>
+    <div class="ico g a z" style="--k:2"><div class="o"><svg class="ic"><use href="#i-link"/></svg><span class="badge ok"><svg class="ic"><use href="#i-check"/></svg></span></div><b>One identity across<br>four platforms</b></div>
+  </div></div>
+  <div class="row f" style="justify-content:center;margin-bottom:26px"><span class="lab" style="align-self:center">And more</span><span class="chip">Public disputes</span><span class="chip">The market</span><span class="chip">Communities</span><span class="chip">Phone app</span><span class="chip">Staff console</span></div>
+  <aside>Say: At the start, three objectives were fixed and validated. All three are delivered: reporting with proof, an AI that reads and checks, and one identity across the four platforms. And I built more: public disputes, a market, communities, a phone app and a console for the staff.</aside>
+</section>
+
+<section data-n="6" class="slide" data-part="6 · Conclusion" data-title="What I learned">
+  <div class="kick a">42 <b>· Personal contribution</b></div>
+  <h2 class="a">What this project <em>taught me</em>.</h2>
+  <div class="body center"><div class="lane" style="gap:60px">
+    <div class="ico a z" style="--k:0"><div class="o"><svg class="ic"><use href="#i-shield"/></svg></div><b>Design<br>for trust</b><small>rules before screens</small></div>
+    <div class="ico a z" style="--k:1"><div class="o"><svg class="ic"><use href="#i-server"/></svg></div><b>A complete<br>system</b><small>server, web, phone, AI</small></div>
+    <div class="ico a z" style="--k:2"><div class="o"><svg class="ic"><use href="#i-check"/></svg></div><b>Tests<br>as proof</b><small>every rule is guarded</small></div>
+    <div class="ico a z" style="--k:3"><div class="o"><svg class="ic"><use href="#i-flag"/></svg></div><b>Working<br>in sprints</b><small>small, finished steps</small></div>
+  </div></div>
+  <aside>Say: What did I learn? First, to design for trust: I wrote the rules before the screens. Second, to build a complete system alone: server, website, phone app and artificial intelligence. Third, that tests are my proof that it works. And fourth, to work in sprints: small steps, each one finished and tested.</aside>
+</section>
+
+<section data-n="6" class="slide" data-part="6 · Conclusion" data-title="Limits and next steps">
+  <div class="kick a">43 <b>· Limits and perspectives</b></div>
+  <h2 class="a">What comes <em>next</em>.</h2>
+  <div class="body grid2" style="align-items:center">
+    <div class="card a l" style="padding:36px 40px"><span class="lab">Today</span>
+      <div class="li" style="--c:var(--amber)"><svg class="ic"><use href="#i-web"/></svg>Runs on one laptop</div>
+      <div class="li" style="--c:var(--amber)"><svg class="ic"><use href="#i-chat"/></svg>Real codes only in test mode</div>
+      <div class="li" style="--c:var(--amber)"><svg class="ic"><use href="#i-photo"/></svg>Tested on drawn screenshots</div></div>
+    <div class="card ok a r" style="padding:36px 40px"><span class="lab">Tomorrow</span>
+      <div class="li" style="--c:var(--mint)"><svg class="ic"><use href="#i-cloud"/></svg>Put it online</div>
+      <div class="li" style="--c:var(--mint)"><svg class="ic"><use href="#i-shield"/></svg>Legal declaration, a moderation team</div>
+      <div class="li" style="--c:var(--mint)"><svg class="ic"><use href="#i-truck"/></svg>Agreements with delivery companies</div></div>
+  </div>
+  <aside>Say: I want to be honest about the limits. Today it runs on one laptop, real SMS codes work only in test mode, and my tests use drawn screenshots, cleaner than real ones. Tomorrow: put it online, declare it legally with a moderation team, and sign agreements with delivery companies.</aside>
+</section>
+
+<section class="slide s-end" data-part="Closing" data-title="Thank you">
+  <div class="radar a z" style="position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;opacity:.5"><i></i><i></i><i></i><i></i><div class="sweep"></div></div>
+  <span class="fchip" style="left:11%;top:21%;--d:1s"><svg class="ic"><use href="#i-check"/></svg>7,822 automatic tests</span><span class="fchip" style="right:11%;top:19%;--d:1.4s"><svg class="ic"><use href="#i-server"/></svg>542 operations</span><span class="fchip" style="left:8%;bottom:25%;--d:1.8s"><svg class="ic"><use href="#i-flag"/></svg>6 sprints · 71 stories</span><span class="fchip" style="right:9%;bottom:23%;--d:2.2s"><svg class="ic"><use href="#i-web"/></svg>3 languages · 2 apps</span><span class="fchip r" style="left:50%;bottom:9%;margin-left:-190px;--d:2.6s"><svg class="ic"><use href="#i-shield"/></svg>Facts only. A human decides.</span>
+  <div class="kick a" style="justify-content:center">TrustLinkTN <b>· Ghazi Slema · Esprit School of Business</b></div>
+  <h1 class="a b" style="margin-top:20px">Thank you.</h1>
+  <p class="a" style="font-size:36px;margin-top:22px">Your questions are welcome.</p>
+  <aside>Say: Thank you for your attention. I am ready for your questions. (Q opens the prepared answers, D goes back to the demo.)</aside>
+</section>
+
+<section class="slide" id="qa" data-part="Backup" data-title="Answers to likely questions">
+  <div class="kick a">Backup <b>· Answers to likely questions</b></div>
+  <h2 class="a" style="font-size:54px">Six questions a jury may ask.</h2>
+  <div class="body qa" style="margin-top:30px">
+    <div class="tile a"><h3>Fake or coordinated claims?</h3><p>Proof is mandatory, a file can’t be reused, a moderator must find the store in the proof, and friends count as one group.</p></div>
+    <div class="tile a"><h3>Defamation and privacy?</h3><p>Facts, never labels. People are never listed. Public pages show masked copies a moderator checked. The store answers in the same thread.</p></div>
+    <div class="tile a"><h3>What if the AI is wrong?</h3><p>It only reads and checks. It never blocks, hides or punishes. Text inside a screenshot is data, never an order. A human decides.</p></div>
+    <div class="tile a"><h3>Why would stores join?</h3><p>A verified tag, a record of facts they can show, a buyer check before shipping, and a market with no commission.</p></div>
+    <div class="tile a"><h3>Does it scale?</h3><p>Measured at 10,140 users on one laptop. The server keeps no state, heavy work runs in the background, indexes checked at 50× the data.</p></div>
+    <div class="tile a"><h3>Which technologies?</h3><p>FastAPI and PostgreSQL (with pgvector) on the server, Redis and a worker for background jobs, Next.js for the website, Expo for the phone app.</p></div>
+  </div>
+  <aside>Backup slide. Each card is a prepared answer; expand orally.</aside>
+</section>
+
+<div id="crumbs"></div>
+</div>
+<div id="hud"><div id="bar"></div></div>
+<div id="meta"></div>
+<div id="notes"></div>
+<div id="over"></div>
+<div id="black"></div>
+<div id="help"><kbd>Space</kbd><kbd>→</kbd>next step or slide<br><kbd>←</kbd><kbd>Shift+Space</kbd>back<br><kbd>O</kbd>overview · <kbd>12</kbd><kbd>Enter</kbd>jump to slide 12<br><kbd>N</kbd>what to say (speaker notes) · <kbd>T</kbd>reset timer<br><kbd>P</kbd>red pointer · <kbd>F</kbd>full screen · <kbd>L</kbd>light / dark · <kbd>B</kbd>black screen<br><kbd>D</kbd>live demo · <kbd>Q</kbd>questions<br><kbd>A</kbd><kbd>G</kbd><kbd>R</kbd>score simulator</div>
+<script src="deck.js"></script>
+</body>
+</html>

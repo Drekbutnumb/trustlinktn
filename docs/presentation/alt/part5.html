@@ -1,0 +1,89 @@
+<section class="slide alt-p5" data-part="5 · Validation" data-title="A wall of 7,822 tests" data-alt="wall">
+  <div class="kick a">ALT 5.1 <b>· replaces “Every rule is tested”</b></div>
+  <h2 class="a">Every rule is <em>tested automatically</em>.</h2>
+  <div class="p5-wall a">
+    <div class="p5-side">
+      <span class="p5-lab">Automatic tests · 1 cell = 1 test</span>
+      <div class="p5-total" data-p5="total">0</div>
+      <div class="p5-state" data-p5="state"><svg class="ic"><use href="#i-check"/></svg><span>full run of 20 October 2026</span></div>
+      <div class="p5-suite" data-step="1" style="--c:var(--blue)"><i></i><div><h3>Server <small>pytest</small></h3><p>784 unit + 2,894 with a real database</p></div><b>3,678</b></div>
+      <div class="p5-suite" data-step="2" style="--c:var(--amber)"><i></i><div><h3>Website <small>Vitest · Playwright</small></h3><p>2,703 unit + 448 full journeys</p></div><b>3,151</b></div>
+      <div class="p5-suite" data-step="3" style="--c:var(--mint)"><i></i><div><h3>Phone app <small>Jest</small></h3><p>961 unit + 32 flows</p></div><b>993</b></div>
+    </div>
+    <div class="p5-wallbox">
+      <canvas></canvas>
+      <div class="p5-legend"><span><i class="p5-sw lo"></i>light = unit test</span><span><i class="p5-sw hi"></i>full = database or full journey</span><span class="p5-push">every push: <b>linter + tests + build</b></span></div>
+      <div class="p5-break" data-step="4">
+        <div class="p5-bh"><svg class="ic"><use href="#i-x"/></svg>What if someone breaks a rule?</div>
+        <code>backend/tests/db/test_conversations.py</code>
+        <code class="p5-tn">test_a_store_asking_to_be_paid_first_is_flagged_never_blocked</code>
+        <p>The rule: a “pay me first” message is flagged for the buyer, never blocked. Change the code to block it, and this one test turns red at the next push.</p>
+      </div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: How do I know it works? Each small cell is one automatic test. (press) The server has 3,678: 784 unit tests and 2,894 that use a real database. (press) The website has 2,703 unit tests, plus 448 complete journeys played in a real browser. (press) The phone app has 961, plus 32 flows. Total: 7,822 tests, all passing on the full run of the twentieth of October. They run on every push, with the linter and the build. (press) Why does this matter? Take one rule: a message from a store asking to be paid first is flagged for the buyer, but never blocked. If tomorrow someone changes the code and blocks it, this one test turns red, and I see it before it reaches anybody.</aside>
+</section>
+
+<section class="slide alt-p5" data-part="5 · Validation" data-title="Tested at every level" data-alt="pyr">
+  <div class="kick a">ALT 5.2 <b>· replaces “Every rule is tested”</b></div>
+  <h2 class="a">Tested at <em>every level</em>.</h2>
+  <div class="p5-pyr a">
+    <div class="p5-lv3">
+      <div class="p5-lv" data-step="3" style="--y:68px"><b>480</b><div><h3>Full journeys</h3><p>website: 448 in a real browser<br>phone app: 32 flows</p></div></div>
+      <div class="p5-lv" data-step="2" style="--y:246px"><b>2,894</b><div><h3>With a real database</h3><p>server tests that use a real database</p></div></div>
+      <div class="p5-lv" data-step="1" style="--y:424px"><b>4,448</b><div><h3>Unit tests</h3><p>server 784 · website 2,703<br>phone app 961</p></div></div>
+    </div>
+    <div class="p5-pbox">
+      <canvas></canvas>
+      <div class="p5-pkey"><span style="--c:var(--blue)"><i></i>server</span><span style="--c:var(--amber)"><i></i>website</span><span style="--c:var(--mint)"><i></i>phone app</span><span>1 dot = 1 test</span></div>
+      <div class="p5-ptotal" data-step="4"><div class="p5-pt"><span data-p5="ptotal">7,822</span><svg class="ic"><use href="#i-check"/></svg></div><p>all passing · run of 20 Oct 2026</p><p>on every push: <b>linter + tests + build</b></p></div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: The tests are built like a pyramid. Each dot is one test. (press) At the bottom, 4,448 unit tests: each one checks one small rule, very fast. 784 on the server, 2,703 on the website, 961 on the phone app. (press) In the middle, 2,894 server tests that use a real database, so the API, the data and the background jobs are checked together. (press) At the top, 480 full journeys: 448 played in a real browser on the website, and 32 flows on the phone app, like a real user. (press) Together: 7,822 tests, all passing on the full run of the twentieth of October. On every push, the linter, the tests and the build run again.</aside>
+</section>
+
+<section class="slide alt-p5" data-part="5 · Validation" data-title="The load test, live" data-alt="load">
+  <div class="kick a">ALT 5.3 <b>· replaces “It is fast”</b></div>
+  <h2 class="a">More and more people, and it stays <em>fast</em>.</h2>
+  <div class="p5-load a">
+    <canvas></canvas>
+    <div class="p5-pin" data-step="1" data-u="10140"><i></i><span><b>10,140</b> people at the same time</span></div>
+    <div class="p5-pin p5-pin2" data-step="3" data-u="11760"><i></i><span><b>11,760</b> people: still under 1 s</span></div>
+    <div class="p5-cap"><span><i class="p5-ln"></i>people using the site</span><span><i class="p5-ln d"></i>the plan: 0 → 20,000 in 7 minutes</span><span>Locust · visitors + signed-in buyers</span></div>
+    <div class="p5-panel">
+      <div class="p5-host"><svg class="ic"><use href="#i-server"/></svg><div><h3>One laptop</h3><p>i7-12700H · 20 threads · 14 GB</p></div></div>
+      <div class="p5-read" data-step="1"><span class="p5-lab">people at the same time</span><b data-p5="users">0</b></div>
+      <div class="p5-read" data-step="2"><span class="p5-lab">requests every second</span><b data-p5="rps">4,997</b></div>
+      <div class="p5-read" data-step="2"><span class="p5-lab">95% of answers in</span><b><span data-p5="p95">93</span><small> ms</small></b><div class="p5-ms"><i></i><em>100 ms</em></div></div>
+      <div class="p5-read p5-ok" data-step="4"><span class="p5-lab">errors</span><b>0</b><p>in <span data-p5="req">1,868,214</span> requests</p></div>
+    </div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: I measured the speed with a tool called Locust. It plays visitors and signed-in buyers, and adds more and more of them: the plan is zero to twenty thousand in seven minutes. Everything runs on one laptop. (press) The line climbs: 10,140 people using the site at the same time. (press) The laptop answers about five thousand requests every second, and 95 percent of the answers come in 93 milliseconds: under a tenth of a second. (press) With 11,760 people, the answers still come in under one second. (press) And in the whole test: zero errors, in 1,868,214 requests.</aside>
+</section>
+
+<section class="slide alt-p5" data-part="5 · Validation" data-title="One laptop at the peak" data-alt="rig">
+  <div class="kick a">ALT 5.4 <b>· replaces “It is fast”</b></div>
+  <h2 class="a">One laptop, <em>at the peak</em>.</h2>
+  <div class="p5-rig a">
+    <div class="p5-plate"><span>ASUS Zenbook 14</span><span>Intel i7-12700H · 20 threads</span><span>14 GB of memory</span><span>Ubuntu 26.04</span><span>Locust · 0 → 20,000 users in 7 minutes</span></div>
+    <div class="p5-main">
+      <div class="p5-g" data-max="20" data-val="18.4" data-dec="1"><svg viewBox="0 0 400 360"></svg><div class="p5-gv"><b>0</b><span>of 20 threads busy</span></div></div>
+      <div class="p5-g" data-max="14" data-val="10.55" data-dec="2"><svg viewBox="0 0 400 360"></svg><div class="p5-gv"><b>0</b><span>of 14 GB in use</span></div></div>
+      <div class="p5-right">
+        <div class="p5-tiles" data-step="2">
+          <div class="p5-tile"><b data-p5="rps">0</b><span>requests every second</span></div>
+          <div class="p5-tile"><b><span data-p5="p95">0</span><small> ms</small></b><span>for 95% of answers</span></div>
+        </div>
+        <div class="p5-odo"><span class="p5-lab">requests answered</span><div class="p5-wheels" data-p5="odo"></div></div>
+        <div class="p5-err" data-step="3"><div class="p5-ew"><span>0</span></div><div><h3>errors</h3><p>not one, in 1,868,214 requests</p></div></div>
+      </div>
+    </div>
+    <div class="p5-peak" data-step="1"><svg class="ic"><use href="#i-users"/></svg>at the peak: <b>10,140</b> people at the same time</div>
+    <div class="p5-day" data-step="4"><span>a normal day, 100 users: <b>1 ms</b> median</span><span><b>78%</b> answered by the edge cache</span><span>also measured at <b>50×</b> the demo data</span></div>
+  </div>
+  <i class="f fx"></i><i class="f fx"></i><i class="f fx"></i><i class="f fx"></i>
+  <aside>Say: Everything ran on this one laptop: an ASUS Zenbook with an Intel i7, 20 threads and 14 gigabytes of memory. Locust added users, from zero to twenty thousand in seven minutes. (press) At the peak, with 10,140 people at the same time, the laptop was almost full: 18.4 of its 20 threads, and 10.55 of its 14 gigabytes. (press) Still, it answered about five thousand requests every second, and 95 percent of the answers came in 93 milliseconds. (press) In total it answered 1,868,214 requests, with zero errors. (press) On a normal day, with a hundred users, the median answer takes one millisecond; 78 percent of the answers come from the edge cache; and I also measured it with fifty times more data.</aside>
+</section>
