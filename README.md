@@ -1,223 +1,260 @@
+<div align="center">
+
 # TrustLinkTN
 
-Evidence-backed scam and abuse reporting for Tunisian online commerce. See `docs/project-context.md`.
+### Verify before you pay. Verify before you ship.
 
-## Requirements
-[uv](https://docs.astral.sh/uv/) on Windows, and Docker Engine inside WSL2 Ubuntu for the services (Docker Desktop not needed).
+**Evidence-backed reporting and trust verification for Tunisian online commerce.**
 
-Services (Postgres, Redis, storage) start automatically when the backend, worker or tests need them, and stop after 30 min unused. Manual control: `services-start.cmd` / `services-stop.cmd` /
-`services-status.cmd`. Stop also shuts Ubuntu down, so its memory goes back to Windows.
+Connecting buyers, verified stores, and moderators through documented disputes, supporting evidence, and a right of reply.
 
-Browser automation (store checks) needs Chromium + its system libraries once:
-```bash
-cd backend
-uv run playwright install chromium
-# Linux only (e.g. the backend/worker containers): sudo .venv/bin/playwright install-deps chromium
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Web-Next.js_16-111827?logo=nextdotjs&logoColor=white)
+![Expo](https://img.shields.io/badge/Mobile-Expo_57-000020?logo=expo&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![Languages](https://img.shields.io/badge/Languages-FR_%C2%B7_AR_%C2%B7_EN-E11D48)
+
+[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Run locally](#run-locally) · [Documentation](#documentation)
+
+</div>
+
+---
+
+## Overview
+
+Online commerce in Tunisia often happens through Facebook, Instagram, TikTok, Tayara, and private conversations. Store profiles, order confirmations, delivery records, and supporting evidence can be scattered across different services.
+
+TrustLinkTN brings those records into structured, evidence-backed dispute threads. Buyers can document problems with stores; verified stores can report buyer-side order and delivery issues through restricted workflows. The platform links identifiers, supports responses with proof, and presents evidence states and recorded outcomes.
+
+This repository contains the API, website, mobile app, evidence-processing workers, local infrastructure, and tests for a final-year project demonstrated locally. It does not represent a publicly deployed service.
+
+### Product principles
+
+- **Evidence comes first.** Claims and thread entries require supporting proof.
+- **Facts guide the record.** Public wording describes evidence, reports, responses, and outcomes rather than labeling people.
+- **Both parties can respond.** Controlled threads support replies and rebuttals with their own evidence.
+- **Access depends on context.** Public disputes use masked material; personal and buyer records have restricted access.
+- **AI assists; moderators decide.** Automated analysis prepares evidence and can fast-track a case to final review. It does not assign outcomes or sanctions.
+- **Payments stay outside the platform.** Marché orders use cash on delivery, with delivery handled by the store.
+
+<details>
+<summary><strong>Explore the interface preview</strong></summary>
+
+The French landing-page design reference included in the repository:
+
+![TrustLinkTN French landing-page design in dark mode](docs/design/screenshots/landing-desktop-dark.png)
+
+See [the design directory](docs/design/) for additional desktop, mobile, language, and theme references.
+
+</details>
+
+## How it works
+
+1. **Check a store or identifier.** Public store lookups and restricted phone lookups surface records appropriate to the viewer.
+2. **Submit a report with proof.** Describe the transaction, attach evidence, and open a structured claim.
+3. **Process the evidence.** Background jobs perform OCR, image analysis, similarity checks, and other configured checks.
+4. **Review and respond.** Moderators review evidence and masking; the reported party can reply after identity and access checks.
+5. **Follow the outcome.** Threads retain responses and recorded resolutions, while internal scoring uses the applicable reviewed evidence.
+
+Public evidence states distinguish **Non vérifié**, **Revue finale**, and **Vérifié par un modérateur**. A claim awaiting final review carries no scoring weight. The numeric trust score stays internal; public views use evidence-state tiers.
+
+## Features
+
+| Area | Included capabilities |
+| :--- | :--- |
+| **Claims and disputes** | Evidence-backed reports, controlled thread rounds, immutable entries, outcomes, and appeals. |
+| **Evidence processing** | Presigned uploads, private originals, redaction workflows, OCR, image hashing, embeddings, and video metadata support. |
+| **Identity and lookup** | Cross-platform identifier linking, profile resolution, ownership verification, and restricted phone lookup. |
+| **Store verification** | Ownership verification for external profiles and a separate path for stores created on TrustLinkTN. |
+| **Moderation and administration** | Review queues, masking confirmation, staff accounts, audit logs, live settings, and job monitoring. |
+| **AI assistance** | Internal classifiers, evidence helpers, provider routing, model training, and an operational watcher. External providers are optional. |
+| **Marché and orders** | Verified-store products, cash-on-delivery orders, receipts, and conversations tied to products or orders. |
+| **Communities** | Posts, comments, reactions, reporting, and moderation rules separate from trust scoring. |
+| **Web and mobile** | French, Arabic with right-to-left layouts, and English; theme support; clients sharing the same API and product rules. |
+
+### Privacy and review boundaries
+
+Evidence originals are restricted to authorized parties and staff. Public files use masked copies confirmed by moderators. Buyer reports, individual phone numbers, and delivery-agent records are not public directories.
+
+Phone identifiers use normalized values, keyed HMAC lookup, and encrypted storage. Staff accounts are separate from ordinary user accounts. Community reactions do not change trust tiers, store facts, or ratings.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    WEB[Next.js website] --> API[FastAPI /api/v1]
+    MOBILE[Expo mobile app] --> API
+    API --> PG[(PostgreSQL + pgvector)]
+    API --> S3[(S3-compatible evidence storage)]
+    API --> REDIS[(Redis)]
+    PG --> OUTBOX[Transactional outbox]
+    OUTBOX --> WORKER[arq background worker]
+    WORKER --> REDIS
+    WORKER --> PG
+    WORKER --> S3
+    WORKER --> ANALYSIS[OCR, image analysis, internal models]
+    WORKER -. optional .-> EXTERNAL[External AI and notification providers]
 ```
 
-## Setup
+The API handles authentication, permissions, claims, lookups, commerce, and moderation. A transactional outbox connects persisted events to background processing. Browser requests are proxied through Next.js so the website and API share one origin.
+
+### Technology stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| Backend | Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic |
+| Website | Next.js 16, React 19, TypeScript, Tailwind CSS 4, next-intl |
+| Mobile | Expo SDK 57, React Native, Expo Router |
+| Data and jobs | PostgreSQL 18, pgvector, Redis 8, arq |
+| Evidence storage | S3-compatible storage; SeaweedFS for local development |
+| Analysis | RapidOCR, optional PaddleOCR, OpenCV, perceptual hashing, FastEmbed, scikit-learn |
+| Quality checks | Ruff, pytest, Vitest, Jest, Playwright, GitHub Actions |
+| Local tooling | Docker Compose, uv, pnpm |
+
+```text
+trustlinktn/
+├── backend/             # API, services, workers, migrations, tests
+├── frontend/            # Next.js website and browser tests
+├── mobile/              # Expo application and mobile tests
+├── docs/                # Product rules, architecture, design, reports
+├── scripts/             # Local services and demo automation
+├── perf/                # Performance tooling
+├── .github/workflows/   # Continuous integration
+├── .env.example         # Backend and infrastructure configuration
+└── docker-compose.yml   # Local services and application profiles
+```
+
+## Run locally
+
+### Requirements
+
+- Docker Engine with Docker Compose.
+- Python **3.12** and **uv** for host-based backend development.
+- Node.js **24** and pnpm **12** for host-based web and mobile development.
+
+The Windows demo tooling uses Docker Engine inside WSL2 Ubuntu. Linux users can start Compose services directly. The [development and operations guide](docs/development-guide.md) preserves the platform-specific setup instructions.
+
+### Option A: Web stack in Docker
+
 ```bash
-cp .env.example .env        # then change every secret
-services-start.cmd          # Postgres 18 + pgvector, Redis, SeaweedFS (S3) in Ubuntu
+git clone https://github.com/Drekbutnumb/trustlinktn.git
+cd trustlinktn
+cp .env.example .env
+```
+
+Edit `.env` before starting. Replace placeholder secrets and configure the identifier HMAC key, encryption keys, database credentials, Redis password, storage credentials, and JWT secret. Required formats and key-generation instructions are in [`.env.example`](.env.example).
+
+```bash
+docker compose --profile full up -d --build
+```
+
+The `full` profile starts infrastructure, database migrations, API, worker, and website. Start the Expo mobile app separately.
+
+| Service | Default local address |
+| :--- | :--- |
+| Website | http://127.0.0.1:3000 |
+| API documentation | http://127.0.0.1:8000/docs |
+| Health endpoint | http://127.0.0.1:8000/health |
+| Storage administration | http://127.0.0.1:23646 |
+
+### Option B: Host development
+
+After configuring `.env`, start infrastructure from the repository root:
+
+```bash
+docker compose up -d
 cd backend
 uv sync
 uv run alembic upgrade head
-uv run python -m app.services.embeddings   # once, online: image model (~340 MB) -> backend/data/models (gitignored)
+uv run playwright install chromium
+uv run python -m app.services.embeddings
 uv run fastapi dev app/main.py
 ```
-Health: http://127.0.0.1:8000/health · API docs: http://127.0.0.1:8000/docs · Storage admin UI: http://127.0.0.1:23646 (user `admin`, `S3_ADMIN_PASSWORD`)
 
-Background worker (evidence processing, outbox, scheduled jobs): `uv run arq app.workers.main.WorkerSettings`
+The embedding command downloads the configured image model on first use. Chromium also needs its system libraries on Linux; see the development guide.
 
-Backend + worker in Docker instead: `docker compose --profile app up -d --build` (run migrations from the host as above).
+In another terminal, run the worker from `backend/`:
 
-## Web app (`frontend/`, Next.js)
-Needs Node LTS (24 on the first PC) and pnpm 12 (`winget install OpenJS.NodeJS.LTS`, then `npm install -g pnpm`).
-Start the backend first (above, or the demo seed below), then:
+```bash
+uv run arq app.workers.main.WorkerSettings
+```
+
+In a new terminal from the repository root, start the website:
+
 ```bash
 cd frontend
 pnpm install
-cp .env.example .env.local     # optional: API_ORIGIN, default http://127.0.0.1:8000
-pnpm dev                       # http://127.0.0.1:3000  (127.0.0.1, never localhost)
-```
-- The dev server proxies `/api/v1/*` and `/health*` to the backend (`next.config.ts`), so the app and the
-  API share one origin and the `SameSite=Strict` refresh cookie works.
-- `/` is French, `/ar` Arabic (right-to-left), `/en` English. Dark by default, sun/moon toggle in the header.
-- Checks: `pnpm check` (typecheck + lint + unit tests) before a commit; `pnpm e2e` runs Playwright against
-  the real backend with the demo seed (skipped with a message when the backend is down).
-- From the Claude desktop app: the browser pane launch configs `backend` (port 8000) and `web` (port 3000)
-  are in `.claude/launch.json`.
-- How the code is organised (tokens, i18n, API client, features, tests): `docs/frontend-architecture.md`.
-  Screens → endpoints: `docs/frontend-api-map.md`. Design: `docs/design/`.
-
-## Checks
-```bash
-cd backend
-uv run ruff format . && uv run ruff check .
-uv run pytest                  # unit tests
-uv run pytest -m integration   # DB/API tests, needs docker compose up (uses <db>_test)
+cp .env.example .env.local
+pnpm dev
 ```
 
-At 50x the demo data (`backend/app/demo/scale.py`, its own databases `<db>_scale_base` and `<db>_scale`,
-never the demo one; about 10 s once the base is seeded, `--reseed` seeds it again):
+Open **http://127.0.0.1:3000**, using `127.0.0.1` consistently for the development session. The default API origin is `http://127.0.0.1:8000`. French is served at `/`, Arabic at `/ar`, and English at `/en`.
+
+### Mobile application
+
+From the repository root:
+
 ```bash
-cd backend
-uv run python -m app.demo.scale --factor 50
-QB_SCALE=trustlink_scale QB_RUNS=21 uv run pytest -m integration tests/db/test_query_budget.py
+cd mobile
+pnpm install
+pnpm start
 ```
-The query budget test prints, per route, the statements, the first call's ms and p50 / p95 of the next
-runs (`QB_RUNS`), and with `QB_SCALE` (or `QB_EXPLAIN=1` on the demo data) the sequential scans that
-`EXPLAIN ANALYZE` finds on tables of 5,000+ rows; `QB_REPORT=<file>` / `QB_JSON=<file>` keep the numbers.
 
-## Continuous integration
-`.github/workflows/ci.yml` runs on every push and pull request: ruff (check + format) and the backend
-unit tests; the integration tests against service containers (pgvector/pgvector:pg18, redis:8-alpine,
-SeaweedFS started with the same command as `docker-compose.yml`); `pnpm check`, `pnpm build` and
-`pnpm budget` for the website; `pnpm check` for the phone app. The e2e suite runs at night (01:30 UTC)
-or on demand (Actions › CI › Run workflow) against a seeded backend and the production build, and
-uploads the Playwright report and the server logs when it fails. CI uses throwaway secrets written in
-the workflow, never `.env`. Pushing the workflow needs your GitHub access: `git push` from your own
-terminal.
+For a physical phone, configure reachable API, website, and storage addresses. Android share intents and push notifications require the appropriate native build. The [mobile guide](mobile/README.md) covers networking, Expo Go limitations, and APK builds.
 
-## The whole stack in Docker (profile `full`)
+### Demo data
+
+The project includes fictional personas, stores, disputes, and scenarios for local demonstrations. From `backend/`:
+
 ```bash
-docker compose --profile full up -d --build   # services + migrations + API + worker + website
-```
-Production-like images: `backend/Dockerfile` runs as the non-root user `app` with `WEB_CONCURRENCY`
-processes (default 2); the build argument `WITH_BROWSER` (default `true`) installs Chromium for the
-store checks of the worker and the moderator's "snapshot now" (`POST /moderation/profiles/snapshot`,
-which opens the page in the API process), and the migration image is built without it.
-`frontend/Dockerfile` builds Next.js with `output: "standalone"` (only when `NEXT_OUTPUT=standalone`,
-so `pnpm build` / `pnpm start` and the demo stay as they are) and runs `node server.js` as a non-root
-user; `API_ORIGIN` is a build argument (`http://full-api:8000`). The local demo does not use this
-profile: `demo-start.cmd` and `docker compose up -d` start exactly what they started before.
-With `APP_ENV=prod` the API refuses to start while `DEMO_TOOLS` is on, `SMS_PROVIDER` or
-`EMAIL_PROVIDER` is `console`, CORS allows `*` or a local address (127.0.0.1, localhost), or
-`ACCESS_TOKEN_TTL_MINUTES` is over `PROD_MAX_ACCESS_TOKEN_TTL_MINUTES` (15): it names every problem.
-
-## Demo data
-```bash
-cd backend
 uv run python -m app.demo.seed --yes-wipe
-# extra staff accounts, created with the demo password (repeatable):
-#   --admin-email you@exemple.tn --moderator-email mod@exemple.tn
-```
-Wipes the data and builds a realistic demo world, then prints the accounts and a cheat sheet
-(ids and URLs the scenarios need). Scenarios: `docs/demo-script.md`.
-- Demo accounts: one list, `backend/app/demo/personas.py` (add a line, re-run the seed).
-- Demo tools (APP_ENV=dev, `DEMO_TOOLS=true`): `GET /api/v1/dev/personas`, `POST /api/v1/dev/login-as`
-  (sign in as a persona, no OTP), `GET /api/v1/dev/inbox` (SMS/WhatsApp texts sent),
-  `POST /api/v1/dev/claims/{id}/expire-deadline` (skip a reply window).
-- Phones in the demo (QR codes, WhatsApp links): set `PUBLIC_BASE_URL` to the laptop's LAN IP
-  (see `docs/demo-script.md`). Uploads / evidence views from a phone also need
-  `S3_PUBLIC_ENDPOINT_URL=http://<LAN IP>:8333` and port 8333 reachable from the LAN (WSL forwards to
-  127.0.0.1 only: `networkingMode=mirrored` in `.wslconfig`, or a `netsh interface portproxy` rule).
-  Browser uploads from the web app work as is (storage CORS checked).
-- Demo day `.env`: `ACCESS_TOKEN_TTL_MINUTES=120`. Restart the backend and worker after any `.env` change.
-- Rate limits (OTP, card checks, lookups) and every threshold are live settings: an admin changes them
-  with `PUT /api/v1/admin/settings/{key}` (no restart, no reseed).
-
-## AI and communities
-- **Switches** in `.env`: `AI_ENABLED` (assistant, helpers, internal models, fast-track, watcher, `/api/v1/ai`
-  routes) and `COMMUNITY_ENABLED` (posts, comments, feed, store pages, content queue). Both `true` by default.
-- **External AI is optional.** Put a free key in `.env` (`GEMINI_API_KEY` first, `GROQ_API_KEY` /
-  `OPENROUTER_API_KEY` as backups), restart the backend and worker. Without keys everything still
-  works on the internal models and rules (each AI answer says which `engine` answered).
-  Order, budgets and prompt versions are admin settings (`ai_provider_order`, `ai_provider_limits`,
-  `ai_external_enabled`, `ai_prompt_versions`). Phone numbers are never sent to external providers.
-- **Internal models** (claim type, accusation, help intent; scikit-learn, CPU): trained from the seed
-  files on first use, then nightly from moderator decisions (gold) and external AI answers (silver).
-  A new version is activated only if it does not do worse (rollback: activate an older version in the
-  AI dashboard, `/api/v1/ai/admin/...`). Train all now:
-  ```bash
-  cd backend
-  uv run python -m app.services.ai.training
-  ```
-- **Worker crons** (besides the core ones): `ai_models_warm` (startup + hourly), `ai_models_nightly_retrain`
-  (03:30), `run_watcher` (hourly: claim spikes, vote rings, sybil filings, stuck jobs, backlogs),
-  `cleanup_community_media` (04:20: pictures never uploaded or never attached). The outbox runs the AI
-  handlers: `claim.submitted` (evidence checks, maybe fast-track), `community.*` (accusation flags,
-  price facts, stolen-photo flags, image embeddings of store-post photos).
-- **Fast-track:** a claim whose automatic evidence checks all pass (confidence >= `ai_fast_track_threshold`)
-  is published at once and shown as "under final review" until a moderator confirms or pulls it back
-  (`/moderation/claims?stage=final_review`). Off: setting `ai_fast_track_enabled=false`.
-- **Communities** (switch: `COMMUNITY_ENABLED`): public reading, posting needs an account. Text rules
-  (no phone numbers, facts not labels: `community_label_words_action` block | warn), rate limits, auto-hide
-  after `community_reports_to_hide` established reporters, posting pause after repeated removals. Reports
-  and reactions never change trust tiers, store facts or ratings.
-- Tests never call external AI providers (a test plugs in its own fake transport).
-
-## Staff accounts (admins and moderators)
-Staff never sign up and have no phone: the owner creates each account with an e-mail and a password.
-```bash
-cd backend
-uv run python -m app.cli create-staff --email you@exemple.tn --nickname you.team --name "Your Name" --role admin
-uv run python -m app.cli staff-password --email you@exemple.tn   # lost password: asked twice, hidden
-```
-The password is asked (hidden), never given on the command line. Then sign in at `/moderation/sign-in` with the
-e-mail and the password; once signed in, "Mon accès" offers an e-mail code as a second step (opt-in, 6 digits,
-logged). More staff are created by admins in the console (`/moderation/staff`), or `POST /api/v1/admin/staff-accounts`.
-A user account never becomes staff and the other way round (`422 staff_accounts_separate`). Admin endpoints:
-`/api/v1/admin/*` (stats, users, settings, claim types, outcomes, evidence kinds, audit log, jobs, staff accounts).
-
-## WhatsApp notifications (free test mode, for the demo)
-1. developers.facebook.com → create an app (type Business) → add **WhatsApp**.
-2. WhatsApp → API Setup: copy the **access token** and **Phone number ID** into `.env`
-   (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`). Add up to 5 recipient numbers (your phone).
-3. Check it: `POST /api/v1/admin/whatsapp/test` with your number (sends Meta's `hello_world`).
-4. WhatsApp Manager → Message templates → create `claim_published`, category **Utility**,
-   language **French**, body:
-   `TrustLinkTN : une réclamation concernant {{1}} a été publiée. Connectez-vous pour la consulter et répondre avec vos preuves.`
-   (example for {{1}}: `votre numéro`).
-5. Now when a moderator approves a claim, the reported number (or the verified store owner)
-   gets it on WhatsApp; if not possible, by SMS.
-
-The quick token expires after 24 h: regenerate it the morning of the demo, or create a
-permanent System User token in Business Settings.
-
-## Real sign-in codes (optional)
-By default (`SMS_PROVIDER=console`) codes reach no phone: read them in `GET /api/v1/dev/inbox` (the
-sign-in page's dev help shows them too). Two ways to send real ones, set in `.env`, then restart the API:
-- **WhatsApp** (`SMS_PROVIDER=whatsapp`): the keys of the section above, plus a template of category
-  **Authentication** named `code` (`WHATSAPP_TEMPLATE_CODE`) in WhatsApp Manager, with the "Copy code"
-  button. Only the up-to-5 test numbers receive messages in test mode.
-- **An Android phone as SMS gateway** (`SMS_PROVIDER=android_gateway`): install an SMS gateway app (for
-  example "SMS Gateway for Android"), turn on its **local server**, note its address, user and password,
-  and put them in `SMS_GATEWAY_URL` (`http://<phone address>:8080/message`), `SMS_GATEWAY_USER`,
-  `SMS_GATEWAY_PASSWORD`. The phone must be on the same network as the PC (the Mobile Hotspot works);
-  each code is a normal SMS from that phone's SIM.
-
-If a real provider cannot deliver, the sign-in answers "SMS unavailable" (503); with the demo tools on,
-the code is in the dev inbox anyway.
-
-## Try the API
-Open http://127.0.0.1:8000/docs.
-- Sign in: `POST /api/v1/auth/otp/request` → the code is printed in the server log (`[DEV SMS]`) → `POST /api/v1/auth/otp/verify` → use `access_token` with the **Authorize** button.
-- Evidence: `POST /api/v1/evidence/uploads` → PUT the file to `upload_url` → `POST /api/v1/evidence/{id}/complete`.
-- `POST /api/v1/claims`, `POST /api/v1/lookup/store` (public), `POST /api/v1/lookup/phone`.
-
-## Internal identity API (dev)
-Needs `INTERNAL_API_KEY` in `.env`, sent as header `X-Internal-Key`. Try it at http://127.0.0.1:8000/docs.
-
-## New migration
-```bash
-cd backend
-uv run alembic revision --autogenerate --rev-id 0002 -m "short description"
 ```
 
-## Demo day
+**This command wipes the configured demo data before seeding. Use a disposable local database.** The seed prints accounts and scenario identifiers. See the [demo script](docs/demo-script.md) and [operations guide](docs/development-guide.md#demo-day) for rehearsals, snapshots, restores, and phone access.
 
-- `demo-start.cmd`: services, the API (on 0.0.0.0:8000, reachable from a phone on the same Wi-Fi), the worker, the website (production build, :3000) and the phone app's Expo server, each in its own window.
-- `demo-snapshot.cmd`: save the demo database as it is (do it once after `uv run python -m app.demo.seed --yes-wipe`).
-- The guide "Premiers pas" opens on each demo account's first visit (the jury sees it). To turn it off: Système ›
-  Réglages › `guide_auto_start` = false (or "Ne plus afficher" in the window); `--guide-seen` on the seed closes it for every
-  account (the e2e copy is seeded with it).
-- `demo-restore.cmd`: put that saved state back in seconds between rehearsals (Redis cleared too: rate limits, SMS codes). The snapshot stays local (`data/demo-snapshot.dump`, not in git).
-- **No internet needed for the website:** its fonts are served from `frontend/public/fonts` (SIL Open Font
-  License, `LICENSE.md` there), so `demo-start.cmd` builds it at the venue too. Running the e2e tests rebuilds
-  the website for the e2e API (:8001): `demo-start.cmd` builds it again for the demo API (:8000); if that build
-  fails, the window starts the last build and warns when it talks to :8001 (`scripts/website-start.cmd`).
-- Demo photos: `backend/app/demo/photos` (products and store covers; Wikimedia Commons and Flickr pictures
-  under open licences: public domain, CC0, CC BY, CC BY-SA). Authors, licences and sources:
-  `credits.json` and `credits-covers.json` there.
-- The phone: see `mobile/README.md`.
+## Development checks
+
+Run commands from the indicated directory:
+
+| Directory | Command | Purpose |
+| :--- | :--- | :--- |
+| `backend/` | `uv run ruff check .` | Python lint |
+| `backend/` | `uv run ruff format --check .` | Python formatting |
+| `backend/` | `uv run pytest` | Backend unit tests |
+| `backend/` | `uv run pytest -m integration` | Database/API tests; services required |
+| `frontend/` | `pnpm check` | Types, lint, and unit tests |
+| `frontend/` | `pnpm build` | Website production build |
+| `frontend/` | `pnpm budget` | Bundle budgets after building |
+| `frontend/` | `pnpm e2e` | Browser scenarios against the demo backend |
+| `mobile/` | `pnpm check` | Shared-resource checks, types, lint, and tests |
+
+[GitHub Actions](.github/workflows/ci.yml) defines backend, web, and mobile checks. Browser end-to-end tests run on the scheduled or manually triggered workflow. Current results are available in the repository's Actions tab.
+
+## Documentation
+
+| Guide | Contents |
+| :--- | :--- |
+| [Development and operations](docs/development-guide.md) | Preserved setup, staff accounts, provider configuration, demo tools, and operational commands. |
+| [Project context](docs/project-context.md) | Scope, evidence rules, identity, and trust design. |
+| [Product decisions](docs/decisions.md) | Rules and rationale; newer decisions take precedence over older planning notes. |
+| [Web architecture](docs/frontend-architecture.md) | UI organization, localization, API client, and tests. |
+| [Screens and API map](docs/frontend-api-map.md) | Connections between frontend flows and endpoints. |
+| [Mobile application](mobile/README.md) | Device setup, networking, Expo, and native builds. |
+| [Demo scenarios](docs/demo-script.md) | Demonstration walkthroughs. |
+| [Design references](docs/design/) | Screens, screenshots, and the OpenAPI snapshot. |
+| [Performance](docs/perf.md) | Performance tooling and measurements. |
+| [OCR benchmark](docs/ocr-benchmark.md) | Evidence text-recognition evaluation. |
+| [AI benchmark](docs/ai-benchmark.md) | AI evaluation notes. |
+
+### Contributing
+
+Read the product rules and recent decisions before changing reporting, permissions, scoring, or moderation behavior. Keep changes focused and describe their validation. Keep `.env`, private evidence, and real identifiers out of commits.
+
+---
+
+<div align="center">
+
+**Built for Tunisian commerce. Grounded in evidence. Reviewed by people.**
+
+</div>
