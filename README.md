@@ -73,6 +73,14 @@ Public evidence states distinguish **Non vérifié**, **Revue finale**, and **V�
 | **Communities** | Posts, comments, reactions, reporting, and moderation rules separate from trust scoring. |
 | **Web and mobile** | French, Arabic with right-to-left layouts, and English; theme support; clients sharing the same API and product rules. |
 
+### Current status and limits
+
+The repository contains implemented API services, web and mobile feature modules, migrations, workers, and automated tests for a local final-year project. The feature table describes code present in this checkout. It is not a claim that every integration or device path has been verified in this documentation update.
+
+External notification, profile-resolution, and optional AI integrations depend on provider configuration and availability. Physical-phone networking and native Expo features need device testing. Design references and older planning notes can be ahead of or behind the implementation; use the code, recent decisions, and test results to establish current behavior.
+
+Next work should focus on repeatable end-to-end demo checks, provider failure cases, device coverage, and keeping the design/API documentation aligned with the implementation.
+
 ### Privacy and review boundaries
 
 Evidence originals are restricted to authorized parties and staff. Public files use masked copies confirmed by moderators. Buyer reports, individual phone numbers, and delivery-agent records are not public directories.
@@ -138,8 +146,8 @@ The Windows demo tooling uses Docker Engine inside WSL2 Ubuntu. Linux users can 
 ### Option A: Web stack in Docker
 
 ```bash
-git clone https://github.com/Drekbutnumb/trustlinktn.git
-cd trustlinktn
+git clone https://github.com/Drekbutnumb/trustlinktn-source.git
+cd trustlinktn-source
 cp .env.example .env
 ```
 
@@ -230,6 +238,8 @@ Run commands from the indicated directory:
 | `mobile/` | `pnpm check` | Shared-resource checks, types, lint, and tests |
 
 [GitHub Actions](.github/workflows/ci.yml) defines backend, web, and mobile checks. Browser end-to-end tests run on the scheduled or manually triggered workflow. Current results are available in the repository's Actions tab.
+
+The documentation review on 3 December 2026 passed backend lint and the unit suite: 792 passed, 3 skipped, and 2920 integration cases deselected. Those results cover the backend unit checks only; web/mobile, database integration, and physical-device workflows were not rerun in that review.
 
 ## Documentation
 
